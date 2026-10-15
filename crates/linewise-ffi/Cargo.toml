@@ -1,0 +1,8 @@
+[package]
+name = "linewise-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "linewise FFI 边界：flutter_rust_bridge 生成代码宿主（占位）"
+
+[dependencies]

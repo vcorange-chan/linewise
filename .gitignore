@@ -3,3 +3,4 @@ __pycache__/
 *.db
 *.html
 .DS_Store
+/target

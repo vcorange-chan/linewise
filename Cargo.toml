@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/linewise-core",
+    "crates/linewise-providers",
+    "crates/linewise-media",
+    "crates/linewise-storage",
+    "crates/linewise-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+
+[workspace.dependencies]
+# 对外发布与序列化
+serde = { version = "1.0", features = ["derive"] }
+
+# 错误处理：thiserror 定义类型化错误，anyhow 作兜底/应用层
+thiserror = "2.0"
+anyhow = "1.0"
+
+# 异步 trait（dyn 兼容的 provider 抽象）
+async-trait = "0.1"
+
+# workspace 内部 crate
+linewise-core = { path = "crates/linewise-core" }
+linewise-providers = { path = "crates/linewise-providers" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

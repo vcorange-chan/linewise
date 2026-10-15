@@ -1,0 +1,8 @@
+[package]
+name = "linewise-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "linewise L3 媒体运行时绑定：libmpv / whisper.cpp / sherpa-onnx 适配器（占位）"
+
+[dependencies]

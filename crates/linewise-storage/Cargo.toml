@@ -1,0 +1,8 @@
+[package]
+name = "linewise-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "linewise 持久化层：SQLite 存储实现（占位）"
+
+[dependencies]

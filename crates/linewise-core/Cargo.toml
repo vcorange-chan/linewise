@@ -1,0 +1,9 @@
+[package]
+name = "linewise-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "linewise L1 纯逻辑核心：字幕、词级时间戳、编辑脚本、文本轨与打分数据模型"
+
+[dependencies]
+serde = { workspace = true }
