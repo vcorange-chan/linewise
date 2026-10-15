@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · 工作流程</title>
+<style>
+/* ===== 基础 ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:#f5f6f8;color:#222;line-height:1.6;padding:20px}
+.container{max-width:1100px;margin:0 auto}
+h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
+.subtitle{text-align:center;color:#666;font-size:.9rem;margin-bottom:24px}
+.note{text-align:center;color:#b8860b;font-size:.82rem;margin-bottom:30px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px}
+.legend span{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;padding:3px 10px;border-radius:12px;background:#fff;border:1px solid #ddd}
+.star{color:#c0392b;font-weight:bold}
+
+/* ===== 章节 ===== */
+.section{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:24px;margin-bottom:28px}
+.section h2{font-size:1.25rem;border-left:4px solid #2c6fbb;padding-left:12px;margin-bottom:16px;color:#1a3a5a}
+.section h3{font-size:1.05rem;color:#333;margin:18px 0 12px}
+
+/* ===== 流程节点通用 ===== */
+.flow{display:flex;flex-direction:column;align-items:center;gap:0}
+.node{border:2px solid;border-radius:10px;padding:10px 16px;background:#fff;text-align:center;min-width:220px;max-width:560px;font-size:.85rem;position:relative}
+.node .tag{display:block;font-size:.72rem;font-weight:bold;margin-bottom:4px;opacity:.8}
+.arrow{width:2px;height:28px;background:#888;margin:0 auto;position:relative}
+.arrow::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #888}
+
+/* 颜色语义 */
+.c-input{border-color:#6b8e23;background:#f4f8e8}
+.c-l3{border-color:#2c6fbb;background:#e8f1fa}
+.c-parse{border-color:#8e44ad;background:#f4ebf7}
+.c-asr{border-color:#d35400;background:#fdf2e9}
+.c-llm{border-color:#c0392b;background:#fdedec}
+.c-deterministic{border-color:#16a085;background:#e8f6f3}
+.c-rewrite{border-color:#e67e22;background:#fdf2e9}
+.c-silence{border-color:#2c3e50;background:#eaecee}
+.c-translate{border-color:#27ae60;background:#eafaf1}
+.c-storage{border-color:#34495e;background:#ebedef}
+.c-mode{border-color:#8e44ad;background:#f4ebf7}
+.c-score{border-color:#c0392b;background:#fdedec}
+.c-record{border-color:#16a085;background:#e8f6f3}
+
+/* 分叉 */
+.fork{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.fork-wrap{display:flex;flex-direction:column;align-items:center;gap:0;flex:1;min-width:260px}
+.branch-label{font-size:.75rem;color:#666;font-weight:bold;margin-bottom:6px}
+
+/* 约束框 */
+.constraint{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:.82rem}
+.constraint strong{color:#856404}
+
+/* ===== 用户操作流 ===== */
+.userflow .node{min-width:260px}
+.mode-box{border:2px solid #8e44ad;border-radius:10px;background:#f4ebf7;padding:14px;margin:12px auto;max-width:680px}
+.mode-row{border:1px dashed #8e44ad;border-radius:8px;padding:10px 14px;margin:8px 0;background:#fff}
+.mode-row .mode-title{font-weight:bold;color:#6c3483;font-size:.88rem}
+.mode-row ul{list-style:none;margin-top:6px;padding-left:0}
+.mode-row li{font-size:.78rem;padding:2px 0;padding-left:14px;position:relative}
+.mode-row li::before{content:"·";position:absolute;left:4px;color:#8e44ad;font-weight:bold}
+
+/* ===== provider 数据流 ===== */
+.provider-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+.provider-col{border-radius:10px;padding:16px}
+.os-col{border:2px solid #16a085;background:#e8f6f3}
+.com-col{border:2px solid #c0392b;background:#fdedec}
+.provider-col h4{font-size:.95rem;margin-bottom:10px;text-align:center}
+.provider-col .feature{font-size:.78rem;padding:4px 0;border-bottom:1px dotted #ccc}
+.provider-col .feature:last-child{border-bottom:none}
+.gateway-box{border:1px solid #c0392b;border-radius:8px;background:#fff;padding:10px;margin:8px 0;font-size:.76rem}
+.gateway-box .gw-item{padding:3px 0;border-bottom:1px dotted #eee}
+.gateway-box .gw-item:last-child{border:none}
+.edge-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.78rem}
+.edge-table th,.edge-table td{border:1px solid #ccc;padding:6px 8px;text-align:left}
+.edge-table th{background:#e8f1fa;color:#1a3a5a}
+.edge-table tr:nth-child(even){background:#f9f9f9}
+
+.trait-box{border:2px solid #34495e;border-radius:10px;background:#ebedef;padding:14px;margin:12px 0}
+.trait-list{font-size:.8rem;padding-left:16px}
+.trait-list li{padding:3px 0}
+
+@media(max-width:680px){
+  .fork{flex-direction:column}
+  .provider-grid{grid-template-columns:1fr}
+  .node{min-width:auto;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>05 · 工作流程</h1>
+<p class="subtitle">数据处理流 / 用户操作流 / 开源版·商业版 provider 数据流</p>
+<p class="note">★ = 上游服务或供应链组件</p>
+
+<div class="legend">
+  <span>🟩 输入/本地抽取</span>
+  <span>🟦 L3媒体运行时</span>
+  <span>🟪 解析/模式绑定</span>
+  <span>🟧 ASR/重写</span>
+  <span>🟥 LLM切句</span>
+  <span>🟩 翻译</span>
+  <span>⬛ 静音预处理</span>
+  <span>🟦 存储</span>
+  <span>🟥 评分</span>
+  <span>🟢 学习记录</span>
+  <span class="star">★ 供应链</span>
+</div>
+
+<!-- ===== 1. 数据处理流 ===== -->
+<div class="section">
+<h2>1. 数据处理流（含静音预处理）</h2>
+
+<div class="flow">
+
+  <div class="node c-input">
+    <span class="tag">输入</span>
+    本地视频/音频（≤4h，视频字节永不出端）
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-l3">
+    <span class="tag">[本地 L3] 抽轨</span>
+    <span class="star">★libmpv</span> demux 抽轨 → 16kHz 单声道 → Opus 32kbps（上云仅音频）
+  </div>
+  <div class="arrow"></div>
+</div>
+
+<!-- 分叉：有字幕 / 无字幕 -->
+<div class="fork">
+  <div class="fork-wrap">
+    <div class="branch-label">├─ 有字幕</div>
+    <div class="node c-parse">
+      <span class="tag">L1 解析</span>
+      SRT/VTT/ASS/LRC/TXT<br>
+      <span class="star">★libass</span>（ASS 样式）/ 自写解析器<br>
+      → <span class="star">★charset-normalizer</span> 编码探测（UTF-8/GBK/UTF-16）<br>
+      → 脏字幕线性化（去重叠 cue、按时间重建序列）<br>
+      → TXT 无时间轴：<span class="star">★WhisperX</span> LLM 划句 + forced alignment 反填时间轴（失败降级阅读稿）
+    </div>
+  </div>
+  <div class="fork-wrap">
+    <div class="branch-label">└─ 无字幕</div>
+    <div class="node c-asr">
+      <span class="tag">A 类 ASR（整片转写·批处理·可恢复）</span>
+      本地：<span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 仅短素材）<br>
+      云端：<span class="star">★OpenAI Whisper API</span> · <span class="star">★Azure Speech</span><br>
+      商业版：<span class="star">★faster-whisper GPU 集群</span><br>
+      → 带词级时间戳碎片（<span class="star">★WhisperX forced alignment</span>）
+    </div>
+  </div>
+</div>
+
+<div class="arrow"></div>
+<div class="flow">
+  <div class="node c-llm">
+    <span class="tag">[工序1] 无损切句</span>
+    LLM 只输出碎片索引分组（JSON mode）<br>
+    <span class="star">★LLM 网关</span>：GLM3.2 / DeepSeek v4 Pro / GPT-6.1 Sol / Claude Opus 5.5（廉价档）<br>
+    → 三道校验：schema + partition 完整性 + 词级 diff 0 增删改<br>
+    → 失败重试 ≤2 次，仍失败转人工
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-deterministic">
+    <span class="tag">[L1] 时间戳回填</span>
+    时间戳 min/max 回填（确定性算法，LLM 不算时间）
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-deterministic">
+    <span class="tag">[工序2] 过长句二次切分（无损）</span>
+    触发阈值：&gt;25s 或 CJK &gt;24 字 或 拉丁 &gt;180 字符
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-rewrite">
+    <span class="tag">[工序3] 句内受限重写 → 编辑脚本</span>
+    {op: keep/delete/substitute, src_span, 时间戳, grounded, reason}<br>
+    <b>护栏①</b> 规则锁：数字/日期/金额/专名不可变、句边界不可变、单句改动 &gt;20% 整句回退<br>
+    <b>护栏②</b> 独立 LLM 语义等价交叉校验（异构厂商模型，偏离即回退+人工标记）<br>
+    <b>护栏③</b> 原始版永久保留；token 级 diff 可逐句还原；grounded=false 推测修正仅角标建议，永不自动入判分<br>
+    日韩语气词白名单：ね/よ/か、죠/요 默认保留不删不静音
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-silence">
+    <span class="tag">[预处理] 音频静音预处理（本地·一次性·幂等可重建）</span>
+    编辑脚本 delete 区间：<br>
+    ├─ 有词级时间戳（WhisperX / 词级 cue）→ 直接取 [start,end]，前后留 30–60ms 保护间隙<br>
+    ├─ 仅 cue 级时间戳 → <span class="star">★whisper.cpp</span> 轻量词级 forced alignment（仅对含 delete 的句子跑）<br>
+    └─ 对不齐的词 → 保守降级：只删文本，不静音<br>
+    substitute 默认不静音（仅 ASR 错字场景可选）<br>
+    → <span class="star">★FFmpeg</span>（libmpv 内置）幅度归零 volume=0 + 两端 20–50ms fade<br>
+    → 连续静音段合并；静音不裁剪，时长与原始 1:1（硬不变量）<br>
+    → 渲染「处理后音频.mka」；原始音频永不覆盖
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-translate">
+    <span class="tag">翻译</span>
+    以清洗版为源 → 内容寻址缓存（句规范化哈希, 目标语种）命中即跳过<br>
+    <span class="star">★Azure / Google Translate</span>（T1/T2）<br>
+    <span class="star">★自托管 NLLB-200</span>（T3/冷门兜底）<br>
+    韩语：L2 语种专用路由 <span class="star">★韩国本土大模型 API</span>（实现期 PoC 选型）
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-storage">
+    <span class="tag">双轨入库 SQLite</span>
+    原始文本 / 清洗文本 / 编辑脚本 / 双音频路径 / 词级时间戳映射 / 时间轴
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-mode">
+    <span class="tag">模式自动绑定</span>
+    连续播放 → 原始音视频 + 原始字幕<br>
+    精听/听写 → 处理后音频 + 清洗版（唯一显示），判分锚清洗版
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-score">
+    <span class="tag">评分</span>
+    免责词表（delete 词）+ 归一化插件<br>
+    标点/大小写/同音词/缩写不判错只标注；gonna/wanna/I'm 保留原形、无开关
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-record">
+    <span class="tag">学习记录</span>
+    错题本 / 复习集 / 兴趣 / 内容画像（本地必存；商业版 L5 云同步）
+  </div>
+</div>
+
+<div class="constraint">
+  <strong>工序顺序硬约束：</strong>
+  无损切句 → min/max 回填 → 二次切分 → 句内重写 → 静音预处理 → 翻译<br>
+  顺序不可颠倒；前三步对原始文本无损，句边界始终由原始文本定。
+  静音预处理在重写之后、翻译之前；<code>grounded</code> 编辑脚本是文本清洗与音频静音的唯一共同事实源。
+  静音只在句内区间，句时间戳仍为原始 min/max，句级高亮/句末暂停逻辑零改动。
+</div>
+</div>
+
+<!-- ===== 2. 用户操作流 ===== -->
+<div class="section userflow">
+<h2>2. 用户操作流（含双模式自动绑定）</h2>
+
+<div class="flow">
+  <div class="node c-input">
+    <span class="tag">导入素材</span>
+    选视频/音频，可拖入字幕<br>
+    <span style="font-size:.75rem;color:#888">PGS 位图字幕明确不支持并提示；TXT 无时间轴 → LLM 划句 + forced alignment 反填时间轴，支持逐句播放；对齐失败降级为阅读稿并提示</span>
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-l3">
+    <span class="tag">处理进度页</span>
+    抽轨 →（A 类 ASR）→ 切句 → 二次切分 → 重写 →【静音预处理】→ 翻译<br>
+    <span style="font-size:.75rem">分步进度；可后台/关应用；SQLite 任务状态机崩溃可恢复；完成系统通知</span><br>
+    <span style="font-size:.72rem;color:#888">自带字幕无词级时间戳时，进度页单列"音频对齐"轻量对齐步骤</span>
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-mode">
+    <span class="tag">文稿审查页</span> <span style="font-size:.7rem;color:#e67e22;border:1px solid #e67e22;border-radius:3px;padding:1px 4px">仅开源版/极客版与测试版</span><br>
+    只显示清洗版；每句 diff 角标可展开；单句还原；可采纳"推测修正"<br>
+    <span style="font-size:.75rem;color:#888">商业版自动跳过，全自动处理直达学习页</span>
+  </div>
+  <div class="arrow"></div>
+</div>
+
+<div class="mode-box">
+  <div class="mode-title" style="text-align:center;margin-bottom:8px">学习页（模式自动换源，用户无感知，无需切换/还原操作）</div>
+  <div class="mode-row">
+    <div class="mode-title">连续播放（看剧式）</div>
+    <ul>
+      <li>原始音视频 + 原始字幕；卡拉OK 句高亮；不判分</li>
+    </ul>
+  </div>
+  <div class="mode-row">
+    <div class="mode-title">逐句精听/听写</div>
+    <ul>
+      <li>处理后音频 + 清洗版；句末自动暂停（误差 ≤80ms，目标 ≤50ms）</li>
+      <li>快捷键/手势：重播本句 · 上/下句 · 0.5–2x scaletempo · AB循环</li>
+      <li>听写 P0 打字：compositionend 后实时判分，绿对/黄错/同音缩写标注</li>
+      <li>听写 P1 语音：按住说话 → B类ASR（参考句偏置）→ 结果可编辑 → 提交判分（T2 日韩/T3 实测门槛后开放）</li>
+      <li>译文：隐藏 / 原文 / 译文 / 双语</li>
+    </ul>
+  </div>
+  <div style="font-size:.76rem;color:#555;margin-top:8px;padding:6px;background:#fff;border-radius:6px">
+    <b>换源规则：</b>仅在句边界切换（绝不在句中切源）；切换保留播放位置（两版音频时长 1:1，位置无缝保留）
+  </div>
+</div>
+
+<div class="flow">
+  <div class="node c-score">
+    <span class="tag">结果与复习</span>
+    绿/黄/标注词 + 本句重播（处理后音频）+ 错句自动入复习集（间隔调度见 03-PRD §7「复习调度」）
+  </div>
+  <div class="arrow"></div>
+
+  <div class="node c-record">
+    <span class="tag">学习中心</span>
+    错题本 / 复习记录 / 兴趣画像（本地保存；商业版多端同步）
+  </div>
+</div>
+</div>
+
+<!-- ===== 3. provider 数据流 ===== -->
+<div class="section">
+<h2>3. 开源版 / 商业版 provider 数据流</h2>
+
+<h3>3.1 部署与供应链总图</h3>
+
+<div class="node c-input" style="max-width:820px;margin-bottom:0">
+  <span class="tag">用户设备（视频字节永不越界，可抓包审计）</span>
+  <div style="text-align:left;font-size:.8rem;margin-top:6px">
+    原视频/原音频 ──本地──&gt; <span class="star">★libmpv</span> 抽轨 ──&gt; Opus 音频 ──┐<br>
+    &nbsp;&nbsp;处理后音频（本地渲染、持久化）<br>
+    SQLite：双文本/编辑脚本/词级映射/时间轴/学习记录<br>
+    <b>峰值内存纪律</b>：桌面 ≤1GB / Android 中端 ≤400MB（流式分块）
+  </div>
+</div>
+
+<div class="provider-grid">
+  <div class="provider-col os-col">
+    <h4>开源版（=极客版）<br><span style="font-size:.75rem">免费 · 无账号 · 不云同步</span></h4>
+    <div class="feature"><b>本地推理：</b></div>
+    <div class="feature" style="padding-left:12px"><span class="star">★whisper.cpp</span>（桌面）</div>
+    <div class="feature" style="padding-left:12px"><span class="star">★sherpa-onnx</span>（Android 短句）</div>
+    <div class="feature"><b>BYOK：</b>用户自购</div>
+    <div class="feature" style="padding-left:12px"><span class="star">★OpenAI/Azure 兼容端点</span></div>
+    <div class="feature" style="padding-left:12px">key 存 Keystore/Credential Manager</div>
+    <div class="feature" style="padding-left:12px">加密、不上传、不打日志</div>
+    <div class="feature"><b>进度：</b>仅本地 SQLite</div>
+  </div>
+
+  <div class="provider-col com-col">
+    <h4>商业版（订阅制）<br><span style="font-size:.75rem">OAuth 登录 · 额度计费 · 云同步</span></h4>
+    <div class="gateway-box">
+      <b>L5 闭源网关（axum）</b>
+      <div class="gw-item">├ ASR：<span class="star">★faster-whisper GPU</span> / <span class="star">★Azure·OpenAI</span> 兜底</div>
+      <div class="gw-item">├ LLM：四家多供应商网关 + 异构模型交叉校验</div>
+      <div class="gw-item">├ MT：<span class="star">★Azure/Google</span> + <span class="star">★NLLB 自托管兜底</span></div>
+      <div class="gw-item">├ 韩语路由：<span class="star">★韩国大模型API</span></div>
+      <div class="gw-item">└ 译文内容寻址缓存（PostgreSQL+S3）</div>
+      <div class="gw-item" style="color:#c0392b;font-weight:bold">音频：处理完即删，72h 硬TTL</div>
+    </div>
+    <div class="feature"><b>直接依赖 L1 同一批 crate：</b></div>
+    <div class="feature" style="padding-left:12px">切句/评分/归一化两端零漂移</div>
+  </div>
+</div>
+
+<div class="constraint" style="background:#e8f6f3;border-color:#16a085">
+  <strong style="color:#0e6655">回流（商业版）：</strong>字幕碎片 / 清洗文本 / 译文 / 判分结果 / 额度状态<br>
+  <strong style="color:#0e6655">同步：</strong>进度增量（句级时间戳，last-write-wins）；错题/复习/兴趣/画像四类记录
+</div>
+
+<h3>3.2 provider trait 分流</h3>
+<div class="trait-box">
+  <div style="font-weight:bold;margin-bottom:6px">Rust 核心 trait：</div>
+  <div style="font-size:.82rem;margin-bottom:10px">AsrProvider / LlmProvider / MtProvider / AccountProvider / ProgressStore</div>
+  <div class="provider-grid" style="margin:0">
+    <div class="provider-col os-col">
+      <h4 style="font-size:.85rem">开源版实现</h4>
+      <ul class="trait-list">
+        <li>本地 adapter（whisper.cpp / sherpa-onnx）</li>
+        <li>BYOK adapter（OpenAI 兼容协议、Azure 等 2–3 家）</li>
+        <li>无 AccountProvider</li>
+        <li>ProgressStore = 本地 SQLite</li>
+      </ul>
+    </div>
+    <div class="provider-col com-col">
+      <h4 style="font-size:.85rem">商业版实现</h4>
+      <ul class="trait-list">
+        <li>官方网关 adapter（鉴权、额度扣减）</li>
+        <li>ProgressStore = 本地 SQLite 缓存 + L5 云同步</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h3>3.3 关键边界</h3>
+<table class="edge-table">
+  <tr><th>项</th><th>开源版</th><th>商业版</th></tr>
+  <tr><td>视频</td><td>不出端</td><td>从不上云</td></tr>
+  <tr><td>音频</td><td>不出端（本地处理）/ BYOK 时用户自担上云</td><td>Opus ≈15MB/h 上云，处理完即删、72h TTL 兜底</td></tr>
+  <tr><td>账号</td><td>无</td><td>OAuth</td></tr>
+  <tr><td>学习记录</td><td>本地 SQLite</td><td>本地缓存 + 云同步（句级时间戳 LWW）</td></tr>
+  <tr><td>ASR</td><td>本地 / BYOK</td><td>自托管 GPU 为主，API 兜底</td></tr>
+  <tr><td>译文缓存</td><td>本地</td><td>公共内容寻址缓存（同句万人复用只译一次）</td></tr>
+</table>
+</div>
+
+</div>
+</body>
+</html>

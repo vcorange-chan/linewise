@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 · Sequence ×3 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:12.5px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1460px;margin:0 auto;padding:26px 18px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:14px}
+h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
+.seq{border:1px solid var(--bd);border-radius:14px;background:var(--board);padding:14px;margin-top:8px;overflow-x:auto}
+.lanes{display:grid;min-width:880px}
+.heads{display:grid;gap:6px;margin-bottom:4px}
+.head{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:5px 6px;text-align:center;font-size:11px;font-weight:700}
+.head small{display:block;font-weight:400;color:var(--mut)}
+.lifelines{position:relative;min-width:880px}
+.ll{position:absolute;top:0;bottom:0;width:1px;border-left:2px dashed #3a4250}
+.step{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);align-items:center;position:relative;min-height:0}
+.msg{margin:7px 4px;border:1px solid var(--bd);border-radius:8px;padding:5px 8px;background:var(--panel);font-size:11px;position:relative}
+.msg b{color:#c9e2ff}.msg small{color:var(--mut)}
+.msg.ret{border-style:dashed;background:#10151b;color:var(--mut)}
+.msg.evt{border-color:#2f5d3a;background:#0f1d12}
+.msg.err{border-color:var(--red);background:#1f1012;color:#ffa198}
+.msg.note{border-color:var(--gold);background:#1c1606;color:#e8d9a0;grid-column:1/-1;text-align:center;margin:6px 120px}
+.loopbox{border:1px solid var(--cyan);border-radius:10px;margin:8px 0;padding:6px 8px 8px;background:rgba(86,212,221,.04)}
+.loopbox > .lt{font-size:10.5px;color:var(--cyan);letter-spacing:1px;margin-bottom:2px}
+.altbox{border:1px solid var(--purple);border-radius:10px;margin:8px 0;padding:6px 8px 8px;background:rgba(188,140,255,.04)}
+.altbox > .at{font-size:10.5px;color:var(--purple);letter-spacing:1px;margin-bottom:2px}
+.arrow{position:absolute;top:50%;height:2px;background:#7d8794;z-index:1}
+.arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid #7d8794}
+.arrow.back{background:#6b7280}.arrow.back::after{right:auto;left:-1px;border-left:5px solid transparent;border-right:7px solid #6b7280}
+.arrow.aevt{background:var(--green)}.arrow.aevt::after{border-left-color:var(--green)}
+.arrow.aerr{background:var(--red)}.arrow.aerr::after{border-left-color:var(--red)}
+.lab{position:absolute;top:-15px;left:8px;font-size:10px;color:var(--mut);background:var(--board);padding:0 4px}
+.legend{font-size:11px;color:var(--mut);margin-top:6px}.legend span{margin-right:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.q{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>11 · Sequence ×3</h1>
+<div class="sub">句末暂停控制回路 ｜ LWW 同步往返 ｜ 同意交互（命令→错误码分流→降级）｜ 事实源 06 §2.2/§3.7/§8/§10.8，09 §1</div>
+
+<!-- ========== 11.1 ========== -->
+<h2>① 句末暂停控制回路（time-pos → 判定 → 误差预算 ≤80ms 目标 50ms）</h2>
+<div class="seq">
+<div class="lanes" style="grid-template-columns:repeat(6,1fr)">
+  <div class="heads" style="grid-template-columns:repeat(6,1fr)">
+    <div class="head">学习者</div><div class="head">Flutter 壳<small>media_kit</small></div><div class="head">ffi<small>纯转发</small></div><div class="head">app<small>Rust driver</small></div><div class="head">core<small>判定纯逻辑</small></div><div class="head">PlayerBackend<small>libmpv</small></div>
+  </div>
+</div>
+<div class="lifelines" style="--cols:6">
+  <div class="ll" style="left:8.3%"></div><div class="ll" style="left:25%"></div><div class="ll" style="left:41.6%"></div><div class="ll" style="left:58.3%"></div><div class="ll" style="left:75%"></div><div class="ll" style="left:91.6%"></div>
+
+  <div class="step" style="grid-template-columns:repeat(6,1fr)">
+    <div class="msg" style="grid-column:1/3">进入 intensive 模式（模式由 Rust 状态机绑定，UI 不 switch）</div>
+  </div>
+  <div class="arrow" style="left:25%;width:33.3%"></div>
+  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:3/5">commands → session start（①frb）</div></div>
+  <div class="arrow" style="left:58.3%;width:33.3%"></div>
+  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">加载处理版音频（句边界=原始 min/max；两版等长）</div></div>
+
+  <div class="loopbox">
+    <div class="lt">loop · 播放中高频轮询（mpv time-pos，音频时钟＝唯一时基，非墙钟）</div>
+    <div class="arrow back" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">time-pos t</span></div>
+    <div class="arrow" style="position:relative;left:58.3%;width:16.6%;margin:8px 0"><span class="lab">should_pause(t, sentence.end_ms)</span></div>
+    <div class="arrow back" style="position:relative;left:58.3%;width:16.6%;margin:4px 0"><span class="lab">判定结果（换源只在句边界）</span></div>
+    <div class="altbox">
+      <div class="at">alt 到达句末</div>
+      <div class="arrow" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">pause() 立即</span></div>
+      <div class="arrow back aerr" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab" style="color:var(--gold)">实际暂停 t′：误差 e=t′−end_ms ≤80ms（目标 50）· spike #2 实测</span></div>
+      <div class="arrow aevt" style="position:relative;left:25%;width:33.3%;margin:4px 0"><span class="lab">events ▲ 单调序号：ViewState{current_sentence_id}（Q27）</span></div>
+      <div class="msg" style="margin:6px 0 0 16%">句末暂停＋听写/重播控件呈现；NFR-T5 时间轴不变量</div>
+    </div>
+    <div class="altbox">
+      <div class="at">else 未到句末</div>
+      <div class="msg note" style="margin:4px 120px">继续播放（0.5–2x scaletempo 保音高，不改时钟语义）</div>
+    </div>
+  </div>
+  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:1/3">重播本句 / AB 循环 / 上下句（seek_sentence…）</div></div>
+  <div class="arrow" style="left:25%;width:66.6%"></div>
+  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">seek：仅句边界换源；重载中断 100–300ms 可接受；位置保留</div></div>
+</div>
+</div>
+<div class="legend"><span><i class="dot" style="background:var(--green)"></i>事件</span><span><i class="dot" style="background:var(--gold)"></i>误差预算（硬验收）</span><span>禁用双内核：双原生＝两套时序＝双倍漂移</span></div>
+
+<!-- ========== 11.2 ========== -->
+<h2>② LWW 同步往返（商业版 · 句级时间戳 · since cursor · 四类同协议）</h2>
+<div class="seq">
+<div class="lanes" style="grid-template-columns:repeat(8,1fr)">
+  <div class="heads" style="grid-template-columns:repeat(8,1fr)">
+    <div class="head">壳</div><div class="head">ffi</div><div class="head">app<small>session</small></div><div class="head">sync crate<small>端侧 driver</small></div><div class="head">core<small>LWW 纯逻辑🔒1</small></div><div class="head">SQLite</div><div class="head">L5 axum</div><div class="head">PostgreSQL</div>
+  </div>
+</div>
+<div class="lifelines">
+  <div class="ll" style="left:6.25%"></div><div class="ll" style="left:18.75%"></div><div class="ll" style="left:31.25%"></div><div class="ll" style="left:43.75%"></div><div class="ll" style="left:56.25%"></div><div class="ll" style="left:68.75%"></div><div class="ll" style="left:81.25%"></div><div class="ll" style="left:93.75%"></div>
+  <div class="msg note" style="margin:6px 40px">上行：本地变更批量推送（错题/复习/兴趣/画像）；sync 命令信封 idempotency_key=Uuid v7，session 落盘键表 TTL 24h</div>
+  <div class="arrow" style="left:6.25%;width:37.5%"><span class="lab">sync command</span></div>
+  <div class="arrow" style="left:31.25%;width:12.5%"><span class="lab">push(changes[{record,sentence_id,client_version,updated_at}])</span></div>
+  <div class="arrow" style="left:43.75%;width:25%"><span class="lab">POST /v1/sync（⑤；重试复用同键）</span></div>
+  <div class="arrow" style="left:68.75%;width:25%"><span class="lab">upsert on conflict 按句 updated_at 取后写 returning</span></div>
+  <div class="arrow back" style="left:43.75%;width:50%"><span class="lab">接受/冲突结果（服务端已裁定；Q26）</span></div>
+
+  <div class="msg note" style="margin:10px 40px 6px">下行：since(cursor) 拉增量</div>
+  <div class="arrow" style="left:43.75%;width:37.5%"><span class="lab">GET /v1/sync?since=cursor</span></div>
+  <div class="arrow back" style="left:43.75%;width:37.5%"><span class="lab">增量批次 + 新 cursor（updated_at &gt; cursor）</span></div>
+  <div class="arrow" style="left:43.75%;width:12.5%"><span class="lab">lww_merge(local,remote)</span></div>
+  <div class="arrow back" style="left:43.75%;width:12.5%"><span class="lab">归并（取后写；窗口极小）</span></div>
+  <div class="arrow" style="left:43.75%;width:25%"><span class="lab">落盘归并 + 持久化新 cursor（单写者 WAL）</span></div>
+  <div class="arrow aevt" style="left:6.25%;width:37.5%;margin-top:6px"><span class="lab">events ▲ ViewState 增量 fold（UI 不轮询）</span></div>
+</div>
+</div>
+
+<!-- ========== 11.3 ========== -->
+<h2>③ 同意交互（命令 → LW-CORE-CONSENT-REQUIRED 分流 → 本地降级/阻塞）</h2>
+<div class="seq">
+<div class="lanes" style="grid-template-columns:repeat(7,1fr)">
+  <div class="heads" style="grid-template-columns:repeat(7,1fr)">
+    <div class="head">学习者</div><div class="head">壳<small>零自持逻辑</small></div><div class="head">ffi</div><div class="head">app<small>session/状态机</small></div><div class="head">GetCapabilities</div><div class="head">本地 ASR</div><div class="head">L5 云端 ASR</div>
+  </div>
+</div>
+<div class="lifelines">
+  <div class="ll" style="left:7.1%"></div><div class="ll" style="left:21.4%"></div><div class="ll" style="left:35.7%"></div><div class="ll" style="left:50%"></div><div class="ll" style="left:64.2%"></div><div class="ll" style="left:78.5%"></div><div class="ll" style="left:92.8%"></div>
+  <div class="arrow" style="left:7.1%;width:42.9%"><span class="lab">start_processing（4h 无字幕素材）</span></div>
+  <div class="arrow" style="left:50%;width:14.2%"><span class="lab">查能力 local/cloud</span></div>
+  <div class="altbox">
+    <div class="at">alt 云端路由且未同意 —— 不发起任何网络请求</div>
+    <div class="arrow aerr back" style="position:relative;left:7.1%;width:42.9%;margin:4px 0"><span class="lab">LW-CORE-CONSENT-REQUIRED ＋ ViewState.consent{granted:false,prompt_pending:true}</span></div>
+    <div class="msg" style="margin:4px 0 0 0">壳渲染同意提示（72h TTL/数据去向文案属 ViewContract 产品层）</div>
+    <div class="altbox">
+      <div class="at">alt 用户同意：set_cloud_consent(granted=true, scope)（幂等）</div>
+      <div class="arrow" style="position:relative;left:7.1%;width:42.9%;margin:4px 0"><span class="lab">command → session</span></div>
+      <div class="msg" style="margin:4px 0">consent 记录入库可审计；CloudConsentChanged{granted,scope}（golden）</div>
+      <div class="arrow" style="position:relative;left:50%;width:42.9%;margin:4px 0"><span class="lab">仅 Opus ≈15MB/h 上云；处理完即删，72h TTL</span></div>
+    </div>
+    <div class="altbox">
+      <div class="at">alt 用户拒绝（granted=false，同样入库+事件）</div>
+      <div class="arrow" style="position:relative;left:50%;width:28.5%;margin:4px 0"><span class="lab">本地 ASR 可用（capabilities 宣告）→ 路由本地 🔒</span></div>
+      <div class="arrow aerr" style="position:relative;left:7.1%;width:42.9%;margin:4px 0"><span class="lab">本地不可用（Android 4h 强制云端）→ 阻塞 + 显式原因（非静默失败）</span></div>
+    </div>
+  </div>
+  <div class="msg note" style="margin:8px 80px">已同意 / 本地路径：直接路由，无提示</div>
+</div>
+</div>
+<p class="q" style="margin-top:12px">质疑：Q13（scope 枚举）；Q26（上行冲突裁定结果按 upsert returning 同步返回、最终归并仍走下行增量绘制）；Q27（事件目录未列"句末暂停"事件，按 ViewState 增量 fold 表达，事件名待补）。</p>
+</div>
+</body></html>

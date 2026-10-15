@@ -46,7 +46,7 @@
 - **Sentence（整句）**：若干连续 Fragment 合并后的完整句子，保留首末时间戳；含原始句与清洗句，1:1 对应，共享句边界。
 - **Raw（原始版文本）**：音频事实，无损，句边界/时间轴的唯一来源，连续播放模式的显示与逐句高亮基准（精听/判分基准为清洗版，见 04 §1 双基准总则）。
 - **Clean（清洗版文本）**：学习稿，受限重写结果，默认显示、听写判分基准。
-- **编辑脚本（edit script）**：清洗版 = 原始版 + 受限编辑操作集 `{op: keep/delete/substitute, src_span, new_text?, 时间戳, grounded, reason}`，可回放、可还原。
+- **编辑脚本（edit script）**：清洗版 = 原始版 + 受限编辑操作集 `{op: keep/delete/substitute/strip, src_span, new_text?, 时间戳, grounded, reason}`，可回放、可还原。strip=去非语音标记，不静音、免时间戳（见 06 §3.5）。
 - **词级时间戳映射（word-level timestamp map）**：文本 span → 音频时间区间的映射，静音预处理依赖（WhisperX 产出或 forced alignment 补齐）。
 - **ProcessedAudio（处理版音频资产）**：
   

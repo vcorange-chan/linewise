@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12 · LLD-1 静音渲染器 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1420px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:18px}
+h2{font-size:16px;margin:26px 0 10px;color:var(--blue)}
+.pipe{display:grid;grid-template-columns:1fr 70px 1fr;gap:0;align-items:stretch}
+.swim{border:1.5px solid;border-radius:14px;padding:14px;background:var(--board)}
+.swim.core{border-color:#1f4e79}.swim.media{border-color:#1f5f5f}.swim.store{border-color:#6b5210;margin-top:14px}
+.swim .st{font-weight:700;font-size:13px;margin-bottom:10px;letter-spacing:.5px}
+.swim.core .st{color:var(--blue)}.swim.media .st{color:var(--cyan)}.swim.store .st{color:var(--gold)}
+.step{background:var(--panel);border:1px solid var(--bd);border-left-width:4px;border-radius:9px;padding:8px 11px;margin:7px 0;font-size:12px}
+.step b{font-size:12.5px}.step small{color:var(--mut)}
+.sc{border-left-color:var(--blue)}.sm{border-left-color:var(--cyan)}
+.branch{border:1px dashed var(--gold);border-radius:9px;padding:8px 10px;margin:8px 0;background:rgba(210,153,34,.06)}
+.branch .lvl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.lv{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-size:11px;background:var(--panel)}
+.lv b{display:block;color:var(--gold)}
+.cross{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;writing-mode:vertical-rl;gap:6px}
+.cross .line{width:2px;flex:1;background:repeating-linear-gradient(180deg,#5c6675 0 5px,transparent 5px 10px);margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+.inv{border:1.5px solid var(--red);border-radius:10px;background:rgba(248,81,73,.08);padding:10px 13px;font-size:12.5px;margin-top:10px}
+.inv b{color:#ffa198}
+.evt{border:1px solid var(--gold);background:#1c1606;border-radius:9px;padding:8px 11px;font-size:12px;margin-top:10px}
+.q{color:var(--red)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11px;color:#79c0ff}
+@media(max-width:960px){.pipe{grid-template-columns:1fr}.cross{writing-mode:horizontal-tb}.cross .line{height:2px;width:40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>12 · LLD-1 静音渲染器</h1>
+<div class="sub">判定（core 纯逻辑）与渲染（media 只执行归零+fade）分离——真机听辨只剩渲染一层 ｜ 事实源 06 §3.5，04 §2，09 §3，13 §2</div>
+
+<div class="pipe">
+  <div class="swim core">
+    <div class="st">linewise-core · 纯（forbid unsafe · 零 IO）🔒1 算法共享</div>
+    <div class="step sc"><b>输入</b><br><small>EditScript（Op v2 四 op）· WordSpan[]（SubtitleCue.words 挂点）· 句边界 start/end_ms</small></div>
+    <div class="step sc"><b>extract_mute_targets(script)</b><br><small>Delete 源词 ＋（可选、默认关）Substitute 中被替换源词且 grounded=true；过滤 grounded=false（永不静音）；Strip 不进入（无音可静、免 ts，B2）</small></div>
+    <div class="step sc"><b>map_to_spans</b><br><small>词戳齐 → 直接取区间；仅 cue 级 → 局部 forced alignment（只对含 delete 的句跑）结果</small></div>
+    <div class="step sc"><b>保护间隙 / 合并 / 钳制</b><br><small>前后 30–60ms 保护间隙（防吞相邻词）；连续段合并；越界钳制句内——句 start/end 不变</small></div>
+    <div class="branch"><b>三级降级判定（穷尽夹具＋proptest）</b>
+      <div class="lvl">
+        <div class="lv"><b>L1 精确</b>词级戳齐备 → 精确静音；degraded=false</div>
+        <div class="lv"><b>L2 裁剪</b>区间越界 → 钳制句内（行为进夹具）；degraded=false</div>
+        <div class="lv" style="border-color:var(--gold)"><b>L3 文本-only</b>对不齐 → 只删文本不静音；有效区间＝空集；<b>silence_degraded=true</b></div>
+      </div>
+    </div>
+    <div class="step sc"><b>mute_spans: MuteSpan[] ＋ degraded 句集合</b><br><small>start_ms/end_ms/reason，与被删 token 一一对应</small></div>
+    <div class="inv"><b>硬不变量（定义在判定函数输出上）：</b>输出时长 = 输入时长 − Σ有效静音区间；第三级降级时有效区间为空集。任意输入下可满足、可机器验证（PCM 长度校验和，输出帧数=输入帧数）。</div>
+  </div>
+
+  <div class="cross">纯数据 spans（无音频字节）<div class="line"></div>▶</div>
+
+  <div class="swim media">
+    <div class="st">linewise-media · 执行层（无判定）</div>
+    <div class="step sm"><b>MuteRenderer::render</b><br><small>FFmpeg(libmpv 内置) volume=0 幅度归零（或 PCM 置零+线性斜坡）；边界 20–50ms fade 防爆音；不裁剪 · 无 TTS · 无重录 · 无变速变调；Opus 32kbps 与原始同格式</small></div>
+    <div class="step sm"><b>checksum 幂等</b><br><small>键 = (source_audio_id, mute_spans, 渲染参数集)；命中直接复用既有 ProcessedAudio；一键重建结果一致（4h 桌面 ≤8min）</small></div>
+    <div class="step sm"><b>ProcessedAudio</b><br><small>{source_audio_id, mute_spans, file_path, checksum, created_at}；独立新文件，<b>原始音频永不覆盖</b></small></div>
+    <div class="step sm" style="border-left-color:var(--red)"><b>Android 渲染底座</b><br><small>头号 spike：cargo-ndk 自编译 FFmpeg 增幅 ≤15MB / 4h ≤8min / 真机听辨 ≥95%，失败转系统 MediaExtractor 重验</small></div>
+  </div>
+</div>
+<div class="swim store" style="margin-left:0;margin-right:0">
+  <div class="st">linewise-storage</div>
+  <div style="font-size:12px">processed_audio / mute_spans 落库（形态见 ER 图 Q18）；双份 4h ≈110MB，可缓存策略清理。</div>
+</div>
+<div class="evt">📡 canonical 事件 <code>SilenceDegraded</code> 进事件/快照 schema：golden 对不齐夹具必须产出该事件，缺失即红；诊断包记录每任务 degraded 句比例，超阈值告警。</div>
+
+<h2>规则矩阵</h2>
+<table>
+<tr><th>对象</th><th>进入静音？</th><th>依据</th></tr>
+<tr><td>Delete（grounded=true，对齐成功）</td><td>是（L1/L2）</td><td>结巴/填充词/重复；同时入免责词表</td></tr>
+<tr><td>Delete 但对不齐</td><td>否（L3）</td><td>宁可不静不能静错；只删文本＋degraded</td></tr>
+<tr><td>Substitute</td><td>默认否（ASR 错字场景可选开启）</td><td>"听到源词≠显示新词"是已知取舍而非 bug</td></tr>
+<tr><td>grounded=false 推测修正</td><td><b>永不</b>静音、永不自动进判分</td><td>仅角标建议，用户逐句采纳</td></tr>
+<tr><td>Strip（[音乐]/♪）</td><td>否</td><td>非语音标记无音可静、免 ts（B2）</td></tr>
+</table>
+
+<h2>验证（13 §2）</h2>
+<table>
+<tr><th>维度</th><th>手段</th></tr>
+<tr><td>漏判/误判</td><td>人工构造夹具；mute_spans vs EditScript delete 区间机器比对（覆盖率/越界率）；真机人工听辨（吞字/消音/fade）</td></tr>
+<tr><td>时长不变量</td><td>全部样本处理后与原始逐帧等长（PCM 校验和）</td></tr>
+<tr><td>句边界</td><td>静音只在句内；句 start/end 不变；时间轴 1:1</td></tr>
+<tr><td>T3/强口音</td><td>cue 级对齐不准时静音与 ASR/语音听写同口径标 Beta</td></tr>
+</table>
+<p class="q" style="margin-top:12px">质疑：Q28（forced alignment 的端侧执行归属：media::asr-runtime 还是独立对齐 adapter；06 仅明确 mute 判定在 core，对齐能力实现位置未点名）。</p>
+</div>
+</body></html>

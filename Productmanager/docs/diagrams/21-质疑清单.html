@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>21 · 绘图质疑清单 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:16px}
+h2{font-size:15px;margin:22px 0 8px}
+h2.gA{color:var(--blue)}h2.gB{color:var(--purple)}h2.gC{color:var(--gold)}h2.gD{color:var(--cyan)}h2.gE{color:var(--green)}h2.gF{color:var(--red)}h2.gG{color:#db61a2}
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.fbtn{background:var(--panel);border:1px solid var(--bd);border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer;color:var(--mut)}
+.fbtn.on{border-color:var(--blue);color:var(--txt);background:#0c1622}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:6px}
+th,td{border:1px solid var(--bd);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+tbody tr td:first-child{font-family:Consolas,monospace;color:var(--gold);white-space:nowrap}
+tbody tr:hover td{background:#11181f}
+tbody tr.hide{display:none}
+.prio{display:inline-block;font-size:10px;border-radius:5px;padding:1px 7px;white-space:nowrap}
+.p1{background:#7a1f1f;color:#ffd9d4}.p2{background:#6b5210;color:#ffe9b0}.p3{background:#1f3a5f;color:#c9e2ff}.ps{background:#14532d;color:#bbf7d0}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.card{border:1px solid var(--bd);border-radius:10px;background:var(--panel);padding:12px}
+.card b{font-size:22px;display:block}
+.card.c1 b{color:var(--red)}.card.c2 b{color:var(--gold)}.card.c3 b{color:var(--blue)}.card.c4 b{color:var(--green)}
+.card small{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>21 · 绘图质疑清单（Q1–Q34）</h1>
+<div class="sub">绘制 01–16 图时发现的 06 v2 未显式定义点 ｜ 每条：位置 / 锚点 / 疑问 / 暂按理解 ｜ 用户裁定后回改对应图</div>
+
+<div class="summary">
+  <div class="card c1"><b>6</b><small>契约冻结门前必须裁定（Q13/14/15/16/17/21）</small></div>
+  <div class="card c2"><b>7</b><small>架构边界项（Q1–Q5/Q9/Q12）</small></div>
+  <div class="card c3"><b>20</b><small>可随实现文档/ADR 后补</small></div>
+  <div class="card c4"><b>1+</b><small>等 spike 产出（Q31；Q34 部分）</small></div>
+</div>
+
+<div class="filterbar">
+  <button class="fbtn on" data-f="all">全部 34</button>
+  <button class="fbtn" data-f="1">🔴 冻结门前</button>
+  <button class="fbtn" data-f="2">🟡 架构边界</button>
+  <button class="fbtn" data-f="3">🔵 后补</button>
+  <button class="fbtn" data-f="s">🟢 等 spike</button>
+</div>
+
+<h2 class="gA">A. 结构与 crate 边界</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="2"><td>Q1</td><td>图03 组件图"九 crate"</td><td>06 §2.2</td><td>命名条目 ffi/app/core/providers/storage/media/sync/adapter-*/L5 worker；adapter 族/L5 是否各计一 crate？</td><td>命名条目计 9 单元，另加两壳</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="2"><td>Q2</td><td>图02/03/04 adapter-gateway</td><td>06 §2.2</td><td>"gateway（端侧全开源）"是否独立 adapter crate？与商业 OAuth 网关客户端是否同名重叠？</td><td>开源成员+问号</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="2"><td>Q3</td><td>图03/05 headless 通道</td><td>06 §2.3、§4.2-L3</td><td>headless 与 app：进程内直构 App vs JSON-RPC 仅第二传输面？</td><td>进程内直构 + JSON-RPC 对外</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="2"><td>Q4</td><td>图03 repository 端口</td><td>06 §2.3、§13 #5</td><td>ProgressStore 外的十余张表经哪组端口？media/sync→core 方向？</td><td>app 用 storage，端口名留 spec；sync→core；media 仅 impl trait</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="2"><td>Q5</td><td>图03/05 sync HTTP 客户端</td><td>06 §8</td><td>推拉客户端在 sync 还是商业 adapter？</td><td>sync 自持推拉</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="2"><td>Q12</td><td>图02 双 workspace</td><td>06 §2.5</td><td>overlay 是独立 workspace path 依赖，还是同 workspace 可选成员？</td><td>物理分离+path/git 叠加</td><td><span class="prio p2">架构边界</span></td></tr>
+</tbody></table>
+
+<h2 class="gB">B. 装配与能力</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="3"><td>Q7</td><td>图04 NullAccount/byok</td><td>06 §2.5</td><td>NullAccount/byok-* 独立 adapter crate 还是 feature？</td><td>开源 adapter 成员</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q8</td><td>图04 审查页归属</td><td>03 §4.1、06 §2.5</td><td>review_page 同壳能力页还是独立壳工程？</td><td>同壳能力位</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="2"><td>Q9</td><td>图05 wiring 落点</td><td>06 §2.3</td><td>newtype(ProgressStore) 与三 main（尤其 headless main）所在模块/crate？</td><td>逻辑装配点；crate 待定</td><td><span class="prio p2">架构边界</span></td></tr>
+<tr data-p="3"><td>Q10</td><td>图05/09 L5 bin 形态</td><td>06 §2.2</td><td>网关/GPU worker 单 bin 多角色 vs 双 bin？</td><td>两类进程，bin 数待定</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q11</td><td>图02/05 capabilities</td><td>06 §2.5</td><td>GetCapabilities 静态构建配置 vs 运行时 entitlement？</td><td>装配注入；含静态+动态位</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<h2 class="gC">C. 契约 / 类型 / schema</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="1"><td>Q13</td><td>consent.scope 多处</td><td>06 §3.7</td><td>scope 枚举（仅云端 ASR？MT/LLM/同步各有？）</td><td>保留字段不填值；按 ASR 场景画</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="1"><td>Q14</td><td>图06/07 reason</td><td>06 §3.5</td><td>Reason 细分枚举未穷举</td><td>Option&lt;Reason&gt; 占位</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="1"><td>Q15</td><td>图06/14 判分类型</td><td>06 §3.2、04 §5</td><td>ScoringResult/TokenVerdict/DictationState 无显式 schema</td><td>按 04 §5 推导字段并标注</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="1"><td>Q16</td><td>图06/10/13 生命周期态</td><td>06 §10.5/§9/§3.1</td><td>Queued 外外层态未命名；spec 在 backlog</td><td>推导名+ADR 待落</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="1"><td>Q17</td><td>图06/07 FSRS</td><td>06 §10.1</td><td>srs_records FSRS 具体字段未定</td><td>due_at/state 占位</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="3"><td>Q27</td><td>图11.1/15 暂停事件</td><td>06 §3.1</td><td>事件目录无"句末暂停"事件名</td><td>ViewState 增量表达；名待补</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q30</td><td>图14 复查承载</td><td>04 §5、03 §4.1</td><td>多写词复查 vs 审查页/商业跳过审查页关系</td><td>标注产物，承载待定</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<h2 class="gD">D. 数据 / 存储</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="3"><td>Q18</td><td>图07 ER 字段/queue 表</td><td>06 §13 #5</td><td>列级 DDL 未定义；mute_spans 独立表/内联；任务队列表结构</td><td>推导字段；独立 mute_spans；tasks.lifecycle 承载队列</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q19</td><td>图07/09 删除审计</td><td>06 §8</td><td>72h 删除日志是否落 PG 审计表？</td><td>S3 生命周期+监控；PG 表问号</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q20</td><td>图07 四类记录形态</td><td>06 §8</td><td>单表 kind 判别 vs 四表？</td><td>单表 kind+payload</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q29</td><td>图13/07 L5 任务表</td><td>06 §13 #5</td><td>PG 清单无任务表；worker 任务行/消费组状态存哪？</td><td>推导"任务/结果行"，ER 未加表</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<h2 class="gE">E. 工序 / 数据流</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="1"><td>Q21</td><td>图08/10/13 export stage</td><td>06 §3.1</td><td>export 的产物与流向无章节定义</td><td>末位 stage，产物留空</td><td><span class="prio p1">冻结门</span></td></tr>
+<tr data-p="3"><td>Q22</td><td>图01/08 商业 LLM 路径</td><td>05 §3.1/§3.3</td><td>商业切句/重写经 L5 中转还是端直连？</td><td>开源直连/商业走 L5</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q26</td><td>图11.2 LWW 回执</td><td>06 §8</td><td>冲突裁定同步 returning 还是只走增量？</td><td>returning + 下行归并</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q28</td><td>图12 对齐归属</td><td>06 §3.5、05 §1.1</td><td>局部 forced alignment 在 media 还是独立 adapter？</td><td>media 侧+待确认</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<h2 class="gF">F. 部署 / 平台</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="3"><td>Q23</td><td>图09 Android 产物</td><td>06 §13 #7 vs 09 §8</td><td>AAB vs APK？DLL/.so 是 cargo 层</td><td>并列 AAB/APK；.so 另层</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q24</td><td>图09 MinIO</td><td>06 §6</td><td>MinIO dev 还是生产自托管？平迁条件？</td><td>标"MinIO 起步"待环境裁定</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<h2 class="gG">G. 状态机计数 / 实现细节</h2>
+<table>
+<tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
+<tbody>
+<tr data-p="3"><td>Q25</td><td>图10 七态计数</td><td>06 §10.2</td><td>Failed/Retrying/降级是否计入"七态"？</td><td>七态主链+失败分支；降级非状态</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="s"><td>Q31</td><td>图15 采样数值</td><td>09 NFR-T1、06 §14</td><td>采样周期/提前量留实现文档，spike #2 未出</td><td>只画预算结构，留空</td><td><span class="prio ps">等 spike</span></td></tr>
+<tr data-p="3"><td>Q32</td><td>图16 OTA 落点</td><td>06 §2.2</td><td>管理器 app 内模块 vs 独立 crate？</td><td>app 服务模块</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q33</td><td>图16 水位/LRU 窗口</td><td>06 §10.2/§10.4</td><td>水位数值、旧语种判定窗口未定</td><td>只画机制</td><td><span class="prio p3">后补</span></td></tr>
+<tr data-p="3"><td>Q34</td><td>图16 模型校验机制</td><td>06 §10.2</td><td>是否含签名验签、公钥分发？</td><td>画校验器，机制待补</td><td><span class="prio p3">后补</span></td></tr>
+</tbody></table>
+
+<script>
+const btns=document.querySelectorAll('.fbtn');
+const rows=document.querySelectorAll('tbody tr');
+btns.forEach(b=>b.addEventListener('click',()=>{
+  btns.forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const f=b.dataset.f;
+  rows.forEach(r=>{r.classList.toggle('hide',!(f==='all'||r.dataset.p===f));});
+}));
+</script>
+</div>
+</body></html>

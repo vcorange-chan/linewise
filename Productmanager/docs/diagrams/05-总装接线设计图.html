@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 · 总装接线设计图 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1480px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:13px;margin-bottom:20px}
+h2{font-size:16px;color:var(--blue);margin:28px 0 10px}
+.roots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.root{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--board)}
+.root .rh{padding:10px 14px;font-weight:700;font-size:14px;letter-spacing:.5px}
+.r-a .rh{background:rgba(86,212,221,.12);color:var(--cyan);border-bottom:1px solid #235}
+.r-b .rh{background:rgba(63,185,80,.12);color:var(--green);border-bottom:1px solid #253}
+.r-c .rh{background:rgba(248,81,73,.12);color:var(--red);border-bottom:1px solid #523}
+.step{display:flex;gap:10px;padding:10px 14px;position:relative}
+.step .n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--panel);border:1px solid var(--bd);text-align:center;line-height:20px;font-size:12px;color:var(--mut)}
+.step .c b{font-size:13px}.step .c small{color:var(--mut)}
+.step:not(:last-child)::after{content:"▾";position:absolute;left:23px;bottom:-8px;color:#5c6675;font-size:12px;z-index:2}
+.target{padding:10px 14px;background:#0c1622;border-top:1px dashed #1f4e79;font-size:12.5px}
+.target b{color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+th,td{border:1px solid var(--bd);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+td:first-child{white-space:nowrap;color:#79c0ff;font-family:Consolas,monospace;font-size:11.5px}
+tr:hover td{background:#11181f}
+.rules{counter-reset:r}
+.rule{border:1px solid var(--bd);border-radius:10px;background:var(--panel);padding:10px 14px;margin:8px 0;position:relative;padding-left:44px}
+.rule::before{counter-increment:r;content:counter(r);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#111;font-weight:700;text-align:center;line-height:22px;font-size:12px}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px 5px;font-size:11.5px;color:#79c0ff}
+.q{color:var(--red)}
+@media(max-width:1080px){.roots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>05 · 总装接线设计图：三个组合根的依赖注入路径</h1>
+<div class="sub">所有"选谁"的决策只在 main 发生；workspace 内无 crate 直依赖 adapter 具体实现 ｜ 事实源 06 v2 §2.3/§2.5/§3.6</div>
+
+<div class="roots">
+  <div class="root r-a">
+    <div class="rh">A · ffi main（UI 形态）<br><span style="font-weight:400;font-size:11px;color:var(--mut)">cdylib 初始化点（见质疑 Q9）</span></div>
+    <div class="step"><div class="n">1</div><div class="c"><b>读形态配置</b><br><small>开源构建 / 商业 overlay（path/git 依赖）；cfg(feature) 端内可选项</small></div></div>
+    <div class="step"><div class="n">2</div><div class="c"><b>持久化</b><br><small><code>SqliteStore::open(path)</code> → 迁移链（user_version 只增）；装配层 newtype 包装为 <code>ProgressStore</code></small></div></div>
+    <div class="step"><div class="n">3</div><div class="c"><b>provider 集</b><br><small>Asr=Whisper/Gateway；Llm=Byok <b>Registry 成本路由</b>（廉价档切句重写/强档 verify）；Mt=Byok；Account=NullAccount｜OAuth；media 三 trait=MpvMedia(libmpv)</small></div></div>
+    <div class="step"><div class="n">4</div><div class="c"><b>SyncDriver</b><br><small>商业形态装配；开源缺省不构造</small></div></div>
+    <div class="step"><div class="n">5</div><div class="c"><b>App::new(...)</b><br><small>同一构造路径；注入 GetCapabilities；挂 ffi 纯转发面；frb 生成 DTO（命令/查询/事件 + 单调序号 + 轮询兜底）</small></div></div>
+    <div class="target"><b>链接：</b>linewise-ffi（转发）→ <b>linewise-app</b> → core + providers trait；实例化 storage / media / sync / adapters</div>
+  </div>
+
+  <div class="root r-b">
+    <div class="rh">B · headless main（与 app 同日创建）</div>
+    <div class="step"><div class="n">1</div><div class="c"><b>读操作脚本/回放配置</b><br><small>墙钟→单调序号、实例 id→稳定 id（回放归一化前置）</small></div></div>
+    <div class="step"><div class="n">2</div><div class="c"><b>持久化</b><br><small>SqliteStore 临时库 / 镜像库</small></div></div>
+    <div class="step"><div class="n">3</div><div class="c"><b>provider 集</b><br><small>默认 <b>fake providers</b>（L1 全流程同源）；可切真实实现做端到端冒烟</small></div></div>
+    <div class="step"><div class="n">4</div><div class="c"><b>App::new(...) — 同一构造，零特判</b><br><small>差异仅在传入实现集合与能力位；media 为 Null/录制型（不发声）</small></div></div>
+    <div class="step"><div class="n">5</div><div class="c"><b>JSON-RPC 第二传输面</b><br><small>复用同一 DTO（L3 传输无关证据）；采集核心事件序列 → 与两 UI 壳 diff=0</small></div></div>
+    <div class="target"><b>链接：</b>headless 直达 <b>linewise-app</b>（不经 ffi crate，否则反向依赖）→ core</div>
+  </div>
+
+  <div class="root r-c">
+    <div class="rh">C · L5 worker main（闭源独立仓库）</div>
+    <div class="step"><div class="n">1</div><div class="c"><b>读环境/角色配置</b><br><small>axum 网关角色 vs GPU worker 角色（见质疑 Q10）</small></div></div>
+    <div class="step"><div class="n">2</div><div class="c"><b>基础设施</b><br><small>PG pool（sqlx 编译期校验）；Redis Streams（JobQueue trait 实现，A2=B）；S3 client（72h TTL）</small></div></div>
+    <div class="step"><div class="n">3</div><div class="c"><b>云侧 provider 集</b><br><small>Asr=faster-whisper GPU+API 兜底；Llm=多供应商 Registry（强档异构 verify）；Mt=Azure/Google+NLLB+韩语路由</small></div></div>
+    <div class="step"><div class="n">4</div><div class="c"><b>CloudDriver::new(core::pipeline_spec, …)</b><br><small>消费组 ack/重投编排；<b>不依赖 app</b>；产出工序步 trace</small></div></div>
+    <div class="step"><div class="n">5</div><div class="c"><b>axum 暴露 OpenAPI /v1</b><br><small>X-Request-Id 贯穿网关→队列→worker；蓝绿无状态</small></div></div>
+    <div class="target"><b>链接：</b><b>linewise-core（版本化依赖）</b>——算法/spec/trace checker 与端侧同一份；不链接 app/sync/media/ffi</div>
+  </div>
+</div>
+
+<h2>注入路径明细（同一端口，三种实现）</h2>
+<table>
+<tr><th>注入物</th><th>A · ffi main</th><th>B · headless main</th><th>C · L5 worker main</th></tr>
+<tr><td>AsrProvider</td><td>WhisperAdapter（feature 可裁）/ 商业 GatewayAdapter</td><td>FakeAsr（L1）/ 真实可切</td><td>faster-whisper GPU + API 兜底</td></tr>
+<tr><td>LlmProvider ×3 方法</td><td>Byok 多供应商 + Registry 成本路由</td><td>FakeLlm 脚本化</td><td>云端 Registry + 强档异构 verify</td></tr>
+<tr><td>MtProvider</td><td>Byok（Azure/Google）</td><td>FakeMt</td><td>Azure/Google + NLLB-200 + 韩语路由</td></tr>
+<tr><td>AccountProvider</td><td>NullAccount ｜ OAuthAdapter</td><td>NullAccount</td><td>网关侧 OAuth 校验（服务端形态）</td></tr>
+<tr><td>ProgressStore</td><td>装配层 newtype(SqliteStore)</td><td>newtype(SqliteStore)</td><td>PG 实现（LWW upsert returning）</td></tr>
+<tr><td>Player/Demuxer/MuteRenderer</td><td>MpvMedia(libmpv)</td><td>Null/录制型</td><td>不装配（无播放）</td></tr>
+<tr><td>队列</td><td>无（状态机内 Queued 单任务排队）</td><td>无</td><td>Redis Streams 经 JobQueue trait</td></tr>
+<tr><td>SyncDriver</td><td>商业形态装配；开源缺省不构造</td><td>一般不装配</td><td>不适用（云端为服务端）</td></tr>
+<tr><td>GetCapabilities</td><td>装配注入（review_page / dictation_voice / cloud_sync / quota 流有无）</td><td>测试配置</td><td>不适用</td></tr>
+<tr><td>传输面</td><td>frb 类型化 DTO（事件主流+增量轮询兜底）</td><td>JSON-RPC 同一 DTO</td><td>axum REST /v1 OpenAPI</td></tr>
+<tr><td>🔒 spec / trace</td><td colspan="2">app 消费 core::pipeline_spec；工序步 trace → core trace checker（🔒3）</td><td>CloudDriver 消费同一 spec（🔒2）；trace → 同一 checker（🔒3）</td></tr>
+</table>
+
+<h2>接线规则（落地检查项）</h2>
+<div class="rule"><b>具体类型只在 main 出现。</b>静态约束：app / core / providers / storage 源码不得出现 adapter 结构名（可加 grep/CI 守门）。</div>
+<div class="rule"><b>App 构造路径单一。</b>ffi main 与 headless main 调用同一个 <code>App::new</code>/builder——差异仅传入实现集合与能力位，这是 diff=0 的构造前提。</div>
+<div class="rule"><b>成本路由在装配层。</b>廉价档 group_fragments/rewrite_sentence、强档 verify_equivalence 的选择是 Registry 策略，trait 三方法同权无感知（§3.6）。</div>
+<div class="rule"><b>ProgressStore 注入不产生 crate 边。</b>newtype 在装配层，storage 仍只 →core、不依赖 providers。</div>
+<div class="rule"><b>L5 只链接 core。</b>CloudDriver 用 core::pipeline_spec 与全部纯算法，不链接 app / sync / media / ffi（单写者落盘 vs 消费组 ack/重投不拧进同一编排）。</div>
+<div class="rule"><b>能力双层处置。</b>编译期：workspace 隔离 + cargo tree 零闭源断言；运行时：GetCapabilities 注入（quota 流有无、OTA 失败云端降级、无审查能力不生成 ViewContract 条目）。</div>
+
+<p class="q">质疑：Q9（ffi main 形态＝cdylib 初始化构造；wiring/newtype 落点：ffi crate 还是独立 bootstrap 模块；headless main 所在 crate）；Q10（L5 单 bin 多角色 vs 网关/worker 双 bin）；Q11（GetCapabilities 来源：静态构建配置 vs 运行时账户 entitlement 数据驱动）。</p>
+</div>
+</body></html>

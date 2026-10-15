@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 · Dataflow — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1380px;margin:0 auto;padding:26px 22px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:20px}
+h2{font-size:16px;margin:30px 0 12px}
+h2 .h-tag{font-size:11px;color:var(--mut);font-weight:400;margin-left:8px}
+.mainflow{display:flex;flex-direction:column;gap:0;align-items:center}
+.stage{background:var(--panel);border:1px solid var(--bd);border-radius:11px;padding:10px 14px;max-width:880px;width:100%;position:relative}
+.stage b{font-size:13.5px}.stage .body{color:#c9d4e1;font-size:12.5px;margin-top:2px}
+.stage .carrier{float:right;font-size:10.5px;color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:1px 7px;margin-left:8px}
+.s-local{border-left:4px solid var(--green)}.s-provider{border-left:4px solid var(--purple)}.s-core{border-left:4px solid var(--blue)}.s-storage{border-left:4px solid var(--gold)}.s-shell{border-left:4px solid var(--cyan)}
+.arrow-d{color:#5c6675;font-size:15px;line-height:1;margin:3px 0}
+.gate{border:1.5px solid var(--red);border-radius:12px;background:rgba(248,81,73,.07);padding:10px 14px;max-width:880px;width:100%}
+.gate b{color:#ffa198}
+.branches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:880px;width:100%}
+.br{border:1px solid var(--bd);border-radius:9px;padding:8px 10px;font-size:12px;background:var(--board)}
+.br.local{border-color:#2f5d3a}.br.cloud{border-color:#8a3a3a}.br.block{border-color:#8a6d1f}
+.bound{display:inline-block;font-size:10px;border-radius:5px;padding:0 6px;margin-right:5px;font-family:Consolas,monospace}
+.b1{background:#1f6feb;color:#fff}.b2{background:#6e7681;color:#fff}.b3{background:#d29922;color:#111}.b4{background:#f85149;color:#fff}.b5{background:#a371f7;color:#fff}
+.lock{color:var(--green);font-size:10.5px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lane{border:1px solid var(--bd);border-radius:12px;background:var(--board);padding:12px}
+.lane h3{margin:0 0 10px;font-size:12.5px}
+.lane.ota h3{color:var(--cyan)}.lane.sync h3{color:var(--green)}
+.chain{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px}
+.chip{border:1px solid var(--bd);border-radius:8px;padding:5px 8px;background:var(--panel)}
+.chip.hot{border-color:var(--gold);color:#e3b341}.chip.bad{border-color:var(--red);color:#ffa198}
+.sep{color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11px;color:#79c0ff}
+.q{color:var(--red)}
+@media(max-width:900px){.branches,.side{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>08 · Dataflow：主处理流 ＋ 同意门 ＋ OTA 流 ＋ 同步 cursor 流</h1>
+<div class="sub">工序顺序硬约束不可颠倒（05 §1.2）；每步标注契约载体与边界 ｜ <span class="bound b1">①</span>FFI <span class="bound b2">②</span>Provider <span class="bound b3">③</span>Storage <span class="bound b4">④</span>LLM输出 <span class="bound b5">⑤</span>L5 API ｜ <span class="lock">🔒 不出端</span></div>
+
+<h2>主处理流<span class="h-tag">import → 抽轨/ASR → 切句 → 回填 → 二次切分 → 重写 → 静音 → 翻译 → 入库 → 学习</span></h2>
+<div class="mainflow">
+  <div class="stage s-shell"><span class="carrier">① import_material（幂等 key=内容哈希）</span><b>1 · 导入素材</b><div class="body">视频/音频 ±字幕；§10.4 即全量拷贝进应用私有目录（内容寻址命名），Android SAF 一次性授权、源文件不持引用；PGS 位图字幕明确拒绝并提示。<span class="lock">🔒</span></div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><b>2 · 分叉：有字幕 / 无字幕</b><div class="body">有：解析 SRT/VTT/ASS/LRC/TXT + 编码探测（UTF-8/GBK/UTF-16）→ 脏字幕线性化；TXT 走 LLM 划句＋forced alignment 反填，失败降级阅读稿。<span class="lock">🔒</span><br>无：libmpv demux 抽轨 → 16kHz 单声道 Opus 32kbps <span class="lock">🔒</span></div></div>
+  <div class="arrow-d">▾</div>
+  <div class="gate"><b>3 · 同意门（无字幕需云端 ASR 时）</b> 未同意 → 直接返回 <code>LW-CORE-CONSENT-REQUIRED</code>（零网络请求）；<code>ViewState.consent.prompt_pending</code> 驱动壳渲染提示；<code>set_cloud_consent(granted,scope)</code> 幂等、记录入库、CloudConsentChanged 留痕。
+    <div class="branches" style="margin-top:9px">
+      <div class="br local"><b>拒绝 · 本地可用</b><br><span class="bound b2">②</span>AsrProvider=whisper.cpp/sherpa-onnx <span class="lock">🔒</span></div>
+      <div class="br block"><b>拒绝 · 本地不可用</b><br>4h 处理阻塞，显式呈现原因（产品决策非静默失败）</div>
+      <div class="br cloud"><b>同意（商业）</b><br>Opus ≈15MB/h <span class="bound b5">⑤</span> 上云 faster-whisper GPU；处理完即删，72h TTL</div>
+    </div>
+  </div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><span class="carrier">Fragment / WordSpan（SubtitleCue.words 挂点）</span><b>4 · 带词级时间戳碎片</b><div class="body">ASR 返回已归一化输出（words+confidence+归一化时间戳），实现差异不泄漏进契约；跨实现 ±40ms 容差 golden。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>LlmProvider.group_fragments（廉价档·JSON mode） <span class="bound b4">④</span></span><b>5 · [工序1] 无损切句</b><div class="body">LLM 只输出碎片索引分组；schema(deny_unknown_fields)＋partition 完整性＋词级 diff 0 增删改；失败重试 ≤2 → 人工。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><b>6 · min/max 时间戳回填</b><div class="body">core 确定性算法，LLM 不算时间。<span class="lock">🔒</span></div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><b>7 · [工序2] 过长句二次切分 resegment</b><div class="body">&gt;25s 或 CJK&gt;24 字 / 拉丁&gt;180 字符；仍无损，仅拆边界。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>rewrite_sentence → EditScript v2 ＋ <span class="bound b4">④</span>verify_equivalence（强档异构）</span><b>8 · [工序3] 句内受限重写</b><div class="body">护栏①规则锁（不可变 token/句边界锁/单句 &gt;20% 整句回退）；护栏②语义等价交叉校验，偏离回退＋人工标记；护栏③ diff 可逐句还原、原始版永久保留；grounded=false 仅角标不自动应用。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><span class="carrier">mute_spans（core 纯函数）→ SilenceDegraded 事件</span><b>9 · 静音区间计算 <span style="color:var(--gold)">🔒1</span></b><div class="body">词戳齐→精确（30–60ms 保护间隙、连续段合并）；越界→钳制句内；对不齐→只删文本并标 silence_degraded=true（进 canonical schema/golden）。<span class="lock">🔒</span></div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-local" style="border-left-color:var(--cyan)"><span class="carrier"><span class="bound b2">②</span>MuteRenderer（media 执行层）</span><b>10 · 渲染处理版音频</b><div class="body">FFmpeg(libmpv) 幅度归零 volume=0 ＋ 两端 20–50ms fade；独立新文件 ProcessedAudio{mute_spans,file_path,checksum}；<b>硬不变量：输出时长=输入−Σ有效静音区间</b>（PCM 校验和）；原始永不覆盖；4h 桌面 ≤8min。<span class="lock">🔒</span></div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>MtProvider ｜ 键=(句规范化哈希, 目标语种)</span><b>11 · 翻译（清洗版为源）</b><div class="body">Azure/Google（T1/T2）＋NLLB-200 兜底（T3）＋韩语专用路由；内容寻址缓存命中 &lt;50ms，公共缓存同句万人复用（命中率＝经营指标）。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-storage"><span class="carrier"><span class="bound b3">③</span> 迁移链 · 每块落盘</span><b>12 · 双轨入库 SQLite</b><div class="body">原始/清洗文本 · 编辑脚本 · 双音频路径 · 词级戳映射 · 时间轴；学习记录与任务队列同库不同表。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-shell"><b>13 · 模式自动绑定</b><div class="body">状态机决定源，UI 绝不自己 switch；换源只在句边界。continuous=原始音视频+原始字幕；intensive=处理版音频+清洗版（两版等长，位置无缝保留）。</div></div>
+  <div class="arrow-d">▾</div>
+  <div class="stage s-core"><span class="carrier">submit_dictation(text, composition_active) · SentenceScored</span><b>14 · 学习 / 判分 / SRS</b><div class="body">免责词表（delete 词）＋每语种归一化插件；IME 监听 compositionend 组词期不判分；多写词不计分独立标注；score → FSRS 调度（core）→ srs_queue → 错题自动入复习集。</div></div>
+</div>
+
+<h2>旁路流</h2>
+<div class="side">
+  <div class="lane ota">
+    <h3>OTA 下载流（§10.2 · pipeline_spec 第二实例 · 端云共享 spec 首战）</h3>
+    <div class="chain">
+      <span class="chip">能力宣告缺模型</span><span class="sep">→</span>
+      <span class="chip">Idle</span><span class="sep">→</span><span class="chip">Checking</span><span class="sep">→</span>
+      <span class="chip hot">Downloading（分块落盘+偏移持久化；进度复用节流契约）</span>
+      <span class="sep">⇄</span><span class="chip">Paused 断点续传</span><span class="sep">→</span>
+      <span class="chip">Verifying（损坏重下）</span><span class="sep">→</span>
+      <span class="chip">Activating（失败原子回滚保旧模型）</span><span class="sep">→</span><span class="chip">Active</span>
+    </div>
+    <div class="chain" style="margin-top:8px">
+      <span class="chip bad">Failed → Retrying</span><span class="sep">→ 穷尽失败 →</span>
+      <span class="chip bad">能力降级：回退云端 ASR（GetCapabilities 下发；首启无模型可降级可用）</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:8px">磁盘预检 · 旧语种模型 LRU · 容量水位；验收：任意断点杀进程续跑不重来；激活失败旧模型可用。</div>
+  </div>
+  <div class="lane sync">
+    <h3>同步 cursor 流（商业版 §8 · LWW 纯逻辑在 core，driver 在 sync crate）</h3>
+    <div class="chain">
+      <span class="chip">本地四类变更（错题/复习/兴趣/画像）批量+客户端句级版本</span><span class="sep">→</span>
+      <span class="chip">sync driver 推送（重试幂等）</span><span class="sep">→</span>
+      <span class="chip">L5 按句 updated_at upsert returning；冲突取后写</span>
+    </div>
+    <div class="chain" style="margin-top:8px">
+      <span class="chip">设备 since(cursor)</span><span class="sep">→</span><span class="chip">拉增量</span><span class="sep">→</span>
+      <span class="chip">core LWW 归并</span><span class="sep">→</span><span class="chip">本地落盘 · 回写新 cursor</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:8px">单用户多端冲突窗口极小；开源版无此流（GetCapabilities 宣告 cloud_sync 缺省）。</div>
+  </div>
+</div>
+
+<h2>契约载体与边界一览</h2>
+<table>
+<tr><th>阶段</th><th>命令/查询/事件</th><th>跨边界</th><th>是否出端</th></tr>
+<tr><td>导入</td><td><code>import_material</code>（幂等=内容哈希）</td><td><span class="bound b1">①</span></td><td class="lock">否（拷贝进私有目录）</td></tr>
+<tr><td>抽轨/静音</td><td>start_processing / TaskStageChanged / SilenceDegraded</td><td><span class="bound b2">②</span>media</td><td class="lock">否（视频字节与渲染全本地）</td></tr>
+<tr><td>ASR</td><td>start_processing；consent 门</td><td><span class="bound b2">②</span>Asr / <span class="bound b5">⑤</span></td><td>本地否；云端仅 Opus（同意后，72h TTL）</td></tr>
+<tr><td>切句/重写/校验</td><td>任务内 LLM 调用</td><td><span class="bound b2">②</span>Llm / <span class="bound b5">⑤</span></td><td>文本经 LLM（BYOK 自担/商业走 L5，Q22）</td></tr>
+<tr><td>翻译</td><td>任务内；内容寻址缓存</td><td><span class="bound b2">②</span>Mt</td><td>清洗版句文本</td></tr>
+<tr><td>入库</td><td>查询快照 fold</td><td><span class="bound b3">③</span></td><td class="lock">否</td></tr>
+<tr><td>判分/复习</td><td>submit_dictation / SentenceScored</td><td>—</td><td class="lock">否</td></tr>
+<tr><td>OTA</td><td>ota 命令族 / ModelStateChanged / ModelDownloadProgress</td><td>CDN（模型下行）</td><td class="lock">用户数据否</td></tr>
+<tr><td>同步</td><td>sync / CloudConsentChanged</td><td><span class="bound b5">⑤</span></td><td>仅四类学习记录（同意后）</td></tr>
+</table>
+<p class="q" style="margin-top:12px">质疑：Q21（Stage 枚举含 export 但无章节定义其产物流向）；Q22（商业版切句/重写文本是否经 L5 中转，按 05 §3 开源 BYOK 直连、商业走 L5 绘制）。</p>
+</div>
+</body></html>

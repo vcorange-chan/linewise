@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16 · LLD-5 OTA 管理器 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:18px}
+h2{font-size:15px;margin:24px 0 8px;color:var(--blue)}
+.diagram{display:grid;grid-template-columns:1.4fr .8fr 1fr;gap:12px;align-items:start}
+.mgr{border:1.5px solid #2a6b2a;border-radius:14px;background:var(--board);padding:14px}
+.mgr .mt{font-weight:700;color:var(--green);font-size:13px;margin-bottom:8px}
+.mod{background:var(--panel);border:1px solid var(--bd);border-left-width:4px;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12px}
+.mod b{font-size:12.5px}.mod small{color:var(--mut)}
+.m1{border-left-color:var(--cyan)}.m2{border-left-color:var(--blue)}.m3{border-left-color:var(--gold)}.m4{border-left-color:#b083f0}.m5{border-left-color:#ff942d}.m6{border-left-color:var(--red)}
+.cdnsrv{border:1.5px solid #1f5f5f;border-radius:14px;background:rgba(86,212,221,.05);padding:14px;text-align:center}
+.fs{background:#1c1606;border:1px solid #6b5210;border-radius:14px;padding:14px;font-size:12px}
+.go{text-align:center;color:#5c6675;font-size:12px}
+.cap{border:1px solid var(--red);border-radius:10px;background:rgba(248,81,73,.08);padding:10px 12px;font-size:12px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+.qt{border:1px dashed var(--gold);border-radius:9px;padding:8px 10px;font-size:12px;margin-top:10px}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11px;color:#79c0ff}
+@media(max-width:1000px){.diagram{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>16 · LLD-5 OTA 管理器</h1>
+<div class="sub">七态机＝pipeline_spec 第二实例（端云共享 spec 🔒2）；管理器负责磁盘 LRU/水位、断点续传、原子激活、能力降级联动 ｜ 事实源 06 §10.2/§2.5，09 §6</div>
+
+<div class="diagram">
+  <div class="mgr">
+    <div class="mt">OTA 管理器（端侧 driver · 按 app 装配的服务模块绘制，Q32）</div>
+    <div class="mod m1"><b>命令面</b><br><small>ota 命令族：check / start / pause / resume / cancel；信封幂等（Uuid v7）</small></div>
+    <div class="mod m2"><b>七态推进器</b><br><small>消费 core::pipeline_spec::ota 纯函数；自身不拥有迁移定义（🔒2）；trace 🔒3</small></div>
+    <div class="mod m3"><b>磁盘预检 · 水位 · LRU</b><br><small>剩余空间≥模型+水位余量；旧语种模型按 LRU 淘汰；当前/回滚目标不淘汰；与素材库清理同册（§10.4 运维文档）</small></div>
+    <div class="mod m4"><b>分块下载器</b><br><small>分块落盘＋续传偏移持久化；任意断点杀进程续跑不重来；ModelDownloadProgress 复用节流契约</small></div>
+    <div class="mod m5"><b>校验器</b><br><small>checksum/签名（机制待补 Q34）；损坏→重下</small></div>
+    <div class="mod m6"><b>原子激活器</b><br><small>新模型暂存→manifest 指针单步切换；失败回滚保旧模型——旧模型一直 Active</small></div>
+    <div class="mod" style="border-left-color:var(--green)"><b>事件</b><br><small>ModelStateChanged / ModelDownloadProgress（golden 事件目录）；200ms 实现值可调</small></div>
+  </div>
+
+  <div class="go">
+    下载<br>⇄<br>
+    <div class="cdnsrv" style="margin:8px 0"><b>模型 OTA CDN</b><br><small>base ~140MB / small ~460MB / 量化 40–150MB；iOS 仅数据文件，不下发可执行代码</small></div>
+    读写<br>⇄
+  </div>
+
+  <div>
+    <div class="fs"><b>应用私有目录 · models/</b><br><br>内容寻址模型文件；<code>manifest 指针</code>指向当前 Active 模型；旧模型保留至新模型激活成功（回滚保险）；模型不进安装包。</div>
+    <div class="cap"><b>GetCapabilities 降级联动</b><br>穷尽失败/激活失败 → 保旧模型或无模型 → 宣告 cloud_asr 可用并回退云端 ASR；首启无模型可降级可用；开源版无云端权限时显式呈现原因（参同意门）。</div>
+  </div>
+</div>
+
+<h2>策略表</h2>
+<table>
+<tr><th>策略</th><th>规则</th></tr>
+<tr><td>磁盘预检</td><td>Checking 后 Downloading 前；剩余 ≥ 模型大小＋水位余量；不足先 LRU</td></tr>
+<tr><td>LRU</td><td>旧语种按最近使用淘汰；当前/回滚目标模型不淘汰；水位与清理策略进 §10.4 运维文档</td></tr>
+<tr><td>断点续传</td><td>分块落盘＋偏移持久化；任意断点杀进程续跑不重来（验收）</td></tr>
+<tr><td>校验</td><td>checksum/签名失败 → 重下（Verifying→Downloading）</td></tr>
+<tr><td>原子激活</td><td>暂存＋manifest 指针单步切换；激活失败旧模型始终可用（验收）</td></tr>
+<tr><td>失败重试</td><td>Failed→Retrying 退避；穷尽失败不卡功能：回退云端 ASR</td></tr>
+<tr><td>进度契约</td><td>ModelDownloadProgress：percent 单调非减、允许合并、每 stage ≥1、终态必达携最终值</td></tr>
+<tr><td>iOS</td><td>数据文件形态下发，绝无可执行代码</td></tr>
+</table>
+
+<h2>spec / trace / 能力关系</h2>
+<table>
+<tr><th>关系</th><th>说明</th></tr>
+<tr><td>spec 实例</td><td>ota 迁移表与任务迁移表是 core::pipeline_spec 并列两实例；trace 受同一 checker 断言（🔒2/🔒3）</td></tr>
+<tr><td>包体积</td><td>模型不进 APK/AAB；随包只有 libmpv +15–25MB</td></tr>
+<tr><td>形态差异</td><td>商业/开源回退目标由 GetCapabilities 决定：有 cloud_sync/cloud_asr 权能则云端，否则显式阻塞呈现原因</td></tr>
+</table>
+<div class="qt">质疑：Q32（管理器在 app 内模块还是独立 crate/worker，九单元未单列 ota crate，按 app 服务模块绘制）；Q33（LRU 水位数值/旧语种判定窗口留运维文档）；Q34（模型签名公钥分发机制文档未写，按"存在校验器"绘制，机制待补）。</div>
+</div>
+</body></html>

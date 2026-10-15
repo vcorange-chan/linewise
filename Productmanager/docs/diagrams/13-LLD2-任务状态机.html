@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13 · LLD-2 任务状态机 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1420px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:18px}
+h2{font-size:15px;margin:24px 0 8px;color:var(--blue)}
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.spec{border:1.5px solid #1f4e79;border-radius:14px;background:var(--board);padding:14px}
+.spec h3{margin:0 0 8px;color:var(--blue);font-size:13.5px}
+.drv{border:1px solid var(--bd);border-radius:14px;background:var(--board);padding:14px}
+.drv h3{margin:0 0 8px;font-size:13.5px}
+.drv.app h3{color:var(--green)}.drv.cloud h3{color:var(--red)}
+.mod{background:var(--panel);border:1px solid var(--bd);border-left-width:4px;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:12px}
+.mod b{font-size:12.5px}.mod small{color:var(--mut)}
+.ms{border-left-color:var(--blue)}.ma{border-left-color:var(--green)}.mc{border-left-color:var(--red)}
+.order{font-family:Consolas,monospace;font-size:11px;background:#0a0d12;border:1px solid var(--bd);border-radius:7px;padding:8px 10px;margin:6px 0;color:#9be7ee}
+.checker{border:1.5px solid var(--gold);border-radius:10px;background:rgba(210,153,34,.08);padding:10px 13px;margin-top:10px;font-size:12px}
+.checker b{color:var(--gold)}
+.linknote{text-align:center;color:var(--mut);font-size:11.5px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11px;color:#79c0ff}
+.q{color:var(--red)}
+@media(max-width:980px){.arch{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>13 · LLD-2 任务状态机（模块结构图）</h1>
+<div class="sub">状态机定义在 core::pipeline_spec（纯函数·一等契约·golden）；app / L5 worker 各为 driver，无权私改 ｜ 事实源 06 §2.2/§2.4/§3.1/§8/§10.5</div>
+
+<div class="arch">
+  <div class="spec">
+    <h3>core::pipeline_spec（定义侧 · 🔒2）</h3>
+    <div class="mod ms"><b>生命周期迁移表</b><br><small>next(life_state, TaskEvent) → Transition；含 Queued 排队分支；外层名除 Queued 外待 ADR（Q16）</small></div>
+    <div class="mod ms"><b>Stage 工序偏序约束（DAG）</b></div>
+    <div class="order">asr ≤ segment ≤ refill ≤ resegment ≤ rewrite ≤ mute ≤ translate ≤ export</div>
+    <div class="mod ms"><b>reduce 纯函数</b><br><small>(state, StageOutcome) → (state′, events[])；无 IO、无 provider 调用、无异步</small></div>
+    <div class="mod ms"><b>trace_checker 纯函数（🔒3 唯一判据）</b><br><small>CI 断言 app trace 与 worker trace 两序列均满足迁移表+偏序——节奏可不同，步序不许出格</small></div>
+    <div class="mod ms"><b>回放归一化规则</b><br><small>墙钟时间戳→单调序号；实例 id→稳定 id；延迟/内存等计量字段标记不可比对；未归一字段白名单封闭</small></div>
+  </div>
+
+  <div>
+    <div class="drv app">
+      <h3>端侧 driver · linewise-app（推进侧）</h3>
+      <div class="mod ma"><b>TaskDriver</b><br><small>调 spec::reduce → 执行副作用（provider/storage/media）→ 每块落盘 → 发带单调序号事件</small></div>
+      <div class="mod ma"><b>并发闸门</b><br><small>≤1 active；第二任务 Queued；depth 进 ViewState；TASK-BUSY 仅用于显式取消排队/队列满</small></div>
+      <div class="mod ma"><b>session 幂等键表</b><br><small>Uuid v7 壳生成；24h TTL；同键返回首次结果；听写 key=draft_id、导入 key=内容哈希</small></div>
+      <div class="mod ma"><b>错误分流 + 取消结算</b><br><small>provider 类可重试；核心类转人工；CancelSettlement{billable_ms,charged} 已发生用量必计</small></div>
+      <div class="mod ma"><b>事件发射</b><br><small>frb Stream 主通道 + 单调序号 + 增量轮询兜底；TaskStageChanged 八 stage</small></div>
+    </div>
+    <div class="drv cloud" style="margin-top:12px">
+      <h3>云侧 driver · L5 worker（闭源，不依赖 app）</h3>
+      <div class="mod mc"><b>CloudTaskDriver</b><br><small>同一 spec::reduce + trace_checker（链接同一份 core 🔒1）；工序节奏可不同</small></div>
+      <div class="mod mc"><b>Redis Streams 消费组</b><br><small>ack / 重投 / 可见性；JobQueue trait 收敛访问（A2=B）；worker 幂等</small></div>
+      <div class="mod mc"><b>PG / S3</b><br><small>任务行/结果；Opus 72h TTL；X-Request-Id 贯穿</small></div>
+    </div>
+  </div>
+</div>
+
+<div class="linknote">两端 driver 各产出 trace ──▶ 同一个 <code>trace_checker</code>（core 纯函数）──▶ CI 断言双序列合法（🔒3）</div>
+
+<h2>职责边界表</h2>
+<table>
+<tr><th>模块</th><th>拥有</th><th>不拥有</th></tr>
+<tr><td>pipeline_spec（core）</td><td>迁移表、偏序、reduce、trace checker、归一化规则</td><td>IO、provider 调用、平台/异步</td></tr>
+<tr><td>app TaskDriver</td><td>副作用编排、并发闸门、幂等键表、取消结算、frb 事件</td><td>状态机定义（无权绕过/私改）</td></tr>
+<tr><td>L5 CloudTaskDriver</td><td>消费组 ack/重投、PG/S3/GPU 编排</td><td>app 任何 crate；同样无权改 spec</td></tr>
+<tr><td>storage</td><td>checkpoint/tasks 持久化、单写者 WAL</td><td>状态判定</td></tr>
+</table>
+
+<h2>并发/恢复 端云差异（L5 不依赖 app 的根因）</h2>
+<table>
+<tr><th></th><th>端侧 app</th><th>云侧 L5 worker</th></tr>
+<tr><td>并发模型</td><td>≤1 active，第二任务 Queued（双 4h 在 ≤1GB 不可行，排队是唯一诚实答案）</td><td>消费组多 worker 并发；按队列深度 KEDA/cron 伸缩</td></tr>
+<tr><td>恢复语义</td><td>单写者落盘；每块 checkpoint；崩溃从 (block_index, stage) 续跑不重来</td><td>消息 ack/重投、可见性超时、幂等执行</td></tr>
+<tr><td>不变量</td><td>proptest：永不两个并发 Task</td><td>trace 满足 spec 偏序；X-Request-Id 可追</td></tr>
+</table>
+
+<h2>事件节流契约（§3.1 分层）</h2>
+<table>
+<tr><th>层</th><th>规则</th></tr>
+<tr><td>契约（golden）</td><td>percent 单调非减；允许合并丢中间值；每 stage ≥1 条；终态事件必达携最终值</td></tr>
+<tr><td>实现（文档可调）</td><td>200ms 间隔等数值</td></tr>
+</table>
+<p class="q" style="margin-top:12px">质疑：Q16（生命周期外层名 AwaitingRetry 等为推导，待 pipeline_spec 首版 ADR）；Q29（L5 在 PG 的任务表未列入 06 §13 ER 清单，按"任务/结果行"推导绘制）。</p>
+</div>
+</body></html>

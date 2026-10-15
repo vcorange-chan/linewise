@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · ER Diagram — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1520px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:18px}
+h2{font-size:16px;margin:28px 0 12px}
+h2.sq{color:var(--green)}h2.pg{color:var(--red)}
+.db{border:2px solid;border-radius:14px;padding:16px;background:var(--board)}
+.db-sqlite{border-color:#2f5d3a}.db-pg{border-color:#8a3a3a;max-width:880px}
+.dbtag{font-weight:700;letter-spacing:1px;font-size:13px;margin-bottom:12px}
+.db-sqlite .dbtag{color:var(--green)}.db-pg .dbtag{color:var(--red)}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tbl{background:var(--panel);border:1px solid var(--bd);border-radius:9px;overflow:hidden;font-size:11.5px}
+.tbl .th{padding:6px 9px;font-weight:700;background:#11161d;border-bottom:1px solid var(--bd);font-size:12px}
+.tbl .th .ent{color:var(--mut);font-weight:400;font-size:10.5px}
+.tbl ul{list-style:none;margin:0;padding:4px 0;font-family:Consolas,monospace}
+.tbl li{padding:1px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk{color:var(--gold)}.fk{color:var(--cyan)}.nul{color:var(--mut)}
+.relmap{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px;margin-top:12px;font-size:12px}
+.relmap div{border:1px solid var(--bd);border-radius:7px;padding:5px 9px;background:var(--panel)}
+.pggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.note{border:1px solid var(--gold);background:rgba(210,153,34,.08);border-radius:9px;padding:9px 12px;font-size:12px;margin:10px 0}
+.q{color:var(--red)}
+table.pts{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+table.pts th,table.pts td{border:1px solid var(--bd);padding:7px 9px;text-align:left;vertical-align:top}
+table.pts th{background:#11161d;color:var(--mut)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11.5px;color:#79c0ff}
+@media(max-width:1100px){.tgrid{grid-template-columns:repeat(2,1fr)}.pggrid{grid-template-columns:1fr}.relmap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>07 · ER Diagram：端侧 SQLite ＋ L5 PostgreSQL</h1>
+<div class="sub">DDL 分方言自维护（A3）；i64 ms UTC；migration 只增不改（SQLite user_version）；领域类型/算法/夹具单源在 core ｜ 事实源 06 §6/§8/§10，03 §5 ｜ 未被文档显式列出的字段标 <span class="nul">灰</span>，见质疑 Q18–Q20</div>
+
+<h2 class="sq">端侧 SQLite · 单写者 WAL（学习记录与任务队列同库不同表；任务每块落盘）</h2>
+<div class="db db-sqlite">
+  <div class="dbtag">linewise-storage · rusqlite(bundled) · 同步免 tokio</div>
+  <div class="tgrid">
+    <div class="tbl"><div class="th">materials</div><ul>
+      <li class="pk">id PK</li><li>kind video|audio</li><li>private_path <span class="nul">内容寻址命名 §10.4</span></li><li>duration_ms</li><li>content_hash</li><li>created_at</li></ul></div>
+    <div class="tbl"><div class="th">content_hash_index <span class="ent">内容哈希索引</span></div><ul>
+      <li class="pk">content_hash PK</li><li class="fk">material_id FK</li><li>cache_namespace <span class="nul">与译文缓存同键空间</span></li></ul></div>
+    <div class="tbl"><div class="th">sentences</div><ul>
+      <li class="pk">sentence_id PK <span class="nul">SentenceId</span></li><li class="fk">material_id FK</li><li>idx</li><li>start_ms / end_ms</li><li>raw_text</li><li>clean_text</li></ul></div>
+    <div class="tbl"><div class="th">word_spans</div><ul>
+      <li class="pk">id PK</li><li class="fk">sentence_id FK</li><li>ord</li><li>word</li><li>start_ms / end_ms</li><li>confidence</li></ul></div>
+    <div class="tbl"><div class="th">edit_ops</div><ul>
+      <li class="pk">id PK</li><li class="fk">sentence_id FK · ord</li><li>op keep|delete|substitute|strip</li><li>span_start / span_end</li><li class="nul">new_text?</li><li class="nul">ts_from/to_word?（strip 免）</li><li>grounded? · reason? · schema_version</li></ul></div>
+    <div class="tbl"><div class="th">processed_audio</div><ul>
+      <li class="pk">id PK</li><li>source_audio_id <span class="nul">原始永不覆盖</span></li><li class="fk">material_id FK</li><li>file_path · checksum</li><li>created_at</li></ul></div>
+    <div class="tbl"><div class="th">mute_spans <span class="ent">或嵌入 JSON？Q18</span></div><ul>
+      <li class="pk">id PK</li><li class="fk">processed_audio_id FK</li><li>start_ms / end_ms · reason</li><li>silence_degraded <span class="nul">三级降级</span></li></ul></div>
+    <div class="tbl"><div class="th">tasks</div><ul>
+      <li class="pk">task_id PK</li><li class="fk">material_id FK</li><li>lifecycle_state <span class="nul">见图09</span></li><li>stage（八值）</li><li>percent <span class="nul">单调非减</span></li><li>queue_depth</li><li>created/updated_at</li></ul></div>
+    <div class="tbl"><div class="th">checkpoints</div><ul>
+      <li class="pk">id PK</li><li class="fk">task_id FK</li><li>block_index · stage</li><li>state_snapshot <span class="nul">§9 现场快照</span></li></ul></div>
+    <div class="tbl"><div class="th">srs_records</div><ul>
+      <li class="pk fk">sentence_id PK/FK</li><li>fsrs_state <span class="nul">Q17</span></li><li>due_at · reps</li><li>updated_at <span class="nul">LWW</span></li></ul></div>
+    <div class="tbl"><div class="th">translation_cache</div><ul>
+      <li class="pk">norm_hash PK</li><li class="pk">target_lang PK</li><li>text · created_at</li></ul></div>
+    <div class="tbl"><div class="th">idempotency_keys</div><ul>
+      <li class="pk">idem_key PK <span class="nul">Uuid v7</span></li><li>first_result</li><li>created_at · expires_at <span class="nul">TTL 24h</span></li></ul></div>
+    <div class="tbl"><div class="th">undo 栈 / undo_entries</div><ul>
+      <li class="pk">id PK</li><li class="fk">task_id FK · ord</li><li>inverse_op <span class="nul">每 op 可逆·随 checkpoint 落盘</span></li></ul></div>
+    <div class="tbl"><div class="th">consent 记录</div><ul>
+      <li class="pk">id PK</li><li>granted · scope <span class="nul">Q13</span></li><li>changed_at <span class="nul">可审计留痕</span></li></ul></div>
+    <div class="tbl"><div class="th">learning_records <span class="ent">Q20 单表/四表</span></div><ul>
+      <li class="pk">id PK</li><li class="fk">sentence_id FK</li><li>kind mistake|review|interest|profile</li><li>payload · updated_at <span class="nul">句级 LWW</span></li></ul></div>
+    <div class="tbl" style="border-style:dashed"><div class="th">＋ 任务队列 <span class="ent">同库不同表 §8</span></div><ul>
+      <li class="nul">Queued 任务承载（v1 状态机内排队；表结构文档未列 → Q18）</li></ul></div>
+  </div>
+  <div class="relmap">
+    <div>materials 1—∞ sentences ｜ ∞—1 content_hash_index（重复导入幂等）</div>
+    <div>sentences 1—∞ word_spans / edit_ops</div>
+    <div>materials 1—∞ tasks；tasks 1—∞ checkpoints / undo_entries</div>
+    <div>materials 1—∞ processed_audio 1—∞ mute_spans（checksum 幂等重建）</div>
+    <div>sentences 1—1 srs_records（FSRS）；1—∞ learning_records</div>
+    <div>idempotency_keys 全命令信封（24h）；consent_records 审计留痕</div>
+  </div>
+</div>
+
+<h2 class="pg">L5 PostgreSQL · sqlx 编译期校验（哈希主键 · 高频 upsert · JSONB+GIN · LWW upsert returning）</h2>
+<div class="db db-pg">
+  <div class="dbtag">L5 闭源仓库 · 独立 DDL 方言维护 · 同输入同输出对照 CI</div>
+  <div class="pggrid">
+    <div class="tbl"><div class="th">users</div><ul>
+      <li class="pk">id PK <span class="nul">哈希</span></li><li>oauth_sub · oauth_provider</li><li>created_at</li></ul></div>
+    <div class="tbl"><div class="th">quotas</div><ul>
+      <li class="pk fk">user_id FK</li><li>quota_type</li><li>remaining · updated_at</li></ul></div>
+    <div class="tbl"><div class="th">cache · translation_cache</div><ul>
+      <li class="pk">norm_hash PK</li><li class="pk">target_lang PK</li><li>text · meta JSONB <span class="nul">GIN</span></li><li>created_at <span class="nul">公共复用，命中率经营指标</span></li></ul></div>
+    <div class="tbl"><div class="th">progress · lww_progress</div><ul>
+      <li class="fk">user_id FK · record_kind</li><li>sentence_id · payload JSONB</li><li>updated_at <span class="nul">按句 upsert returning</span></li><li>client_version <span class="nul">推送幂等</span></li></ul></div>
+    <div class="tbl"><div class="th">sync_cursor</div><ul>
+      <li class="fk">user_id · device_id</li><li>since_cursor · updated_at</li></ul></div>
+    <div class="tbl" style="border-style:dashed"><div class="th">音频对象 ≠ 业务表</div><ul>
+      <li>S3 侧 72h TTL 生命周期执行</li><li>删除日志化（是否 PG 审计表 → <span class="q">Q19</span>）</li></ul></div>
+  </div>
+  <div class="relmap" style="grid-template-columns:1fr">
+    <div>users 1—∞ quotas / lww_progress / sync_cursors；record_kind ∈ mistake | review | interest | profile（四类同协议）</div>
+  </div>
+</div>
+
+<h2>端云键与一致性要点</h2>
+<table class="pts">
+<tr><th>点</th><th>规则</th></tr>
+<tr><td>单源/分方言</td><td>领域类型+算法+黄金夹具单源在 core；SQLite/PG DDL 各自维护；同输入同输出对照 CI 锁定行为（A3）</td></tr>
+<tr><td>内容寻址</td><td><code>(句规范化哈希, 目标语种)</code>＝译文缓存键；素材内容哈希同键空间；重复导入 key=内容哈希（§10.8 顺带幂等）</td></tr>
+<tr><td>LWW</td><td>句级 updated_at；设备 since(cursor) 拉增量；本地批量推送，服务端按句 upsert；冲突取后写；重试幂等（§8）</td></tr>
+<tr><td>版本联动</td><td>EditOp 升级 → domain_schema_version+1 → SQLite 新 migration（只增不改 user_version 递增）</td></tr>
+<tr><td>红线</td><td>日志/诊断包不含媒体与文本原文；BYOK key 不入库不入日志（Keystore/Credential Manager）</td></tr>
+</table>
+
+<div class="note">mute_spans 在 PRD §5 是 ProcessedAudio 内联列表，落库可内联 JSON 或独立表；本图按独立表绘制以承 silence_degraded 查询，<b>暂按理解：独立表</b>，待裁定（Q18）。</div>
+<p class="q">质疑：Q13 scope 枚举 / Q14 reason 枚举 / Q17 FSRS 字段 / Q18 表内字段与 mute_spans 形态、任务队列表结构 / Q19 S3 删除审计表 / Q20 四类学习记录单表 kind 还是四表。</p>
+</div>
+</body></html>

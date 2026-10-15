@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03 · C4-L3 组件逻辑图 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--purple:#bc8cff;--cyan:#56d4dd;--red:#f85149;--grey:#8b949e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:26px 22px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.layer{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0;position:relative;background:var(--board)}
+.layer .lt{position:absolute;top:-10px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;color:var(--mut);letter-spacing:1px}
+.l-shell{border-color:#2f5d3a}.l-root{border-color:#555e6b;border-style:dashed}.l-core{border-color:#1f4e79}
+.row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.node{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;flex:1;min-width:150px}
+.node b{font-size:13px}.node small{color:var(--mut)}
+.n-shell{border-left:4px solid var(--green)}
+.n-root{background:#1a1f26;border-left:4px solid var(--grey);font-weight:700;text-align:center;flex:0 0 200px}
+.n-ffi{border-left:4px solid var(--cyan)}
+.n-app{border-left:4px solid var(--green);background:#0f1a12}
+.n-core{border-left:4px solid var(--blue);background:#0c1622;flex:2 1 320px}
+.n-prov{border-left:4px solid #79c0ff;flex:2 1 280px}
+.n-impl{border-left:4px solid var(--grey);border-style:dashed}
+.n-stor{border-left:4px solid var(--gold)}
+.n-media{border-left:4px solid var(--cyan)}
+.n-sync{border-left:4px solid #7ee787}
+.n-adp{border-left:4px dashed var(--grey)}
+.n-biz{border-left:4px solid var(--red)}
+.n-l5{border-left:4px solid var(--red);background:#180f10}
+.varr{text-align:center;color:var(--mut);font-size:12px;padding:2px 0}
+.varr b{color:var(--txt)}
+.locks{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+.lock{flex:1;min-width:250px;border:1px solid var(--gold);background:rgba(210,153,34,.09);border-radius:10px;padding:10px 12px}
+.lock b{color:var(--gold)}
+.lock small{color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+h2{font-size:16px;color:var(--blue);margin-top:28px}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px 6px;font-size:12px;color:#79c0ff}
+.note{border:1px dashed var(--gold);background:rgba(210,153,34,.07);border-radius:8px;padding:8px 10px;font-size:12px;color:#e8d9a0;margin:10px 0}
+.wire{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--mut);font-size:11.5px;margin:2px 0}
+.wire .line{height:2px;background:#5c6675;flex:0 0 40px}
+.wire.dash .line{background:repeating-linear-gradient(90deg,#5c6675 0 6px,transparent 6px 11px)}
+.wire.thick .line{height:4px;background:var(--gold)}
+.pill{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:999px;padding:1px 9px;color:var(--mut);margin:2px 4px 0 0}
+.q{color:var(--red);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>03 · C4-L3 组件逻辑图（九 crate + adapters + headless 壳）</h1>
+<div class="sub">依赖铁则 ffi → app → {core, providers(trait)}；storage → core 不经 providers；L5 → core 不依赖 app；sync 只挂端侧；🔒 三把防漂移锁作用点 ｜ 事实源 06 v2 §2.2–§2.4</div>
+
+<div class="layer l-shell">
+  <div class="lt">壳层 — 可替换的语义状态渲染器（UI 随时可能改变 = 第一架构驱动力）</div>
+  <div class="row">
+    <div class="node n-shell" style="flex:1"><b>Flutter UI 壳</b><small> 开源极客壳 / 商业壳 / 未来第三壳；只消费 ViewState，零业务规则；media_kit widget（播放命令经 frb 转发，句末暂停判定在 Rust）</small></div>
+    <div class="node n-shell" style="flex:1"><b>headless 第三壳</b><small> 架构组件非测试工具；两 UI 壳+headless 同脚本 → 核心事件序列 diff=0；L3 JSON-RPC 复用同一 DTO；常驻 CI</small></div>
+  </div>
+</div>
+
+<div class="varr">UI ──<b> ① frb 三通道 commands ▼ / queries ▼ / events ▲（FRB 类型化 DTO）</b> ──▶ ｜ headless 不经 frb，直达 app</div>
+
+<div class="layer l-root">
+  <div class="lt">组合根（composition root）— 具体实现仅在此被选择；依赖注入发生处</div>
+  <div class="row">
+    <div class="node n-root">ffi main<div style="font-weight:400;font-size:11.5px;color:var(--margin-top:4px)"><small>UI 形态装配点</small></div></div>
+    <div class="node n-root">headless main<div style="font-weight:400;font-size:11.5px;margin-top:4px"><small>与 app 同日创建（次序门 §14）</small></div></div>
+    <div class="node n-root">L5 worker main<div style="font-weight:400;font-size:11.5px;margin-top:4px"><small>闭源仓库内云侧装配点</small></div></div>
+  </div>
+  <div class="wire"><span class="line"></span> new 具体实现（storage / media / sync / adapters）→ 以 trait 对象注入 driver；workspace 内无 crate 直依赖 adapter 具体实现</div>
+</div>
+
+<div class="layer">
+  <div class="row">
+    <div class="node n-ffi" style="flex:0 0 230px"><b>linewise-ffi</b><small><br>只转发零业务；api_version 握手；事件主通道 + 单调序号 + 增量轮询兜底；会话契约<b>不</b>在此</small></div>
+    <div class="node n-app" style="flex:1 1 300px"><b>linewise-app（端侧 driver）</b><small><br>状态机推进（消费 pipeline_spec 迁移表，不拥有定义）；provider 路由 Registry（廉价档切句/重写、强档 verify）；能力装配（GetCapabilities）；<b>session 模块＝会话契约宿主</b>；幂等键表落盘 TTL 24h；产出工序步 trace</small></div>
+    <div class="node n-l5" style="flex:1 1 300px"><b>L5 worker（云侧 driver，闭源独立仓库）</b><small><br>axum 网关 / PostgreSQL / Redis Streams（A2=B 第一天即用）/ S3 / faster-whisper GPU；消费组 ack/重投；产出工序步 trace</small></div>
+  </div>
+</div>
+
+<div class="layer l-core">
+  <div class="lt">契约层（被链接，不被修改）</div>
+  <div class="row">
+    <div class="node n-core"><b>linewise-core（纯）</b><small><br>领域模型 + 全部算法：parse / segment（无损切句+回填+二次切分）/ edit（三校验、护栏规则）/ score（归一化插件、免责词表）/ task；<b>pipeline_spec</b>（状态机迁移表 + 工序步骤偏序约束，纯函数，自带 golden）；<b>mute_spans 计算</b>（保护间隙/合并/三级降级判定）；LWW 纯逻辑；FSRS 调度；回放归一化规则；trace checker（纯函数）<br><b>forbid(unsafe_code) · 零 IO · 零平台依赖 · 五端可编译</b></small></div>
+    <div class="node n-prov"><b>linewise-providers（trait，零实现）</b><small><br>5 业务 trait：Asr / Llm（group_fragments · rewrite_sentence · verify_equivalence 三方法同权）/ Mt / Account / ProgressStore<br>media 三 trait：PlayerBackend / Demuxer / MuteRenderer<br>provider_contract_version；只增不删 + 默认 Unsupported；拒 #[non_exhaustive]</small></div>
+  </div>
+</div>
+
+<div class="layer">
+  <div class="lt">实现侧 crate（trait 的具体实现 / 基础设施）— 实例化只发生在组合根</div>
+  <div class="row">
+    <div class="node n-stor" style="flex:1.2"><b>linewise-storage</b><small><br>SQLite 迁移链（rusqlite + bundled，同步免 tokio）；migration 只增不改 user_version 递增；<b>crate 级仅 →core，不经 providers</b></small></div>
+    <div class="node n-media" style="flex:1"><b>linewise-media</b><small><br>playback(libmpv，time-pos 音频时钟) / silence-render（只执行归零+fade）/ asr-runtime（Android 渲染底座＝头号 spike）；impl media 三 trait</small></div>
+    <div class="node n-sync" style="flex:1"><b>linewise-sync（仅端侧）</b><small><br>推拉调度 / 冲突检测 driver；LWW 纯逻辑上收 core（→core）；闭源渗入与双份实现两风险一次消除</small></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="node n-adp" style="flex:1"><b>linewise-adapter-whisper</b><small> whisper.cpp / sherpa-onnx；AsrProvider</small></div>
+    <div class="node n-adp" style="flex:1"><b>linewise-adapter-byok-*</b><small> OpenAI 兼容 / Azure 等 2–3 家；key 仅经 keyring</small></div>
+    <div class="node n-adp" style="flex:0 0 180px"><b>adapter-gateway？</b><small class="q"> 归属存疑 → Q2</small></div>
+    <div class="node n-biz" style="flex:1"><b>商业 adapter（闭源 overlay）</b><small> OAuth 网关客户端 · quota 事件流 · impl 五业务 trait；对 L5 走边界⑤ OpenAPI</small></div>
+  </div>
+</div>
+
+<div class="note"><b>注入注记：</b>app 通过 <code>providers::ProgressStore</code> 等 trait 端口读写；ProgressStore 的 SQLite 实现＝装配层 newtype 包装 storage 类型（storage crate 内部不依赖 providers）。Material/Sentence/Task/Idempotency 等十余张表经哪组端口暴露，文档未命名 → <span class="q">质疑 Q4</span>。</div>
+
+<h2>🔒 三把防漂移锁（端云双 driver 的强制附件，A4）</h2>
+<div class="locks">
+  <div class="lock"><b>🔒1 算法层直接共享</b><br><small>作用点：<b>core</b>。app 与 L5 worker 链接同一份代码——切句/评分/mute 计算/SRS/LWW 构造性零漂移。</small></div>
+  <div class="lock"><b>🔒2 spec 层契约锁定</b><br><small>作用点：<b>core::pipeline_spec</b>。迁移表+工序偏序是一等契约、自带 golden；任何 driver 无权绕过或私改。</small></div>
+  <div class="lock"><b>🔒3 driver 层 trace 断言</b><br><small>作用点：<b>app / L5 worker</b>。两端各产出工序步迁移序列，CI 用 core 的 trace checker（纯函数）断言均满足 spec 偏序——节奏可不同，步序不许出格。</small></div>
+</div>
+
+<h2>依赖规则对照表</h2>
+<table>
+<tr><th>规则（06 §2.3）</th><th>图中表达</th></tr>
+<tr><td>严格单向 ffi → app → {core, providers(trait)}</td><td>UI→ffi→ffi main→app→core/providers</td></tr>
+<tr><td>storage → core，不经 providers</td><td>storage 仅 →core 实线；与 providers 零连线</td></tr>
+<tr><td>L5 → core，不依赖 app</td><td>L5 worker→core；与 app 零连线（单写者落盘 vs 消费组 ack/重投不拧进同一编排 crate）</td></tr>
+<tr><td>会话契约宿主在 app</td><td>session 模块在 app；headless main 直达 app（否则 headless 反向依赖 ffi）</td></tr>
+<tr><td>具体实现组合根注入</td><td>adapters/media/sync/storage 仅被 ffi main / headless main / L5 main 实例化</td></tr>
+<tr><td>sync 只挂端侧</td><td>sync crate 不在 L5 仓库；云端推拉语义 L5 自承载</td></tr>
+</table>
+
+<h2>图例</h2>
+<div>
+<span class="pill" style="border-color:var(--green)">壳（可替换）</span>
+<span class="pill" style="border-color:var(--grey)">组合根</span>
+<span class="pill" style="border-color:var(--cyan)">ffi</span>
+<span class="pill" style="border-color:var(--blue)">core（纯）</span>
+<span class="pill" style="border-color:#79c0ff">providers（trait）</span>
+<span class="pill" style="border-color:var(--gold)">storage</span>
+<span class="pill" style="border-color:var(--red)">闭源（商业/L5）</span>
+<span class="pill" style="border-style:dashed">impl trait 依赖</span>
+</div>
+</div>
+</body></html>

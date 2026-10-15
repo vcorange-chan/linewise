@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · C4-L2 容器图 — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--core:#58a6ff;--shell:#3fb950;--biz:#f0883e;--cloud:#f85149;--lock1:#ff7b72;--lock2:#d29922;--lock3:#bc8cff;--db:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1380px;margin:0 auto;padding:28px 24px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.ws{border:2px solid;border-radius:16px;padding:18px 16px 14px;margin:16px 0;position:relative}
+.ws .wtag{position:absolute;top:-12px;left:20px;background:var(--bg);padding:0 10px;font-weight:700;font-size:13px;letter-spacing:1px}
+.ws-open{border-color:#2f5d3a}.ws-open .wtag{color:var(--shell)}
+.ws-biz{border-color:#8a5a30;border-style:dashed}.ws-biz .wtag{color:var(--biz)}
+.ws-l5{border-color:#8a3a3a}.ws-l5 .wtag{color:var(--cloud)}
+.row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.node{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;flex:1;min-width:130px}
+.node b{font-size:13px;display:block}.node small{color:var(--mut);font-size:11.5px}
+.n-shell{border-top:3px solid var(--shell)}
+.n-core{border-top:3px solid var(--core);background:#0c1622}
+.n-prov{border-top:3px solid #66a3ff}
+.n-stor{border-top:3px solid var(--db)}
+.n-media{border-top:3px solid #56d4dd}
+.n-sync{border-top:3px solid #7ee787}
+.n-adp{border-top:3px solid #8b949e;border-style:dashed}
+.n-biz{border-top:3px solid var(--biz)}
+.n-l5{border-top:3px solid var(--cloud)}
+.n-db{background:#1c1606;border:1px solid #6b5210;border-radius:10px;padding:10px 12px;text-align:center;flex:0 0 180px}
+.arr{text-align:center;color:var(--mut);font-size:11px;padding:3px 0}
+.arr b{color:var(--txt)}
+.bdg{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:50%;font-size:11px;font-weight:700;text-align:center;margin-right:4px}
+.b1{background:#1f6feb;color:#fff}.b2{background:#6e7681;color:#fff}.b3{background:#d29922;color:#111}.b4{background:#f85149;color:#fff}.b5{background:#a371f7;color:#fff}
+.dash-arrow{border-top:2px dashed #5c6675;flex:1;min-width:40px;align-self:center;position:relative;margin:0 6px}
+.dash-arrow::after{content:"▸";position:absolute;right:-6px;top:-12px;color:#5c6675;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+h2{font-size:16px;color:var(--core);margin-top:30px}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px 6px;font-size:12px;color:#79c0ff}
+.lane{display:flex;align-items:stretch;gap:8px}
+.lane .stack{display:flex;flex-direction:column;gap:8px;flex:1}
+.boundary-note{font-size:12px;color:var(--mut);margin-top:6px}
+.vline{width:2px;background:#5c6675;align-self:stretch;margin:0 auto;position:relative;min-height:26px}
+.vline::after{content:"▾";position:absolute;bottom:-8px;left:-6px;color:#5c6675}
+.pill{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:999px;padding:1px 9px;color:var(--mut);margin:2px 4px 0 0}
+.gate4{border:1px dashed var(--cloud);background:rgba(248,81,73,.07);border-radius:10px;padding:10px 12px;flex:0 0 220px;align-self:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>02 · C4-L2 容器图：双 workspace + L5</h1>
+<div class="sub">五条契约边界：<span class="bdg b1">①</span>FFI(frb) ｜ <span class="bdg b2">②</span>Provider trait ｜ <span class="bdg b3">③</span>Storage 迁移链 ｜ <span class="bdg b4">④</span>LLM 输出校验(EditScript) ｜ <span class="bdg b5">⑤</span>L5 OpenAPI ｜ 事实源 06 v2 §2.3/§2.5/§3.3</div>
+
+<div class="ws ws-open">
+  <div class="wtag">开源主 workspace — 独立 CI 全编译 · cargo tree 断言零闭源 crate</div>
+
+  <div class="row">
+    <div class="node n-shell" style="flex:0 0 260px">
+      <b>Flutter UI 壳（开源极客壳）</b>
+      <small>ViewState 渲染器（零业务规则）<br>media_kit 播放 widget（命令经 frb 转发；句末暂停判定在 Rust）</small>
+      <div><span class="pill">未来：商业壳 / 第三壳</span></div>
+    </div>
+    <div class="node n-shell" style="flex:0 0 220px">
+      <b>headless 第三壳</b>
+      <small>无 UI；JSON-RPC 第二传输面复用同一 DTO（L3 证据）；同脚本 diff=0 契约检测器</small>
+    </div>
+  </div>
+  <div class="arr"><span class="bdg b1">①</span> frb 唯一 FFI 面：<b>commands ▼ / queries ▼ / events ▲</b>（FRB 类型化 DTO）｜ headless 不经 frb，直接驱动 app</div>
+
+  <div class="row" style="align-items:stretch">
+    <div class="node n-prov" style="flex:0 0 230px"><b>linewise-ffi</b><small>只转发零业务；api_version 握手；事件主通道 + 单调序号 + 增量轮询兜底</small></div>
+    <div class="node" style="flex:0 0 300px;border-top:3px solid #3fb950;background:#0f1a12"><b>linewise-app</b><small>端侧 driver：状态机推进 · provider 路由 · 能力装配；<b>内含 session 模块（会话契约宿主在 app，不在 ffi）</b>；不拥有状态机定义；headless 壳与之同日创建</small></div>
+    <div class="node n-core" style="flex:1 1 280px"><b>linewise-core</b><small>纯：领域模型 + 全部算法（parse / segment / edit / score / task）+ pipeline_spec（迁移表+工序偏序纯函数）+ mute_spans 计算 + LWW 纯逻辑 + FSRS 调度 + 回放归一化 + trace checker<br><b>forbid(unsafe_code) · 零 IO · 零平台依赖 · 五端可编译</b></small></div>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <div class="node n-prov" style="flex:1 1 220px"><b>linewise-providers</b><small>5 trait：Asr / Llm / Mt / Account / ProgressStore ＋ media 三 trait：PlayerBackend / Demuxer / MuteRenderer；<b>零实现</b>；provider_contract_version</small></div>
+    <div class="node n-stor" style="flex:1 1 200px"><b>linewise-storage</b><small>SQLite 迁移链（rusqlite + bundled，同步免 tokio）；migration 只增不改</small></div>
+    <div class="node n-media" style="flex:1 1 200px"><b>linewise-media</b><small>playback(mpv) · silence-render（归零+fade 执行层）· asr-runtime（Android 渲染底座=头号 spike）</small></div>
+    <div class="node n-sync" style="flex:1 1 200px"><b>linewise-sync</b><small>端侧同步 driver：推拉调度 / 冲突检测；LWW 纯逻辑已上收 core（只挂端侧）</small></div>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <div class="node n-adp" style="flex:1"><b>linewise-adapter-whisper</b><small>whisper.cpp / sherpa-onnx 端侧实现</small></div>
+    <div class="node n-adp" style="flex:1"><b>linewise-adapter-byok-*</b><small>OpenAI 兼容 / Azure 等 2–3 家；key 经 keyring</small></div>
+    <div class="node n-adp" style="flex:0 0 170px"><b>adapter-gateway</b><small>开源 workspace 成员（见质疑 Q2）</small></div>
+    <div class="node n-db" style="flex:0 0 200px"><b>端侧 SQLite</b><small style="display:block;color:var(--mut)">单写者 WAL · user_version<br>任务每块落盘</small></div>
+  </div>
+  <div class="boundary-note">
+    依赖铁则：ffi → app → {core, providers(trait)}；<b>storage → core（不经 providers）</b>；sync → core；
+    adapters / media / storage 的 ProgressStore SQLite 实现 <span class="bdg b2">②</span> 实现 trait，由<b>组合根</b>（ffi main / headless main）启动装配注入——workspace 内无 crate 直依赖 adapter 具体实现。
+    <span class="bdg b3">③</span> app → storage（迁移链）；core 不依赖 storage。
+  </div>
+</div>
+
+<div class="ws ws-biz">
+  <div class="wtag">商业 overlay workspace — 物理分离 · path/git 依赖叠加</div>
+  <div class="row">
+    <div class="node n-biz" style="flex:1"><b>商业 adapter</b><small>OAuth 网关客户端 · 商业 ASR 路由 · quota 事件流；<span class="bdg b2">②</span> 实现同一组 trait，商业形态组合根注入</small></div>
+    <div class="gate4"><span class="bdg b4">④</span> <b>LLM 输出校验在 core</b><br><small>schema(deny_unknown_fields) + partition 完整性 + 词级 diff 0 增删改；失败重试 ≤2 → 人工；语义等价 verify 下 provider</small></div>
+  </div>
+</div>
+
+<div class="ws ws-l5">
+  <div class="wtag">L5 独立闭源仓库 — 两层接口：OpenAPI + core 版本化依赖</div>
+  <div class="row">
+    <div class="node n-l5" style="flex:0 0 220px"><b>axum 网关 ×N</b><small>REST /v1 版本化 · tower 限流计量 · 蓝绿无状态</small></div>
+    <div class="node n-l5" style="flex:0 0 230px"><b>L5 worker main（组合根）</b><small>云侧 driver → core(pipeline_spec)；<b>不依赖 app</b>；消费组 ack/重投编排</small></div>
+    <div class="node n-core" style="flex:1"><b>linewise-core（同版本链接）</b><small>切句/评分/mute/SRS/LWW/spec 与端侧同一份代码——构造性零漂移</small></div>
+    <div class="node n-l5" style="flex:0 0 190px"><b>faster-whisper GPU worker</b><small>按队列深度 KEDA/cron 伸缩</small></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="node n-db" style="flex:1"><b>PostgreSQL</b><small style="display:block;color:var(--mut)">users / quotas / 公共译文缓存 / progress / sync_cursor</small></div>
+    <div class="node n-db" style="flex:1"><b>Redis Streams</b><small style="display:block;color:var(--mut)">队列/热点缓存/实时特征；JobQueue trait 收敛</small></div>
+    <div class="node n-db" style="flex:1"><b>S3 兼容（MinIO 起步）</b><small style="display:block;color:var(--mut)">音频对象处理完即删 · 72h TTL + 删除日志</small></div>
+  </div>
+  <div class="boundary-note"><span class="bdg b5">⑤</span> 商业 adapter ↔ axum：OpenAPI 契约；<b>L5 → core</b>，不依赖 app/任何端侧执行层（单写者落盘 vs 消费组 ack/重投，不允许拧进同一编排 crate）。</div>
+</div>
+
+<h2>五条契约边界</h2>
+<table>
+<tr><th>#</th><th>边界</th><th>宿主/载体</th><th>关键规则</th></tr>
+<tr><td><span class="bdg b1">①</span></td><td>唯一 FFI 面</td><td>linewise-ffi（frb）</td><td>命令/查询/事件三通道独立；FRB 类型化 DTO（JSON 信封自废武功）；api_version 握手旧版留一个 minor 周期；越层直调禁止</td></tr>
+<tr><td><span class="bdg b2">②</span></td><td>Provider trait 面</td><td>linewise-providers</td><td>5+3 trait 零实现；只增不删、新方法默认 Unsupported、拒 #[non_exhaustive]；入站 deny_unknown_fields；三家 adapter 同错同码 contract test</td></tr>
+<tr><td><span class="bdg b3">③</span></td><td>Storage 迁移链</td><td>linewise-storage</td><td>migration 只增不改、user_version 递增；domain_schema_version core 定义/迁移链落地；DDL 分方言（SQLite/PG 各自维护）</td></tr>
+<tr><td><span class="bdg b4">④</span></td><td>LLM 输出校验</td><td>core 纯逻辑（EditScript 入口）</td><td>schema + partition 完整性 + 词级 diff；语义等价判定在 LlmProvider.verify_equivalence（异构强档）；变异生成器负例 CI</td></tr>
+<tr><td><span class="bdg b5">⑤</span></td><td>L5 OpenAPI</td><td>axum REST /v1</td><td>版本化；X-Request-Id 贯穿；L5 只依赖 core</td></tr>
+</table>
+
+<h2>能力差异双层处置（§2.5）</h2>
+<table>
+<tr><th>层</th><th>决定</th><th>机制</th></tr>
+<tr><td>编译期</td><td>代码在不在</td><td>双 workspace 物理隔离 + <code>cargo tree</code> 零闭源 CI 断言；cfg(feature) 只管端内可选项（本地 ASR 可裁）</td></tr>
+<tr><td>运行时</td><td>能力开不开</td><td><code>GetCapabilities{review_page, dictation_voice, cloud_sync, …}</code> 装配注入；开源版宣告无 quota 事件流；审查页无能力时连 ViewContract 条目都不生成；OTA 失败云端 ASR 降级</td></tr>
+</table>
+</div>
+</body></html>

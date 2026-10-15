@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 · 验收标准与矩阵</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:#f0f2f5;color:#222;line-height:1.6;padding:20px}
+.container{max-width:1100px;margin:0 auto}
+h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
+.subtitle{text-align:center;color:#666;font-size:.9rem;margin-bottom:6px}
+.note{text-align:center;color:#b8860b;font-size:.82rem;margin-bottom:24px}
+.star{color:#c0392b;font-weight:bold}
+
+.section{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:24px;margin-bottom:24px}
+.section h2{font-size:1.2rem;border-left:4px solid #2c6fbb;padding-left:12px;margin-bottom:14px;color:#1a3a5a}
+.section h3{font-size:1.02rem;color:#333;margin:16px 0 10px}
+
+/* 通用验收列表 */
+.accept-list{list-style:none;padding-left:0;counter-reset:item}
+.accept-list > li{padding:8px 10px 8px 40px;margin:4px 0;border-radius:6px;position:relative;font-size:.82rem;counter-increment:item}
+.accept-list > li::before{content:counter(item);position:absolute;left:8px;top:8px;width:24px;height:24px;background:#2c6fbb;color:#fff;border-radius:50%;text-align:center;line-height:24px;font-size:.75rem;font-weight:bold}
+.accept-list .cat{font-weight:bold;color:#1a3a5a}
+.accept-list .li-text{background:#f8f9fa}
+.accept-list .li-play{background:#eafaf1}
+.accept-list .li-silence{background:#eaecee}
+.accept-list .li-privacy{background:#f4ebf7}
+.accept-list .li-silence::before{background:#2c3e50}
+.accept-list .li-play::before{background:#27ae60}
+.accept-list .li-privacy::before{background:#8e44ad}
+
+/* 矩阵表 */
+.matrix-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:12px 0}
+.matrix-table th,.matrix-table td{border:1px solid #ccc;padding:7px 8px;text-align:center;vertical-align:top}
+.matrix-table th{background:#1a3a5a;color:#fff;font-size:.78rem}
+.matrix-table td.lang{text-align:left;font-weight:bold}
+.matrix-table td.left{text-align:left}
+/* 档次颜色 */
+.t1-row{background:#d5f5e3}
+.t2-row{background:#d6eaf8}
+.t3-row{background:#fae5d3}
+.ga-badge{display:inline-block;background:#27ae60;color:#fff;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:bold}
+.beta-badge{display:inline-block;background:#f39c12;color:#fff;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:bold}
+
+/* 矩阵状态图 */
+.status-grid{display:grid;grid-template-columns:120px repeat(5,1fr);gap:2px;margin:16px 0;font-size:.76rem}
+.status-grid .sg-header{background:#1a3a5a;color:#fff;padding:6px 4px;text-align:center;font-weight:bold;border-radius:4px}
+.status-grid .sg-row-label{background:#e8f1fa;padding:6px 8px;font-weight:bold;border-radius:4px;display:flex;align-items:center}
+.status-grid .sg-cell{padding:6px 4px;text-align:center;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.sg-t1{background:#d5f5e3;color:#1e8449}
+.sg-t2{background:#d6eaf8;color:#1a5276}
+.sg-t3{background:#fae5d3;color:#a04000}
+.sg-ga{background:#27ae60;color:#fff;font-weight:bold}
+.sg-beta{background:#f39c12;color:#fff;font-weight:bold}
+.sg-arrow{background:#fff;color:#c0392b;border:1px dashed #c0392b}
+
+/* 转正门槛表 */
+.gate-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:12px 0}
+.gate-table th,.gate-table td{border:1px solid #ccc;padding:7px 8px;text-align:left;vertical-align:top}
+.gate-table th{background:#1a3a5a;color:#fff}
+.gate-table .gate-t1{background:#d5f5e3}
+.gate-table .gate-t2{background:#d6eaf8}
+.gate-table .gate-t3{background:#fae5d3}
+
+.constraint{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:.82rem}
+.constraint strong{color:#856404}
+
+.method-list{font-size:.82rem;padding-left:20px;margin:10px 0}
+.method-list li{padding:5px 0}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+.legend span{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;padding:3px 10px;border-radius:12px;border:1px solid #ddd}
+
+@media(max-width:760px){
+  .matrix-table,.gate-table{font-size:.7rem}
+  .matrix-table th,.matrix-table td{padding:4px 3px}
+  .status-grid{grid-template-columns:80px repeat(5,1fr);font-size:.66rem}
+  .accept-list > li{padding-left:36px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>07 · 验收标准与矩阵</h1>
+<p class="subtitle">通用验收（含静音处理）、12 语种 T1/T2/T3 矩阵、转正门槛、验收方法</p>
+<p class="note">表格/矩阵图为定稿</p>
+
+<div class="legend">
+  <span style="background:#d5f5e3">T1 英/中（GA 首发）</span>
+  <span style="background:#d6eaf8">T2 日韩法西意葡俄（GA 紧随）</span>
+  <span style="background:#fae5d3">T3 阿印地乌尔都（Beta）</span>
+  <span class="ga-badge" style="border:none">GA</span>
+  <span class="beta-badge" style="border:none">Beta</span>
+  <span class="star">★ 供应链</span>
+</div>
+
+<!-- ===== 1. 通用验收标准 ===== -->
+<div class="section">
+<h2>1. 通用验收标准</h2>
+
+<h3>1.1 文本与切句</h3>
+<ol class="accept-list">
+  <li class="li-text"><span class="cat">文本与切句</span> — 原始版与源字幕<b>词级 0 增删改</b>（切句阶段无损硬保证）；清洗版与原始版词级对齐，编辑脚本可回放、diff 可逐句还原，原始版永久可查。</li>
+  <li class="li-text">句时间轴无重叠、单调递增；句.start/句.end 由 min/max 确定性回填。</li>
+  <li class="li-text">过长句 <b>100% 触发二次切分</b>：阈值 &gt;25s 或 CJK &gt;24 字 或 拉丁 &gt;180 字符（用户拍板值；不标注"超长句"提示）。</li>
+  <li class="li-text">编辑脚本 100% 通过规则锁（数字/日期/金额/专名不可变、句边界不可变、单句改动 &gt;20% 回退）。</li>
+  <li class="li-text">语义交叉校验判偏离的句子 100% 回退或人工标记；grounded=false 推测修正默认不应用、仅角标。</li>
+</ol>
+
+<h3>1.2 播放与判分</h3>
+<ol class="accept-list" start="6" style="counter-reset:item 5">
+  <li class="li-play"><span class="cat">播放与判分</span> — 句末自动暂停误差 <b>≤80ms</b>（libmpv 实测目标 ≤50ms）；0.5–2.0x 保音高变速、AB 循环可用。</li>
+  <li class="li-play">双音频换源仅在句边界；切换后播放位置保留。</li>
+  <li class="li-play">评分标点/大小写零误判；同音词、缩读快读（gonna/wanna/I'm 保留原形、无开关）按规则标注不误判；每语种归一化插件过测试集。</li>
+  <li class="li-play">打字听写在 IME <code>compositionend</code> 后判分（CJK/日文组词期不判分）。</li>
+</ol>
+
+<h3>1.3 音频静音处理验收点（专项）</h3>
+<ol class="accept-list" start="10" style="counter-reset:item 9">
+  <li class="li-silence"><span class="cat">音频静音处理</span> — 静音预处理生成<b>独立新文件</b>，原始音频永不覆盖，可追溯（<code>mute_spans</code> + checksum）。</li>
+  <li class="li-silence">结巴/语气词区间被静音，其余语音<b>原样保留</b>——无 TTS、无重录、无变速、无音高改动。</li>
+  <li class="li-silence"><b>逐词一致</b>：精听时听到的词 == 清洗版显示词（抽查删除/替换密集句）。</li>
+  <li class="li-silence">连续播放模式音频=原始音频、字幕=原始字幕（自动绑定，无需切换/还原）。</li>
+  <li class="li-silence"><b>误静音率</b>：未被编辑脚本标记删除的实义词不得被静音；<b>漏静音率</b>：被删 token 对应区间必须静音到位；对齐失败词零误静音（只删文本不静音）。</li>
+  <li class="li-silence">静音边界无爆音（20–50ms fade 生效）；连续静音段已合并；静音后保留原时长，句 start/end 不变；处理后音频与原始<b>逐帧等长</b>。</li>
+  <li class="li-silence">grounded=true 修正不产生"文本有词、音频无音"的不对齐（自我修正 / ASR 错字场景抽查）。</li>
+  <li class="li-silence">处理后音频本地渲染、音频不出端；文件可一键重建（幂等）。</li>
+</ol>
+
+<h3>1.4 隐私 / 数据 / 平台</h3>
+<ol class="accept-list" start="18" style="counter-reset:item 17">
+  <li class="li-privacy"><span class="cat">隐私 / 数据 / 平台</span> — 视频字节零上云（抓包/流量审计可验证）；服务端音频处理完即删、72h 硬 TTL（删除日志化）；BYO key 加密存储、不入日志。</li>
+  <li class="li-privacy">错题/复习/兴趣/画像四类学习记录本地必存；商业版按句级时间戳 last-write-wins 同步。</li>
+  <li class="li-privacy">Windows + Android 同源 Dart；L1 五端可编译；模型 OTA 失败自动降级云端。</li>
+  <li class="li-privacy">规模：4h/约 60MB Opus 流式处理，峰值内存桌面 ≤1GB、Android 中端 ≤400MB。</li>
+  <li class="li-privacy"><b>TXT 素材逐句播放</b>：TXT 无时间轴素材经 LLM 划句 + forced alignment 反填时间轴后可逐句精听；对齐失败时明确提示降级为阅读稿（不可逐句播放），不静默失败；PGS 上传时明确提示不支持。</li>
+</ol>
+</div>
+
+<!-- ===== 2. 12语种验收矩阵 ===== -->
+<div class="section">
+<h2>2. 12 语种 T1/T2/T3 验收矩阵</h2>
+
+<table class="matrix-table">
+  <tr>
+    <th>档</th>
+    <th>语种</th>
+    <th>字幕 ASR（A 类）</th>
+    <th>语音听写（B 类，P1）</th>
+    <th>切句/重写</th>
+    <th>翻译</th>
+    <th>交付口径</th>
+  </tr>
+  <tr class="t1-row">
+    <td><span class="ga-badge">T1</span></td>
+    <td class="lang">英、中</td>
+    <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">WER/CER 目标 ≤12%</span></td>
+    <td><span class="ga-badge">GA</span></td>
+    <td><span class="ga-badge">GA</span></td>
+    <td><span class="star">★Azure/Google</span></td>
+    <td class="left">首发全链路</td>
+  </tr>
+  <tr class="t2-row">
+    <td><span class="ga-badge" style="background:#2980b9">T2</span></td>
+    <td class="lang">日、韩、法、西、意、葡、俄</td>
+    <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">WER ≤20%</span></td>
+    <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">实测门槛后开放</span></td>
+    <td><span class="ga-badge">GA</span><br><span style="font-size:.68rem">日韩句末语气词白名单<br>ね/よ/か、죠/요 默认保留不删不静音</span></td>
+    <td><span class="star">★Azure/Google</span></td>
+    <td class="left">紧随首发</td>
+  </tr>
+  <tr class="t3-row">
+    <td><span class="beta-badge">T3</span></td>
+    <td class="lang">阿拉伯、印地、乌尔都</td>
+    <td><span class="beta-badge">Beta</span><br><span style="font-size:.68rem">Whisper 实测，不达标仅支持自带字幕路径</span></td>
+    <td><span class="beta-badge">Beta</span><br><span style="font-size:.68rem">"可编辑再判分"为可用前提</span></td>
+    <td><span class="ga-badge">GA</span> + 母语者审校</td>
+    <td><span class="star">★Azure/Google</span> 全含<br><span class="star">★NLLB</span> 兜底</td>
+    <td class="left">自带字幕链路（切句+翻译+打字听写）GA；ASR/语音听写明示 Beta</td>
+  </tr>
+</table>
+
+<h3>韩语专项</h3>
+<ul class="method-list">
+  <li>主力仍 Whisper/Azure；<b>L2 设语种专用路由，接入韩国本土大模型/ASR API 作对照供应</b>（候选 <span class="star">★Naver HyperCLOVA / LG Exaone / SKT 系</span>，实现期按实测 WER、价格、合规 PoC，不锁死单一厂商）。</li>
+  <li>韩语 B 类偏置识别可注入韩国模型；韩国模型可兼做翻译/重写交叉校验。</li>
+  <li>敬语/句末语气词保护规则需韩语母语夹具；实测 WER 优于 Whisper 则切为韩语默认 provider。</li>
+</ul>
+
+<h3>矩阵状态图</h3>
+<div class="status-grid">
+  <div class="sg-header"></div>
+  <div class="sg-header">切句/重写</div>
+  <div class="sg-header">翻译</div>
+  <div class="sg-header">A类ASR</div>
+  <div class="sg-header">B类语音听写</div>
+  <div class="sg-header">静音预处理</div>
+
+  <div class="sg-row-label sg-t1">T1 英/中</div>
+  <div class="sg-cell sg-ga">GA</div>
+  <div class="sg-cell sg-ga">GA</div>
+  <div class="sg-cell sg-ga">GA ≤12%</div>
+  <div class="sg-cell sg-ga">GA</div>
+  <div class="sg-cell sg-ga">GA</div>
+
+  <div class="sg-row-label sg-t2">T2 日/韩/法/西/意/葡/俄</div>
+  <div class="sg-cell sg-ga">GA</div>
+  <div class="sg-cell sg-ga">GA<br><span style="font-size:.6rem">(Azure/Google)</span></div>
+  <div class="sg-cell sg-ga">GA ≤20%</div>
+  <div class="sg-cell sg-t2">实测后GA<br><span style="font-size:.6rem">(日韩需母语语气词夹具)</span></div>
+  <div class="sg-cell sg-ga">GA</div>
+
+  <div class="sg-row-label sg-t3">T3 阿/印地/乌</div>
+  <div class="sg-cell sg-t3">GA+母语审校</div>
+  <div class="sg-cell sg-t3">GA+NLLB</div>
+  <div class="sg-cell sg-beta">Beta</div>
+  <div class="sg-cell sg-beta">Beta</div>
+  <div class="sg-cell sg-t3">Beta*</div>
+</div>
+
+<div class="constraint">
+  <strong>*T3 静音：</strong>cue 级轻量对齐在 T3/强口音下可能反填不准，保守降级"只删文本不静音"，与 ASR/语音听写同口径按门槛转正。<br>
+  <strong>转正闸门：</strong>每语种出验收报告 → 达门槛 → Beta 升 GA；不达标留 Beta，不降阈值硬交付。<br>
+  产品内语言选择页公开"完整支持 / Beta"质量等级。
+</div>
+
+<div class="constraint" style="background:#fdedec;border-color:#c0392b">
+  <strong style="color:#c0392b">T3 不达标路径：</strong>
+  <span class="beta-badge">Beta</span> A类ASR ──不达标──▶ <span style="color:#c0392b;font-weight:bold">仅自带字幕路径</span>
+</div>
+</div>
+
+<!-- ===== 3. 转正门槛 ===== -->
+<div class="section">
+<h2>3. 转正门槛（量化）</h2>
+<table class="gate-table">
+  <tr>
+    <th style="width:16%">指标</th>
+    <th style="width:22%">口径</th>
+    <th class="gate-t1" style="width:14%">T1 门槛</th>
+    <th class="gate-t2" style="width:14%">T2 门槛</th>
+    <th class="gate-t3" style="width:34%">T3（Beta→GA）</th>
+  </tr>
+  <tr>
+    <td><b>A 类 ASR</b></td>
+    <td>拉丁/阿/印地系用 <b>WER</b>；中/日用 <b>CER</b></td>
+    <td class="gate-t1">≤12%</td>
+    <td class="gate-t2">≤20%</td>
+    <td class="gate-t3">≤20% 才转正</td>
+  </tr>
+  <tr>
+    <td><b>切句边界</b></td>
+    <td><b>F1</b></td>
+    <td class="gate-t1">≥0.95</td>
+    <td class="gate-t2">≥0.95</td>
+    <td class="gate-t3">达标注释，母语者复核</td>
+  </tr>
+  <tr>
+    <td><b>B 类语音听写</b></td>
+    <td>整句判分与<b>人工判分一致率</b></td>
+    <td class="gate-t1">≥90%</td>
+    <td class="gate-t2">≥90%</td>
+    <td class="gate-t3">≥90% 才转正</td>
+  </tr>
+  <tr>
+    <td><b>翻译</b></td>
+    <td>LLM 自动评分 + 20% 人工抽审</td>
+    <td class="gate-t1">通过</td>
+    <td class="gate-t2">通过</td>
+    <td class="gate-t3">通过（NLLB 兜底需抽审）</td>
+  </tr>
+  <tr>
+    <td><b>重写</b></td>
+    <td>人工夹具通过率（首批夹具建成后固化基线）</td>
+    <td class="gate-t1">达基线</td>
+    <td class="gate-t2">达基线</td>
+    <td class="gate-t3">母语者夹具</td>
+  </tr>
+  <tr>
+    <td><b>静音</b></td>
+    <td>填充词消音覆盖率 + "相邻词零吞字"抽检通过率 + 对齐失败零误静音</td>
+    <td class="gate-t1">达标发布</td>
+    <td class="gate-t2">达标发布</td>
+    <td class="gate-t3">Beta 同口径</td>
+  </tr>
+</table>
+<div class="constraint" style="background:#fdedec;border-color:#c0392b">
+  <strong style="color:#c0392b">不降低门槛硬交付；T3 必须有母语者参与标注，否则不予 Beta 上线。</strong>
+</div>
+</div>
+
+<!-- ===== 4. 验收方法 ===== -->
+<div class="section">
+<h2>4. 验收方法</h2>
+
+<h3>4.1 评测集（每语种 20 条真实素材）</h3>
+<ul class="method-list">
+  <li>来源构成：课堂 / YouTube / 影视各若干；<b>必须含脏字幕（重叠 cue、无标点、小写）与无字幕两类</b>。</li>
+  <li>拉丁/阿/印地系指标用 WER，中/日用 CER；切句用边界 F1；翻译用 LLM 评分 + 20% 人工抽审。</li>
+</ul>
+
+<h3>4.2 母语者审校</h3>
+<ul class="method-list">
+  <li>每语种 20 条素材的审校必须有母语者参与；T3（阿/印地/乌尔都）母语者为 Beta 准入硬条件（资源策略：先做产品，志愿者逐步到位）。</li>
+  <li>归一化规则（阿语 hamza、印地 matra、乌尔都 Nastaliq/Naskh、CJK 全半角）由母语者确认。</li>
+</ul>
+
+<h3>4.3 重写与静音（人工夹具，无自动化硬保证，用户已确认）</h3>
+<ul class="method-list">
+  <li>人工制造夹具集做回归：重写含结巴/自我修正/无据口误；静音含误判（实义词被静）/漏判（填充词未静）/边界吞字。</li>
+  <li>抽样回放"静音段前后无吞字、填充词已消音、fade 无爆音"；纳入同一批人工夹具流程（详见 13-测试与夹具）。</li>
+</ul>
+
+<h3>4.4 平台与时序</h3>
+<ul class="method-list">
+  <li>libmpv 句末暂停误差实测；双音频换源位置保留实测；处理后/原始音频逐帧等长校验。</li>
+  <li>视频零上云用抓包/流量审计验证；OTA 失败回退云端验证；崩溃恢复（中断/关应用后任务续跑+完成通知）验证。</li>
+</ul>
+
+<h3>4.5 验收报告</h3>
+<ul class="method-list">
+  <li>按"语言 × 功能"格子出每语种验收报告，公开 GA/Beta 等级；MVP 只等 T1，T2/T3 不阻塞首发、滚动解锁。</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

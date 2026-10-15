@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · Class Diagram — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",Consolas,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:18px}
+h2{font-size:15px;color:var(--blue);margin:26px 0 10px}
+.dom{border:1px solid var(--bd);border-radius:12px;background:var(--board);padding:12px;margin-bottom:14px}
+.dom > h3{margin:0 0 10px;font-size:12px;letter-spacing:1px;color:var(--mut)}
+.grid{display:grid;gap:10px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.type{background:var(--panel);border:1px solid var(--bd);border-radius:9px;overflow:hidden}
+.type .th{padding:6px 10px;font-weight:700;font-size:12.5px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:6px}
+.type .th .kind{font-weight:400;font-size:10.5px;color:var(--mut)}
+.type .bd{padding:7px 10px;font-family:Consolas,monospace;font-size:11.5px;color:#c9d4e1}
+.type .bd div{padding:1px 0}
+.t-edit .th{background:rgba(248,81,73,.13);color:#ffa198}.t-track .th{background:rgba(86,212,221,.12);color:var(--cyan)}
+.t-view .th{background:rgba(63,185,80,.12);color:var(--green)}.t-task .th{background:rgba(210,153,34,.13);color:#e3b341}
+.t-audio .th{background:rgba(188,140,255,.12);color:var(--purple)}.t-other .th{background:#11161d;color:var(--mut)}
+.opt{color:var(--mut)}
+.en{color:#ffa657}.mut{color:var(--mut)}
+.rel{font-size:12px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11.5px;color:#79c0ff}
+.warn{border:1px solid var(--gold);background:rgba(210,153,34,.08);border-radius:9px;padding:9px 12px;font-size:12px;margin:10px 0}
+.q{color:var(--red)}
+.badge{font-size:10px;border:1px solid var(--bd);border-radius:5px;padding:0 5px;color:var(--mut)}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>06 · Class Diagram：EditOp v2 与核心领域类型（目标结构）</h1>
+<div class="sub">按 v2 定稿目标结构绘制，非现行骨架（现骨架缺 Strip/src_span/ts/grounded/reason＝契约破缺 M2）｜ serde 单源在 core，入站 deny_unknown_fields ｜ 事实源 06 §3.2/§3.4/§3.5/§3.7/§10</div>
+
+<div class="warn">📌 <b>版本联动：</b>EditOp 升级 → <code>domain_schema_version +1</code> → 触发 storage 迁移；波及 FFI DTO 再升 <code>api_version</code>。三号正交、各自握手（§3.4）。SentenceId newtype 贯穿<b>编辑脚本 / 判分 / 复习</b>三表。</div>
+
+<div class="dom t-edit">
+<h3>① 编辑脚本域（LLM 输出边界④的校验对象）</h3>
+<div class="grid g4">
+  <div class="type t-edit"><div class="th">EditScript <span class="kind">struct</span></div><div class="bd"><div>ops: <span class="en">Vec&lt;EditOp&gt;</span></div><div>schema_version: <span class="en">u32</span></div></div></div>
+  <div class="type t-edit"><div class="th">EditOp <span class="kind">struct · 逐条</span></div><div class="bd"><div>op: <span class="en">OpKind</span></div><div>src_span: <span class="en">Span</span></div><div>new_text: <span class="en opt">Option&lt;String&gt;</span></div><div>ts: <span class="en opt">Option&lt;WordSpanRange&gt;</span></div><div>grounded: <span class="en opt">Option&lt;bool&gt;</span></div><div>reason: <span class="en opt">Option&lt;Reason&gt;</span></div></div></div>
+  <div class="type t-edit"><div class="th">OpKind <span class="kind">enum（穷尽）</span></div><div class="bd"><div>Keep</div><div>Delete</div><div>Substitute</div><div style="color:var(--gold)">Strip <span class="badge">非语音·不静音·免ts</span></div></div></div>
+  <div class="type t-edit"><div class="th">Reason / Span / Range <span class="kind">值对象</span></div><div class="bd"><div>Reason: <span class="en mut">enum（细分值未穷举 →Q14）</span></div><div>Span{start:usize,end:usize}</div><div>WordSpanRange{from_word,to_word:u32}</div></div></div>
+  <div class="type t-other"><div class="th">Verdict <span class="kind">verify_equivalence</span></div><div class="bd"><div>Pass</div><div>Mismatch{locations}</div></div></div>
+  <div class="type t-other"><div class="th">CancelSettlement <span class="kind">§10.8</span></div><div class="bd"><div>billable_ms: <span class="en">i64</span></div><div>charged: <span class="en">bool</span></div></div></div>
+</div>
+</div>
+
+<div class="dom t-track">
+<h3>② 字幕 / 双文本轨域（词级挂点补齐 M6）</h3>
+<div class="grid g4">
+  <div class="type t-track"><div class="th">SubtitleCue <span class="kind">struct</span></div><div class="bd"><div>index:u32 · start_ms:i64 · end_ms:i64</div><div>text:String</div><div style="color:var(--cyan)">words: Vec&lt;WordSpan&gt; <span class="badge">补挂点</span></div></div></div>
+  <div class="type t-track"><div class="th">WordSpan <span class="kind">struct</span></div><div class="bd"><div>text:String</div><div>start_ms:i64 · end_ms:i64</div><div>confidence:f32</div></div></div>
+  <div class="type t-track"><div class="th">Fragment <span class="kind">碎片</span></div><div class="bd"><div>cue: SubtitleCue（一条带轴 cue）</div></div></div>
+  <div class="type t-track"><div class="th">SentenceId <span class="kind">newtype</span></div><div class="bd"><div>0: Uuid/string</div><div class="mut">贯穿编辑脚本/判分/复习三表</div></div></div>
+  <div class="type t-track" style="grid-column:span 2"><div class="th">Sentence <span class="kind">整句（raw/clean 1:1）</span></div><div class="bd"><div>id:SentenceId · start_ms:i64 · end_ms:i64</div><div>raw_text / clean_text:String</div><div>script: EditScript（raw → clean 可回放可还原）</div></div></div>
+  <div class="type t-track"><div class="th">TextTrack</div><div class="bd"><div>kind: TrackKind(Raw|Clean)</div><div>sentences: Vec&lt;Sentence&gt;</div></div></div>
+  <div class="type t-track"><div class="th">Mode <span class="kind">canonical enum</span></div><div class="bd"><div>continuous</div><div>intensive</div></div></div>
+</div>
+</div>
+
+<div class="dom t-view">
+<h3>③ 视图契约域（查询通道返回 schema；双消费者准入）</h3>
+<div class="grid g3">
+  <div class="type t-view"><div class="th">ViewState</div><div class="bd"><div>mode:Mode · current_sentence_id</div><div>tracks: raw|clean</div><div>scoring:ScoringResult</div><div>dictation_state:DictationState</div><div>srs_queue:SrsQueueSnapshot</div><div>quota:<span class="opt">Option</span>（provisional 首例，≤3）</div><div>consent:ConsentState · queue_depth:u32</div></div></div>
+  <div class="type t-view"><div class="th">ConsentState <span class="kind">§3.7</span></div><div class="bd"><div>granted:bool</div><div>prompt_pending:bool</div></div></div>
+  <div class="type t-view"><div class="th">DictationState</div><div class="bd"><div>composition_active:bool <span class="badge">IME 组词期不判分</span></div><div>draft_text:String</div></div></div>
+  <div class="type t-view"><div class="th">ScoringResult</div><div class="bd"><div>sentence_id · tokens:Vec&lt;TokenVerdict&gt;</div><div>extra_words:Vec（多写词不计分）</div></div></div>
+  <div class="type t-view"><div class="th">TokenVerdict <span class="kind">→Q15</span></div><div class="bd"><div>ok ｜ same_pronounce（同音）</div><div>abbreviation（缩写/日常快读）</div><div>punct_case（标点大小写）</div></div></div>
+  <div class="type t-view"><div class="th">SrsQueueSnapshot / Record</div><div class="bd"><div>due_new / due_review:u32</div><div>SrsRecord{sentence_id,due_at,fsrs_state}</div></div></div>
+  <div class="type t-view"><div class="th">QuotaSnapshot</div><div class="bd"><div>provisional:bool · remaining:i64</div></div></div>
+  <div class="type t-view"><div class="th">QuotaEntitlementChanged <span class="kind">event</span></div><div class="bd"><div>type · delta · remaining</div><div>reason: Consumption|Refill|Adjust</div></div></div>
+</div>
+</div>
+
+<div class="dom t-task">
+<h3>④ 任务 / OTA 状态域（pipeline_spec 两实例，完整迁移见图 09）</h3>
+<div class="grid g3">
+  <div class="type t-task"><div class="th">TaskState</div><div class="bd"><div>task_id · stage:Stage · percent:u8</div><div>checkpoint:Checkpoint（每块落盘）</div></div></div>
+  <div class="type t-task"><div class="th">Stage <span class="kind">typed enum（事件类型化）</span></div><div class="bd"><div>asr · segment · refill · resegment</div><div>rewrite · mute · translate · export</div></div></div>
+  <div class="type t-task"><div class="th">Checkpoint / OtaState</div><div class="bd"><div>block_index:u64 · stage:Stage</div><div>OtaState: Idle/Checking/Downloading/Paused/</div><div>Verifying/Activating/Active/Failed/Retrying</div></div></div>
+</div>
+</div>
+
+<div class="dom t-audio">
+<h3>⑤ 处理版音频域（硬不变量：输出时长 = 输入 − Σ有效静音区间）</h3>
+<div class="grid g3">
+  <div class="type t-audio"><div class="th">ProcessedAudio <span class="kind">独立新文件</span></div><div class="bd"><div>source_audio_id · file_path · checksum</div><div>mute_spans:Vec&lt;MuteSpan&gt; · created_at:i64</div></div></div>
+  <div class="type t-audio"><div class="th">MuteSpan</div><div class="bd"><div>start_ms:i64 · end_ms:i64 · reason</div><div>与被删 token 一一对应</div></div></div>
+  <div class="type t-audio"><div class="th">三级降级判定（core 纯函数）</div><div class="bd"><div>1 词戳齐→精确静音（30–60ms 间隙/合并）</div><div>2 越界→钳制句内（行为进夹具）</div><div>3 对不齐→只删文本，silence_degraded=true</div></div></div>
+</div>
+</div>
+
+<h2>关联关系（associations）</h2>
+<table>
+<tr><th>关系</th><th>基数/语义</th></tr>
+<tr><td>EditScript ◆— EditOp</td><td>1 对多，依序应用；组合所有</td></tr>
+<tr><td>EditOp → Span / WordSpanRange? / Reason?</td><td>src_span 必填；ts 仅 Delete/Substitute；Strip 免 ts（B2）</td></tr>
+<tr><td>SubtitleCue ◆— WordSpan</td><td>1 对多 words 挂点（静音预处理词级映射）</td></tr>
+<tr><td>Fragment → SubtitleCue</td><td>碎片＝一条带轴 cue</td></tr>
+<tr><td>Sentence ◆— EditScript；Sentence → SentenceId</td><td>raw→clean 可回放；id 贯穿三表</td></tr>
+<tr><td>TextTrack ◆— Sentence</td><td>kind=Raw/Clean，两版句边界 1:1</td></tr>
+<tr><td>ViewState → 各快照/状态</td><td>mode/current_sentence_id/tracks/scoring/dictation_state/srs_queue/quota?/consent/queue_depth</td></tr>
+<tr><td>SrsQueueSnapshot ◆— SrsRecord</td><td>FSRS 调度器（core 纯逻辑）产出</td></tr>
+<tr><td>TaskState → Stage / Checkpoint</td><td>Stage 八值类型化；checkpoint 每块落盘</td></tr>
+<tr><td>ProcessedAudio ◆— MuteSpan</td><td>checksum 幂等；原始音频永不覆盖</td></tr>
+</table>
+
+<h2>EditOp v2 字段规则矩阵</h2>
+<table>
+<tr><th>op</th><th>new_text</th><th>ts</th><th>grounded</th><th>静音</th><th>语义</th></tr>
+<tr><td>Keep</td><td>—</td><td>—</td><td>—</td><td>否</td><td>原文保留</td></tr>
+<tr><td>Delete</td><td>—</td><td class="q">有</td><td>逐条</td><td>grounded=true 且对齐成功才静；入免责词表</td><td>结巴/填充词/重复</td></tr>
+<tr><td>Substitute</td><td class="q">有</td><td class="q">有</td><td>false=仅角标不自动应用</td><td>默认否（ASR 错字场景可选）</td><td>保留原词+音近/形近后校验</td></tr>
+<tr style="outline:1px solid var(--gold)"><td style="color:var(--gold)">Strip</td><td>—</td><td style="color:var(--gold)">免</td><td>保留 src_span+reason</td><td style="color:var(--gold)">否</td><td>非语音标记（[音乐]/♪）</td></tr>
+</table>
+
+<p class="q" style="margin-top:14px">质疑：Q13（consent scope 枚举未定义）；Q14（Reason 细分枚举值文档未穷举）；Q15（TokenVerdict/ScoringResult/DictationState 字段为按 04 §5 推导，非 06 显式 schema）；Q16（任务生命周期状态名在 pipeline_spec backlog，本图仅画已命名 Stage 八值）；Q17（FSRS 卡片具体字段由调度器落，文档未定）。</p>
+</div>
+</body></html>

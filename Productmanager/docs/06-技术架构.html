@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 · 技术架构</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:#f0f2f5;color:#222;line-height:1.6;padding:20px}
+.container{max-width:1200px;margin:0 auto}
+h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
+.subtitle{text-align:center;color:#666;font-size:.9rem;margin-bottom:6px}
+.note{text-align:center;color:#b8860b;font-size:.82rem;margin-bottom:24px}
+.star{color:#c0392b;font-weight:bold}
+
+/* 层容器 */
+.layer-stack{display:flex;flex-direction:column;gap:0;align-items:center;margin:20px 0}
+.layer{border:3px solid;border-radius:14px;padding:16px 20px;width:100%;max-width:1080px;position:relative}
+.layer-label{position:absolute;top:-13px;left:24px;background:#fff;padding:0 10px;font-weight:bold;font-size:.95rem;border-radius:4px}
+.layer-title{font-size:1rem;font-weight:bold;margin-bottom:8px}
+.layer-body{font-size:.82rem}
+.layer-body .sub{font-size:.76rem;color:#555;margin-top:4px}
+
+/* 各层配色 */
+.l4{border-color:#2980b9;background:#eaf2f8}
+.l4 .layer-label{color:#2980b9;border:2px solid #2980b9}
+.l3{border-color:#27ae60;background:#eafaf1}
+.l3 .layer-label{color:#27ae60;border:2px solid #27ae60}
+.l2{border-color:#8e44ad;background:#f4ebf7}
+.l2 .layer-label{color:#8e44ad;border:2px solid #8e44ad}
+.l1{border-color:#d35400;background:#fdf2e9}
+.l1 .layer-label{color:#d35400;border:2px solid #d35400}
+.l5{border-color:#c0392b;background:#fdedec}
+.l5 .layer-label{color:#c0392b;border:2px solid #c0392b}
+
+/* FFI 边界 */
+.ffi-boundary{width:80%;margin:0 auto;text-align:center;padding:6px 0;font-size:.8rem;font-weight:bold;color:#2c3e50;background:#fff;border:2px dashed #2c3e50;border-radius:20px;position:relative;z-index:1}
+.ffi-note{font-size:.72rem;color:#555;margin-top:3px;font-weight:normal}
+
+/* 复用边界 */
+.reuse-boundary{width:80%;margin:0 auto;text-align:center;padding:6px 0;font-size:.78rem;font-weight:bold;color:#d35400;background:#fff;border:2px dashed #d35400;border-radius:20px;position:relative;z-index:1}
+
+/* 内部模块网格 */
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px}
+.module{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;font-size:.76rem}
+.module .m-title{font-weight:bold;font-size:.8rem;margin-bottom:2px}
+.module ul{list-style:none;padding-left:0}
+.module li{padding:1px 0;padding-left:10px;position:relative}
+.module li::before{content:"·";position:absolute;left:2px}
+
+/* 星标组件高亮 */
+.supply-chain{background:#fff5f5;border:1px solid #f5b7b1;border-radius:6px;padding:2px 6px;font-size:.74rem;display:inline-block;margin:2px}
+
+/* 层详情表 */
+.section{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:24px;margin:24px 0}
+.section h2{font-size:1.2rem;border-left:4px solid #2c6fbb;padding-left:12px;margin-bottom:14px;color:#1a3a5a}
+.section h3{font-size:1.02rem;color:#333;margin:16px 0 10px}
+
+.layer-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:12px 0}
+.layer-table th,.layer-table td{border:1px solid #ccc;padding:8px 10px;text-align:left;vertical-align:top}
+.layer-table th{background:#e8f1fa;color:#1a3a5a}
+.layer-table tr.l1-row td:first-child{border-left:4px solid #d35400}
+.layer-table tr.l2-row td:first-child{border-left:4px solid #8e44ad}
+.layer-table tr.l3-row td:first-child{border-left:4px solid #27ae60}
+.layer-table tr.l4-row td:first-child{border-left:4px solid #2980b9}
+.layer-table tr.l5-row td:first-child{border-left:4px solid #c0392b}
+
+.reason-box{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:.82rem}
+.reason-box strong{color:#856404}
+
+.asr-table{width:100%;border-collapse:collapse;font-size:.78rem;margin:12px 0}
+.asr-table th,.asr-table td{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}
+.asr-table th{background:#f4ebf7;color:#6c3483}
+
+.tech-list{font-size:.82rem;padding-left:20px;margin:10px 0}
+.tech-list li{padding:4px 0}
+.risk-list{font-size:.8rem;padding-left:20px;margin:10px 0}
+.risk-list li{padding:5px 0;border-bottom:1px dotted #ddd}
+
+@media(max-width:760px){
+  .layer{padding:14px 12px}
+  .module-grid{grid-template-columns:1fr}
+  .layer-table,.asr-table{font-size:.72rem}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>06 · 技术架构</h1>
+<p class="subtitle">Rust 核心 + Flutter 单壳，L1–L5 分层</p>
+<p class="note">★ = 上游服务/供应链组件</p>
+
+<!-- ===== 架构总图 ===== -->
+<div class="section">
+<h2>1. 架构总图（L1–L5 分层）</h2>
+
+<div class="layer-stack">
+
+  <!-- L4 -->
+  <div class="layer l4">
+    <span class="layer-label">L4 UI</span>
+    <div class="layer-title">一套 Dart，Windows+Android 同源</div>
+    <div class="layer-body">
+      Flutter：导入/处理进度/文稿审查/学习页（连续·精听自动绑定）/听写（打字P0·语音P1）/复习/设置
+      <div class="module-grid">
+        <div class="module">
+          <div class="m-title">媒体绑定</div>
+          <span class="supply-chain">★media_kit（libmpv 绑定）</span><br>
+          <span class="supply-chain">★flutter_rust_bridge（唯一 FFI 面）</span>
+        </div>
+        <div class="module">
+          <div class="m-title">BYO key 加密存储</div>
+          <span class="supply-chain">★Android Keystore</span><br>
+          <span class="supply-chain">★Windows Credential Manager</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FFI 边界 -->
+  <div class="ffi-boundary">
+    ▼ flutter_rust_bridge（窄边界，schema 先行）▼
+    <div class="ffi-note">唯一 FFI 面 · 接口定义先行 · FFI 边界集成测试必须覆盖</div>
+  </div>
+
+  <!-- L3 -->
+  <div class="layer l3">
+    <span class="layer-label">L3 媒体运行时</span>
+    <div class="layer-title">平台相关，但用跨平台同内核</div>
+    <div class="layer-body">
+      <div class="module-grid">
+        <div class="module">
+          <div class="m-title">播放内核</div>
+          <span class="supply-chain">★libmpv（经 media_kit，全平台同内核）</span>
+          <ul>
+            <li>播放/句末精确暂停/0.5–2x scaletempo/AB循环</li>
+            <li>demux 抽轨</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">静音预处理渲染</div>
+          <span class="supply-chain">★libmpv 内置 FFmpeg</span>
+          <ul>
+            <li>volume/anull 滤镜链离线导出</li>
+            <li>或 Rust PCM 置零后重编码</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">本地 ASR</div>
+          <span class="supply-chain">★whisper.cpp（桌面）</span><br>
+          <span class="supply-chain">★sherpa-onnx（Android 流式主力）</span>
+          <ul>
+            <li>whisper.cpp 量化对照</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">VAD / 麦克风</div>
+          <span class="supply-chain">★Silero VAD</span> 切块防长音频静音幻觉<br>
+          麦克风短录音（B类）
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L2 -->
+  <div class="layer l2">
+    <span class="layer-label">L2 能力适配层</span>
+    <div class="layer-title">Rust trait + adapter crate，按平台/语种路由</div>
+    <div class="layer-body">
+      <div style="font-weight:bold;margin-bottom:4px">核心 trait：AsrProvider / LlmProvider / MtProvider / AccountProvider / ProgressStore</div>
+      <div class="module-grid">
+        <div class="module">
+          <div class="m-title">云端 ASR</div>
+          <span class="supply-chain">★OpenAI Whisper</span><br>
+          <span class="supply-chain">★Azure Speech</span><br>
+          <span class="supply-chain">★faster-whisper GPU（商业）</span>
+        </div>
+        <div class="module">
+          <div class="m-title">LLM 网关</div>
+          <span class="supply-chain">★GLM3.2 / DeepSeek v4 Pro / GPT-6.1 Sol / Claude Opus 5.5</span>
+          <div class="sub">多供应商网关 + 异构交叉校验</div>
+        </div>
+        <div class="module">
+          <div class="m-title">MT 翻译</div>
+          <span class="supply-chain">★Azure / Google Translate</span><br>
+          <span class="supply-chain">★NLLB-200 自托管</span>
+          <div class="sub">韩语专用路由 → <span class="supply-chain">★韩国本土大模型 API</span>（PoC 选型）</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L1 -->
+  <div class="layer l1">
+    <span class="layer-label">L1 纯逻辑核心</span>
+    <div class="layer-title">Rust workspace，零平台依赖，Apache/MIT 开源</div>
+    <div class="layer-body">
+      <div class="module-grid">
+        <div class="module">
+          <div class="m-title">字幕与编码</div>
+          <ul>
+            <li>字幕解析(SRT/VTT/ASS/LRC/TXT)</li>
+            <li>编码探测</li>
+            <li>脏字幕线性化</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">切句与回填</div>
+          <ul>
+            <li>无损切句协议</li>
+            <li>min/max 回填</li>
+            <li>过长句二次切分</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">编辑脚本与静音</div>
+          <ul>
+            <li>编辑脚本(keep/delete/substitute+时间戳+grounded)</li>
+            <li>静音区间清单生成</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">存储与评分</div>
+          <ul>
+            <li>双轨文本存储</li>
+            <li>评分归一化引擎(语种插件)</li>
+            <li>译文缓存 schema</li>
+            <li>可恢复任务状态机</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">学习记录与持久化</div>
+          <ul>
+            <li>学习记录模型(错题/复习/兴趣/画像)</li>
+            <li>SQLite 持久化</li>
+            <li><span class="supply-chain">★sqlx/rusqlite</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 复用边界 -->
+  <div class="reuse-boundary">
+    ▼ 商业版直接依赖同一批 crate（两端零漂移）▼
+  </div>
+
+  <!-- L5 -->
+  <div class="layer l5">
+    <span class="layer-label">L5 服务端</span>
+    <div class="layer-title">仅商业版，闭源</div>
+    <div class="layer-body">
+      <div class="module-grid">
+        <div class="module">
+          <div class="m-title">技术栈</div>
+          <span class="supply-chain">★axum</span> + PostgreSQL + Redis 队列 + S3 兼容存储
+        </div>
+        <div class="module">
+          <div class="m-title">账号与计费</div>
+          <ul>
+            <li>账号/OAuth</li>
+            <li>额度计费</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">ASR / LLM / MT 网关</div>
+          <ul>
+            <li><span class="supply-chain">★faster-whisper GPU worker</span></li>
+            <li>LLM 多供应商网关</li>
+            <li>翻译网关+NLLB</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">缓存与同步</div>
+          <ul>
+            <li>内容寻址译文缓存</li>
+            <li>进度云同步(句级时间戳 last-write-wins)</li>
+          </ul>
+        </div>
+        <div class="module">
+          <div class="m-title">音频隐私</div>
+          <div style="color:#c0392b;font-weight:bold">处理完即删，72h 硬 TTL</div>
+          <div style="font-size:.72rem">（删除日志化）；视频从不上云</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="reason-box">
+  <strong>选型理由：</strong>
+  <ul style="margin-top:6px;padding-left:18px">
+    <li>真正复用主体是 <b>L1 + L2 接口 + L5 共用 L1</b>；libmpv 全平台同内核使"句末精确暂停"也成为同一份代码，绕开 ExoPlayer/MediaFoundation 各写一套。</li>
+    <li>Flutter 单壳：UI 只写一遍、FFI 面只有一条，全 AI 写代码的生成-修复闭环最短；强类型 L1 是 AI 生成最友好的代码形态。</li>
+    <li>L1 禁止链接任何平台专有库，平台差异全部沉到 adapter crate，保证五端（Windows/Android/Linux/macOS/iOS）可编译。</li>
+  </ul>
+</div>
+
+<div class="reason-box" style="background:#e8f6f3;border-color:#16a085">
+  <strong style="color:#0e6655">AI 协作工程纪律（用户 0015 强烈同意）：</strong>
+  接口定义先行（core trait 签名锁定为统一契约规范）→ 每段代码由另一个 AI review → FFI 边界集成测试必须覆盖。
+</div>
+</div>
+
+<!-- ===== L1-L5 分层详细说明 ===== -->
+<div class="section">
+<h2>2. L1–L5 分层详细说明</h2>
+<table class="layer-table">
+  <tr><th style="width:12%">层</th><th style="width:28%">职责</th><th style="width:30%">选型</th><th style="width:30%">理由</th></tr>
+  <tr class="l1-row">
+    <td><b>L1 纯逻辑核心</b></td>
+    <td>字幕解析、编码探测、脏字幕线性化、无损切句协议、min/max 回填、二次切分、编辑脚本、静音区间清单、双轨文本、评分归一化、译文缓存 schema、任务状态机、学习记录模型</td>
+    <td>Rust workspace 多 crate（core/providers trait/media/storage/sync），零平台依赖，Apache/MIT</td>
+    <td>纯逻辑、无 GC 停顿；强类型+clippy+夹具测试兜底 AI 生成质量；开源后成为免费 QA，服务端复用保证两端零漂移</td>
+  </tr>
+  <tr class="l2-row">
+    <td><b>L2 能力适配层</b></td>
+    <td>ASR/LLM/MT provider 抽象；按语种路由（含韩语专用路由）；BYOK 与官方网关两套实现</td>
+    <td>Rust trait + adapter crate</td>
+    <td>多供应商防锁定；异构模型交叉校验；同一接口切换本地/云</td>
+  </tr>
+  <tr class="l3-row">
+    <td><b>L3 媒体运行时</b></td>
+    <td>播放、精确暂停、变速、AB 循环、抽轨、静音渲染、本地 ASR 推理、VAD、麦克风</td>
+    <td>libmpv（经 media_kit）；whisper.cpp；sherpa-onnx；Silero VAD</td>
+    <td>全平台同一播放内核；不依赖已归档的 ffmpeg-kit（libmpv 内部 FFmpeg 负责 demux/静音渲染，缺口用 sidecar 或 cargo-ndk 自编译）</td>
+  </tr>
+  <tr class="l4-row">
+    <td><b>L4 UI</b></td>
+    <td>全部界面与交互</td>
+    <td>Flutter + flutter_rust_bridge + media_kit</td>
+    <td>一套 Dart 双端 ~95% 复用；UI 差异（键鼠快捷键/触摸+IME）在同代码库内适配</td>
+  </tr>
+  <tr class="l5-row">
+    <td><b>L5 服务端</b></td>
+    <td>账号、计费、ASR 集群、LLM/MT 网关、译文缓存、进度同步</td>
+    <td>axum + PostgreSQL + Redis + S3；faster-whisper GPU worker（Python，MVP 后可收敛 whisper-rs）</td>
+    <td>闭源护城河=打包便利+公共缓存命中率+多端同步+学习画像；直接依赖 L1 crate</td>
+  </tr>
+</table>
+</div>
+
+<!-- ===== 播放精度方案 ===== -->
+<div class="section">
+<h2>3. 播放精度方案（libmpv / media_kit）</h2>
+<ul class="tech-list">
+  <li><b>句末暂停</b>：观测 mpv <code>time-pos</code>（音频时钟），到句末 <code>set pause yes</code>；全平台同内核，误差目标 ≤50ms，验收上限 <b>≤80ms</b>。不使用浏览器 <code>timeupdate</code>（~4Hz，漂移 200ms+）。</li>
+  <li><b>变速</b>：0.5–2.0x 走 <code>scaletempo</code> 保音高。</li>
+  <li><b>AB 循环</b>：基于 core-idle/时间观测点实现。</li>
+  <li><b>双音频换源</b>：连续模式加载原始源、精听模式加载处理后音频；<b>仅在句边界切换</b>（绝不在句中切源），切换保留播放位置（两版时长 1:1）。重载中断 100–300ms 可接受（模式切换非高频）。</li>
+  <li><b>视频精听</b>：保留画面、替换音轨，或播放时挂 mpv 静音滤镜并缓存处理后音频；两种方式实现期按真机表现与存储权衡。</li>
+  <li><b>抽轨</b>：libmpv demux → 16kHz 单声道 → Opus 32kbps（4h ≈ 55–60MB）；不依赖 ffmpeg-kit。</li>
+</ul>
+</div>
+
+<!-- ===== ASR 方案 ===== -->
+<div class="section">
+<h2>4. ASR 方案（双类）</h2>
+<table class="asr-table">
+  <tr><th style="width:15%"></th><th>A 类：整片字幕生成</th><th>B 类：听写语音输入（P1，MVP 仅打字）</th></tr>
+  <tr><td><b>负载</b></td><td>整片 ≤4h，批处理、分钟级容忍、可恢复</td><td>单句 3–10s，端到端目标 ≤1.5s（云）/ ≤1s（本地）</td></tr>
+  <tr><td><b>桌面</b></td><td><span class="star">★whisper.cpp</span> 本地（用户已验证）；商业版可走 <span class="star">★faster-whisper GPU</span></td><td>whisper.cpp base/small</td></tr>
+  <tr><td><b>Android</b></td><td>4h 整片不现实本地 → 云端（商业网关/BYOK）；≤10min 短素材可本地</td><td><span class="star">★sherpa-onnx</span> 流式主力 + 量化模型 OTA</td></tr>
+  <tr><td><b>精度策略</b></td><td><span class="star">★WhisperX</span> 词级时间戳（供编辑脚本/静音区间反填）；<span class="star">★Silero VAD</span> 切块防静音幻觉；分块 1–2 句重叠</td><td>四层：①initial_prompt 注入参考句（辅助非主护栏）②容错规则吸收同音误判 ③音近词给"存疑"态+一键采纳原文/重说/手改 ④判分前文本可编辑（最有效一环）；韩语可路由韩国模型</td></tr>
+  <tr><td><b>误差叠加</b></td><td>用户裁定不做专门补偿，交互兜底保留</td><td>同左</td></tr>
+</table>
+<p style="font-size:.8rem;color:#555;margin-top:8px">模型不进安装包，按语种 OTA（量化 40–150MB），失败自动回退云端。</p>
+</div>
+
+<!-- ===== 静音预处理技术实现 ===== -->
+<div class="section">
+<h2>5. 静音预处理技术实现</h2>
+<p style="font-size:.85rem;margin-bottom:10px"><b>性质</b>：一次性、本地、确定性的下游渲染器（非实时、非插件消音）；编辑脚本是唯一输入，幂等可重建。</p>
+
+<h3>5.1 区间获取（精确性是成败关键）</h3>
+<ol class="tech-list">
+  <li>有词级时间戳（A 类 ASR 走 WhisperX / 词级 cue）→ 直接取 delete 词 <code>[start,end]</code>，前后各留 <b>30–60ms 保护间隙</b>。</li>
+  <li>仅 cue 级时间戳（外挂 SRT 等）→ 仅对含 delete 的句子跑 <span class="star">★whisper.cpp 轻量词级 forced alignment</span> 反填（成本极低；全片对齐非必需）。</li>
+  <li>无法对齐的词 → <b>只删文本、不静音</b>（宁可不静，不能静错）。</li>
+  <li>substitute 默认不静音（替换词在音频里仍有声）；仅 ASR 错字场景可选；grounded=false 推测修正永不静音、永不自动入文本。</li>
+</ol>
+
+<h3>5.2 渲染实现（两选一，实现期定）</h3>
+<ul class="tech-list">
+  <li><b>FFmpeg 滤镜链（首选）</b>：<code>volume=enable='between(t,s,e)':volume=0</code> / <code>anull</code> 区间静音，<code>afade</code> 做两端 <b>20–50ms</b> 淡入淡出防边界爆音；连续静音段合并为单段；可经 mpv af 命令离线导出。</li>
+  <li><b>PCM 操作</b>：Rust 解码为 PCM，对区间样本置零（边界加 20–50ms 线性斜坡）后重编码，线性 O(n)。</li>
+  <li><b>硬不变量</b>：静音不裁剪、不删段；处理后音频与原始<b>逐帧等长</b>（时间轴 1:1）；无 TTS、无重录、无变速、无音高改动。</li>
+  <li>输出独立新文件（Opus 32kbps，与原始同格式便于切换），登记 <code>mute_spans[(start_ms,end_ms,reason)] + checksum</code>；原始音频永不覆盖。4h 双份 ≈ 110MB，可重建故可按缓存策略清理。</li>
+</ul>
+
+<h3>5.3 性能</h3>
+<p style="font-size:.82rem">4h 音频桌面 CPU 目标 <b>≤8 分钟</b>（词级时间戳已在 ASR 阶段就绪时；FFmpeg 近实时线性处理）。仅含 delete 的句子才跑轻量对齐。并入处理进度页，失败可重新生成。</p>
+</div>
+
+<!-- ===== 跨平台编译与分发 ===== -->
+<div class="section">
+<h2>6. 跨平台编译与分发</h2>
+<ul class="tech-list">
+  <li><b>编译</b>：Windows 出 DLL 用标准 cargo；Android 用 <b>cargo-ndk</b> 打 arm64-v8a（必要时 armeabi-v7a），CI 矩阵化；L1 五端可编译（Linux/macOS/iOS 为编译目标，iOS 模型以数据文件 OTA 下发、不下发可执行代码）。</li>
+  <li><b>安装包</b>：Windows NSIS/MSIX；Android APK（GitHub 开源渠道 + Play 商业渠道）。</li>
+  <li><b>体积</b>：libmpv 随包 +15–25MB/平台；Whisper 模型不进包，首次启用按语种 OTA（base ~140MB / small ~460MB，量化 40–150MB），存 app 私有目录，下载失败回退云端 ASR。</li>
+  <li><b>长任务</b>：SQLite 持久任务状态机（每块状态落盘，崩溃/关应用可恢复）；Android 前台服务+通知栏进度，Windows 系统托盘任务；完成系统通知。</li>
+  <li><b>内存纪律</b>：4h/约 60MB Opus 全程流式分块，任何时刻不持有整片音频/字幕；峰值桌面 ≤1GB、Android 中端机 ≤400MB。</li>
+  <li><b>供应链风险</b>：<span class="star">★ffmpeg-kit 已归档</span>——不依赖；缺口格式桌面用 sidecar ffmpeg、Android 用系统 MediaExtractor 或 cargo-ndk 自编译 FFmpeg。</li>
+</ul>
+</div>
+
+<!-- ===== 关键技术风险 ===== -->
+<div class="section">
+<h2>7. 关键技术风险（架构视角）</h2>
+<ol class="risk-list">
+  <li><b>静音区间不准</b>（吞字/漏静）→ 词级戳优先+保护间隙+轻量对齐+对不齐不静音+人工夹具抽检+一键重建。</li>
+  <li><b>重写幻觉</b> → 三层护栏+不可变 token 硬锁+20% 改动率回退+无据修正仅角标。</li>
+  <li><b>T3 ASR 不达标</b> → 矩阵化诚实交付，不达标只开自带字幕路径，母语者评测为准入。</li>
+  <li><b>4h 长任务</b> → VAD 防幻觉+SQLite 状态机+流式内存纪律+Android 整片强制云端。</li>
+  <li><b>换源与时序</b> → 句边界切源、时长 1:1 硬不变量。</li>
+  <li><b>多语种输入/渲染</b> → IME compositionend 判分、RTL dir=auto、阿语 hamza/印地 matra/乌尔都 Nastaliq·Naskh/CJK 全半角入归一化插件（每语种 2–5 人日）。</li>
+  <li><b>flutter_rust_bridge/media_kit/sherpa-onnx 成熟度</b> → 用户判定已成熟；列为第一个 spike 验证项。</li>
+</ol>
+</div>
+
+</div>
+</body>
+</html>

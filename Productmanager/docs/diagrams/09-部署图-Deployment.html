@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 · Deployment — 逐句 linewise</title>
+<style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gl:#7ee787;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:12.5px;margin-bottom:20px}
+h2{font-size:15px;margin:26px 0 10px}
+.devices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dev{border:1px solid var(--bd);border-radius:14px;background:var(--board);padding:14px}
+.dev h3{margin:0 0 10px;font-size:14px}
+.win h3{color:var(--cyan)}.and h3{color:var(--green)}
+.comp{background:var(--panel);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12.5px}
+.comp b{font-size:12.5px}.comp small{color:var(--mut)}
+.store{background:#1c1606;border:1px solid #6b5210;border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12px}
+.key{background:#14101e;border:1px solid #5b4a85;border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12px}
+.linkdir{text-align:center;color:var(--mut);font-size:11.5px;margin:4px 0}
+.cloud{border:2px solid #8a3a3a;border-radius:14px;background:var(--board);padding:16px;margin-top:14px}
+.cloud h3{margin:0 0 12px;color:var(--red);font-size:14px;letter-spacing:1px}
+.crow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.ccomp{background:var(--panel);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;flex:1;min-width:150px;font-size:12px}
+.ccomp b{display:block;font-size:12.5px}.ccomp small{color:var(--mut)}
+.db{background:#1c1606;border:1px solid #6b5210;border-radius:9px;padding:9px 11px;flex:1;min-width:150px;font-size:12px}
+.cdn{border:1px solid #1f5f5f;border-radius:12px;background:rgba(86,212,221,.06);padding:10px 14px;margin:12px auto;max-width:560px;text-align:center;font-size:12.5px}
+.links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--mut);margin:10px 0}
+.links .solid{border-top:2px solid var(--gl);padding:4px 12px}
+.links .dash{border-top:2px dashed #5c6675;padding:4px 12px}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+.q{color:var(--red)}
+@media(max-width:980px){.devices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>09 · Deployment：Windows / Android ＋ L5 ＋ OTA CDN</h1>
+<div class="sub">首发 Windows+Android（Rust 核心五端可编译，Linux/macOS/iOS 为编译目标）；商业版经 OpenAPI ⑤ 接入闭源云 ｜ 事实源 06 §6/§8，09 §8</div>
+
+<div class="devices">
+  <div class="dev win">
+    <h3>Windows 桌面 · NSIS/MSIX</h3>
+    <div class="comp"><b>Flutter UI 壳</b><br><small>同一套 Dart 代码（开源极客壳/商业壳）</small></div>
+    <div class="linkdir">▴ frb ①（DLL export）▴</div>
+    <div class="comp"><b>DLL Rust 动态库（标准 cargo 产物）</b><br><small>ffi+app+core+providers+storage+media+sync+开源 adapters 静态链接；商业 adapter overlay 经 path/git 依赖</small></div>
+    <div class="comp"><b>libmpv + 内置 FFmpeg</b><br><small>+15–25MB/平台；demux/抽轨/静音渲染；不依赖已归档 ffmpeg-kit</small></div>
+    <div class="store"><b>应用私有目录</b><br><small>SQLite 单写者 WAL · 双音频（4h 双份 ≈110MB）· 模型 base ~140/small ~460/量化 40–150MB · 内容寻址 · LRU 水位清理</small></div>
+    <div class="key"><b>Credential Manager</b><br><small>BYOK key 加密存取、不上传、不入日志</small></div>
+    <div class="comp"><b>托盘任务 + 完成系统通知 + 崩溃自恢复</b><br><small>任务状态机每块落盘，关应用可恢复续跑</small></div>
+  </div>
+
+  <div class="dev and">
+    <h3>Android · AAB 商店包 / APK（见质疑 Q23）· cargo-ndk arm64-v8a（必要时 armeabi-v7a）</h3>
+    <div class="comp"><b>Flutter UI 壳</b><br><small>同一套 Dart 代码</small></div>
+    <div class="linkdir">▴ frb ① ▴</div>
+    <div class="comp"><b>.so arm64 Rust 核心</b><br><small>core forbid(unsafe) 五端可编译；平台差异全沉 adapter；L1 不链平台专有库</small></div>
+    <div class="comp"><b>libmpv + cargo-ndk 自编译 FFmpeg</b><br><small>头号 spike：体积增幅 ≤15MB · 4h 渲染 ≤8min · 真机听辨 ≥95%；失败转系统 MediaExtractor 重验</small></div>
+    <div class="store"><b>SAF 一次性读取授权 → 导入时拷贝私有目录</b><br><small>不依赖持久 URI 权限；SQLite WAL · 峰值内存 ≤400MB（流式分块，永不整片驻留）</small></div>
+    <div class="key"><b>Android Keystore</b><br><small>BYOK key 加密存取</small></div>
+    <div class="comp"><b>前台服务 + 通知栏进度 + 完成通知</b><br><small>200ms 节流（实现值可调）；SilenceDegraded 在进度/诊断中可见</small></div>
+  </div>
+</div>
+
+<div class="links">
+  <span class="dash">开源形态：BYOK 直连（用户自担上云）</span>
+  <span class="solid">商业形态：REST /v1 Opus 上云 + 同步 cursor 流（边界⑤）</span>
+  <span class="dash">模型：端 → OTA CDN（只有模型下行）</span>
+</div>
+
+<div class="cloud">
+  <h3>L5 云端拓扑（商业版 · 无状态网关蓝绿 · X-Request-Id 贯穿）</h3>
+  <div class="crow">
+    <div class="ccomp"><b>LB + axum 网关 ×N</b><br><small>tower 限流计量；REST /v1；蓝绿；端侧 ⑤ 入口</small></div>
+    <div class="db"><b>Redis Streams（A2=B）</b><br><small>哨兵起步→集群；任务队列/热点缓存/实时特征；JobQueue trait 可换</small></div>
+    <div class="ccomp"><b>faster-whisper GPU 池</b><br><small>VAD 切块；按队列深度 KEDA/cron 自动伸缩；Opus 写入 S3</small></div>
+    <div class="db"><b>PostgreSQL</b><br><small>主从读写分离；按语种分区→Citus；users/quotas/cache/progress/cursor</small></div>
+    <div class="db"><b>S3 兼容（MinIO 起步）</b><br><small>音频处理完即删；72h TTL 生命周期；删除日志化，作业失败即 page</small></div>
+  </div>
+  <div class="crow" style="margin-top:10px">
+    <div class="ccomp" style="flex:0 0 340px"><b>OpenTelemetry → Loki/Tempo/Grafana</b><br><small>tracing/metrics/logs；X-Request-Id 网关→队列→worker；SLO P95/命中率/积压/删除成功率</small></div>
+    <div class="ccomp" style="flex:0 0 340px"><b>外部 LLM/MT/OAuth</b><br><small>多供应商路由 + 异构 verify；Azure/Google/NLLB；韩语路由；OAuth IDP</small></div>
+  </div>
+</div>
+
+<div class="cdn">📦 <b>模型 OTA CDN</b> — Whisper 模型按语种下发（iOS 以数据文件下发、不下发可执行代码）；失败/中断自动回退云端 ASR；任意断点杀进程续跑不重来</div>
+
+<h2>部署要点对照表</h2>
+<table>
+<tr><th>主题</th><th>端侧（Win/Android）</th><th>L5</th></tr>
+<tr><td>产物</td><td>DLL / .so arm64 + Flutter 包（NSIS/MSIX；AAB/APK）</td><td>网关+worker 镜像，无状态蓝绿</td></tr>
+<tr><td>媒体内核</td><td>libmpv 随包 +15–25MB；内置 FFmpeg；frozen ffmpeg-kit 不用</td><td>—</td></tr>
+<tr><td>存储</td><td>私有目录内容寻址；SQLite WAL；4h 双音频 ≈110MB；模型 LRU/水位</td><td>PG 分区/读写分离；S3 72h TTL</td></tr>
+<tr><td>密钥</td><td>Credential Manager / Keystore；不入日志</td><td>OAuth scope 最小化 read/write/billing</td></tr>
+<tr><td>后台/伸缩</td><td>Win 托盘 / Android 前台服务；崩溃自恢复</td><td>GPU worker KEDA/cron 按深度伸缩</td></tr>
+<tr><td>观测</td><td>脱敏诊断包（task 轨迹/错误码/延迟重试/降级句比例；不含内容）；开源仅本地、商业 opt-in</td><td>OTel 三支柱；删除作业成功率 page</td></tr>
+</table>
+<p class="q" style="margin-top:12px">质疑：Q23（AAB vs APK 商店产物口径；Windows 以 06 §13 DLL 为 cargo 产物、09 §8 NSIS/MSIX 为安装包口径，已分两层表达）；Q24（MinIO 起步是 dev 还是生产自托管、平迁条件未定）。</p>
+</div>
+</body></html>
