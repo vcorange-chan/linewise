@@ -26,7 +26,13 @@ classDiagram
         Strip
     }
     class Reason {
-        <<enumeration · 细分枚举 06 未穷举，见质疑 Q14>>
+        <<enumeration（ADR-U0-05 冻结）· Delete→StutterRepeat|Filler|Interjection|NonSpeech；Substitute→AsrError|SelfCorrection；Strip→NonSpeech；Keep→无>>
+        StutterRepeat
+        Filler
+        Interjection
+        NonSpeech
+        AsrError
+        SelfCorrection
     }
     class Span {
         +start: usize
@@ -100,11 +106,13 @@ classDiagram
     class ScoringResult {
         +sentence_id: SentenceId
         +tokens: Vec~TokenVerdict~
-        +extra_words: Vec~str~
     }
     class TokenVerdict {
-        <<字段形态见质疑 Q15>>
-        +ok | same_pronounce | abbreviation | punct_case
+        <<enumeration（ADR-U0-05）>>
+        Correct
+        Marked
+        Wrong
+        Extra
     }
     class SrsQueueSnapshot {
         +due_new: u32
@@ -114,7 +122,7 @@ classDiagram
     class SrsRecord {
         +sentence_id: SentenceId
         +due_at: i64
-        +fsrs_state: 「FSRS 字段调度器自定 §10.1」
+        +fsrs_state: {stability,difficulty,lapses,reps,last_review_at}（不进 ViewState）
     }
     class QuotaSnapshot {
         +provisional: bool
@@ -172,8 +180,10 @@ classDiagram
         Mismatch(locations)
     }
     class CancelSettlement {
-        +billable_ms: i64
-        +charged: bool
+        <<enum 三态>>
+        KnownUsage(billable_ms, 凭证)
+        PendingSettlement(查询凭证)
+        Unknown
     }
 
     EditScript *-- EditOp
@@ -221,4 +231,4 @@ classDiagram
 - 每字段须两个独立代码库真实消费者，至少一个人机 UI 壳；headless golden 可占一席不可占二席。
 - provisional 逃生舱上限 3 个，一周期复核未获第二消费者自动移除；`quota` 为首例。
 
-> 质疑：Q13（consent scope 枚举）、Q14（Reason 细分枚举值未给）、Q15（ScoringResult/TokenVerdict 与 DictationState 字段文档未列）、Q16（TaskState 生命周期状态枚举在 pipeline_spec backlog，本图仅画已命名的 Stage 八值）、Q17（SrsRecord FSRS 具体字段）。
+> 销账：Q13（ADR-U0-05：scope 无枚举一揽子授权）、Q14（ADR-U0-05：Reason 六值冻结，见上）、Q15（ADR-U0-05：TokenVerdict 四值 Correct/Marked/Wrong/Extra，ScoringResult 删 extra_words）、Q16（ADR-U0-05：外层七值定名、迁移表落地）、Q17（ADR-U0-02 定案 A：fsrs_state 五字段冻结、句级卡）均已裁定。

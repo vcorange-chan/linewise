@@ -29,8 +29,8 @@ flowchart TB
     H --> I["[工序3] 句内受限重写 rewrite_sentence → EditScript(Op v2)<br/>护栏① 规则锁（不可变 token / 句边界锁 / &gt;20% 整句回退）<br/>护栏② verify_equivalence（异构强档；偏离回退+人工标记）<br/>护栏③ diff 可逐句还原；grounded=false 仅角标"]
     I --> J{"需要静音的<br/>Delete/Substitute span"}
     J --> K["mute_spans 计算（core 纯函数，🔒锁1）<br/>词戳齐→精确（30–60ms 保护间隙、连续段合并）<br/>越界→钳制句内；对不齐→只删文本<br/>silence_degraded=true（canonical 事件）"]
-    K --> L["media 渲染（只执行归零 volume=0 + 20–50ms fade）<br/>独立新文件 ProcessedAudio{mute_spans,file_path,checksum}<br/>硬不变量：输出时长=输入−Σ有效静音区间（PCM 校验和）<br/>原始音频永不覆盖；4h 桌面 ≤8min 🔒本地"]
-    L --> M["翻译：以清洗版为源<br/>键=(句规范化哈希, 目标语种)<br/>② MtProvider：Azure/Google · NLLB 兜底 · 韩语路由<br/>命中缓存 &lt;50ms；公共缓存万人复用"]
+    K --> L["media 渲染（只执行归零 volume=0 + 20–50ms fade）<br/>独立新文件 ProcessedAudio{mute_spans,file_path,checksum}<br/>硬不变量：不删时双断言（输出与输入解码域 PCM 样本数相等＋静音段样本全零；不以帧计，容差 ≤1 编码帧归 spike#3）<br/>原始音频永不覆盖；4h 桌面 ≤8min 🔒本地"]
+    L --> M["翻译：以清洗版为源<br/>键=(规范化算法版本, 源语言, 目标语言, 句规范化哈希, context:Option——公共域恒 None)<br/>② MtProvider：Azure/Google · NLLB 兜底 · 韩语路由<br/>命中缓存 &lt;50ms；公共缓存万人复用"]
     M --> N["入库 SQLite（双文本/脚本/双音频路径/词戳/时间轴）<br/>③ 迁移链；任务每块落盘"]
     N --> O["模式自动绑定（状态机决定源，UI 绝不 switch；换源只在句边界）<br/>continuous=原始音视频+原始字幕；intensive=处理版+清洗版"]
     O --> P["学习/判分：score（core）<br/>免责词表（delete 词）+ 每语种归一化插件<br/>compositionend 后判分（IME 组词期不判）<br/>→ FSRS 调度输入 → srs_queue"]
@@ -61,8 +61,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S1["本地变更（错题/复习/兴趣/画像）<br/>批量打包，带客户端句级版本"] --> S2["sync driver 推送（重试幂等）"]
-    S2 --> S3["L5 按句 updated_at upsert returning<br/>冲突取后写（LWW，单用户多端）"]
+    S1["本地变更按类别三策略打包：<br/>答题=append-only 事件流（分区键 material_id,sentence_id；<br/>排序键 device_id,local_seq,event_id）；偏好=句级 LWW；修订=版本并存"] --> S2["sync driver 推送（重试幂等）"]
+    S2 --> S3["L5：答题事件合并入库（server_seq 仅审计游标）；<br/>偏好按句 updated_at upsert returning 冲突取后写；修订版本并存冲突标人工"]
     S4["设备 since(cursor)"] --> S5["拉增量"]
     S5 --> S6["core LWW 纯逻辑归并 → 本地落盘"]
     S3 -.回写新 cursor.-> S4
@@ -80,6 +80,6 @@ flowchart LR
 | 入库 | 查询快照 fold | ③ | 否 |
 | 判分/复习 | submit_dictation / SentenceScored | 无外部 | 否 |
 | OTA | ota 命令族；ModelStateChanged/DownloadProgress | CDN（模型下行） | 用户数据否 |
-| 同步 | sync；CloudConsentChanged | ⑤ | 仅四类学习记录（同意后） |
+| 同步 | sync；CloudConsentChanged | ⑤ | 学习记录三策略（答题事件流/偏好/修订，同意后；ADR-U0-04） |
 
-> 质疑：Q21（"export" stage 的产物与流向：导出学习数据还是处理产物？06 事件枚举含 export 但无章节定义）；Q22（切句/重写文本在商业版是否经 L5 中转还是端直连供应商，05 图显示开源 BYOK 直连、商业走 L5，已按此绘制）。
+> 销账：Q21 已裁（ADR-U0-05）：export＝学习数据导出（错题/复习 JSON，用户可取文件）；处理产物不打包导出（导入即拷贝私有目录，本就用户可见）；学习总结导出列未来需求登记。M→N 段产物流向注记＝学习数据 JSON 随 export stage 落用户可取文件。仍开放：Q22（切句/重写文本在商业版是否经 L5 中转还是端直连供应商，05 图显示开源 BYOK 直连、商业走 L5，已按此绘制）。
