@@ -1,0 +1,225 @@
+{
+  "cancel_settlement": [
+    {
+      "billable_ms": 12345,
+      "kind": "known_usage",
+      "usage_proof": "provider-receipt:task-42"
+    },
+    {
+      "kind": "pending_settlement",
+      "query_proof": "task-42:audit-trail"
+    },
+    {
+      "kind": "unknown"
+    }
+  ],
+  "consent_states": [
+    {
+      "granted": false,
+      "prompt_pending": false
+    },
+    {
+      "granted": false,
+      "prompt_pending": true
+    },
+    {
+      "granted": true,
+      "prompt_pending": false
+    },
+    {
+      "granted": true,
+      "prompt_pending": true
+    }
+  ],
+  "semantic_states": [
+    {
+      "consent": {
+        "granted": false,
+        "prompt_pending": false
+      },
+      "id": "initial_queued",
+      "lifecycle": "queued",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": null
+    },
+    {
+      "consent": {
+        "granted": false,
+        "prompt_pending": true
+      },
+      "id": "consent_prompt_pending",
+      "lifecycle": "queued",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": null
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "active_rewrite",
+      "lifecycle": "active",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "rewrite"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "active_translate",
+      "lifecycle": "active",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "translate"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "awaiting_retry",
+      "lifecycle": "awaiting_retry",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "translate"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "needs_manual",
+      "lifecycle": "needs_manual",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "segment"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "cancelling_pending_settlement",
+      "lifecycle": "cancelling",
+      "lifecycle_is_terminal": false,
+      "settlement": {
+        "kind": "pending_settlement",
+        "query_proof": "task-42:audit-trail"
+      },
+      "stage": "mute"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "interrupted",
+      "lifecycle": "interrupted",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "asr"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "restoring",
+      "lifecycle": "restoring",
+      "lifecycle_is_terminal": false,
+      "settlement": null,
+      "stage": "refill"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "completed_export",
+      "lifecycle": "completed",
+      "lifecycle_is_terminal": true,
+      "settlement": null,
+      "stage": "export"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "cancelled_known_usage",
+      "lifecycle": "cancelled",
+      "lifecycle_is_terminal": true,
+      "settlement": {
+        "billable_ms": 12345,
+        "kind": "known_usage",
+        "usage_proof": "provider-receipt:task-42"
+      },
+      "stage": "export"
+    },
+    {
+      "consent": {
+        "granted": true,
+        "prompt_pending": false
+      },
+      "id": "cancelled_unknown",
+      "lifecycle": "cancelled",
+      "lifecycle_is_terminal": true,
+      "settlement": {
+        "kind": "unknown"
+      },
+      "stage": "mute"
+    }
+  ],
+  "stage": [
+    "asr",
+    "segment",
+    "refill",
+    "resegment",
+    "rewrite",
+    "mute",
+    "translate",
+    "export"
+  ],
+  "task_lifecycle": [
+    {
+      "is_terminal": false,
+      "value": "queued"
+    },
+    {
+      "is_terminal": false,
+      "value": "active"
+    },
+    {
+      "is_terminal": false,
+      "value": "awaiting_retry"
+    },
+    {
+      "is_terminal": false,
+      "value": "needs_manual"
+    },
+    {
+      "is_terminal": false,
+      "value": "cancelling"
+    },
+    {
+      "is_terminal": false,
+      "value": "interrupted"
+    },
+    {
+      "is_terminal": false,
+      "value": "restoring"
+    },
+    {
+      "is_terminal": true,
+      "value": "completed"
+    },
+    {
+      "is_terminal": true,
+      "value": "cancelled"
+    }
+  ]
+}

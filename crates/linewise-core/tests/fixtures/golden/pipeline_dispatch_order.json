@@ -1,0 +1,2139 @@
+{
+  "order_cases": [
+    {
+      "outcome": "ok",
+      "trace": []
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 1,
+            "next": "dispatched",
+            "prev": "dispatched"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "dispatched",
+            "prev": "sent"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "sent",
+            "prev": "sent"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "dispatched",
+            "prev": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "sent",
+            "prev": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "response_persisted",
+            "prev": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "dispatched",
+            "prev": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "sent",
+            "prev": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "response_persisted",
+            "prev": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "parsed",
+            "prev": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": "ok",
+      "trace": [
+        "dispatched",
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "dispatched",
+            "prev": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "sent",
+            "prev": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "response_persisted",
+            "prev": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "parsed",
+            "prev": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "out_of_order": {
+            "at": 2,
+            "next": "state_advanced",
+            "prev": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "dispatched",
+        "state_advanced",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "sent"
+          }
+        }
+      },
+      "trace": [
+        "sent",
+        "state_advanced",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "response_persisted"
+          }
+        }
+      },
+      "trace": [
+        "response_persisted",
+        "state_advanced",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "parsed"
+          }
+        }
+      },
+      "trace": [
+        "parsed",
+        "state_advanced",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "dispatched",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "sent",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "response_persisted",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "parsed",
+        "state_advanced"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced",
+        "dispatched"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced",
+        "sent"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced",
+        "response_persisted"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced",
+        "parsed"
+      ]
+    },
+    {
+      "outcome": {
+        "error": {
+          "missing_dispatched": {
+            "first": "state_advanced"
+          }
+        }
+      },
+      "trace": [
+        "state_advanced",
+        "state_advanced",
+        "state_advanced"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "rank": 0,
+      "value": "dispatched"
+    },
+    {
+      "rank": 1,
+      "value": "sent"
+    },
+    {
+      "rank": 2,
+      "value": "response_persisted"
+    },
+    {
+      "rank": 3,
+      "value": "parsed"
+    },
+    {
+      "rank": 4,
+      "value": "state_advanced"
+    }
+  ]
+}

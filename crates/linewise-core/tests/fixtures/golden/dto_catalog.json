@@ -1,0 +1,360 @@
+{
+  "CancelSettlement": [
+    {
+      "billable_ms": 12345,
+      "kind": "known_usage",
+      "usage_proof": "provider-receipt:task-42"
+    },
+    {
+      "kind": "pending_settlement",
+      "query_proof": "task-42:audit-trail"
+    },
+    {
+      "kind": "unknown"
+    }
+  ],
+  "ConsentState": [
+    {
+      "granted": false,
+      "prompt_pending": false
+    },
+    {
+      "granted": false,
+      "prompt_pending": true
+    },
+    {
+      "granted": true,
+      "prompt_pending": false
+    },
+    {
+      "granted": true,
+      "prompt_pending": true
+    }
+  ],
+  "DispatchOrderError": [
+    {
+      "missing_dispatched": {
+        "first": "sent"
+      }
+    },
+    {
+      "out_of_order": {
+        "at": 1,
+        "next": "sent",
+        "prev": "parsed"
+      }
+    }
+  ],
+  "EditScript": [
+    {
+      "ops": [
+        {
+          "grounded": true,
+          "new_text": null,
+          "op": "delete",
+          "reason": "filler",
+          "src_span": {
+            "end": 2,
+            "start": 0
+          },
+          "ts": {
+            "from_word": 0,
+            "to_word": 1
+          }
+        }
+      ],
+      "schema_version": 2
+    }
+  ],
+  "FoldDuplicateKey": [
+    {
+      "at": 3,
+      "event_id": "evt-0001"
+    }
+  ],
+  "FoldPartitionKey": [
+    {
+      "material_id": "mat-0007",
+      "sentence_id": "cue-0003"
+    }
+  ],
+  "FoldSortKey": [
+    {
+      "device_id": "dev-a",
+      "event_id": "evt-0001",
+      "local_seq": 42
+    }
+  ],
+  "MuteSpan": [
+    {
+      "end_ms": 400,
+      "reason": "filler",
+      "start_ms": 0
+    }
+  ],
+  "MuteSpans": [
+    {
+      "spans": []
+    },
+    {
+      "spans": [
+        {
+          "end_ms": 400,
+          "reason": "filler",
+          "start_ms": 0
+        },
+        {
+          "end_ms": 900,
+          "reason": "stutter_repeat",
+          "start_ms": 500
+        }
+      ]
+    }
+  ],
+  "PracticeEvent": [
+    {
+      "client_ts": 1763000000000,
+      "device_id": "dev-a",
+      "event_id": "evt-0001",
+      "kind": "dictation",
+      "local_seq": 42,
+      "material_id": "mat-0007",
+      "payload": "{\"verdict\":\"correct\"}",
+      "sentence_id": "cue-0003",
+      "server_seq": 1001
+    },
+    {
+      "client_ts": 1763000000000,
+      "device_id": "dev-a",
+      "event_id": "evt-0001",
+      "kind": "dictation",
+      "local_seq": 42,
+      "material_id": "mat-0007",
+      "payload": "{\"verdict\":\"correct\"}",
+      "sentence_id": "cue-0003",
+      "server_seq": null
+    }
+  ],
+  "ProcessedAudioContract": [
+    {
+      "mute_spans": {
+        "spans": [
+          {
+            "end_ms": 400,
+            "reason": "filler",
+            "start_ms": 0
+          },
+          {
+            "end_ms": 900,
+            "reason": "stutter_repeat",
+            "start_ms": 500
+          }
+        ]
+      },
+      "rendered_pcm_samples": 2880000,
+      "sample_rate_hz": 48000,
+      "source_pcm_samples": 2880000
+    }
+  ],
+  "ScoringResult": [
+    {
+      "sentence_id": "cue-0003",
+      "tokens": [
+        "correct",
+        "marked",
+        "wrong",
+        "extra"
+      ]
+    }
+  ],
+  "SentenceCard": [
+    {
+      "difficulty": 5.099999904632568,
+      "due_at": 1763088000000,
+      "lapses": 0,
+      "last_review_at": 1763000000000,
+      "reps": 2,
+      "sentence_id": "cue-0003",
+      "stability": 3.200000047683716,
+      "updated_at": 1763000060000
+    }
+  ],
+  "Span": [
+    {
+      "end": 8,
+      "start": 3
+    }
+  ],
+  "Subtitle": [
+    {
+      "cues": [
+        {
+          "end_ms": 900,
+          "id": 7,
+          "start_ms": 0,
+          "text": "hello world",
+          "words": [
+            {
+              "confidence": 0.8999999761581421,
+              "end_ms": 400,
+              "start_ms": 0,
+              "text": "hello"
+            },
+            {
+              "confidence": 0.8199999928474426,
+              "end_ms": 900,
+              "start_ms": 500,
+              "text": "world"
+            }
+          ]
+        },
+        {
+          "end_ms": 1500,
+          "id": 8,
+          "start_ms": 1000,
+          "text": "uh fine",
+          "words": []
+        }
+      ],
+      "lang": "en"
+    }
+  ],
+  "SubtitleCue": [
+    {
+      "end_ms": 900,
+      "id": 7,
+      "start_ms": 0,
+      "text": "hello world",
+      "words": [
+        {
+          "confidence": 0.8999999761581421,
+          "end_ms": 400,
+          "start_ms": 0,
+          "text": "hello"
+        }
+      ]
+    },
+    {
+      "end_ms": 900,
+      "id": 7,
+      "start_ms": 0,
+      "text": "hello world",
+      "words": []
+    }
+  ],
+  "TextTrack": [
+    {
+      "cleaned": {
+        "cues": [
+          {
+            "end_ms": 900,
+            "id": 7,
+            "start_ms": 0,
+            "text": "hello world",
+            "words": []
+          }
+        ],
+        "lang": "en"
+      },
+      "edit_script": {
+        "ops": [
+          {
+            "grounded": true,
+            "new_text": null,
+            "op": "delete",
+            "reason": "filler",
+            "src_span": {
+              "end": 2,
+              "start": 0
+            },
+            "ts": {
+              "from_word": 0,
+              "to_word": 1
+            }
+          }
+        ],
+        "schema_version": 2
+      },
+      "raw": {
+        "cues": [
+          {
+            "end_ms": 900,
+            "id": 7,
+            "start_ms": 0,
+            "text": "hello world",
+            "words": [
+              {
+                "confidence": 0.8999999761581421,
+                "end_ms": 400,
+                "start_ms": 0,
+                "text": "hello"
+              },
+              {
+                "confidence": 0.8199999928474426,
+                "end_ms": 900,
+                "start_ms": 500,
+                "text": "world"
+              }
+            ]
+          },
+          {
+            "end_ms": 1500,
+            "id": 8,
+            "start_ms": 1000,
+            "text": "uh fine",
+            "words": []
+          }
+        ],
+        "lang": "en"
+      }
+    }
+  ],
+  "TranslationCacheKey": [
+    {
+      "context": null,
+      "normalize_algo_version": 2,
+      "sentence_hash": "9f2c1a",
+      "src_lang": "en",
+      "tgt_lang": "zh-CN"
+    },
+    {
+      "context": "course:42",
+      "normalize_algo_version": 2,
+      "sentence_hash": "9f2c1a",
+      "src_lang": "en",
+      "tgt_lang": "zh-CN"
+    }
+  ],
+  "ValidationError": [
+    {
+      "detail": "op[0] src_span 切开 grapheme cluster",
+      "rule": "grapheme_boundary"
+    },
+    {
+      "detail": "op[1] grounded=false（无据修正）不得携带静音 ts",
+      "rule": "ungrounded_no_mute"
+    }
+  ],
+  "WordSpan": [
+    {
+      "confidence": 0.8700000047683716,
+      "end_ms": 340,
+      "start_ms": 120,
+      "text": "hello"
+    }
+  ],
+  "WordSpanRange": [
+    {
+      "from_word": 2,
+      "to_word": 5
+    }
+  ],
+  "WrongWordRecord": [
+    {
+      "count": 3,
+      "first_wrong_at": 1763000000000,
+      "sentence_id": "cue-0003",
+      "word": "rhythm"
+    }
+  ]
+}

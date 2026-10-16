@@ -1,0 +1,152 @@
+{
+  "cache_entry_class": {
+    "values": [
+      "public",
+      "private_never_public"
+    ]
+  },
+  "dispatch_step": {
+    "rank": {
+      "\"dispatched\"": 0,
+      "\"parsed\"": 3,
+      "\"response_persisted\"": 2,
+      "\"sent\"": 1,
+      "\"state_advanced\"": 4
+    },
+    "values": [
+      "dispatched",
+      "sent",
+      "response_persisted",
+      "parsed",
+      "state_advanced"
+    ]
+  },
+  "edit_op_kind": {
+    "values": [
+      "keep",
+      "delete",
+      "substitute",
+      "strip"
+    ]
+  },
+  "mode": {
+    "source": "06-技术架构 §2.6 注 8 Mode(continuous|intensive)；Rust 类型随 ViewState schema 批落地，届时字面量必须与本条目相等",
+    "status": "doc_frozen",
+    "values": [
+      "continuous",
+      "intensive"
+    ]
+  },
+  "mute_reason": {
+    "domain": "Delete 域四值闭集（asr_error/self_correction 不触发静音、serde 越域必拒）",
+    "values": [
+      "stutter_repeat",
+      "filler",
+      "interjection",
+      "non_speech"
+    ]
+  },
+  "reason": {
+    "legal_for": {
+      "\"asr_error\"": {
+        "\"delete\"": false,
+        "\"keep\"": false,
+        "\"strip\"": false,
+        "\"substitute\"": true
+      },
+      "\"filler\"": {
+        "\"delete\"": true,
+        "\"keep\"": false,
+        "\"strip\"": false,
+        "\"substitute\"": false
+      },
+      "\"interjection\"": {
+        "\"delete\"": true,
+        "\"keep\"": false,
+        "\"strip\"": false,
+        "\"substitute\"": false
+      },
+      "\"non_speech\"": {
+        "\"delete\"": true,
+        "\"keep\"": false,
+        "\"strip\"": true,
+        "\"substitute\"": false
+      },
+      "\"self_correction\"": {
+        "\"delete\"": false,
+        "\"keep\"": false,
+        "\"strip\"": false,
+        "\"substitute\"": true
+      },
+      "\"stutter_repeat\"": {
+        "\"delete\"": true,
+        "\"keep\"": false,
+        "\"strip\"": false,
+        "\"substitute\"": false
+      }
+    },
+    "values": [
+      "stutter_repeat",
+      "filler",
+      "interjection",
+      "non_speech",
+      "asr_error",
+      "self_correction"
+    ]
+  },
+  "stage": {
+    "values": [
+      "asr",
+      "segment",
+      "refill",
+      "resegment",
+      "rewrite",
+      "mute",
+      "translate",
+      "export"
+    ]
+  },
+  "task_lifecycle": {
+    "terminal": [
+      "completed",
+      "cancelled"
+    ],
+    "values": [
+      "queued",
+      "active",
+      "awaiting_retry",
+      "needs_manual",
+      "cancelling",
+      "interrupted",
+      "restoring",
+      "completed",
+      "cancelled"
+    ]
+  },
+  "token_verdict": {
+    "rendering": {
+      "correct": "静默判对不渲染（含缩写/大小写/口语快读）",
+      "extra": "独立标注不计分、触发复查（占对齐槽位）",
+      "marked": "黄＋显示原文词（同音词，不判错但标注）",
+      "wrong": "红＋显示原文词（真错词）"
+    },
+    "values": [
+      "correct",
+      "marked",
+      "wrong",
+      "extra"
+    ]
+  },
+  "validation_rule": {
+    "values": [
+      "time_monotonic_non_overlapping",
+      "word_spans_within_cue",
+      "track_correspondence",
+      "ungrounded_no_mute",
+      "grapheme_boundary",
+      "reason_op_combination",
+      "op_field_shape",
+      "mute_reason_domain"
+    ]
+  }
+}
