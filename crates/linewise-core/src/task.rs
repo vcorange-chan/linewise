@@ -138,6 +138,10 @@ impl fmt::Display for DispatchOrderError {
 impl std::error::Error for DispatchOrderError {}
 
 /// 校验一段派发 trace 的偏序：首步必须 Dispatched、秩严格递增（无回退无重复）。
+///
+/// **只查序、不查完备性**：跳步（如 `Dispatched → StateAdvanced`）与任意
+/// 崩溃前缀均合法（R8-3 声明）；步骤完备性由状态机迁移表（13-LLD2）
+/// 保证，本函数不校验。
 pub fn validate_dispatch_order(log: &[DispatchStep]) -> Result<(), DispatchOrderError> {
     let Some(first) = log.first() else {
         return Ok(());
@@ -162,7 +166,14 @@ pub fn validate_dispatch_order(log: &[DispatchStep]) -> Result<(), DispatchOrder
 ///
 /// 只落供应商真实提供的数字；Unknown 不估算、不替供应商编造数字。
 /// 语义条款：已发生用量必计、取消后不再产生新计量、契约不承诺取消免费。
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+///
+/// 入站严格键集（A2 严格分支）：serde 内部 tag 枚举的
+/// `deny_unknown_fields` 官方无效（未知字段静默丢弃），故 [`Deserialize`]
+/// 手写——先收全量、按 `kind` 白名单分派到 `deny_unknown_fields`
+/// 载荷结构，多余字段必拒——ADR-U0-03「Unknown 路径 DTO 不得出现
+/// 估算值字段」负例由此可达。本 DTO 契约面为 JSON（FFI/OpenAPI），
+/// 入站仅支持自描述格式。
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CancelSettlement {
     /// 供应商已给出真实用量。
@@ -179,6 +190,93 @@ pub enum CancelSettlement {
     },
     /// 无法获知；不估算（DTO 不携带任何估算值字段）。
     Unknown,
+}
+
+/// 内部 tag 拆分：`(kind 字面量, 去 kind 后的载荷)`。
+/// 非对象 / 缺 `kind` / `kind` 非字符串 → 报错（走 serde custom 通道）。
+fn split_tagged(value: serde_json::Value) -> Result<(String, serde_json::Value), String> {
+    let mut map = match value {
+        serde_json::Value::Object(map) => map,
+        other => {
+            return Err(format!(
+                "expected object with field `kind`, got {}",
+                json_type_name(&other)
+            ))
+        }
+    };
+    let kind = match map.remove("kind") {
+        Some(serde_json::Value::String(kind)) => kind,
+        Some(other) => {
+            return Err(format!(
+                "field `kind` must be a string, got {}",
+                json_type_name(&other)
+            ))
+        }
+        None => return Err("missing field `kind`".to_string()),
+    };
+    Ok((kind, serde_json::Value::Object(map)))
+}
+
+fn json_type_name(value: &serde_json::Value) -> &'static str {
+    match value {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "boolean",
+        serde_json::Value::Number(_) => "number",
+        serde_json::Value::String(_) => "string",
+        serde_json::Value::Array(_) => "array",
+        serde_json::Value::Object(_) => "object",
+    }
+}
+
+impl<'de> Deserialize<'de> for CancelSettlement {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::Error as _;
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct KnownUsageFields {
+            billable_ms: u64,
+            usage_proof: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct PendingSettlementFields {
+            query_proof: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct UnknownFields {}
+
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let (kind, fields) = split_tagged(value).map_err(D::Error::custom)?;
+        match kind.as_str() {
+            "known_usage" => {
+                let f: KnownUsageFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::KnownUsage {
+                    billable_ms: f.billable_ms,
+                    usage_proof: f.usage_proof,
+                })
+            }
+            "pending_settlement" => {
+                let f: PendingSettlementFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::PendingSettlement {
+                    query_proof: f.query_proof,
+                })
+            }
+            "unknown" => {
+                serde_json::from_value::<UnknownFields>(fields).map_err(D::Error::custom)?;
+                Ok(Self::Unknown)
+            }
+            other => Err(D::Error::custom(format!(
+                "unknown variant `{other}`, expected one of `known_usage`, `pending_settlement`, `unknown`"
+            ))),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -318,5 +416,48 @@ mod tests {
             serde_json::to_string(&CancelSettlement::Unknown).unwrap(),
             r#"{"kind":"unknown"}"#
         );
+    }
+
+    #[test]
+    fn cancel_settlement_outbound_literals_are_frozen() {
+        // 出站字面量 golden：三态形态双锁（与 Unknown 的 {"kind":"unknown"} 合成全量）
+        let known = CancelSettlement::KnownUsage {
+            billable_ms: 4_200,
+            usage_proof: "receipt-001".to_string(),
+        };
+        assert_eq!(
+            serde_json::to_string(&known).unwrap(),
+            r#"{"kind":"known_usage","billable_ms":4200,"usage_proof":"receipt-001"}"#
+        );
+        let pending = CancelSettlement::PendingSettlement {
+            query_proof: "task-abc".to_string(),
+        };
+        assert_eq!(
+            serde_json::to_string(&pending).unwrap(),
+            r#"{"kind":"pending_settlement","query_proof":"task-abc"}"#
+        );
+    }
+
+    #[test]
+    fn cancel_settlement_strict_keyset_rejects_extra_fields() {
+        // ADR-U0-03 负例判据：Unknown 路径携带估算值字段必杀（内部 tag 枚举
+        // 的 deny_unknown_fields 官方无效，严格性由手写 Deserialize 承载）
+        assert!(serde_json::from_str::<CancelSettlement>(
+            r#"{"kind":"unknown","billable_ms":123}"#
+        )
+        .is_err());
+        // 已知变体多余字段同样必拒（全部内部 tag 变体严格，非 Unknown 独有）
+        assert!(serde_json::from_str::<CancelSettlement>(
+            r#"{"kind":"known_usage","billable_ms":1,"usage_proof":"r","charged":true}"#
+        )
+        .is_err());
+        // 未知 kind / 裸字符串 / 缺字段 / kind 非字符串 必拒
+        assert!(serde_json::from_str::<CancelSettlement>(r#"{"kind":"mystery"}"#).is_err());
+        assert!(serde_json::from_str::<CancelSettlement>(r#""unknown""#).is_err());
+        assert!(serde_json::from_str::<CancelSettlement>(
+            r#"{"kind":"known_usage","billable_ms":1}"#
+        )
+        .is_err());
+        assert!(serde_json::from_str::<CancelSettlement>(r#"{"kind":42}"#).is_err());
     }
 }

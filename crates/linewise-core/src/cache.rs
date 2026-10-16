@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 /// 规范化算法版本进键——算法升级＝新键空间、旧缓存自然失效；
 /// 发布后改键＝全量缓存作废，故结构发布前冻结。
 /// 命中语义：键任一分量变（换规范化版本/源语言/…）→ 必不命中。
+/// ER 列名映射（R6 注）：ER `translation_cache_local` 列名 `norm_version`/
+/// `norm_hash` 对应本键字段 `normalize_algo_version`/`sentence_hash`
+/// （core 侧命名自述优先，映射表在 storage 批迁移处固化）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TranslationCacheKey {
@@ -51,7 +54,9 @@ impl TranslationCacheKey {
 /// 缓存条目的隐私分类（ADR-U0-07 隐私分治；与同意流 scope 是两个概念、不混用）。
 ///
 /// 公共缓存只收标准素材库句子 MT；私域课程/付费教材/明示私密内容
-/// **物理不入公共缓存**（查询/写入公共缓存必 miss）；自导入素材默认账号内缓存。
+/// **物理不入公共缓存**（查询/写入公共缓存必 miss）；自导入素材默认账号内
+/// 缓存（暂并入 `PrivateNeverPublic` 语义、由 context 槽承载行为——
+/// 第三态待 #12 隐私分类枚举用户裁定后处置，R7 登记）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CacheEntryClass {

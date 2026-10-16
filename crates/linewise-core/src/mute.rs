@@ -3,8 +3,27 @@
 //! mute 计算（core 纯逻辑）与渲染（media 只执行归零＋fade）分层；
 //! 静音只改音量、**音频时长不变**（D1 用户终审）。
 
-use crate::edit_script::Reason;
 use serde::{Deserialize, Serialize};
+
+/// 静音原因域（Delete 域子集，R2 收窄）：静音语义只来自 Delete 操作
+/// （ADR-U0-05 Q14 组合矩阵 Delete 行四值）；Substitute 域
+/// （`AsrError`/`SelfCorrection`）不触发静音、不得入此枚举。
+///
+/// 越域字面量（`asr_error`/`self_correction`）serde 层必拒（闭集枚举
+/// 默认拒未知值，负例见本模块测试）；运行时域断言由
+/// [`crate::validate::ValidationRule::MuteReasonDomain`] 承载。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MuteReason {
+    /// 结巴重复（Delete 域）
+    StutterRepeat,
+    /// 填充词（Delete 域）
+    Filler,
+    /// 语气插入词（Delete 域）
+    Interjection,
+    /// 非语音内容（Delete/Strip 域）
+    NonSpeech,
+}
 
 /// 单个静音区间（mute_spans 表行形态；processed_audio 聚合子结构）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -14,8 +33,9 @@ pub struct MuteSpan {
     pub start_ms: u64,
     /// 结束（毫秒，不含）
     pub end_ms: u64,
-    /// 静音原因（源自触发静音的编辑操作 [`Reason`]）
-    pub reason: Reason,
+    /// 静音原因（Delete 域子集 [`MuteReason`]——非全六值
+    /// [`crate::edit_script::Reason`]，AsrError/SelfCorrection 不触发静音）
+    pub reason: MuteReason,
 }
 
 /// 静音区间集合（连续段合并、30–60ms 保护间隙的产出；三级降级见下）。
@@ -64,22 +84,19 @@ impl ProcessedAudioContract {
         if self.sample_rate_hz == 0 {
             0
         } else {
-            self.source_pcm_samples * 1000 / self.sample_rate_hz as u64
+            self.source_pcm_samples.saturating_mul(1000) / self.sample_rate_hz as u64
         }
     }
 
     /// 断言②的区间定义域侧：mute spans 单调、不重叠、落在 `[0, source_duration_ms]`。
     /// （覆盖段样本全零属解码域校验，由 LLD1 渲染器与 golden 夹具承载。）
+    ///
+    /// 单一事实源（R5/K7）：校验逻辑全权委托
+    /// [`crate::validate::validate_mute_spans`]；total 恒由
+    /// [`Self::source_duration_ms`]（样本数÷采样率，向下取整）派生，
+    /// 不取调用方传值——两处口径不分离。
     pub fn verify_mute_spans(&self) -> bool {
-        let total = self.source_duration_ms();
-        let mut prev_end = 0;
-        for span in &self.mute_spans.spans {
-            if span.start_ms >= span.end_ms || span.end_ms > total || span.start_ms < prev_end {
-                return false;
-            }
-            prev_end = span.end_ms;
-        }
-        true
+        crate::validate::validate_mute_spans(self.source_duration_ms(), &self.mute_spans).is_ok()
     }
 }
 
@@ -109,12 +126,12 @@ mod tests {
                 MuteSpan {
                     start_ms: 100,
                     end_ms: 400,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
                 MuteSpan {
                     start_ms: 600,
                     end_ms: 900,
-                    reason: Reason::StutterRepeat,
+                    reason: MuteReason::StutterRepeat,
                 },
             ],
         };
@@ -138,7 +155,7 @@ mod tests {
             spans: vec![MuteSpan {
                 start_ms: 100,
                 end_ms: 400,
-                reason: Reason::Filler,
+                reason: MuteReason::Filler,
             }],
         };
         assert!(contract(in_bounds.clone()).verify_mute_spans());
@@ -151,7 +168,7 @@ mod tests {
             spans: vec![MuteSpan {
                 start_ms: 300,
                 end_ms: 300,
-                reason: Reason::NonSpeech,
+                reason: MuteReason::NonSpeech,
             }],
         };
         assert!(!contract(empty_span).verify_mute_spans());
@@ -161,12 +178,12 @@ mod tests {
                 MuteSpan {
                     start_ms: 0,
                     end_ms: 500,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
                 MuteSpan {
                     start_ms: 400,
                     end_ms: 800,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
             ],
         };
@@ -183,11 +200,43 @@ mod tests {
             spans: vec![MuteSpan {
                 start_ms: 0,
                 end_ms: 1,
-                reason: Reason::Filler,
+                reason: MuteReason::Filler,
             }],
         };
         zeroed.mute_spans = spans;
         assert!(!zeroed.verify_mute_spans());
+    }
+
+    #[test]
+    fn mute_reason_domain_is_closed_at_serde_layer() {
+        // 变异负例（MuteReasonDomain 规则种子）：Substitute 域 reason 越入静音域必拒
+        for bad_reason in ["\"asr_error\"", "\"self_correction\""] {
+            let bad = format!(r#"{{"start_ms":0,"end_ms":1,"reason":{bad_reason}}}"#);
+            assert!(
+                serde_json::from_str::<MuteSpan>(&bad).is_err(),
+                "out-of-domain reason {bad_reason} must be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn verify_mute_spans_uses_floor_division_total() {
+        // K7：total 恒由契约自派生（样本数÷采样率向下取整），不接受调用方口径
+        // ——16_001 样本 @16kHz → 1000ms，end=1001 的 span 越界必杀
+        let contract = ProcessedAudioContract {
+            source_pcm_samples: 16_001,
+            rendered_pcm_samples: 16_001,
+            sample_rate_hz: 16_000,
+            mute_spans: MuteSpans {
+                spans: vec![MuteSpan {
+                    start_ms: 0,
+                    end_ms: 1_001,
+                    reason: MuteReason::Filler,
+                }],
+            },
+        };
+        assert_eq!(contract.source_duration_ms(), 1_000);
+        assert!(!contract.verify_mute_spans());
     }
 
     #[test]

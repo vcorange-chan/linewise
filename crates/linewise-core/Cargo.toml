@@ -7,7 +7,5 @@ description = "linewise L1 纯逻辑核心：字幕、词级时间戳、编辑�
 
 [dependencies]
 serde = { workspace = true }
-unicode-segmentation = { workspace = true }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+unicode-segmentation = { workspace = true }

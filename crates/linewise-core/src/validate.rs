@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::edit_script::{EditOpKind, EditScript};
-use crate::mute::MuteSpans;
+use crate::mute::{MuteReason, MuteSpans};
 use crate::subtitle::Subtitle;
 
 /// 校验规则清单（规则 ↔ 负例一一对应）。
@@ -36,6 +36,12 @@ pub enum ValidationRule {
     /// ts 仅 Delete/Substitute（Strip 免）；Keep 不携 new_text/ts；
     /// ts 词下标区间非空。
     OpFieldShape,
+    /// 静音原因域＝Delete 域四值闭集（[`crate::mute::MuteReason`]）：
+    /// Substitute 域（AsrError/SelfCorrection）不触发静音、不得越入。
+    /// 执行点在类型层（serde 越域字面量必拒，负例种子在 mute 模块）；
+    /// 本规则的运行时检查为穷尽匹配——新增 MuteReason 值时编译期
+    /// 强制在此同步裁决是否仍属静音域。
+    MuteReasonDomain,
 }
 
 /// 单条校验失败：命中规则＋定位描述。
@@ -283,6 +289,23 @@ pub fn validate_mute_spans(total_ms: u64, spans: &MuteSpans) -> Result<(), Vec<V
     let mut errors = Vec::new();
     let mut prev_end = 0u64;
     for (index, span) in spans.spans.iter().enumerate() {
+        // MuteReasonDomain：穷尽匹配（编译期守卫——MuteReason 增值时此处
+        // 必须同步裁决，防新值静默滑入静音域）
+        if !matches!(
+            span.reason,
+            MuteReason::StutterRepeat
+                | MuteReason::Filler
+                | MuteReason::Interjection
+                | MuteReason::NonSpeech
+        ) {
+            errors.push(err(
+                ValidationRule::MuteReasonDomain,
+                format!(
+                    "mute[{index}] 静音原因越域（{:?} 不属 Delete 域四值）",
+                    span.reason
+                ),
+            ));
+        }
         if span.start_ms >= span.end_ms {
             errors.push(err(
                 ValidationRule::TimeMonotonicNonOverlapping,
@@ -321,7 +344,7 @@ pub fn validate_mute_spans(total_ms: u64, spans: &MuteSpans) -> Result<(), Vec<V
 mod tests {
     use super::*;
     use crate::edit_script::{EditOp, Reason, Span, EDIT_SCRIPT_SCHEMA_VERSION};
-    use crate::mute::MuteSpan;
+    use crate::mute::{MuteReason, MuteSpan};
     use crate::subtitle::SubtitleCue;
     use crate::timing::{WordSpan, WordSpanRange};
 
@@ -419,12 +442,12 @@ mod tests {
                 MuteSpan {
                     start_ms: 100,
                     end_ms: 300,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
                 MuteSpan {
                     start_ms: 400,
                     end_ms: 500,
-                    reason: Reason::StutterRepeat,
+                    reason: MuteReason::StutterRepeat,
                 },
             ],
         };
@@ -465,12 +488,12 @@ mod tests {
                 MuteSpan {
                     start_ms: 0,
                     end_ms: 600,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
                 MuteSpan {
                     start_ms: 500,
                     end_ms: 900,
-                    reason: Reason::Filler,
+                    reason: MuteReason::Filler,
                 },
             ],
         };
@@ -482,7 +505,7 @@ mod tests {
             spans: vec![MuteSpan {
                 start_ms: 900,
                 end_ms: 1_500,
-                reason: Reason::Filler,
+                reason: MuteReason::Filler,
             }],
         };
         assert_hits(

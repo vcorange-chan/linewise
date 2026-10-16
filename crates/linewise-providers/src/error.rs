@@ -4,12 +4,18 @@
 //! [`RetryClass`]）；变体 ↔ LW-PROV 码表一一映射随 adapter 落地。
 //! 旧四变体归位：`InvalidInput`/`UnsupportedLanguage` 归 [`NotSentCause`]
 //! （NotSent 域前置校验、类型化细分保留）；`Backend`/`Internal` 拆入 `Unavailable`。
+//!
+//! 入站严格键集（A2 严格分支）：内部 tag 枚举的 `deny_unknown_fields`
+//! 官方无效（未知字段静默丢弃），[`NotSentCause`] 与 [`ProviderError`]
+//! 的 [`Deserialize`](serde::Deserialize) 手写——先收全量、按 `kind`
+//! 白名单分派到 `deny_unknown_fields` 载荷结构，多余字段必拒
+//! （ADR-U0-06「未知变体/裸字符串被拒」负例由此补全到键集级）。
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// NotSent 域的类型化细分（本地前置校验失败；未发出、无副作用）。
-#[derive(Debug, Clone, PartialEq, Eq, Error, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NotSentCause {
     /// 输入不合法（文件不存在、参数缺失等）。
@@ -27,6 +33,80 @@ pub enum NotSentCause {
     },
 }
 
+/// 内部 tag 拆分：`(kind 字面量, 去 kind 后的载荷)`。
+/// 非对象 / 缺 `kind` / `kind` 非字符串 → 报错（走 serde custom 通道）。
+fn split_tagged(value: serde_json::Value) -> Result<(String, serde_json::Value), String> {
+    let mut map = match value {
+        serde_json::Value::Object(map) => map,
+        other => {
+            return Err(format!(
+                "expected object with field `kind`, got {}",
+                json_type_name(&other)
+            ))
+        }
+    };
+    let kind = match map.remove("kind") {
+        Some(serde_json::Value::String(kind)) => kind,
+        Some(other) => {
+            return Err(format!(
+                "field `kind` must be a string, got {}",
+                json_type_name(&other)
+            ))
+        }
+        None => return Err("missing field `kind`".to_string()),
+    };
+    Ok((kind, serde_json::Value::Object(map)))
+}
+
+fn json_type_name(value: &serde_json::Value) -> &'static str {
+    match value {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "boolean",
+        serde_json::Value::Number(_) => "number",
+        serde_json::Value::String(_) => "string",
+        serde_json::Value::Array(_) => "array",
+        serde_json::Value::Object(_) => "object",
+    }
+}
+
+impl<'de> Deserialize<'de> for NotSentCause {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::Error as _;
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct InvalidInputFields {
+            detail: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct UnsupportedLanguageFields {
+            detail: String,
+        }
+
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let (kind, fields) = split_tagged(value).map_err(D::Error::custom)?;
+        match kind.as_str() {
+            "invalid_input" => {
+                let f: InvalidInputFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::InvalidInput { detail: f.detail })
+            }
+            "unsupported_language" => {
+                let f: UnsupportedLanguageFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::UnsupportedLanguage { detail: f.detail })
+            }
+            other => Err(D::Error::custom(format!(
+                "unknown variant `{other}`, expected `invalid_input` or `unsupported_language`"
+            ))),
+        }
+    }
+}
+
 /// 能力层统一错误类型（六态，ADR-U0-06 冻结）。
 ///
 /// | 变体 | 语义 | 重试路由 |
@@ -37,7 +117,7 @@ pub enum NotSentCause {
 /// | [`Unavailable`](ProviderError::Unavailable) | 5xx/超时/服务忙 | 可重试（退避） |
 /// | [`Ambiguous`](ProviderError::Ambiguous) | 已发送、结果未知 | 只沿原 task_id/幂等键查账（ledger），禁直接重发 |
 /// | [`Cancelled`](ProviderError::Cancelled) | 用户/系统取消 | 终态 |
-#[derive(Debug, Clone, PartialEq, Eq, Error, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ProviderError {
     /// 未发出（本地失败，无副作用）——可安全重试/改道。
@@ -65,10 +145,14 @@ pub enum ProviderError {
     },
 
     /// 5xx/超时/服务忙——可重试（退避）。
-    #[error("unavailable: {detail}")]
+    #[error("unavailable: {source_detail}")]
     Unavailable {
-        /// 底层服务/运行时失败详情
-        detail: String,
+        /// 源错误详情——**线上名＝`source`**（ADR-U0-06 冻结名
+        /// `Unavailable{source}`，承接 Internal(#[from]) 的源错误语义）；
+        /// Rust 侧 ident 加后缀避开 thiserror 对 `source` 字段的
+        /// source() 魔法（String 不 impl StdError）。
+        #[serde(rename = "source")]
+        source_detail: String,
     },
 
     /// 已发送、结果未知——**只沿原 task_id/幂等键查账（ledger），禁直接重发**
@@ -82,6 +166,91 @@ pub enum ProviderError {
     /// 用户/系统取消——终态。
     #[error("cancelled")]
     Cancelled,
+}
+
+impl<'de> Deserialize<'de> for ProviderError {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::Error as _;
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct NotSentFields {
+            cause: NotSentCause,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct RejectedPermanentFields {
+            code: u32,
+            detail: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct RateLimitedFields {
+            retry_after: Option<u64>,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct UnavailableFields {
+            source: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct AmbiguousFields {
+            task_ref: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct CancelledFields {}
+
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let (kind, fields) = split_tagged(value).map_err(D::Error::custom)?;
+        match kind.as_str() {
+            "not_sent" => {
+                let f: NotSentFields = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::NotSent { cause: f.cause })
+            }
+            "rejected_permanent" => {
+                let f: RejectedPermanentFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::RejectedPermanent {
+                    code: f.code,
+                    detail: f.detail,
+                })
+            }
+            "rate_limited" => {
+                let f: RateLimitedFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::RateLimited {
+                    retry_after: f.retry_after,
+                })
+            }
+            "unavailable" => {
+                let f: UnavailableFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::Unavailable {
+                    source_detail: f.source,
+                })
+            }
+            "ambiguous" => {
+                let f: AmbiguousFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::Ambiguous {
+                    task_ref: f.task_ref,
+                })
+            }
+            "cancelled" => {
+                serde_json::from_value::<CancelledFields>(fields).map_err(D::Error::custom)?;
+                Ok(Self::Cancelled)
+            }
+            other => Err(D::Error::custom(format!(
+                "unknown variant `{other}`, expected one of `not_sent`, `rejected_permanent`, \
+                 `rate_limited`, `unavailable`, `ambiguous`, `cancelled`"
+            ))),
+        }
+    }
 }
 
 /// 重试分路（ADR-U0-06 表的契约化；三家 adapter 同错同 retry_class）。
@@ -105,8 +274,9 @@ pub enum RetryClass {
 /// 分路表属契约（[`ProviderRetryPolicy::classify`]）；次数/退避数值属实现
 /// 可调项。Ambiguous 恒不可直接重试（防二次计费：不主动二次派发，
 /// 只承诺沿原 task_id 查账——ADR-U0-06/08 诚实条款）。
+/// （宽容读：数值属实现可调项、未来可增退避字段，故不设
+/// `deny_unknown_fields`——非冻结契约类型。）
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ProviderRetryPolicy {
     /// 退避域（Unavailable/RateLimited 无 retry-after 时）的最大尝试次数
     pub max_attempts: u32,
@@ -214,7 +384,7 @@ mod tests {
             },
             ProviderError::RateLimited { retry_after: None },
             ProviderError::Unavailable {
-                detail: "503 service busy".to_string(),
+                source_detail: "503 service busy".to_string(),
             },
             ProviderError::Ambiguous {
                 task_ref: "task-9f".to_string(),
@@ -236,6 +406,42 @@ mod tests {
         );
         assert!(serde_json::from_str::<ProviderError>(r#""backend failure""#).is_err());
         assert!(serde_json::from_str::<NotSentCause>(r#"{"kind":"timeout"}"#).is_err());
+        // 严格键集（A2）：未知变体/裸串之外，已知变体多余字段同样必拒
+        assert!(serde_json::from_str::<NotSentCause>(
+            r#"{"kind":"invalid_input","detail":"x","extra":true}"#
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn strict_keyset_rejects_extra_fields_on_all_variants() {
+        // 内部 tag 枚举的 deny_unknown_fields 官方无效——严格性由手写
+        // Deserialize 承载：全部变体多余字段必拒（非仅未知 kind）
+        assert!(
+            serde_json::from_str::<ProviderError>(r#"{"kind":"cancelled","detail":"x"}"#).is_err()
+        );
+        assert!(serde_json::from_str::<ProviderError>(
+            r#"{"kind":"rate_limited","retry_after":100,"extra":1}"#
+        )
+        .is_err());
+        assert!(serde_json::from_str::<ProviderError>(r#"{"kind":"known_usage"}"#).is_err());
+        // 缺字段必拒（RejectedPermanent 无 detail）
+        assert!(serde_json::from_str::<ProviderError>(
+            r#"{"kind":"rejected_permanent","code":401}"#
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn unavailable_outbound_literal_locks_source_field_name() {
+        // R3 命名对齐 golden：ADR-U0-06 冻结名 Unavailable{source}
+        let error = ProviderError::Unavailable {
+            source_detail: "503 service busy".to_string(),
+        };
+        assert_eq!(
+            serde_json::to_string(&error).unwrap(),
+            r#"{"kind":"unavailable","source":"503 service busy"}"#
+        );
     }
 
     #[test]
@@ -286,7 +492,7 @@ mod tests {
         assert_eq!(policy.backoff_ms(&not_sent, 3), Some(0));
 
         let unavailable = ProviderError::Unavailable {
-            detail: "timeout".to_string(),
+            source_detail: "timeout".to_string(),
         };
         assert_eq!(policy.backoff_ms(&unavailable, 0), Some(500));
         assert_eq!(policy.backoff_ms(&unavailable, 1), Some(1_000));

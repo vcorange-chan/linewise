@@ -1,10 +1,12 @@
-//! FSRS 复习卡片类型（用户定案 FSRS=A：句级卡＋错词记录；ADR-U0-02）。
+//! FSRS 复习卡片类型（用户定案 FSRS=A，**裁定 #68/0021**：复习卡片 v1＝
+//! 句级卡＋错词记录；ADR-U0-02）。
 //!
-//! 卡片粒度＝**句级卡**（sentence_id 单主键）——「句级＋错词级两层卡」无五期
-//! 共识与用户裁定来源，不进 v1 冻结；错词级卡登记 #21 计划需求册待用户裁定，
-//! trait/schema 只增不改留扩展。fsrs_state 字段集冻结为
-//! stability/difficulty/lapses/reps/last_review_at（Q17 裁定）：
-//! **服务端全记、UI 一律不显**（红线 3：界面只露四按钮，
+//! 卡片粒度＝**句级卡**（sentence_id 单主键）——「句级＋错词级两层**复习卡**」
+//! 无五期共识与用户裁定来源，不进 v1 冻结；错词级**复习卡**登记 #21 计划
+//! 需求册待用户裁定，trait/schema 只增不改留扩展。（错词**记录**≠错词级
+//! 复习卡：前者已由 #68 裁定保留，见 [`WrongWordRecord`]。）
+//! fsrs_state 字段集冻结为 stability/difficulty/lapses/reps/last_review_at
+//! （Q17 裁定）：**服务端全记、UI 一律不显**（红线 3：界面只露四按钮，
 //! ViewState/ViewContract 字段准入清单无 stability/difficulty）。
 //! srs_records 为派生快照，由答题事件流（[`crate::practice`]）可重放；
 //! 四档按钮语义＝FSRS rating（忘了→again/困难→hard/良好→good/简单→easy），
@@ -13,6 +15,9 @@
 use serde::{Deserialize, Serialize};
 
 /// 句级复习卡（srs_records 行形态；sentence_id 单主键）。
+/// ER 列形态映射（R6 注）：ER `srs_records.fsrs_state` 为单列 text 内嵌
+/// `{stability,difficulty,lapses,reps,last_review_at}`；core 扁平化为顶层
+/// 字段（类型安全收益），列名映射在 storage 批迁移处固化。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceCard {
@@ -34,8 +39,10 @@ pub struct SentenceCard {
     pub updated_at: i64,
 }
 
-/// 错词记录（用户定案 FSRS=A）：**非 FSRS 调度**——不进 srs_records、不产生
-/// 到期与间隔；服务端全记、UI 不显。错词级复习卡登记 #21 待用户裁定。
+/// 错词记录（用户定案 FSRS=A，**裁定 #68/0021**）：**非 FSRS 调度**——
+/// 不进 srs_records、不产生到期与间隔；服务端全记、UI 不显；入错题表
+/// wrong_words 供画像/推荐。字段集以 wrong_words 表迁移链为准（ER 冻结
+/// 四列两主键，serde 形态随链版本演进）；错词级**复习卡**仍登记 #21 待裁。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WrongWordRecord {

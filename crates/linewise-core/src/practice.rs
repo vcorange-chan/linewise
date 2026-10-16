@@ -12,6 +12,7 @@
 //! （另两策略：偏好＝LWW(updated_at)、课程修订＝版本并存，随 storage 落。）
 
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 /// 单条练习事件（practice_events 行形态；append-only，端侧永不 update 覆盖）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -85,6 +86,10 @@ pub type FoldInput = Vec<PracticeEvent>;
 ///
 /// 同一事件集的任意乱序副本（多 device 交错、server_seq 缺失/乱序）排序后
 /// 逐条相等——折叠确定性的前置；server_seq 不参与排序。
+///
+/// **前提：event_id 幂等键无违反**。同 event_id 异 payload 时排序键全等、
+/// 稳定排序保留输入序，两个乱序副本可折叠出不同结果（字节一致不变式
+/// 静默失效）——前提校验用 [`sort_for_fold_checked`]（显式报错）。
 pub fn sort_for_fold(events: &mut [PracticeEvent]) {
     events.sort_by(|a, b| {
         a.material_id
@@ -94,6 +99,53 @@ pub fn sort_for_fold(events: &mut [PracticeEvent]) {
             .then_with(|| a.local_seq.cmp(&b.local_seq))
             .then_with(|| a.event_id.cmp(&b.event_id))
     });
+}
+
+/// fold 幂等键违反：排序键全等的相邻事件对且负载不一致
+/// （同 event_id 异 kind/payload/client_ts——append-only 幂等前提被破坏，
+/// 「折叠结果字节一致」不变式失效）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FoldDuplicateKey {
+    /// 违规位置（排序后下标，指向重复对的后一条）
+    pub at: usize,
+    /// 被违反幂等性的 event_id
+    pub event_id: String,
+}
+
+impl fmt::Display for FoldDuplicateKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "duplicate fold key at {}: event_id `{}` carries conflicting payloads",
+            self.at, self.event_id
+        )
+    }
+}
+
+impl std::error::Error for FoldDuplicateKey {}
+
+/// [`sort_for_fold`] 的校验版：排序后检测排序键全等的相邻事件对（同
+/// event_id）。负载一致（kind/payload/client_ts 全等）的重复副本——如
+/// server_seq 写回前后的同一事件——合法；负载不一致即幂等键违反，显式
+/// 返回 [`FoldDuplicateKey`]（R8-2：把前提违反从静默变显式）。
+pub fn sort_for_fold_checked(events: &mut [PracticeEvent]) -> Result<(), FoldDuplicateKey> {
+    sort_for_fold(events);
+    for at in 1..events.len() {
+        let (prev, cur) = (&events[at - 1], &events[at]);
+        if prev.event_id == cur.event_id
+            && prev.device_id == cur.device_id
+            && prev.local_seq == cur.local_seq
+            && (prev.kind != cur.kind
+                || prev.payload != cur.payload
+                || prev.client_ts != cur.client_ts)
+        {
+            return Err(FoldDuplicateKey {
+                at,
+                event_id: cur.event_id.clone(),
+            });
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -117,6 +169,17 @@ mod tests {
             client_ts: 1_760_000_000_000,
             server_seq: None,
         }
+    }
+
+    fn conflicting_event(
+        event_id: &str,
+        device: &str,
+        local_seq: u64,
+        sentence: &str,
+    ) -> PracticeEvent {
+        let mut e = event(event_id, device, local_seq, sentence);
+        e.payload = r#"{"different":true}"#.to_string();
+        e
     }
 
     #[test]
@@ -168,5 +231,34 @@ mod tests {
         sort_for_fold(&mut events);
         assert_eq!(events[0].event_id, "evt-10"); // 字典序："evt-10" < "evt-2"
         assert_eq!(events[1].event_id, "evt-2");
+    }
+
+    #[test]
+    fn fold_duplicate_key_checked_catches_idempotency_violation() {
+        // R8-2 负例：同 event_id 异 payload（幂等键违反）——原 sort_for_fold
+        // 静默保留输入序（字节一致破口），checked 版显式报错且与输入序无关
+        let mut order_a = vec![
+            event("evt-1", "device-a", 1, "sent-1"),
+            conflicting_event("evt-1", "device-a", 1, "sent-1"),
+        ];
+        let mut order_b = order_a.clone();
+        order_b.reverse();
+        let (Err(e1), Err(e2)) = (
+            sort_for_fold_checked(&mut order_a),
+            sort_for_fold_checked(&mut order_b),
+        ) else {
+            panic!("idempotency violation must be detected in both input orders");
+        };
+        assert_eq!(e1.event_id, "evt-1");
+        assert_eq!(e2.event_id, "evt-1");
+    }
+
+    #[test]
+    fn fold_identical_copies_with_different_server_seq_are_legal() {
+        // server_seq 写回前后的同一事件副本：排序键与负载全等，合法重复
+        let mut written_back = event("evt-1", "device-a", 1, "sent-1");
+        written_back.server_seq = Some(42);
+        let mut events = vec![event("evt-1", "device-a", 1, "sent-1"), written_back];
+        assert_eq!(sort_for_fold_checked(&mut events), Ok(()));
     }
 }

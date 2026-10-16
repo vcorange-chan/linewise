@@ -29,11 +29,19 @@ pub use cache::{CacheEntryClass, TranslationCacheKey};
 pub use consent::ConsentState;
 pub use edit_script::{EditOp, EditOpKind, EditScript, Reason, Span, EDIT_SCRIPT_SCHEMA_VERSION};
 pub use learning::{SentenceCard, WrongWordRecord};
-pub use mute::{MuteSpan, MuteSpans, ProcessedAudioContract};
-pub use practice::{FoldInput, FoldPartitionKey, FoldSortKey, PracticeEvent};
-pub use scoring::{ScoreDetail, ScoringResult, Verdict};
+pub use mute::{MuteReason, MuteSpan, MuteSpans, ProcessedAudioContract};
+pub use practice::{
+    sort_for_fold, sort_for_fold_checked, FoldDuplicateKey, FoldInput, FoldPartitionKey,
+    FoldSortKey, PracticeEvent,
+};
+pub use scoring::{ScoringResult, TokenVerdict};
 pub use subtitle::{Subtitle, SubtitleCue};
-pub use task::{CancelSettlement, DispatchOrderError, DispatchStep, Stage, TaskLifecycle};
+pub use task::{
+    validate_dispatch_order, CancelSettlement, DispatchOrderError, DispatchStep, Stage,
+    TaskLifecycle,
+};
 pub use text_track::TextTrack;
 pub use timing::{WordSpan, WordSpanRange};
-pub use validate::{ValidationError, ValidationRule};
+pub use validate::{
+    validate_edit_script, validate_mute_spans, validate_subtitle, ValidationError, ValidationRule,
+};

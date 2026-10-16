@@ -18,6 +18,7 @@ use std::path::Path;
 use async_trait::async_trait;
 use linewise_core::edit_script::EditScript;
 use linewise_core::subtitle::Subtitle;
+use linewise_core::Stage;
 use serde::{Deserialize, Serialize};
 
 /// ASR 转写选项。
@@ -38,11 +39,14 @@ pub struct RewriteOptions {
     pub style_hint: Option<String>,
 }
 
-/// 任务进度快照，供 [`ProgressStore`] 持久化。
+/// 任务进度快照，供 [`ProgressStore`] 持久化（落盘 DTO：字段集冻结）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TaskProgress {
-    /// 阶段标识，如 `"asr"`、`"rewrite"`、`"export"`
-    pub stage: String,
+    /// 处理工序阶段＝core [`Stage`] 类型化枚举（06 §3.1；序列化名
+    /// asr/segment/refill/resegment/rewrite/mute/translate/export 与事件目录
+    /// golden 锁定——同概念双表达归一，拼写错误在反序列化即拒）
+    pub stage: Stage,
     /// 总体完成度 [0.0, 1.0]
     pub fraction: f32,
     /// 人类可读的进度说明
@@ -87,4 +91,38 @@ pub trait ProgressStore: Send + Sync {
 
     /// 读取进度快照；无记录时返回 `None`。
     fn load(&self, key: &str) -> Result<Option<TaskProgress>, ProviderError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn task_progress_stage_is_typed_and_fieldset_frozen() {
+        let progress = TaskProgress {
+            stage: Stage::Rewrite,
+            fraction: 0.5,
+            message: "halfway".to_string(),
+        };
+        // 线上形态不变：stage 序列化名＝Stage 枚举 golden（snake_case）
+        let json = serde_json::to_string(&progress).unwrap();
+        assert_eq!(
+            json,
+            r#"{"stage":"rewrite","fraction":0.5,"message":"halfway"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<TaskProgress>(&json).unwrap(),
+            progress
+        );
+        // 自由串拼写错误不再静默通过（canonical 枚举漂移防线，A1）
+        assert!(serde_json::from_str::<TaskProgress>(
+            r#"{"stage":"resegment2","fraction":0.0,"message":""}"#
+        )
+        .is_err());
+        // 落盘 DTO 字段集冻结：多余字段必拒
+        assert!(serde_json::from_str::<TaskProgress>(
+            r#"{"stage":"asr","fraction":0.0,"message":"","extra":1}"#
+        )
+        .is_err());
+    }
 }
