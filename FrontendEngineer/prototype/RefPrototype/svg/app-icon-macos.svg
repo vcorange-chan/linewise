@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <title>macOS app icon: 824/1024 rounded plate with shadow</title>
+  <defs>
+    <filter id="plate-shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="1" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <rect x="9.77" y="9.77" width="80.47" height="80.47" rx="18.07" fill="#1C6A55" filter="url(#plate-shadow)"/>
+  <g transform="translate(17.82 17.82) scale(0.6438)">
+    <path d="M20 42 L32.5 21 H71 Q80 21 80 30 V72 Q80 82 70 82 H66" fill="none" stroke="#F4FAF7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#F0AA2C">
+      <rect x="30.5" y="50" width="6" height="13" rx="3"/>
+      <rect x="40.5" y="43" width="6" height="27" rx="3"/>
+      <rect x="50.5" y="47" width="6" height="19" rx="3"/>
+      <rect x="60.5" y="52" width="6" height="9" rx="3"/>
+    </g>
+  </g>
+</svg>
