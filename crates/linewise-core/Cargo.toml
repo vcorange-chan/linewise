@@ -3,7 +3,11 @@ name = "linewise-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "linewise L1 纯逻辑核心：字幕、词级时间戳、编辑脚本、文本轨与打分数据模型"
+description = "linewise L1 纯逻辑核心：字幕、词级时间戳、编辑脚本（EditOp v2）、文本轨、打分、任务状态、FSRS 复习、练习事件流、缓存/同意/静音契约类型与边界校验器"
 
 [dependencies]
 serde = { workspace = true }
+unicode-segmentation = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

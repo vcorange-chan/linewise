@@ -3,6 +3,15 @@
 //! L2 能力适配层：定义 ASR / LLM / MT / 进度存储四类 provider trait。
 //! 具体实现（本地运行时、云端服务）以 adapter 形式接入，
 //! 上层按平台与语种路由到对应实现。
+//!
+//! 错误契约＝[`ProviderError`] 六态（ADR-U0-06）：变体名与重试分路属契约，
+//! 变体 ↔ LW-PROV 码表映射随 adapter 落地。
+
+#![forbid(unsafe_code)]
+
+mod error;
+
+pub use error::{NotSentCause, ProviderError, ProviderRetryPolicy, RetryClass};
 
 use std::path::Path;
 
@@ -10,27 +19,6 @@ use async_trait::async_trait;
 use linewise_core::edit_script::EditScript;
 use linewise_core::subtitle::Subtitle;
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
-
-/// 能力层统一错误类型。
-#[derive(Debug, Error)]
-pub enum ProviderError {
-    /// 输入不合法（文件不存在、参数缺失等）。
-    #[error("invalid input: {0}")]
-    InvalidInput(String),
-
-    /// 目标语言/语种路由不受支持。
-    #[error("unsupported language: {0}")]
-    UnsupportedLanguage(String),
-
-    /// 底层服务或运行时失败。
-    #[error("provider failed: {0}")]
-    Backend(String),
-
-    /// 适配器内部错误（anyhow 兜底）。
-    #[error(transparent)]
-    Internal(#[from] anyhow::Error),
-}
 
 /// ASR 转写选项。
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,7 +64,8 @@ pub trait AsrProvider: Send + Sync {
 #[async_trait]
 pub trait LlmProvider: Send + Sync {
     /// 对文本执行清洗改写，返回可审计的编辑脚本。
-    async fn rewrite(&self, text: &str, opts: &RewriteOptions) -> Result<EditScript, ProviderError>;
+    async fn rewrite(&self, text: &str, opts: &RewriteOptions)
+        -> Result<EditScript, ProviderError>;
 }
 
 /// 机器翻译 provider。
