@@ -16,6 +16,10 @@ license = "Apache-2.0 OR MIT"
 [workspace.dependencies]
 # 对外发布与序列化
 serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# 文本边界（core validate：span 不切 grapheme cluster）
+unicode-segmentation = "1"
 
 # 错误处理：thiserror 定义类型化错误，anyhow 作兜底/应用层
 thiserror = "2.0"
