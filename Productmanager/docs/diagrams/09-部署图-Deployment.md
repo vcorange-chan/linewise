@@ -2,6 +2,7 @@
 
 > 事实源：06 v2 §6/§8、09 NFR §8；06 §13 图清单 #7。
 > 端侧 Rust 核心五端可编译（Linux/macOS/iOS 为编译目标，首发 Windows + Android）。
+> U0 核对：ADR-U0-01..08 均不涉及部署拓扑，无变化。
 
 ```mermaid
 flowchart TB

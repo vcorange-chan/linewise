@@ -56,7 +56,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
       </div>
     </div>
     <div class="step sc"><b>mute_spans: MuteSpan[] ＋ degraded 句集合</b><br><small>start_ms/end_ms/reason，与被删 token 一一对应</small></div>
-    <div class="inv"><b>硬不变量（定义在判定函数输出上）：</b>输出时长 = 输入时长 − Σ有效静音区间；第三级降级时有效区间为空集。任意输入下可满足、可机器验证（PCM 长度校验和，输出帧数=输入帧数）。</div>
+    <div class="inv"><b>硬不变量（不删时双断言，ADR-U0-01；无条件成立、不随降级条件化）：</b>①渲染前后同采样率<b>解码域有效 PCM 样本数相等</b>（时间轴 1:1；不以压缩帧计；编码容差 ≤1 编码帧 Opus≈20ms 归 spike#3）；②<b>mute_spans 覆盖段样本全零</b>（20–50ms fade 属保护带）。旧删段时长公式已作废（§12.3 侧为准）；L3 只删文本不静音、mute_spans 为空而时长仍不变。</div>
   </div>
 
   <div class="cross">纯数据 spans（无音频字节）<div class="line"></div>▶</div>
@@ -89,7 +89,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <table>
 <tr><th>维度</th><th>手段</th></tr>
 <tr><td>漏判/误判</td><td>人工构造夹具；mute_spans vs EditScript delete 区间机器比对（覆盖率/越界率）；真机人工听辨（吞字/消音/fade）</td></tr>
-<tr><td>时长不变量</td><td>全部样本处理后与原始逐帧等长（PCM 校验和）</td></tr>
+<tr><td>时长不变量</td><td>全部样本处理后与原始<b>解码域 PCM 样本数相等</b>（不以压缩帧计，ADR-U0-01）；L3 对不齐夹具时长仍不变且产出 SilenceDegraded</td></tr>
 <tr><td>句边界</td><td>静音只在句内；句 start/end 不变；时间轴 1:1</td></tr>
 <tr><td>T3/强口音</td><td>cue 级对齐不准时静音与 ASR/语音听写同口径标 Beta</td></tr>
 </table>

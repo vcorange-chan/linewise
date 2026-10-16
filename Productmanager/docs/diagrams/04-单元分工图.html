@@ -59,14 +59,14 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
   <div class="band b-crate">
     <h3>开源 Rust crate（消费者出现时创建）</h3>
     <div class="u t-core"><div class="id">U1</div><b>linewise-core</b><br><small>模型+全部算法+spec+mute+LWW+FSRS+归一化+trace checker</small><br><span class="owner">负责人：＿＿＿</span></div>
-    <div class="u t-prov"><div class="id">U2</div><b>linewise-providers</b><br><small>8 trait 零实现；错误码映射</small><br><span class="owner">负责人：＿＿＿</span></div>
+    <div class="u t-prov"><div class="id">U2</div><b>linewise-providers</b><br><small>8 trait 零实现；ProviderError 六态↔LW-PROV（ADR-U0-06）</small><br><span class="owner">负责人：＿＿＿</span></div>
     <div class="u t-stor"><div class="id">U3</div><b>linewise-storage</b><br><small>SQLite 迁移链 rusqlite bundled</small><br><span class="owner">负责人：＿＿＿</span></div>
     <div class="u t-media"><div class="id">U4</div><b>linewise-media</b><br><small>playback / silence-render / asr-runtime</small><br><span class="owner">负责人：＿＿＿</span></div>
   </div>
   <div class="band b-crate">
     <h3>&nbsp;</h3>
-    <div class="u t-sync"><div class="id">U5</div><b>linewise-sync</b><br><small>端侧推拉/冲突检测；LWW 在 core</small><br><span class="owner">负责人：＿＿＿</span></div>
-    <div class="u t-app"><div class="id">U6</div><b>linewise-app（含 session）</b><br><small>端侧 driver；路由/装配；幂等键表；同意门</small><br><span class="owner">负责人：＿＿＿</span></div>
+    <div class="u t-sync"><div class="id">U5</div><b>linewise-sync</b><br><small>端侧推拉/冲突检测；三策略（ADR-U0-04）；fold/LWW 在 core</small><br><span class="owner">负责人：＿＿＿</span></div>
+    <div class="u t-app"><div class="id">U6</div><b>linewise-app（含 session）</b><br><small>端侧 driver；路由/装配；命令三层；同意门；三态结算</small><br><span class="owner">负责人：＿＿＿</span></div>
     <div class="u t-ffi"><div class="id">U7</div><b>linewise-ffi</b><br><small>纯转发；握手；事件流+轮询兜底</small><br><span class="owner">负责人：＿＿＿</span></div>
     <div class="u t-adp"><div class="id">U8</div><b>adapter-whisper / byok-* / gateway?</b><br><small>开源 workspace 成员</small><br><span class="owner">负责人：＿＿＿</span></div>
   </div>
@@ -96,13 +96,12 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
 <table>
 <tr><th style="width:52px">#</th><th style="width:170px">单元</th><th>职责（06 锚点）</th><th style="width:70px">负责人</th><th>测试策略</th></tr>
 <tr><td>U0</td><td><b>契约冻结包</b></td><td>EditOp v2 / 8 trait / pipeline_spec / ViewState / 命令·事件目录（§3、§11-1）</td><td>＿＿＿</td><td><span class="lvl">L0</span> 五套 golden；变异负例（grounded 翻转/缺 ts/缺 STRIP/缺 cue words 4 种子）</td></tr>
-<tr><td>U1</td><td><b>core</b></td><td>模型+parse/segment/edit/score/task；mute 三级降级；LWW；FSRS；回放归一化；trace checker（§2.2）</td><td>＿＿＿</td><td><span class="lvl">L0</span> golden＋穷尽夹具＋proptest（FSRS 三不变量、禁双并发 Task、undo 每 op 可逆、mute 任意输入满足不变量）；端云同输入同输出对照 CI；forbid(unsafe)</td></tr>
-<tr><td>U1a</td><td>└ core::pipeline_spec</td><td>任务/OTA 两套迁移表+工序偏序（§2.2、§10.2）</td><td>＿＿＿</td><td>spec 自带 golden；trace checker 唯一判据；OTA 任意断点杀进程续跑不重来</td></tr>
-<tr><td>U2</td><td><b>providers</b></td><td>trait 零实现；ProviderError↔LW-PROV；成本路由归装配层（§3.6）</td><td>＿＿＿</td><td>contract test：三家 adapter 同错同码（verify 同样生效）；ASR 同音频×同模型 ±40ms、文本逐字相等</td></tr>
-<tr><td>U3</td><td><b>storage</b></td><td>迁移链只增不改；单写者 WAL；每块落盘（§6、§8）</td><td>＿＿＿</td><td>user_version 链（EditOp 升级→domain_schema_version+1→迁移）；崩溃恢复；与 PG DDL 行为对照 CI</td></tr>
-<tr><td>U4</td><td><b>media</b></td><td>mpv 播放/静音归零+fade 执行/Android ASR 底座（§2.2、§3.5）</td><td>＿＿＿</td><td>NFR-T1 ≤80ms；NFR-P3 4h ≤8min；PCM 校验和硬不变量；误判/漏判人工夹具+真机听辨；SP3 退出判据</td></tr>
-<tr><td>U5</td><td><b>sync</b></td><td>推拉调度/冲突检测；错题/复习/兴趣/画像四类同协议（§8）</td><td>＿＿＿</td><td>cursor 增量、批量推送幂等、重试重放、LWW 取后写、断网恢复</td></tr>
-<tr><td>U6</td><td><b>app + session</b></td><td>driver；路由 Registry；GetCapabilities 装配；幂等 24h；同意门；CancelSettlement（§3.7/§10.5/§10.8）</td><td>＿＿＿</td><td><span class="lvl">L1</span> fake providers 全流程 golden event log（每 CI）；🔒3 trace 断言；状态机永不两个并发 Task</td></tr>
+<tr><td>U1</td><td><b>core</b></td><td>模型+parse/segment/edit/score/task；mute 三级降级（不删时双断言 ADR-U0-01）；练习三策略 fold/LWW；FSRS 句级卡；回放归一化；trace checker（§2.2）</td><td>＿＿＿</td><td><span class="lvl">L0</span> golden＋穷尽夹具＋proptest（FSRS 三不变量、fold 字节一致、禁双并发 Task、undo 每 op 可逆、mute 双断言任意输入满足）；端云同输入同输出对照 CI；forbid(unsafe)</td></tr>
+<tr><td>U2</td><td><b>providers</b></td><td>trait 零实现；ProviderError <b>六态（ADR-U0-06）</b>↔LW-PROV；同错同码同 retry_class；成本路由归装配层（§3.6）</td><td>＿＿＿</td><td>contract test：三家 adapter 同错同码同 retry_class（含 verify）；红线 1 双断言（首事件＝业务事件；preflight/quota-check/price 计数=0）；ASR 同音频×同模型 ±40ms、文本逐字相等</td></tr>
+<tr><td>U3</td><td><b>storage</b></td><td>迁移链只增不改；单写者 WAL；每块落盘（§6、§8）；首版迁移链含句级卡/wrong_words/三策略/三表（ADR-U0-02/04/08）</td><td>＿＿＿</td><td>user_version 链（EditOp 升级→domain_schema_version+1→迁移）；崩溃恢复；与 PG DDL 行为对照 CI</td></tr>
+<tr><td>U4</td><td><b>media</b></td><td>mpv 播放/静音归零+fade 执行/Android ASR 底座（§2.2、§3.5）</td><td>＿＿＿</td><td>NFR-T1 ≤80ms；NFR-P3 4h ≤8min；不删时双断言（解码域 PCM 样本数相等＋静音段全零，ADR-U0-01）；误判/漏判人工夹具+真机听辨；SP3 退出判据</td></tr>
+<tr><td>U5</td><td><b>sync</b></td><td>推拉调度/冲突检测；<b>学习记录三策略（§8，ADR-U0-04）</b>：答题 append-only 事件流/偏好 LWW/修订版本并存</td><td>＿＿＿</td><td>cursor 增量、批量推送幂等、重试重放、fold 确定性（server_seq 不参与）、LWW 取后写、断网恢复</td></tr>
+<tr><td>U6</td><td><b>app + session</b></td><td>driver；路由 Registry；GetCapabilities 装配；幂等三层（防抖/任务身份/ledger，ADR-U0-08）；同意门（scope 无枚举）；CancelSettlement 三态（ADR-U0-03）（§3.7/§10.5/§10.8）</td><td>＿＿＿</td><td><span class="lvl">L1</span> fake providers 全流程 golden event log（每 CI）；🔒3 trace 断言（Dispatched 先于网络副作用）；状态机永不两个并发 Task</td></tr>
 <tr><td>U7</td><td><b>ffi</b></td><td>零逻辑转发；api_version；事件主通道+单调序号+轮询兜底（§2.3/§3.1）</td><td>＿＿＿</td><td><span class="lvl">L4</span> Unicode/RTL 字节级无损（hamza/matra/CJK 全半角）；杀进程续跑；DTO 往返；<span class="lvl">L3</span> JSON-RPC 同 DTO</td></tr>
 <tr><td>U8</td><td><b>开源 adapters</b></td><td>whisper.cpp/sherpa-onnx；BYOK 2–3 家；key 经 keyring（§2.5/§7-6）</td><td>＿＿＿</td><td>U2 contract test；12 语种容差；key 不入日志审计；whisper-rs 收敛三触发</td></tr>
 <tr><td>U9</td><td><b>Flutter UI 壳</b></td><td>渲染器+media_kit widget；ViewContract 实现（§4.1）</td><td>＿＿＿</td><td>ViewContract 追溯（页面×语义元素×事件×canonical 枚举）；<span class="lvl">L5</span> grep/API 面预算（命令 56/80、事件约 18/20，告警不卡线）</td></tr>

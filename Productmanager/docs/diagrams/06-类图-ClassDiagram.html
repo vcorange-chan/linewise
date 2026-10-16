@@ -31,39 +31,42 @@ th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:
 th{background:#11161d;color:var(--mut)}
 code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5px;font-size:11.5px;color:#79c0ff}
 .warn{border:1px solid var(--gold);background:rgba(210,153,34,.08);border-radius:9px;padding:9px 12px;font-size:12px;margin:10px 0}
+.ok{border:1px solid var(--green);background:rgba(63,185,80,.08);border-radius:9px;padding:9px 12px;font-size:12px;margin:10px 0}
 .q{color:var(--red)}
 .badge{font-size:10px;border:1px solid var(--bd);border-radius:5px;padding:0 5px;color:var(--mut)}
+.adr{color:var(--gold);font-size:10.5px}
 @media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>06 · Class Diagram：EditOp v2 与核心领域类型（目标结构）</h1>
-<div class="sub">按 v2 定稿目标结构绘制，非现行骨架（现骨架缺 Strip/src_span/ts/grounded/reason＝契约破缺 M2）｜ serde 单源在 core，入站 deny_unknown_fields ｜ 事实源 06 §3.2/§3.4/§3.5/§3.7/§10</div>
+<h1>06 · Class Diagram：EditOp v2 与核心领域类型（U0Schema 落地结构）</h1>
+<div class="sub">已按 U0Schema 落地代码绘制（<code>crates/linewise-core/src/</code>：edit_script/learning/practice/task/cache/consent/mute；ADR-U0-01…08，2026-10-17），类型名/字段与代码一致｜serde 单源在 core，入站 deny_unknown_fields｜事实源 06 §3.2/§3.4/§3.5/§3.7/§10</div>
 
-<div class="warn">📌 <b>版本联动：</b>EditOp 升级 → <code>domain_schema_version +1</code> → 触发 storage 迁移；波及 FFI DTO 再升 <code>api_version</code>。三号正交、各自握手（§3.4）。SentenceId newtype 贯穿<b>编辑脚本 / 判分 / 复习</b>三表。</div>
+<div class="ok">✅ <b>md 单源同步：</b>本页由 <code>06-类图-ClassDiagram.md</code> 手工严格同步（无脚本生成器；逐图 diff 校验）。<b>版本联动：</b>EditOp 升级 → <code>domain_schema_version +1</code> → 触发 storage 迁移；波及 FFI DTO 再升 <code>api_version</code>。SentenceId 贯穿<b>编辑脚本 / 判分 / 复习</b>三表。</div>
 
 <div class="dom t-edit">
-<h3>① 编辑脚本域（LLM 输出边界④的校验对象）</h3>
+<h3>① 编辑脚本域（LLM 输出边界④的校验对象；edit_script.rs · schema_version=2）</h3>
 <div class="grid g4">
-  <div class="type t-edit"><div class="th">EditScript <span class="kind">struct</span></div><div class="bd"><div>ops: <span class="en">Vec&lt;EditOp&gt;</span></div><div>schema_version: <span class="en">u32</span></div></div></div>
-  <div class="type t-edit"><div class="th">EditOp <span class="kind">struct · 逐条</span></div><div class="bd"><div>op: <span class="en">OpKind</span></div><div>src_span: <span class="en">Span</span></div><div>new_text: <span class="en opt">Option&lt;String&gt;</span></div><div>ts: <span class="en opt">Option&lt;WordSpanRange&gt;</span></div><div>grounded: <span class="en opt">Option&lt;bool&gt;</span></div><div>reason: <span class="en opt">Option&lt;Reason&gt;</span></div></div></div>
-  <div class="type t-edit"><div class="th">OpKind <span class="kind">enum（穷尽）</span></div><div class="bd"><div>Keep</div><div>Delete</div><div>Substitute</div><div style="color:var(--gold)">Strip <span class="badge">非语音·不静音·免ts</span></div></div></div>
-  <div class="type t-edit"><div class="th">Reason / Span / Range <span class="kind">值对象</span></div><div class="bd"><div>Reason: <span class="en mut">enum（细分值未穷举 →Q14）</span></div><div>Span{start:usize,end:usize}</div><div>WordSpanRange{from_word,to_word:u32}</div></div></div>
-  <div class="type t-other"><div class="th">Verdict <span class="kind">verify_equivalence</span></div><div class="bd"><div>Pass</div><div>Mismatch{locations}</div></div></div>
-  <div class="type t-other"><div class="th">CancelSettlement <span class="kind">§10.8</span></div><div class="bd"><div>billable_ms: <span class="en">i64</span></div><div>charged: <span class="en">bool</span></div></div></div>
+  <div class="type t-edit"><div class="th">EditScript <span class="kind">struct</span></div><div class="bd"><div>ops: <span class="en">Vec&lt;EditOp&gt;</span></div><div>schema_version: <span class="en">u32</span>（=2）</div></div></div>
+  <div class="type t-edit"><div class="th">EditOp <span class="kind">struct · 逐条</span></div><div class="bd"><div>op: <span class="en">EditOpKind</span></div><div>src_span: <span class="en">Span</span></div><div>new_text: <span class="en opt">Option&lt;String&gt;</span>（仅 Substitute）</div><div>ts: <span class="en opt">Option&lt;WordSpanRange&gt;</span>（Strip 免）</div><div>grounded: <span class="en opt">Option&lt;bool&gt;</span>（false=仅角标不静音）</div><div>reason: <span class="en opt">Option&lt;Reason&gt;</span> <span class="adr">ADR-U0-05</span></div></div></div>
+  <div class="type t-edit"><div class="th">EditOpKind <span class="kind">enum snake_case（穷尽）</span></div><div class="bd"><div>keep</div><div>delete</div><div>substitute</div><div style="color:var(--gold)">strip <span class="badge">非语音·不静音·免ts</span></div></div></div>
+  <div class="type t-edit"><div class="th">Reason <span class="adr">ADR-U0-05 Q14 冻结</span></div><div class="bd"><div>stutter_repeat · filler</div><div>interjection · non_speech</div><div>asr_error · self_correction</div><div class="mut">Delete→前四；Substitute→后二；Strip→non_speech；Keep→无</div></div></div>
+  <div class="type t-edit"><div class="th">Span</div><div class="bd"><div>start/end: <span class="en">u32</span></div><div class="mut">Unicode 标量序数；半开 [start,end)；不切 grapheme</div></div></div>
+  <div class="type t-other"><div class="th">ValidationRule <span class="kind">validate.rs</span></div><div class="bd"><div>GraphemeBoundary · OpFieldShape</div><div>ReasonOpCombination</div><div>UngroundedNoMute · TimeMonotonic…</div></div></div>
 </div>
 </div>
 
 <div class="dom t-track">
-<h3>② 字幕 / 双文本轨域（词级挂点补齐 M6）</h3>
+<h3>② 字幕 / 双文本轨域（词级挂点 M6）</h3>
 <div class="grid g4">
-  <div class="type t-track"><div class="th">SubtitleCue <span class="kind">struct</span></div><div class="bd"><div>index:u32 · start_ms:i64 · end_ms:i64</div><div>text:String</div><div style="color:var(--cyan)">words: Vec&lt;WordSpan&gt; <span class="badge">补挂点</span></div></div></div>
-  <div class="type t-track"><div class="th">WordSpan <span class="kind">struct</span></div><div class="bd"><div>text:String</div><div>start_ms:i64 · end_ms:i64</div><div>confidence:f32</div></div></div>
+  <div class="type t-track"><div class="th">SubtitleCue <span class="kind">struct</span></div><div class="bd"><div>id:u64 · start_ms/end_ms:u64</div><div>text:String</div><div style="color:var(--cyan)">words: Vec&lt;WordSpan&gt; <span class="badge">挂点</span></div></div></div>
+  <div class="type t-track"><div class="th">WordSpan <span class="kind">timing.rs</span></div><div class="bd"><div>text:String</div><div>start_ms/end_ms:u64 · confidence:f32</div></div></div>
+  <div class="type t-track"><div class="th">WordSpanRange</div><div class="bd"><div>from_word/to_word: <span class="en">u32</span></div></div></div>
   <div class="type t-track"><div class="th">Fragment <span class="kind">碎片</span></div><div class="bd"><div>cue: SubtitleCue（一条带轴 cue）</div></div></div>
   <div class="type t-track"><div class="th">SentenceId <span class="kind">newtype</span></div><div class="bd"><div>0: Uuid/string</div><div class="mut">贯穿编辑脚本/判分/复习三表</div></div></div>
-  <div class="type t-track" style="grid-column:span 2"><div class="th">Sentence <span class="kind">整句（raw/clean 1:1）</span></div><div class="bd"><div>id:SentenceId · start_ms:i64 · end_ms:i64</div><div>raw_text / clean_text:String</div><div>script: EditScript（raw → clean 可回放可还原）</div></div></div>
-  <div class="type t-track"><div class="th">TextTrack</div><div class="bd"><div>kind: TrackKind(Raw|Clean)</div><div>sentences: Vec&lt;Sentence&gt;</div></div></div>
+  <div class="type t-track" style="grid-column:span 2"><div class="th">Sentence <span class="kind">整句（raw/clean 1:1）</span></div><div class="bd"><div>id:SentenceId · start_ms/end_ms</div><div>raw_text / clean_text:String</div><div>script: EditScript（raw → clean 可回放可还原）</div></div></div>
+  <div class="type t-track"><div class="th">TextTrack</div><div class="bd"><div>kind: TrackKind(raw|clean)</div><div>sentences: Vec&lt;Sentence&gt;</div></div></div>
   <div class="type t-track"><div class="th">Mode <span class="kind">canonical enum</span></div><div class="bd"><div>continuous</div><div>intensive</div></div></div>
 </div>
 </div>
@@ -72,58 +75,80 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h3>③ 视图契约域（查询通道返回 schema；双消费者准入）</h3>
 <div class="grid g3">
   <div class="type t-view"><div class="th">ViewState</div><div class="bd"><div>mode:Mode · current_sentence_id</div><div>tracks: raw|clean</div><div>scoring:ScoringResult</div><div>dictation_state:DictationState</div><div>srs_queue:SrsQueueSnapshot</div><div>quota:<span class="opt">Option</span>（provisional 首例，≤3）</div><div>consent:ConsentState · queue_depth:u32</div></div></div>
-  <div class="type t-view"><div class="th">ConsentState <span class="kind">§3.7</span></div><div class="bd"><div>granted:bool</div><div>prompt_pending:bool</div></div></div>
+  <div class="type t-view"><div class="th">ConsentState <span class="adr">ADR-U0-05 Q13 · consent.rs</span></div><div class="bd"><div>granted:bool（一揽子，无 scope 枚举）</div><div>prompt_pending:bool</div><div class="mut">带 scope 字段的 DTO 必拒</div></div></div>
   <div class="type t-view"><div class="th">DictationState</div><div class="bd"><div>composition_active:bool <span class="badge">IME 组词期不判分</span></div><div>draft_text:String</div></div></div>
-  <div class="type t-view"><div class="th">ScoringResult</div><div class="bd"><div>sentence_id · tokens:Vec&lt;TokenVerdict&gt;</div><div>extra_words:Vec（多写词不计分）</div></div></div>
-  <div class="type t-view"><div class="th">TokenVerdict <span class="kind">→Q15</span></div><div class="bd"><div>ok ｜ same_pronounce（同音）</div><div>abbreviation（缩写/日常快读）</div><div>punct_case（标点大小写）</div></div></div>
-  <div class="type t-view"><div class="th">SrsQueueSnapshot / Record</div><div class="bd"><div>due_new / due_review:u32</div><div>SrsRecord{sentence_id,due_at,fsrs_state}</div></div></div>
+  <div class="type t-view"><div class="th">ScoringResult</div><div class="bd"><div>sentence_id · tokens:Vec&lt;TokenVerdict&gt;</div><div class="mut">（多写词＝Extra 并入 tokens；无 extra_words）</div></div></div>
+  <div class="type t-view"><div class="th">TokenVerdict <span class="adr">ADR-U0-05 Q15</span></div><div class="bd"><div>Correct（缩写/大小写/口语快读静默判对，不渲染）</div><div>Marked（同音，黄＋原文词）</div><div>Wrong（红＋原文词）</div><div>Extra（多写词：不计分·独立标注·触发复查）</div></div></div>
+  <div class="type t-view"><div class="th">SrsQueueSnapshot</div><div class="bd"><div>due_new / due_review:u32</div><div>records: Vec&lt;SentenceCard&gt;</div></div></div>
+  <div class="type t-view"><div class="th">SentenceCard <span class="adr">ADR-U0-02 · learning.rs · srs_records 行</span></div><div class="bd"><div>sentence_id:String（单主键＝句级卡）</div><div>due_at/last_review_at/updated_at:i64</div><div>stability/difficulty:f32 · reps/lapses:u32</div><div class="mut">落库记录、UI 一律不显（红线 3）</div></div></div>
+  <div class="type t-view"><div class="th">WrongWordRecord <span class="adr">ADR-U0-02 定案 A · wrong_words 行</span></div><div class="bd"><div>sentence_id:String · word:String</div><div>first_wrong_at:i64 · count:u32</div><div class="mut">非 FSRS 调度、无到期/间隔；服务端全记 UI 不显；错词级卡列 #21 待裁</div></div></div>
   <div class="type t-view"><div class="th">QuotaSnapshot</div><div class="bd"><div>provisional:bool · remaining:i64</div></div></div>
   <div class="type t-view"><div class="th">QuotaEntitlementChanged <span class="kind">event</span></div><div class="bd"><div>type · delta · remaining</div><div>reason: Consumption|Refill|Adjust</div></div></div>
 </div>
 </div>
 
 <div class="dom t-task">
-<h3>④ 任务 / OTA 状态域（pipeline_spec 两实例，完整迁移见图 09）</h3>
+<h3>④ 任务 / OTA / 练习事件 / 缓存域（pipeline_spec 两实例；完整迁移见图 10）</h3>
 <div class="grid g3">
-  <div class="type t-task"><div class="th">TaskState</div><div class="bd"><div>task_id · stage:Stage · percent:u8</div><div>checkpoint:Checkpoint（每块落盘）</div></div></div>
-  <div class="type t-task"><div class="th">Stage <span class="kind">typed enum（事件类型化）</span></div><div class="bd"><div>asr · segment · refill · resegment</div><div>rewrite · mute · translate · export</div></div></div>
+  <div class="type t-task"><div class="th">TaskState</div><div class="bd"><div>task_id · lifecycle:TaskLifecycle</div><div>stage:Stage · percent:u8</div><div>checkpoint:Checkpoint（每块落盘）</div></div></div>
+  <div class="type t-task"><div class="th">TaskLifecycle <span class="adr">ADR-U0-05 Q16 · task.rs</span></div><div class="bd"><div><b>七值：</b>queued · active · awaiting_retry</div><div>needs_manual · cancelling</div><div>interrupted · restoring</div><div><b>终态：</b>completed · cancelled（携 CancelSettlement）</div></div></div>
+  <div class="type t-task"><div class="th">DispatchStep <span class="adr">ADR-U0-05 · Active 内偏序（非第八态）</span></div><div class="bd"><div>dispatched（落盘，先于网络副作用）</div><div>sent · response_persisted</div><div>parsed · state_advanced</div><div class="mut">validate_dispatch_order trace 断言</div></div></div>
+  <div class="type t-task"><div class="th">Stage <span class="kind">typed enum 八值</span></div><div class="bd"><div>asr · segment · refill · resegment</div><div>rewrite · mute · translate · export</div><div class="mut">export＝学习数据导出（错题/复习 JSON；ADR-U0-05 Q21）</div></div></div>
   <div class="type t-task"><div class="th">Checkpoint / OtaState</div><div class="bd"><div>block_index:u64 · stage:Stage</div><div>OtaState: Idle/Checking/Downloading/Paused/</div><div>Verifying/Activating/Active/Failed/Retrying</div></div></div>
+  <div class="type t-task"><div class="th">CancelSettlement <span class="adr">ADR-U0-03 · 三态 · tag=kind</span></div><div class="bd"><div>KnownUsage{billable_ms:u64, usage_proof}</div><div>PendingSettlement{query_proof}（沿原 task_id 查账）</div><div>Unknown（不估算）</div></div></div>
+  <div class="type t-task"><div class="th">PracticeEvent <span class="adr">ADR-U0-04 · practice.rs · append-only</span></div><div class="bd"><div>event_id · device_id · local_seq:u64</div><div>material_id · sentence_id（分区键）</div><div>kind（dictation|review|srs_rating…）· payload · client_ts</div><div>server_seq:Option&lt;i64&gt;（仅审计游标，不参与 fold）</div></div></div>
+  <div class="type t-task"><div class="th">FoldPartitionKey / FoldSortKey</div><div class="bd"><div>分区：(material_id, sentence_id)</div><div>排序：(device_id, local_seq, event_id 字典序)</div><div class="mut">HLC 仅 local_seq 推荐实现；同事件集→折叠字节一致</div></div></div>
+  <div class="type t-task"><div class="th">TranslationCacheKey <span class="adr">ADR-U0-07 · cache.rs 五元组</span></div><div class="bd"><div>normalize_algo_version:u32 · src_lang · tgt_lang</div><div>sentence_hash · context:Option&lt;String&gt;</div><div class="mut">公共域恒 None（public_key 构造）；CacheEntryClass: public | private_never_public</div></div></div>
 </div>
 </div>
 
 <div class="dom t-audio">
-<h3>⑤ 处理版音频域（硬不变量：输出时长 = 输入 − Σ有效静音区间）</h3>
+<h3>⑤ 处理版音频域（硬不变量＝不删时双断言，ADR-U0-01；mute.rs）</h3>
 <div class="grid g3">
-  <div class="type t-audio"><div class="th">ProcessedAudio <span class="kind">独立新文件</span></div><div class="bd"><div>source_audio_id · file_path · checksum</div><div>mute_spans:Vec&lt;MuteSpan&gt; · created_at:i64</div></div></div>
-  <div class="type t-audio"><div class="th">MuteSpan</div><div class="bd"><div>start_ms:i64 · end_ms:i64 · reason</div><div>与被删 token 一一对应</div></div></div>
-  <div class="type t-audio"><div class="th">三级降级判定（core 纯函数）</div><div class="bd"><div>1 词戳齐→精确静音（30–60ms 间隙/合并）</div><div>2 越界→钳制句内（行为进夹具）</div><div>3 对不齐→只删文本，silence_degraded=true</div></div></div>
+  <div class="type t-audio"><div class="th">ProcessedAudio <span class="kind">独立新文件</span></div><div class="bd"><div>source_audio_id · file_path · checksum</div><div>mute_spans:Vec&lt;MuteSpan&gt; · created_at</div></div></div>
+  <div class="type t-audio"><div class="th">MuteSpan / MuteSpans</div><div class="bd"><div>start_ms/end_ms:u64 · reason:Reason</div><div>MuteSpans.spans：连续段合并/30–60ms 保护间隙；L3 时空集</div></div></div>
+  <div class="type t-audio"><div class="th">ProcessedAudioContract <span class="adr">ADR-U0-01 双断言（无条件）</span></div><div class="bd"><div>① verify_length_unchanged：渲染前后同采样率解码域有效 PCM 样本数相等（不以压缩帧计；容差 ≤1 编码帧归 spike#3）</div><div>② verify_mute_spans：静音段样本全零（20–50ms fade 属保护带）</div></div></div>
+  <div class="type t-audio"><div class="th">三级降级判定（core 纯函数）</div><div class="bd"><div>1 词戳齐→精确静音（30–60ms 间隙/合并）</div><div>2 越界→钳制句内（行为进夹具）</div><div>3 对不齐→只删文本，silence_degraded=true（时长仍不变）</div></div></div>
 </div>
 </div>
 
 <h2>关联关系（associations）</h2>
 <table>
-<tr><th>关系</th><th>基数/语义</th></tr>
-<tr><td>EditScript ◆— EditOp</td><td>1 对多，依序应用；组合所有</td></tr>
-<tr><td>EditOp → Span / WordSpanRange? / Reason?</td><td>src_span 必填；ts 仅 Delete/Substitute；Strip 免 ts（B2）</td></tr>
-<tr><td>SubtitleCue ◆— WordSpan</td><td>1 对多 words 挂点（静音预处理词级映射）</td></tr>
-<tr><td>Fragment → SubtitleCue</td><td>碎片＝一条带轴 cue</td></tr>
-<tr><td>Sentence ◆— EditScript；Sentence → SentenceId</td><td>raw→clean 可回放；id 贯穿三表</td></tr>
-<tr><td>TextTrack ◆— Sentence</td><td>kind=Raw/Clean，两版句边界 1:1</td></tr>
-<tr><td>ViewState → 各快照/状态</td><td>mode/current_sentence_id/tracks/scoring/dictation_state/srs_queue/quota?/consent/queue_depth</td></tr>
-<tr><td>SrsQueueSnapshot ◆— SrsRecord</td><td>FSRS 调度器（core 纯逻辑）产出</td></tr>
-<tr><td>TaskState → Stage / Checkpoint</td><td>Stage 八值类型化；checkpoint 每块落盘</td></tr>
-<tr><td>ProcessedAudio ◆— MuteSpan</td><td>checksum 幂等；原始音频永不覆盖</td></tr>
+<tr><th>关系</th><th>基数/语义</th><th>ADR</th></tr>
+<tr><td>EditScript ◆— EditOp → EditOpKind/Reason/Span</td><td>1 对多依序应用；src_span 必填；ts 仅 Delete/Substitute；Strip 免 ts</td><td>05 Q14</td></tr>
+<tr><td>SubtitleCue ◆— WordSpan</td><td>1 对多 words 挂点（静音预处理词级映射）</td><td>—</td></tr>
+<tr><td>Sentence ◆— EditScript</td><td>raw→clean 可回放；SentenceId 贯穿三表</td><td>—</td></tr>
+<tr><td>SrsQueueSnapshot ◆— SentenceCard</td><td>句级卡；由 PracticeEvent 事件流 fold 重放（派生快照）</td><td>02/04</td></tr>
+<tr><td>WrongWordRecord → SentenceId</td><td>错词记录入 wrong_words 表，非 FSRS 卡</td><td>02</td></tr>
+<tr><td>TaskState → TaskLifecycle / Stage / Checkpoint</td><td>外层七值＋内层 Stage 八值两层；checkpoint 每块落盘</td><td>05 Q16</td></tr>
+<tr><td>TaskLifecycle ..&gt; DispatchStep / CancelSettlement</td><td>Active 内派发偏序；Cancelled 携三态结算</td><td>03/05</td></tr>
+<tr><td>PracticeEvent → FoldPartitionKey/FoldSortKey</td><td>append-only；server_seq 不参与 fold</td><td>04</td></tr>
+<tr><td>ProcessedAudio ◆— MuteSpan；ProcessedAudioContract 双断言</td><td>checksum 幂等；原始音频永不覆盖</td><td>01</td></tr>
+<tr><td>TranslationCacheKey ..&gt; CacheEntryClass</td><td>五元组；公共域 context 恒 None；私域物理不入公共缓存</td><td>07</td></tr>
 </table>
 
-<h2>EditOp v2 字段规则矩阵</h2>
+<h2>EditOp v2 字段规则矩阵（06 §3.5；ADR-U0-05 Q14）</h2>
 <table>
-<tr><th>op</th><th>new_text</th><th>ts</th><th>grounded</th><th>静音</th><th>语义</th></tr>
-<tr><td>Keep</td><td>—</td><td>—</td><td>—</td><td>否</td><td>原文保留</td></tr>
-<tr><td>Delete</td><td>—</td><td class="q">有</td><td>逐条</td><td>grounded=true 且对齐成功才静；入免责词表</td><td>结巴/填充词/重复</td></tr>
-<tr><td>Substitute</td><td class="q">有</td><td class="q">有</td><td>false=仅角标不自动应用</td><td>默认否（ASR 错字场景可选）</td><td>保留原词+音近/形近后校验</td></tr>
-<tr style="outline:1px solid var(--gold)"><td style="color:var(--gold)">Strip</td><td>—</td><td style="color:var(--gold)">免</td><td>保留 src_span+reason</td><td style="color:var(--gold)">否</td><td>非语音标记（[音乐]/♪）</td></tr>
+<tr><th>op</th><th>new_text</th><th>ts</th><th>grounded</th><th>静音</th><th>合法 reason</th><th>语义</th></tr>
+<tr><td>Keep</td><td>—</td><td>—</td><td>—</td><td>否</td><td>无</td><td>原文保留</td></tr>
+<tr><td>Delete</td><td>—</td><td class="q">有</td><td>逐条</td><td>grounded=true 且对齐成功才静；入免责词表</td><td>stutter_repeat/filler/interjection/non_speech</td><td>结巴/填充词/重复</td></tr>
+<tr><td>Substitute</td><td class="q">有</td><td class="q">有</td><td>false=仅角标不自动应用</td><td>默认否（ASR 错字场景可选）</td><td>asr_error/self_correction</td><td>保留原词+音近/形近后校验</td></tr>
+<tr style="outline:1px solid var(--gold)"><td style="color:var(--gold)">Strip</td><td>—</td><td style="color:var(--gold)">免</td><td>保留 src_span+reason</td><td style="color:var(--gold)">否</td><td>仅 non_speech</td><td>非语音标记（[音乐]/♪）</td></tr>
 </table>
 
-<p class="q" style="margin-top:14px">质疑：Q13（consent scope 枚举未定义）；Q14（Reason 细分枚举值文档未穷举）；Q15（TokenVerdict/ScoringResult/DictationState 字段为按 04 §5 推导，非 06 显式 schema）；Q16（任务生命周期状态名在 pipeline_spec backlog，本图仅画已命名 Stage 八值）；Q17（FSRS 卡片具体字段由调度器落，文档未定）。</p>
+<h2>落地代码对照（crates/，2026-10-17）</h2>
+<table>
+<tr><th>图中类型</th><th>代码位置</th><th>ADR</th></tr>
+<tr><td>EditScript/EditOp/EditOpKind/Reason/Span</td><td>linewise-core/src/edit_script.rs（EDIT_SCRIPT_SCHEMA_VERSION=2，deny_unknown_fields）＋validate.rs</td><td>05 Q14</td></tr>
+<tr><td>SentenceCard / WrongWordRecord</td><td>linewise-core/src/learning.rs</td><td>02</td></tr>
+<tr><td>PracticeEvent / FoldPartitionKey / FoldSortKey</td><td>linewise-core/src/practice.rs（sort_for_fold；server_seq 不参与排序）</td><td>04</td></tr>
+<tr><td>TaskLifecycle / Stage / DispatchStep / CancelSettlement</td><td>linewise-core/src/task.rs（validate_dispatch_order）</td><td>03／05 Q16/Q21</td></tr>
+<tr><td>TranslationCacheKey / CacheEntryClass</td><td>linewise-core/src/cache.rs（public_key 恒 context=None）</td><td>07</td></tr>
+<tr><td>ConsentState（granted/prompt_pending，无 scope）</td><td>linewise-core/src/consent.rs</td><td>05 Q13</td></tr>
+<tr><td>MuteSpan / MuteSpans / ProcessedAudioContract</td><td>linewise-core/src/mute.rs（双断言类型级表达）</td><td>01</td></tr>
+<tr><td>ProviderError 六态 / RetryClass</td><td>linewise-providers/src/error.rs（NotSent/RejectedPermanent/RateLimited/Unavailable/Ambiguous/Cancelled）</td><td>06</td></tr>
+</table>
+
+<p style="margin-top:14px;color:var(--green)">✅ 销账：Q13（scope 无枚举一揽子授权）、Q14（Reason 六值冻结）、Q15（TokenVerdict 四值，ScoringResult 无 extra_words）、Q16（外层七值定名、迁移表落地）、Q17（fsrs_state 五字段冻结、句级卡）均已裁定并落地代码。</p>
 </div>
 </body></html>

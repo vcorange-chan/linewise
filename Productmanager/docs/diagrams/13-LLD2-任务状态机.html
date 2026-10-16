@@ -40,7 +40,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <div class="arch">
   <div class="spec">
     <h3>core::pipeline_spec（定义侧 · 🔒2）</h3>
-    <div class="mod ms"><b>生命周期迁移表</b><br><small>next(life_state, TaskEvent) → Transition；含 Queued 排队分支；外层名除 Queued 外待 ADR（Q16）</small></div>
+    <div class="mod ms"><b>生命周期迁移表</b><br><small>next(TaskLifecycle, TaskEvent) → Transition；含 Queued 排队分支；<b style="color:#7ee787">七值定名冻结（ADR-U0-05）</b>＋Active 内 DispatchStep 派发偏序（Dispatched→Sent→ResponsePersisted→Parsed→StateAdvanced）</small></div>
     <div class="mod ms"><b>Stage 工序偏序约束（DAG）</b></div>
     <div class="order">asr ≤ segment ≤ refill ≤ resegment ≤ rewrite ≤ mute ≤ translate ≤ export</div>
     <div class="mod ms"><b>reduce 纯函数</b><br><small>(state, StageOutcome) → (state′, events[])；无 IO、无 provider 调用、无异步</small></div>
@@ -53,8 +53,8 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
       <h3>端侧 driver · linewise-app（推进侧）</h3>
       <div class="mod ma"><b>TaskDriver</b><br><small>调 spec::reduce → 执行副作用（provider/storage/media）→ 每块落盘 → 发带单调序号事件</small></div>
       <div class="mod ma"><b>并发闸门</b><br><small>≤1 active；第二任务 Queued；depth 进 ViewState；TASK-BUSY 仅用于显式取消排队/队列满</small></div>
-      <div class="mod ma"><b>session 幂等键表</b><br><small>Uuid v7 壳生成；24h TTL；同键返回首次结果；听写 key=draft_id、导入 key=内容哈希</small></div>
-      <div class="mod ma"><b>错误分流 + 取消结算</b><br><small>provider 类可重试；核心类转人工；CancelSettlement{billable_ms,charged} 已发生用量必计</small></div>
+      <div class="mod ma"><b>命令三层（ADR-U0-08）</b><br><small>幂等键表 24h 仅防抖；task_id 任务身份（重试恒沿原任务、Dispatched 派发事实落此）；ledger 计费账本长期不过期</small></div>
+      <div class="mod ma"><b>错误分流 + 取消结算</b><br><small>ProviderError 六态（ADR-U0-06）；Ambiguous 只沿原 task_id 查账、禁直接重发；CancelSettlement 三态（ADR-U0-03，KnownUsage/PendingSettlement/Unknown 不估算）</small></div>
       <div class="mod ma"><b>事件发射</b><br><small>frb Stream 主通道 + 单调序号 + 增量轮询兜底；TaskStageChanged 八 stage</small></div>
     </div>
     <div class="drv cloud" style="margin-top:12px">
@@ -72,7 +72,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <table>
 <tr><th>模块</th><th>拥有</th><th>不拥有</th></tr>
 <tr><td>pipeline_spec（core）</td><td>迁移表、偏序、reduce、trace checker、归一化规则</td><td>IO、provider 调用、平台/异步</td></tr>
-<tr><td>app TaskDriver</td><td>副作用编排、并发闸门、幂等键表、取消结算、frb 事件</td><td>状态机定义（无权绕过/私改）</td></tr>
+<tr><td>app TaskDriver</td><td>副作用编排、并发闸门、幂等键表（防抖）、任务身份/账本分层、取消结算（三态，Pending 沿原 task_id 查账）、frb 事件</td><td>状态机定义（无权绕过/私改）</td></tr>
 <tr><td>L5 CloudTaskDriver</td><td>消费组 ack/重投、PG/S3/GPU 编排</td><td>app 任何 crate；同样无权改 spec</td></tr>
 <tr><td>storage</td><td>checkpoint/tasks 持久化、单写者 WAL</td><td>状态判定</td></tr>
 </table>
@@ -91,6 +91,6 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>契约（golden）</td><td>percent 单调非减；允许合并丢中间值；每 stage ≥1 条；终态事件必达携最终值</td></tr>
 <tr><td>实现（文档可调）</td><td>200ms 间隔等数值</td></tr>
 </table>
-<p class="q" style="margin-top:12px">质疑：Q16（生命周期外层名 AwaitingRetry 等为推导，待 pipeline_spec 首版 ADR）；Q29（L5 在 PG 的任务表未列入 06 §13 ER 清单，按"任务/结果行"推导绘制）。</p>
 </div>
-</body></html>
+<p style="margin-top:12px;color:var(--green)">✅ Q16 已销账（ADR-U0-05）：七值定名＋Dispatched 派发偏序（task.rs 落地）。</p>
+<p class="q" style="margin-top:6px">仍开放：Q29（L5 在 PG 的任务表未列入 06 §13 ER 清单，按"任务/结果行"推导绘制；DDL 分方言）。</p>

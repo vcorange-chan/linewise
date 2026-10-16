@@ -77,7 +77,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <div class="layer">
   <div class="row">
     <div class="node n-ffi" style="flex:0 0 230px"><b>linewise-ffi</b><small><br>只转发零业务；api_version 握手；事件主通道 + 单调序号 + 增量轮询兜底；会话契约<b>不</b>在此</small></div>
-    <div class="node n-app" style="flex:1 1 300px"><b>linewise-app（端侧 driver）</b><small><br>状态机推进（消费 pipeline_spec 迁移表，不拥有定义）；provider 路由 Registry（廉价档切句/重写、强档 verify）；能力装配（GetCapabilities）；<b>session 模块＝会话契约宿主</b>；幂等键表落盘 TTL 24h；产出工序步 trace</small></div>
+    <div class="node n-app" style="flex:1 1 300px"><b>linewise-app（端侧 driver）</b><small><br>状态机推进（消费 pipeline_spec 迁移表，不拥有定义）；provider 路由 Registry（廉价档切句/重写、强档 verify）；能力装配（GetCapabilities）；<b>session 模块＝会话契约宿主</b>；命令三层：idempotency_keys 防抖 TTL 24h／task_id 任务身份／ledger 账本（ADR-U0-08）；产出工序步 trace</small></div>
     <div class="node n-l5" style="flex:1 1 300px"><b>L5 worker（云侧 driver，闭源独立仓库）</b><small><br>axum 网关 / PostgreSQL / Redis Streams（A2=B 第一天即用）/ S3 / faster-whisper GPU；消费组 ack/重投；产出工序步 trace</small></div>
   </div>
 </div>
@@ -95,7 +95,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
   <div class="row">
     <div class="node n-stor" style="flex:1.2"><b>linewise-storage</b><small><br>SQLite 迁移链（rusqlite + bundled，同步免 tokio）；migration 只增不改 user_version 递增；<b>crate 级仅 →core，不经 providers</b></small></div>
     <div class="node n-media" style="flex:1"><b>linewise-media</b><small><br>playback(libmpv，time-pos 音频时钟) / silence-render（只执行归零+fade）/ asr-runtime（Android 渲染底座＝头号 spike）；impl media 三 trait</small></div>
-    <div class="node n-sync" style="flex:1"><b>linewise-sync（仅端侧）</b><small><br>推拉调度 / 冲突检测 driver；LWW 纯逻辑上收 core（→core）；闭源渗入与双份实现两风险一次消除</small></div>
+    <div class="node n-sync" style="flex:1"><b>linewise-sync（仅端侧）</b><small><br>推拉调度 / 冲突检测 driver；学习记录三策略（答题 append-only 事件流/偏好 LWW/修订版本并存，ADR-U0-04）；fold/LWW 纯逻辑上收 core（→core）；闭源渗入与双份实现两风险一次消除</small></div>
   </div>
   <div class="row" style="margin-top:10px">
     <div class="node n-adp" style="flex:1"><b>linewise-adapter-whisper</b><small> whisper.cpp / sherpa-onnx；AsrProvider</small></div>

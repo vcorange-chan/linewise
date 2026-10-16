@@ -62,7 +62,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
   <div class="arrow" style="left:25%;width:33.3%"></div>
   <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:3/5">commands → session start（①frb）</div></div>
   <div class="arrow" style="left:58.3%;width:33.3%"></div>
-  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">加载处理版音频（句边界=原始 min/max；两版等长）</div></div>
+  <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">加载处理版音频（句边界=原始 min/max；两版解码域 PCM 样本数相等，ADR-U0-01）</div></div>
 
   <div class="loopbox">
     <div class="lt">loop · 播放中高频轮询（mpv time-pos，音频时钟＝唯一时基，非墙钟）</div>
@@ -89,7 +89,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 <div class="legend"><span><i class="dot" style="background:var(--green)"></i>事件</span><span><i class="dot" style="background:var(--gold)"></i>误差预算（硬验收）</span><span>禁用双内核：双原生＝两套时序＝双倍漂移</span></div>
 
 <!-- ========== 11.2 ========== -->
-<h2>② LWW 同步往返（商业版 · 句级时间戳 · since cursor · 四类同协议）</h2>
+<h2>② 同步往返（商业版 · since cursor · 三策略：答题事件流/偏好 LWW/修订版本并存 · ADR-U0-04）</h2>
 <div class="seq">
 <div class="lanes" style="grid-template-columns:repeat(8,1fr)">
   <div class="heads" style="grid-template-columns:repeat(8,1fr)">
@@ -98,18 +98,18 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 </div>
 <div class="lifelines">
   <div class="ll" style="left:6.25%"></div><div class="ll" style="left:18.75%"></div><div class="ll" style="left:31.25%"></div><div class="ll" style="left:43.75%"></div><div class="ll" style="left:56.25%"></div><div class="ll" style="left:68.75%"></div><div class="ll" style="left:81.25%"></div><div class="ll" style="left:93.75%"></div>
-  <div class="msg note" style="margin:6px 40px">上行：本地变更批量推送（错题/复习/兴趣/画像）；sync 命令信封 idempotency_key=Uuid v7，session 落盘键表 TTL 24h</div>
+  <div class="msg note" style="margin:6px 40px">上行：本地变更按类别三策略推送——答题记录＝append-only 事件流（分区键 material_id,sentence_id；排序键 device_id,local_seq,event_id；server_seq 仅审计游标），偏好＝句级 LWW，修订＝版本并存冲突标人工；sync 命令信封 idempotency_key=Uuid v7，session 落盘键表 TTL 24h（仅防抖，ADR-U0-08）</div>
   <div class="arrow" style="left:6.25%;width:37.5%"><span class="lab">sync command</span></div>
   <div class="arrow" style="left:31.25%;width:12.5%"><span class="lab">push(changes[{record,sentence_id,client_version,updated_at}])</span></div>
   <div class="arrow" style="left:43.75%;width:25%"><span class="lab">POST /v1/sync（⑤；重试复用同键）</span></div>
-  <div class="arrow" style="left:68.75%;width:25%"><span class="lab">upsert on conflict 按句 updated_at 取后写 returning</span></div>
+  <div class="arrow" style="left:68.75%;width:25%"><span class="lab">答题事件合并入库 / 偏好 upsert on conflict 按句 updated_at 取后写 returning / 修订版本并存</span></div>
   <div class="arrow back" style="left:43.75%;width:50%"><span class="lab">接受/冲突结果（服务端已裁定；Q26）</span></div>
 
   <div class="msg note" style="margin:10px 40px 6px">下行：since(cursor) 拉增量</div>
   <div class="arrow" style="left:43.75%;width:37.5%"><span class="lab">GET /v1/sync?since=cursor</span></div>
   <div class="arrow back" style="left:43.75%;width:37.5%"><span class="lab">增量批次 + 新 cursor（updated_at &gt; cursor）</span></div>
-  <div class="arrow" style="left:43.75%;width:12.5%"><span class="lab">lww_merge(local,remote)</span></div>
-  <div class="arrow back" style="left:43.75%;width:12.5%"><span class="lab">归并（取后写；窗口极小）</span></div>
+  <div class="arrow" style="left:43.75%;width:12.5%"><span class="lab">fold/lww_merge(local,remote)</span></div>
+  <div class="arrow back" style="left:43.75%;width:12.5%"><span class="lab">归并（同事件集折叠字节一致；偏好取后写）</span></div>
   <div class="arrow" style="left:43.75%;width:25%"><span class="lab">落盘归并 + 持久化新 cursor（单写者 WAL）</span></div>
   <div class="arrow aevt" style="left:6.25%;width:37.5%;margin-top:6px"><span class="lab">events ▲ ViewState 增量 fold（UI 不轮询）</span></div>
 </div>
@@ -146,6 +146,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
   <div class="msg note" style="margin:8px 80px">已同意 / 本地路径：直接路由，无提示</div>
 </div>
 </div>
-<p class="q" style="margin-top:12px">质疑：Q13（scope 枚举）；Q26（上行冲突裁定结果按 upsert returning 同步返回、最终归并仍走下行增量绘制）；Q27（事件目录未列"句末暂停"事件，按 ViewState 增量 fold 表达，事件名待补）。</p>
+<p style="margin-top:12px;color:var(--green)">✅ Q13 已裁（ADR-U0-05）：同意流 scope 首版无枚举（一揽子云端处理授权）；功能触发零告知零弹窗；缓存隐私分类枚举另属 ADR-U0-07，两概念不混用。</p>
+<p class="q" style="margin-top:6px">仍开放：Q26（上行冲突裁定按 upsert returning 同步返回、最终归并走下行增量绘制）；Q27（"句末暂停"事件名待补事件目录，暂以 ViewState 增量 fold 表达）。</p>
 </div>
 </body></html>

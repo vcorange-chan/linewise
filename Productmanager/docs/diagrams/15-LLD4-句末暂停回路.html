@@ -64,8 +64,8 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 
 <h2>双音频换源与时间轴不变量</h2>
 <div class="controls">
-  <div class="ctl"><b>NFR-T4 换源</b><br>连续↔精听仅句边界切换；位置保留（两版音频等长）；重载中断 100–300ms 可接受</div>
-  <div class="ctl"><b>NFR-T5 不变量</b><br>处理后与原始逐帧等长（静音不裁剪）；句 start/end 静音前后不变；暂停回路对两版零改动</div>
+  <div class="ctl"><b>NFR-T4 换源</b><br>连续↔精听仅句边界切换；位置保留（两版解码域 PCM 样本数相等，ADR-U0-01）；重载中断 100–300ms 可接受</div>
+  <div class="ctl"><b>NFR-T5 不变量</b><br>处理后与原始解码域 PCM 样本数相等（静音不裁剪，不以压缩帧计，ADR-U0-01）；句 start/end 静音前后不变；暂停回路对两版零改动</div>
 </div>
 
 <h2>验证矩阵</h2>

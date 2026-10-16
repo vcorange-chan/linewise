@@ -53,7 +53,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <span class="go">▸</span>
   <div class="stage s4"><b>④ 逐词对齐比对</b><br><small>锚清洗版，不跨模式混用；B 类 ASR 文本判分前可编辑</small></div>
   <span class="go">▸</span>
-  <div class="stage s5"><b>⑤ TokenVerdict + FSRS</b><br><small>正确/错；同音·缩写·标点大小写不判错只标注显示原文词；多写词不计分独立标注触发复查；结果→FSRS 输入→srs_queue</small></div>
+  <div class="stage s5"><b>⑤ TokenVerdict 四值（ADR-U0-05 冻结）＋FSRS</b><br><small>Correct（含缩写/大小写/口语快读 gonna·wanna·I'm 静默判对、不渲染）／Marked（同音，黄＋显示原文词）／Wrong（红＋原文词）／Extra（多写词：不计分·独立标注·触发复查，并入 tokens）；结果→FSRS 输入→srs_queue</small></div>
 </div>
 
 <div class="eventbar">📡 <b>SentenceScored</b> 事件 ▲ 单调序号 → 壳 fold 到 <code>ViewState.scoring</code>（UI 不轮询）；错句自动入复习集（FSRS）</div>
@@ -61,12 +61,12 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h2>判分规则矩阵（04 §5）</h2>
 <table>
 <tr><th>情形</th><th>判定</th></tr>
-<tr><td>与清洗版逐词一致</td><td>正确（绿对）</td></tr>
-<tr><td>真错词</td><td>错（黄错）</td></tr>
-<tr><td>同音词</td><td>不判错，标注显示原文词</td></tr>
-<tr><td>缩写/日常快读（I am/I'm、wanna/gonna、going to/gonna）</td><td>不判错，标注；<b>口语形式保留原形，不规范化、无开关</b></td></tr>
-<tr><td>标点 / 大小写 / 全半角</td><td>不判错，标注</td></tr>
-<tr><td>多写词</td><td>不计分、独立标注、触发复查</td></tr>
+<tr><td>与清洗版逐词一致</td><td>Correct（静默判对，不渲染）</td></tr>
+<tr><td>真错词</td><td>Wrong（红＋显示原文词）</td></tr>
+<tr><td>同音词</td><td>Marked：不判错，黄标显示原文词</td></tr>
+<tr><td>缩写/日常快读（I am/I'm、wanna/gonna、going to/gonna）</td><td>Correct 静默判对（不渲染）；<b>口语形式保留原形，不规范化、无开关</b></td></tr>
+<tr><td>标点 / 大小写 / 全半角</td><td>Correct 静默判对（不渲染）</td></tr>
+<tr><td>多写词</td><td>Extra：不计分、独立标注、触发复查（并入 tokens，无 extra_words 字段）</td></tr>
 <tr><td>免责词（被 Delete 的结巴/语气词）</td><td>无责角标；原始版供 RAW 行与回溯</td></tr>
 <tr><td>grounded=false 推测修正</td><td>在用户逐句采纳前，永不自动进判分基准</td></tr>
 <tr><td>B 类 ASR</td><td>同一套规则；判分前可编辑（消除双 ASR 叠加误差）</td></tr>
@@ -80,6 +80,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>语音听写</td><td>整句判分与人工一致率 ≥90% 才转正；T2 日韩/T3 实测门槛后开放</td></tr>
 <tr><td>模式绑定</td><td>由 Rust 状态机决定源（intensive=清洗版）；UI 绝不 switch；换源只在句边界</td></tr>
 </table>
-<p class="q" style="margin-top:12px">质疑：Q15（TokenVerdict/ScoringResult 字段按 04 §5 推导，06 未列 schema）；Q30（"多写词触发复查"与 review_page 能力位/商业版跳过审查页之间的承载关系未细化）。</p>
+<p style="margin-top:12px;color:var(--green)">✅ Q15 已裁（ADR-U0-05）：TokenVerdict 四值冻结 Correct/Marked/Wrong/Extra（多写词＝Extra 并入 tokens，ScoringResult 删 extra_words）；渲染三分法＝Wrong 红/Marked 黄/缩写·标点·大小写·口语快读静默判对不渲染。</p>
+<p class="q" style="margin-top:6px">仍开放：Q30（"多写词触发复查"与 review_page 能力位/商业版跳过审查页之间的承载关系未细化）。</p>
 </div>
 </body></html>

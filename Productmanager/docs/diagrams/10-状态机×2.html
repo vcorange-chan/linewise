@@ -77,20 +77,20 @@ th{background:#11161d;color:var(--mut)}
         <span class="st stage">translate</span><span class="sep">→</span>
         <span class="st stage">export</span>
       </div>
-      <div style="font-size:11px;color:var(--mut);margin-top:8px">自环：asr provider 可重试错误（上限内）；rewrite ④ 三校验失败重试 ≤2。每 stage 迁移 → TaskStageChanged{stage,percent}（percent 单调非减·每 stage 至少一条·终态必达携最终值；200ms 为实现值）。</div>
+      <div style="font-size:11px;color:var(--mut);margin-top:8px">自环：asr provider 可重试错误（上限内）；rewrite ④ 三校验失败重试 ≤2。<b style="color:#a5d0ff">Active 内派发偏序（DispatchStep，ADR-U0-05）：Dispatched 落盘→Sent→ResponsePersisted→Parsed→StateAdvanced；网络副作用前必有 Dispatched；Ambiguous 落 AwaitingRetry 只沿原 task_id 查账（ADR-U0-06）。</b>每 stage 迁移 → TaskStageChanged{stage,percent}（percent 单调非减·每 stage 至少一条·终态必达携最终值；200ms 为实现值）。</div>
     </div>
 
     <div class="sidegrid">
       <div class="box" style="border-color:var(--gold)"><b>恢复路径</b><br><small>崩溃/杀进程/关应用 → Interrupted → 重启 Restoring → 从 checkpoint <code>(block_index,stage)</code> 续跑不重来 → Active</small></div>
       <div class="box" style="border-color:var(--purple)"><b>重试/人工</b><br><small>provider 类错误 → AwaitingRetry → resume；重试穷尽/核心类 → NeedsManual → 人工处置 resume</small></div>
-      <div class="box" style="border-color:var(--red)"><b>取消结算</b><br><small>cancel → Cancelling → CancelSettlement{billable_ms,charged} → Cancelled；已发生用量必计、取消后不再计量、不承诺免费</small></div>
+      <div class="box" style="border-color:var(--red)"><b>取消结算（ADR-U0-03 三态）</b><br><small>cancel → Cancelling → CancelSettlement 三态（KnownUsage{billable_ms,凭证}／PendingSettlement{查询凭证}／Unknown 不估算）→ Cancelled；已发生用量必计、取消后不再计量、不承诺免费；Pending 沿原 task_id 查账回填</small></div>
     </div>
     <div class="dn">▾ export 终态事件必达</div>
     <div class="st done">Completed</div>
   </div>
   <p class="legend">
     <span><i class="dot" style="background:var(--gold)"></i>排队</span>
-    <span><i class="dot" style="background:var(--blue)"></i>生命周期（外层名除 Queued 外为推导 →Q16）</span>
+    <span><i class="dot" style="background:var(--blue)"></i>TaskLifecycle 外层七值已定名冻结（ADR-U0-05；终态 Completed/Cancelled）</span>
     <span><i class="dot" style="background:#79c0ff"></i>Stage 八值（文档明定）</span>
     <span><i class="dot" style="background:var(--green)"></i>终态</span>
     <span><i class="dot" style="background:var(--red)"></i>取消/失败</span>
@@ -107,13 +107,12 @@ th{background:#11161d;color:var(--mut)}
   <tr><td>并发</td><td>v1 ≤1 active；第二任务 Queued；并发处理进 backlog（双 4h 在 ≤1GB 预算内不可行）</td></tr>
   <tr><td>🔒3 trace</td><td>每次迁移产出工序步记录；与 L5 worker trace 经 core 同一 trace checker 断言满足 spec 偏序</td></tr>
   <tr><td>平台呈现</td><td>Android 前台服务+通知栏；Windows 托盘；完成系统通知；崩溃自恢复</td></tr>
+  <tr><td>两层关系（ADR-U0-05）</td><td>外层＝TaskLifecycle 七值（Queued/Active/AwaitingRetry/NeedsManual/Cancelling/Interrupted/Restoring）＋两终态 Completed/Cancelled；内层＝Active 期间推进的 Stage 八值工序；DispatchStep 是 Active 内 provider 派发偏序，非第八个生命周期态</td></tr>
   </table>
-  <div class="note">外层生命周期名 <b>AwaitingRetry / NeedsManual / Cancelling / Interrupted / Restoring</b> 在 06 中未命名，按 §9 错误分流、§10.5/§10.8 与命令目录 resume/cancel 推导；正式命名随 pipeline_spec 首版手写迁移表 + ADR 落定（backlog 项，§6）。<span class="q">Q16</span></div>
-</div>
+  <div class="note" style="border-color:var(--green);background:rgba(63,185,80,.08)">✅ Q16 已销账（ADR-U0-05）：外层七值定名冻结，进 pipeline_spec 首版手写迁移表＋ADR；Dispatched 派发偏序由 task.rs <code>validate_dispatch_order</code> 落地（trace checker 断言网络副作用前必有 Dispatched）。</div>
 </div>
 
 <h2>② 模型 OTA 七态机（含原子回滚）· pipeline_spec 第二实例（端云共享 spec 首战）</h2>
-<div class="machine">
   <div class="chain">
     <span class="chip">Idle</span><span class="sep">→</span>
     <span class="chip">Checking</span><span class="sep">→</span>

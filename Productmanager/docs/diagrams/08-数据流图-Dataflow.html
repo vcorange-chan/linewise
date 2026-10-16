@@ -73,9 +73,9 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="arrow-d">▾</div>
   <div class="stage s-core"><span class="carrier">mute_spans（core 纯函数）→ SilenceDegraded 事件</span><b>9 · 静音区间计算 <span style="color:var(--gold)">🔒1</span></b><div class="body">词戳齐→精确（30–60ms 保护间隙、连续段合并）；越界→钳制句内；对不齐→只删文本并标 silence_degraded=true（进 canonical schema/golden）。<span class="lock">🔒</span></div></div>
   <div class="arrow-d">▾</div>
-  <div class="stage s-local" style="border-left-color:var(--cyan)"><span class="carrier"><span class="bound b2">②</span>MuteRenderer（media 执行层）</span><b>10 · 渲染处理版音频</b><div class="body">FFmpeg(libmpv) 幅度归零 volume=0 ＋ 两端 20–50ms fade；独立新文件 ProcessedAudio{mute_spans,file_path,checksum}；<b>硬不变量：输出时长=输入−Σ有效静音区间</b>（PCM 校验和）；原始永不覆盖；4h 桌面 ≤8min。<span class="lock">🔒</span></div></div>
+  <div class="stage s-local" style="border-left-color:var(--cyan)"><span class="carrier"><span class="bound b2">②</span>MuteRenderer（media 执行层）</span><b>10 · 渲染处理版音频</b><div class="body">FFmpeg(libmpv) 幅度归零 volume=0 ＋ 两端 20–50ms fade；独立新文件 ProcessedAudio{mute_spans,file_path,checksum}；<b>硬不变量＝不删时双断言（ADR-U0-01）</b>：输出与输入同采样率解码域 PCM 样本数相等（不以帧计，容差 ≤1 编码帧归 spike#3）＋静音段样本全零；三级降级无条件、L3 时长仍不变；原始永不覆盖；4h 桌面 ≤8min。<span class="lock">🔒</span></div></div>
   <div class="arrow-d">▾</div>
-  <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>MtProvider ｜ 键=(句规范化哈希, 目标语种)</span><b>11 · 翻译（清洗版为源）</b><div class="body">Azure/Google（T1/T2）＋NLLB-200 兜底（T3）＋韩语专用路由；内容寻址缓存命中 &lt;50ms，公共缓存同句万人复用（命中率＝经营指标）。</div></div>
+  <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>MtProvider ｜ 键=(norm_version, src_lang, tgt_lang, norm_hash, context:Option——公共域恒 None)</span><b>11 · 翻译（清洗版为源；ADR-U0-07 五元组）</b><div class="body">Azure/Google（T1/T2）＋NLLB-200 兜底（T3）＋韩语专用路由；公共缓存只收标准素材库句 MT、私域物理不入；内容寻址缓存命中 &lt;50ms，同句万人复用（命中率＝经营指标）。</div></div>
   <div class="arrow-d">▾</div>
   <div class="stage s-storage"><span class="carrier"><span class="bound b3">③</span> 迁移链 · 每块落盘</span><b>12 · 双轨入库 SQLite</b><div class="body">原始/清洗文本 · 编辑脚本 · 双音频路径 · 词级戳映射 · 时间轴；学习记录与任务队列同库不同表。</div></div>
   <div class="arrow-d">▾</div>
@@ -103,15 +103,15 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
     <div style="font-size:11.5px;color:var(--mut);margin-top:8px">磁盘预检 · 旧语种模型 LRU · 容量水位；验收：任意断点杀进程续跑不重来；激活失败旧模型可用。</div>
   </div>
   <div class="lane sync">
-    <h3>同步 cursor 流（商业版 §8 · LWW 纯逻辑在 core，driver 在 sync crate）</h3>
+    <h3>同步 cursor 流（商业版 §8 · 三策略（ADR-U0-04）；LWW/fold 纯逻辑在 core，driver 在 sync crate）</h3>
     <div class="chain">
-      <span class="chip">本地四类变更（错题/复习/兴趣/画像）批量+客户端句级版本</span><span class="sep">→</span>
+      <span class="chip">本地变更按类别三策略打包：答题=append-only 事件流（分区键 material_id,sentence_id；排序键 device_id,local_seq,event_id）；偏好=句级 LWW；修订=版本并存</span><span class="sep">→</span>
       <span class="chip">sync driver 推送（重试幂等）</span><span class="sep">→</span>
-      <span class="chip">L5 按句 updated_at upsert returning；冲突取后写</span>
+      <span class="chip">L5：答题事件合并入库（server_seq 仅审计游标）；偏好按句 updated_at upsert returning 冲突取后写；修订版本并存冲突标人工</span>
     </div>
     <div class="chain" style="margin-top:8px">
       <span class="chip">设备 since(cursor)</span><span class="sep">→</span><span class="chip">拉增量</span><span class="sep">→</span>
-      <span class="chip">core LWW 归并</span><span class="sep">→</span><span class="chip">本地落盘 · 回写新 cursor</span>
+      <span class="chip">core 纯逻辑归并（fold 确定性/字节一致）</span><span class="sep">→</span><span class="chip">本地落盘 · 回写新 cursor</span>
     </div>
     <div style="font-size:11.5px;color:var(--mut);margin-top:8px">单用户多端冲突窗口极小；开源版无此流（GetCapabilities 宣告 cloud_sync 缺省）。</div>
   </div>
@@ -128,8 +128,9 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>入库</td><td>查询快照 fold</td><td><span class="bound b3">③</span></td><td class="lock">否</td></tr>
 <tr><td>判分/复习</td><td>submit_dictation / SentenceScored</td><td>—</td><td class="lock">否</td></tr>
 <tr><td>OTA</td><td>ota 命令族 / ModelStateChanged / ModelDownloadProgress</td><td>CDN（模型下行）</td><td class="lock">用户数据否</td></tr>
-<tr><td>同步</td><td>sync / CloudConsentChanged</td><td><span class="bound b5">⑤</span></td><td>仅四类学习记录（同意后）</td></tr>
+<tr><td>同步</td><td>sync / CloudConsentChanged</td><td><span class="bound b5">⑤</span></td><td>学习记录三策略（答题事件流/偏好/修订，同意后；ADR-U0-04）</td></tr>
 </table>
-<p class="q" style="margin-top:12px">质疑：Q21（Stage 枚举含 export 但无章节定义其产物流向）；Q22（商业版切句/重写文本是否经 L5 中转，按 05 §3 开源 BYOK 直连、商业走 L5 绘制）。</p>
+<p style="margin-top:12px;color:var(--green)">✅ Q21 已裁（ADR-U0-05）：export＝学习数据导出（错题/复习 JSON，用户可取文件；M→N 段产物＝学习数据 JSON 随 export stage 落用户可取文件）；处理产物不打包导出，学习总结导出列未来需求登记。</p>
+<p class="q" style="margin-top:6px">仍开放：Q22（商业版切句/重写文本是否经 L5 中转，按 05 §3 开源 BYOK 直连、商业走 L5 绘制）。</p>
 </div>
 </body></html>

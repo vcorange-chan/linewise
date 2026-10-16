@@ -49,15 +49,15 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 
 <h2 class="g2">06 §13 追加图（#4–#10）</h2>
 <div class="cards">
-  <a class="card" href="06-类图-ClassDiagram.html"><div class="num">06 · §13-#4</div><b>Class Diagram</b><p>EditOp v2 四 op（Strip 免 ts）、SubtitleCue.words、ViewState/TaskState/OtaState 目标类型。</p><div class="fmt"><a href="06-类图-ClassDiagram.html">HTML</a><a href="06-类图-ClassDiagram.md">MD</a></div></a>
-  <a class="card" href="07-ER图.html"><div class="num">07 · §13-#5</div><b>ER Diagram</b><p>端侧 SQLite 15 表＋L5 PG 5 表；内容寻址、LWW、幂等键、consent 审计；DDL 分方言。</p><div class="fmt"><a href="07-ER图.html">HTML</a><a href="07-ER图.md">MD</a></div></a>
+  <a class="card" href="06-类图-ClassDiagram.html"><div class="num">06 · §13-#4</div><b>Class Diagram</b><p>EditOp v2 四 op（Strip 免 ts）、SentenceCard/WrongWordRecord、PracticeEvent fold、TaskLifecycle 七值＋DispatchStep、CancelSettlement 三态、缓存五元组（按 linewise-core 落地代码）。</p><div class="fmt"><a href="06-类图-ClassDiagram.html">HTML</a><a href="06-类图-ClassDiagram.md">MD</a></div></a>
+  <a class="card" href="07-ER图.html"><div class="num">07 · §13-#5</div><b>ER Diagram</b><p>端侧 SQLite 20 表＋L5 PG 5 表；五元组缓存键/practice_events 三策略/idempotency+task_dispatch+ledger 三表/consent；DDL 分方言。</p><div class="fmt"><a href="07-ER图.html">HTML</a><a href="07-ER图.md">MD</a></div></a>
   <a class="card" href="08-数据流图-Dataflow.html"><div class="num">08 · §13-#6</div><b>Dataflow</b><p>主工序流＋同意门分支＋OTA 下载流＋同步 cursor 流；每步标注契约载体与出端边界。</p><div class="fmt"><a href="08-数据流图-Dataflow.html">HTML</a><a href="08-数据流图-Dataflow.md">MD</a></div></a>
   <a class="card" href="09-部署图-Deployment.html"><div class="num">09 · §13-#7</div><b>Deployment</b><p>Win DLL / Android .so 端侧＋L5 网关×N/PG/Redis Streams/GPU 池/S3 TTL＋OTA CDN。</p><div class="fmt"><a href="09-部署图-Deployment.html">HTML</a><a href="09-部署图-Deployment.md">MD</a></div></a>
-  <a class="card" href="10-状态机×2.html"><div class="num">10 · §13-#8</div><b>状态机 ×2</b><p>任务机（Queued/崩溃恢复/取消结算）＋OTA 七态机（断点续传/原子回滚/降级）。</p><div class="fmt"><a href="10-状态机×2.html">HTML</a><a href="10-状态机×2.md">MD</a></div></a>
+  <a class="card" href="10-状态机×2.html"><div class="num">10 · §13-#8</div><b>状态机 ×2</b><p>外层 TaskLifecycle 七值（ADR-U0-05）＋内层 Stage 八值；Dispatched 派发偏序；取消结算三态；OTA 七态机。</p><div class="fmt"><a href="10-状态机×2.html">HTML</a><a href="10-状态机×2.md">MD</a></div></a>
   <a class="card" href="11-时序图×3.html"><div class="num">11 · §13-#9</div><b>Sequence ×3</b><p>句末暂停控制回路（≤80ms）／LWW 同步往返／同意交互错误码分流与本地降级。</p><div class="fmt"><a href="11-时序图×3.html">HTML</a><a href="11-时序图×3.md">MD</a></div></a>
-  <a class="card" href="12-LLD1-静音渲染器.html"><div class="num">12 · §13-#10</div><b>LLD-1 静音渲染器</b><p>spans 判定（core）与渲染（media）分层；三级降级；checksum 幂等；硬不变量。</p><div class="fmt"><a href="12-LLD1-静音渲染器.html">HTML</a><a href="12-LLD1-静音渲染器.md">MD</a></div></a>
+  <a class="card" href="12-LLD1-静音渲染器.html"><div class="num">12 · §13-#10</div><b>LLD-1 静音渲染器</b><p>spans 判定（core）与渲染（media）分层；三级降级（无条件）；不删时双断言；checksum 幂等。</p><div class="fmt"><a href="12-LLD1-静音渲染器.html">HTML</a><a href="12-LLD1-静音渲染器.md">MD</a></div></a>
   <a class="card" href="13-LLD2-任务状态机.html"><div class="num">13 · §13-#10</div><b>LLD-2 任务状态机</b><p>pipeline_spec 纯函数＋端/云双 driver＋落盘/事件/trace 断言的模块结构。</p><div class="fmt"><a href="13-LLD2-任务状态机.html">HTML</a><a href="13-LLD2-任务状态机.md">MD</a></div></a>
-  <a class="card" href="14-LLD3-判分引擎.html"><div class="num">14 · §13-#10</div><b>LLD-3 判分引擎</b><p>免责词表＋每语种归一化插件＋compositionend 组词闸门＋FSRS 衔接。</p><div class="fmt"><a href="14-LLD3-判分引擎.html">HTML</a><a href="14-LLD3-判分引擎.md">MD</a></div></a>
+  <a class="card" href="14-LLD3-判分引擎.html"><div class="num">14 · §13-#10</div><b>LLD-3 判分引擎</b><p>免责词表＋每语种归一化插件＋compositionend 闸门＋TokenVerdict 四值渲染三分法＋FSRS 衔接。</p><div class="fmt"><a href="14-LLD3-判分引擎.html">HTML</a><a href="14-LLD3-判分引擎.md">MD</a></div></a>
   <a class="card" href="15-LLD4-句末暂停回路.html"><div class="num">15 · §13-#10</div><b>LLD-4 句末暂停回路</b><p>时基/采样/判定/执行闭环＋ε1–ε4 误差预算（数值留空待 spike #2）。</p><div class="fmt"><a href="15-LLD4-句末暂停回路.html">HTML</a><a href="15-LLD4-句末暂停回路.md">MD</a></div></a>
   <a class="card" href="16-LLD5-OTA管理器.html"><div class="num">16 · §13-#10</div><b>LLD-5 OTA 管理器</b><p>磁盘预检/旧语种 LRU/水位、断点续传、原子激活、GetCapabilities 降级联动。</p><div class="fmt"><a href="16-LLD5-OTA管理器.html">HTML</a><a href="16-LLD5-OTA管理器.md">MD</a></div></a>
   <a class="card q" href="21-质疑清单.html"><div class="num">21 · 质疑</div><b>绘图质疑清单</b><p>34 条模糊点：位置/文档锚点/疑问/暂按理解；按冻结门·架构边界·后补·等 spike 分级，HTML 可筛选。</p><div class="fmt"><a href="21-质疑清单.html">HTML</a><a href="21-质疑清单.md">MD</a></div></a>
@@ -70,6 +70,6 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <span class="chip">🔒1 core 共享</span><span class="chip">🔒2 pipeline_spec golden</span><span class="chip">🔒3 trace checker</span>
 </div>
 </div>
-<div class="foot">注：图集产物当前位于会话暂存 <code>local://diagrams/</code>（工作树写入受限），需主代理拷贝至 <code>Productmanager/docs/diagrams/</code> 入库；未 git commit。</div>
+<div class="foot"><b>2026-10-17 U0 后改图（ADR-U0-01…08）：</b>06 类图按 linewise-core 落地代码重画（SentenceCard/WrongWordRecord/PracticeEvent/TaskLifecycle/DispatchStep/三态结算/五元组键/双断言）；07 ER 新增 wrong_words、practice_events 等三策略表、task_dispatch/ledger；08 K→L 双断言＋五元组＋三策略；10 外层七值/Stage 八值两层＋派发偏序；12 INV 双断言；13 spec 七值/命令三层；14 TokenVerdict 四值；01/04/11/15 同步口径；02/03/05/09/16/21 核对无 U0 影响。md 唯一源，全部 html 手工严格同步并逐图 grep 校验；未 git commit。</div>
 </div>
 </body></html>

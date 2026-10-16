@@ -66,7 +66,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
       </div>
       <div class="node n-com">
         <b>逐句 App · 商业形态</b>
-        <small>Flutter 壳 + <b>同一份</b> Rust 核心<br>OAuth 登录 · 额度计费 · 句级 LWW 云同步</small>
+        <small>Flutter 壳 + <b>同一份</b> Rust 核心<br>OAuth 登录 · 额度计费 · 学习记录三策略云同步（ADR-U0-04）</small>
         <div><span class="tag">商业 overlay workspace</span></div>
       </div>
     </div>
@@ -103,7 +103,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
       </div>
       <div class="row" style="margin-top:12px">
         <div class="node n-l5" style="flex:1.2"><b>Redis Streams</b><small>任务队列 / 热点缓存 / 实时特征（JobQueue trait 收敛，可换库）</small></div>
-        <div class="node n-l5" style="flex:1.2"><b>PostgreSQL</b><small>users / quotas / 公共内容寻址译文缓存 / progress（LWW upsert）</small></div>
+        <div class="node n-l5" style="flex:1.2"><b>PostgreSQL</b><small>users / quotas / 公共五元组译文缓存 / 偏好 lww_progress / practice_events 合并（ADR-U0-04/07）</small></div>
         <div class="node n-l5" style="flex:1"><b>S3 兼容存储</b><small>MinIO 起步可平迁；音频处理完即删，72h TTL + 删除日志</small></div>
       </div>
     </div>
@@ -126,7 +126,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <tr><td>视频字节</td><td colspan="2" style="text-align:center"><b>永不出端</b>（抽轨/静音渲染全部本地，抓包可审计）</td></tr>
 <tr><td>音频</td><td>不出端（本地处理）；BYOK 上云用户自担</td><td>Opus ≈15MB/h；处理完即删，72h 硬 TTL 兜底</td></tr>
 <tr><td>API key</td><td colspan="2">BYOK key 仅存 Keystore / Credential Manager，加密、不上传、不入日志</td></tr>
-<tr><td>学习记录</td><td>仅本地 SQLite</td><td>本地缓存 + 句级时间戳 LWW 云同步（错题/复习/兴趣/画像四类）</td></tr>
+<tr><td>学习记录</td><td>仅本地 SQLite</td><td>本地必存；云同步按类别三策略（ADR-U0-04）：答题＝append-only 事件流、偏好＝句级 LWW、课程修订＝版本并存</td></tr>
 <tr><td>模型文件</td><td colspan="2">不进安装包，按语种 OTA；失败回退云端 ASR，首启无模型可降级可用</td></tr>
 </table>
 </div>
