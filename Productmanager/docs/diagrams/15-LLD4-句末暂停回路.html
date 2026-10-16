@@ -37,6 +37,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h1>15 · LLD-4 句末暂停控制回路</h1>
 <div class="sub">时基→采样→判定→执行→反馈；判定 should_pause 在 core 纯逻辑，执行在 media(libmpv) ｜ 总误差 e≤80ms 目标 50ms ｜ 事实源 06 §2.1/§2.2/§6，09 §1/§5-1</div>
 
+<h2>15.1 闭环结构图</h2>
 <div class="loop">
   <div class="nodes">
     <div class="nd clk"><b>时基 CLK</b><br><small>libmpv 音频时钟 time-pos（非墙钟、非 UI Timer）；0.5–2x scaletempo 保音高</small></div>
@@ -53,6 +54,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="feedback">↺ 反馈：实际暂停时刻 t′ 记录 <code>e=t′−end_ms</code>；进 trace/诊断（延迟等计量字段在回放时标记不可比对——墙钟→单调序号）；下一循环由音频时钟继续驱动。</div>
 </div>
 
+<h2>15.2 误差预算（总误差 e ≤ 80ms，目标 ≤50ms）</h2>
 <h2>误差预算分解（契约只锁最终 e 与"句末必停"；提前量/周期属实现层）</h2>
 <div class="budget">
   <div class="b"><b>ε1 采样粒度</b>两次查询间隔；高频轮询 + spike #2 实测定值</div>
@@ -62,12 +64,14 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="b" style="border-color:var(--red);background:#1f1012;color:#ffd9d4"><b>总误差 e</b><b>≤80ms（目标 ≤50ms）</b>；spike #2 退出判据 NFR-T1</div>
 </div>
 
+<h2>15.3 双音频换源（NFR-T4）</h2>
 <h2>双音频换源与时间轴不变量</h2>
 <div class="controls">
   <div class="ctl"><b>NFR-T4 换源</b><br>连续↔精听仅句边界切换；位置保留（两版解码域 PCM 样本数相等，ADR-U0-01）；重载中断 100–300ms 可接受</div>
   <div class="ctl"><b>NFR-T5 不变量</b><br>处理后与原始解码域 PCM 样本数相等（静音不裁剪，不以压缩帧计，ADR-U0-01）；句 start/end 静音前后不变；暂停回路对两版零改动</div>
 </div>
 
+<h2>15.4 验证</h2>
 <h2>验证矩阵</h2>
 <table>
 <tr><th>项</th><th>验收</th></tr>

@@ -41,6 +41,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h1>12 · LLD-1 静音渲染器</h1>
 <div class="sub">判定（core 纯逻辑）与渲染（media 只执行归零+fade）分离——真机听辨只剩渲染一层 ｜ 事实源 06 §3.5，04 §2，09 §3，13 §2</div>
 
+<h2>12.1 结构图</h2>
 <div class="pipe">
   <div class="swim core">
     <div class="st">linewise-core · 纯（forbid unsafe · 零 IO）🔒1 算法共享</div>
@@ -74,7 +75,10 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div style="font-size:12px">processed_audio / mute_spans 落库（形态见 ER 图 Q18）；双份 4h ≈110MB，可缓存策略清理。</div>
 </div>
 <div class="evt">📡 canonical 事件 <code>SilenceDegraded</code> 进事件/快照 schema：golden 对不齐夹具必须产出该事件，缺失即红；诊断包记录每任务 degraded 句比例，超阈值告警。</div>
+<h2>12.2 三级降级判定表（core 纯函数；穷尽夹具 + proptest）</h2>
+<div class="sub" style="margin:6px 0 10px">L1 精确（词级戳齐→精确静音）/ L2 裁剪（越界→钳制句内）/ L3 文本-only（对不齐→只删文本＋silence_degraded=true），见上图三级降级判定框——core 纯函数，穷尽夹具 + proptest 覆盖。</div>
 
+<h2>12.3 关键规则与不变量</h2>
 <h2>规则矩阵</h2>
 <table>
 <tr><th>对象</th><th>进入静音？</th><th>依据</th></tr>

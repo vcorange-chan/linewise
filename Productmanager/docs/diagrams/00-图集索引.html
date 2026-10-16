@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>00 · 架构图集索引 — 逐句 linewise</title>
+<title>00 · 架构图集索引（06 v2 §13 全量 10 组）— 逐句 linewise</title>
 <style>
 :root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#56d4dd}
 *{box-sizing:border-box}
@@ -35,10 +35,10 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 </head>
 <body>
 <div class="wrap">
-<h1>逐句 <span class="accent">linewise</span> · 架构图集</h1>
-<div class="sub">事实源：06-技术架构.md v2 定稿（§13 图清单全量 10 组）｜ 辅助：02 决策 #46–59 / 03 / 04 / 05 / 08 / 09 / 13 ｜ 每图 md（mermaid）+ html（零依赖深色版）</div>
+<h1>00 · 架构图集索引<span class="accent">（06 v2 §13 全量 10 组）</span></h1>
+<div class="sub">逐句 linewise ｜ 事实源：06-技术架构.md v2 定稿（§13 图清单全量 10 组）｜ 辅助：02 决策 #46–59 / 03 / 04 / 05 / 08 / 09 / 13 ｜ 每图 md（mermaid）+ html（零依赖深色版）</div>
 
-<h2>用户点名三组 ＋ 总装接线</h2>
+<h2>用户点名三组（＋总装）</h2>
 <div class="cards">
   <a class="card core" href="01-C4-L1-上下文图.html"><div class="num">01 · C4-L1</div><b>系统上下文图 Context</b><p>学习者↔开/商两形态 App↔L5↔上游；视频不出端隐私边界、音频 72h TTL 与同意门。</p><div class="fmt"><a href="01-C4-L1-上下文图.html">HTML</a><a href="01-C4-L1-上下文图.md">MD</a></div></a>
   <a class="card core" href="02-C4-L2-容器图.html"><div class="num">02 · C4-L2</div><b>容器图 Container</b><p>开源主 workspace＋商业 overlay＋L5；五条契约边界编号①–⑤与双层能力处置。</p><div class="fmt"><a href="02-C4-L2-容器图.html">HTML</a><a href="02-C4-L2-容器图.md">MD</a></div></a>
@@ -64,12 +64,18 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 </div>
 
 <div class="note">
-<b>覆盖性自检：</b>五条契约边界（图02/03/08）；storage→core 不经 providers、L5→core 不依赖 app、会话契约宿主在 app、sync 只挂端侧（图03 对照表）；A2=Redis Streams（图01/02/09/13）；EditOp v2 四 op＋Strip 免 ts（图06/07/12）；🔒三把锁（图03/13）；双 workspace（图02/09）。
+<b>覆盖性自检（对 06 §13 "必绘要点"）：</b>五条契约边界（图02/03/08）；storage→core 不经 providers、L5→core 不依赖 app、会话契约宿主在 app、sync 只挂端侧（图03 对照表）；A2=Redis Streams（图01/02/09/13）；EditOp v2 四 op＋Strip 免 ts（图06/07/12）；🔒三把锁（图03/13）；双 workspace（图02/09）。
 <div class="chips">
 <span class="chip">① FFI(frb)</span><span class="chip">② Provider trait</span><span class="chip">③ Storage 迁移链</span><span class="chip">④ LLM 输出校验</span><span class="chip">⑤ L5 OpenAPI</span>
 <span class="chip">🔒1 core 共享</span><span class="chip">🔒2 pipeline_spec golden</span><span class="chip">🔒3 trace checker</span>
 </div>
 </div>
+<h2 class="g2">待用户裁定（摘要，详见 21）</h2>
+<div class="note">
+<b>冻结门前：</b>Q13/Q14/Q15/Q16/Q21 已随 ADR-U0-05 销账；Q17 已随 ADR-U0-02 销账（定案 A：句级卡＋错词记录 wrong_words 入错题表，不做错词卡）——2026-10-17 U0 变更单批准。<br>
+<b>架构边界：</b>Q1 九 crate 口径、Q2 gateway adapter、Q3 headless 通道、Q4 repository 端口、Q5 sync 客户端、Q9 wiring 落点、Q12 overlay 形态。
+</div>
+<h2 class="g2">变更记录</h2>
 <div class="foot"><b>2026-10-17 U0 后改图（ADR-U0-01…08）：</b>06 类图按 linewise-core 落地代码重画（SentenceCard/WrongWordRecord/PracticeEvent/TaskLifecycle/DispatchStep/三态结算/五元组键/双断言）；07 ER 新增 wrong_words、practice_events 等三策略表、task_dispatch/ledger；08 K→L 双断言＋五元组＋三策略；10 外层七值/Stage 八值两层＋派发偏序；12 INV 双断言；13 spec 七值/命令三层；14 TokenVerdict 四值；01/04/11/15 同步口径；02/03/05/09/16/21 核对无 U0 影响。md 唯一源，全部 html 手工严格同步并逐图 grep 校验；未 git commit。</div>
 </div>
 </body></html>

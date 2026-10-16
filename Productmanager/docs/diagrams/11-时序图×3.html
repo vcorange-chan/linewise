@@ -46,7 +46,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 <div class="sub">句末暂停控制回路 ｜ LWW 同步往返 ｜ 同意交互（命令→错误码分流→降级）｜ 事实源 06 §2.2/§3.7/§8/§10.8，09 §1</div>
 
 <!-- ========== 11.1 ========== -->
-<h2>① 句末暂停控制回路（time-pos → 判定 → 误差预算 ≤80ms 目标 50ms）</h2>
+<h2>11.1 句末暂停控制回路（time-pos → 判定 → 误差预算 ≤80ms 目标 50ms）</h2>
 <div class="seq">
 <div class="lanes" style="grid-template-columns:repeat(6,1fr)">
   <div class="heads" style="grid-template-columns:repeat(6,1fr)">
@@ -89,7 +89,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 <div class="legend"><span><i class="dot" style="background:var(--green)"></i>事件</span><span><i class="dot" style="background:var(--gold)"></i>误差预算（硬验收）</span><span>禁用双内核：双原生＝两套时序＝双倍漂移</span></div>
 
 <!-- ========== 11.2 ========== -->
-<h2>② 同步往返（商业版 · since cursor · 三策略：答题事件流/偏好 LWW/修订版本并存 · ADR-U0-04）</h2>
+<h2>11.2 LWW 同步往返（商业版；句级时间戳；cursor）· since cursor · 三策略：答题事件流/偏好 LWW/修订版本并存 · ADR-U0-04</h2>
 <div class="seq">
 <div class="lanes" style="grid-template-columns:repeat(8,1fr)">
   <div class="heads" style="grid-template-columns:repeat(8,1fr)">
@@ -116,7 +116,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 </div>
 
 <!-- ========== 11.3 ========== -->
-<h2>③ 同意交互（命令 → LW-CORE-CONSENT-REQUIRED 分流 → 本地降级/阻塞）</h2>
+<h2>11.3 同意交互（命令 → 错误码分流 → 降级）· LW-CORE-CONSENT-REQUIRED 分流 → 本地降级/阻塞</h2>
 <div class="seq">
 <div class="lanes" style="grid-template-columns:repeat(7,1fr)">
   <div class="heads" style="grid-template-columns:repeat(7,1fr)">

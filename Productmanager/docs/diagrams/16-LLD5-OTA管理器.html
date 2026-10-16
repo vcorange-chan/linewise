@@ -33,7 +33,9 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <div class="wrap">
 <h1>16 · LLD-5 OTA 管理器</h1>
 <div class="sub">七态机＝pipeline_spec 第二实例（端云共享 spec 🔒2）；管理器负责磁盘 LRU/水位、断点续传、原子激活、能力降级联动 ｜ 事实源 06 §10.2/§2.5，09 §6</div>
+<div class="sub" style="margin-top:-12px">U0 核对：ADR-U0-01..08 无 OTA 条目，无变化。</div>
 
+<h2>16.1 结构图</h2>
 <div class="diagram">
   <div class="mgr">
     <div class="mt">OTA 管理器（端侧 driver · 按 app 装配的服务模块绘制，Q32）</div>
@@ -58,7 +60,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   </div>
 </div>
 
-<h2>策略表</h2>
+<h2>16.2 策略表</h2>
 <table>
 <tr><th>策略</th><th>规则</th></tr>
 <tr><td>磁盘预检</td><td>Checking 后 Downloading 前；剩余 ≥ 模型大小＋水位余量；不足先 LRU</td></tr>
@@ -71,7 +73,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>iOS</td><td>数据文件形态下发，绝无可执行代码</td></tr>
 </table>
 
-<h2>spec / trace / 能力关系</h2>
+<h2>16.3 与任务机/契约的关系 · spec / trace / 能力关系</h2>
 <table>
 <tr><th>关系</th><th>说明</th></tr>
 <tr><td>spec 实例</td><td>ota 迁移表与任务迁移表是 core::pipeline_spec 并列两实例；trace 受同一 checker 断言（🔒2/🔒3）</td></tr>

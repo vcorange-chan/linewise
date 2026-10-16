@@ -107,14 +107,14 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 
 <div class="note"><b>注入注记：</b>app 通过 <code>providers::ProgressStore</code> 等 trait 端口读写；ProgressStore 的 SQLite 实现＝装配层 newtype 包装 storage 类型（storage crate 内部不依赖 providers）。Material/Sentence/Task/Idempotency 等十余张表经哪组端口暴露，文档未命名 → <span class="q">质疑 Q4</span>。</div>
 
-<h2>🔒 三把防漂移锁（端云双 driver 的强制附件，A4）</h2>
+<h2>三把锁作用点（06 §2.4，A4 强制附件）</h2>
 <div class="locks">
   <div class="lock"><b>🔒1 算法层直接共享</b><br><small>作用点：<b>core</b>。app 与 L5 worker 链接同一份代码——切句/评分/mute 计算/SRS/LWW 构造性零漂移。</small></div>
   <div class="lock"><b>🔒2 spec 层契约锁定</b><br><small>作用点：<b>core::pipeline_spec</b>。迁移表+工序偏序是一等契约、自带 golden；任何 driver 无权绕过或私改。</small></div>
   <div class="lock"><b>🔒3 driver 层 trace 断言</b><br><small>作用点：<b>app / L5 worker</b>。两端各产出工序步迁移序列，CI 用 core 的 trace checker（纯函数）断言均满足 spec 偏序——节奏可不同，步序不许出格。</small></div>
 </div>
 
-<h2>依赖规则对照表</h2>
+<h2>依赖规则逐条对照（06 §2.3）</h2>
 <table>
 <tr><th>规则（06 §2.3）</th><th>图中表达</th></tr>
 <tr><td>严格单向 ffi → app → {core, providers(trait)}</td><td>UI→ffi→ffi main→app→core/providers</td></tr>

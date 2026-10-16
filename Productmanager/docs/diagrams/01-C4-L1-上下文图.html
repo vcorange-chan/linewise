@@ -120,7 +120,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 </div>
 
 <div class="section">
-<h2>隐私边界标注</h2>
+<h2>隐私边界与同意门（标注）</h2>
 <table>
 <tr><th>数据</th><th>开源/极客形态</th><th>商业形态</th></tr>
 <tr><td>视频字节</td><td colspan="2" style="text-align:center"><b>永不出端</b>（抽轨/静音渲染全部本地，抓包可审计）</td></tr>
@@ -129,6 +129,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <tr><td>学习记录</td><td>仅本地 SQLite</td><td>本地必存；云同步按类别三策略（ADR-U0-04）：答题＝append-only 事件流、偏好＝句级 LWW、课程修订＝版本并存</td></tr>
 <tr><td>模型文件</td><td colspan="2">不进安装包，按语种 OTA；失败回退云端 ASR，首启无模型可降级可用</td></tr>
 </table>
+<p>告知承载（ADR-U0-05 Q13）：授权与数据去向写入产品隐私文件文本；商业版会员付费时一次性告知；功能触发时零告知零弹窗。</p>
 </div>
 
 <div class="section legend">

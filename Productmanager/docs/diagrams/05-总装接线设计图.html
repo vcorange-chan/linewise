@@ -39,7 +39,9 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <body>
 <div class="wrap">
 <h1>05 · 总装接线设计图：三个组合根的依赖注入路径</h1>
-<div class="sub">所有"选谁"的决策只在 main 发生；workspace 内无 crate 直依赖 adapter 具体实现 ｜ 事实源 06 v2 §2.3/§2.5/§3.6</div>
+<div class="sub">所有"选谁"的决策只在 main 发生；workspace 内无 crate 直依赖 adapter 具体实现 ｜ 事实源 06 v2 §2.3/§2.5/§3.6 ｜ U0 核对：ADR-U0-01..08 均不涉及组合根与装配路径，无变化（bootstrap 细节归 Q9 v2，另行同步）</div>
+
+<h2>5.1 接线总图</h2>
 
 <div class="roots">
   <div class="root r-a">
@@ -73,7 +75,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
   </div>
 </div>
 
-<h2>注入路径明细（同一端口，三种实现）</h2>
+<h2>5.2 注入路径明细表</h2>
 <table>
 <tr><th>注入物</th><th>A · ffi main</th><th>B · headless main</th><th>C · L5 worker main</th></tr>
 <tr><td>AsrProvider</td><td>WhisperAdapter（feature 可裁）/ 商业 GatewayAdapter</td><td>FakeAsr（L1）/ 真实可切</td><td>faster-whisper GPU + API 兜底</td></tr>
@@ -89,7 +91,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <tr><td>🔒 spec / trace</td><td colspan="2">app 消费 core::pipeline_spec；工序步 trace → core trace checker（🔒3）</td><td>CloudDriver 消费同一 spec（🔒2）；trace → 同一 checker（🔒3）</td></tr>
 </table>
 
-<h2>接线规则（落地检查项）</h2>
+<h2>5.3 接线规则（落地检查项）</h2>
 <div class="rule"><b>具体类型只在 main 出现。</b>静态约束：app / core / providers / storage 源码不得出现 adapter 结构名（可加 grep/CI 守门）。</div>
 <div class="rule"><b>App 构造路径单一。</b>ffi main 与 headless main 调用同一个 <code>App::new</code>/builder——差异仅传入实现集合与能力位，这是 diff=0 的构造前提。</div>
 <div class="rule"><b>成本路由在装配层。</b>廉价档 group_fragments/rewrite_sentence、强档 verify_equivalence 的选择是 Registry 策略，trait 三方法同权无感知（§3.6）。</div>

@@ -43,7 +43,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h1>07 · ER Diagram：端侧 SQLite ＋ L5 PostgreSQL</h1>
 <div class="sub">DDL 分方言自维护（A3）；i64 ms UTC；migration 只增不改（SQLite user_version）；领域类型/算法/夹具单源在 core ｜ 事实源 06 §6/§8/§10，03 §5 ｜ 未被文档显式列出的字段标 <span class="nul">灰</span>，见质疑 Q18/Q19 ｜ md 单源手工严格同步（2026-10-17 U0）</div>
 
-<h2 class="sq">端侧 SQLite · 单写者 WAL（20 表；学习记录与任务队列同库不同表；任务每块落盘）</h2>
+<h2 class="sq">7.1 端侧 SQLite（单写者 WAL；任务状态机每块落盘；学习记录与任务队列同库不同表）</h2>
 <div class="db db-sqlite">
   <div class="dbtag">linewise-storage · rusqlite(bundled) · 同步免 tokio · 首版迁移链含全部表名/主键/外键（ADR-U0-02/04/08）</div>
   <div class="tgrid">
@@ -99,7 +99,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   </div>
 </div>
 
-<h2 class="pg">L5 PostgreSQL · sqlx 编译期校验（哈希主键 · 高频 upsert · JSONB+GIN）</h2>
+<h2 class="pg">7.2 L5 PostgreSQL（商业云；sqlx 编译期校验；哈希主键＋高频 upsert＋JSONB+GIN）</h2>
 <div class="db db-pg">
   <div class="dbtag">L5 闭源仓库 · 独立 DDL 方言维护 · 同输入同输出对照 CI</div>
   <div class="pggrid">
@@ -121,7 +121,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   </div>
 </div>
 
-<h2>端云键与一致性要点</h2>
+<h2>7.3 端云键与一致性要点</h2>
 <table class="pts">
 <tr><th>要点</th><th>口径</th></tr>
 <tr><td>单源/分方言</td><td>领域类型+算法+黄金夹具单源在 core；SQLite/PG DDL 各自维护；同输入同输出对照 CI 锁定行为（A3）</td></tr>

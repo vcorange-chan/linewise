@@ -1,425 +1,235 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>06 · 技术架构</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:#f0f2f5;color:#222;line-height:1.6;padding:20px}
-.container{max-width:1200px;margin:0 auto}
-h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
-.subtitle{text-align:center;color:#666;font-size:.9rem;margin-bottom:6px}
-.note{text-align:center;color:#b8860b;font-size:.82rem;margin-bottom:24px}
-.star{color:#c0392b;font-weight:bold}
-
-/* 层容器 */
-.layer-stack{display:flex;flex-direction:column;gap:0;align-items:center;margin:20px 0}
-.layer{border:3px solid;border-radius:14px;padding:16px 20px;width:100%;max-width:1080px;position:relative}
-.layer-label{position:absolute;top:-13px;left:24px;background:#fff;padding:0 10px;font-weight:bold;font-size:.95rem;border-radius:4px}
-.layer-title{font-size:1rem;font-weight:bold;margin-bottom:8px}
-.layer-body{font-size:.82rem}
-.layer-body .sub{font-size:.76rem;color:#555;margin-top:4px}
-
-/* 各层配色 */
-.l4{border-color:#2980b9;background:#eaf2f8}
-.l4 .layer-label{color:#2980b9;border:2px solid #2980b9}
-.l3{border-color:#27ae60;background:#eafaf1}
-.l3 .layer-label{color:#27ae60;border:2px solid #27ae60}
-.l2{border-color:#8e44ad;background:#f4ebf7}
-.l2 .layer-label{color:#8e44ad;border:2px solid #8e44ad}
-.l1{border-color:#d35400;background:#fdf2e9}
-.l1 .layer-label{color:#d35400;border:2px solid #d35400}
-.l5{border-color:#c0392b;background:#fdedec}
-.l5 .layer-label{color:#c0392b;border:2px solid #c0392b}
-
-/* FFI 边界 */
-.ffi-boundary{width:80%;margin:0 auto;text-align:center;padding:6px 0;font-size:.8rem;font-weight:bold;color:#2c3e50;background:#fff;border:2px dashed #2c3e50;border-radius:20px;position:relative;z-index:1}
-.ffi-note{font-size:.72rem;color:#555;margin-top:3px;font-weight:normal}
-
-/* 复用边界 */
-.reuse-boundary{width:80%;margin:0 auto;text-align:center;padding:6px 0;font-size:.78rem;font-weight:bold;color:#d35400;background:#fff;border:2px dashed #d35400;border-radius:20px;position:relative;z-index:1}
-
-/* 内部模块网格 */
-.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px}
-.module{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;font-size:.76rem}
-.module .m-title{font-weight:bold;font-size:.8rem;margin-bottom:2px}
-.module ul{list-style:none;padding-left:0}
-.module li{padding:1px 0;padding-left:10px;position:relative}
-.module li::before{content:"·";position:absolute;left:2px}
-
-/* 星标组件高亮 */
-.supply-chain{background:#fff5f5;border:1px solid #f5b7b1;border-radius:6px;padding:2px 6px;font-size:.74rem;display:inline-block;margin:2px}
-
-/* 层详情表 */
-.section{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:24px;margin:24px 0}
-.section h2{font-size:1.2rem;border-left:4px solid #2c6fbb;padding-left:12px;margin-bottom:14px;color:#1a3a5a}
-.section h3{font-size:1.02rem;color:#333;margin:16px 0 10px}
-
-.layer-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:12px 0}
-.layer-table th,.layer-table td{border:1px solid #ccc;padding:8px 10px;text-align:left;vertical-align:top}
-.layer-table th{background:#e8f1fa;color:#1a3a5a}
-.layer-table tr.l1-row td:first-child{border-left:4px solid #d35400}
-.layer-table tr.l2-row td:first-child{border-left:4px solid #8e44ad}
-.layer-table tr.l3-row td:first-child{border-left:4px solid #27ae60}
-.layer-table tr.l4-row td:first-child{border-left:4px solid #2980b9}
-.layer-table tr.l5-row td:first-child{border-left:4px solid #c0392b}
-
-.reason-box{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:.82rem}
-.reason-box strong{color:#856404}
-
-.asr-table{width:100%;border-collapse:collapse;font-size:.78rem;margin:12px 0}
-.asr-table th,.asr-table td{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}
-.asr-table th{background:#f4ebf7;color:#6c3483}
-
-.tech-list{font-size:.82rem;padding-left:20px;margin:10px 0}
-.tech-list li{padding:4px 0}
-.risk-list{font-size:.8rem;padding-left:20px;margin:10px 0}
-.risk-list li{padding:5px 0;border-bottom:1px dotted #ddd}
-
-@media(max-width:760px){
-  .layer{padding:14px 12px}
-  .module-grid{grid-template-columns:1fr}
-  .layer-table,.asr-table{font-size:.72rem}
-}
-</style>
-</head>
-<body>
-<div class="container">
-<h1>06 · 技术架构</h1>
-<p class="subtitle">Rust 核心 + Flutter 单壳，L1–L5 分层</p>
-<p class="note">★ = 上游服务/供应链组件</p>
-
-<!-- ===== 架构总图 ===== -->
-<div class="section">
-<h2>1. 架构总图（L1–L5 分层）</h2>
-
-<div class="layer-stack">
-
-  <!-- L4 -->
-  <div class="layer l4">
-    <span class="layer-label">L4 UI</span>
-    <div class="layer-title">一套 Dart，Windows+Android 同源</div>
-    <div class="layer-body">
-      Flutter：导入/处理进度/文稿审查/学习页（连续·精听自动绑定）/听写（打字P0·语音P1）/复习/设置
-      <div class="module-grid">
-        <div class="module">
-          <div class="m-title">媒体绑定</div>
-          <span class="supply-chain">★media_kit（libmpv 绑定）</span><br>
-          <span class="supply-chain">★flutter_rust_bridge（唯一 FFI 面）</span>
-        </div>
-        <div class="module">
-          <div class="m-title">BYO key 加密存储</div>
-          <span class="supply-chain">★Android Keystore</span><br>
-          <span class="supply-chain">★Windows Credential Manager</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- FFI 边界 -->
-  <div class="ffi-boundary">
-    ▼ flutter_rust_bridge（窄边界，schema 先行）▼
-    <div class="ffi-note">唯一 FFI 面 · 接口定义先行 · FFI 边界集成测试必须覆盖</div>
-  </div>
-
-  <!-- L3 -->
-  <div class="layer l3">
-    <span class="layer-label">L3 媒体运行时</span>
-    <div class="layer-title">平台相关，但用跨平台同内核</div>
-    <div class="layer-body">
-      <div class="module-grid">
-        <div class="module">
-          <div class="m-title">播放内核</div>
-          <span class="supply-chain">★libmpv（经 media_kit，全平台同内核）</span>
-          <ul>
-            <li>播放/句末精确暂停/0.5–2x scaletempo/AB循环</li>
-            <li>demux 抽轨</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">静音预处理渲染</div>
-          <span class="supply-chain">★libmpv 内置 FFmpeg</span>
-          <ul>
-            <li>volume/anull 滤镜链离线导出</li>
-            <li>或 Rust PCM 置零后重编码</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">本地 ASR</div>
-          <span class="supply-chain">★whisper.cpp（桌面）</span><br>
-          <span class="supply-chain">★sherpa-onnx（Android 流式主力）</span>
-          <ul>
-            <li>whisper.cpp 量化对照</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">VAD / 麦克风</div>
-          <span class="supply-chain">★Silero VAD</span> 切块防长音频静音幻觉<br>
-          麦克风短录音（B类）
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- L2 -->
-  <div class="layer l2">
-    <span class="layer-label">L2 能力适配层</span>
-    <div class="layer-title">Rust trait + adapter crate，按平台/语种路由</div>
-    <div class="layer-body">
-      <div style="font-weight:bold;margin-bottom:4px">核心 trait：AsrProvider / LlmProvider / MtProvider / AccountProvider / ProgressStore</div>
-      <div class="module-grid">
-        <div class="module">
-          <div class="m-title">云端 ASR</div>
-          <span class="supply-chain">★OpenAI Whisper</span><br>
-          <span class="supply-chain">★Azure Speech</span><br>
-          <span class="supply-chain">★faster-whisper GPU（商业）</span>
-        </div>
-        <div class="module">
-          <div class="m-title">LLM 网关</div>
-          <span class="supply-chain">★GLM3.2 / DeepSeek v4 Pro / GPT-6.1 Sol / Claude Opus 5.5</span>
-          <div class="sub">多供应商网关 + 异构交叉校验</div>
-        </div>
-        <div class="module">
-          <div class="m-title">MT 翻译</div>
-          <span class="supply-chain">★Azure / Google Translate</span><br>
-          <span class="supply-chain">★NLLB-200 自托管</span>
-          <div class="sub">韩语专用路由 → <span class="supply-chain">★韩国本土大模型 API</span>（PoC 选型）</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- L1 -->
-  <div class="layer l1">
-    <span class="layer-label">L1 纯逻辑核心</span>
-    <div class="layer-title">Rust workspace，零平台依赖，Apache/MIT 开源</div>
-    <div class="layer-body">
-      <div class="module-grid">
-        <div class="module">
-          <div class="m-title">字幕与编码</div>
-          <ul>
-            <li>字幕解析(SRT/VTT/ASS/LRC/TXT)</li>
-            <li>编码探测</li>
-            <li>脏字幕线性化</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">切句与回填</div>
-          <ul>
-            <li>无损切句协议</li>
-            <li>min/max 回填</li>
-            <li>过长句二次切分</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">编辑脚本与静音</div>
-          <ul>
-            <li>编辑脚本(keep/delete/substitute+时间戳+grounded)</li>
-            <li>静音区间清单生成</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">存储与评分</div>
-          <ul>
-            <li>双轨文本存储</li>
-            <li>评分归一化引擎(语种插件)</li>
-            <li>译文缓存 schema</li>
-            <li>可恢复任务状态机</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">学习记录与持久化</div>
-          <ul>
-            <li>学习记录模型(错题/复习/兴趣/画像)</li>
-            <li>SQLite 持久化</li>
-            <li><span class="supply-chain">★sqlx/rusqlite</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 复用边界 -->
-  <div class="reuse-boundary">
-    ▼ 商业版直接依赖同一批 crate（两端零漂移）▼
-  </div>
-
-  <!-- L5 -->
-  <div class="layer l5">
-    <span class="layer-label">L5 服务端</span>
-    <div class="layer-title">仅商业版，闭源</div>
-    <div class="layer-body">
-      <div class="module-grid">
-        <div class="module">
-          <div class="m-title">技术栈</div>
-          <span class="supply-chain">★axum</span> + PostgreSQL + Redis 队列 + S3 兼容存储
-        </div>
-        <div class="module">
-          <div class="m-title">账号与计费</div>
-          <ul>
-            <li>账号/OAuth</li>
-            <li>额度计费</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">ASR / LLM / MT 网关</div>
-          <ul>
-            <li><span class="supply-chain">★faster-whisper GPU worker</span></li>
-            <li>LLM 多供应商网关</li>
-            <li>翻译网关+NLLB</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">缓存与同步</div>
-          <ul>
-            <li>内容寻址译文缓存</li>
-            <li>进度云同步(句级时间戳 last-write-wins)</li>
-          </ul>
-        </div>
-        <div class="module">
-          <div class="m-title">音频隐私</div>
-          <div style="color:#c0392b;font-weight:bold">处理完即删，72h 硬 TTL</div>
-          <div style="font-size:.72rem">（删除日志化）；视频从不上云</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<div class="reason-box">
-  <strong>选型理由：</strong>
-  <ul style="margin-top:6px;padding-left:18px">
-    <li>真正复用主体是 <b>L1 + L2 接口 + L5 共用 L1</b>；libmpv 全平台同内核使"句末精确暂停"也成为同一份代码，绕开 ExoPlayer/MediaFoundation 各写一套。</li>
-    <li>Flutter 单壳：UI 只写一遍、FFI 面只有一条，全 AI 写代码的生成-修复闭环最短；强类型 L1 是 AI 生成最友好的代码形态。</li>
-    <li>L1 禁止链接任何平台专有库，平台差异全部沉到 adapter crate，保证五端（Windows/Android/Linux/macOS/iOS）可编译。</li>
-  </ul>
-</div>
-
-<div class="reason-box" style="background:#e8f6f3;border-color:#16a085">
-  <strong style="color:#0e6655">AI 协作工程纪律（用户 0015 强烈同意）：</strong>
-  接口定义先行（core trait 签名锁定为统一契约规范）→ 每段代码由另一个 AI review → FFI 边界集成测试必须覆盖。
-</div>
-</div>
-
-<!-- ===== L1-L5 分层详细说明 ===== -->
-<div class="section">
-<h2>2. L1–L5 分层详细说明</h2>
-<table class="layer-table">
-  <tr><th style="width:12%">层</th><th style="width:28%">职责</th><th style="width:30%">选型</th><th style="width:30%">理由</th></tr>
-  <tr class="l1-row">
-    <td><b>L1 纯逻辑核心</b></td>
-    <td>字幕解析、编码探测、脏字幕线性化、无损切句协议、min/max 回填、二次切分、编辑脚本、静音区间清单、双轨文本、评分归一化、译文缓存 schema、任务状态机、学习记录模型</td>
-    <td>Rust workspace 多 crate（core/providers trait/media/storage/sync），零平台依赖，Apache/MIT</td>
-    <td>纯逻辑、无 GC 停顿；强类型+clippy+夹具测试兜底 AI 生成质量；开源后成为免费 QA，服务端复用保证两端零漂移</td>
-  </tr>
-  <tr class="l2-row">
-    <td><b>L2 能力适配层</b></td>
-    <td>ASR/LLM/MT provider 抽象；按语种路由（含韩语专用路由）；BYOK 与官方网关两套实现</td>
-    <td>Rust trait + adapter crate</td>
-    <td>多供应商防锁定；异构模型交叉校验；同一接口切换本地/云</td>
-  </tr>
-  <tr class="l3-row">
-    <td><b>L3 媒体运行时</b></td>
-    <td>播放、精确暂停、变速、AB 循环、抽轨、静音渲染、本地 ASR 推理、VAD、麦克风</td>
-    <td>libmpv（经 media_kit）；whisper.cpp；sherpa-onnx；Silero VAD</td>
-    <td>全平台同一播放内核；不依赖已归档的 ffmpeg-kit（libmpv 内部 FFmpeg 负责 demux/静音渲染，缺口用 sidecar 或 cargo-ndk 自编译）</td>
-  </tr>
-  <tr class="l4-row">
-    <td><b>L4 UI</b></td>
-    <td>全部界面与交互</td>
-    <td>Flutter + flutter_rust_bridge + media_kit</td>
-    <td>一套 Dart 双端 ~95% 复用；UI 差异（键鼠快捷键/触摸+IME）在同代码库内适配</td>
-  </tr>
-  <tr class="l5-row">
-    <td><b>L5 服务端</b></td>
-    <td>账号、计费、ASR 集群、LLM/MT 网关、译文缓存、进度同步</td>
-    <td>axum + PostgreSQL + Redis + S3；faster-whisper GPU worker（Python，MVP 后可收敛 whisper-rs）</td>
-    <td>闭源护城河=打包便利+公共缓存命中率+多端同步+学习画像；直接依赖 L1 crate</td>
-  </tr>
-</table>
-</div>
-
-<!-- ===== 播放精度方案 ===== -->
-<div class="section">
-<h2>3. 播放精度方案（libmpv / media_kit）</h2>
-<ul class="tech-list">
-  <li><b>句末暂停</b>：观测 mpv <code>time-pos</code>（音频时钟），到句末 <code>set pause yes</code>；全平台同内核，误差目标 ≤50ms，验收上限 <b>≤80ms</b>。不使用浏览器 <code>timeupdate</code>（~4Hz，漂移 200ms+）。</li>
-  <li><b>变速</b>：0.5–2.0x 走 <code>scaletempo</code> 保音高。</li>
-  <li><b>AB 循环</b>：基于 core-idle/时间观测点实现。</li>
-  <li><b>双音频换源</b>：连续模式加载原始源、精听模式加载处理后音频；<b>仅在句边界切换</b>（绝不在句中切源），切换保留播放位置（两版时长 1:1）。重载中断 100–300ms 可接受（模式切换非高频）。</li>
-  <li><b>视频精听</b>：保留画面、替换音轨，或播放时挂 mpv 静音滤镜并缓存处理后音频；两种方式实现期按真机表现与存储权衡。</li>
-  <li><b>抽轨</b>：libmpv demux → 16kHz 单声道 → Opus 32kbps（4h ≈ 55–60MB）；不依赖 ffmpeg-kit。</li>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · 技术架构 v2</title><style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.75 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 26px 90px}
+h1{font-size:28px;border-bottom:1px solid var(--bd);padding-bottom:10px}
+h2{font-size:21px;color:var(--blue);margin:34px 0 12px;border-left:4px solid var(--blue);padding-left:10px}
+h3{font-size:17px;margin:24px 0 8px;color:#c9d4e1}
+h4{font-size:15px;color:var(--mut)}
+p{margin:8px 0}
+a{color:var(--blue)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:1px 5px;font:13px Consolas,monospace;color:#79c0ff}
+pre.code{background:#0a0d12;border:1px solid var(--bd);border-radius:10px;padding:14px 16px;overflow-x:auto}
+pre.code code{border:0;padding:0;background:none;color:#c9d4e1;font:12.5px/1.6 Consolas,monospace}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0}
+th,td{border:1px solid var(--bd);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+blockquote{margin:12px 0;border-left:4px solid var(--gold);background:rgba(210,153,34,.07);border-radius:0 9px 9px 0;padding:10px 16px;color:#d8c7a3}
+ul,ol{padding-left:26px}
+li{margin:3px 0}
+hr{border:0;border-top:1px solid var(--bd);margin:26px 0}
+strong{color:#fff}
+.banner{border:1px solid var(--green);background:rgba(63,185,80,.08);border-radius:10px;padding:10px 14px;font-size:13px;margin:16px 0}
+</style></head><body><div class="wrap">
+<div class="banner">本页由 <code>06-技术架构.md</code> 单源脚本生成（U0 改图任务，2026-10-17）；md 为唯一事实源，改 md 后重新生成。</div>
+<h1>06 · 技术架构（v2 定稿）</h1>
+<blockquote>契约驱动的可替换壳架构。本文取代 v1，为 5 轮架构评审收敛后的定稿版。</blockquote>
+<hr>
+<h2>1. 定稿说明</h2>
+<ul>
+<li>本文经 5 轮架构评审收敛定稿（起草 → 十九条反对整改 19/19 → 四道指定题正面回答 4/4 → 分工并入与权属落位 → 终版成稿），参与评审：GLM-5.3（主笔统稿）、DeepSeek、Kimi、豆包。</li>
+<li>全部遗留裁定点共 14 项，由用户逐项终裁生效（裁定记录见 §12）：13 项按评审推荐 A 执行，唯队列选型（A2）改判 B——第一天即用 Redis Streams。</li>
+<li>出发点：契约漂移不是将来时风险，而是已发生的现状——骨架审计 6 项事实（M1–M6：core 有数据无算法、EditOp 契约破缺、trait 缺件与签名窄、分层自相矛盾、词级戳无落点、任务状态机无承载），其中 4 处属契约级漂移（grounded 脚本级、缺时间戳、缺 STRIP、cue 缺词级挂点，§4.3 变异负例的种子）。本文全部机制以此为出发点。</li>
 </ul>
-</div>
-
-<!-- ===== ASR 方案 ===== -->
-<div class="section">
-<h2>4. ASR 方案（双类）</h2>
-<table class="asr-table">
-  <tr><th style="width:15%"></th><th>A 类：整片字幕生成</th><th>B 类：听写语音输入（P1，MVP 仅打字）</th></tr>
-  <tr><td><b>负载</b></td><td>整片 ≤4h，批处理、分钟级容忍、可恢复</td><td>单句 3–10s，端到端目标 ≤1.5s（云）/ ≤1s（本地）</td></tr>
-  <tr><td><b>桌面</b></td><td><span class="star">★whisper.cpp</span> 本地（用户已验证）；商业版可走 <span class="star">★faster-whisper GPU</span></td><td>whisper.cpp base/small</td></tr>
-  <tr><td><b>Android</b></td><td>4h 整片不现实本地 → 云端（商业网关/BYOK）；≤10min 短素材可本地</td><td><span class="star">★sherpa-onnx</span> 流式主力 + 量化模型 OTA</td></tr>
-  <tr><td><b>精度策略</b></td><td><span class="star">★WhisperX</span> 词级时间戳（供编辑脚本/静音区间反填）；<span class="star">★Silero VAD</span> 切块防静音幻觉；分块 1–2 句重叠</td><td>四层：①initial_prompt 注入参考句（辅助非主护栏）②容错规则吸收同音误判 ③音近词给"存疑"态+一键采纳原文/重说/手改 ④判分前文本可编辑（最有效一环）；韩语可路由韩国模型</td></tr>
-  <tr><td><b>误差叠加</b></td><td>用户裁定不做专门补偿，交互兜底保留</td><td>同左</td></tr>
-</table>
-<p style="font-size:.8rem;color:#555;margin-top:8px">模型不进安装包，按语种 OTA（量化 40–150MB），失败自动回退云端。</p>
-</div>
-
-<!-- ===== 静音预处理技术实现 ===== -->
-<div class="section">
-<h2>5. 静音预处理技术实现</h2>
-<p style="font-size:.85rem;margin-bottom:10px"><b>性质</b>：一次性、本地、确定性的下游渲染器（非实时、非插件消音）；编辑脚本是唯一输入，幂等可重建。</p>
-
-<h3>5.1 区间获取（精确性是成败关键）</h3>
-<ol class="tech-list">
-  <li>有词级时间戳（A 类 ASR 走 WhisperX / 词级 cue）→ 直接取 delete 词 <code>[start,end]</code>，前后各留 <b>30–60ms 保护间隙</b>。</li>
-  <li>仅 cue 级时间戳（外挂 SRT 等）→ 仅对含 delete 的句子跑 <span class="star">★whisper.cpp 轻量词级 forced alignment</span> 反填（成本极低；全片对齐非必需）。</li>
-  <li>无法对齐的词 → <b>只删文本、不静音</b>（宁可不静，不能静错）。</li>
-  <li>substitute 默认不静音（替换词在音频里仍有声）；仅 ASR 错字场景可选；grounded=false 推测修正永不静音、永不自动入文本。</li>
+<hr>
+<h2>2. 组织原则与架构总图</h2>
+<h3>2.1 一句话组织原则</h3>
+<p>核心逻辑全部沉到 Rust 契约层，UI 只是可替换的语义状态渲染器。第一架构驱动力不是功能，而是用户核心约束——<strong>UI 可能随时改变</strong>。</p>
+<h3>2.2 目标 crate 布局</h3>
+<pre class="code"><code>[Flutter 壳 L4 · 可替换]（开源极客壳 / 商业壳 / 未来第三壳）
+  ├─ ViewState 渲染器（只消费语义状态，零业务规则）
+  └─ media_kit 播放 widget（播放命令经 frb 转发，句末暂停判定在 Rust）
+        ║ frb 唯一 FFI 面：commands ▼ / queries ▼ / events ▲（FRB 类型化 DTO）
+[linewise-ffi]      只转发零业务；api_version 握手；事件主通道+单调序号+增量轮询兜底
+[linewise-app]      端侧 driver：状态机推进、provider 路由、能力装配；内含 session 模块（仅客户端）；
+                    不拥有状态机定义。headless 壳与之同日创建（见 §14）
+[linewise-core]     纯：领域模型 + 全部算法（parse/segment/edit/score/task）
+                    + pipeline_spec（状态机迁移表 + 工序步骤偏序约束，纯函数）
+                    + mute_spans 计算（保护间隙/合并/三级降级判定）
+                    + LWW 纯逻辑 + SRS 调度（FSRS，见 §10.1）
+                    + 回放归一化规则 + trace checker（纯函数）
+[linewise-providers] 五 trait（Asr / Llm / Mt / Account / ProgressStore）
+                    + media 三 trait（PlayerBackend/Demuxer/MuteRenderer），零实现
+[linewise-storage]  → core（不经 providers）；SQLite 迁移链；端侧 rusqlite
+[linewise-media]    playback(mpv) / silence-render / asr-runtime（Android 渲染底座=头号 spike）
+[linewise-sync]     端侧同步 driver（推拉调度/冲突检测）；LWW 纯逻辑已上收 core
+[linewise-adapter-*] 开源 workspace 成员：whisper / byok-* / gateway（端侧全开源，闭源在 L5 服务端）
+[L5 worker]         云侧 driver：→ core(pipeline_spec)，不依赖 app；axum 网关 / PG / 队列 / S3 /
+                    faster-whisper GPU worker；独立闭源仓库，两层接口（OpenAPI + core 版本化依赖）</code></pre>
+<p><code>linewise-pipeline</code> 不再作为独立 crate 存在，"pipeline"之名以 spec 模块活在 core。</p>
+<h3>2.3 依赖铁则</h3>
+<ul>
+<li>严格单向：ffi → app → {core, providers(trait)}；storage/media/sync/adapters 实现 trait，由组合根（ffi main / headless main / L5 worker main）启动装配注入；workspace 内无 crate 直依赖 adapter 具体实现。</li>
+<li><strong>storage → core</strong>，不经 providers；ProgressStore trait 留 providers，其 SQLite 实现由装配层注入，不在 storage 内部发生 crate 级依赖。</li>
+<li><strong>L5 → core</strong>，不依赖 app/任何端侧执行层（端云恢复语义差异——单写者落盘 vs 消费组 ack/重投——不允许拧进同一编排 crate）。</li>
+<li>会话契约宿主在 app 而非 ffi（否则 headless 反向依赖 ffi）；ffi 零逻辑纯转发。</li>
+<li>core：<code>forbid(unsafe_code)</code>、零 IO、零平台依赖，五端可编译。</li>
+<li>零漂移表述：领域类型 + 算法 + 黄金夹具单源共享；DDL 分方言自维护；行为靠同输入同输出对照 CI 锁定。</li>
+</ul>
+<h3>2.4 三把防漂移锁（端云双 driver 的强制附件）</h3>
+<p>端云双 driver 若无棘轮即是制度化漂移。三把锁把"零漂移"分解为三层：</p>
+<table><thead><tr><th>锁</th><th>作用层</th><th>机制</th></tr></thead><tbody><tr><td>锁 1｜算法层直接共享</td><td>core</td><td>切句/评分/mute 计算/SRS/LWW 全在 core，端云链接同一份代码——构造性零漂移</td></tr><tr><td>锁 2｜spec 层契约锁定</td><td>pipeline_spec</td><td>迁移表+工序偏序是一等契约、自带 golden；任何 driver 无权绕过或私改</td></tr><tr><td>锁 3｜driver 层 trace 断言</td><td>app / L5 worker</td><td>两端 driver 各自产出工序步迁移序列，CI 用 core 内 trace checker（纯函数）断言两序列均满足 spec 偏序——节奏可不同，步序不许出格</td></tr></tbody></table>
+<h3>2.5 能力分层与分发形态</h3>
+<ul>
+<li><strong>编译期决定"代码在不在"</strong>：开源主 workspace（NullAccount + BYOK/whisper adapter）独立 CI 全编译；商业 adapter 与 L5 在物理分离 workspace，商业 overlay 经 path/git 依赖；<code>cargo tree</code> 断言开源 feature 闭包零闭源 crate（物理隔离没有 CI 断言只是约定）；cfg(feature) 只管端内可选项（如本地 ASR 可裁）。</li>
+<li><strong>运行时决定"能力开不开"</strong>：<code>GetCapabilities{review_page, dictation_voice, cloud_sync, …}</code> 装配时注入，另宣告 quota 事件流有无（开源版无）、模型 OTA 失败后云端 ASR 降级。审查页在无审查功能的核里连 ViewContract 条目都不生成。</li>
+</ul>
+<hr>
+<h2>3. 契约规范</h2>
+<h3>3.1 契约三件套（同为一等契约，各自 golden）</h3>
+<p><strong>命令目录</strong>：意图，返回 Ack/错误，写命令必带 idempotency_key。示例：import_material / start_processing / resume / cancel / submit_dictation / apply_revision / seek_sentence / undo / redo / sync / set_cloud_consent / ota 命令族。交互边界命令化：<code>dictation_input(text, composition_active)</code>（IME 组词期不判分）；模式自动绑定由 Rust 状态机决定源，UI 绝不自己 switch；换源只在句边界。</p>
+<p><strong>查询通道</strong>：幂等只读可任意重发，最小形态=初始快照+事件流 fold，ViewState 即其返回 schema。</p>
+<p><strong>事件目录</strong>：单向推送，UI 不轮询；负载带单调序号（轮询兜底只拉增量）。增量事件：TaskStageChanged（Stage 类型化枚举 asr/segment/refill/resegment/rewrite/mute/translate/export；export＝学习数据导出（错题/复习 JSON，用户可取文件）；学习总结导出＝未来需求登记，ADR-U0-05）、QuotaEntitlementChanged、ModelStateChanged/ModelDownloadProgress、SentenceScored、SilenceDegraded、CloudConsentChanged。</p>
+<p>节流契约分层：契约部分=进度事件 percent 单调非减、允许合并丢中间值、每 stage 至少一条、终态事件必达携最终值（进 golden 断言）；实现部分=200ms 间隔等数值留实现文档可调。</p>
+<p><strong>回放确定性规则</strong>（被 headless diff=0、事件 golden、双 driver trace 三处引用）：墙钟时间戳→单调序号；实例 id→稳定 id；计量字段（延迟/内存）标记不可比对；未归一字段白名单封闭。这是 diff=0 公式的前置条件。</p>
+<p><strong>幂等信封</strong>：全部写命令信封 <code>idempotency_key: Uuid(v7)</code> 壳生成、重试复用同键；session 层落盘键表去重，TTL 24h，同键返回首次结果（防抖层；任务身份与计费账本分层见 §10.8 三表，ADR-U0-08）。</p>
+<h3>3.2 ViewState schema</h3>
+<p><code>ViewState{mode, current_sentence_id, tracks(raw|clean), scoring, dictation_state, srs_queue, quota(provisional), consent, queue_depth, …}</code>——只含业务语义，不含布局/颜色/层级。canonical 语义词表（字幕四态等两原型实证漂移的产物）golden 化为一等契约。</p>
+<p><strong>双消费者准入细则</strong>：v1 每个 ViewState 字段须有两个独立代码库的真实消费者，其中至少一个人机 UI 壳；headless golden 断言可占一席但不占二席（否则契约只剩测试语义）；逃生舱 provisional 上限 3 个、一周期复核未获第二消费者自动移除；quota 字段为首例（商业壳真实消费 + headless 断言）。</p>
+<h3>3.3 五条契约边界</h3>
+<p>唯一 FFI 面（frb）｜Provider trait 面｜Storage 迁移链｜LLM 输出校验（EditScript）｜L5 OpenAPI。任何跨边界通信只在编号边界上发生，越层直调禁止。LWW 同步协议与 OTA 分发通道为协议文档项/通道（规范八件套 #5 与 backlog 承载），不列为契约边界。</p>
+<h3>3.4 三层版本号正交</h3>
+<table><thead><tr><th>版本号</th><th>宿主</th><th>管辖</th></tr></thead><tbody><tr><td>api_version</td><td>ffi crate</td><td>FFI 传输面，旧版留一个 minor 周期</td></tr><tr><td>domain_schema_version</td><td>core 定义、storage 迁移链落地</td><td>领域 schema</td></tr><tr><td>provider_contract_version</td><td>providers crate</td><td>adapter 兼容面</td></tr></tbody></table>
+<p>联动：EditOp 升级→domain_schema_version+1→触发 storage 迁移；波及 FFI DTO 再升 api_version，两者不必同步。握手各报各号。<strong>三号是演进节奏标签不是三个事实源</strong>——schema 定义单源在 core serde 派生。</p>
+<h3>3.5 EditOp v2</h3>
+<pre class="code lang-rust"><code>struct EditScript { ops: Vec&lt;EditOp&gt;, schema_version: u32 }
+struct EditOp {
+    op: Keep | Delete | Substitute | Strip,  // Strip=非语音标记：不静音、免音频 ts，保留 src_span 与 reason
+    src_span: Span,                          // 原文字符区间
+    new_text: Option&lt;String&gt;,                // Substitute 有
+    ts: Option&lt;WordSpanRange&gt;,               // Delete/Substitute 有；Strip 免；静音预处理消费
+    grounded: Option&lt;bool&gt;,                  // 逐条判定，"无据修正仅角标"的判定单位
+    reason: Option&lt;Reason&gt;,                  // 枚举冻结（ADR-U0-05）：Delete→StutterRepeat|Filler|Interjection|NonSpeech；Substitute→AsrError|SelfCorrection；Strip→NonSpeech；Keep→无
+}</code></pre>
+<p>SubtitleCue 补 <code>words: Vec&lt;WordSpan&gt;</code> 挂点 + SentenceId newtype 贯穿编辑脚本/判分/复习三表。</p>
+<p><strong>三级静音降级（判定全在 core 纯函数，穷尽夹具+proptest）</strong>：</p>
+<ol>
+<li>词级戳齐备→精确静音（30–60ms 保护间隙、连续段合并）；</li>
+<li>区间越界→保护间隙裁剪（钳制句内，行为进夹具）；</li>
+<li>对不齐→只删文本不静音，标 <code>silence_degraded: true</code>。</li>
 </ol>
-
-<h3>5.2 渲染实现（两选一，实现期定）</h3>
-<ul class="tech-list">
-  <li><b>FFmpeg 滤镜链（首选）</b>：<code>volume=enable='between(t,s,e)':volume=0</code> / <code>anull</code> 区间静音，<code>afade</code> 做两端 <b>20–50ms</b> 淡入淡出防边界爆音；连续静音段合并为单段；可经 mpv af 命令离线导出。</li>
-  <li><b>PCM 操作</b>：Rust 解码为 PCM，对区间样本置零（边界加 20–50ms 线性斜坡）后重编码，线性 O(n)。</li>
-  <li><b>硬不变量</b>：静音不裁剪、不删段；处理后音频与原始<b>逐帧等长</b>（时间轴 1:1）；无 TTS、无重录、无变速、无音高改动。</li>
-  <li>输出独立新文件（Opus 32kbps，与原始同格式便于切换），登记 <code>mute_spans[(start_ms,end_ms,reason)] + checksum</code>；原始音频永不覆盖。4h 双份 ≈ 110MB，可重建故可按缓存策略清理。</li>
+<p><strong>硬不变量（不删时；D1 用户终审：静音只改音量、时长不变）＝双断言</strong>：①渲染前后同采样率<strong>解码域有效 PCM 样本数相等</strong>（时间轴 1:1）；②<strong>静音段样本全零</strong>（段边界 20–50ms fade 属保护带，带宽由 LLD1 夹具定义）。不变量<strong>无条件成立</strong>（不随三级降级条件化），定义在判定函数输出上而非数据质量假设上，任何输入下可满足、可机器验证（解码域 PCM 校验）。样本计数不以压缩帧计；编码容差 ≤1 编码帧（Opus 典型 ≈20ms，preskip/priming 元数据一致），实测校准归 spike#3。<strong>seek 附款</strong>：seek 落入静音段时按 mute_spans 一次性前跳到段尾，禁裁剪/变速/时间轴重映射。silence_degraded 进 canonical 事件/快照 schema，golden 对不齐夹具必须产出该事件，缺失即红。mute 计算（core 纯逻辑）与渲染（media 只执行归零+fade）分层，真机听辨只剩渲染一层。</p>
+<h3>3.6 Provider 契约</h3>
+<ul>
+<li><strong>ProviderError 六态（ADR-U0-06，重试路由按变体分路；<code>InFlightUnknown→Ambiguous</code> 同义映射）</strong>：<code>NotSent</code>（未发出，本地失败无副作用→可安全重试/改道）｜<code>RejectedPermanent</code>（明确拒绝 4xx，key 无效属此类→不重试，错误信息引导设置页，红线 1：唯一验证点＝填 key 当刻）｜<code>RateLimited</code>（限流→守 retry-after 退避）｜<code>Unavailable</code>（5xx/超时/服务忙→可重试退避）｜<code>Ambiguous</code>（已发送、结果未知→只沿原 task_id/幂等键查账 ledger，绝不自动重发）｜<code>Cancelled</code>（用户/系统取消→终态）。</li>
+<li><strong>LlmProvider 三方法同权</strong>：<code>group_fragments(&amp;[Fragment], opts) -&gt; SentenceGrouping</code>（切句，JSON mode）/ <code>rewrite_sentence(&amp;Sentence, opts) -&gt; EditScript</code>（逐句重写）/ <code>verify_equivalence(original, edited) -&gt; Verdict{Pass | Mismatch{locations}}</code>（异构交叉校验）。共享 ProviderError 映射、LW-PROV 码段、同一 contract test（三家 adapter 同错同码对 verify 同样生效）。判定与执行分离：verify 返回判定不出改写稿；成本路由归装配层 Registry（廉价档跑切句/重写、强档跑校验），trait 无感知。三校验落点分界：格式校验+词级 diff 在 core 纯逻辑，语义等价在 provider——能用代码判定的留 core，需要模型判断的下 provider。</li>
+<li><strong>AsrProvider</strong>：返回已归一化输出（words + confidence + 归一化时间戳），实现差异不泄漏进契约；跨实现容差 golden 套件（同音频×同模型，词级时间戳 ±40ms、文本逐字相等）。</li>
+<li><strong>AccountProvider</strong>：login/refresh/usage/entitlement；开源 NullAccount、商业 OAuth 网关。</li>
+<li><strong>MtProvider / ProgressStore</strong>；media 三 trait（PlayerBackend/Demuxer/MuteRenderer）。</li>
+<li><strong>trait 演进规则</strong>：方法只增不删、新方法默认实现 Unsupported；入站禁用 deny_unknown_fields；破坏性变更升 major、旧版保留一个 minor 周期；拒 <code>#[non_exhaustive]</code> 作演进手段（把破坏性变更转成静默语义风险）。</li>
 </ul>
-
-<h3>5.3 性能</h3>
-<p style="font-size:.82rem">4h 音频桌面 CPU 目标 <b>≤8 分钟</b>（词级时间戳已在 ASR 阶段就绪时；FFmpeg 近实时线性处理）。仅含 delete 的句子才跑轻量对齐。并入处理进度页，失败可重新生成。</p>
-</div>
-
-<!-- ===== 跨平台编译与分发 ===== -->
-<div class="section">
-<h2>6. 跨平台编译与分发</h2>
-<ul class="tech-list">
-  <li><b>编译</b>：Windows 出 DLL 用标准 cargo；Android 用 <b>cargo-ndk</b> 打 arm64-v8a（必要时 armeabi-v7a），CI 矩阵化；L1 五端可编译（Linux/macOS/iOS 为编译目标，iOS 模型以数据文件 OTA 下发、不下发可执行代码）。</li>
-  <li><b>安装包</b>：Windows NSIS/MSIX；Android APK（GitHub 开源渠道 + Play 商业渠道）。</li>
-  <li><b>体积</b>：libmpv 随包 +15–25MB/平台；Whisper 模型不进包，首次启用按语种 OTA（base ~140MB / small ~460MB，量化 40–150MB），存 app 私有目录，下载失败回退云端 ASR。</li>
-  <li><b>长任务</b>：SQLite 持久任务状态机（每块状态落盘，崩溃/关应用可恢复）；Android 前台服务+通知栏进度，Windows 系统托盘任务；完成系统通知。</li>
-  <li><b>内存纪律</b>：4h/约 60MB Opus 全程流式分块，任何时刻不持有整片音频/字幕；峰值桌面 ≤1GB、Android 中端机 ≤400MB。</li>
-  <li><b>供应链风险</b>：<span class="star">★ffmpeg-kit 已归档</span>——不依赖；缺口格式桌面用 sidecar ffmpeg、Android 用系统 MediaExtractor 或 cargo-ndk 自编译 FFmpeg。</li>
+<h3>3.7 隐私同意交互契约</h3>
+<p>Android 4h 强制云端 ASR 与"视频不出端"之间不能只靠 72h TTL 技术调和，同意时刻是交互契约：</p>
+<ul>
+<li>同意命令 <code>set_cloud_consent(granted, scope)</code> 进命令目录（信封幂等）。</li>
+<li>需上云的命令在未同意时返回 <code>LW-CORE-CONSENT-REQUIRED</code>，壳凭错误码与 ViewState 渲染同意提示，不自持逻辑。</li>
+<li>ViewState 增 <code>consent: ConsentState{granted, prompt_pending}</code>；事件目录增 <code>CloudConsentChanged{granted, scope}</code>（golden）。</li>
+<li>拒绝后的本地降级路径：路由回本地 ASR（GetCapabilities 宣告可用时）；本地不可用则 4h 处理阻塞并显式呈现原因——降级是产品决策不是静默失败。</li>
+<li>72h TTL 与数据去向的告知承载＝产品隐私文件文本＋商业版会员付费时一次性告知；功能触发时零告知零弹窗（红线 1 告知侧延伸）。scope 首版不设枚举（一揽子：云端处理授权）；内容进公共缓存的隐私分类枚举另属 §7-7/ADR-U0-07，两概念不混用。架构保证同意状态可审计（consent 记录入库、变更事件留痕）。</li>
 </ul>
-</div>
-
-<!-- ===== 关键技术风险 ===== -->
-<div class="section">
-<h2>7. 关键技术风险（架构视角）</h2>
-<ol class="risk-list">
-  <li><b>静音区间不准</b>（吞字/漏静）→ 词级戳优先+保护间隙+轻量对齐+对不齐不静音+人工夹具抽检+一键重建。</li>
-  <li><b>重写幻觉</b> → 三层护栏+不可变 token 硬锁+20% 改动率回退+无据修正仅角标。</li>
-  <li><b>T3 ASR 不达标</b> → 矩阵化诚实交付，不达标只开自带字幕路径，母语者评测为准入。</li>
-  <li><b>4h 长任务</b> → VAD 防幻觉+SQLite 状态机+流式内存纪律+Android 整片强制云端。</li>
-  <li><b>换源与时序</b> → 句边界切源、时长 1:1 硬不变量。</li>
-  <li><b>多语种输入/渲染</b> → IME compositionend 判分、RTL dir=auto、阿语 hamza/印地 matra/乌尔都 Nastaliq·Naskh/CJK 全半角入归一化插件（每语种 2–5 人日）。</li>
-  <li><b>flutter_rust_bridge/media_kit/sherpa-onnx 成熟度</b> → 用户判定已成熟；列为第一个 spike 验证项。</li>
+<hr>
+<h2>4. 前后端解耦与验收体系</h2>
+<h3>4.1 解耦机制四层</h3>
+<ol>
+<li>唯一 FFI 面 + 三通道（命令/查询/事件），壳对核心的全部认知=三张目录，别无旁路。</li>
+<li>语义状态而非视图状态（ViewState）；canonical 投影在 Rust 侧只此一份，fold 逻辑不下放每壳（两原型 <code>hide/src/zh/bi</code> vs <code>off/en/zh/both</code> 同义漂移是已发生实例）。</li>
+<li>业务规则壳内零驻留：判分/护栏/换源规则全在 Rust；IME 判分边界、模式绑定命令化。</li>
+<li>ViewContract 清单（页面×语义元素×事件×canonical 枚举）：从两原型提炼，是壳的验收基准。</li>
 </ol>
-</div>
-
-</div>
-</body>
-</html>
+<h3>4.2 五层证据金字塔</h3>
+<table><thead><tr><th>层</th><th>证据</th><th>内容</th></tr></thead><tbody><tr><td>L0</td><td>契约 golden 快照</td><td>命令/事件/ViewState/canonical 词表/pipeline_spec 各自 golden，破坏即红</td></tr><tr><td>L1</td><td>app golden event log</td><td>fake providers 全流程，每次 CI，断言工序/状态/事件序列</td></tr><tr><td>L2</td><td>headless 第三壳</td><td>验收公式：两个 UI 壳 + 一个 headless 壳消费同一契约，同一操作脚本产出 diff=0 的核心事件序列（前置=回放归一化）；常驻 CI，契约破坏性改动先在这里变红；一份工程三份用途（集成测试/第三壳存活证明/契约检测器）</td></tr><tr><td>L3</td><td>JSON-RPC 第二传输面</td><td>复用同一 DTO——传输无关性的最廉价证据</td></tr><tr><td>L4</td><td>frb 集成</td><td>Unicode/RTL 字节级无损往返（阿语 hamza/印地 matra/CJK 全半角）；杀进程续跑零漂移；DTO 往返</td></tr><tr><td>L5</td><td>静态守门（告警不卡线）</td><td>壳目录业务关键词 grep=review 提示器；API 面预算计数（告警阈值：命令 70%=56/80、事件预算 20 现设计约 18，数字为初始经验值；复核触发=任一侧超 70% 或单季净增 &gt;20%；验收门槛只认 ViewContract 追溯 + golden）</td></tr></tbody></table>
+<p>换壳零改动由 L2/L3 承载证明；同核异壳的可推广证明=换壳验收+headless diff=0。</p>
+<h3>4.3 变异生成器负例夹具</h3>
+<p>以真实 golden 输出为底施加规则化变异集（字段改名/删必填/枚举换值/grounded 翻转/ts 乱序/加未知字段），CI 断言校验器杀死每个变异体并出 kill-rate 报告。变异集种子=评审中发现的 4 处真实漂移（grounded 脚本级、缺 ts、缺 STRIP、缺 cue words 挂点）。负例随契约数量自动扩展，不靠人肉纪律。</p>
+<hr>
+<h2>5. 非功能五问</h2>
+<ol>
+<li><strong>性能</strong>：句末暂停 ≤80ms（目标 50ms，mpv time-pos 音频时钟）；4h 静音渲染桌面 ≤8min（词级戳就绪近实时）；听写云 ≤1.5s/本地 ≤1s；内存桌面 ≤1GB/Android ≤400MB（流式分块，永不整片驻留）；译文缓存命中 &lt;50ms。手段：core 零分配热点路径、任务块化、内容寻址缓存。</li>
+<li><strong>安全性</strong>：视频字节永不出端（可抓包审计）；BYOK 存 Keystore/Credential Manager、不入日志；云端音频 72h 硬 TTL+删除日志化；上云前同意交互契约（§3.7）；OAuth scope 最小化（progress:read/write/billing）；core forbid(unsafe)。</li>
+<li><strong>扩展</strong>：语种=归一化插件（每语种 2–5 人日）+ provider 路由表；语言准入门槛：无母语者校核通过的语种不进 release 支持列表（韩语 spike 为扩展性首证）；新供应商=新 adapter 过 contract test；新壳=ViewContract 实现。</li>
+<li><strong>维护</strong>：强类型+clippy+夹具回归兜底 AI 生成质量；契约测试+跨 AI review+负例夹具三件套对抗语义漂移（头号风险）；模块独立可测支持并行开发；crate 边界=代码所有权边界。</li>
+<li><strong>运维</strong>：端侧——崩溃自恢复+完成通知、模型 OTA 失败回退云端、一键导出脱敏诊断包、降级可观测（诊断包记录每任务 silence_degraded 句比例，超阈值告警）；L5——无状态网关蓝绿、GPU worker 按队列深度伸缩、72h 删除作业独立监控失败即 page（合规红线）。</li>
+</ol>
+<hr>
+<h2>6. 选型决策记录</h2>
+<table><thead><tr><th>决策点</th><th>结论</th><th>为什么</th></tr></thead><tbody><tr><td>端侧 DB</td><td>SQLite（rusqlite+bundled）</td><td>单文件零运维、低并发读多写写少匹配；LMDB 无 SQL 复习查询变手写游标；嵌入式 PG 在 Android 不可行。端 rusqlite（同步+免 tokio）vs L5 sqlx（PG 编译期校验）分治</td></tr><tr><td>服务端 DB</td><td>PostgreSQL</td><td>哈希主键+高频 upsert（内容寻址缓存）+JSONB+GIN；LWW 事务 upsert returning；MySQL JSON 弱一档；Mongo 文档模型贴合但关系查询/多文档事务短板+第二套心智</td></tr><tr><td>消息队列</td><td><strong>Redis Streams（第一天即用）+ JobQueue trait 收敛访问</strong>（用户裁定 A2=B）</td><td>用户理由：为将来推荐系统/用户画像预置基础设施——Redis 同时服务任务队列、热点缓存与实时特征存储；trait 保留换库自由（量级再涨可评估 Kafka，业务代码零改动）；RabbitMQ 多组件无收益；Kafka 过度工程低两个量级；SQS 锁云厂</td></tr><tr><td>DDL 治理</td><td>领域类型+算法+夹具单源；DDL 分方言；同输入同输出对照 CI</td><td>单一 DDL 源会退化为 SQLite/PG 最弱公约数或自建代码生成器</td></tr><tr><td>FFI</td><td>flutter_rust_bridge 类型化 DTO + golden</td><td>生成强类型 Dart+原生 Stream；JSON 信封自废武功；uni_ffi Dart 弱；手写不可维护。Fallback：事件降级轮询（主通道+单调序号+增量拉取）</td></tr><tr><td>版本策略</td><td>旧版契约保留一个 minor 周期</td><td>"双端同时升级"在端侧是假命题（商店审核以天计）</td></tr><tr><td>播放内核</td><td>libmpv（media_kit）</td><td>句末精确暂停需高频 time-pos+低延迟 pause，双端同内核一份代码；just_audio 无视频；双原生=两套时序=双倍漂移。代价 +15–25MB/平台，接受</td></tr><tr><td>ASR</td><td>端 whisper.cpp/sherpa-onnx；云 faster-whisper GPU</td><td>whisper-rs 收敛三触发：①12 语种容差套件（±40ms）全过→Python worker 退役；②单季版本跟随差距 ≥2 次且双维护成本&gt;迁移成本；③商业吞吐证明 CPU 不满足 SLA→双轨永久化、容差边界冻结</td></tr><tr><td>LLM</td><td>多供应商；廉价档跑切句/重写、强档跑 verify（装配层路由）；异构交叉校验</td><td>多供应商防锁定；判定与执行分离</td></tr><tr><td>MT</td><td>Azure/Google+NLLB 兜底+韩语路由</td><td>韩语专用路由由 spike 验证</td></tr><tr><td>Web/存储</td><td>axum；S3 兼容，MinIO 起步可平迁</td><td>axum=tokio 正统、tower 组合适合网关限流计量</td></tr><tr><td>SRS</td><td>FSRS（ADR 定稿）</td><td>三票一致、开源实现成熟、三参数记忆模型可解释可个性化；SM-2 为三十年前启发式；自研无学习科学团队不支持</td></tr><tr><td>backlog</td><td>状态机表达（pipeline_spec 首版迁移表已随 ADR-U0-05 定名落地）、端侧日志轮换、OTA 分发通道</td><td>不阻塞，低优先</td></tr></tbody></table>
+<hr>
+<h2>7. 规范八件套</h2>
+<ol>
+<li><strong>编码</strong>：rustfmt+clippy（pedantic 子集）CI 强制；core/providers forbid(unsafe)；unwrap/expect 禁令仅 prod profile（测试/原型/benches 豁免）。</li>
+<li><strong>接口</strong>：trait 签名评审制；命令/查询/事件编号目录；L5 OpenAPI；越层直调禁止。</li>
+<li><strong>日志</strong>：tracing 分级分层 span，task_id/stage/sentence_id 关联键；红线：BYOK key、音频/字幕原文内容永不入日志。</li>
+<li><strong>错误码</strong>：码段 <code>LW-CORE / LW-PROV / LW-MEDIA / LW-FFI / LW-SRV</code>+数字序号；ProviderError 六态（NotSent/RejectedPermanent/RateLimited/Unavailable/Ambiguous/Cancelled，ADR-U0-06）↔码表一一对应；contract test 断言三家 adapter 同错同码且同 retry_class；含 <code>LW-CORE-CONSENT-REQUIRED</code>、<code>LW-CORE-TASK-BUSY</code>。</li>
+<li><strong>协议</strong>：FFI DTO JSON Schema golden；REST /v1 版本化；LWW 同步协议文档化（含冲突语义）；三层版本号握手。</li>
+<li><strong>权限</strong>：BYOK 仅经 keyring 模块读写；OAuth scope 分权路由；Android SAF 一次性授权（见 §10.4）。</li>
+<li><strong>数据</strong>：SQLite migration 只增不改（user_version 递增）；时间 i64 ms UTC；BCP-47；内容寻址键（规范化算法版本, 源语言, 目标语言, 句规范化哈希, context: Option——公共域恒 None 属冻结、私域填充=L5 实现选项；私域物理不入公共缓存）。</li>
+<li><strong>命名</strong>：统一词表 golden——Material/Sentence/Cue/Word/Span/EditScript/ProcessedAudio/Mode(continuous|intensive)/字幕四态 canonical 枚举；crate/模块/DB 字段同源。</li>
+</ol>
+<hr>
+<h2>8. 数据同步与扩容</h2>
+<ul>
+<li><strong>端内</strong>：SQLite 单写者 WAL；任务状态机每块落盘；学习记录与任务队列同库不同表。</li>
+<li><strong>端→云（商业版）按数据类别三策略</strong>：①答题记录（听写提交/复习打卡/判分结果）＝append-only 事件流——event_id 幂等、端侧永不 update 覆盖、服务端合并；fold 确定性：分区键 (material_id, sentence_id)、排序键 (device_id, local_seq 单调, event_id 字典序)，HLC 仅为 local_seq 推荐实现，server_seq 仅审计/同步游标不参与 fold，任意副本相同未折叠事件集折叠结果字节一致、派生快照可重放；②偏好＝LWW(updated_at)——设备带 since(cursor) 拉增量、服务端按句 upsert、冲突取后写（单用户多端）；③课程修订＝版本并存，冲突标人工。推送带客户端句级版本，重试幂等。</li>
+<li><strong>sync crate 定位</strong>：LWW 纯逻辑在 core（双 driver 共享），linewise-sync 只留端侧同步 driver（推拉调度/冲突检测）——闭源渗入与两端各写一份两个风险一次消除。</li>
+<li><strong>扩容</strong>：网关无状态水平扩；PG 按语种分区→读写分离→Citus；Redis 哨兵→集群；GPU worker 按队列深度自动伸缩（KEDA/cron）；音频对象 72h TTL 生命周期由 S3 侧执行+删除日志化；<strong>缓存命中率是经营指标</strong>（同句万人复用只译一次），进监控。</li>
+</ul>
+<hr>
+<h2>9. 故障检索</h2>
+<ul>
+<li><strong>端侧</strong>：结构化 tracing 按 task_id 聚合→一键导出脱敏诊断包（任务状态机轨迹、错误码、各 provider 延迟/重试计数、降级句比例；不含媒体与文本内容）；开源版仅本地、商业版 opt-in 上报。</li>
+<li><strong>错误落盘现场快照</strong>：<code>(state, stage, 素材id, 句index, 编辑脚本摘要)</code>，新故障提取最小样本进夹具集——故障变回归用例；错误分流：provider 类可重试、核心类转人工。</li>
+<li><strong>故障树文档化</strong>：静音不准→mute_spans vs EditScript diff 工具；切句失败→三校验日志；FFI 崩溃→事件序列最后 100 条。</li>
+<li><strong>L5</strong>：tracing→OpenTelemetry→Loki/Tempo/Grafana；X-Request-Id 贯穿网关→队列→worker；SLO 告警：处理时延 P95、缓存命中率、队列积压、72h 删除作业成功率（失败即 page）。</li>
+</ul>
+<hr>
+<h2>10. 八项共漏设计</h2>
+<h3>10.1 SRS 算法（FSRS）</h3>
+<p>调度器纯逻辑归 core；决定 srs_records 表结构与 srs_queue 快照字段——算法未定即契约未定，故进 v1；srs 答题事件表＋派生快照随 storage <strong>首版迁移链</strong>落库，卡片粒度＝句级卡（sentence_id 单主键；错词记录 wrong_words 入错题表、供画像/推荐，不做独立 FSRS 调度，服务端全记 UI 不显——ADR-U0-02 用户定案 A）；fsrs_state 字段集＝stability/difficulty/lapses/reps/last_review_at（落库记录，UI 不显示）。集成点：scoring 产出→调度输入。proptest 三不变量：复习间隔单调性（成功时间隔不减）、错卡重置规则、每日新卡/复习卡配额守恒。</p>
+<h3>10.2 模型 OTA 状态机</h3>
+<p>pipeline_spec 的第二个实例（端云共享 spec 首战）。七态迁移表：Idle→Checking→Downloading⇄Paused→Verifying→Activating→Active；失败分支：断点续传（分块落盘+续传偏移持久化）、校验损坏重下、激活失败原子回滚保旧模型、Failed→Retrying。磁盘预检+旧语种模型 LRU+容量水位；失败回退云端 ASR（能力降级经 GetCapabilities 下发）；进度事件复用节流契约。首启无模型可降级可用。验收：任意断点杀进程续跑不重来；激活失败旧模型可用。</p>
+<h3>10.3 编译期裁剪</h3>
+<p>双 workspace 物理隔离 + <code>cargo tree</code> 零闭源 CI 断言 + GetCapabilities 运行时宣告（见 §2.5）。</p>
+<h3>10.4 素材库文件管理</h3>
+<p>导入即全量拷贝至应用私有目录（内容寻址命名），源文件不持引用；Android SAF 一次性读取授权+导入时拷贝，不依赖持久 URI 权限；私有目录容量水位与清理策略进运维文档。素材内容哈希索引独立成表；译文缓存按五元组键（ADR-U0-07）。</p>
+<h3>10.5 单任务并发语义</h3>
+<p>v1 至多一个 active 处理任务；第二任务默认入队（Queued 状态进迁移表，队列深度进 ViewState）；<code>LW-CORE-TASK-BUSY</code> 保留给用户显式取消排队/队列满分支；并发处理进 backlog（双 4h 在 ≤1GB 预算内不可行，排队是唯一诚实答案）。proptest：状态机永不进入两个并发 Task。</p>
+<h3>10.6 撤销/重做</h3>
+<p>undo 栈归 core 纯逻辑：EditOp 每 op 可逆（Keep/Delete/Strip 逆=恢复原 op；Substitute 逆=换回 from 并恢复 grounded）；栈随任务 checkpoint 落盘（崩溃恢复后 undo 仍可用）；壳只发 undo()/redo() 命令，零本地栈。契约定义完整 undo/redo，v1 只实现单步 undo；幂等接口位由 §10.8 保证。</p>
+<h3>10.7 quota 事件</h3>
+<p><code>QuotaEntitlementChanged{type, delta, remaining, reason: Consumption|Refill|Adjust}</code> 进 v1 事件目录实时推送，兑现"UI 不轮询"。开源版经 GetCapabilities 宣告无此事件流。字段准入走双消费者 provisional 首例。</p>
+<h3>10.8 命令幂等与取消结算</h3>
+<p>命令幂等三层（ADR-U0-08）：idempotency_keys（24h TTL 防抖，同键返回首次结果）｜task_id 任务身份（重试恒沿原任务、不新生账单主体；Dispatched 派发事实落此）｜ledger 计费账本（派发事实＋用量，长期不过期）。三表表名＋主键＋外键进 storage 首版迁移链、列随实现。场景表：听写重复提交 key=draft_id；同文件重复导入 key=内容哈希（顺手解决重复导入）；网络重试重放。供应商无幂等支持时只承诺「不主动二次派发＋Ambiguous 先查账」，禁承诺「绝不重复计费」。取消结算：AsrProvider.cancel 返回三态枚举 <code>CancelSettlement = KnownUsage{billable_ms, 凭证} | PendingSettlement{查询凭证} | Unknown</code>；只落供应商真实提供的数字，Unknown 不估算。三家一致语义：已发生用量必计、取消后不再产生新计量、契约不承诺取消免费。</p>
+<hr>
+<h2>11. 架构铁律八条</h2>
+<ol>
+<li><strong>契约三件套同为一等契约</strong>：Command 目录 + Event 目录 + ViewState schema 各自 golden；ViewState 字段双消费者准入（§3.2）。</li>
+<li><strong>headless 第三壳是架构组件不是测试工具</strong>：diff=0 验收公式（§4.2-L2）+ 回放归一化前置条款（§3.1）进契约本体。</li>
+<li><strong>三层版本号正交</strong>（§3.4）：三号是标签不是事实源。</li>
+<li><strong>能力差异双层处置</strong>：编译期 workspace 隔离 + 运行时 GetCapabilities——只有运行时一层是不够的（§2.5）。</li>
+<li><strong>决策冲突登记制（ADR-CHANGELOG）</strong>：任何与本文的偏离必须登记、用户裁定后才生效；架构师不得在正文以定论口吻翻案（§12 即登记册）。</li>
+<li><strong>SRS、quota 与练习事件流（append-only）进契约 v1</strong>：这三类后补必然同时破 storage 迁移链与事件目录，端侧 SQLite 首版 schema 即按 append 设计，不接受"以后再加"（§10.1/§10.7/§8）。</li>
+<li><strong>落地次序门</strong>：契约冻结+spike 并行先行；crate 在第一个真实消费者出现时创建；headless 与 app 同日（§14）。</li>
+<li><strong>漂移负例夹具</strong>：每条契约至少一个"故意漂移必须被杀"的负例，变异生成器自动化承载（§4.3）。</li>
+</ol>
+<hr>
+<h2>12. 用户裁定记录（14 项）</h2>
+<table><thead><tr><th>#</th><th>事项</th><th>裁定</th><th>说明</th></tr></thead><tbody><tr><td>A1</td><td>SQLite 出 L1 归 storage</td><td>A 批准</td><td>修复型处理：v1 把 SQLite 画进 L1 违反零平台承诺</td></tr><tr><td>A2</td><td>队列选型</td><td><strong>B：维持 Redis Streams 第一天即用</strong></td><td>用户理由：为推荐系统/用户画像预置基础设施（Redis 同时服务队列/缓存/实时特征）；JobQueue trait 保留以留换库自由</td></tr><tr><td>A3</td><td>撤回"core 生成两端 DDL 单源"</td><td>A 批准</td><td>类型+算法+夹具单源，DDL 分方言</td></tr><tr><td>A4</td><td>L5→core(pipeline_spec) 双 driver</td><td>A 批准</td><td>三把防漂移锁（§2.4）作强制附件</td></tr><tr><td>B1</td><td>三通道独立（命令/查询/事件）</td><td>A</td><td>分类独立零成本、可静态校验</td></tr><tr><td>B2</td><td>Strip 不静音、免音频 ts</td><td>A</td><td>非语音标记无音可静；EditOp v2 据此统一</td></tr><tr><td>B3</td><td>TXT 归 segment 族退化形态</td><td>A</td><td>不立第四方法，与 API 面预算纪律一致</td></tr><tr><td>B4</td><td>单任务并发：排队为主、保留拒绝码</td><td>A</td><td>第二任务默认入队 Queued，队列深度进 ViewState</td></tr><tr><td>B5</td><td>回放归一化独立成节</td><td>A</td><td>被 headless diff=0、事件 golden、双 driver trace 三处引用</td></tr><tr><td>B6</td><td>ViewState 双消费者准入细则</td><td>A</td><td>两独立代码库且至少一个人机 UI 壳；provisional 上限 3</td></tr><tr><td>C1</td><td>裁剪形态：双 workspace 物理隔离</td><td>A</td><td>cargo tree 零闭源 CI 断言=构造性证明</td></tr><tr><td>C2</td><td>API 面预算：告警不卡线</td><td>A</td><td>验收门槛只认 ViewContract 追溯+golden</td></tr><tr><td>C3</td><td>trait 演进规则</td><td>A</td><td>只增不删+默认 Unsupported；拒 #[non_exhaustive]</td></tr><tr><td>D1</td><td>隐私同意交互契约</td><td>A 确认</td><td>按 §3.7 落地</td></tr></tbody></table>
+<hr>
+<h2>13. 图清单（供绘制）</h2>
+<table><thead><tr><th>#</th><th>图</th><th>必绘要点</th></tr></thead><tbody><tr><td>1</td><td>C4-L1 Context</td><td>学习者↔App（开/商两形态）↔L5↔上游（LLM/翻译/韩语路由/OAuth）；标注隐私边界（视频不出端、音频 72h TTL）与同意门</td></tr><tr><td>2</td><td>C4-L2 Container</td><td>双 workspace（开源/商业 overlay）+L5 容器；五契约边界编号（FFI/Provider/Storage/LLM 输出/L5 API）</td></tr><tr><td>3</td><td>C4-L3 Component</td><td>九 crate+adapters+headless 壳；依赖箭头含 storage→core、L5→core、sync 只挂端侧；标注三把锁作用点</td></tr><tr><td>4</td><td>Class Diagram</td><td>EditOp v2（含 Strip 免 ts）、SubtitleCue+words、WordSpan/WordSpanRange、TextTrack、ScoringResult、TaskState、OtaState、ViewState schema；按目标结构不按现行骨架</td></tr><tr><td>5</td><td>ER Diagram</td><td>SQLite（materials/内容哈希索引/sentences/word_spans/edit_ops/processed_audio/tasks/checkpoints/srs_records/translation_cache/idempotency_keys/task_dispatch/ledger/practice_events/preferences/sentence_revisions/undo 栈/consent 记录）+PG（users/quotas/cache/progress/sync_cursor）</td></tr><tr><td>6</td><td>Dataflow</td><td>主流程（导入→抽轨→[字幕\</td><td>ASR]→切句→回填→二次切分→重写→静音→翻译→入库→学习）+同意门分支+OTA 下载流+同步 cursor 流；标注每步契约载体与不出端边界</td></tr><tr><td>7</td><td>Deployment</td><td>Windows（DLL）/Android（AAB/.so arm64，SAF 私有目录）+L5 拓扑（网关×N/PG 主从/队列/GPU 池/S3+TTL）+模型 OTA CDN</td></tr><tr><td>8</td><td>State Machine ×2</td><td>任务状态机（含 Queued 排队分支与崩溃恢复迁移）+OTA 七态机（含原子回滚）</td></tr><tr><td>9</td><td>Sequence ×3</td><td>句末暂停控制回路（time-pos→判定→误差预算）；LWW 同步往返；同意交互（命令→错误码分流→降级）</td></tr><tr><td>10</td><td>LLD ×5</td><td>静音渲染器（spans 计算+渲染+checksum 幂等+三级降级）；任务状态机；判分引擎（归一化插件+免责词表+compositionend）；句末暂停回路；OTA 管理器（LRU/水位/回退）</td></tr></tbody></table>
+<hr>
+<h2>14. 落地次序</h2>
+<ol>
+<li><strong>契约冻结</strong>（EditOp v2 + 五 trait 补正 + Strip 一致性）与<strong>四个 spike 并行先行</strong>：</li>
+<li>#1 frb 事件流（含 fallback 轮询验证）；</li>
+<li>#2 句末暂停（误差 ≤80ms 实测）；</li>
+<li>#3 Android 静音渲染（头号风险，退出判据：cargo-ndk 自编译 FFmpeg 体积增幅 ≤15MB、4h 素材渲染 ≤8min 达标、真机听辨静音边界正确率 ≥95%、失败则转系统 MediaExtractor 方案重验）；</li>
+<li>#4 韩语归一化 PoC（语言准入挂钩）。</li>
+<li>core 按工序填算法；<strong>app crate 创建锚点=第一个真实消费者（headless）需要驱动完整流程之日，headless 壳与 app 同日创建</strong>——headless 是契约冻结后每次变更的守护，晚于 UI 壳出现则"契约先行"在第一行 UI 代码落地时即失去自动验证。</li>
+<li>端到端冒烟 harness 常驻，作 core 填充期接口假设校验。</li>
+</ol>
+</div></body></html>

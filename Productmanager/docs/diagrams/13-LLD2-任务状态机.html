@@ -37,6 +37,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h1>13 · LLD-2 任务状态机（模块结构图）</h1>
 <div class="sub">状态机定义在 core::pipeline_spec（纯函数·一等契约·golden）；app / L5 worker 各为 driver，无权私改 ｜ 事实源 06 §2.2/§2.4/§3.1/§8/§10.5</div>
 
+<h2>13.1 结构图</h2>
 <div class="arch">
   <div class="spec">
     <h3>core::pipeline_spec（定义侧 · 🔒2）</h3>
@@ -68,6 +69,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 
 <div class="linknote">两端 driver 各产出 trace ──▶ 同一个 <code>trace_checker</code>（core 纯函数）──▶ CI 断言双序列合法（🔒3）</div>
 
+<h2>13.2 职责边界</h2>
 <h2>职责边界表</h2>
 <table>
 <tr><th>模块</th><th>拥有</th><th>不拥有</th></tr>
@@ -77,6 +79,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>storage</td><td>checkpoint/tasks 持久化、单写者 WAL</td><td>状态判定</td></tr>
 </table>
 
+<h2>13.3 并发与恢复语义（端云不同，不拧进同一编排 crate）</h2>
 <h2>并发/恢复 端云差异（L5 不依赖 app 的根因）</h2>
 <table>
 <tr><th></th><th>端侧 app</th><th>云侧 L5 worker</th></tr>
@@ -85,6 +88,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>不变量</td><td>proptest：永不两个并发 Task</td><td>trace 满足 spec 偏序；X-Request-Id 可追</td></tr>
 </table>
 
+<h2>13.4 事件契约（§3.1 节流分层）</h2>
 <h2>事件节流契约（§3.1 分层）</h2>
 <table>
 <tr><th>层</th><th>规则</th></tr>

@@ -53,7 +53,7 @@ th{background:#11161d;color:var(--mut)}
 <h1>10 · 状态机 ×2：任务状态机 ＋ 模型 OTA 七态机</h1>
 <div class="sub">均为 core::pipeline_spec 实例（迁移表+工序偏序纯函数，自带 golden 🔒2；trace 受 🔒3 断言）｜ 事实源 06 §3.1/§9/§10.2/§10.5/§10.8</div>
 
-<h2>① 任务状态机（Queued 排队分支 + 崩溃恢复）</h2>
+<h2>10.1 任务状态机（含 Queued 排队分支与崩溃恢复）</h2>
 <div class="cols">
 <div class="machine">
   <div class="flow">
@@ -98,7 +98,7 @@ th{background:#11161d;color:var(--mut)}
 </div>
 
 <div class="machine">
-  <b style="color:var(--blue)">落盘 / trace 契约</b>
+  <b style="color:var(--blue)">事件与落盘契约 · 落盘 / trace 契约</b>
   <table>
   <tr><th>项</th><th>规则</th></tr>
   <tr><td>checkpoint</td><td>任务状态机每块落盘（单写者 WAL）；现场快照 <code>(state,stage,素材id,句index,编辑脚本摘要)</code>（§9）</td></tr>
@@ -112,7 +112,7 @@ th{background:#11161d;color:var(--mut)}
   <div class="note" style="border-color:var(--green);background:rgba(63,185,80,.08)">✅ Q16 已销账（ADR-U0-05）：外层七值定名冻结，进 pipeline_spec 首版手写迁移表＋ADR；Dispatched 派发偏序由 task.rs <code>validate_dispatch_order</code> 落地（trace checker 断言网络副作用前必有 Dispatched）。</div>
 </div>
 
-<h2>② 模型 OTA 七态机（含原子回滚）· pipeline_spec 第二实例（端云共享 spec 首战）</h2>
+<h2>10.2 模型 OTA 七态机（含原子回滚）· pipeline_spec 第二实例（端云共享 spec 首战）</h2>
   <div class="chain">
     <span class="chip">Idle</span><span class="sep">→</span>
     <span class="chip">Checking</span><span class="sep">→</span>
@@ -134,7 +134,7 @@ th{background:#11161d;color:var(--mut)}
   <tr><td>进度</td><td>ModelDownloadProgress</td><td>复用节流契约（percent 单调非减/终态必达）</td></tr>
   </table>
   <p class="legend">
-    <span><i class="dot" style="background:var(--cyan)"></i>七态主链（文档原文）</span>
+    <span><i class="dot" style="background:var(--cyan)"></i>七态主链（§10.2 原文）</span>
     <span><i class="dot" style="background:var(--red)"></i>失败分支态 Failed/Retrying（同段明列）</span>
     <span><i class="dot" style="background:var(--green)"></i>Active/成功</span>
     <span style="color:var(--gold)">"回退云端 ASR"是能力降级结果，不是 OTA 状态（Q25）</span>

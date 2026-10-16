@@ -71,6 +71,8 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 </div>
 </div>
 
+<h2>ViewState 准入（§3.2）</h2>
+
 <div class="dom t-view">
 <h3>③ 视图契约域（查询通道返回 schema；双消费者准入）</h3>
 <div class="grid g3">
@@ -146,7 +148,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <tr><td>TranslationCacheKey / CacheEntryClass</td><td>linewise-core/src/cache.rs（public_key 恒 context=None）</td><td>07</td></tr>
 <tr><td>ConsentState（granted/prompt_pending，无 scope）</td><td>linewise-core/src/consent.rs</td><td>05 Q13</td></tr>
 <tr><td>MuteSpan / MuteSpans / ProcessedAudioContract</td><td>linewise-core/src/mute.rs（双断言类型级表达）</td><td>01</td></tr>
-<tr><td>ProviderError 六态 / RetryClass</td><td>linewise-providers/src/error.rs（NotSent/RejectedPermanent/RateLimited/Unavailable/Ambiguous/Cancelled）</td><td>06</td></tr>
+<tr><td>ProviderError 六态 / RetryClass</td><td>linewise-providers/src/error.rs（NotSent/RejectedPermanent/RateLimited/Unavailable/Ambiguous/Cancelled）</td><td>ADR-U0-06</td></tr>
 </table>
 
 <p style="margin-top:14px;color:var(--green)">✅ 销账：Q13（scope 无枚举一揽子授权）、Q14（Reason 六值冻结）、Q15（TokenVerdict 四值，ScoringResult 无 extra_words）、Q16（外层七值定名、迁移表落地）、Q17（fsrs_state 五字段冻结、句级卡）均已裁定并落地代码。</p>

@@ -40,7 +40,7 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
 <h1>04 · 单元分工图：独立开发单元 · 职责 / 负责人空位 / 测试策略</h1>
 <div class="sub">crate 边界＝代码所有权边界（06 §5.4）｜ 事实源 06 v2 §2/§4/§10/§14，13-测试与夹具 ｜ 负责人待填</div>
 
-<h2>单元全景</h2>
+<h2>4.1 单元全景（mermaid）</h2>
 <div class="board">
   <div class="band b-contract" style="min-width:210px">
     <h3>U0 契约先行（冻结门 §14）</h3>
@@ -92,7 +92,7 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
   <span><i class="dot" style="background:var(--purple)"></i>闭源</span>
 </div>
 
-<h2>职责 / 测试策略对照表（证据金字塔 L0–L5）</h2>
+<h2>4.2 分工表（负责人空位）— 职责 / 测试策略对照（证据金字塔 L0–L5）</h2>
 <table>
 <tr><th style="width:52px">#</th><th style="width:170px">单元</th><th>职责（06 锚点）</th><th style="width:70px">负责人</th><th>测试策略</th></tr>
 <tr><td>U0</td><td><b>契约冻结包</b></td><td>EditOp v2 / 8 trait / pipeline_spec / ViewState / 命令·事件目录（§3、§11-1）</td><td>＿＿＿</td><td><span class="lvl">L0</span> 五套 golden；变异负例（grounded 翻转/缺 ts/缺 STRIP/缺 cue words 4 种子）</td></tr>
@@ -110,7 +110,7 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
 <tr><td>U12</td><td><b>L5 worker</b></td><td>网关/PG/Redis Streams/S3/GPU；72h 删除作业（§8/§9）</td><td>＿＿＿</td><td>🔒3 双 trace 同一 checker；OpenAPI golden；SLO P95/缓存命中率/积压/删除成功率（失败 page）；X-Request-Id</td></tr>
 </table>
 
-<h2>次序约束（§14 落地次序门）</h2>
+<h2>4.3 并行/次序约束（§14 落地次序门）</h2>
 <ol class="seq">
 <li>U0 契约冻结 与 SP1–SP4 <b>并行先行</b>；</li>
 <li>crate 在第一个真实消费者出现时创建——不提前造壳；</li>

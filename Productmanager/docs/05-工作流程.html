@@ -111,6 +111,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <!-- ===== 1. 数据处理流 ===== -->
 <div class="section">
 <h2>1. 数据处理流（含静音预处理）</h2>
+<h3>1.1 主流程图</h3>
 
 <div class="flow">
 
@@ -200,7 +201,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
   <div class="node c-translate">
     <span class="tag">翻译</span>
-    以清洗版为源 → 内容寻址缓存（句规范化哈希, 目标语种）命中即跳过<br>
+    以清洗版为源 → 内容寻址缓存五元组（norm_version,src_lang,tgt_lang,norm_hash,context；ADR-U0-07）命中即跳过<br>
     <span class="star">★Azure / Google Translate</span>（T1/T2）<br>
     <span class="star">★自托管 NLLB-200</span>（T3/冷门兜底）<br>
     韩语：L2 语种专用路由 <span class="star">★韩国本土大模型 API</span>（实现期 PoC 选型）
@@ -233,6 +234,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   </div>
 </div>
 
+<h3>1.2 工序顺序硬约束</h3>
 <div class="constraint">
   <strong>工序顺序硬约束：</strong>
   无损切句 → min/max 回填 → 二次切分 → 句内重写 → 静音预处理 → 翻译<br>
@@ -354,7 +356,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <div class="constraint" style="background:#e8f6f3;border-color:#16a085">
   <strong style="color:#0e6655">回流（商业版）：</strong>字幕碎片 / 清洗文本 / 译文 / 判分结果 / 额度状态<br>
-  <strong style="color:#0e6655">同步：</strong>进度增量（句级时间戳，last-write-wins）；错题/复习/兴趣/画像四类记录
+  <strong style="color:#0e6655">同步：</strong>进度增量（偏好＝句级 LWW）；答题记录＝append-only 事件流、课程修订＝版本并存（三策略，ADR-U0-04）
 </div>
 
 <h3>3.2 provider trait 分流</h3>

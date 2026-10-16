@@ -52,6 +52,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <div class="wrap">
 <h1>02 · C4-L2 容器图：双 workspace + L5</h1>
 <div class="sub">五条契约边界：<span class="bdg b1">①</span>FFI(frb) ｜ <span class="bdg b2">②</span>Provider trait ｜ <span class="bdg b3">③</span>Storage 迁移链 ｜ <span class="bdg b4">④</span>LLM 输出校验(EditScript) ｜ <span class="bdg b5">⑤</span>L5 OpenAPI ｜ 事实源 06 v2 §2.3/§2.5/§3.3</div>
+<div class="sub">U0 核对：本图无删段公式/枚举类 U0 影响面（ADR-U0-01..08），渲染细节见 12-LLD1，无变化。</div>
 
 <div class="ws ws-open">
   <div class="wtag">开源主 workspace — 独立 CI 全编译 · cargo tree 断言零闭源 crate</div>
@@ -119,7 +120,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
   <div class="boundary-note"><span class="bdg b5">⑤</span> 商业 adapter ↔ axum：OpenAPI 契约；<b>L5 → core</b>，不依赖 app/任何端侧执行层（单写者落盘 vs 消费组 ack/重投，不允许拧进同一编排 crate）。</div>
 </div>
 
-<h2>五条契约边界</h2>
+<h2>边界说明（五条契约边界）</h2>
 <table>
 <tr><th>#</th><th>边界</th><th>宿主/载体</th><th>关键规则</th></tr>
 <tr><td><span class="bdg b1">①</span></td><td>唯一 FFI 面</td><td>linewise-ffi（frb）</td><td>命令/查询/事件三通道独立；FRB 类型化 DTO（JSON 信封自废武功）；api_version 握手旧版留一个 minor 周期；越层直调禁止</td></tr>
@@ -129,7 +130,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <tr><td><span class="bdg b5">⑤</span></td><td>L5 OpenAPI</td><td>axum REST /v1</td><td>版本化；X-Request-Id 贯穿；L5 只依赖 core</td></tr>
 </table>
 
-<h2>能力差异双层处置（§2.5）</h2>
+<h2>编译期/运行时双层能力处置（§2.5）</h2>
 <table>
 <tr><th>层</th><th>决定</th><th>机制</th></tr>
 <tr><td>编译期</td><td>代码在不在</td><td>双 workspace 物理隔离 + <code>cargo tree</code> 零闭源 CI 断言；cfg(feature) 只管端内可选项（本地 ASR 可裁）</td></tr>
