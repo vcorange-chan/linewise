@@ -87,6 +87,8 @@
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
 
+2026-10-18 用户休息期间继续自动项：d724b222 固定源已实际产出 Windows ZIP 和双 ABI Android Release APK（开发证书），后者已保留数据更新安装、安装 APK 哈希相符。新 ZIP 的四项实际原生回归、全量 Flutter 100 passed/4 个环境 skips、项目 analyze、六页有内容小屏回归通过；默认 Windows 隐藏启动仅证明 DLL/握手，未验可见 GUI 或正常关闭。自然课程 TXT 的置信不足阅读降级及移除测试外部文件后原 UUID 重放通过；不算自然对齐成功。证据见 `validation/releases/geek-candidate-d724b222.json`、`validation/windows-geek-candidate-01-summary.json`、`validation/current-client-regression-20261018-07.json`、`validation/natural-text-fallback-20261018-01.json`。默认 Android 短任务/真正 Activity 重建及四小时真实推理继续，API 填写与五段人工试听待用户醒后；本批不提前勾最终交付和整机项，总数仍 40/60。
+
 2026-10-18 复核两端已归档的实际范围运行，补勾阶段 3 的 AB 循环与速度切换一项，总 **40/60=66.7%**（阶段 1–6：80/70/70/60/80/40%）。Windows 03 / Android 07 均在真实播放器上验证三个 EOF 回跳、已处理 Ended 丢回执后的原代重放、暂停保持、取消循环和 1.25 倍率；证据 `validation/windows-short-03-summary.json`、`crates/linewise-media/android/validation/android-native-ranges-20261017-07.json`。原视频显示、五段人工试听、最终默认包仍是独立未完成项，不将本次状态验收扩成听辨通过。顶部旧 38/60 汇总同时纠正，历史批次记录保留。
 
 2026-10-18 默认 Android 07 的实际 SAF 导入/私有封存与授权回收后恢复增加阶段 5 一项，总 **39/60=65%**（阶段 1–6：80/70/60/60/80/40%）。95 秒 A/B 自然音频均实际选择并私有接收；B 杀进程后系统 URI grant 表未见本 App 授权，默认重启仍可沿原 UUID 使用封存输入续推。独立数据库、PCM、原件和数字 native 入口日志核对：取消保留 A 已完成 3 块；B 旧块 0 在 kill 前/冷启/续作后字节不变，新代仅执行块 1/2/3，四块最终 accepted/manifest 完整；Home 期间实际开始下一块，返回保持同 PID/原 UUID。证据 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后续分句因未配置语义服务 NeedsManual，不计整课 Completed；同 PID Activity 真正销毁重建、长任务内存与最终包仍另验，不据此勾选整个生命周期项。

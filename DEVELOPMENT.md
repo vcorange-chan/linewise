@@ -2,6 +2,12 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+自用候选固定源 d724b222：Windows ZIP（37,680,753B，SHA `dbed163c…fcba0`）与 Android Release APK（88,383,369B，SHA `4a2e41b7…bed72`）已生成。Windows 使用短路径完成，原 Both 命令在 Android 跨盘 Kotlin 缓存失败；Android 改同一 worktree 的原盘路径单端构建成功，不将原 Both 改记成功。完整来源、失败保留、双 ABI/16 KiB/新 JNI、开发签名与检查复用边界见 `validation/releases/geek-candidate-d724b222.json`。Android 已实际更新安装并比对安装 APK；后续默认任务及生命周期实测仍在进行，不能用安装代替实际推理。
+
+新 ZIP 解包的 DLL 已独立通过四项原生/两入口回归，203 项 Rust/Cargo 源与已固定 headless 对照、独立 SQLite 业务事实和测试后文件哈希均通过：`validation/windows-geek-candidate-01-summary.json`。默认主入口的一次隐藏启动加载新 DLL/播放器并完成 Rust 握手，但无可见窗口句柄，CloseMainWindow=false，仅结束本轮 PID；`validation/windows-candidate-default-startup-20261018-01.json` 如实记为部分启动证明，不是 GUI/正常关闭验收。mpv 原档案 MD5 符合插件现有 pin，直接解压库与随包库字节一致，见 `validation/windows-candidate-mpv-source-01.json`；许可证交付仍待独立收口。
+
+自然课程 20.16 秒/六条原 VTT 派生 TXT 已实际走本地 CTC/共享 App/SQLite：模型置信不足，原始失败响应保存，六段原文完整降级阅读稿、时间戳均缺失。移走测试自建外部 TXT/PCM 后，新进程用原 UUID、空语义夹具重放同结果，11 张业务表计数/行摘要不变，零新原件/任务/审计派发；原课程文件未改。见 `validation/natural-text-fallback-20261018-01.json`。这是自然输入的真实降级/恢复验证，不是自然对齐成功，不降低置信门，也不增加固定检查点。
+
 小屏有内容回归发现设置页四个服务选择框在长模型名称下横向溢出。选择框改为受父宽度约束，单行省略显示；完整名称仍在上方模型输入框中。新增六页有课程/任务/复习/服务数据的 320×700、844×320、1.3 倍文字及整页滚动回归，首轮实际失败日志保留，修复后相关 18 项通过、定向 analyze 无问题。证据 `validation/populated-viewport-20261018-01.json`。这是布局验证，不代替 Android 真机性能或完整小屏验收，总数保持 40/60。用户休息期间继续自动验证，真实 API 配置、五段人工试听及需用户操作的项目留待醒后。
 
 061495e 后全量 Flutter 100 passed/4 个原生环境 skips，项目 analyze 无问题；记录 `validation/current-client-regression-20261018-07.json`，不将另轮真实 DLL 通过回写成该命令零跳过。干净 LF checkout 的许可证精确哈希门修复为 d724b22，16 项发布守门和 11 项原生身份回归通过；旧 CRLF 失败与 MAX_PATH 失败日志保留。候选源固定 d724b22，在独立 worktree 用短路径重新构建，仍须等最终 ZIP/APK 实测，不据此增加进度。
