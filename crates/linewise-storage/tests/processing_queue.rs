@@ -369,6 +369,14 @@ fn paused_head_blocks_fifo_and_resume_requires_cas_and_new_generation() {
                 &failure(kind),
             )
             .unwrap();
+        assert_eq!(
+            paused.state,
+            match kind {
+                FailureKind::Retryable => TaskLifecycle::AwaitingRetry,
+                FailureKind::Manual | FailureKind::Ambiguous => TaskLifecycle::NeedsManual,
+            }
+        );
+        assert_eq!(paused.failure.as_ref(), Some(&failure(kind)));
         assert!(stores.queue.claim_next(&lease).unwrap().is_none());
         assert!(stores.queue.resume(&lease, &b.request_id, 0).is_err());
         assert!(stores

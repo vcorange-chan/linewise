@@ -649,10 +649,9 @@ impl ProcessingQueueRepo for SqliteStores {
             let mut next = old.clone();
             next.state = transition(
                 old.state,
-                if failure.kind == FailureKind::Manual {
-                    QueueTransition::ManualFailure
-                } else {
-                    QueueTransition::RetryableFailure
+                match failure.kind {
+                    FailureKind::Retryable => QueueTransition::RetryableFailure,
+                    FailureKind::Manual | FailureKind::Ambiguous => QueueTransition::ManualFailure,
                 },
             )
             .map_err(conflict)?;

@@ -223,6 +223,57 @@ fn resume_ack_is_persisted_before_wake_and_never_leaps_over_a_paused_head() {
 }
 
 #[test]
+fn ambiguous_is_manual_and_restart_resume_never_redispatches_the_unknown_task() {
+    use linewise_core::processing_queue::FailureKind;
+    struct Unknown(AtomicUsize);
+    #[async_trait]
+    impl RawProvider for Unknown {
+        fn identity(&self) -> &str {
+            "runtime-unknown-fixture"
+        }
+        async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            })
+        }
+    }
+    let path = root().join("state.sqlite");
+    let fixture = Arc::new(Unknown(AtomicUsize::new(0)));
+    let mut runtime = ProcessingRuntime::start(app(&path, fixture.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 940);
+    let paused = wait(&handle, &first.command.request_id);
+    assert_eq!(paused.state, TaskLifecycle::NeedsManual);
+    let failure = paused.failure.clone().unwrap();
+    assert_eq!(failure.kind, FailureKind::Ambiguous);
+    assert_eq!(failure.code, "dispatch_ambiguous");
+    let task = failure.task_id.clone().unwrap();
+    let observer = defaults::sqlite(&path, fixture.clone()).unwrap();
+    let before = observer.stores.checkpoints.dispatch_audit(&task).unwrap();
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+
+    let mut reopened = ProcessingRuntime::start(app(&path, fixture.clone()), "two".into()).unwrap();
+    let handle = reopened.handle();
+    let saved = handle.get(&first.command.request_id).unwrap().unwrap();
+    assert_eq!(saved.state, TaskLifecycle::NeedsManual);
+    assert_eq!(saved.failure, Some(failure.clone()));
+    handle
+        .resume(&saved.command.request_id, saved.revision)
+        .unwrap();
+    let again = wait(&handle, &saved.command.request_id);
+    assert_eq!(again.state, TaskLifecycle::NeedsManual);
+    assert_eq!(again.failure, Some(failure));
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        observer.stores.checkpoints.dispatch_audit(&task).unwrap(),
+        before
+    );
+    reopened.shutdown().unwrap();
+}
+
+#[test]
 fn provider_publication_refreshes_ingress_but_old_paused_identity_cannot_dispatch_to_new_service() {
     let path = root().join("state.sqlite");
     let old = Arc::new(Provider {

@@ -337,7 +337,7 @@ fn killed_worker_recovers_original_job_without_resending_unknown_dispatch() {
     let awaiting = worker
         .resume(&mut app, &first.command.request_id, interrupted.revision)
         .unwrap();
-    assert_eq!(awaiting.state, TaskLifecycle::AwaitingRetry);
+    assert_eq!(awaiting.state, TaskLifecycle::NeedsManual);
     assert_eq!(
         awaiting.failure.unwrap().kind,
         linewise_core::processing_queue::FailureKind::Ambiguous
