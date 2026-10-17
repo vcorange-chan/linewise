@@ -95,12 +95,12 @@
 
 本次增加阶段 5 的完整 APK 安装启动项，总 35/60。完整主包 build_id `20261017T091559Z-17d21ee0cc32`，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`；安装后的 run `20261017T091922Z-acb7190857b3` 同时验证 Flutter 首帧、首选 ABI 的真实 Rust 库映射、JNI 15 词识别及取消。完整调试 App 峰值 607,576,064 bytes，未达到 400MB，不勾选设备性能；后续性能模式/正式包、真机、完整学习流程独立验收。不可变摘要已随 `0af2ef1` 提交，详见 `crates/linewise-media/android/ASR.md`。
 
-本次增加 1 项：`target/windows-native-proof-02/native_validation.json` 与实际 Windows runner 记录证明原生 MPV / Rust DLL / SQLite 接通，8 次实际冻结 audio-clock 的句末暂停偏差为 23/11/22/20/11/21/19/9ms，最大 23ms；真实听写判分和复习记录保存通过，六页已渲染截图，errors=[]。据此验收阶段 4 的“学习页实际播放与听写”。导入分组使用明确离线夹具，复习只操作 good；不据此勾选导入页真实制课、全四档、设置重启、Android 播放或完整产品流程。
+历史第 02 轮增加 1 项：`target/windows-native-proof-02/native_validation.json` 与实际 Windows runner 记录证明原生 MPV / Rust DLL / SQLite 接通，8 次句末 `time-pos` 位置差为 23/11/22/20/11/21/19/9ms，最大 23ms；旧 runner 误标为 audio-clock，不能作为音频时钟或物理停止验收。真实听写判分和复习记录保存通过，六页已渲染截图，errors=[]。据此验收阶段 4 的“学习页实际播放与听写”。导入分组使用明确离线夹具，复习只操作 good；不据此勾选导入页真实制课、全四档、设置重启、Android 播放或完整产品流程。
 
 短英文 TXT 已实际完成 CTC → 共用 App → SQLite → 重启（3 句、15 词），长媒体、中文、Android 对齐及播放仍待验证，阶段 2/3 对应项暂不勾选。
 
-Windows 第三轮原生运行已建立真实视频纹理，暂停误差最大 53ms（8 次中 1 次超过 50ms 目标，均在 80ms 硬门内）；活动 Texture 的页面截图等待触发测试 watchdog，该轮不是完整通过。第二轮的黑色视频截图不能证明可见视频；原音频播放、听写证据仍有效。视频帧和页面截图将分开验证。
+Windows 第三轮原生运行已建立真实视频纹理，`time-pos` 位置差最大 53ms（8 次中 1 次超过 50ms，均小于 80ms；这些数值不计音频时钟验收）；活动 Texture 的页面截图等待触发测试 watchdog，该轮不是完整通过。第二轮的黑色视频截图不能证明可见视频；原音频播放、听写证据仍有效。视频帧和页面截图将分开验证。
 
-第四轮 `target/windows-native-proof-04/native_validation.json` errors=[]，真实 again/hard/good/easy 四档均写入并完成请求，增加阶段 4 一项，总 34/60。8 次暂停偏差 15/51/47/50/54/13/50/46ms，最大 54ms（2 次超 50ms 目标，均在 80ms 硬门内）。还验证无音频后实际时钟冻结、练习后还原生成并存修订、新修订复用原始 PCM、TXT 真阅读稿及安全凭据/普通设置分离重开；完整模型配置和 diff/推测采纳仍待实际界面验收，不勾选其完整检查点。该轮原生帧来自黑色媒体夹具，页面截图明确遮罩 Texture；可辨彩色画面与两端原视频/音轨验收仍待后续测试。
+第四轮 `target/windows-native-proof-04/native_validation.json` errors=[]，真实 again/hard/good/easy 四档均写入并完成请求，当时增加阶段 4 一项，总 34/60。8 次 `time-pos` 位置差 15/51/47/50/54/13/50/46ms，最大 54ms（2 次超 50ms，均小于 80ms；不计音频时钟验收）。还验证无音频后该位置停止更新、练习后还原生成并存修订、新修订复用原始 PCM、TXT 真阅读稿及安全凭据/普通设置分离重开；完整模型配置和 diff/推测采纳仍待实际界面验收，不勾选其完整检查点。该轮原生帧来自黑色媒体夹具，页面截图明确遮罩 Texture；可辨彩色画面与两端原视频/音轨验收仍待后续测试。
 
 Android 不可变证据：`target/media-android-proof/asr-runs/20261017T084257Z-e539bafff7b8/`，base-q5_1 模型 SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`，15 词真值一致、8.835 秒、目标进程峰值 394,256,384 bytes。该测试未启动 FlutterEngine，不能代替完整 App 前台并发内存验收。small F16 和 Q4 均仍超过 400MB；旧 latest 别名会被后续运行更新，引用实测时使用不可变 run 目录。

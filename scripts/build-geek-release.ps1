@@ -1,15 +1,25 @@
 param(
     [ValidateSet('Windows', 'Android', 'Both')][string]$Target = 'Both',
     [string]$Flutter = 'flutter',
+    [string]$Python = 'python',
+    [string]$AndroidSdk = $env:ANDROID_HOME,
+    [string]$JavaHome = $env:JAVA_HOME,
+    [string]$ExpectedAndroidCertificateSha256,
     [switch]$SkipChecks
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $app = Join-Path $repo 'apps/linewise_app'
 $output = Join-Path $repo 'target/geek-release'
+$mediaSupport = Join-Path $repo 'crates/linewise-media/android/release_support.py'
 function Invoke-Checked([string]$Executable, [string[]]$Arguments) {
     & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Executable failed with exit code $LASTEXITCODE" }
+}
+function Read-MediaProof([string[]]$Arguments) {
+    $proof = & $Python $mediaSupport @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Media release check failed with exit code $LASTEXITCODE" }
+    return (($proof -join "`n") | ConvertFrom-Json)
 }
 Push-Location $repo
 try {
@@ -17,6 +27,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot read Git status' }
     if ($dirty.Count -gt 0) { throw 'Commit validated source before creating a release package.' }
     $commit = (& git rev-parse HEAD).Trim()
+    $nativeInputs = $null
+    if ($Target -in @('Android', 'Both')) {
+        if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_SDK_ROOT }
+        foreach ($path in @($AndroidSdk, $JavaHome)) {
+            if (!$path -or !(Test-Path -LiteralPath $path -PathType Container)) {
+                throw 'Provide installed AndroidSdk and JavaHome paths before Android packaging.'
+            }
+        }
+        $nativeInputs = Read-MediaProof @('check-jni-inputs', '--abi', 'arm64-v8a', '--abi', 'x86_64')
+    }
     if (!$SkipChecks) {
         Invoke-Checked 'cargo' @('test', '--workspace', '--all-features')
         Invoke-Checked 'cargo' @('clippy', '--workspace', '--all-features', '--all-targets', '--', '-D', 'warnings')
@@ -30,33 +50,65 @@ try {
         }
         New-Item -ItemType Directory -Path $output -Force | Out-Null
         $artifacts = @()
+        $mediaNotices = @()
+        $androidSigning = $null
         if ($Target -in @('Windows', 'Both')) {
             Invoke-Checked $Flutter @('build', 'windows', '--release', '--no-pub')
             $release = Join-Path $app 'build/windows/x64/runner/Release'
             foreach ($required in @('linewise_app.exe', 'linewise_ffi.dll', 'flutter_windows.dll', 'data')) {
                 if (!(Test-Path -LiteralPath (Join-Path $release $required))) { throw "Missing Windows release component: $required" }
             }
+            $null = Read-MediaProof @('copy-windows-notice', '--directory', $release)
             $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
             Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip
+            $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip)
             $artifacts += $zip
         }
         if ($Target -in @('Android', 'Both')) {
-            Invoke-Checked $Flutter @('build', 'apk', '--release', '--no-pub', '--target-platform', 'android-arm64,android-x64')
+            $previousJavaHome = $env:JAVA_HOME
+            $previousAndroidHome = $env:ANDROID_HOME
+            try {
+                $env:JAVA_HOME = $JavaHome
+                $env:ANDROID_HOME = $AndroidSdk
+                Invoke-Checked $Flutter @('build', 'apk', '--release', '--no-pub', '--target-platform', 'android-arm64,android-x64')
+            } finally {
+                $env:JAVA_HOME = $previousJavaHome
+                $env:ANDROID_HOME = $previousAndroidHome
+            }
             $apk = Join-Path $app 'build/app/outputs/flutter-apk/app-release.apk'
             if (!(Test-Path -LiteralPath $apk)) { throw 'Release APK missing' }
-            & (Join-Path $PSScriptRoot 'verify-android-apk.ps1') -ApkPath $apk -RequiredAbis @('arm64-v8a', 'x86_64')
+            & (Join-Path $PSScriptRoot 'verify-android-apk.ps1') -ApkPath $apk -RequiredAbis @('arm64-v8a', 'x86_64') -RequireWhisper
+            $androidMedia = Read-MediaProof @('verify-apk-media', '--apk', $apk, '--abi', 'arm64-v8a', '--abi', 'x86_64')
+            $expectedInputs = ConvertTo-Json -InputObject @($nativeInputs.native_inputs) -Depth 16 -Compress
+            $packagedInputs = ConvertTo-Json -InputObject @($androidMedia.packaged_native_inputs) -Depth 16 -Compress
+            if ($expectedInputs -ne $packagedInputs) { throw 'Native inputs changed during the release build.' }
+            $mediaNotices += $androidMedia.notice
+            $signingArguments = @('check-apk-signature', '--apk', $apk, '--sdk', $AndroidSdk, '--java-home', $JavaHome)
+            if ($ExpectedAndroidCertificateSha256) {
+                $signingArguments += @('--expected-certificate-sha256', $ExpectedAndroidCertificateSha256)
+            }
+            $androidSigning = Read-MediaProof $signingArguments
             $destination = Join-Path $output "OMP-geek-android-$($commit.Substring(0, 8)).apk"
             if (Test-Path -LiteralPath $destination) { throw 'Release APK already exists; preserve the previous artifact.' }
             Copy-Item -LiteralPath $apk -Destination $destination
             $artifacts += $destination
+        }
+        $endingCommit = (& git rev-parse HEAD).Trim()
+        $endingChanges = @(& git status --porcelain)
+        if ($LASTEXITCODE -ne 0 -or $endingCommit -ne $commit -or $endingChanges.Count -gt 0) {
+            throw 'Source changed during packaging; artifacts are retained, but no validated release manifest will be published.'
         }
         $manifest = [ordered]@{
             commit = $commit
             created_utc = [DateTime]::UtcNow.ToString('o')
             target = $Target
             checks_skipped = [bool]$SkipChecks
-            # Android geek APK uses the local signing configuration; store publication is separate.
+            native_inputs = $nativeInputs
+            media_notices = $mediaNotices
+            # Public certificate proof distinguishes development signing from a
+            # confirmed distribution identity; the script never reads a key.
+            android_signing = $androidSigning
             artifacts = @($artifacts | ForEach-Object {
                 [ordered]@{ name = [IO.Path]::GetFileName($_); bytes = (Get-Item -LiteralPath $_).Length; sha256 = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() }
             })
