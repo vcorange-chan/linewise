@@ -27,6 +27,29 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "dev.linewise.media.MediaDecoderInstrumentation"
+
+        // Cargokit also builds emulator libraries for debug. Advertise only the
+        // ABIs whose Flutter engine is included, otherwise Android can install
+        // an arm64-engine APK as x64 and fail while loading libflutter.so.
+        val flutterTargets = providers.gradleProperty("target-platform")
+            .orElse("android-arm,android-arm64,android-x64").get().split(",")
+        ndk {
+            abiFilters += flutterTargets.map { target ->
+                when (target.trim()) {
+                    "android-arm" -> "armeabi-v7a"
+                    "android-arm64" -> "arm64-v8a"
+                    "android-x64" -> "x86_64"
+                    else -> error("Unsupported Flutter Android target: $target")
+                }
+            }
+        }
+    }
+
+    sourceSets {
+        getByName("main").java.srcDir("../../../../crates/linewise-media/android/src/main/kotlin")
+        getByName("androidTest").java.srcDir("../../../../crates/linewise-media/android/src/androidTest/kotlin")
+        getByName("androidTest").assets.srcDir("../../../../crates/linewise-media/android/src/androidTest/assets")
     }
 
     buildTypes {

@@ -44,3 +44,9 @@
 - 模拟器启动与 Rust 握手不等于真实媒体、SAF 导入、密钥存储、后台恢复、四小时性能及真机听辨验收。
 - 当前 release 仍使用 Flutter 模板 debug 签名；未配置正式签名和发行身份，不能将其称为正式发行包。
 - 真机 16 KiB 内存页加载与 Android 静音渲染 spike 需要对应设备/媒体实现；当前 4 KiB 模拟器不能替代。
+
+## 系统媒体底座实测
+
+媒体模块提交 `a9380a3` 已在上述模拟器通过框架原生 Instrumentation：真实 AAC 视频系统解码 48,128 帧；同一 Rust 渲染器端内渲染后保持帧数、19,200 个预期静音帧全部为零，Windows/Android 输出字节一致。详细测量与复现见 `crates/linewise-media/android/`。应用侧已接入 main/androidTest sourceSets、runner 和 `dev.linewise/media` 薄通道，所有判分/静音规划仍在 Rust。
+
+该媒体专项主/测试 APK 构建明确排除了当时正在修改的 Cargokit FFI 任务；Kotlin/Manifest/ABI配置编译通过，**不能当作最新完整 Flutter/Rust APK 成功证据**。全应用原生握手、播放与最新版 FFI 待六页接线后统一验证。
