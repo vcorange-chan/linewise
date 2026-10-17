@@ -72,3 +72,9 @@ liblinewise_whisper.so 不做 ELF 头/16KiB 断言（`verify-android-apk.ps1:29-
 - 未构建、未启动任何运行时/模拟器/真机；所有结论来自静态读码与仓库内既有验证记录。
 - 未读取密钥正文；L1 不构成法律结论。
 - scout 详细底稿：会话内 WinRelease/AndroidRelease transcripts。
+
+## Codex 后续源码复核（2026-10-18）
+
+保留以上 GLM 原始结论；当前复核对 A1 作一项纠正：`platform.dart` 已有 `pickPrivateModel`，通过系统文件选择器选择 `.bin` 并流式复制到 App 私有 `models/`；`settings_page.dart` 的 Android 模型文件夹按钮已调用该入口，保存设置保留该路径。因此“仅能填路径、缺用户模型导入 UI”并不成立，应改为“现有模型文件选择/保存/重启流程尚待最新真机验收”。完整 OTA 下载、断点续传和自动更新回滚未实现的结论仍保留；不能由此推断必须先建设 OTA 才能验证现有极客版本地模型流程。
+
+W2/A4 的脚本修正及独立复跑见 `glm53-release-check-fixes.md`；其余依赖通知、实际正式包、签名身份和干净环境验收仍分别跟踪，不从静态检查推断通过。
