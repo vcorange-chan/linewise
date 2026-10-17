@@ -17,6 +17,7 @@ Map<String, dynamic> _object(dynamic value) =>
 
 /// Test-only transport ports; all business requests remain the public JSON DTO.
 abstract class _Entry {
+  final observedCommands = <String>{};
   Future<dynamic> query(Map<String, dynamic> command);
   Future<void> close();
 
@@ -56,9 +57,12 @@ class _FfiEntry extends _Entry {
   }
 
   @override
-  Future<dynamic> query(Map<String, dynamic> command) async => jsonDecode(
-    await native.workspaceCommand(commandJson: jsonEncode(command)),
-  );
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    observedCommands.addAll(command.keys);
+    return jsonDecode(
+      await native.workspaceCommand(commandJson: jsonEncode(command)),
+    );
+  }
 
   @override
   Future<void> close() => native.closeSession();
@@ -101,6 +105,7 @@ class _HeadlessEntry extends _Entry {
 
   @override
   Future<dynamic> query(Map<String, dynamic> command) async {
+    observedCommands.addAll(command.keys);
     final id = ++serial;
     final completion = Completer<Map<String, dynamic>>();
     pending[id] = completion;
@@ -131,8 +136,13 @@ class _HeadlessEntry extends _Entry {
 }
 
 class _Fixture {
-  _Fixture(this.server, this.groups) {
-    server.listen((request) async {
+  _Fixture(HttpServer server, this.groups) : port = server.port {
+    _listen(server);
+  }
+
+  void _listen(HttpServer current) {
+    server = current;
+    current.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
       receipts.add({'phase': phase, 'body': jsonDecode(body)});
       entered?.complete();
@@ -154,7 +164,9 @@ class _Fixture {
       await request.response.close();
     });
   }
-  final HttpServer server;
+
+  HttpServer? server;
+  final int port;
   final List<List<int>> groups;
   final receipts = <Map<String, dynamic>>[];
   final acknowledgements = <Map<String, dynamic>>[];
@@ -166,7 +178,7 @@ class _Fixture {
     'profiles': [
       {
         'id': 'entry-contract-fixture',
-        'endpoint': 'http://127.0.0.1:${server.port}/chat/completions',
+        'endpoint': 'http://127.0.0.1:$port/chat/completions',
         'model': 'explicit-contract-fixture',
         'credential_ref': _credential,
         'timeout_ms': 10000,
@@ -174,6 +186,19 @@ class _Fixture {
     ],
     'routes': {'group_fragments': 'entry-contract-fixture'},
   };
+
+  Future<void> suspend() async {
+    final current = server;
+    server = null;
+    await current?.close(force: true);
+  }
+
+  Future<void> reopenSameEndpoint() async {
+    if (server != null) {
+      throw StateError('Fixture is already listening');
+    }
+    _listen(await HttpServer.bind(InternetAddress.loopbackIPv4, port));
+  }
 }
 
 Map<String, dynamic> _submit(int id, String source) => {
@@ -217,6 +242,22 @@ void _sameFailure(Map<String, dynamic> ffi, Map<String, dynamic> rpc) {
   expect(ffi['business_message'], rpc['message']);
 }
 
+void _sameResults(Map<String, dynamic> ffi, Map<String, dynamic> rpc) {
+  expect(ffi.keys, unorderedEquals(rpc.keys));
+  for (final key in ffi.keys) {
+    if (key == 'errors') {
+      final left = _object(ffi[key]);
+      final right = _object(rpc[key]);
+      expect(left.keys, unorderedEquals(right.keys));
+      for (final name in left.keys) {
+        _sameFailure(_object(left[name]), _object(right[name]));
+      }
+    } else {
+      expect(ffi[key], rpc[key], reason: 'Exact public field: $key');
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final dll = Platform.environment['LINEWISE_FFI_LIBRARY'];
@@ -240,8 +281,11 @@ void main() {
     String label,
     List<List<int>> groups,
     Future<Map<String, dynamic>> Function(_Entry, _Fixture) exercise,
-    void Function(Map<String, dynamic>, Map<String, dynamic>) compare,
-  ) async {
+    void Function(Map<String, dynamic>, Map<String, dynamic>) compare, {
+    int expectedHttpCalls = 1,
+    Future<dynamic> Function(_Entry entry, Map<String, dynamic> outcome)?
+    afterReopen,
+  }) async {
     final root = await Directory('build/native-entry-contract')
         .create(recursive: true);
     final folder = await root.createTemp('$label-');
@@ -261,6 +305,8 @@ void main() {
             : await _HeadlessEntry.open(executable!, db, config);
         try {
           outcomes[transport] = await exercise(entry, fixture);
+          outcomes[transport]!['observed_commands'] =
+              entry.observedCommands.toList()..sort();
         } finally {
           fixture.release?.complete();
           fixture.release = null;
@@ -282,12 +328,28 @@ void main() {
               'utc_offset_minutes': 600,
             },
           });
+          outcomes[transport]!['reopened_settings'] = await reopened.query({
+            'learning_settings': {},
+          });
+          outcomes[transport]!['reopened_events'] = await reopened.query({
+            'events_since': {'seq': 0},
+          });
+          if (afterReopen != null) {
+            outcomes[transport]!['reopened_specific'] = await afterReopen(
+              reopened,
+              outcomes[transport]!,
+            );
+          }
         } finally {
+          outcomes[transport]!['observed_commands'] = <String>{
+            ...entry.observedCommands,
+            ...reopened.observedCommands,
+          }.toList()..sort();
           await reopened.close();
         }
         expect(
           fixture.receipts.where((r) => r['phase'] == transport).length,
-          1,
+          expectedHttpCalls,
           reason:
               'Replay, conflict, learning and reopen must not dispatch again',
         );
@@ -306,7 +368,7 @@ void main() {
       // ignore: avoid_print
       print('ENTRY_CONTRACT_PROOF|$label|${folder.absolute.path}');
     } finally {
-      await fixture.server.close(force: true);
+      await fixture.suspend();
     }
   }
 
@@ -486,6 +548,601 @@ void main() {
           // generation, stage, failure, allowed_actions and caller-supplied time.
           expect(ffi, rpc);
         },
+      );
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
+
+  test(
+    'independent FFI/RPC: settings limits review choices and original errors',
+    () async {
+      const source =
+          '1\n00:00:00,000 --> 00:00:00,400\nFirst original sentence.\n\n'
+          '2\n00:00:00,400 --> 00:00:00,800\nSecond original sentence.\n';
+      await paired(
+        'preferences-review',
+        [
+          [0],
+          [1],
+        ],
+        (entry, fixture) async {
+          final errors = <String, dynamic>{};
+          final initialSettings = await entry.query({'learning_settings': {}});
+          final settingsRequest = {
+            'set_learning_settings': {
+              'request_id': _id(1201),
+              'desired_retention': 0.85,
+              'now_ms': _now,
+            },
+          };
+          final saved = _object(await entry.query(settingsRequest));
+          expect(saved['desired_retention'], closeTo(0.85, 0.000001));
+          expect(await entry.query(settingsRequest), saved);
+          errors['retention_uuid_conflict'] = await entry.failure({
+            'set_learning_settings': {
+              ...settingsRequest['set_learning_settings']!,
+              'desired_retention': 0.8,
+            },
+          });
+          expect(
+            errors['retention_uuid_conflict']['business_message'],
+            contains('Conflict'),
+          );
+          errors['invalid_retention'] = await entry.failure({
+            'set_learning_settings': {
+              'request_id': _id(1202),
+              'desired_retention': 2.0,
+              'now_ms': _now,
+            },
+          });
+          errors['invalid_uuid'] = await entry.failure({
+            'set_learning_settings': {
+              'request_id': 'invalid',
+              'desired_retention': 0.9,
+              'now_ms': _now,
+            },
+          });
+          final limitsRequest = {
+            'set_study_limits': {
+              'request_id': _id(1203),
+              'new_per_day': 1,
+              'review_per_day': 2,
+              'now_ms': _now,
+            },
+          };
+          final limited = await entry.query(limitsRequest);
+          expect(await entry.query(limitsRequest), limited);
+          errors['limits_uuid_conflict'] = await entry.failure({
+            'set_study_limits': {
+              ...limitsRequest['set_study_limits']!,
+              'new_per_day': 3,
+            },
+          });
+          expect(
+            errors['limits_uuid_conflict']['business_message'],
+            contains('Conflict'),
+          );
+          await entry.query(_submit(1204, source));
+          final completed = await _job(entry, _id(1204), 'completed');
+          final material = _object(completed['result'])['material_id'];
+          final original = _object(
+            await entry.query({
+              'course': {'material_id': material},
+            }),
+          );
+          final sentences = original['sentences'] as List;
+          final scores = <dynamic>[];
+          for (var i = 0; i < sentences.length; i++) {
+            scores.add(
+              await entry.query({
+                'dictation': {
+                  'request_id': _id(1210 + i),
+                  'material_id': material,
+                  'sentence_id': sentences[i]['sentence_id'],
+                  'input': 'deliberately wrong',
+                  'composition_active': false,
+                  'now_ms': _now + 1000,
+                },
+              }),
+            );
+          }
+          final beforeRating = await entry.query({
+            'review_queue_summary': {
+              'now_ms': _now + 2000,
+              'utc_offset_minutes': 600,
+            },
+          });
+          expect(beforeRating['entries'].length, 1);
+          expect(beforeRating['deferred_new'], 1);
+          final queue = await entry.query({
+            'review_queue': {'now_ms': _now + 2000, 'utc_offset_minutes': 600},
+          });
+          expect(queue, beforeRating['entries']);
+          // The automatic limit must not reject a user's explicit second review.
+          final ratings = <dynamic>[];
+          for (var i = 0; i < sentences.length; i++) {
+            final request = {
+              'rate': {
+                'request_id': _id(1220 + i),
+                'material_id': material,
+                'sentence_id': sentences[i]['sentence_id'],
+                'rating': 'good',
+                'now_ms': _now + 3000 + i,
+                'utc_offset_minutes': 600,
+              },
+            };
+            final result = await entry.query(request);
+            expect(await entry.query(request), result);
+            ratings.add(result);
+          }
+          final afterRating = await entry.query({
+            'review_queue_summary': {
+              'now_ms': _now + 4000,
+              'utc_offset_minutes': 600,
+            },
+          });
+          expect(afterRating['completed']['new_cards'], 2);
+          expect(afterRating['remaining_new'], 0);
+          errors['no_speculative_script'] = await entry.failure({
+            'review': {
+              'request_id': _id(1230),
+              'material_id': material,
+              'sentence_id': sentences.first['sentence_id'],
+              'action': 'adopt_ungrounded',
+              'now_ms': _now + 5000,
+            },
+          });
+          expect(
+            errors['no_speculative_script']['business_message'],
+            contains('no speculative suggestion'),
+          );
+          final restore = {
+            'review': {
+              'request_id': _id(1231),
+              'material_id': material,
+              'sentence_id': sentences.first['sentence_id'],
+              'action': 'restore',
+              'now_ms': _now + 6000,
+            },
+          };
+          final restored = _object(await entry.query(restore));
+          expect(await entry.query(restore), restored);
+          expect(restored['material_id'], isNot(material));
+          expect(restored['sentences'][0]['restored'], isTrue);
+          expect(
+            restored['sentences'][0]['raw_text'],
+            sentences.first['raw_text'],
+          );
+          expect(
+            restored['sentences'][0]['clean_text'],
+            sentences.first['raw_text'],
+          );
+          expect(
+            await entry.query({
+              'course': {'material_id': material},
+            }),
+            original,
+          );
+          final cleanRequest = {
+            'review': {
+              'request_id': _id(1232),
+              'material_id': restored['material_id'],
+              'sentence_id': restored['sentences'][0]['sentence_id'],
+              'action': 'use_clean',
+              'now_ms': _now + 7000,
+            },
+          };
+          final clean = await entry.query(cleanRequest);
+          expect(await entry.query(cleanRequest), clean);
+          expect(clean['sentences'][0]['restored'], isFalse);
+          expect(clean['material_id'], restored['material_id']);
+          return {
+            'initial_settings': initialSettings,
+            'saved_settings': saved,
+            'limited_settings': limited,
+            'scores': scores,
+            'before_rating': beforeRating,
+            'review_queue': queue,
+            'ratings': ratings,
+            'after_rating': afterRating,
+            'old_course': original,
+            'restored_revision': restored,
+            'clean_selection': clean,
+            'events': await entry.query({
+              'events_since': {'seq': 0},
+            }),
+            'errors': errors,
+          };
+        },
+        _sameResults,
+      );
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
+
+  test(
+    'independent FFI/RPC: bookmark and no-media playback projection contracts',
+    () async {
+      const source =
+          '1\n00:00:00,000 --> 00:00:00,400\nFirst actual SRT cue.\n\n'
+          '2\n00:00:00,400 --> 00:00:00,800\nSecond actual SRT cue.\n';
+      await paired(
+        'bookmark-playback',
+        [
+          [0],
+          [1],
+        ],
+        (entry, fixture) async {
+          await entry.query(_submit(1301, source));
+          final job = await _job(entry, _id(1301), 'completed');
+          final material = _object(job['result'])['material_id'];
+          final course = await entry.query({
+            'course': {'material_id': material},
+          });
+          final sentences = course['sentences'] as List;
+          final bookmarkRequest = {
+            'save_playback': {
+              'request_id': _id(1302),
+              'material_id': material,
+              'sentence_id': sentences[1]['sentence_id'],
+              'position_ms': 650,
+              'mode': 'intensive',
+              'pending_mode': 'continuous',
+              'rate': 1.25,
+              'now_ms': _now + 1000,
+            },
+          };
+          final bookmark = await entry.query(bookmarkRequest);
+          expect(await entry.query(bookmarkRequest), bookmark);
+          final errors = <String, dynamic>{
+            'bookmark_uuid_conflict': await entry.failure({
+              'save_playback': {
+                ...bookmarkRequest['save_playback']!,
+                'position_ms': 600,
+              },
+            }),
+          };
+          final views = <Map<String, dynamic>>[];
+          Future<Map<String, dynamic>> view(
+            String label,
+            Map<String, dynamic> intent,
+          ) async {
+            final result = _object(
+              await entry.query({
+                'playback': {'material_id': material, 'intent': intent},
+              }),
+            );
+            expect(result['audio_path'], isNull);
+            expect(result['source_path'], isNull);
+            expect(result['playing'], isFalse);
+            expect(result['generation'], greaterThan(0));
+            views.add({'label': label, 'view': result});
+            return result;
+          }
+
+          final initial = await view('snapshot', {'snapshot': {}});
+          expect(initial['position_ms'], 650);
+          expect(initial['sentence_id'], sentences[1]['sentence_id']);
+          final initialGeneration = initial['generation'] as int;
+          final selected = await view('select', {
+            'select': {'sentence_id': sentences[0]['sentence_id']},
+          });
+          expect(selected['generation'], greaterThan(initialGeneration));
+          await view('mode', {
+            'mode': {'mode': 'intensive'},
+          });
+          await view('rate', {
+            'rate': {'rate': 1.5},
+          });
+          final looped = await view('loop', {
+            'loop': {'start_ms': 0, 'end_ms': 300},
+          });
+          final staleClock = await view('stale-clock', {
+            'clock': {'generation': initialGeneration, 'position_ms': 750},
+          });
+          expect(staleClock['generation'], looped['generation']);
+          expect(staleClock['position_ms'], looped['position_ms']);
+          final staleEnd = await view('stale-ended', {
+            'ended': {'generation': initialGeneration, 'play_until_ms': 400},
+          });
+          expect(staleEnd['generation'], looped['generation']);
+          expect(staleEnd['position_ms'], looped['position_ms']);
+          await view('paused-legacy-tick', {
+            'tick': {'position_ms': 750},
+          });
+          await view('pause', {'pause': {}});
+          await view('clear-loop', {
+            'loop': {'start_ms': null, 'end_ms': null},
+          });
+          errors['no_media_play'] = await entry.failure({
+            'playback': {
+              'material_id': material,
+              'intent': {'play': {}},
+            },
+          });
+          expect(
+            errors['no_media_play']['business_message'],
+            contains('choose a media file to play'),
+          );
+          errors['rate_out_of_range'] = await entry.failure({
+            'playback': {
+              'material_id': material,
+              'intent': {
+                'rate': {'rate': 3.0},
+              },
+            },
+          });
+          errors['incomplete_ab'] = await entry.failure({
+            'playback': {
+              'material_id': material,
+              'intent': {
+                'loop': {'start_ms': 0, 'end_ms': null},
+              },
+            },
+          });
+          errors['ab_out_of_sentence'] = await entry.failure({
+            'playback': {
+              'material_id': material,
+              'intent': {
+                'loop': {'start_ms': 0, 'end_ms': 500},
+              },
+            },
+          });
+          return {
+            'material_id': material,
+            'bookmark': bookmark,
+            'views': views,
+            'errors': errors,
+            'scope': 'No MediaAssets or player: projections/errors only, no real clock/EOF/audio claim',
+          };
+        },
+        (ffi, rpc) {
+          final left = Map<String, dynamic>.from(ffi);
+          final right = Map<String, dynamic>.from(rpc);
+          List<dynamic> canonicalViews(List<dynamic> source) {
+            final tokens = <int, int>{};
+            return source.map((item) {
+              final raw = _object(item['view']);
+              final generation = raw['generation'] as int;
+              final role = tokens.putIfAbsent(
+                generation,
+                () => tokens.length + 1,
+              );
+              return {
+                'label': item['label'],
+                'view': {...raw, 'generation': 'opaque-$role'},
+              };
+            }).toList();
+          }
+
+          expect(
+            canonicalViews(left.remove('views') as List),
+            canonicalViews(right.remove('views') as List),
+          );
+          final leftReopen = _object(left.remove('reopened_specific'));
+          final rightReopen = _object(right.remove('reopened_specific'));
+          expect(leftReopen['generation'], greaterThan(0));
+          expect(rightReopen['generation'], greaterThan(0));
+          expect(
+            {...leftReopen, 'generation': 'new-process-token'},
+            {...rightReopen, 'generation': 'new-process-token'},
+          );
+          _sameResults(left, right);
+        },
+        afterReopen: (entry, outcome) async {
+          final restored = _object(
+            await entry.query({
+              'playback': {
+                'material_id': outcome['material_id'],
+                'intent': {'snapshot': {}},
+              },
+            }),
+          );
+          expect(restored['position_ms'], 650);
+          expect(restored['rate'], 1.25);
+          expect(restored['playing'], isFalse);
+          return restored;
+        },
+      );
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
+
+  test(
+    'independent FFI/RPC: real missing-audio reading draft and forbidden operations',
+    () async {
+      const body = 'Original reading only.\nNo audio timeline.';
+      await paired(
+        'reading-errors',
+        [],
+        (entry, fixture) async {
+          final request = {
+            'queue_submit': {
+              'command': {
+                'text': {
+                  'request': {
+                    'idempotency_key': _id(1401),
+                    'source': utf8.encode(body),
+                    'language': 'en',
+                    'audio_path': null,
+                    'audio_hash': null,
+                    'audio_duration_ms': null,
+                  },
+                },
+              },
+              'now_ms': _now,
+            },
+          };
+          await entry.query(request);
+          final completed = await _job(entry, _id(1401), 'completed');
+          expect(await entry.query(request), completed);
+          final material = _object(completed['result'])['material_id'];
+          final course = await entry.query({
+            'course': {'material_id': material},
+          });
+          expect(course['reading_only'], isTrue);
+          expect(
+            (course['sentences'] as List).map((s) => s['raw_text']).join(),
+            body,
+          );
+          expect(
+            (course['sentences'] as List).every(
+              (s) => s['start_ms'] == null && s['end_ms'] == null,
+            ),
+            isTrue,
+          );
+          expect(
+            await entry.query({
+              'export': {'material_id': material},
+            }),
+            course,
+          );
+          final sentence = course['sentences'][0]['sentence_id'];
+          final errors = <String, dynamic>{};
+          errors['reading_playback'] = await entry.failure({
+            'playback': {
+              'material_id': material,
+              'intent': {'snapshot': {}},
+            },
+          });
+          expect(
+            errors['reading_playback']['business_message'],
+            contains('reading draft has no verified audio timeline'),
+          );
+          errors['reading_dictation'] = await entry.failure({
+            'dictation': {
+              'request_id': _id(1402),
+              'material_id': material,
+              'sentence_id': sentence,
+              'input': 'irrelevant',
+              'composition_active': false,
+              'now_ms': _now,
+            },
+          });
+          errors['reading_rating'] = await entry.failure({
+            'rate': {
+              'request_id': _id(1403),
+              'material_id': material,
+              'sentence_id': sentence,
+              'rating': 'good',
+              'now_ms': _now,
+            },
+          });
+          errors['reading_bookmark'] = await entry.failure({
+            'save_playback': {
+              'request_id': _id(1404),
+              'material_id': material,
+              'sentence_id': sentence,
+              'position_ms': 0,
+              'mode': 'continuous',
+              'pending_mode': null,
+              'rate': 1.0,
+              'now_ms': _now,
+            },
+          });
+          errors['malformed_queue'] = await entry.failure({
+            'queue_snapshot': {'extra': true},
+          });
+          expect(
+            errors['malformed_queue']['business_message'],
+            'invalid processing queue command',
+          );
+          errors['unknown_workspace_command'] = await entry.failure({
+            'unknown_contract_command': {},
+          });
+          expect(
+            await entry.query({
+              'queue_get': {'request_id': _id(1499)},
+            }),
+            isNull,
+          );
+          return {
+            'completed': completed,
+            'course': course,
+            'errors': errors,
+            'review_queue': await entry.query({
+              'review_queue': {'now_ms': _now},
+            }),
+          };
+        },
+        _sameResults,
+        expectedHttpCalls: 0,
+      );
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
+
+  test(
+    'independent FFI/RPC: same-context NotSent original UUID resume',
+    () async {
+      const source =
+          '1\n00:00:00,000 --> 00:00:01,000\nSame original retry context.\n';
+      await paired(
+        'resume-not-sent',
+        [
+          [0],
+        ],
+        (entry, fixture) async {
+          final configBefore = jsonEncode(fixture.config);
+          final beforeCalls = fixture.receipts.length;
+          await fixture.suspend();
+          await entry.query(_submit(1501, source));
+          final deadline = DateTime.now().add(const Duration(seconds: 10));
+          Map<String, dynamic> failed;
+          while (true) {
+            failed = _object(
+              await entry.query({
+                'queue_get': {'request_id': _id(1501)},
+              }),
+            );
+            if (failed['state'] == 'awaiting_retry') break;
+            if (DateTime.now().isAfter(deadline)) {
+              throw StateError('NotSent did not settle: $failed');
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          expect(failed['failure']['kind'], 'retryable');
+          expect(failed['failure']['code'], 'provider_not_sent');
+          expect(fixture.receipts.length, beforeCalls);
+          final errors = {
+            'stale_resume_revision': await entry.failure({
+              'queue_resume': {
+                'request_id': _id(1501),
+                'expected_revision': (failed['revision'] as int) - 1,
+              },
+            }),
+          };
+          await fixture.reopenSameEndpoint();
+          expect(jsonEncode(fixture.config), configBefore);
+          final resumed = _object(
+            await entry.query({
+              'queue_resume': {
+                'request_id': _id(1501),
+                'expected_revision': failed['revision'],
+              },
+            }),
+          );
+          expect(resumed['request_id'], _id(1501));
+          expect(
+            resumed['generation'],
+            greaterThan(failed['generation'] as int),
+          );
+          final completed = await _job(entry, _id(1501), 'completed');
+          expect(completed['failure'], isNull);
+          expect(await entry.query(_submit(1501, source)), completed);
+          return {
+            'not_sent': failed,
+            'completed': completed,
+            'errors': errors,
+            'same_endpoint_and_config': true,
+            'received_before_resume': 0,
+          };
+        },
+        _sameResults,
       );
     },
     skip: skip,
