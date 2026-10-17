@@ -196,3 +196,5 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 唯一errors为Ambiguous负例未达到预期NeedsManual：UUID`01a149fc-5032-746c-b340-49f17484b641`的真实503产生failure.kind=ambiguous/code=dispatch_ambiguous，却停在AwaitingRetry。工具等待超时，**尚未执行负例继续按钮，不能称原UUID零重派已通过**。root核实storage.fail把除Manual外包括Ambiguous都归RetryableFailure，归类修复交共享Rust owner；不在Dart绕开或修改旧06k工作区。后续工具按真实failure.kind与共享停态留证，修正后仍实际测试同UUID继续及HTTP计数；UI将明确呈现“结果未知，需核对原任务”，动作许可仍只认Rust allowed_actions。media实体ARM构建冻结期间不修改其参与的Flutter源。
 
 本轮既有字幕/Prepare/TXT/排队取消仍通过，无FlutterError；新引擎指标engine_boundary_v2明确not_measured。8次旧终态audio-pts诊断仅随报告保存，不再作已替代80ms门，旧06j及以前的失败记录仍保持。不能据NotSent恢复单项增加整项进度页stage验收，也不能据新业务运行未触发旧门宣称播放精度通过。
+
+独立`tool/pause_boundary_validation.dart`已准备，产品main不引入；定向analyze终态无问题（6.5s），尚未完整构建或运行。现有onPause观察点先确认broker已停、未seek，工具重新读一次原生pause=yes后立即读audio-pts，确认来源/UTC/单调时刻/取样延迟与耗时/原始属性/同代Rust目标分别记；旧hook预读值不用于v2。原生范围启用，fresh handle冷路径与同handle热路径各30次，空值/无同代证据/超时保留不可计量，后300/480ms仅诊断。执行与一次环回捕获的待办见`PAUSE_VALIDATION.md`；数字loopback tap与实际物理输出严格分开，未完成环回不能把旧70–90ms解释写成已验证drain。本工具不修改产品默认buffer/AB/范围开关。
