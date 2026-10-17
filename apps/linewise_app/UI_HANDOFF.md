@@ -112,3 +112,15 @@ Windows06首次完整构建因并行storage新模块尚未落文件失败（日�
 经根代理确认，**nativeRanges当前为显式实验且默认关闭**，生产保留正常AB路径与始终启用的Clock代际/响应epoch保护。工具仅`--dart-define=LINEWISE_NATIVE_RANGES=true`开启范围实验，默认报告超短场景跳过原因，不伪称已跑。Core/Ended协议保留，范围方案与物理精度均未解决。设备null投影还立即通知controller使所有在途响应epoch失效；新6个竞态（含Rust已推进代仍不能重开）+既有workspace5项，共11项终态通过。当前生产配置的真实06d尚待运行，Android新Clock包亦未验证。
 
 共享队列后续接线建议（尚非冻结协议）：Android decode/Whisper发生在Rust导入前，必须新增明确AudioNative整条任务。outbox落盘后先enqueue并取得同持久job/generation的native阶段许可，Kotlin jobId绑定该身份；单worker须保留独占权直到原子PCM/raw JSON回交或取消结束，不能仅排Rust末段就声称全流程单任务。回交核验job/generation/worker许可，late结果拒绝；取消先持久化queue标志再Native cancel，后续阶段不重置同任务cancel。桌面Whisper可执行入口不能伪装AndroidJNI。当前不改队列UI，等共享协议定稿。
+
+### 应用原生命令 broker 收批
+
+`native_commands.dart`提供可注入PausePort与单一应用命令队列。open/audio-add/seek/rate/play/pause统一进入队列，发出前后检查epoch；旧play已发后即便返回失败，也先追加pause并读原生pause=yes，才允许下一代命令。失效观察（含EOF）不推进当前课。缓存只在确认当前代的命令响应后更新；异常/旧响应清除source/audio/rate缓存，避免拿未知原生状态当已装载。
+
+暂停命令本身等待media_kit冷初始化有5s上限，命令响应后pause=yes确认窗400ms，两者分别计时。超时即明确NativePauseUnconfirmed并拒绝后续play，页面保留“已阻止继续播放，请重新启动应用”提示，不被泛化服务错误覆盖。超时不会取消底层Future；dispose会等仍在途pause/read真实settle后才释放native handle，可能保留至进程重启，不能声称已排空。**pause=yes只证明mpv状态，应用命令队列settle不证明声卡音频缓冲排空。**
+
+11个broker受控轨迹测试覆盖晚play补暂停、暂停确认前阻后play、未发切轨丢弃、在途audio-add禁止后续旧seek/play、跨课open、旧EOF、晚失败、确认拒绝、冷初始化/命令不响应及超时后不能提前释放handle；另7个controller竞态/用户提示+5个workspace回归，合计23项。最新原生整包尚待06e，不能从这些受控测试认物理停止/全平台通过。
+
+scope仅为应用适配层发出的命令；media_kit_video自身Surface回调内部的vo/vid/seek仍由依赖管理，本批没有fork其内部实现，不能说全播放器所有命令已经纳入本队列。nativeRanges继续默认关闭，AB规则只在Core，未新增clip缓存或模型。
+
+06d完整构建59.4s成功，但首次pause等待视频控制器冷初始化超过原先合并的400ms，被正确阻止后续播放；原报告 `target/windows-native-proof-06d`保留。该轮没有pause=no实际证据，也未进入正常学习链，不能称平台停不住。上述命令/确认分时与23项回归为后续修正，实际06e仍待运行。

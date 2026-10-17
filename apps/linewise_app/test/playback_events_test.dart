@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/native_commands.dart';
 import 'package:linewise_app/src/workspace/playback_events.dart';
 
 Map<String, dynamic> view(int generation, {bool playing = true}) => {
@@ -88,6 +89,15 @@ void main() {
   tearDown(() async {
     controller.dispose();
     await root.delete(recursive: true);
+  });
+
+  test('a pause failure remains an explicit blocked-playback notice through the page action gate', () async {
+    await controller.run(() async {
+      throw const NativePauseUnconfirmed();
+    });
+    expect(controller.notice, contains('已阻止继续播放'));
+    expect(controller.notice, contains('重新启动'));
+    expect(controller.busy, false);
   });
 
   test(

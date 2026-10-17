@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'outbox.dart';
+import 'native_commands.dart';
 import 'playback_events.dart';
 import 'settings_store.dart';
 
@@ -478,9 +479,11 @@ class WorkspaceController extends ChangeNotifier {
     await _applyPlayback(value);
   }
 
-  void playbackFailure(String message) {
+  void playbackFailure(Object error) {
     if (_disposed) return;
-    notice = '当前媒体无法完整播放，请检查文件编码或更换文件。';
+    notice = error is NativePauseUnconfirmed
+        ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
+        : '当前媒体无法完整播放，请检查文件编码或更换文件。';
     _notify();
   }
 
@@ -586,7 +589,9 @@ class WorkspaceController extends ChangeNotifier {
     try {
       await operation();
     } catch (error) {
-      notice = error is SettingsPublicationFailure
+      notice = error is NativePauseUnconfirmed
+          ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
+          : error is SettingsPublicationFailure
           ? (_serviceConfigurationUncertain
                 ? '设置未能完整保存。请重新保存服务设置后再进行制课，本地课程仍可浏览。'
                 : '设置未能保存，之前的服务与密钥仍保留。请重试。')

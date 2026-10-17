@@ -14,6 +14,7 @@ import 'package:uuid/uuid.dart';
 import '../rust/api/session.dart' as native;
 import 'controller.dart';
 import 'outbox.dart';
+import 'native_commands.dart';
 import 'playback_events.dart';
 
 const _uuid = Uuid();
@@ -343,7 +344,7 @@ class MediaKitDevice implements PlaybackDevice {
     this.nativeRanges = false,
   });
   final Future<void> Function(PlaybackDeviceEvent) onEvent;
-  final void Function(String)? onError;
+  final void Function(Object)? onError;
   final void Function()? onInvalidate;
 
   /// Experimental until native AB/audio output evidence passes. Generation
@@ -361,7 +362,11 @@ class MediaKitDevice implements PlaybackDevice {
   bool _ticking = false;
   bool _disposed = false;
   bool _applying = false;
-  int _requestedEpoch = 0;
+  late final _commands = NativePlaybackCommandBroker(
+    _MediaKitPausePort(() => _player),
+  );
+  int get _requestedEpoch => _commands.epoch;
+  double? _nativeRate;
   int? _rangeEnd;
   PlaybackBinding? _armed;
   PlaybackBinding? _blocked;
@@ -373,7 +378,7 @@ class MediaKitDevice implements PlaybackDevice {
 
   @override
   Future<void> apply(Map<String, dynamic> view) {
-    final epoch = ++_requestedEpoch;
+    final epoch = _commands.invalidate();
     _armed = null;
     if (view['audio_path'] == null) {
       onInvalidate?.call();
@@ -387,6 +392,31 @@ class MediaKitDevice implements PlaybackDevice {
   }
 
   Future<void> _apply(Map<String, dynamic> view, int epoch) async {
+    try {
+      await _applyCurrent(view, epoch);
+    } on NativeCommandSuperseded {
+      _source = null;
+      _audio = null;
+      _rangeEnd = null;
+      _nativeRate = null;
+    } on NativePauseUnconfirmed catch (error) {
+      _source = null;
+      _audio = null;
+      _rangeEnd = null;
+      _nativeRate = null;
+      onError?.call(error);
+      rethrow;
+    } catch (error) {
+      _source = null;
+      _audio = null;
+      _rangeEnd = null;
+      _nativeRate = null;
+      onError?.call(error);
+      rethrow;
+    }
+  }
+
+  Future<void> _applyCurrent(Map<String, dynamic> view, int epoch) async {
     if (_disposed || epoch != _requestedEpoch) return;
     final binding = PlaybackBinding.fromView(view);
     // A null projection closes this device generation. A response dispatched
@@ -402,7 +432,7 @@ class MediaKitDevice implements PlaybackDevice {
     _last = view;
     final audio = view['audio_path'] as String?;
     if (audio == null) {
-      await _player?.pause();
+      await _commands.pause(epoch);
       _source = null;
       _audio = null;
       return;
@@ -411,6 +441,13 @@ class MediaKitDevice implements PlaybackDevice {
     _applying = true;
     try {
       if (_player == null) {
+        final emulator =
+            Platform.isAndroid &&
+            await _commands.observe(
+                  epoch,
+                  () => _mediaChannel.invokeMethod<bool>('isEmulator'),
+                ) ==
+                true;
         MediaKit.ensureInitialized();
         _player = Player(
           configuration: PlayerConfiguration(
@@ -430,9 +467,6 @@ class MediaKitDevice implements PlaybackDevice {
         _errors = _player!.stream.error.listen(
           (message) => onError?.call(message),
         );
-        final emulator =
-            Platform.isAndroid &&
-            await _mediaChannel.invokeMethod<bool>('isEmulator') == true;
         _video = VideoController(
           _player!,
           // API 36 emulator guest EGL can reject mpv's GPU context even with
@@ -460,57 +494,85 @@ class MediaKitDevice implements PlaybackDevice {
       // Pause before seek/track IO so a late boundary cannot keep playing while
       // a new track opens. Timing probes read the frozen clock before any seek.
       if (view['playing'] != true || changed || trackChanged || rearm) {
-        await player.pause();
+        await _commands.pause(epoch);
         if (wasPlaying && view['playing'] != true && onPause != null) {
-          await onPause!(await readAudioClockMs(), view);
+          final clock = await _commands.observe(epoch, readAudioClockMs);
+          await _commands.observe(epoch, () async {
+            await onPause!(clock, view);
+          });
         }
       }
       if (changed) {
-        await player.open(Media(source), play: false);
+        await _commands.run(
+          epoch,
+          () => player.open(Media(source), play: false),
+        );
         _source = source;
         _audio = null;
+        _nativeRate = null;
       }
       if (_disposed || epoch != _requestedEpoch) return;
       final native = player.platform;
       if (nativeRanges &&
           native is NativePlayer &&
           (changed || _rangeEnd != binding.playUntilMs)) {
-        await native.setProperty('keep-open', 'yes');
-        await native.setProperty(
-          'end',
-          binding.playUntilMs == null
-              ? 'none'
-              : '${binding.playUntilMs! / 1000}',
+        await _commands.run(
+          epoch,
+          () => native.setProperty('keep-open', 'yes'),
+        );
+        await _commands.run(
+          epoch,
+          () => native.setProperty(
+            'end',
+            binding.playUntilMs == null
+                ? 'none'
+                : '${binding.playUntilMs! / 1000}',
+          ),
         );
         _rangeEnd = binding.playUntilMs;
       }
       if (_audio != audio) {
         if (source != audio) {
-          await player.setAudioTrack(
-            AudioTrack.uri(Uri.file(audio).toString()),
+          await _commands.run(
+            epoch,
+            () => player.setAudioTrack(
+              AudioTrack.uri(Uri.file(audio).toString()),
+            ),
           );
         }
         _audio = audio;
       }
       final seek = view['seek_ms'] as int?;
       if (seek != null || changed || trackChanged) {
-        await player.seek(
-          Duration(milliseconds: seek ?? view['position_ms'] as int),
+        await _commands.run(
+          epoch,
+          () => player.seek(
+            Duration(milliseconds: seek ?? view['position_ms'] as int),
+          ),
         );
       }
       final rate = (view['rate'] as num).toDouble();
-      if (player.state.rate != rate) await player.setRate(rate);
+      if (_nativeRate != rate) {
+        await _commands.run(epoch, () => player.setRate(rate));
+        _nativeRate = rate;
+      }
       if (_disposed || epoch != _requestedEpoch) return;
       if (view['playing'] == true) {
         _armed = binding;
         if (rearm || !player.state.playing) {
-          onNativeLog?.call(
-            'adapter arm generation=${binding.generation}, end=${binding.playUntilMs}, eof=${await readPlaybackProperty('eof-reached')}',
-          );
-          await player.play();
+          if (onNativeLog != null) {
+            final eof = await _commands.observe(
+              epoch,
+              () => readPlaybackProperty('eof-reached'),
+            );
+            onNativeLog!(
+              'adapter arm generation=${binding.generation}, end=${binding.playUntilMs}, eof=$eof',
+            );
+          }
+          await _commands.run(epoch, player.play);
         }
       } else if (player.state.playing) {
-        await player.pause();
+        await _commands.pause(epoch);
       }
     } finally {
       _applying = false;
@@ -560,9 +622,17 @@ class MediaKitDevice implements PlaybackDevice {
     }
     _ending = true;
     try {
-      final eof = await platform.getProperty('eof-reached');
-      final seeking = await platform.getProperty('seeking');
-      final end = double.tryParse(await platform.getProperty('end'));
+      final eof = await _commands.observe(
+        epoch,
+        () => platform.getProperty('eof-reached'),
+      );
+      final seeking = await _commands.observe(
+        epoch,
+        () => platform.getProperty('seeking'),
+      );
+      final end = double.tryParse(
+        await _commands.observe(epoch, () => platform.getProperty('end')),
+      );
       if (_disposed ||
           epoch != _requestedEpoch ||
           !identical(binding, _armed) ||
@@ -573,9 +643,14 @@ class MediaKitDevice implements PlaybackDevice {
         return;
       }
       _armed = null;
-      await onEvent(PlaybackDeviceEvent.ended(binding));
+      await _commands.observe(
+        epoch,
+        () => onEvent(PlaybackDeviceEvent.ended(binding)),
+      );
+    } on NativeCommandSuperseded {
+      // A new projection owns the device; this observation cannot advance it.
     } catch (error) {
-      onError?.call(error.toString());
+      onError?.call(error);
     } finally {
       _ending = false;
     }
@@ -620,11 +695,36 @@ class MediaKitDevice implements PlaybackDevice {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    final epoch = _commands.invalidate();
     _clock?.cancel();
     await _nativeLog?.cancel();
     await _completed?.cancel();
     await _errors?.cancel();
     await _serial.catchError((Object _) {});
+    try {
+      await _commands.pause(epoch);
+    } on NativePauseUnconfirmed catch (error) {
+      onError?.call(error);
+    }
+    await _commands.drain();
     await _player?.dispose();
+  }
+}
+
+class _MediaKitPausePort implements NativePausePort {
+  _MediaKitPausePort(this.player);
+  final Player? Function() player;
+  @override
+  Future<void> pause() async {
+    await player()?.pause();
+  }
+
+  @override
+  Future<String?> readPause() async {
+    final current = player();
+    if (current == null) return 'yes';
+    final platform = current.platform;
+    if (platform is NativePlayer) return platform.getProperty('pause');
+    throw UnsupportedError('Native pause confirmation unavailable');
   }
 }
