@@ -1,0 +1,541 @@
+{
+  "version": 1,
+  "recorded_at": "2026-10-17T18:50:39.397935+00:00",
+  "status": "passed",
+  "source_candidate": "14e011d5",
+  "headless_source": "9d6c5a198919c4df3d4c1efadf4615d684bb9705",
+  "native_source_match": "target/geek-rebuild-14e0-01/headless-source-proof.json",
+  "artifacts": {
+    "dll": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-windows-unpacked-14e011d5-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "headless": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    }
+  },
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "analyze": "No issues found",
+    "source": {
+      "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "sha256": "c151abffae5864149a765d5b7b7fdf3beb908408bb290e3cc4ea8934e595f4d4"
+    }
+  },
+  "evidence": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\evidence.json",
+    "sha256": "37be75897671630677031888884e456a291033065e5c593ba7d84a87490a5a5d",
+    "test_log_sha256": "8cce6a1958f06e84511a517524e9b00814817fd766340d3b8379676b0a493a7a",
+    "analyze_log_sha256": "f928bf9d99c0a6fc7fc39d597cceff45c266b3060f4accbfa44fa6b894fc8c6b"
+  },
+  "coverage": [
+    {
+      "operation": "Subtitle",
+      "observed": "Independent direct FFI and headless legacy first dispatch, exact business/course/HTTP input parity; same DB original UUID legacy and queue replay, zero new dispatch."
+    },
+    {
+      "operation": "Prepare",
+      "observed": "Independent FFI/headless first dispatch; real loopback rewrite, independently routed verify, translation; exact prepared result and saved UUID replay."
+    },
+    {
+      "operation": "TextFile",
+      "observed": "Independent direct FFI and legacy process_text_file create identical genuine reading drafts without audio; nullable times; same UUID queue replay."
+    },
+    {
+      "operation": "TextMemory",
+      "observed": "Legacy headless process_text creates reading draft; same DB queued replay through headless and FFI preserves original wall time."
+    },
+    {
+      "operation": "LocalTranscript",
+      "observed": "Independent FFI/headless first import of already generated exact real Whisper JSON plus matching first 30 seconds PCM; identical course; original UUID queue/legacy replay, no model loaded."
+    },
+    {
+      "operation": "AudioSource",
+      "observed": "Direct FFI/headless missing explicitly configured runtime reject equally; original raw errors retained, RPC code -32000; queued replay; queue accepted, zero underlying model send intents/raw."
+    },
+    {
+      "operation": "AudioPcm",
+      "observed": "Independent FFI and headless queue missing-runtime rejection; matching manual failure and zero underlying model send intents/raw."
+    },
+    {
+      "operation": "NativeAudioSource",
+      "observed": "Independent FFI/headless queue genuinely lacks Windows native platform; same manual rejection and zero underlying native/model sends."
+    },
+    {
+      "operation": "attach_audio (outside ProcessingCommand)",
+      "observed": "Independent real PCM render parity by output hash/contract and same-DB exact original UUID assets replay within the existing finite media TTL."
+    }
+  ],
+  "http_operations": {
+    "group_fragments": 4,
+    "rewrite_sentence": 2,
+    "verify_equivalence": 2,
+    "translate": 2
+  },
+  "http_fixture_quality_claim": false,
+  "database_proofs": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\audio_pcm\\independent-rpc\\state.sqlite",
+      "sha256": "f123ca710a18c1a22c0085556e107093bfc005e93eabcd7fec1456d2d76386ca",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002031",
+          "operation": "audio_pcm",
+          "state": "needs_manual",
+          "stage": "asr",
+          "revision": 3,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\audio_pcm\\state.sqlite",
+      "sha256": "bb46d9218e00a65ac3ad85fcc0e518a6da3811f84be017b772a4b135d8c915f8",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002031",
+          "operation": "audio_pcm",
+          "state": "needs_manual",
+          "stage": "asr",
+          "revision": 3,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\audio_source\\independent-rpc\\state.sqlite",
+      "sha256": "67d598bf78a944bbab63218503a3707e36e1e313afaa79167314d1709bc1e54f",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002030",
+          "operation": "audio_source",
+          "state": "needs_manual",
+          "stage": "asr",
+          "revision": 3,
+          "generation": 1,
+          "created_at_ms": 1792262994711,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\audio_source\\state.sqlite",
+      "sha256": "10470835ed960eebf6e51f88ad45a67ea9e07926276a40f3d4bc5bb537856c40",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002030",
+          "operation": "audio_source",
+          "state": "needs_manual",
+          "stage": "asr",
+          "revision": 3,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\native_audio_source\\independent-rpc\\state.sqlite",
+      "sha256": "3fd4e59e4ee3c7f24f364d261d0aec6ca267f9632166e576b74c54360852c277",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 0,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002032",
+          "operation": "audio_source",
+          "state": "needs_manual",
+          "stage": null,
+          "revision": 2,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\native_audio_source\\state.sqlite",
+      "sha256": "68a986b73f68c82b197a3dc608329cda1b1be0015b76fb851d0899f822331605",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 0,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002032",
+          "operation": "audio_source",
+          "state": "needs_manual",
+          "stage": null,
+          "revision": 2,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": {
+            "kind": "manual",
+            "code": "local_processing_requires_review",
+            "task_id": null
+          }
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\saved-transcript\\independent-rpc\\state.sqlite",
+      "sha256": "92c45807ce2fc58016fbd0d010fed8b59129c492dfeb28b9e83b0ab7ddc4d6a7",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 2,
+        "task_dispatch": 2,
+        "dispatch_attempt_audit": 4,
+        "raw_responses": 2,
+        "materials": 1,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002021",
+          "operation": "local_transcript",
+          "state": "completed",
+          "stage": "resegment",
+          "revision": 5,
+          "generation": 1,
+          "created_at_ms": 1792262984015,
+          "failure": null
+        }
+      ],
+      "raw_receipts": [
+        {
+          "task_id": "ce69d6409cae8830e9a5765288e2cd611f87d589994eec17dc1b392c6022f80f",
+          "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+          "byte_length": 105
+        },
+        {
+          "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+          "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+          "byte_length": 4682
+        }
+      ]
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\saved-transcript\\state.sqlite",
+      "sha256": "b40284980881a7b712fd7992820af5d34812be897e81570a279e9f4aea38a78a",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 2,
+        "task_dispatch": 2,
+        "dispatch_attempt_audit": 4,
+        "raw_responses": 2,
+        "materials": 1,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002021",
+          "operation": "local_transcript",
+          "state": "completed",
+          "stage": "resegment",
+          "revision": 5,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": null
+        }
+      ],
+      "raw_receipts": [
+        {
+          "task_id": "ce69d6409cae8830e9a5765288e2cd611f87d589994eec17dc1b392c6022f80f",
+          "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+          "byte_length": 105
+        },
+        {
+          "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+          "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+          "byte_length": 4682
+        }
+      ]
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\subtitle-prepare-attach\\independent-rpc\\state.sqlite",
+      "sha256": "5909bc3f1cca90d6f08fd919080eb3015cafad762adcc623e0b3b3cada3e7613",
+      "counts": {
+        "processing_jobs": 2,
+        "processing_commands": 2,
+        "tasks": 4,
+        "task_dispatch": 4,
+        "dispatch_attempt_audit": 8,
+        "raw_responses": 4,
+        "materials": 1,
+        "file_commands": 0
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002001",
+          "operation": "subtitle",
+          "state": "completed",
+          "stage": "resegment",
+          "revision": 4,
+          "generation": 1,
+          "created_at_ms": 1792262981889,
+          "failure": null
+        },
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002002",
+          "operation": "prepare",
+          "state": "completed",
+          "stage": "translate",
+          "revision": 4,
+          "generation": 1,
+          "created_at_ms": 1792262981943,
+          "failure": null
+        }
+      ],
+      "raw_receipts": [
+        {
+          "task_id": "02546b1bf79ce8bf45134c29a1b8ecddc9bdad8d48ee4b8e289034438a7569e9",
+          "sha256": "8e3ccc2f21c79b51a57307931c36454b64715fab74defc74d259df8ddaefa84c",
+          "byte_length": 85
+        },
+        {
+          "task_id": "4134d69ef0e0f35f0546fd81a6c7aec2fe6a003bf4b3a927ce39ce60238b3e8b",
+          "sha256": "1992951df52fcfa82ff767acf5f4d079fbcfd369d22d120dcda2333fa155b965",
+          "byte_length": 345
+        },
+        {
+          "task_id": "6252f46cb91fb8893f3d3db2ef1263542c733c4e5187f58afe49bf3d063d1ec7",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "byte_length": 81
+        },
+        {
+          "task_id": "929c71f30db7d2cd5343490f10c1127a6d087d44101a013934cfb522101f6438",
+          "sha256": "605df7d237544080e95371fd1f5273931da2ee8c491fbaaa7017df383993a957",
+          "byte_length": 127
+        }
+      ]
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\subtitle-prepare-attach\\state.sqlite",
+      "sha256": "91515f5b1e24d58f8d68515ff5a7dc16a307d5db8fc7eb93b3ff2bd6583d33cd",
+      "counts": {
+        "processing_jobs": 2,
+        "processing_commands": 2,
+        "tasks": 4,
+        "task_dispatch": 4,
+        "dispatch_attempt_audit": 8,
+        "raw_responses": 4,
+        "materials": 1,
+        "file_commands": 0
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002001",
+          "operation": "subtitle",
+          "state": "completed",
+          "stage": "resegment",
+          "revision": 4,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": null
+        },
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002002",
+          "operation": "prepare",
+          "state": "completed",
+          "stage": "translate",
+          "revision": 4,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": null
+        }
+      ],
+      "raw_receipts": [
+        {
+          "task_id": "02546b1bf79ce8bf45134c29a1b8ecddc9bdad8d48ee4b8e289034438a7569e9",
+          "sha256": "8e3ccc2f21c79b51a57307931c36454b64715fab74defc74d259df8ddaefa84c",
+          "byte_length": 85
+        },
+        {
+          "task_id": "4134d69ef0e0f35f0546fd81a6c7aec2fe6a003bf4b3a927ce39ce60238b3e8b",
+          "sha256": "1992951df52fcfa82ff767acf5f4d079fbcfd369d22d120dcda2333fa155b965",
+          "byte_length": 345
+        },
+        {
+          "task_id": "6252f46cb91fb8893f3d3db2ef1263542c733c4e5187f58afe49bf3d063d1ec7",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "byte_length": 81
+        },
+        {
+          "task_id": "929c71f30db7d2cd5343490f10c1127a6d087d44101a013934cfb522101f6438",
+          "sha256": "605df7d237544080e95371fd1f5273931da2ee8c491fbaaa7017df383993a957",
+          "byte_length": 127
+        }
+      ]
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\text-file\\independent-rpc\\state.sqlite",
+      "sha256": "29732ae4e2f1bace30cbd09dda35439bf8f0b62e6594a5b5358de658bcf3b937",
+      "counts": {
+        "processing_jobs": 1,
+        "processing_commands": 1,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002011",
+          "operation": "text_file",
+          "state": "completed",
+          "stage": null,
+          "revision": 2,
+          "generation": 1,
+          "created_at_ms": 1792262982601,
+          "failure": null
+        }
+      ],
+      "raw_receipts": []
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-93cd0502\\text-file\\state.sqlite",
+      "sha256": "881f6bf60829e28e019d55a502acc720da8fffd40060a50d19b3ef9d242fc5b6",
+      "counts": {
+        "processing_jobs": 2,
+        "processing_commands": 2,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "dispatch_attempt_audit": 0,
+        "raw_responses": 0,
+        "materials": 0,
+        "file_commands": 1
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002011",
+          "operation": "text_file",
+          "state": "completed",
+          "stage": null,
+          "revision": 2,
+          "generation": 1,
+          "created_at_ms": 1700000000123,
+          "failure": null
+        },
+        {
+          "request_id": "019a0000-0000-7000-8000-000000002012",
+          "operation": "text_memory",
+          "state": "completed",
+          "stage": null,
+          "revision": 2,
+          "generation": 1,
+          "created_at_ms": 1792262982491,
+          "failure": null
+        }
+      ],
+      "raw_receipts": []
+    }
+  ],
+  "saved_asr_input": {
+    "raw_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.json",
+    "raw_sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+    "pcm_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.wav",
+    "pcm_sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+    "provenance": "Exact response JSON extracted from the already-completed real small model chunk0 atomic file after verifying embedded response_sha256; PCM is the original first 480000 frames. No inference rerun."
+  },
+  "retained_first_draft_failures": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-2c1e3a6b",
+    "reason": "Test draft used a 2023 clock for finite-TTL media write then real-time legacy replay, and incorrectly expected HTTP for missing-audio reading. Corrected test assumptions; no production changes."
+  },
+  "limits": [
+    "Does not claim real semantic quality, full native model parity, Android device validation, clean-machine readiness or full phase-1 acceptance.",
+    "AudioSource/AudioPcm/NativeAudioSource are actual rejection contracts, not successful model processing.",
+    "TextFile and TextMemory exercise no-audio reading fallback; real forced alignment has separate evidence.",
+    "No personal source transcript or full raw is committed; original outputs, errors and physical DBs remain in ignored build evidence.",
+    "Model 4-hour inference runs independently under the original UUID; these tests do not establish 4-hour completion or GUI memory."
+  ]
+}
