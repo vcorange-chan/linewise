@@ -187,6 +187,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: DropdownButtonFormField<String>(
               key: ValueKey('${operation.key}-${_routes[operation.key]}'),
               initialValue: _routes[operation.key],
+              isExpanded: true,
               decoration: InputDecoration(labelText: operation.value),
               items: [
                 const DropdownMenuItem<String>(
@@ -198,6 +199,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     value: profile.id,
                     child: Text(
                       '服务 ${index + 1} · ${profile.model.text.isEmpty ? '未命名模型' : profile.model.text}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
               ],

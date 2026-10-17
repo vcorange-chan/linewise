@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-18",
+  "kind": "populated_widget_viewport_regression",
+  "source_base": "1c01ea9bc222a327ea5cb9b337052f38f4abac5d",
+  "viewports_logical_pixels": [
+    [
+      320,
+      700
+    ],
+    [
+      844,
+      320
+    ]
+  ],
+  "text_scale": 1.3,
+  "pages": [
+    "import",
+    "progress",
+    "review",
+    "study",
+    "recall",
+    "settings"
+  ],
+  "fixture": "explicit in-memory projections; no native IO or model requests",
+  "initial_result": "Both viewport tests failed: long selected model names overflowed settings service dropdowns. Original failure log retained; wrapper did not preserve Flutter exit code.",
+  "fix": "Constrain service dropdown to parent width and ellipsize single-line selected label. Model input retains full editable value.",
+  "verification": {
+    "selected_flutter_tests": 18,
+    "failed": 0,
+    "exit_code": 0,
+    "dart_analyze_exit_code": 0,
+    "dart_analyze": "No issues found"
+  },
+  "limits": [
+    "Widget rendering and scroll traversal only; no physical-device layout, performance, native IO or human listening acceptance.",
+    "Fixed 60-checkpoint progress remains 40/60."
+  ],
+  "artifacts": [
+    {
+      "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+      "bytes": 13243,
+      "sha256": "dc0e8717fbfea67dbf9f81b991e905c0a2ea960590f432769728eb89bdd06b98"
+    },
+    {
+      "path": "apps/linewise_app/test/populated_viewport_test.dart",
+      "bytes": 5734,
+      "sha256": "1ff121e2b1140cade83a3316ee3d1dc8a421605a2fdba054825ea41110719e2b"
+    },
+    {
+      "path": "apps/linewise_app/build/populated-viewport-first.log",
+      "bytes": 11772,
+      "sha256": "cd2c412ad237b94eda0dd701cbabf9a51db403df16905da59adc5c188aed0ccd"
+    },
+    {
+      "path": "apps/linewise_app/build/populated-viewport-fixed.log",
+      "bytes": 3698,
+      "sha256": "eddb1506e228e1420da1fb8e0a41420ae3a0ad366fd1d39d21aad091434d9084"
+    },
+    {
+      "path": "apps/linewise_app/build/populated-viewport-analyze.log",
+      "bytes": 81,
+      "sha256": "8923264ac476c7211fce58a4a99c8387665484694678bf1a80c7e042e51e08bb"
+    }
+  ]
+}
