@@ -1,0 +1,412 @@
+{
+  "schema_version": 1,
+  "run_id": "windows-native-proof-06l",
+  "scope": "full_windows_debug_real_queue_resume_callbacks_with_explicit_local_http_fixture",
+  "overall_status": "functional_scenarios_passed_nfr_not_measured",
+  "completed_at": "2026-10-17T13:40:59.375350Z",
+  "build_seconds": 102.7,
+  "build_head": "679b620972c9365ca7fee2b2b2da8037b8ab4e12",
+  "dll_sha256": "b2327edf7b38a643f9d1ef93986e573f5fd41b186e15ecc8c0aba9c4517cb0c8",
+  "dirty_source_hashes": [
+    {
+      "path": "crates/linewise-bootstrap/Cargo.toml",
+      "sha256": "f3698f6656337b8e161ab582e748438f9c42e92c9799548e705a64f9f1ac8a3a"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_chunks.rs",
+      "sha256": "7f3c5b3229dfb92d1e88f4ddf2858649d59db3e3219997d4befae64f111c3b1f"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "b6b677b848dd38c60f577c1c969ee4e46a2231ca4622c209f4e639cbc32baac3"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/asr_chunks.rs",
+      "sha256": "a36e413be1fc66d47b2b0fdc1d1299adfdb708776fa6a217185048663783f871"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_BUILD_IDENTITY.md",
+      "sha256": "7a361f04ff16ebf5e77ab9727b805c55a28aaffa24064abbdfc6a9bbf195abb7"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_STAGE_RUNNER.md",
+      "sha256": "e4fd2ab71b1b81a76a64cee7b57bdd74882f8a3cdc554f5a1246a71f6785ae42"
+    },
+    {
+      "path": "crates/linewise-media/android/release_support.py",
+      "sha256": "2762ea96b44696cf1da65cc8e135b3df454069474cb6c3d7088c6f0e7731dc7b"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt",
+      "sha256": "2e8487b2fde6db21a05b8bf8bb3c780020b4cb91fb31a652007afe52ba624ded"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt",
+      "sha256": "3ac0fbfb7c4f7b2d2262afbf578188a0ece84c2cffb28ab3f279e045d88eda05"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/local_whisper.cpp",
+      "sha256": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_publish.hpp",
+      "sha256": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+      "sha256": "fec4ed42b52b20371f3db820c97d117e8140ce604cca22c505a865f28f9b4388"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt",
+      "sha256": "48926672467c761455ec03f8269f4ca7c97ae57dfcc78f667b298cad9bc97280"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_publish.cpp",
+      "sha256": "817de8c9aec418401cf7bef1186dcfd8f461a161e6d693ce93efc3f667f660a1"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/verify_native_identity.py",
+      "sha256": "d927a19af6622572c2479c9fb7d946f53c972fbeac85cd1ae5503577681f3a62"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T132817Z-5b5c4e02add0.json",
+      "sha256": "bdb225fefb36eff1f6852b5fa56498aa40c262e3996a4f260170ea8f3cd3f62a"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-identity-tests-20261017T132451Z-80f4c19305bf.json",
+      "sha256": "4c74c5b521559da60d48fe7f1933a2e9dca8cfa314e95e5347b9b8dd314fb320"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T132835Z-c92e9eaa925d-postflight.json",
+      "sha256": "88a12e6db86f808bb5a40e33567c8d5107038c3eea5f4176f27b4210a7feb5cd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T132835Z-c92e9eaa925d.json",
+      "sha256": "c82cb55fa1dcd7691ac05cc1256155b811bd537715e731a412ac1c9996989ecb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-publish-20261017T132517Z-d58edd8af65f.json",
+      "sha256": "7748835c0b9fad9b7dceddceaea2013085e8c24d1a3721730cbebb1dc595d8fb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T132454Z-3cf46bba5256.json",
+      "sha256": "6bd084911c7e8e455d6464a762f5246a85bfb8994687fcaa91bf22f6d1d1a6dd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-device-20261017T131852Z-14ace9793d3f.json",
+      "sha256": "4758b04076dd9dc490ec40c28d0c929b813f21ffbbd08c77a8c8f196df916867"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_asr.py",
+      "sha256": "afff2f562a1f26edc4184a9f664d0bfb1143ce0b59fc21b115c9cfea18646670"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_chunk_response.py",
+      "sha256": "ec42e5f78b02b4c100625636d72b520535ed5512d4813e902d621e6ac5f4fcb8"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_publish.py",
+      "sha256": "8db1043af652333857f791097c79c38a99761a1c13ad0335281efcb7c4446cbd"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_stage_device.py",
+      "sha256": "df70638896be832dd0ba6a0b6d6138f07fe8abb1b1709b536c00dcfa3c3c6f02"
+    }
+  ],
+  "errors": [],
+  "flutter_errors": [],
+  "legacy_pause_diagnostics": {
+    "metric_version": "legacy_terminal_audio_pts_v1",
+    "hard_gate_active": false,
+    "issues": [
+      "Sentence pause exceeded legacy 80ms: [90, 80, 80, 90, 80, 70, 80, 80]"
+    ]
+  },
+  "legacy_pause_samples_ms": [
+    90,
+    80,
+    80,
+    90,
+    80,
+    70,
+    80,
+    80
+  ],
+  "playback_nfr": {
+    "metric_version": "engine_boundary_v2",
+    "status": "not_measured",
+    "reason": "Independent native-range cold/hot N>=30 probe is required"
+  },
+  "queue_resume": {
+    "transitions": [
+      {
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "state": "active",
+        "revision": 1,
+        "generation": 1,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "state": "awaiting_retry",
+        "revision": 2,
+        "generation": 1,
+        "failure": {
+          "code": "provider_not_sent",
+          "kind": "retryable",
+          "task_id": null
+        },
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ]
+      },
+      {
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "state": "active",
+        "revision": 3,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "state": "active",
+        "revision": 3,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "state": "completed",
+        "revision": 4,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": []
+      },
+      {
+        "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+        "state": "active",
+        "revision": 1,
+        "generation": 1,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+        "state": "needs_manual",
+        "revision": 2,
+        "generation": 1,
+        "failure": {
+          "code": "dispatch_ambiguous",
+          "kind": "ambiguous",
+          "task_id": "54715148f058800d2750496417b908d26a662f59216cdc4f537a43af1ae3b422"
+        },
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ]
+      },
+      {
+        "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+        "state": "needs_manual",
+        "revision": 4,
+        "generation": 2,
+        "failure": {
+          "code": "dispatch_ambiguous",
+          "kind": "ambiguous",
+          "task_id": "54715148f058800d2750496417b908d26a662f59216cdc4f537a43af1ae3b422"
+        },
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ]
+      }
+    ],
+    "received_http_requests": [
+      {
+        "ordinal": 1,
+        "received_at": "2026-10-17T13:40:56.653127Z",
+        "operation": "group_fragments",
+        "fixture_response_status": 200,
+        "phase": "not_sent_recovery"
+      },
+      {
+        "ordinal": 2,
+        "received_at": "2026-10-17T13:40:57.795416Z",
+        "operation": "group_fragments",
+        "fixture_response_status": 503,
+        "phase": "unknown_dispatch"
+      }
+    ],
+    "not_sent": {
+      "configuration_changes_after_admission": 0,
+      "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+      "failure": {
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792244453839,
+        "enqueue_seq": 5,
+        "failure": {
+          "code": "provider_not_sent",
+          "kind": "retryable",
+          "task_id": null
+        },
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "result": null,
+        "revision": 2,
+        "stage": null,
+        "state": "awaiting_retry"
+      },
+      "http_requests_before_resume": 0,
+      "actual_resume_button": true,
+      "running": {
+        "allowed_actions": [
+          "cancel"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792244453839,
+        "enqueue_seq": 5,
+        "failure": null,
+        "generation": 2,
+        "operation": "subtitle",
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "result": null,
+        "revision": 3,
+        "stage": null,
+        "state": "active"
+      },
+      "completed": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1792244453839,
+        "enqueue_seq": 5,
+        "failure": null,
+        "generation": 2,
+        "operation": "subtitle",
+        "request_id": "01a14a18-11cf-7465-8a1c-0aa63afd6ae7",
+        "result": {
+          "material_id": "2ffaebcda024f45d0b34acd6f75dbd8f2dd4dacee258852218dedeef58b85e9c",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": null,
+        "state": "completed"
+      },
+      "http_requests_after_completion": 1,
+      "actual_open_result_button": true,
+      "passed": true
+    },
+    "ambiguous": {
+      "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+      "failure": {
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792244457747,
+        "enqueue_seq": 6,
+        "failure": {
+          "code": "dispatch_ambiguous",
+          "kind": "ambiguous",
+          "task_id": "54715148f058800d2750496417b908d26a662f59216cdc4f537a43af1ae3b422"
+        },
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+        "result": null,
+        "revision": 2,
+        "stage": null,
+        "state": "needs_manual"
+      },
+      "actual_resume_button": true,
+      "after_resume": {
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792244457747,
+        "enqueue_seq": 6,
+        "failure": {
+          "code": "dispatch_ambiguous",
+          "kind": "ambiguous",
+          "task_id": "54715148f058800d2750496417b908d26a662f59216cdc4f537a43af1ae3b422"
+        },
+        "generation": 2,
+        "operation": "subtitle",
+        "request_id": "01a14a18-2113-7d9c-855b-e5afad55693c",
+        "result": null,
+        "revision": 4,
+        "stage": null,
+        "state": "needs_manual"
+      },
+      "http_requests_for_original_task": 1,
+      "passed": true
+    }
+  },
+  "queue_checks": {
+    "first_ack_ms": 53,
+    "actual_cancel_button": true,
+    "group_dispatches_after_first_completed": 1,
+    "actual_open_result_button": true,
+    "subtitle_prepare_text_and_cancel_passed": true,
+    "active_resume_native_verified": true
+  },
+  "other_checks": {
+    "native_rate": 1.25,
+    "native_ab_loop": {
+      "wraps": 2,
+      "maximum_position_ms": 206,
+      "passed": true
+    },
+    "boundary_scenario_passed": true,
+    "playback_bookmark_restart": true,
+    "native_dictation_and_review": true,
+    "native_rating_choices": [
+      "again",
+      "hard",
+      "good",
+      "easy"
+    ],
+    "secure_storage_roundtrip": true,
+    "settings_restart_and_secret_separation": true,
+    "invalidated_audio_stopped": true,
+    "actual_review_restore_button": true,
+    "actual_review_adoption_button": true,
+    "review_export_completed": true,
+    "reading_only_native": true
+  },
+  "limitations": [
+    "Actual production widget callbacks invoked original UUID; NotSent then same endpoint server start received exactly one business request",
+    "Actual HTTP503 Ambiguous remained NeedsManual after Resume with same UUID/task_id and exactly one received business request total; no authorization inferred from server success mode",
+    "Per-job stage is null in saved queue projections; complete persistent progress-stage checkpoint is not accepted",
+    "New engine_boundary_v2 30ms metric remains not_measured in this business run; legacy 80ms data diagnostic only; historical reports unchanged",
+    "No Android, release-package or physical speaker/drain acceptance from this run"
+  ],
+  "evidence_files": {
+    "target\\windows-native-proof-06l\\native_validation.json": "0a94d394d8f3f7d966afb148ec0f421578e62724511cd376b145ce5e6045efc5",
+    "target\\windows-native-source-06l.json": "9b665c12f71a9b2023ab2f12090f6eaa44e265aeaf396e0206db280e1656d86b",
+    "target\\windows-native-proof-06l\\queue-not-sent.png": "8ecffceb7131c701b55ecc24f3ef39f0d7a3eb81c57654b2b22ce27421c989fe",
+    "target\\windows-native-proof-06l\\queue-resuming.png": "55c30cfed9ea817453615f4ae531fc4c493fa483ea76243b2462ae0d84c12080",
+    "target\\windows-native-proof-06l\\queue-resumed.png": "4bea6886795bc0cf8f9f368bb427bb8f6ba447cc47dabc6bf67a7af3d3644dc3",
+    "target\\windows-native-proof-06l\\queue-ambiguous.png": "5c4029c2bb49f4d40c91fe0b1af892a6e0cbcdf9359daebc10d2c7aa43847977",
+    "target\\windows-native-proof-06l\\queue-ambiguous-retained.png": "8b32d208844c435fe09176f92cb9cab960eaf0c60ab72d0aa5b199fc8464c010"
+  }
+}

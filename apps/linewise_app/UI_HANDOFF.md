@@ -202,3 +202,14 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 06l准备批：Rust owner已用1a7e4f3修正Ambiguous→NeedsManual。工具现在先按failure.kind和共享停态取得原失败事实，再明确断言NeedsManual；不会只等名字超时而丢掉失败对象，也不放宽成错误AwaitingRetry可通过。HTTP接收事件在响应前立即写入proof（序号/时刻/操作/夹具响应状态），即使后续断言失败仍可看到实际503到达。进度页对ambiguous单独呈现“结果未知，需核对原任务”，实际按钮继续只按allowed_actions与原UUID/CAS处理，没有在Dart增加派发许可。工具/该文案/独立probe合计3目标analyze终态无问题（5.8s），06l实际负例尚待最新完整包，不能由共享回归推断界面零重发通过。
 
 独立WASAPI/QPC loopback工具已写入tool，未挂产品：原生采样器MSVC `/W4`编译链接exit0（7.42s，无警告），Python编排语法通过，4项离线frame/time oracle通过（0.336s）。记录同endpoint数字捕获点、原始包/样本、暂停确认QPC与实际引擎停止不确定区间，使用已知合成信号/实测静音基线及明确阈值敏感性，负值不截0。尚未运行采样器/播放器，不声称环回或扬声器实证完成；执行与限制见PAUSE_VALIDATION。当前只完成代码与离线验证，等06l→v2→loopback独占运行窗口。
+
+
+### Windows06l：原UUID真实继续正负例均通过
+
+完整Windows debug构建102.7s，源快照HEAD679b620，参与编译的bootstrap chunk注册/源码dirty SHA逐项保存在target/windows-native-source-06l.json；media Android-only改动不属于Windows执行范围。DLL SHA256=`b2327edf7b38a643f9d1ef93986e573f5fd41b186e15ecc8c0aba9c4517cb0c8`。实际运行exit0并写completed_at（2026-10-17T13:40:59.375350Z），errors与FlutterError为空；不可变脱敏摘要validation/windows-06l-summary.json，原报告target/windows-native-proof-06l/native_validation.json。
+
+正例UUID`01a14a18-11cf-7465-8a1c-0aa63afd6ae7`经真实连接拒绝得到provider_not_sent/AwaitingRetry，启动同端口服务且未更改入队配置，实际“继续原任务”widget callback使generation1→2、revision2→3 Active→4 Completed，再真实打开2句结果；收到业务HTTP总数严格1。负例UUID`01a14a18-2113-7d9c-855b-e5afad55693c`的真实HTTP503产生Ambiguous/NeedsManual；实际继续后仍NeedsManual、result=null、task_id不变、generation2/revision4，原任务收到HTTP总数仍严格1。两个场景收条总数2，先于响应落证；界面明确“结果未知，需核对原任务”，5张失败/运行/完成/未知保留截图均亲读。恢复许可及防重派仍由共享Rust审计/allowed_actions控制，Dart没有新增派发规则。
+
+既有排队项真实停止、首任务完成后零第二派发、显式打开结果、Prepare/TXT均通过。此轮仍没有持久每job stage投影（stage=null），不能把单项Resume通过扩写为整个进度页事件/取消恢复检查点。8次旧终态audio-pts为90/80/80/90/80/70/80/80ms，仅legacy_terminal_audio_pts_v1诊断；engine_boundary_v2新30ms明确not_measured。旧06k分类失败和06j旧80ms失败均不改。
+
+随后独立v2采用06l固定EXE/DLL/engine复制件+另编diagnostic Dart assets，原06l目录/资产不改，组合SHA另存runtime-manifest；此组合不计新完整包或发布验收。首assets assemble因PowerShell未quoted dotted TargetFile截断而失败，未启动运行/创建DB；quoted第二次exit0，失败日志保留。v2结果与一次数字环回均待单独收证，不从本业务run推断精度或物理drain已过。
