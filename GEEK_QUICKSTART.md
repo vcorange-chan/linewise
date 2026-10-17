@@ -6,6 +6,8 @@
 
 完整解压 Windows ZIP，在解压目录启动 `linewise_app.exe`。保留同目录的全部 DLL 和 `data`，不要只复制 EXE。更新时先退出 App，再替换完整程序目录；不要为更新清除本机课程数据。
 
+这份 Windows x64 ZIP 还依赖 **Microsoft Visual C++ v14 x64 运行库**，未把它打入 ZIP。目标电脑需要先安装与构建工具版本相同或更新的运行库；入口在 [微软官方下载页](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)，选择 X64。当前开发电脑已有运行库，不能代表干净电脑也有。若首启提示缺少 `MSVCP140.dll`、`VCRUNTIME140.dll` 或 `VCRUNTIME140_1.dll`，先安装官方运行库后再试。
+
 播放所需的随包媒体库不能代替无字幕制课所需的独立工具。首次使用本地语音识别，先准备已安装的 FFmpeg/FFprobe、装有 `openai-whisper`/Torch/NumPy 的 Python 环境，以及该环境支持的 Whisper `.pt` 模型。当前版本由用户自行准备，不包含这些程序、模型或自动安装器。
 
 在「设置 → 本地工具」填入：
