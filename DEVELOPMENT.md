@@ -163,3 +163,11 @@ core/storage 队列基础已提交 e90fbdb：SQLite 0014 保存用户处理任�
 实际 06e DLL（SHA256 526112bcb7a59331984fd2748fd1647ac12d793a6cdcf0df1c4a5b3f27faba9d）与 fresh headless 通过 Dart 原生桥接测试，Unicode/精度往返及同配置重放均成功，HTTP 夹具总调用一次。首轮新夹具漏 `finish_reason=stop`，生产解包器正确拒绝，补全协议后通过；未绕过服务身份校验。该包早于最新 FFI 接收控制修补，后者不冒充已装包验证。
 
 当前未完成：Flutter ACK/业务完成分离与第二提交、持久队列阶段投影、Android decode/JNI 先取同一队列许可、媒体挂接任务化、跨进程客户端及正式包。NativeStage 实施设计另见 bootstrap/NATIVE_STAGE_PLAN.md。Windows 06e 原生失效暂停已确认 pause=yes、暂停后音频时钟稳定，AB 分项通过；最大音频时钟偏差仍 90ms，完整轮在已练习课程还原的客户端结果收尾失败。数据库证明原 UUID 已成功创建修订，禁止凭 UI 失败新派发请求；正在补精确响应/出站 journal 收尾观测。六阶段仍为 36/60。
+
+## 2026-10-17 原件保全、客户端收尾与原生阶段基础
+
+Windows 06f 真实错误已定位：Rust review 已返回新 material_id，随后 RequestOutbox.finish 删除原请求 JSON 遇 Windows sharing violation（errno32），使成功被清理异常覆盖。修补 39d3790 在采用业务结果时独立持久化完成收条，清理失败仅整理本地记录，旧重试不重派；多个控制器共用目录 IO 顺序，成功清理即释放完整结果缓存。12 项相关回归含真实 Windows 禁止删除句柄、新执行环境读取收条、并发目录扫描及刷新失败；根完整 Flutter 回归 55 项通过，2 项原生专项按环境显式跳过，不能据此宣称最新安装包通过。06g 将另用新工作区实测，06f 原件不删除或重派。
+
+Android 修补 f81e7c0 保留 JNI 已返回的完整 raw bytes，晚取消不再丢弃；同步调用返回后 watcher 必须 join，中断 join 仍保留结果并恢复中断位。实际 Kotlin 编译及 5 项协调回归通过，没有运行模型/新 APK，不代替设备生命周期验收。独立单句文件实验 843da6f 的两轮 Python oracle 均验证 42/42 切片完整 payload 与整数帧精确、原轨不变；尚未接默认播放器，不能当作声音停止精度。
+
+NativeStage 第一批实现 core typed Decode/Transcribe、严格 DTO、只增 SQLite 0016 与 CAS/原件记录：完整 ASR raw 和摘要同事务保全；未取得可信实际退出收条时禁止释放处理槽，恢复只能标 Interrupted，不凭取消通知、JSON stopped 或 Rust 锁取得认定停止。新增 10 项真实 SQLite/受控线程回归通过，core/storage 相关全套及严格检查通过，根 workspace/all-features 整合也终态通过。可信停止证明不可反序列化有编译失败测试。仍未接 Android broker、JNI 私有通道、前台服务或界面，且未知原生存续的恢复尚无进程死亡证明，继续按未完成处理；边界见 storage/NATIVE_STAGE.md。六阶段保持 36/60。

@@ -187,6 +187,67 @@ pub struct StoreBundle {
     pub idempotency: std::sync::Arc<dyn IdempotencyStore>,
     pub learning: std::sync::Arc<dyn LearningRepo>,
     pub queue: std::sync::Arc<dyn ProcessingQueueRepo>,
+    pub native_stages: std::sync::Arc<dyn NativeStageRepo>,
+}
+
+/// Trusted native adapter port. Never expose its mutation methods directly as
+/// public JSON commands. File containment/format validation happens in the
+/// adapter; raw transcription bytes and their SHA are committed here together.
+/// A permit is already possibly executing until a real NativeStopProof arrives.
+pub trait NativeStageRepo: Send + Sync {
+    #[allow(clippy::too_many_arguments)]
+    fn permit(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        request_id: &str,
+        generation: u64,
+        request: &crate::native_stage::NativeStageRequest,
+        broker_session: &str,
+        output_path: &str,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    fn get(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+    ) -> Result<Option<crate::native_stage::NativeStageRecord>, StorageError>;
+    fn list_for_job(
+        &self,
+        request_id: &str,
+    ) -> Result<Vec<crate::native_stage::NativeStageRecord>, StorageError>;
+    fn mark_running(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    /// The driver MUST first durably cancel the processing queue job. This
+    /// method only forwards that intent, never manufactures exit evidence.
+    fn request_cancel(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    fn persist_artifact(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        artifact: &crate::native_stage::NativeStageArtifact,
+        raw: Option<&[u8]>,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    fn acknowledge_stop(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        proof: &crate::native_stage::NativeStopProof,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    /// Only marks old permits Interrupted after a new exclusive worker takes
+    /// ownership. It does NOT certify native exit or permit another attempt.
+    fn recover(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+    ) -> Result<Vec<crate::native_stage::NativeStageRecord>, StorageError>;
+    fn raw(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+    ) -> Result<Option<Vec<u8>>, StorageError>;
 }
 
 /// Durable user-command queue. OS worker exclusion belongs to bootstrap; no
