@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "encoding": "UTF-8",
+      "first_cue_sha256": "0999ce258ccbf28a04624f6c0d3ee31b7955289cafa3ef1691ff9380943feb18",
+      "first_start_ms": 8489,
+      "immutable_target_name": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4.vtt",
+      "last_cue_sha256": "bcef92caa10d45c27c24bcb62b7b97b14e57d93de8a652e0c3569d3075ddfc80",
+      "last_end_ms": 3548750,
+      "linear_cues": 742,
+      "raw_cues": 742,
+      "remaining_voice_tags": 0,
+      "source_bytes": 92074,
+      "source_name": "0910[MATH2302_S2_2026_ST-transcript.vtt",
+      "source_sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4",
+      "source_voice_tags": 742,
+      "visible_transcript_sha256": "9931db1dc2a0129d7049725540212b079518ce43b0b6f34405b9f52c4651a720"
+    },
+    {
+      "encoding": "UTF-8",
+      "first_cue_sha256": "0cbb28e3f9421bf908f7f0c74083770d2486b3b6d9a0d42f73e2322942bdcade",
+      "first_start_ms": 10510,
+      "immutable_target_name": "f94e550cad661009e07406db5536d2a654cd4066170273c382818ac3bef434bb.vtt",
+      "last_cue_sha256": "44d05c44de5b4e6b6a69ac0d00a4750401d861c17a4cdde7a4c903de156d26ed",
+      "last_end_ms": 7190169,
+      "linear_cues": 1286,
+      "raw_cues": 1286,
+      "remaining_voice_tags": 0,
+      "source_bytes": 159561,
+      "source_name": "0908[MATH2302_S2_2026_ST-transcript.vtt",
+      "source_sha256": "f94e550cad661009e07406db5536d2a654cd4066170273c382818ac3bef434bb",
+      "source_voice_tags": 1286,
+      "visible_transcript_sha256": "9c6ed132472bf2a13d5869f23aa8b883e65c83c37c2b087ff99342ec162eef91"
+    }
+  ],
+  "reference": "https://www.w3.org/TR/2026/CRD-webvtt1-20260520/#webvtt-cue-text-parsing-rules",
+  "ruby_projection": "DOM textContent order including rt; no invented separators",
+  "scope": "actual original VTT bytes through shared Rust decode/parse/linearize; no ASR, LLM, queue, GUI or model-quality claim"
+}

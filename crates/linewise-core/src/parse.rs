@@ -30,6 +30,9 @@
 use crate::subtitle::SubtitleCue;
 use serde::{Deserialize, Serialize};
 
+#[path = "webvtt_entities.rs"]
+mod webvtt_entities;
+
 /// 探测结果编码名：UTF-8（BOM 已剥离）。
 pub const ENC_UTF_8: &str = "UTF-8";
 /// 探测结果编码名：UTF-16 小端（BOM 剥离或零字节奇偶猜测）。
@@ -285,7 +288,8 @@ fn parse_srt(text: &str) -> Vec<SubtitleCue> {
 
 /// VTT：首行必须以 `WEBVTT` 开头（否则整体视为非法，返回空）；
 /// NOTE/STYLE/REGION 块忽略；时间码行前的首行是 cue id（忽略），
-/// 行尾 cue 设置忽略（[`find_arrow_line`] 已处理）。
+/// 行尾 cue 设置忽略（[`find_arrow_line`] 已处理）。已知 WebVTT cue
+/// 组件/字符引用投影为可见正文；原文件字节由调用方保留，不改 source hash。
 fn parse_vtt(text: &str) -> Vec<SubtitleCue> {
     let mut lines = text.lines();
     let header_ok = lines
@@ -298,17 +302,200 @@ fn parse_vtt(text: &str) -> Vec<SubtitleCue> {
     let body: String = lines.collect::<Vec<&str>>().join("\n");
     for block in blocks(&body) {
         let first = block.first().map(String::as_str).unwrap_or_default();
-        if first.starts_with("NOTE") || first.starts_with("STYLE") || first.starts_with("REGION") {
+        if first == "NOTE"
+            || first.starts_with("NOTE ")
+            || first.starts_with("NOTE\t")
+            || matches!(first, "STYLE" | "REGION")
+        {
             continue;
         }
         if let Some((arrow_idx, start, end)) = find_arrow_line(&block) {
-            let cue_text = block[arrow_idx + 1..].join("\n");
+            let cue_text = vtt_visible_text(&block[arrow_idx + 1..].join("\n"));
             if !cue_text.trim().is_empty() {
                 items.push((start, end, cue_text));
             }
         }
     }
     to_cues(items)
+}
+
+/// W3C WebVTT 2026 sections 6.4/6.5: flatten text nodes in source order.
+/// Voice/language/class annotations and timestamp processing instructions are
+/// not text. Ruby annotation text IS retained (DOM textContent, not the separate
+/// chapter-title algorithm that excludes rt). No inferred spaces or word times.
+/// This is deliberately not an HTML sanitizer: unknown/malformed <math>, HTML
+/// elements and literal angle brackets remain literal. Escapes decode once,
+/// so an escaped <b> is text and cannot become markup in a second pass.
+fn vtt_visible_text(text: &str) -> String {
+    let mut visible = String::with_capacity(text.len());
+    let mut offset = 0;
+    while offset < text.len() {
+        let rest = &text[offset..];
+        if let Some(candidate) = rest.strip_prefix('<') {
+            let end = candidate.find(['>', '<', '\n', '\r']).map(|n| n + 1);
+            if let Some(end) = end {
+                if rest.as_bytes()[end] == b'>' {
+                    if !vtt_component(&rest[1..end]) {
+                        visible.push_str(&rest[..=end]);
+                    }
+                    offset += end + 1;
+                    continue;
+                }
+                // Consume this entire failed candidate once, not a repeated
+                // scan of the suffix for every unmatched '<'.
+                visible.push_str(&rest[..end]);
+                offset += end;
+                continue;
+            }
+            visible.push_str(rest);
+            break;
+        }
+        if let Some(reference) = rest.strip_prefix('&') {
+            if let Some((bytes, codepoint)) = vtt_numeric_reference(reference) {
+                visible.push(codepoint);
+                offset += bytes + 1;
+                continue;
+            }
+            let length = reference
+                .bytes()
+                .take(webvtt_entities::MAX_NAME_BYTES)
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b';')
+                .count();
+            let mut decoded = None;
+            for length in (1..=length).rev() {
+                if let Ok(index) = webvtt_entities::NAMED
+                    .binary_search_by_key(&&reference[..length], |(name, _)| name)
+                {
+                    decoded = Some((length, webvtt_entities::NAMED[index].1));
+                    break;
+                }
+            }
+            if let Some((length, value)) = decoded {
+                visible.push_str(value);
+                offset += length + 1;
+                continue;
+            }
+        }
+        let character = rest.chars().next().unwrap();
+        visible.push(character);
+        offset += character.len_utf8();
+    }
+    visible
+}
+
+fn vtt_component(token: &str) -> bool {
+    if let Some(name) = token.strip_prefix('/') {
+        return matches!(name, "b" | "i" | "u" | "c" | "v" | "lang" | "ruby" | "rt");
+    }
+    if token.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+        let fields: Vec<_> = token.split(':').collect();
+        let (seconds, hours_ok) = match fields.as_slice() {
+            [minutes, seconds] => (
+                *seconds,
+                minutes.len() == 2
+                    && minutes.bytes().all(|b| b.is_ascii_digit())
+                    && minutes.parse::<u8>().is_ok_and(|n| n < 60),
+            ),
+            [hours, minutes, seconds] => (
+                *seconds,
+                hours.len() >= 2
+                    && hours.bytes().all(|b| b.is_ascii_digit())
+                    && minutes.len() == 2
+                    && minutes.bytes().all(|b| b.is_ascii_digit())
+                    && minutes.parse::<u8>().is_ok_and(|n| n < 60),
+            ),
+            _ => return false,
+        };
+        return hours_ok
+            && seconds.len() == 6
+            && seconds.is_ascii()
+            && seconds.as_bytes()[2] == b'.'
+            && seconds[..2].bytes().all(|b| b.is_ascii_digit())
+            && seconds[3..].bytes().all(|b| b.is_ascii_digit())
+            && parse_timecode(token).is_some();
+    }
+    let name_end = token
+        .find(|c: char| c == '.' || c.is_ascii_whitespace())
+        .unwrap_or(token.len());
+    let name = &token[..name_end];
+    if !matches!(name, "b" | "i" | "u" | "c" | "v" | "lang" | "ruby" | "rt") {
+        return false;
+    }
+    let suffix = &token[name_end..];
+    let class_end = suffix
+        .find(|c: char| c.is_ascii_whitespace())
+        .unwrap_or(suffix.len());
+    let classes = &suffix[..class_end];
+    if !classes.is_empty()
+        && (!classes.starts_with('.') || classes[1..].split('.').any(str::is_empty))
+    {
+        return false;
+    }
+    // Only voice/language use annotations; do not mistake a literal <b = c>
+    // for an HTML-style formatting element with arbitrary attributes.
+    class_end == suffix.len() || matches!(name, "v" | "lang")
+}
+
+/// HTML numeric references in data state (also used by current WebVTT).
+/// Missing semicolon is accepted; invalid scalar values map to U+FFFD and the
+/// specified legacy C1 range maps to its Windows-1252 replacement. Other valid
+/// controls/noncharacters remain characters, without Unicode normalization.
+fn vtt_numeric_reference(text: &str) -> Option<(usize, char)> {
+    let mut offset = usize::from(text.starts_with('#'));
+    if offset == 0 {
+        return None;
+    }
+    let hexadecimal = matches!(text.as_bytes().get(offset), Some(b'x' | b'X'));
+    offset += usize::from(hexadecimal);
+    let start = offset;
+    let radix = if hexadecimal { 16 } else { 10 };
+    let mut value = 0u32;
+    for byte in text[offset..].bytes() {
+        let Some(digit) = char::from(byte).to_digit(radix) else {
+            break;
+        };
+        value = value.saturating_mul(radix).saturating_add(digit);
+        offset += 1;
+    }
+    if offset == start {
+        return None;
+    }
+    offset += usize::from(text.as_bytes().get(offset) == Some(&b';'));
+    let value = match value {
+        0 | 0xd800..=0xdfff | 0x110000.. => 0xfffd,
+        0x80 => 0x20ac,
+        0x82 => 0x201a,
+        0x83 => 0x0192,
+        0x84 => 0x201e,
+        0x85 => 0x2026,
+        0x86 => 0x2020,
+        0x87 => 0x2021,
+        0x88 => 0x02c6,
+        0x89 => 0x2030,
+        0x8a => 0x0160,
+        0x8b => 0x2039,
+        0x8c => 0x0152,
+        0x8e => 0x017d,
+        0x91 => 0x2018,
+        0x92 => 0x2019,
+        0x93 => 0x201c,
+        0x94 => 0x201d,
+        0x95 => 0x2022,
+        0x96 => 0x2013,
+        0x97 => 0x2014,
+        0x98 => 0x02dc,
+        0x99 => 0x2122,
+        0x9a => 0x0161,
+        0x9b => 0x203a,
+        0x9c => 0x0153,
+        0x9e => 0x017e,
+        0x9f => 0x0178,
+        other => other,
+    };
+    Some((
+        offset,
+        char::from_u32(value).unwrap_or(char::REPLACEMENT_CHARACTER),
+    ))
 }
 
 /// ASS 默认字段序（无 `Format:` 行时按 Aegisub 标准序解析）。
