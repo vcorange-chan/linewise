@@ -2,7 +2,7 @@
 """check-drift: md↔html 漂移检测（md 为唯一源）
 
 规则：
-  1. md 每个一级/二级标题与 ADR-U0-xx 标记，归一化后必须出现在 html 文本中
+  1. md 标题与 ADR-U0-xx 标记，归一化后必须出现在 html 文本中
      （标题匹配取主词前 10 字符子串——html title 常省略括号后缀）
   2. md 与 html 均不得残留作废表述（删段公式/逐帧等长/×2 封顶 15d 等）
   3. 孤儿 html（无对应 md）视为单源破坏
@@ -62,8 +62,10 @@ def main(root: Path) -> int:
     drifts, pairs = [], []
     for sub in ["Productmanager/docs", "Productmanager/docs/diagrams"]:
         d = root / sub
-        if not d.exists():
+        if not d.is_dir():
+            drifts.append(f"[缺目录] {sub}")
             continue
+        before = len(pairs)
         for md in sorted(d.glob("*.md")):
             html = md.with_suffix(".html")
             if html.exists():
@@ -71,13 +73,15 @@ def main(root: Path) -> int:
         for html in sorted(d.glob("*.html")):
             if not html.with_suffix(".md").exists():
                 drifts.append(f"[孤儿html] {html.name} 无对应 md")
+        if len(pairs) == before:
+            drifts.append(f"[零检查] {sub} 无 md/html 配对")
     for md, html in pairs:
         check_pair(md, html, drifts)
     if drifts:
         print(f"漂移 {len(drifts)} 处：")
         print("\n".join(drifts))
         return 1
-    print(f"OK: {len(pairs)} 对 md/html 一致，无作废残留，无孤儿")
+    print(f"OK: 检查 {len(pairs)} 对 md/html 的标题及 ADR 标记，无指定作废表述，无孤儿；未检查全文一致性")
     return 0
 
 if __name__ == "__main__":

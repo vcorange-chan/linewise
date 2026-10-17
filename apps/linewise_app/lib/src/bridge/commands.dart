@@ -22,8 +22,8 @@ class PingCommand extends ShellCommand {
 
 /// 预留占位：导入素材（本批未接线）。
 ///
-/// TODO(R1)：接线时加幂等信封，import 键策略＝Rust 内容哈希
-/// （见终审 R1 / 06 §10.8），勿预生成随机 v7。
+/// TODO(R1)：发送前保存 UUID v7，响应丢失/重试复用该键；
+/// Rust 内容哈希另作业务去重键（ADR-CODEX-01 用户批准）。
 class ImportMaterialCommand extends ShellCommand {
   const ImportMaterialCommand(this.path);
 

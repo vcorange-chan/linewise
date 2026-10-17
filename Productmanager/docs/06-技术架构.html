@@ -188,7 +188,7 @@ struct EditOp {
 <hr>
 <h2>10. 八项共漏设计</h2>
 <h3>10.1 SRS 算法（FSRS）</h3>
-<p>调度器纯逻辑归 core；决定 srs_records 表结构与 srs_queue 快照字段——算法未定即契约未定，故进 v1；srs 答题事件表＋派生快照随 storage <strong>首版迁移链</strong>落库，卡片粒度＝句级卡（sentence_id 单主键；错词记录 wrong_words 入错题表、供画像/推荐，不做独立 FSRS 调度，服务端全记 UI 不显——ADR-U0-02 用户定案 A）；fsrs_state 字段集＝stability/difficulty/lapses/reps/last_review_at（落库记录，UI 不显示）。集成点：scoring 产出→调度输入。proptest 三不变量：复习间隔单调性（成功时间隔不减）、错卡重置规则、每日新卡/复习卡配额守恒。</p>
+<p>调度器纯逻辑归 core；决定 srs_records 表结构与 srs_queue 快照字段——算法未定即契约未定，故进 v1；srs 答题事件表＋派生快照随 storage <strong>首版迁移链</strong>落库，卡片粒度＝句级卡（sentence_id 单主键；错词记录 wrong_words 入错题表、供画像/推荐，不做独立 FSRS 调度，服务端全记 UI 不显——ADR-U0-02 用户定案 A）；fsrs_state 字段集＝stability/difficulty/lapses/reps/last_review_at（落库记录，UI 不显示）。集成点：scoring 产出→调度输入。表驱动回归覆盖三不变量（随机性质测试待补）：复习间隔单调性（成功时间隔不减）、错卡重置规则、每日新卡/复习卡配额守恒。</p>
 <h3>10.2 模型 OTA 状态机</h3>
 <p>pipeline_spec 的第二个实例（端云共享 spec 首战）。七态迁移表：Idle→Checking→Downloading⇄Paused→Verifying→Activating→Active；失败分支：断点续传（分块落盘+续传偏移持久化）、校验损坏重下、激活失败原子回滚保旧模型、Failed→Retrying。磁盘预检+旧语种模型 LRU+容量水位；失败回退云端 ASR（能力降级经 GetCapabilities 下发）；进度事件复用节流契约。首启无模型可降级可用。验收：任意断点杀进程续跑不重来；激活失败旧模型可用。</p>
 <h3>10.3 编译期裁剪</h3>
@@ -202,7 +202,7 @@ struct EditOp {
 <h3>10.7 quota 事件</h3>
 <p><code>QuotaEntitlementChanged{type, delta, remaining, reason: Consumption|Refill|Adjust}</code> 进 v1 事件目录实时推送，兑现"UI 不轮询"。开源版经 GetCapabilities 宣告无此事件流。字段准入走双消费者 provisional 首例。</p>
 <h3>10.8 命令幂等与取消结算</h3>
-<p>命令幂等三层（ADR-U0-08）：idempotency_keys（24h TTL 防抖，同键返回首次结果）｜task_id 任务身份（重试恒沿原任务、不新生账单主体；Dispatched 派发事实落此）｜ledger 计费账本（派发事实＋用量，长期不过期）。三表表名＋主键＋外键进 storage 首版迁移链、列随实现。场景表：听写重复提交 key=draft_id；同文件重复导入 key=内容哈希（顺手解决重复导入）；网络重试重放。供应商无幂等支持时只承诺「不主动二次派发＋Ambiguous 先查账」，禁承诺「绝不重复计费」。取消结算：AsrProvider.cancel 返回三态枚举 <code>CancelSettlement = KnownUsage{billable_ms, 凭证} | PendingSettlement{查询凭证} | Unknown</code>；只落供应商真实提供的数字，Unknown 不估算。三家一致语义：已发生用量必计、取消后不再产生新计量、契约不承诺取消免费。</p>
+<p>命令幂等三层（ADR-U0-08）：idempotency_keys（24h TTL 防抖，同键返回首次结果）｜task_id 任务身份（重试恒沿原任务、不新生账单主体；Dispatched 派发事实落此）｜ledger 计费账本（派发事实＋用量，长期不过期）。三表表名＋主键＋外键进 storage 首版迁移链、列随实现。场景表：请求重放键一律为发送前持久化的 UUID，响应丢失后复用同键；draft_id 是听写业务去重键，内容哈希是材料业务去重键，二者独立于请求重放键（ADR-CODEX-01，2026-10-17 用户批准）。供应商无幂等支持时只承诺「不主动二次派发＋Ambiguous 先查账」，禁承诺「绝不重复计费」。取消结算：AsrProvider.cancel 返回三态枚举 <code>CancelSettlement = KnownUsage{billable_ms, 凭证} | PendingSettlement{查询凭证} | Unknown</code>；只落供应商真实提供的数字，Unknown 不估算。三家一致语义：已发生用量必计、取消后不再产生新计量、契约不承诺取消免费。</p>
 <hr>
 <h2>11. 架构铁律八条</h2>
 <ol>
@@ -232,4 +232,4 @@ struct EditOp {
 <li>core 按工序填算法；<strong>app crate 创建锚点=第一个真实消费者（headless）需要驱动完整流程之日，headless 壳与 app 同日创建</strong>——headless 是契约冻结后每次变更的守护，晚于 UI 壳出现则"契约先行"在第一行 UI 代码落地时即失去自动验证。</li>
 <li>端到端冒烟 harness 常驻，作 core 填充期接口假设校验。</li>
 </ol>
-</div></body></html>
+</div><section><h2>15. 代码补漏登记（2026-10-17）</h2><p>ADR-CODEX-01：用户批准请求 UUID 与业务去重键分离，替代 §10.8 与 02-R1 的混用表述。原始轨不删除重叠正文，派生轨合并重叠簇并撤销词级精度；无效区间/词戳显式报错。LRC end_estimated 向下传递为 Degraded，媒体真实终点确认后解除。采纳记录与 grounded 分开，用户采纳不制造音频依据。当前 EditScript 仅支持版本 2，不支持版本须先走显式迁移再校验；无隐式猜测迁移。FFI api_version=2（字幕终点精度字段），domain 行版本与 provider_contract 各自演进。Checkpoint 执行器的完备性检查独立于只校顺序的 validate_dispatch_order。原 ADR-U0-04 设备规范序不等于 FSRS 时间序，跨设备调度接线前须另定时钟偏差/迟到策略。Q9 装配根选择按 deliverables/q9-composition-roots.md 定稿落实：app、bootstrap、headless 同批创建。实际验收与待办见仓库 DEVELOPMENT.md。</p></section></body></html>

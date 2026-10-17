@@ -220,7 +220,7 @@ classDiagram
     class ProcessedAudioContract {
         <<双断言类型级表达（ADR-U0-01）>>
         +verify_length_unchanged() "断言①渲染前后解码域 PCM 样本数相等"
-        +verify_mute_spans() "断言②静音段样本全零（解码域）"
+        +verify_mute_spans() "区间合法性（非样本归零验证）"
     }
     class Verdict {
         <<enum · LlmProvider::verify_equivalence 返回（06 §3.6 契约目标）>>
