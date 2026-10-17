@@ -71,6 +71,7 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
   String? get materialId => course?['material_id'] as String?;
+  bool get readingOnly => course?['reading_only'] == true;
   Map<String, dynamic>? get currentSentence {
     final id = playback?['sentence_id'];
     for (final sentence in sentences) {
@@ -132,6 +133,11 @@ class WorkspaceController extends ChangeNotifier {
         }) as Map,
       );
       score = null;
+      if (readingOnly) {
+        playback = null;
+        await device?.apply({'audio_path': null, 'playing': false});
+        return;
+      }
       await playbackIntent(
         sentenceId == null
             ? {'snapshot': <String, dynamic>{}}
@@ -143,7 +149,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> submit(String input, bool composing) async {
-    if (composing || currentSentence == null) return;
+    if (readingOnly || composing || currentSentence == null) return;
     await run(() async {
       score = Map<String, dynamic>.from(
         await _write('dictation', {
@@ -158,7 +164,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> rate(String rating) async {
-    if (currentSentence == null) return;
+    if (readingOnly || currentSentence == null) return;
     await run(() async {
       await _write('rate', {
         'material_id': materialId,
@@ -170,12 +176,34 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
-  Future<void> importSubtitle(String path, String language) async {
+  Future<void> importSubtitle(
+    String path,
+    String language, {
+    String? audioPath,
+  }) async {
     await run(() async {
       final result = await _write('import', {
         'source_path': path,
         'language': language,
         'format': path.split('.').last.toLowerCase(),
+        if (path.toLowerCase().endsWith('.txt')) ...{
+          'audio_path': audioPath,
+          'alignment_config':
+              !Platform.isWindows ||
+                  (preferences['alignment_python'] as String? ?? '').isEmpty ||
+                  (preferences['alignment_model_path'] as String? ?? '').isEmpty
+              ? null
+              : {
+                  'python_executable': preferences['alignment_python'],
+                  'model_path': preferences['alignment_model_path'],
+                  'job_root': '${root.path}/alignment',
+                  'decode': {
+                    'ffmpeg': preferences['ffmpeg_path'],
+                    'ffprobe': preferences['ffprobe_path'],
+                    'job_root': '${root.path}/alignment-decode',
+                  },
+                },
+        },
       });
       final id = (result as Map)['material_id'] as String;
       await refresh();
@@ -184,8 +212,13 @@ class WorkspaceController extends ChangeNotifier {
           'course': {'material_id': id},
         }) as Map,
       );
-      await playbackIntent({'snapshot': <String, dynamic>{}});
-      notice = '字幕已导入，可审查原文或继续整理文稿。';
+      if (readingOnly) {
+        playback = null;
+        await device?.apply({'audio_path': null, 'playing': false});
+      } else {
+        await playbackIntent({'snapshot': <String, dynamic>{}});
+      }
+      notice = course?['reading_notice'] as String? ?? '字幕已导入，可审查原文或继续整理文稿。';
     });
   }
 
@@ -231,7 +264,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> attachMedia(String? path) async {
-    if (materialId == null) return;
+    if (materialId == null || readingOnly) return;
     await run(() async {
       await _write('attach', {
         'material_id': materialId,
@@ -248,6 +281,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> reviewSentence(String sentenceId, String action) async {
     if (materialId == null) return;
     await run(() async {
+      final previousMaterial = materialId;
       if (playback != null) {
         await playbackIntent({'pause': <String, dynamic>{}});
       }
@@ -260,7 +294,10 @@ class WorkspaceController extends ChangeNotifier {
       );
       playback = null;
       score = null;
-      notice = '文稿已更新。请重新准备音频后播放；已有练习的句子保持原学习文稿。';
+      await refresh();
+      notice = materialId != previousMaterial
+          ? '已打开文稿的新修订，旧课程和练习记录仍然保留。请重新准备音频后学习。'
+          : '文稿已更新，请重新准备音频后播放。';
     });
   }
 

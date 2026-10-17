@@ -50,20 +50,34 @@ class _StudyPageState extends State<StudyPage> {
     return WorkspacePage(
       title: '学习',
       children: [
-        Text(
-          view?['mode'] == 'intensive' ? '逐句精听' : '连续播放',
-          style: const TextStyle(fontSize: 17),
-        ),
+        if (workspace?.readingOnly != true)
+          Text(
+            view?['mode'] == 'intensive' ? '逐句精听' : '连续播放',
+            style: const TextStyle(fontSize: 17),
+          ),
         if (sentence == null)
           const NoCourse()
-        else ...[
+        else if (workspace!.readingOnly) ...[
+          Text(
+            workspace.course?['reading_notice'] as String? ??
+                '阅读稿没有音频时间轴，可阅读和翻译。',
+          ),
+          const SizedBox(height: 16),
+          for (final item in workspace.sentences) ...[
+            SentenceText(sentence: item),
+            const Divider(),
+          ],
+        ] else ...[
           const SizedBox(height: 12),
-          AspectRatio(
-            aspectRatio: 16 / 9,
+          SizedBox(
+            height: (MediaQuery.sizeOf(context).height * 0.34).clamp(
+              120.0,
+              260.0,
+            ),
             child: ColoredBox(
               color: Colors.black,
               child:
-                  workspace!.device?.buildVideo() ??
+                  workspace.device?.buildVideo() ??
                   const Center(child: Icon(Icons.headphones)),
             ),
           ),

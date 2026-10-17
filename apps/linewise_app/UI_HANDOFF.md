@@ -12,15 +12,16 @@
 
 ## 已接入口
 
-字幕及本地语音导入、整理/独立核对/翻译、审查 diff 与还原/采纳、音频准备/复用已有 PCM 重建、学习/打字听写、到期句卡自评、课程 JSON 导出、多服务配置和独立模型路由。密钥由 `flutter_secure_storage` 保存；普通设置只含 `credential_ref`。无配置启动只打开本机资料；没有余额/价格查询或启动模型推理。
+字幕及本地语音导入、英文 TXT 本地 CTC 对齐或阅读稿降级、整理/独立核对/翻译、审查 diff 与还原/采纳、音频准备/复用已有 PCM 重建、学习/打字听写、到期句卡自评、课程 JSON 导出、多服务配置和独立模型路由。阅读稿明确显示 Rust 的原因，不展示播放、听写或复习自评，也不从字数推断时间。密钥由 `flutter_secure_storage` 保存；普通设置只含 `credential_ref`。无配置启动只打开本机资料；没有余额/价格查询或启动模型推理。
 
 每次实际写入均在 outbox 落盘后 `beginOperation` 一次；取消同时通知 Rust 和活动 Android 原生 job，串接下一工序前再次检查客户端取消标志。原始视频自持路径和 `audio_path` 均来自 Rust，客户端不提供 raw/clean 选择器。MediaKit 每 20ms 读取 mpv 音频时钟送 Rust 判断句界；仅位置变化不重建整页。
 
 ## 当前验证
 
-- Flutter 组件/真实磁盘日志回归：12 项通过。包含真实 launch 加载失败、延迟握手后销毁、系统返回/命令面板、无配置六页、IME 组词、数字输入不导航、Rust 投影展示、UUID/时间重启复用和输入改变另起请求，以及 320px 窄屏/横屏六页无溢出。
-- 原生桥专项当前因未设置最新版 DLL/Headless 路径而跳过 1 项；不能算 Windows 新版 FFI 或播放器通过。
-- `flutter analyze --no-pub` 无问题。Windows 新插件原生构建、最新版 DLL 加载、整页截图及实际媒体句末误差仍待本批接线后收口。Android 本地解码/JNI 专项证据另见仓库 `ANDROID_VALIDATION.md` 及媒体模块记录，不能代替全应用验收。
+- Flutter 组件/真实磁盘日志回归：13 项通过。包含真实 launch 加载失败、延迟握手后销毁、系统返回/命令面板、无配置六页、IME 组词、数字输入不导航、Rust 投影展示、UUID/时间重启复用和输入改变另起请求、reading 投影不触发音频/听写写入，以及 320px 窄屏/横屏六页无溢出。
+- 最新 Windows DLL 原生专项另设实际 DLL/Headless 路径执行，Unicode/整数精度、SQLite 重放与关闭释放 1 项通过。
+- `flutter analyze --no-pub` 无问题。完整 Windows debug runner 构建通过；真实插件加载、视频原件与独立音轨、本地 FFmpeg 准备、Rust 听写保存/复习入队/自评、安全存储实际写读删除均通过。`target/windows-native-proof-02/native_validation.json` errors 为空，8 次句末暂停在实际 mpv 暂停后、seek 前读取冻结音频时钟，误差为 23/11/22/20/11/21/19/9 ms，最大 23ms（目标 50ms、上限 80ms）。六页 PNG 已逐张查看；学习页随后限制视频高度，避免控制和正文被挤出首屏。
+- runner 分组输入明确采用离线 replay 夹具，只证明真实客户端/共享学习/媒体接线，不能充作真实服务商、完整素材、全部复习档位或发行包验收。Android 本地解码/JNI 专项证据另见仓库 `ANDROID_VALIDATION.md` 及媒体模块记录，不能代替全应用验收。
 
 ## 复现
 
@@ -29,6 +30,9 @@ flutter test --no-pub
 flutter analyze --no-pub
 flutter build windows --debug --no-pub
 # 原生专项需要设置 LINEWISE_FFI_LIBRARY、LINEWISE_HEADLESS_EXE 后再运行测试。
+flutter run -d windows -t tool/native_validation.dart --no-pub --dart-define=LINEWISE_SMOKE_ROOT=<仓库绝对路径>/target/windows-native-proof-新编号 --dart-define=LINEWISE_REPO=<仓库绝对路径>
 ```
+
+runner 使用全新验证目录，不覆盖已有学习库；仅建立独立的安全存储临时键，验证后删除。失败写入 `native_validation.json`；不能以 Flutter 工具的退出码或“Lost connection”单独认定通过。学习稿修订可能返回新 material_id，界面直接使用返回课程，并刷新列表，旧课程/练习由 Rust 保留。
 
 工具/模型路径由用户设置；不自动下载模型。Android `target/media-android-jniLibs` 的本地 Whisper 库由媒体模块构建脚本生成，不把模型放进安装包。正式签名和发行验收以发布阶段结果为准。

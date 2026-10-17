@@ -50,6 +50,8 @@ class _SettingsPageState extends State<SettingsPage> {
     'whisper_model_dir': 'Whisper 模型目录',
     'whisper_model': 'Whisper 模型名称',
     'android_whisper_model_path': 'Android Whisper 模型文件',
+    'alignment_python': '英文文稿对齐 Python 程序',
+    'alignment_model_path': '英文 CTC 模型目录',
   };
   void _load(WorkspaceController workspace) {
     _loaded = true;
@@ -198,7 +200,9 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text('独立核对请选择与文稿整理不同的模型。'),
         const SizedBox(height: 24),
         const Text('本地工具', style: TextStyle(fontSize: 17)),
-        const Text('仅在处理时使用已安装的工具；启动不会下载或加载模型。'),
+        const Text(
+          '仅在处理时使用已安装的工具；启动不会下载或加载模型。英文 TXT 可先选择音频再导入进行本地对齐；没有配置或对齐失败时保存为阅读稿。',
+        ),
         for (final path in _paths.entries)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -213,7 +217,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 if (path.key.endsWith('_path') ||
-                    path.key == 'whisper_executable')
+                    path.key == 'whisper_executable' ||
+                    path.key == 'alignment_python')
                   IconButton(
                     tooltip: '选择程序',
                     onPressed: !available

@@ -10,6 +10,7 @@ import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 
 class _Api implements WorkspaceApi {
+  bool reading = false;
   final writes = <PendingWrite>[];
   final queries = <Map<String, dynamic>>[];
   @override
@@ -31,14 +32,16 @@ class _Api implements WorkspaceApi {
       return {
         'material_id': 'course',
         'language': 'en',
+        'reading_only': reading,
+        'reading_notice': reading ? '没有音频时间轴，仅供阅读。' : null,
         'sentences': [
           {
             'sentence_id': 'sentence',
             'raw_text': 'Original source',
             'clean_text': 'Rust reference',
             'translation': '来自核心的译文',
-            'start_ms': 100,
-            'end_ms': 900,
+            'start_ms': reading ? null : 100,
+            'end_ms': reading ? null : 900,
           },
         ],
       };
@@ -78,6 +81,57 @@ class _Api implements WorkspaceApi {
 }
 
 void main() {
+  testWidgets(
+    'reading projection hides playback and dictation without time inference',
+    (tester) async {
+      late Directory directory;
+      await tester.runAsync(() async {
+        directory = await Directory('build/test-workspace')
+            .createTemp('reading-');
+      });
+      final api = _Api()..reading = true;
+      final workspace = WorkspaceController(
+        api: api,
+        root: directory,
+        outbox: RequestOutbox(
+          Directory('${directory.path}/outbox'),
+          newId: () => 'unused',
+        ),
+      );
+      await tester.runAsync(() async {
+        await workspace.start();
+        await workspace.openCourse('course');
+        await workspace.submit('answer', false);
+        await workspace.rate('good');
+        await workspace.attachMedia('source');
+      });
+      final nav = ShellNav()..selectRoot(ShellPageId.study);
+      final bridge = BridgeController(
+        handshake: () async => throw StateError('offline'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ShellPage(workspace: workspace, nav: nav, bridge: bridge),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('没有音频时间轴，仅供阅读。'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dictation-input')), findsNothing);
+      expect(find.byKey(const ValueKey('play-pause')), findsNothing);
+      expect(api.writes, isEmpty);
+      expect(
+        api.queries.any((query) => query.containsKey('playback')),
+        isFalse,
+      );
+      await tester.pumpWidget(const SizedBox());
+      workspace.dispose();
+      bridge.dispose();
+      nav.dispose();
+      await tester.runAsync(() async {
+        await directory.delete(recursive: true);
+      });
+    },
+  );
   testWidgets(
     'shared Rust projection, IME gate, number input and persisted write dispatch',
     (tester) async {

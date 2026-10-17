@@ -51,10 +51,11 @@ class RecallPage extends StatelessWidget {
               child: const Text('打开听写'),
             ),
           ),
-        if (workspace?.currentSentence case final sentence?) ...[
+        if (workspace?.readingOnly != true &&
+            workspace?.currentSentence != null) ...[
           const Divider(),
           const Text('当前句自评', style: TextStyle(fontSize: 17)),
-          SentenceText(sentence: sentence),
+          SentenceText(sentence: workspace!.currentSentence!),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -68,7 +69,7 @@ class RecallPage extends StatelessWidget {
                 OutlinedButton(
                   key: ValueKey('rate-${rating.key}'),
                   onPressed: available
-                      ? () => workspace!.rate(rating.key)
+                      ? () => workspace.rate(rating.key)
                       : null,
                   child: Text(rating.value),
                 ),

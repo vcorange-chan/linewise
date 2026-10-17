@@ -51,11 +51,15 @@ class _ImportPageState extends State<ImportPage> {
                         subtitle: true,
                       );
                       if (path == null) return;
-                      await workspace.importSubtitle(path, _language);
+                      await workspace.importSubtitle(
+                        path,
+                        _language,
+                        audioPath: _media,
+                      );
                       if (mounted) widget.nav.push(ShellPageId.progress);
                     }),
               icon: const Icon(Icons.subtitles),
-              label: const Text('选择字幕并导入'),
+              label: const Text('选择字幕或文稿并导入'),
             ),
             OutlinedButton.icon(
               key: const ValueKey('choose-media'),
@@ -84,7 +88,10 @@ class _ImportPageState extends State<ImportPage> {
             runSpacing: 10,
             children: [
               OutlinedButton(
-                onPressed: available && workspace?.materialId != null
+                onPressed:
+                    available &&
+                        workspace?.materialId != null &&
+                        workspace?.readingOnly != true
                     ? () async {
                         await workspace!.attachMedia(_media!);
                       }
@@ -122,7 +129,9 @@ class _ImportPageState extends State<ImportPage> {
             key: ValueKey('course-${item['material_id']}'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.library_books),
-            title: Text('${item['language']} · ${item['sentence_count']} 句'),
+            title: Text(
+              '${item['language']} · ${item['sentence_count']} 句${item['reading_only'] == true ? ' · 阅读稿' : ''}',
+            ),
             subtitle: Text((item['material_id'] as String).substring(0, 12)),
             trailing: const Icon(Icons.chevron_right),
             onTap: !available

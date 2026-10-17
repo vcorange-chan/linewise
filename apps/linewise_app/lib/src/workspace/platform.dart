@@ -146,6 +146,21 @@ class NativeWorkspaceApi implements WorkspaceApi {
           'sentence_count': response.sentenceCount.toInt(),
         };
       case 'import':
+        if (payload['format'] == 'txt') {
+          final result = await native.processText(
+            requestJson: jsonEncode({
+              'idempotency_key': request.id,
+              'source_path': payload['source_path'],
+              'language': payload['language'],
+              'audio_path': payload['audio_path'],
+            }),
+            alignmentConfigJson: payload['alignment_config'] == null
+                ? null
+                : jsonEncode(payload['alignment_config']),
+            nowMs: request.createdAt,
+          );
+          return {'material_id': result.materialId};
+        }
         final format = native.SubtitleFormat.values.byName(
           payload['format'] as String,
         );
@@ -303,8 +318,9 @@ Future<String?> pickExecutable() async {
 }
 
 class MediaKitDevice implements PlaybackDevice {
-  MediaKitDevice({required this.onPosition});
+  MediaKitDevice({required this.onPosition, this.onPause});
   final Future<void> Function(int) onPosition;
+  final void Function(int? audioClockMs, Map<String, dynamic> view)? onPause;
   Player? _player;
   VideoController? _video;
   Timer? _clock;
@@ -324,14 +340,21 @@ class MediaKitDevice implements PlaybackDevice {
 
   Future<void> _apply(Map<String, dynamic> view) async {
     if (_disposed) return;
+    final wasPlaying = _last['playing'] == true;
     _last = view;
     final audio = view['audio_path'] as String?;
-    if (audio == null) return;
+    if (audio == null) {
+      await _player?.pause();
+      _source = null;
+      _audio = null;
+      return;
+    }
     _applying = true;
     try {
       if (_player == null) {
         MediaKit.ensureInitialized();
         _player = Player();
+        _video = VideoController(_player!);
         _clock = Timer.periodic(
           const Duration(milliseconds: 20),
           (_) => _tick(),
@@ -341,6 +364,14 @@ class MediaKitDevice implements PlaybackDevice {
       final source = view['source_path'] as String? ?? audio;
       final changed = _source != source;
       final trackChanged = _audio != audio;
+      // Pause before seek/track IO so a late boundary cannot keep playing while
+      // a new track opens. Timing probes read the frozen clock before any seek.
+      if (view['playing'] != true || changed || trackChanged) {
+        await player.pause();
+        if (wasPlaying && view['playing'] != true && onPause != null) {
+          onPause!(await readAudioClockMs(), view);
+        }
+      }
       if (changed) {
         await player.open(Media(source), play: false);
         _source = source;
@@ -378,16 +409,24 @@ class MediaKitDevice implements PlaybackDevice {
     if (platform is! NativePlayer) return;
     _ticking = true;
     try {
-      final seconds = double.tryParse(await platform.getProperty('time-pos'));
-      if (seconds != null && seconds.isFinite && seconds >= 0) {
-        await onPosition((seconds * 1000).round());
-      }
+      final position = await readAudioClockMs();
+      if (position != null) await onPosition(position);
     } catch (_) {
       // Native load/play errors surface on the originating command. No guessed
       // wall-clock position is ever substituted for the player's audio clock.
     } finally {
       _ticking = false;
     }
+  }
+
+  /// Read-only native audio clock, also used by platform timing acceptance.
+  Future<int?> readAudioClockMs() async {
+    final platform = _player?.platform;
+    if (platform is! NativePlayer) return null;
+    final seconds = double.tryParse(await platform.getProperty('time-pos'));
+    return seconds != null && seconds.isFinite && seconds >= 0
+        ? (seconds * 1000).round()
+        : null;
   }
 
   @override

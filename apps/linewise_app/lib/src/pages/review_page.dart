@@ -24,6 +24,11 @@ class _ReviewPageState extends State<ReviewPage> {
         if (workspace?.course == null)
           NoCourse(nav: widget.nav)
         else ...[
+          if (workspace!.readingOnly)
+            Text(
+              workspace.course?['reading_notice'] as String? ??
+                  '当前为阅读稿，尚无音频时间轴。',
+            ),
           const Text('原始文稿始终保留。只有通过核对的修改会进入学习文稿和音频。'),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -44,21 +49,21 @@ class _ReviewPageState extends State<ReviewPage> {
             children: [
               FilledButton(
                 key: const ValueKey('prepare-course'),
-                onPressed: available ? () => workspace!.prepare(_target) : null,
+                onPressed: available ? () => workspace.prepare(_target) : null,
                 child: const Text('整理文稿并翻译'),
               ),
               OutlinedButton(
-                onPressed: !available
+                onPressed: !available || workspace.readingOnly
                     ? null
-                    : () => workspace!.attachMedia(null),
+                    : () => workspace.attachMedia(null),
                 child: const Text('重新准备音频'),
               ),
               OutlinedButton(
-                onPressed: !available
+                onPressed: !available || workspace.readingOnly
                     ? null
                     : () => showActionError(context, () async {
                         final path = await pickPrivateFile(
-                          workspace!,
+                          workspace,
                           subtitle: false,
                         );
                         if (path != null) await workspace.attachMedia(path);
@@ -69,7 +74,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 onPressed: !available
                     ? null
                     : () => showActionError(context, () async {
-                        final file = await workspace!.exportCourse();
+                        final file = await workspace.exportCourse();
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('课程已导出：${file.path}')),
@@ -85,7 +90,7 @@ class _ReviewPageState extends State<ReviewPage> {
             ],
           ),
           const SizedBox(height: 16),
-          for (final sentence in workspace!.sentences) ...[
+          for (final sentence in workspace.sentences) ...[
             SentenceText(sentence: sentence, showRaw: true),
             Wrap(
               spacing: 8,
