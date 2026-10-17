@@ -188,7 +188,53 @@ def verify_assets(contents: Path, remote_root: str, assets: dict, fade_ms: int =
             "fade_scope": "Only actual mute region and unchanged samples outside the renderer's fade bands are asserted"}
 
 
-def verify_closed_db(contents: Path, remote_root: str, request_id: str, model_sha: str) -> dict:
+def verify_job_bindings(connection: sqlite3.Connection, request_id: str, seed_ids: dict) -> list[dict]:
+    """Exact captured UUIDs, persisted enum and typed payload are distinct checks."""
+    if not isinstance(seed_ids, dict) or set(seed_ids) != {"short", "long"}:
+        raise ValueError("Expected captured short/long seed UUID mapping")
+    expected = {request_id: ("real_asr", "audio_source", "native_audio_source", "cancelled")}
+    for role in ["short", "long"]:
+        ids = seed_ids[role]
+        if not isinstance(ids, dict) or set(ids) != {"local_transcript", "prepare"}:
+            raise ValueError("Expected exact local_transcript/prepare seed IDs")
+        for operation, captured in ids.items():
+            if not isinstance(captured, str) or not captured or captured in expected:
+                raise ValueError("Seed/ASR UUID reused or absent")
+            expected[captured] = (role, operation, operation, "completed")
+    rows = connection.execute("SELECT request_id,state,operation,command,result FROM processing_jobs ORDER BY enqueue_seq").fetchall()
+    if len(rows) != 5 or {row[0] for row in rows} != set(expected):
+        raise ValueError("Jobs are not exactly the four captured seeds and original real-ASR UUID")
+    verified, details = [], {}
+    for rid, state, operation, blob, result_blob in rows:
+        role, wanted_operation, wanted_variant, wanted_state = expected[rid]
+        envelope = json.loads(blob)
+        payload_bytes = bytes(envelope["payload"])
+        payload = json.loads(payload_bytes)
+        command = payload["command"]
+        if (state != wanted_state or operation != wanted_operation or envelope.get("operation") != operation
+                or envelope.get("request_id") != rid or digest(payload_bytes) != envelope.get("payload_hash")
+                or payload.get("version") != 1 or set(command) != {wanted_variant}):
+            raise ValueError("Captured job operation/state/envelope/payload binding mismatch")
+        request = command[wanted_variant]["request"]
+        embedded_id = request.get("request_id") if wanted_variant == "prepare" else request.get("idempotency_key")
+        if embedded_id != rid:
+            raise ValueError("Persisted typed command changed the captured original UUID")
+        result = json.loads(result_blob) if result_blob is not None else None
+        if role != "real_asr" and (not isinstance(result, dict) or not isinstance(result.get("material_id"), str)):
+            raise ValueError("Completed seed material result missing")
+        details[rid] = (request, result)
+        verified.append({"request_id": rid, "role": role, "operation": operation,
+                         "command_variant": wanted_variant, "state": state,
+                         "envelope_sha256": digest(blob), "payload_sha256": digest(payload_bytes)})
+    for role in ["short", "long"]:
+        imported = details[seed_ids[role]["local_transcript"]][1]["material_id"]
+        prepared_request, prepared_result = details[seed_ids[role]["prepare"]]
+        if prepared_request.get("material_id") != imported or prepared_result["material_id"] != imported:
+            raise ValueError("Seed preparation is not bound to its own imported material")
+    return verified
+
+
+def verify_closed_db(contents: Path, remote_root: str, request_id: str, model_sha: str, seed_ids: dict) -> dict:
     """Read the closed archive copy, never the live device or default workspace."""
     db = contents / "linewise.sqlite"
     if not db.is_file():
@@ -202,8 +248,7 @@ def verify_closed_db(contents: Path, remote_root: str, request_id: str, model_sh
         rows = connection.execute("SELECT state,stage,generation,cancel_requested FROM processing_jobs WHERE request_id=?", (request_id,)).fetchall()
         if len(rows) != 1 or rows[0][0] != "cancelled" or rows[0][3] != 1:
             raise ValueError("Original ASR request was not durably Cancelled")
-        if connection.execute("SELECT count(*) FROM processing_jobs").fetchone()[0] != 1:
-            raise ValueError("Expected one real ASR admission; declared seed uses direct import only")
+        jobs = verify_job_bindings(connection, request_id, seed_ids)
         stages, transcribe_keys = [], {}
         for stage, attempt, state, blob, sha, output in connection.execute(
                 "SELECT stage_id,attempt,state,record,record_hash,output_path FROM native_stages WHERE request_id=? ORDER BY stage_id,attempt", (request_id,)):
@@ -255,6 +300,7 @@ def verify_closed_db(contents: Path, remote_root: str, request_id: str, model_sh
         raise ValueError("Read-only oracle modified copied DB/WAL bytes")
     return {"request_id": request_id, "state": rows[0][0], "stage": rows[0][1], "generation": rows[0][2],
             "native_stages": stages, "real_asr_sessions": len(transcribe_keys), "cursor": cursor,
+            "captured_jobs": jobs,
             "next_frame": next_frame, "chunks": chunks, "completed_raw_rows": len(chunks),
             "accepted_prefix_count": len(accepted), "db_wal_before": before, "db_wal_after": after,
             "scope": "Closed isolated archive only; zero completed chunks is explicitly empty-prefix evidence, not a claim of nonempty prefix preservation"}
@@ -669,7 +715,7 @@ def main() -> int:
         for name, expected in [("natural-95s.wav", identities["source_sha256"]), ("declared-words.json", identities["fixture_sha256"])]:
             if digest((contents / name).read_bytes()) != expected:
                 raise RuntimeError("Archived original input bytes changed")
-        report["closed_db_oracle"] = verify_closed_db(contents, remote_root, value["asr_request_id"], identities["model_sha256"])
+        report["closed_db_oracle"] = verify_closed_db(contents, remote_root, value["asr_request_id"], identities["model_sha256"], value["seed_request_ids"])
         next_rows = [item["native_next_entrance"] for item in report["observations"] if item["native_next_entrance"]]
         if not next_rows:
             report["unavailable"].append("No original native inference entrance captured")

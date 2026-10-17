@@ -218,6 +218,8 @@ class ClosedArchiveDbTests(unittest.TestCase):
         self.db = self.root / "linewise.sqlite"
         self.remote = "/data/user/0/dev.linewise.linewise_app/files/android-media-memory/controlled-case"
         self.request, self.model, self.plan_id = "original-controlled-request", "c" * 64, "b" * 64
+        self.seeds = {"short": {"local_transcript": "short-import", "prepare": "short-prepare"},
+                      "long": {"local_transcript": "long-import", "prepare": "long-prepare"}}
         key = {"request_id": self.request, "stage_id": "stage-one", "attempt": 1, "generation": 1}
         output = self.remote + "/speech/session/output.json"
         record = {"key": key, "state": "stopped", "stop": {"key": key}, "output_path": output,
@@ -232,12 +234,26 @@ class ClosedArchiveDbTests(unittest.TestCase):
         blob = lambda value: json.dumps(value).encode()
         with sqlite3.connect(self.db) as db:
             db.executescript("""
-                CREATE TABLE processing_jobs(request_id TEXT,state TEXT,stage TEXT,generation INT,cancel_requested INT);
+                CREATE TABLE processing_jobs(enqueue_seq INTEGER PRIMARY KEY,request_id TEXT,state TEXT,stage TEXT,generation INT,cancel_requested INT,operation TEXT,command BLOB,result BLOB);
                 CREATE TABLE native_stages(request_id TEXT,stage_id TEXT,attempt INT,state TEXT,record BLOB,record_hash TEXT,output_path TEXT);
                 CREATE TABLE asr_plans(request_id TEXT,plan_id TEXT,next_index INT,next_frame INT,plan BLOB,plan_hash TEXT,manifest BLOB);
                 CREATE TABLE asr_chunks(plan_id TEXT,chunk_index INT,accepted INT,raw BLOB,raw_hash TEXT,receipt BLOB,receipt_hash TEXT);
             """)
-            db.execute("INSERT INTO processing_jobs VALUES(?,?,?,?,?)", (self.request, "cancelled", "asr", 1, 1))
+            def add_job(rid, variant, material=None):
+                request = {"request_id" if variant == "prepare" else "idempotency_key": rid}
+                if variant == "prepare":
+                    request["material_id"] = material
+                payload = blob({"version": 1, "command": {variant: {"request": request}}})
+                operation = "audio_source" if variant == "native_audio_source" else variant
+                envelope = blob({"request_id": rid, "operation": operation, "payload": list(payload), "payload_hash": digest(payload)})
+                state = "cancelled" if variant == "native_audio_source" else "completed"
+                result = blob({"material_id": material}) if material is not None else None
+                db.execute("INSERT INTO processing_jobs(request_id,state,stage,generation,cancel_requested,operation,command,result) VALUES(?,?,?,?,?,?,?,?)",
+                           (rid, state, "asr" if state == "cancelled" else None, 1, int(state == "cancelled"), operation, envelope, result))
+            for role, ids in self.seeds.items():
+                add_job(ids["local_transcript"], "local_transcript", "material-" + role)
+                add_job(ids["prepare"], "prepare", "material-" + role)
+            add_job(self.request, "native_audio_source")
             db.execute("INSERT INTO native_stages VALUES(?,?,?,?,?,?,?)", (self.request, "stage-one", 1, "stopped", blob(record), digest(blob(record)), output))
             db.execute("INSERT INTO asr_plans VALUES(?,?,?,?,?,?,?)", (self.request, self.plan_id, 1, 480000, blob(plan), digest(blob(plan)), None))
             db.execute("INSERT INTO asr_chunks VALUES(?,?,?,?,?,?,?)", (self.plan_id, 0, 1, raw, digest(raw), blob(receipt), digest(blob(receipt))))
@@ -249,18 +265,20 @@ class ClosedArchiveDbTests(unittest.TestCase):
         db.close()
 
     def verify(self):
-        return verify_closed_db(self.root, self.remote, self.request, self.model)
+        return verify_closed_db(self.root, self.remote, self.request, self.model, self.seeds)
 
     def test_closed_copy_read_preserves_db_bytes_and_binds_original_stop_and_completed_raw(self):
         result = self.verify()
         self.assertEqual(result["db_wal_before"], result["db_wal_after"])
         self.assertEqual(result["real_asr_sessions"], 1)
+        self.assertEqual(len(result["captured_jobs"]), 5)
+        self.assertEqual([r["command_variant"] for r in result["captured_jobs"]].count("native_audio_source"), 1)
         self.assertEqual(result["accepted_prefix_count"], 1)
         self.assertEqual(result["chunks"][0]["raw_sha256"], digest(self.published.read_bytes()))
 
     def test_wrong_request_or_nonfinal_original_job_does_not_accept_cleanup(self):
         with self.assertRaisesRegex(ValueError, "durably Cancelled"):
-            verify_closed_db(self.root, self.remote, "different-request", self.model)
+            verify_closed_db(self.root, self.remote, "different-request", self.model, self.seeds)
         self.mutate("UPDATE processing_jobs SET state='cancelling'")
         with self.assertRaisesRegex(ValueError, "durably Cancelled"):
             self.verify()
@@ -299,9 +317,42 @@ class ClosedArchiveDbTests(unittest.TestCase):
         keeper.close()  # The copied WAL remains the sole new-state evidence.
         before = {p.name: digest(p.read_bytes()) for p in copied.glob("linewise.sqlite*")}
         with self.assertRaisesRegex(ValueError, "durably Cancelled"):
-            verify_closed_db(copied, self.remote, self.request, self.model)
+            verify_closed_db(copied, self.remote, self.request, self.model, self.seeds)
         for name, sha in before.items():
             self.assertEqual(digest((copied / name).read_bytes()), sha)
+
+    def test_undeclared_job_or_forged_seed_uuid_set_cannot_pass_a_count_only_check(self):
+        wrong = copy.deepcopy(self.seeds)
+        wrong["short"]["local_transcript"] = wrong["long"]["local_transcript"]
+        with self.assertRaisesRegex(ValueError, "reused"):
+            verify_closed_db(self.root, self.remote, self.request, self.model, wrong)
+        self.mutate("INSERT INTO processing_jobs(request_id,state,operation) VALUES('extra','completed','prepare')")
+        with self.assertRaisesRegex(ValueError, "exactly the four"):
+            self.verify()
+
+    def replace_command(self, rid, change):
+        with sqlite3.connect(self.db) as db:
+            envelope = json.loads(db.execute("SELECT command FROM processing_jobs WHERE request_id=?", (rid,)).fetchone()[0])
+            payload = json.loads(bytes(envelope["payload"]))
+            change(payload)
+            encoded = json.dumps(payload).encode()
+            envelope.update(payload=list(encoded), payload_hash=digest(encoded))
+            db.execute("UPDATE processing_jobs SET command=? WHERE request_id=?", (json.dumps(envelope).encode(), rid))
+        db.close()
+
+    def test_audio_source_operation_cannot_hide_a_desktop_payload_variant(self):
+        def change(payload):
+            payload["command"]["audio_source"] = payload["command"].pop("native_audio_source")
+        self.replace_command(self.request, change)
+        with self.assertRaisesRegex(ValueError, "payload binding"):
+            self.verify()
+
+    def test_completed_prepare_must_target_its_own_seed_material(self):
+        def change(payload):
+            payload["command"]["prepare"]["request"]["material_id"] = "material-long"
+        self.replace_command(self.seeds["short"]["prepare"], change)
+        with self.assertRaisesRegex(ValueError, "own imported material"):
+            self.verify()
 
 
 class ObservationTests(unittest.TestCase):

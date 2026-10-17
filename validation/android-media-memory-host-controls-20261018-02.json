@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "date": "2026-10-18",
+  "scope": "Host offline oracle correction following actual public-FFI durable-queue counterexample; no phone/build/SDK/model run",
+  "prior_as_run": {
+    "commit": "f61d6a69b6f59cf704cedce30f8167aba23608d7",
+    "receipt": "validation/android-media-memory-host-controls-20261018-01.json",
+    "sha256": "49535428c360f1815afd1b98a9c4b53d13f6aa1a2aa2c81afbfe520830fd2d73",
+    "controls_passed_at_that_version": 35,
+    "old_receipt_unchanged": true,
+    "limitation": "Old total-jobs==1 premise was wrong despite its controlled tests. Old source and as-run evidence remain in Git; this revision corrects the actual public direct-entry behavior."
+  },
+  "real_counterexample": {
+    "directory": "target/media-memory-preflight-05",
+    "dll_sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+    "producer": "Existing media-owned actual FFI preflight, not rerun by this host batch",
+    "seed_request_ids": {
+      "short": {
+        "local_transcript": "01a14bcb-17f3-778b-9466-03888c358037",
+        "prepare": "01a14bcb-1855-76d9-a50d-235b1cc47648"
+      },
+      "long": {
+        "local_transcript": "01a14bcb-1a8d-7571-8c10-491258fd4bb6",
+        "prepare": "01a14bcb-1b37-7032-9d1c-8f7661a6fa11"
+      }
+    },
+    "jobs": [
+      {
+        "request_id": "01a14bcb-17f3-778b-9466-03888c358037",
+        "role": "short",
+        "operation": "local_transcript",
+        "state": "completed",
+        "envelope_sha256": "78eae6cb1b39ebff05a42c8d75a12df09eac8ee7d5a8b4bc1d132d082f22711f",
+        "payload_sha256": "8afef24c3d17387001bd928f2ffff0d250893660a563b49a221267ae1aded691",
+        "material_id": "81dda904be6b9289133507a961abc67565b622a60bca0a300031a5facfaf76e3"
+      },
+      {
+        "request_id": "01a14bcb-1855-76d9-a50d-235b1cc47648",
+        "role": "short",
+        "operation": "prepare",
+        "state": "completed",
+        "envelope_sha256": "7861b21dce56d6d10f7eddeab02c9b78c262701639c5f946c28fd27d914afbfe",
+        "payload_sha256": "e4645370fcaf770f316a35e8b346d5de99218a055ba580d9a0241d6a7bbe53e7",
+        "material_id": "81dda904be6b9289133507a961abc67565b622a60bca0a300031a5facfaf76e3"
+      },
+      {
+        "request_id": "01a14bcb-1a8d-7571-8c10-491258fd4bb6",
+        "role": "long",
+        "operation": "local_transcript",
+        "state": "completed",
+        "envelope_sha256": "5718a8279d5992f76b534247ae37b5316d1f443fe57781ee8a9be03a33eab9a2",
+        "payload_sha256": "d37dd6ac2a9099facd0f2a3db392d637a8d772b51662cd0d3a5419d4c56a139c",
+        "material_id": "91d83c7e44a46766c002f93f2001e86697aa9591a398836d9969c336efda1fbc"
+      },
+      {
+        "request_id": "01a14bcb-1b37-7032-9d1c-8f7661a6fa11",
+        "role": "long",
+        "operation": "prepare",
+        "state": "completed",
+        "envelope_sha256": "387595fe0ce915ad886c01127f0fe004ede608b040318a37ab3384d8001ea113",
+        "payload_sha256": "6da6e2c886d07489f2862c6c8faf460ba271850844045c87145bd135a7ceee6f",
+        "material_id": "91d83c7e44a46766c002f93f2001e86697aa9591a398836d9969c336efda1fbc"
+      }
+    ],
+    "job_count": 4,
+    "operations": {
+      "local_transcript": 2,
+      "prepare": 2
+    },
+    "all_completed": true,
+    "each_prepare_matches_its_captured_import_material": true,
+    "db_wal_before": {
+      "linewise.sqlite": "de4ca736829a27842e2b182f1a56fbbccadc006cea8bb02695547db3b6c53ece"
+    },
+    "db_wal_after": {
+      "linewise.sqlite": "de4ca736829a27842e2b182f1a56fbbccadc006cea8bb02695547db3b6c53ece"
+    },
+    "old_gate_would_reject_this_legitimate_seed_workspace": true,
+    "real_ASR_not_present_in_this_preflight": true,
+    "phone_ASR_success_claimed": false
+  },
+  "corrected_gate": {
+    "expected_job_count": 5,
+    "exact_uuid_set": "4 captured seed UUIDs plus original real-ASR UUID, no unrelated jobs",
+    "seed_shape": "seed_request_ids.short/long.local_transcript/prepare, captured before original public calls, never inferred from database order",
+    "seed_state": "Completed; SQL operation/envelope operation/typed payload/embedded UUID/payload SHA and own imported material binding all checked",
+    "real_ASR": "SQL/envelope ProcessingOperation AudioSource serializes as audio_source; typed ProcessingCommand payload must uniquely be native_audio_source, original UUID Cancelled/cancel_requested. Desktop audio_source payload cannot substitute.",
+    "inference_count": "Exactly one original native transcribe session and matching model/stop receipts; four seed jobs are not model inferences",
+    "unchanged_guards": "Closed DB/WAL/raw receipt and file hashes; native stop identity, cursor/prefix; host FGS/PID and unavailable/partial constraints unchanged"
+  },
+  "verification": {
+    "new_host_controls": 33,
+    "reused_SAF_controls": 5,
+    "total": 38,
+    "passed": 38,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": "target/media-memory-host-controls-01/tests-10.log",
+    "py_compile_exit_code": 0,
+    "diff_check_exit_code": 0
+  },
+  "new_negative_controls": [
+    "extra undeclared job rejected",
+    "duplicate or forged seed UUID set rejected",
+    "desktop payload behind same audio_source operation rejected",
+    "completed prepare targeting the other seed material rejected"
+  ],
+  "limits": [
+    "This remains offline preparation and read-only verification of an existing seed workspace, not a real Android run or performance checkpoint.",
+    "No synthetic ASR job was inserted into the actual preflight DB; the expected five-job phone archive remains to be observed.",
+    "Old 35 as-run receipt/source hashes are not overwritten or restated as 38.",
+    "Device/install/Play Protect/model activity remains paused for the user and coordinated resource owners."
+  ],
+  "artifacts": {
+    "apps/linewise_app/tool/android_media_memory_host.py": {
+      "bytes": 47379,
+      "sha256": "1c49082672612d1e16e860853f4011729cf60b6dee3ffacf05c1986281f41c97"
+    },
+    "apps/linewise_app/tool/test_android_media_memory_host.py": {
+      "bytes": 27614,
+      "sha256": "079332c238cd52d0453afabfb7c6ebc21ed5baf24598ac18b264a747096089bf"
+    },
+    "target/media-memory-host-controls-01/tests-10.log": {
+      "bytes": 7164,
+      "sha256": "bd3b51a7388d3c6c73bc5b779b4d9d73d02628890d31f6b60dcb1caa8f4a2aa5"
+    },
+    "target/media-memory-preflight-05/preflight.json": {
+      "bytes": 5110,
+      "sha256": "9c26d751503ca174cfadf345b93edaa67bba3d733feb41f7c6221c9017a5efb7"
+    }
+  }
+}
