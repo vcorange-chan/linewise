@@ -87,4 +87,4 @@
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
 
-本次新增依据：`target/media-android-proof/asr-response.json` 与 `asr-verification.json` 的实际 JNI 推理输出。max_rss_kb=741484，不能据此宣布手机性能、完整 App 流程或阶段 5 已完成；量化和端到端联调继续。
+本次新增依据：`target/media-android-proof/asr-response.json` 与 `asr-verification.json` 的实际 JNI 推理输出。small 模型实测峰值超过 740,000 KiB，不能据此宣布手机性能、完整 App 流程或阶段 5 已完成；量化和端到端联调继续。
