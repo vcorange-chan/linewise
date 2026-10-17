@@ -1,0 +1,249 @@
+{
+  "validation_id": "shutdown-full-regression-20261018-01",
+  "recorded_at_utc": "2026-10-17T22:09:53.484331+00:00",
+  "status": "passed_automatic_regression_not_new_package_or_device_acceptance",
+  "source_head": "55a733559471d8b5c63a142e2c7fc171d9fd65e9",
+  "rust": {
+    "command": "cargo test --workspace --all-features --offline -j 1 -- --test-threads=1",
+    "exit_code": 0,
+    "passed": 597,
+    "failed": 0,
+    "ignored": 20,
+    "suite_summaries": 99,
+    "tracked_inputs_before_after_equal": 424,
+    "source_head": "55a733559471d8b5c63a142e2c7fc171d9fd65e9"
+  },
+  "strict_clippy": {
+    "command": "cargo clippy --workspace --all-features --all-targets --offline -j 1 -- -D warnings",
+    "exit_code": 0
+  },
+  "client": {
+    "analysis_command": "dart analyze --fatal-infos .",
+    "analysis_result": "No issues found!",
+    "analysis_exit_code": 0,
+    "test_command": "cached flutter_tools.snapshot --suppress-analytics test --no-pub --concurrency=1 --reporter expanded",
+    "passed": 110,
+    "skipped": 27,
+    "failed": 0,
+    "exit_code": 0,
+    "tracked_inputs_before_after_equal": 110
+  },
+  "tool_attempts": [
+    {
+      "status": "failed_preparation_before_analysis",
+      "record": "client-preparation-first-error.json",
+      "cause": "Wrong cwd for evidence destination; no product source or test ran."
+    },
+    {
+      "command": "flutter analyze --no-pub",
+      "tool_session": 17654,
+      "status": "cancelled_by_operator_without_result",
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "observed_processes": [
+        3452,
+        36700,
+        28768,
+        24928
+      ],
+      "all_observed_processes_absent_before_alternative": true,
+      "limit": "Processes were live with no analysis result; exact underlying cause unproven. Same SDK direct Dart full-directory analysis subsequently passed; not relabelled as successful flutter analyze."
+    }
+  ],
+  "prepared_source_mapping": {
+    "fixed_head": "55a733559471d8b5c63a142e2c7fc171d9fd65e9",
+    "working_input_differences": [
+      "crates/linewise-bootstrap/validation/downloaded-vtt-queue-20261018.json",
+      "crates/linewise-core/examples/spike_s1_pcm_timing.rs",
+      "crates/linewise-core/examples/spike_s3_cmd_script.rs",
+      "crates/linewise-core/src/cache.rs",
+      "crates/linewise-core/src/consent.rs",
+      "crates/linewise-core/src/edit_script.rs",
+      "crates/linewise-core/src/lww.rs",
+      "crates/linewise-core/src/practice.rs",
+      "crates/linewise-core/src/scoring.rs",
+      "crates/linewise-core/src/task.rs",
+      "crates/linewise-core/src/text_track.rs",
+      "crates/linewise-core/src/timing.rs",
+      "crates/linewise-core/src/webvtt_entities.rs",
+      "crates/linewise-core/tests/common/mod.rs",
+      "crates/linewise-core/tests/golden_edit_script.rs",
+      "crates/linewise-core/tests/golden_pipeline_spec.rs",
+      "crates/linewise-core/tests/golden_view_state.rs",
+      "crates/linewise-core/tests/mutation/harness.rs",
+      "crates/linewise-core/tests/mutation/main.rs",
+      "crates/linewise-core/tests/mutation/rules.rs",
+      "crates/linewise-media/android/NATIVE_CHUNK_JVM.md",
+      "crates/linewise-media/android/PROJECTION_RECEIPT_TEST.md",
+      "crates/linewise-media/android/build_projection_receipt_test.py",
+      "crates/linewise-media/android/build_whisper.py",
+      "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt",
+      "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt",
+      "crates/linewise-media/android/src/main/cpp/local_whisper.cpp",
+      "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalMediaDecoder.kt",
+      "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt",
+      "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalWhisper.kt",
+      "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+      "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt",
+      "crates/linewise-media/android/src/projectionReceiptTest/java/dev/linewise/media/ProjectionReceiptInstrumentation.java",
+      "crates/linewise-media/android/tests/ProjectionReceiptTest.java",
+      "crates/linewise-media/android/tests/cpp/native_chunk_response.cpp",
+      "crates/linewise-media/android/validation/20261017T083303Z-a70785250bca.json",
+      "crates/linewise-media/android/validation/20261017T083410Z-179ee1db08fb.json",
+      "crates/linewise-media/android/validation/20261017T083854Z-29de4e1e677f.json",
+      "crates/linewise-media/android/validation/20261017T084257Z-e539bafff7b8.json",
+      "crates/linewise-media/android/validation/20261017T084301Z-19cebd3fc074.json",
+      "crates/linewise-media/android/validation/20261017T091922Z-acb7190857b3-rust.json",
+      "crates/linewise-media/android/validation/20261017T091922Z-acb7190857b3.json",
+      "crates/linewise-media/android/validation/20261017T093238Z-6df2575dd44a-rust.json",
+      "crates/linewise-media/android/validation/20261017T093238Z-6df2575dd44a.json",
+      "crates/linewise-media/android/validation/20261017T093937Z-6fb10558ac2b-failed.json",
+      "crates/linewise-media/android/validation/20261017T095919Z-d9e55c0b17bb-rust.json",
+      "crates/linewise-media/android/validation/20261017T095919Z-d9e55c0b17bb.json",
+      "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a-jni-restored.json",
+      "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a-rust.json",
+      "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a.json",
+      "crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json",
+      "crates/linewise-media/android/validation/android-default-model-20261017-05.json",
+      "crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json",
+      "crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json",
+      "crates/linewise-media/android/validation/android-native-ranges-20261017-05.json",
+      "crates/linewise-media/android/validation/android-native-ranges-20261017-06.json",
+      "crates/linewise-media/android/validation/android-native-ranges-20261017-07.json",
+      "crates/linewise-media/android/validation/android-public-native-20261017-02.json",
+      "crates/linewise-media/android/validation/android-public-native-20261017-03.json",
+      "crates/linewise-media/android/validation/android-public-native-20261017-04.json",
+      "crates/linewise-media/android/validation/android-public-startup-20261017T153937Z-bef97c58d2a9.json",
+      "crates/linewise-media/android/validation/android-release-4h-20261018-01.json",
+      "crates/linewise-media/android/validation/android-release-lifecycle-20261018-01.json",
+      "crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json",
+      "crates/linewise-media/android/validation/android-release-reading-20261018-02.json",
+      "crates/linewise-media/android/validation/android-task7-before-update-20261018-03.json",
+      "crates/linewise-media/android/validation/asr-physical-20261017T133557Z-4d5090e994a9-failure.json",
+      "crates/linewise-media/android/validation/build-20261017T091559Z-17d21ee0cc32-artifacts.json",
+      "crates/linewise-media/android/validation/build-20261017T091559Z-17d21ee0cc32.json",
+      "crates/linewise-media/android/validation/build-20261017T092658Z-2f93bc8adecd-artifacts.json",
+      "crates/linewise-media/android/validation/build-20261017T092658Z-2f93bc8adecd.json",
+      "crates/linewise-media/android/validation/build-20261017T095503Z-687823ca1526-artifacts.json",
+      "crates/linewise-media/android/validation/build-20261017T095503Z-687823ca1526.json",
+      "crates/linewise-media/android/validation/build-20261017T101227Z-ccb74ba36d17-artifacts.json",
+      "crates/linewise-media/android/validation/build-20261017T101227Z-ccb74ba36d17.json",
+      "crates/linewise-media/android/validation/build-entrypoint-20261017T152443Z-8bf003e53bee.json",
+      "crates/linewise-media/android/validation/failed-projection-20261018-01.json",
+      "crates/linewise-media/android/validation/jni-failed-projection-build-20261018-01.json",
+      "crates/linewise-media/android/validation/native-arm-build-20261017T133017Z-01d926af82be-sources.json",
+      "crates/linewise-media/android/validation/native-arm-build-20261017T133017Z-01d926af82be.json",
+      "crates/linewise-media/android/validation/native-chunk-response-20261017T124539Z-a2fb7b5ff2ca.json",
+      "crates/linewise-media/android/validation/native-chunk-response-20261017T132817Z-5b5c4e02add0.json",
+      "crates/linewise-media/android/validation/native-chunk-response-20261017T135654Z-9e44fee5f8f3-legacy-comparison.json",
+      "crates/linewise-media/android/validation/native-chunk-response-20261017T135654Z-9e44fee5f8f3.json",
+      "crates/linewise-media/android/validation/native-identity-old-inputs-20261017T125818Z-aac0fb80346b.json",
+      "crates/linewise-media/android/validation/native-identity-tests-20261017T125743Z-7443c029494d.json",
+      "crates/linewise-media/android/validation/native-identity-tests-20261017T132451Z-80f4c19305bf.json",
+      "crates/linewise-media/android/validation/native-identity-tests-20261017T135708Z-758c2acd8a0d.json",
+      "crates/linewise-media/android/validation/native-jni-build-20261017T130039Z-7468983281d5-postflight.json",
+      "crates/linewise-media/android/validation/native-jni-build-20261017T132835Z-c92e9eaa925d-postflight.json",
+      "crates/linewise-media/android/validation/native-jni-build-20261017T140022Z-8a2c97ed1a55-postflight.json",
+      "crates/linewise-media/android/validation/native-publish-20261017T132517Z-d58edd8af65f.json",
+      "crates/linewise-media/android/validation/native-session-20261017T135553Z-b76198927ef7.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T123641Z-07d055a5e84c.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T132454Z-3cf46bba5256.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T135626Z-39c91e956101.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T140643Z-e8fbf52881df.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T145840Z-334f3bbc4efc.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T155348Z-25eaa6c266b7.json",
+      "crates/linewise-media/android/validation/native-stage-coordination-20261017T164415Z-e88914c72896.json",
+      "crates/linewise-media/android/validation/native-stage-device-20261017T131852Z-14ace9793d3f-hardlink.json",
+      "crates/linewise-media/android/validation/native-stage-device-20261017T131852Z-14ace9793d3f.json",
+      "crates/linewise-media/android/validation/native-stage-device-20261017T133527Z-4fd729cafefd.json",
+      "crates/linewise-media/android/validation/projection-receipt-controls-20261018-01.json",
+      "crates/linewise-media/android/validation/projection-receipt-controls-20261018-02.json",
+      "crates/linewise-media/android/validation/release-readonly-receipt-20261018-01.json",
+      "crates/linewise-media/android/validation/release-support-20261017T102850Z-134f3b3eff7a.json",
+      "crates/linewise-media/android/validation/release-support-20261017T102934Z-d628257108fa.json",
+      "crates/linewise-media/android/validation/release-window-component-20261018-01.json",
+      "crates/linewise-media/android/validation/release-window-input-20261018-02.json",
+      "crates/linewise-media/android/validation/session-fixture-oracle-20261017T140758Z-5ea019a0ea65.json",
+      "crates/linewise-media/android/validation/speech-coordination-20261017T120237Z-859284173945.json",
+      "crates/linewise-media/android/validation/speech-coordination-20261017T123203Z-da0009c94608.json",
+      "crates/linewise-media/android/validation/speech-coordination-20261017T135240Z-2aac7436f7de.json",
+      "crates/linewise-media/android/verify_native_stage_runner.py",
+      "crates/linewise-media/android/verify_projection_receipt.py",
+      "crates/linewise-media/android/verify_projection_receipt_controls.py",
+      "crates/linewise-media/validation/frame-slice-20261017T115907Z-07891f584c2c.json",
+      "crates/linewise-media/validation/frame-slice-20261017T120042Z-6370317f4590.json",
+      "crates/linewise-media/validation/slice-eof-20261017T121036Z-4f16596d5b58.json",
+      "crates/linewise-media/validation/slice-eof-20261017T121228Z-4d0753ce5140.json"
+    ],
+    "differences_are_only_CRLF_LF": true,
+    "limit": "New app artifacts must still be built and exercised; line-ending-only source comparison is not byte equality of included recipes or a package run."
+  },
+  "logs": {
+    "rust.log": {
+      "path": "target/full-regression-shutdown-20261018-01/rust.log",
+      "bytes": 71075,
+      "sha256": "ff33552d3583b563520ec308ae134f911550556b5862c73ff125c881800d74d0"
+    },
+    "rust-exit.txt": {
+      "path": "target/full-regression-shutdown-20261018-01/rust-exit.txt",
+      "bytes": 3,
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    "clippy.log": {
+      "path": "target/full-regression-shutdown-20261018-01/clippy.log",
+      "bytes": 372,
+      "sha256": "ea04e7b067d525a7fbd5b0055f9974959c9d0ba390efbd1bc683e2c76cb78755"
+    },
+    "clippy-exit.txt": {
+      "path": "target/full-regression-shutdown-20261018-01/clippy-exit.txt",
+      "bytes": 3,
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    "dart-analyze.log": {
+      "path": "target/full-regression-shutdown-20261018-01/dart-analyze.log",
+      "bytes": 34,
+      "sha256": "eeefab5b264775588de04e26d268f8030dea0ac432a1a66085b42286dfd347c5"
+    },
+    "dart-analyze-exit.txt": {
+      "path": "target/full-regression-shutdown-20261018-01/dart-analyze-exit.txt",
+      "bytes": 3,
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    "flutter-tests.log": {
+      "path": "target/full-regression-shutdown-20261018-01/flutter-tests.log",
+      "bytes": 31642,
+      "sha256": "d086b585913714b2db11b7d2a3b547483cbf8de3b962ef2ede344a1015f19746"
+    },
+    "flutter-tests-exit.txt": {
+      "path": "target/full-regression-shutdown-20261018-01/flutter-tests-exit.txt",
+      "bytes": 3,
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    "analyze.log": {
+      "path": "target/full-regression-shutdown-20261018-01/analyze.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "client-preparation-first-error.json": {
+      "path": "target/full-regression-shutdown-20261018-01/client-preparation-first-error.json",
+      "bytes": 395,
+      "sha256": "7a0e6cea6d265c534be035286348ab383aaa0e6921f7f1c0f41ad4a3249f9c26"
+    },
+    "rust-inputs-before.json": {
+      "path": "target/full-regression-shutdown-20261018-01/rust-inputs-before.json",
+      "bytes": 56994,
+      "sha256": "66c2fc0a01a25828ac6820592237f97880d796cb824931041ff865dd5493f8ef"
+    },
+    "client-inputs-before.json": {
+      "path": "target/full-regression-shutdown-20261018-01/client-inputs-before.json",
+      "bytes": 14229,
+      "sha256": "ff52f1b5e521f5809e8892d2dec6b622ce3ee33c6be90c776e04b835b7ea512f"
+    }
+  },
+  "scope_limits": [
+    "Rust 20 ignored and client 27 skipped are not counted as passed; environment-specific/native/model/GUI gaps remain.",
+    "Prior 50 shutdown-targeted tests overlap this full run and are not added to 597.",
+    "No external semantic API, physical phone, visible Windows GUI or new Release package acceptance in this batch.",
+    "Original long inference is a separate live old-headless run, not evidence for this repair source."
+  ]
+}

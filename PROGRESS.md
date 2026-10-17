@@ -8,7 +8,7 @@
 
 本轮自动项补充（仍41/60）：媒体诊断的共享FFI/协议定向回归6项通过、主机采集离线控制38项通过，未编译部署新诊断包；不能算真机播放或内存验收。首四小时在424/480时被测试工具状态发布故障中断，原件全部保全，原任务Cancelled不再Resume；工具已通过真实文件锁控制，另起独立UUID/数据库完整复验，不拼接两轮结果。设备Play Protect本人选择、真实API和人工试听留待用户醒后；来源与启动身份见 `DEVELOPMENT.md` 当前快照。
 
-源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；现有96候选和运行中的旧headless不含此修复，新源完整workspace回归、重建与整机验收仍待执行。本轮不增加检查点，也不把旧595项基线当作新源全量通过。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
+源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；固定55a73355新源随后完整workspace597 passed/20 ignored、全targets严格Clippy、客户端110 passed/27 skips和完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`。现有96候选和运行中的旧headless不含此修复，重建与整机验收仍待执行；本轮不增加检查点，不覆盖旧595项基线。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
 
 | 阶段 | 已验收 | 百分比 |
 |---|---:|---:|

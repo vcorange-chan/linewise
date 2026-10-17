@@ -6,7 +6,7 @@
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
-**源码新增普通关闭恢复修复2ff068c，现有96/e503包尚未包含。** 通用shutdown停止原native尝试，不再写用户取消意图；重开后未完成任务按原UUID继续，已保存块不重推。明确Stop仍为Cancelled终态。50项受控native/runtime/SQLite回归、对应5target严格Clippy及只读peer通过，见 `validation/native-runtime-shutdown-recovery-20261018-01.json`；没有新包、真实模型或实机验证，不把旧595完整回归或在跑旧headless四小时结果移记到新修复。资源可用后补完整回归和两端新包；用户资料/旧Cancelled行保持原样。
+**源码新增普通关闭恢复修复2ff068c，现有96/e503包尚未包含。** 通用shutdown停止原native尝试，不再写用户取消意图；重开后未完成任务按原UUID继续，已保存块不重推。明确Stop仍为Cancelled终态。50项受控native/runtime/SQLite回归、对应5target严格Clippy及只读peer通过，见 `validation/native-runtime-shutdown-recovery-20261018-01.json`。固定55a73355新源随后全量Rust597 passed/20 ignored、严格Clippy、客户端110 passed/27 skips、完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`；Flutter analyze初始化无结果已结束，未当作通过。新构建源已准备，仍无新包、真实模型或实机验证，不把旧headless四小时结果移记到新修复；用户资料/旧Cancelled行保持原样。
 
 **默认加载修复已通过 Windows 生产 launch() 实测；两端96新包已重打，Android默认启动及旧资料读取已实际通过。** 2cf Android APK 已实际保数据更新，94 段旧原件/游标完整，但默认加载器尝试 `libUNKNOWN.so` 导致只读降级，见 `crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json`。此前显式 DLL 测试绕过了默认库名，不能覆盖此缺陷。FRB 在完整 Cargo 元数据失败时静默生成 UNKNOWN；补依赖缓存后重新生成 `linewise_ffi`，Rust/API3 内容哈希未变。实际默认启动反例先红后绿、共享打包守门及后续客户端回归见 `validation/default-loader-startup-fix-20261018-01.json` 和 `validation/default-loader-release-gate-20261018-01.json`；早轮报告不含 Android 启动；本轮新包的默认启动/旧资料读取已有独立真机证据，可见 Windows GUI 仍待验。两端包与哈希见 `validation/releases/geek-candidate-96e59923.md`。
 

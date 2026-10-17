@@ -1,0 +1,609 @@
+{
+  "validation_id": "android-v1.1.7-fixed-recipe-review-20261018-01",
+  "recorded_at_utc": "2026-10-17T21:58:34.219281+00:00",
+  "status": "additional_source_and_static_link_evidence_not_distribution_or_legal_approval",
+  "scope": "Read-only fixed official text and existing v1.1.7 JAR members. No SDK, ADB, native execution, compilation, dependency changes, credential access or binary downloads. Candidate/JAR bytes are not changed.",
+  "parent_evidence": [
+    "validation/reviews/media-delivery/e503f615-packaged-inventory-20261018-01.json",
+    "validation/reviews/media-delivery/e503f615-build-strings-20261018-01.json",
+    "validation/reviews/media-delivery/e503f615-findings-20261018-01.md",
+    "validation/reviews/glm53-media-delivery-task.md"
+  ],
+  "build_commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+  "private_text_archive": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01",
+  "fixed_build_text_git_blob_checks": [
+    {
+      "path": "buildscripts/patch.sh",
+      "sha256": "e9868bf4f0d5a2b38d16a3180f5bf4c2ec3dea724e9ec813a856fee495624f06",
+      "git_blob_sha1": "51260010be888a9860d1cec7b037b6569e3c4be4",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/patches/mpv/mpv_lavc_set_java_vm.patch",
+      "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259",
+      "git_blob_sha1": "a5a5e92b340298df82558c3f2b3e3558cdd3331e",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/patches/ffmpeg/dash_base_url_escape.patch",
+      "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d",
+      "git_blob_sha1": "36ed6d5b26c41dd02362525e7fb96b061eaf48ba",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/patches/ffmpeg/hls_mp4_seek.patch",
+      "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd",
+      "git_blob_sha1": "58bffcefd983109b7ff43aee860893960f92acf6",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": ".github/workflows/build.yaml",
+      "sha256": "20afbaa9308cd8bb27daacc9e0302ccfeed916900f395229b292ac202a3fc264",
+      "git_blob_sha1": "6b0805d58803afe6886a05b2895838c30cbf04fb",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/mbedtls.sh",
+      "sha256": "38bae3d027654016c89e99aed790ab8e44350b0445a772a71655783fa42e62d2",
+      "git_blob_sha1": "220a81215816153b0589ac20f1cc6c4b17d12e6b",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/dav1d.sh",
+      "sha256": "8943b2c1da9f82016714cbb2b078f260ae04bb1591b0728ad475c5ca9f88a6dc",
+      "git_blob_sha1": "87a7198ac63fd641565a32c86137201e4c6552f4",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/libxml2.sh",
+      "sha256": "5b38bffaf0f9f51e331d007e4c5dca45bc7c28efc44537201b7d0d41bdb3b882",
+      "git_blob_sha1": "4418462119b7032e89987e75a458a6d64cda3e73",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/freetype.sh",
+      "sha256": "eed53ccad58a6c176b59261c51415d088c688553e77c76beec52d3c0df2183dc",
+      "git_blob_sha1": "752ba95ac61afa6c36e88b4eaa70dbe2c4b4487b",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/fribidi.sh",
+      "sha256": "ad23b070877d6787edd43d717b0b01b4eabd24745d52d5f9fb79eb0a34c6f7f3",
+      "git_blob_sha1": "19c1e80e4d1e91acc87828d75797d184b05e68c3",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/harfbuzz.sh",
+      "sha256": "4a2fd703ddd24e79e8e94272dfd9bd60a2a4dcb9c85346cef17738988e16d660",
+      "git_blob_sha1": "101c900909101cc7ff470f6848185d07c3ed0c17",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/libass.sh",
+      "sha256": "ba2cb3fee1e7f0ca7471878ade49ed5b266b36d210d1b6d6f786031c337ad484",
+      "git_blob_sha1": "fd95d94a1350d089bba86cfbf18998d1721ac1a0",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/scripts/mpv.sh",
+      "sha256": "313a43236bce351c146b7ab715c5011e39cc83340d48d69bf3042d4c21c9e6b1",
+      "git_blob_sha1": "7e4ea4e3312e55c096f4fa170c414a202ad461f7",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/include/depinfo.sh",
+      "sha256": "3ac50b68e1669694f3e0b77d45a66bdae27a7bb23600389f6cfb686b924483b3",
+      "git_blob_sha1": "481757452663bdac8162dea49e1699176411c5c7",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/include/download-deps.sh",
+      "sha256": "d84dbe632720a4a379fd7d92c4e12fbf353e23ce6e0d8cc39f61d1698a8b4cc3",
+      "git_blob_sha1": "11c1e409aa0f0826c1cd5ddf9aa2f7cb9f4133e3",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/bundle_default.sh",
+      "sha256": "c0ab402c1ef9ee07a2c5f246fa1a41f9c1cc3ff2c69c22ceb45a626a0eb2b0b4",
+      "git_blob_sha1": "b8bc62b7ae8772af3c48e0d28b1bc10bf2412859",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/build.sh",
+      "sha256": "b63326ce85fa2362d66650391545b356c0a63f6fd2c6a1373a138032d543f4c6",
+      "git_blob_sha1": "33282bdfbbd13543b325662f3e1c3033f18f863b",
+      "matches_fixed_build_tree": true
+    },
+    {
+      "path": "buildscripts/flavors/default.sh",
+      "sha256": "d5b84c3398fc673c6210f6b0559a163d5c1e1c146b1dc52eab211c3ad0ba09ce",
+      "git_blob_sha1": "5968d5d2dc84dd4726540b846acbd26caa1984c3",
+      "matches_fixed_build_tree": true
+    }
+  ],
+  "build_repository_license": {
+    "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/LICENSE",
+    "bytes": 1879,
+    "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799",
+    "git_blob_sha1": "cfaa955c74d733787bd8fdefb19d20dbae31a27a"
+  },
+  "declared_default_patch_set": [
+    {
+      "component": "mpv",
+      "path": "buildscripts/patches/mpv/mpv_lavc_set_java_vm.patch",
+      "effect": "Adds public mpv_lavc_set_java_vm wrapper calling av_jni_set_java_vm for the statically linked FFmpeg JNI environment; the function is defined in both shipped ELF dynamic symbol tables.",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/mpv/mpv_lavc_set_java_vm.patch",
+      "bytes": 1488,
+      "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259"
+    },
+    {
+      "component": "FFmpeg",
+      "path": "buildscripts/patches/ffmpeg/dash_base_url_escape.patch",
+      "effect": "Escapes XML special characters before replacing DASH BaseURL node content at two sites.",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/ffmpeg/dash_base_url_escape.patch",
+      "bytes": 1135,
+      "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d"
+    },
+    {
+      "component": "FFmpeg",
+      "path": "buildscripts/patches/ffmpeg/hls_mp4_seek.patch",
+      "effect": "Clears HLS current init-section marker on seeking so the MP4 initialization section can be fetched again.",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/ffmpeg/hls_mp4_seek.patch",
+      "bytes": 528,
+      "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd"
+    }
+  ],
+  "dirty_conclusion": "The fixed default patch recipe and observed added export explain a concrete expected modification to mpv 78d43740f5. They do NOT prove that this was the entire actual dirty worktree or that the two FFmpeg patches were in the shipped machine code. Producer full diff/checkout and build provenance remain missing.",
+  "default_graph": {
+    "mpv": [
+      "FFmpeg",
+      "libass"
+    ],
+    "FFmpeg": [
+      "mbedtls",
+      "dav1d",
+      "libxml2"
+    ],
+    "libass": [
+      "freetype",
+      "fribidi",
+      "harfbuzz"
+    ]
+  },
+  "not_automatically_shipped": [
+    "libogg",
+    "libvorbis",
+    "libvpx",
+    "libx264",
+    "fftools_ffi",
+    "Lua",
+    "libplacebo",
+    "shaderc"
+  ],
+  "default_graph_boundary": "download-deps.sh fetches optional repositories too; only dependency traversal, build options and actual binary evidence justify attribution. Transitive autodetected features still require the actual config/link manifest.",
+  "observed_local_ELF": [
+    {
+      "abi": "arm64-v8a",
+      "archive": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\media_kit_libs_android_video\\v1.1.7\\default-arm64-v8a.jar",
+      "archive_sha256": "4363dfa5d3d415b91c1f16f6fb90c3fe59a77dfd3f9b824d2b24b492d6b09df9",
+      "library_sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1",
+      "ELF_class": 64,
+      "dynamic_needed": [
+        "libm.so",
+        "libandroid.so",
+        "libOpenSLES.so",
+        "libEGL.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "defined_dynamic_export_count": 6723,
+      "patched_java_vm_export_present": true,
+      "version_string_candidates": [
+        "1.2.0-0-g676a864",
+        "commit: 0.17.1-0-ge8ad72accd3a84268275a9385beb701c9284e5b3",
+        "FFmpeg version: %s",
+        " is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.",
+        "FFmpeg version n6.0",
+        "?FFmpeg version n6.0",
+        "FFmpeg version n6.0",
+        "FFmpeg version n6.0",
+        ",9<FFmpeg version n6.0"
+      ],
+      "archive_sha256_after": "4363dfa5d3d415b91c1f16f6fb90c3fe59a77dfd3f9b824d2b24b492d6b09df9",
+      "defined_component_symbol_checks": {
+        "mbedtls": {
+          "symbol": "mbedtls_ssl_init",
+          "defined": true
+        },
+        "dav1d": {
+          "symbol": "dav1d_open",
+          "defined": true
+        },
+        "libxml2": {
+          "symbol": "xmlReadMemory",
+          "defined": true
+        },
+        "libass": {
+          "symbol": "ass_library_init",
+          "defined": true
+        },
+        "freetype": {
+          "symbol": "FT_Init_FreeType",
+          "defined": true
+        },
+        "fribidi": {
+          "symbol": "fribidi_log2vis",
+          "defined": false
+        },
+        "harfbuzz": {
+          "symbol": "hb_shape",
+          "defined": true
+        },
+        "FFmpeg": {
+          "symbol": "avcodec_version",
+          "defined": true
+        }
+      },
+      "additional_fribidi_defined_symbols": [
+        "fribidi_get_bidi_type",
+        "fribidi_get_bidi_type_name",
+        "fribidi_get_bidi_types",
+        "fribidi_get_bracket",
+        "fribidi_get_bracket_types",
+        "fribidi_get_joining_type",
+        "fribidi_get_joining_type_name",
+        "fribidi_get_joining_types",
+        "fribidi_get_mirror_char",
+        "fribidi_get_par_direction",
+        "fribidi_get_par_embedding_levels_ex",
+        "fribidi_join_arabic",
+        "fribidi_reorder_line",
+        "fribidi_shape",
+        "fribidi_shape_arabic",
+        "fribidi_shape_mirroring"
+      ]
+    },
+    {
+      "abi": "x86_64",
+      "archive": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\media_kit_libs_android_video\\v1.1.7\\default-x86_64.jar",
+      "archive_sha256": "90268cd15f0766e07fb8e427388c621161177c9eb343c544f327bd63232bb236",
+      "library_sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5",
+      "ELF_class": 64,
+      "dynamic_needed": [
+        "libm.so",
+        "libandroid.so",
+        "libOpenSLES.so",
+        "libEGL.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "defined_dynamic_export_count": 6997,
+      "patched_java_vm_export_present": true,
+      "version_string_candidates": [
+        "1.2.0-0-g676a864",
+        "commit: 0.17.1-0-ge8ad72accd3a84268275a9385beb701c9284e5b3",
+        "FFmpeg version: %s",
+        " is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.",
+        "FFmpeg version n6.0",
+        "?FFmpeg version n6.0",
+        "FFmpeg version n6.0",
+        "FFmpeg version n6.0",
+        "FFmpeg version n6.0"
+      ],
+      "archive_sha256_after": "90268cd15f0766e07fb8e427388c621161177c9eb343c544f327bd63232bb236",
+      "defined_component_symbol_checks": {
+        "mbedtls": {
+          "symbol": "mbedtls_ssl_init",
+          "defined": true
+        },
+        "dav1d": {
+          "symbol": "dav1d_open",
+          "defined": true
+        },
+        "libxml2": {
+          "symbol": "xmlReadMemory",
+          "defined": true
+        },
+        "libass": {
+          "symbol": "ass_library_init",
+          "defined": true
+        },
+        "freetype": {
+          "symbol": "FT_Init_FreeType",
+          "defined": true
+        },
+        "fribidi": {
+          "symbol": "fribidi_log2vis",
+          "defined": false
+        },
+        "harfbuzz": {
+          "symbol": "hb_shape",
+          "defined": true
+        },
+        "FFmpeg": {
+          "symbol": "avcodec_version",
+          "defined": true
+        }
+      },
+      "additional_fribidi_defined_symbols": [
+        "fribidi_get_bidi_type",
+        "fribidi_get_bidi_type_name",
+        "fribidi_get_bidi_types",
+        "fribidi_get_bracket",
+        "fribidi_get_bracket_types",
+        "fribidi_get_joining_type",
+        "fribidi_get_joining_type_name",
+        "fribidi_get_joining_types",
+        "fribidi_get_mirror_char",
+        "fribidi_get_par_direction",
+        "fribidi_get_par_embedding_levels_ex",
+        "fribidi_join_arabic",
+        "fribidi_reorder_line",
+        "fribidi_shape",
+        "fribidi_shape_arabic",
+        "fribidi_shape_mirroring"
+      ]
+    }
+  ],
+  "binary_version_binding": {
+    "mpv": "Both prior packaged strings: v0.36.0-549-g78d43740f5-dirty.",
+    "FFmpeg": "Both library members retain FFmpeg version n6.0 and LGPL version3-or-later configuration strings; current n6.0 resolves to ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2. This is not a full checkout attestation.",
+    "dav1d": "Both members retain 1.2.0-0-g676a864; prefix matches resolved 676a864a11af2c0522e1f992e770589543894686.",
+    "libass": "Both members retain full 0.17.1 commit e8ad72accd3a84268275a9385beb701c9284e5b3, exactly matching the resolved tag.",
+    "other_dependencies": "Defined representative symbols confirm code presence, not the exact checkout hash. fribidi_log2vis was absent, while 16 other fribidi symbols were actually defined; a single missing convenience symbol is not evidence the library was absent."
+  },
+  "components_and_fixed_license_pointers": [
+    {
+      "component": "FFmpeg",
+      "declared_ref": "n6.0",
+      "resolved_upstream_commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+      "official_repository": "https://github.com/FFmpeg/FFmpeg",
+      "fixed_source_tree": "https://github.com/FFmpeg/FFmpeg/tree/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+      "ref_resolution_url": "https://api.github.com/repos/FFmpeg/FFmpeg/commits/n6.0",
+      "ref_resolution_response_sha256": "e7c064f00b533445ba5e52fa50487b00c52446712591b44e67c6e41338ff3a90",
+      "license_observation": "LGPLv3-or-later observed in both binaries, version3 enabled; LGPLv3 supplemental text references GPLv3",
+      "license_texts": [
+        {
+          "path": "LICENSE.md",
+          "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/LICENSE.md",
+          "bytes": 4376,
+          "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\FFmpeg\\LICENSE.md"
+        },
+        {
+          "path": "COPYING.LGPLv3",
+          "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.LGPLv3",
+          "bytes": 7651,
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\FFmpeg\\COPYING.LGPLv3"
+        },
+        {
+          "path": "COPYING.GPLv3",
+          "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.GPLv3",
+          "bytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\FFmpeg\\COPYING.GPLv3"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "mbedtls",
+      "declared_ref": "v3.4.0",
+      "resolved_upstream_commit": "1873d3bfc2da771672bd8e7e8f41f57e0af77f33",
+      "official_repository": "https://github.com/Mbed-TLS/mbedtls",
+      "fixed_source_tree": "https://github.com/Mbed-TLS/mbedtls/tree/1873d3bfc2da771672bd8e7e8f41f57e0af77f33",
+      "ref_resolution_url": "https://api.github.com/repos/Mbed-TLS/mbedtls/commits/v3.4.0",
+      "ref_resolution_response_sha256": "59f37d63eaf0e48205e884f726dc088a4512e3ea09fa57768cc9c11c2c773367",
+      "license_observation": "Apache-2.0 top-level LICENSE; per-file/subcomponent exceptions still need actual-source inventory",
+      "license_texts": [
+        {
+          "path": "LICENSE",
+          "url": "https://raw.githubusercontent.com/Mbed-TLS/mbedtls/1873d3bfc2da771672bd8e7e8f41f57e0af77f33/LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\mbedtls\\LICENSE"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "dav1d",
+      "declared_ref": "1.2.0",
+      "resolved_upstream_commit": "676a864a11af2c0522e1f992e770589543894686",
+      "official_repository": "https://github.com/videolan/dav1d",
+      "fixed_source_tree": "https://github.com/videolan/dav1d/tree/676a864a11af2c0522e1f992e770589543894686",
+      "ref_resolution_url": "https://api.github.com/repos/videolan/dav1d/commits/1.2.0",
+      "ref_resolution_response_sha256": "d212df81c6d6b19c0057a62f226edadfe618502cfb018a10119d59878b4797d6",
+      "license_observation": "BSD-2-Clause top-level COPYING",
+      "license_texts": [
+        {
+          "path": "COPYING",
+          "url": "https://raw.githubusercontent.com/videolan/dav1d/676a864a11af2c0522e1f992e770589543894686/COPYING",
+          "bytes": 1317,
+          "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\dav1d\\COPYING"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "libxml2",
+      "declared_ref": "v2.10.3",
+      "resolved_upstream_commit": "f507d167f1755b7eaea09fb1a44d29aab828b6d1",
+      "official_repository": "https://github.com/GNOME/libxml2",
+      "fixed_source_tree": "https://github.com/GNOME/libxml2/tree/f507d167f1755b7eaea09fb1a44d29aab828b6d1",
+      "ref_resolution_url": "https://api.github.com/repos/GNOME/libxml2/commits/v2.10.3",
+      "ref_resolution_response_sha256": "0c04a4f4c5c63d6e5efef54616787cf4ab49111df198a2389e8902ef79be31df",
+      "license_observation": "MIT-style Copyright with named per-file notice exceptions",
+      "license_texts": [
+        {
+          "path": "Copyright",
+          "url": "https://raw.githubusercontent.com/GNOME/libxml2/f507d167f1755b7eaea09fb1a44d29aab828b6d1/Copyright",
+          "bytes": 1289,
+          "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\libxml2\\Copyright"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "freetype",
+      "declared_ref": "VER-2-13-0",
+      "resolved_upstream_commit": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+      "official_repository": "https://github.com/freetype/freetype",
+      "fixed_source_tree": "https://github.com/freetype/freetype/tree/de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+      "ref_resolution_url": "https://api.github.com/repos/freetype/freetype/commits/VER-2-13-0",
+      "ref_resolution_response_sha256": "47e63adf5eacd314754914e414ab2e5dd3896c1cf510282296e9dbb45542e5ee",
+      "license_observation": "FTL or GPLv2-or-later alternative; LICENSE.TXT also names internal zlib/BDF/PCF/HarfBuzz notices",
+      "license_texts": [
+        {
+          "path": "docs/FTL.TXT",
+          "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/docs/FTL.TXT",
+          "bytes": 6743,
+          "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\freetype\\docs\\FTL.TXT"
+        },
+        {
+          "path": "docs/GPLv2.TXT",
+          "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/docs/GPLv2.TXT",
+          "bytes": 17994,
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\freetype\\docs\\GPLv2.TXT"
+        },
+        {
+          "path": "LICENSE.TXT",
+          "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/LICENSE.TXT",
+          "bytes": 2074,
+          "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\freetype\\LICENSE.TXT"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "fribidi",
+      "declared_ref": "v1.0.12",
+      "resolved_upstream_commit": "6428d8469e536bcbb6e12c7b79ba6659371c435a",
+      "official_repository": "https://github.com/fribidi/fribidi",
+      "fixed_source_tree": "https://github.com/fribidi/fribidi/tree/6428d8469e536bcbb6e12c7b79ba6659371c435a",
+      "ref_resolution_url": "https://api.github.com/repos/fribidi/fribidi/commits/v1.0.12",
+      "ref_resolution_response_sha256": "619aa70d0d9b93e841ada17b29fa2efd1eb646e0c862e213e7c37cf0a66d4bc9",
+      "license_observation": "LGPLv2.1 COPYING",
+      "license_texts": [
+        {
+          "path": "COPYING",
+          "url": "https://raw.githubusercontent.com/fribidi/fribidi/6428d8469e536bcbb6e12c7b79ba6659371c435a/COPYING",
+          "bytes": 26440,
+          "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\fribidi\\COPYING"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "harfbuzz",
+      "declared_ref": "7.2.0",
+      "resolved_upstream_commit": "a321c4fee56b15247c10f9aa3db7e7ccb3b8173b",
+      "official_repository": "https://github.com/harfbuzz/harfbuzz",
+      "fixed_source_tree": "https://github.com/harfbuzz/harfbuzz/tree/a321c4fee56b15247c10f9aa3db7e7ccb3b8173b",
+      "ref_resolution_url": "https://api.github.com/repos/harfbuzz/harfbuzz/commits/7.2.0",
+      "ref_resolution_response_sha256": "b8de1e1e0f2026771d56806b987b9b2adb85814246a7c37558ad240a8dea0f49",
+      "license_observation": "Old MIT top-level COPYING with subdirectory/per-file exceptions",
+      "license_texts": [
+        {
+          "path": "COPYING",
+          "url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/a321c4fee56b15247c10f9aa3db7e7ccb3b8173b/COPYING",
+          "bytes": 1971,
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\harfbuzz\\COPYING"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "libass",
+      "declared_ref": "0.17.1",
+      "resolved_upstream_commit": "e8ad72accd3a84268275a9385beb701c9284e5b3",
+      "official_repository": "https://github.com/libass/libass",
+      "fixed_source_tree": "https://github.com/libass/libass/tree/e8ad72accd3a84268275a9385beb701c9284e5b3",
+      "ref_resolution_url": "https://api.github.com/repos/libass/libass/commits/0.17.1",
+      "ref_resolution_response_sha256": "8fe8acb11fd4efd6fb7ac62a620f6e2fdd956c0bc592c53b169c736b42a45197",
+      "license_observation": "ISC COPYING",
+      "license_texts": [
+        {
+          "path": "COPYING",
+          "url": "https://raw.githubusercontent.com/libass/libass/e8ad72accd3a84268275a9385beb701c9284e5b3/COPYING",
+          "bytes": 755,
+          "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\libass\\COPYING"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    },
+    {
+      "component": "mpv",
+      "declared_ref": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "resolved_upstream_commit": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "official_repository": "https://github.com/mpv-player/mpv",
+      "fixed_source_tree": "https://github.com/mpv-player/mpv/tree/78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "ref_resolution_url": "https://api.github.com/repos/mpv-player/mpv/commits/78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "ref_resolution_response_sha256": "67e6d5bd2c448c7bc99d7dfb0b50c66cacd4ae9cea5998ab9afe7e94953e9277",
+      "license_observation": "LGPLv2.1-or-later mode declared by -Dgpl=false; linked-library constraints remain separate",
+      "license_texts": [
+        {
+          "path": "Copyright",
+          "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/Copyright",
+          "bytes": 3740,
+          "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\mpv\\Copyright"
+        },
+        {
+          "path": "LICENSE.LGPL",
+          "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/LICENSE.LGPL",
+          "bytes": 26530,
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\mpv\\LICENSE.LGPL"
+        },
+        {
+          "path": "LICENSE.GPL",
+          "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/LICENSE.GPL",
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "local_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-mpv-source-evidence-01\\dependencies\\mpv\\LICENSE.GPL"
+        }
+      ],
+      "binding_limit": "Resolution of the declared upstream ref and fixed text, not proof of the actual producer checkout or complete compiled source list."
+    }
+  ],
+  "concrete_delivery_actions": [
+    {
+      "action": "Create an Android corresponding-source recipe alongside notices, retaining mpv exact commit plus this unmodified JavaVM patch and FFmpeg declared base plus both unmodified patches; include build scripts and source identities.",
+      "reason": "A bare upstream mpv/FFmpeg tag omits the known default modifications. Keep candidate hashes bound and do not label the recipe reproducible until producer gaps close."
+    },
+    {
+      "action": "Add per-component copyright/license text for the actual eight default linked dependencies and mpv; retain LGPLv3 plus the GPLv3 text it supplements, FriBidi LGPLv2.1, and FreeType root notice/selected license plus internal exceptions.",
+      "reason": "The actual LGPL3/version3 strings and defined code establish a wider notice scope than plugin MIT alone. No FreeType alternative is silently selected by this report."
+    },
+    {
+      "action": "Obtain producer actual checkout IDs/full dirty diff, generated configs/features, complete static object/dependency and link list, and build/run log or equivalent source-to-asset attestation.",
+      "reason": "These determine which file-level/transitive notices and corresponding-source/relink materials are actually required; current tags and symbol probes cannot close this."
+    },
+    {
+      "action": "When delivery content is implemented, test a missing mpv patch, changed component/source digest or omitted required notice as packaging failures in both ABI outputs.",
+      "reason": "This report changes no production packaging rules; it supplies exact inputs for a later shared gate."
+    }
+  ],
+  "still_missing": [
+    "Actual producer full mpv dirty diff and any additional FFmpeg modifications; the JavaVM export alone cannot attest full patch bodies.",
+    "Exact producer checkout hashes for all dependencies rather than contemporary tag resolution; libass has direct full binary commit evidence, dav1d only short binary prefix.",
+    "Actual build/generated config and static link/object list, including FreeType optional compression/shaping dependencies and per-file license exceptions.",
+    "Matching source snapshots, source-build/relink information and delivery policy for the selected distribution route; no legal conclusion is made.",
+    "Actual build toolchain identity: depinfo declares NDK25.2.9519653 but bundle_default invokes NDK27.3.13750724 strip; existing text alone does not identify which compiler built the assets."
+  ],
+  "retrieval_notes": [
+    "Earlier web cache misses for fixed patch paths were not counted as fetched source; official raw text was retrieved directly and its Git blob SHA checked against the fixed build tree.",
+    "FreeType docs/LICENSE.TXT returned404; the actual root LICENSE.TXT was then fetched successfully. The failed URL is not a missing-license conclusion.",
+    "No compiled library or whole source archive was downloaded; only public source/license text and commit metadata were retrieved."
+  ]
+}
