@@ -31,6 +31,7 @@ def main():
         "LocalWhisperSession.kt", "NativeChunkEnvelope.kt",
     )] + [android / "tests/NativeStageCoordinatorTest.kt", android / "tests/NativeChunkEnvelopeTest.kt",
           android / "tests/LocalAsrDeviceFixtureTest.kt", android / "src/androidTest/kotlin/dev/linewise/media/LocalAsrDeviceFixture.kt",
+          android / "src/androidTest/kotlin/dev/linewise/media/LocalWhisperSessionDeviceFixture.kt",
           android / "src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt"]
     before = {str(path.relative_to(repository)): digest(path) for path in sources}
     required = [

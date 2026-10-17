@@ -137,3 +137,13 @@ alignment (16 KiB), both existing LocalWhisper exports and the new
 `NativeStageRunner_publishNative` export, and previous-pair archive hashes.
 Both overlays remain null; no model was run. Immutable validation summaries use
 the same run ID, including its `-postflight.json`. APK/device acceptance is separate.
+
+The later bounded-session implementation `eab6f60` adds the required sixth base
+source `native_session.hpp`. Actual default rebuild
+`20261017T140022Z-8a2c97ed1a55` includes it, with x64 2,073,736 bytes / SHA
+`b84cc9463d884a6815f095657b24515126312e2f93063af387d07df158f45a73`
+and ARM 1,780,672 bytes / SHA
+`8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f`.
+Both postflight receipts check all **seven** required JNI exports, not only the
+legacy three, and retain 16 KiB LOAD alignment/source-map/archive checks. There
+were no model runs. See `NATIVE_ASR_SESSION.md` for the separate fixture scope.

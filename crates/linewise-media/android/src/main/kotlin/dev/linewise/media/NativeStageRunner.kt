@@ -35,10 +35,7 @@ object NativeStageRunner {
                     enteredPlatform = true
                     LocalWhisper.transcribeRawWithLifecycle(operation.model.path, operation.pcm.path,
                         operation.language, cancelled, { raw ->
-                            val partial = partial(target)
-                            check(partial.createNewFile())
-                            FileOutputStream(partial).use { output -> output.write(raw); output.fd.sync() }
-                            emit(publish(partial, target))
+                            emit(publishRaw(raw, target.path))
                             // Retain complete evidence before enforcing transport
                             // consumption limits; never truncate/discard raw.
                             if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
@@ -56,6 +53,17 @@ object NativeStageRunner {
         NativeStageWire.outcome(coordinator.execute(NativeStageWire.permit(permitJson)))
     @JvmStatic fun cancelStage(stageKeyJson: String) { coordinator.cancel(stageKeyJson) }
     @JvmStatic fun releaseStage(stageKeyJson: String) { coordinator.release(stageKeyJson) }
+
+    /** Common synchronous file IO for raw task/chunk evidence. The caller owns
+     * authority and consumption policy; no parsing or implicit retry occurs. */
+    internal fun publishRaw(raw: ByteArray, outputPath: String): StageArtifact {
+        val target = File(outputPath)
+        require(target.isAbsolute && target.parentFile?.isDirectory == true)
+        val partial = partial(target)
+        check(partial.createNewFile())
+        FileOutputStream(partial).use { output -> output.write(raw); output.fd.sync() }
+        return publish(partial, target)
+    }
 
     private fun partial(target: File): File = File(target.parentFile, ".${target.name}.${UUID.randomUUID()}.part")
 

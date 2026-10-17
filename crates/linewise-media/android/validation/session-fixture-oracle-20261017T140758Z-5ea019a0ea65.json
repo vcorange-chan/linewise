@@ -1,0 +1,12 @@
+{
+  "run_id": "20261017T140758Z-5ea019a0ea65",
+  "passed": true,
+  "cases": 5,
+  "scope": "temporary_bytes_independent_session_oracle_not_android_or_model",
+  "models_run": 0,
+  "sources": {
+    "crates\\linewise-media\\android\\tests\\verify_session_fixture_oracle.py": "a6571942c4c323d34a68a56052ed3d4e15ec162ab49c30901ecd707eb703a083",
+    "crates\\linewise-media\\android\\session_fixture_oracle.py": "11118af9de4f2cd6ad2474cc242c46158d83da5f318756814caa65d0fca5263a"
+  },
+  "test_output": "test_exact_whitespace_unicode_bytes (__main__.OracleTests.test_exact_whitespace_unicode_bytes) ... ok\ntest_global_timestamps_rejected_even_with_matching_hashes (__main__.OracleTests.test_global_timestamps_rejected_even_with_matching_hashes) ... ok\ntest_outer_response_whitespace_is_not_silently_trimmed (__main__.OracleTests.test_outer_response_whitespace_is_not_silently_trimmed) ... ok\ntest_response_hash_mismatch_rejected (__main__.OracleTests.test_response_hash_mismatch_rejected) ... ok\ntest_skip_original_frames_rejected (__main__.OracleTests.test_skip_original_frames_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.224s\n\nOK\n"
+}

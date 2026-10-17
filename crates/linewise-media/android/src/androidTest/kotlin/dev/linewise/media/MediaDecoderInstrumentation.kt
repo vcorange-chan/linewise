@@ -105,6 +105,17 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 }
                 asrProof += report.stream
                 speechPassed = report.normalPassed && report.cancelPassed
+                if (options.getString("sessionFixture") == "true") {
+                    try {
+                        val session = LocalWhisperSessionDeviceFixture.run(directory, model, audio,
+                            options.getString("proofId") ?: error("Unique session proof ID required"))
+                        asrProof += "LOCAL_WHISPER_SESSION_OK $session\n"
+                    } catch (_: Throwable) {
+                        speechPassed = false
+                        asrProof += "LOCAL_WHISPER_SESSION_FAILED code=session_fixture_failed\n"
+                    }
+                    asrProof += "SESSION_PROCESS_MEMORY_OK peakRssKb=${processMemoryKb("VmHWM")}\n"
+                }
             }
             uiActivity?.let { activity -> runOnMainSync { activity.finish() } }
             result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n$asrProof")

@@ -8,6 +8,7 @@ import re
 import subprocess
 import uuid
 from datetime import datetime, timezone
+from session_fixture_oracle import verify_session_fixture
 
 
 def main():
@@ -19,6 +20,7 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--audio", type=Path, default=Path(__file__).resolve().parent / "src/androidTest/assets/hello.fixture.wav", help="Fixed synthetic English PCM fixture; optional explicit override must match the test oracle")
     parser.add_argument("--with-ui", action="store_true", help="Start installed full Flutter app and require its first frame before ASR")
+    parser.add_argument("--session-fixture", action="store_true", help="Also run explicit synthetic two-window session plus resumed tail, not the Rust queue")
     parser.add_argument("--build-record", type=Path, help="Immutable build.json with build_mode/build_id/apk_sha256; must match installed APK")
     parser.add_argument("--require-allocation-metrics", action="store_true", help="Require all eight numeric-only initialization allocation counters")
     parser.add_argument("--expect-decoder-overlay", choices=["none", "decoder-init-batch32-v1"], help="Reject a run using a different experimental initializer")
@@ -67,7 +69,7 @@ def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     run = output / "asr-runs" / run_id
     run.mkdir(parents=True, exist_ok=False)
-    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "proofId", run_id, "-e", "withUi", str(args.with_ui).lower(), "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
+    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "proofId", run_id, "-e", "sessionFixture", str(args.session_fixture).lower(), "-e", "withUi", str(args.with_ui).lower(), "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
                  args.package + ".test/dev.linewise.media.MediaDecoderInstrumentation", timeout=900).decode("utf-8", "replace")
     (run / "instrumentation.txt").write_text(result, encoding="utf-8")
     print(result.strip())
@@ -136,6 +138,27 @@ def main():
         late = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-late-cancel-response-" + run_id + ".json")
         (run / "late-cancel-response.json").write_bytes(late)
         proof["late_cancel_raw_sha256"] = hashlib.sha256(late).hexdigest()
+    if args.session_fixture:
+        session_raw = {}
+        for suffix in ("chunk-000000.json", "chunk-000001.json", "resume/chunk-000001.json"):
+            name = "session-" + run_id + "/" + suffix
+            try:
+                artifact = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/" + name)
+                path = run / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(artifact)
+                session_raw[name] = artifact
+            except subprocess.CalledProcessError:
+                pass # Missing is unconfirmed, never a zero-byte or successful chunk.
+        marker = re.search(r"LOCAL_WHISPER_SESSION_OK (\{[^\r\n]+\})", result)
+        try:
+            if marker is None: raise ValueError("Session completion unconfirmed")
+            report = json.loads(marker.group(1))
+            (run / "session-device-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+            proof["session"] = verify_session_fixture(report, session_raw, args.audio, run_id)
+        except (ValueError, KeyError):
+            proof["session"] = {"passed": False, "preserved_artifacts": len(session_raw)}
+            failures.append("session_fixture_unconfirmed")
+        memory = re.search(r"SESSION_PROCESS_MEMORY_OK peakRssKb=(\d+)", result)
+        if memory: proof["session_process_peak_rss_kb"] = int(memory.group(1))
     proof["failure_codes"] = failures
     proof["passed"] = not failures
     (run / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")

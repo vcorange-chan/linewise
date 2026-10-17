@@ -109,8 +109,51 @@ been installed or run on the physical device.
 Immutable summaries use the same IDs under `validation/`. These are controlled
 ABI/JVM checks, not real model quality, physical cancellation, FGS ownership or
 Rust-driver integration. Earlier default `.so` receipts are stale after this
-source change and are refused until another actual source-bound rebuild.
+source change were refused until another actual source-bound rebuild.
 The installed physical profile APK remains the earlier `cacd198`-documented
 snapshot; it cannot prove these new session methods or diagnostics. A matching
 new two-ABI build and explicit physical tests are still required. No old-path
 four-hour job has been started and no four-hour acceptance is claimed.
+
+## Matching native rebuild and explicit device-fixture preparation
+
+After commit `eab6f60`, default two-ABI build
+`20261017T140022Z-8a2c97ed1a55` completed with no model runs. Postflight verified
+the full six-source map, actual ELF machines and all PT_LOAD alignments (16 KiB),
+the three existing JNI exports **and all four session JNI exports**, plus previous
+pair archive hashes. x64 SHA is
+`b84cc9463d884a6815f095657b24515126312e2f93063af387d07df158f45a73`;
+ARM SHA is `8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f`.
+These current default inputs are eligible for a matching new APK; rebuilding
+the library alone does not update the installed application.
+
+`NativeStageRunner.publishRaw` now centralizes the existing same-directory
+partial/file-fsync/atomic-no-replace/directory-fsync protocol. Legacy ASR and
+explicit chunk fixtures use this same implementation. It has no semantic parser,
+provider selection, automatic next window or permission grant.
+
+The opt-in androidTest `LocalWhisperSessionDeviceFixture` combines five copies
+of the existing synthetic hello PCM into about 33.8 seconds. One model load runs
+two original-frame windows, preserving each exact v2 envelope before the next
+call; close then releases the session. A second explicit load starts at frame
+`rate*30` and executes only the tail. Its plan ID and execution keys are test
+metadata, not trusted Rust permits. It never claims DB ACK, kill recovery or
+natural-speech quality. `verify_asr.py --session-fixture` pulls the three exact
+files and applies the independent `session_fixture_oracle.py`: input and combined
+PCM identities, lifetime counts, original frame windows, complete embedded keys,
+envelope bytes, exact response SHA, and chunk-relative time bounds.
+
+Oracle byte fixtures passed five cases in
+`20261017T140758Z-5ea019a0ea65`, including wrong response hash, global timestamps,
+skipped frames and external response whitespace rejection. Accepted native
+response JSON starts at `{` and ends at `}` without outer whitespace; interior
+whitespace/UTF-8 bytes are hashed exactly. A producer's external newline is
+retained by the transport but is rejected, never silently trimmed to match a hash.
+The C++ producer already emits no outer whitespace. This keeps the oracle and
+Rust RawValue byte boundary aligned.
+
+The new fixture and common publisher compiled with the actual platform sources
+in JVM run `20261017T140643Z-e8fbf52881df`; 14 coordinator, four envelope and two
+independent cancellation aggregation cases passed. These latest summaries and
+native build receipts are immutable under `validation/`. A matching new full
+main/test APK and physical fixture/model execution remain pending.

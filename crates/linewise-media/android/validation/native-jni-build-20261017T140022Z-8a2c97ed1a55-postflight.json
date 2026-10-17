@@ -1,0 +1,55 @@
+{
+  "run_id": "20261017T140022Z-8a2c97ed1a55",
+  "scope": "real_default_jni_two_abi_build_postflight",
+  "passed": true,
+  "artifacts": [
+    {
+      "abi": "x86_64",
+      "bytes": 2073736,
+      "sha256": "b84cc9463d884a6815f095657b24515126312e2f93063af387d07df158f45a73",
+      "elf_machine": 62,
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "required_jni_exports": [
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative",
+        "Java_dev_linewise_media_NativeStageRunner_publishNative",
+        "Java_dev_linewise_media_LocalWhisperSession_openNative",
+        "Java_dev_linewise_media_LocalWhisperSession_nextNative",
+        "Java_dev_linewise_media_LocalWhisperSession_cancelNative",
+        "Java_dev_linewise_media_LocalWhisperSession_closeNative"
+      ],
+      "adapter_inputs_match": true,
+      "previous_pair_archive_verified": true,
+      "overlay": null
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1780672,
+      "sha256": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+      "elf_machine": 183,
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "required_jni_exports": [
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative",
+        "Java_dev_linewise_media_NativeStageRunner_publishNative",
+        "Java_dev_linewise_media_LocalWhisperSession_openNative",
+        "Java_dev_linewise_media_LocalWhisperSession_nextNative",
+        "Java_dev_linewise_media_LocalWhisperSession_cancelNative",
+        "Java_dev_linewise_media_LocalWhisperSession_closeNative"
+      ],
+      "adapter_inputs_match": true,
+      "previous_pair_archive_verified": true,
+      "overlay": null
+    }
+  ],
+  "models_run": 0,
+  "apk_or_device_runtime_validation": false
+}
