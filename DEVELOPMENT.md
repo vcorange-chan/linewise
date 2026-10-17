@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+ecd5bc5 修复真实四小时 Windows 测试在第二块停止的缺口：原始句子范围有效，但两个零宽词导致旧解析拒整块。现在仅不可靠句子的完整词列表降级，原句和原件不变；旧成功列表的毫秒投影/序列化保持一致，避免改变包含 words 的已有分组请求。exact chunk 的原始 segment 帧界仍严格，超出帧界的词不能借舍入保留。首轮失败及 1 accepted/2 raw、安全退出证据见 `validation/windows-4h-asr-20261018.json`，同 UUID 恢复正在继续；新代码已用原 raw 接受第二块，不重推前两块。完整全功能 Rust 588 passed/20 ignored、严格全功能全目标 Clippy、Flutter 100 passed/8 个原生环境 skips、项目 analyze 均通过，证据 `validation/current-regression-20261018-04.json`。Android 新候选已从固定 ecd5 源构建，Kotlin 修复实际重建/收尾仍待真机；不提前增加 40/60。
+
 默认 Release 真机确认 Activity 同 PID 真销毁/重建能续完原 95 秒任务，但新 Dart 生命周期失去 FGS 清理责任，结束 25 秒后服务仍在；失败证据 `validation/android-release-lifecycle-20261018-01.json` 保留，四小时 Android 推理尚未开始。现改用进程级单个 FlutterEngine，Activity 只是可替换视图，保留原 controller/admission hold/清理责任；通道只捕获 appContext 与弱引用的当前可见 host，旧 host 的迟到回调不能清新 host。原生新任务仍需前台许可，进程死亡仍走原 SQLite 恢复，未新增 Rust 生命周期协议或第二个业务执行器。真实 Android 源码编译及 59 项 JVM 协调回归通过，记 `validation/android-process-engine-20261018-01.json`；尚待修复包实际重建/收尾和新 SAF 验证，不计生命周期通过。单引擎 Dart heap 进程常驻的内存成本交由后续整机测试报告。
 
 自用候选固定源 d724b222：Windows ZIP（37,680,753B，SHA `dbed163c…fcba0`）与 Android Release APK（88,383,369B，SHA `4a2e41b7…bed72`）已生成。Windows 使用短路径完成，原 Both 命令在 Android 跨盘 Kotlin 缓存失败；Android 改同一 worktree 的原盘路径单端构建成功，不将原 Both 改记成功。完整来源、失败保留、双 ABI/16 KiB/新 JNI、开发签名与检查复用边界见 `validation/releases/geek-candidate-d724b222.json`。Android 已实际更新安装并比对安装 APK；后续默认任务及生命周期实测仍在进行，不能用安装代替实际推理。

@@ -1,0 +1,63 @@
+{
+  "validation_id": "current-regression-20261018-04",
+  "source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "scope": [
+    "Windows Whisper unreliable word lists degrade per cue without altering valid legacy output",
+    "exact chunk segment bounds remain strict; failed word evidence is not retained",
+    "expanded cross-entry tests; Android process-engine ownership component compile tested separately"
+  ],
+  "rust": {
+    "command": "cargo test --workspace --all-features --quiet",
+    "exit_code": 0,
+    "suites": 98,
+    "passed": 588,
+    "failed": 0,
+    "ignored": 20
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-features --all-targets -- -D warnings",
+    "exit_code": 0
+  },
+  "flutter": {
+    "command": "flutter test --no-pub",
+    "exit_code": 0,
+    "passed": 100,
+    "failed": 0,
+    "skipped": 8,
+    "skips": "Two native bridge/import and six native entry cases require explicit binary paths; latest binary run recorded separately, not counted here."
+  },
+  "dart_analyze": {
+    "exit_code": 0,
+    "result": "No issues found"
+  },
+  "artifacts": {
+    "rust": {
+      "path": "target/current-rust-tests-04.log",
+      "sha256": "4414d9c1a660f1d1dd03f6ee180751cd85d69694514c59e9a74528a149877210"
+    },
+    "clippy": {
+      "path": "target/current-clippy-04.log",
+      "sha256": "6bb725fdb9cb83124fb9c626a5aea227891230bd91c86ae762a6b686c592d7bc"
+    },
+    "flutter": {
+      "path": "apps/linewise_app/build/current-flutter-tests-08.log",
+      "sha256": "026dfba9727df3a4f01923810c0a4dd8cb70919ca7a80a4a323c64cf002a64af"
+    },
+    "analyze": {
+      "path": "apps/linewise_app/build/current-dart-analyze-08.log",
+      "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+    }
+  },
+  "android_control_proof": "validation/android-process-engine-20261018-01.json",
+  "actual_entry_proof_before_this_rust_change": "validation/windows-entry-expanded-d724-20261018-01.json",
+  "limits": [
+    "Updated ecd5 native artifacts require their own runtime verification",
+    "No real semantic API/human listening acceptance",
+    "No 4-hour inference or full-App memory pass from these tests"
+  ],
+  "progress": {
+    "completed": 40,
+    "total": 60,
+    "percent": 66.7
+  }
+}
