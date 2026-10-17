@@ -6,13 +6,13 @@
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
-**当前默认加载修复已通过 Windows 生产 launch() 测试，新包/Android 默认启动仍待验证。** 2cf Android APK 已实际保数据更新，94 段旧原件/游标完整，但默认加载器尝试 `libUNKNOWN.so` 导致只读降级，见 `crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json`。此前显式 DLL 测试绕过了默认库名，不能覆盖此缺陷。FRB 在完整 Cargo 元数据失败时静默生成 UNKNOWN；补依赖缓存后重新生成 `linewise_ffi`，Rust/API3 内容哈希未变。实际默认启动反例先红后绿、共享打包守门及后续客户端回归见 `validation/default-loader-startup-fix-20261018-01.json` 和 `validation/default-loader-release-gate-20261018-01.json`；没有可见 GUI/新 Android 启动通过结论。
+**默认加载修复已通过 Windows 生产 launch() 实测；两端96新包已重打，Android默认启动及旧资料读取已实际通过。** 2cf Android APK 已实际保数据更新，94 段旧原件/游标完整，但默认加载器尝试 `libUNKNOWN.so` 导致只读降级，见 `crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json`。此前显式 DLL 测试绕过了默认库名，不能覆盖此缺陷。FRB 在完整 Cargo 元数据失败时静默生成 UNKNOWN；补依赖缓存后重新生成 `linewise_ffi`，Rust/API3 内容哈希未变。实际默认启动反例先红后绿、共享打包守门及后续客户端回归见 `validation/default-loader-startup-fix-20261018-01.json` 和 `validation/default-loader-release-gate-20261018-01.json`；早轮报告不含 Android 启动；本轮新包的默认启动/旧资料读取已有独立真机证据，可见 Windows GUI 仍待验。两端包与哈希见 `validation/releases/geek-candidate-96e59923.md`。
 
 Windows AudioSource/AudioPcm × FFI/RPC 四次真实短音频识别已完成，独立数据库、两块原件/收条、完整 Material、重放无新模型派发均通过，见 `validation/windows-audio-success-contract-e503f615-20261018-01.json`。语义是明确夹具，不能替代真实兼容 API。原四小时同 UUID 继续断点推理，尚未全程通过。e503 新包显式 DLL/同源 headless 的一次命令 23 passed/0 skip、39 个独立数据库事实保留；非空词 getter 96 个 f32 confidence 位核对另有独立报告，不加算同一命令。
 
-2cf 新 JNI 已实际完成两 ABI 构建并装入新 APK，坏投影原件保全已实现；手机该路径仍被默认启动缺陷挡住，尚未取消旧94段任务或运行新坏窗口。修复默认启动后按只读确认→取消旧任务→再次核对94原件→独立30秒新任务验证，不迁移/Resume旧 recipe。Android API3 getter/业务推送诊断当前仅准备完成，等待上述 Release 流程后独立运行，再恢复 Release。
+96候选复用字节身份一致的2cf两ABI新JNI。实际默认UI取消旧任务后94原件/游标/链均完整，未Resume旧recipe；随后独立30秒坏窗口仅执行一次index0，原始4段和非空零宽段保全为1299B原件，DB/文件SHA一致，严格NeedsManual、accepted0/cursor0/noManifest。两个native stage均Stopped，前台服务在取证前自动退出；这是坏投影证据保全，不是整课成功。真机报告见 `crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json`。Android API3 getter/业务推送诊断现在接续独立Profile执行，尚无结果；最后恢复96 Release。
 
-最近完整 Rust 基线 595 passed/20 ignored、严格 Clippy；原默认 Flutter 105 passed/25 环境 skips、完整 analyze 通过，见 `validation/current-regression-20261018-07.json`，新默认加载测试另记。开发签名、媒体对应源/通知交付、真实语义、人工试听、完整 GUI/干净机与长课仍各自待收口，不据模块通过提前加分。
+最近完整 Rust 基线 595 passed/20 ignored、严格 Clippy；原默认 Flutter 105 passed/25 环境 skips见 `validation/current-regression-20261018-07.json`；新默认加载修复后完整 Flutter105 passed/26环境skips、analyze NoIssues，默认加载独立1 passed/0 skip，见startup-fix记录。开发签名、媒体对应源/通知交付、真实语义、人工试听、完整 GUI/干净机与长课仍各自待收口，不据模块通过提前加分。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 
