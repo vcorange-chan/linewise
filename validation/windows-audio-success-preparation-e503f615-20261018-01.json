@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-17T20:00:22.144554+00:00",
+  "status": "prepared_not_executed",
+  "actual_new_model_inferences": 0,
+  "actual_success_contract_cases_passed": 0,
+  "source": {
+    "candidate_commit": "e503f615819c9e3cba2629b4727086431904b9a0",
+    "test": {
+      "path": "apps/linewise_app/test/native_audio_success_contract_test.dart",
+      "bytes": 29697,
+      "sha256": "f974b17a1bd23b98f4f9b3f124122fb12c935bfcdca41469f7d9b7572af84013"
+    },
+    "candidate_identity_reference": "validation/windows-native-contract-e503f615-20261018-01.json",
+    "dll": {
+      "path": "target/geek-windows-unpacked-e503f615-01/linewise_ffi.dll",
+      "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+      "bytes": 10275328
+    },
+    "headless": {
+      "path": "target/geek-headless-e503-01/linewise-headless.exe",
+      "sha256": "e7760cc34497995b44d504a9868c3db7f09a91fc0ce39120bbf84bc1b39f42ed",
+      "bytes": 9640448
+    },
+    "headless_full_before_after_source_guard": "target/geek-headless-e503-01/artifacts.json"
+  },
+  "checks": {
+    "dart_format": {
+      "exit_code": 0,
+      "files_changed": 0
+    },
+    "targeted_analyze": {
+      "exit_code": 0,
+      "result": "No issues found",
+      "log": {
+        "path": "target/windows-audio-success-20261018/preparation-analyze-final.log",
+        "bytes": 98,
+        "sha256": "59e8d4bb25d4fde5b9020dcb309bc423958a9496e43d39a33b4892b42d7adf0c"
+      }
+    },
+    "embedded_python_syntax": {
+      "result": "passed",
+      "action": "py_compile only; no import/execution of scripts",
+      "log": {
+        "path": "target/windows-audio-success-20261018/preparation-python-syntax.json",
+        "bytes": 738,
+        "sha256": "abe796ef87c2474b15086acd19e9ec852e1029f52ee60145a74c8ab9f7a22fe4"
+      }
+    },
+    "first_analyze_warnings_retained": {
+      "path": "target/windows-audio-success-20261018/preparation-analyze.log",
+      "bytes": 1450,
+      "sha256": "9aab35b4653e5c1e2931d47cd8dff28d0a81544763d4abdebba09e2597eecfc5"
+    }
+  },
+  "inputs": {
+    "source": {
+      "path": "target/course-test-media-20261018/math2302-natural-33s.wav",
+      "file_sha256": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+      "bytes": 1081678,
+      "frames": 540800,
+      "rate": 16000,
+      "channels": 1,
+      "sample_width": 2,
+      "pcm_payload_sha256": "72e5ac090288b9bd3f6320fd990697221f85a862cb1f42ec1cfdc46b3261a69e"
+    },
+    "decoded": {
+      "path": "target/windows-audio-success-20261018/inputs/natural-33.8s-decoded.wav",
+      "file_sha256": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+      "bytes": 1081678,
+      "frames": 540800,
+      "rate": 16000,
+      "channels": 1,
+      "sample_width": 2,
+      "pcm_payload_sha256": "72e5ac090288b9bd3f6320fd990697221f85a862cb1f42ec1cfdc46b3261a69e"
+    },
+    "flac": {
+      "path": "target/windows-audio-success-20261018/inputs/natural-33.8s.flac",
+      "sha256": "bd9e586a05e68a6432520a632fd6a0ef6930034e7d600c64ff34c7a48f845832",
+      "bytes": 552055
+    },
+    "inference_started": false
+  },
+  "prepared_plan": {
+    "variants": [
+      "audio_source",
+      "audio_pcm"
+    ],
+    "independent_first_entries": [
+      "ffi",
+      "headless_rpc"
+    ],
+    "planned_first_model_calls": 4,
+    "execution": "strictly serialized; separate DB and durable pre-send UUID for each first call",
+    "audio_source": "lossless FLAC exercises source decode; original WAV for PCM path",
+    "windows_per_job": [
+      [
+        0,
+        480000
+      ],
+      [
+        480000,
+        540800
+      ]
+    ],
+    "configuration": "installed small.pt, explicit Python312 and Whisper/FFmpeg, CPU threads=1; unchanged installed model/thresholds; no download",
+    "model_sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+    "semantic_route": "explicit localhost singleton grouping and seam-keep protocol fixture, not semantic/model quality",
+    "raw_evidence": "each independent actual response retained; own raw-to-Material frame/text/word projection, raw digests and hash chain checked without erasing model nondeterminism",
+    "replay": "same UUID through other public queue and AudioSource legacy; exact original result and zero new native/chunk/task/raw/material rows or HTTP",
+    "resource_ownership": "observer opens birth-token-verified real coordinator/Python HANDLEs; each bound Python HANDLE must signal before case closes; no process-name kill",
+    "cancellation": "private run/control.json dispatches only own durable queue_cancel, then actual close/wait; never changes old long task"
+  },
+  "resource_gate": {
+    "execution_not_authorized_yet": true,
+    "reason": "Protect original live 4h small-model job; parent reported 3.05GiB available, below approximately 4GiB required window",
+    "old_session_37938": "continues unchanged UUID/model/input/processes; latest status separate and not a full 4h completion claim"
+  },
+  "limits": [
+    "This is preparation evidence, not four passed inference cases or performance acceptance.",
+    "Python scripts were syntax-checked only; no model loaded by preparation.",
+    "No actual semantic service, human quality, full GUI memory, or complete four-hour acceptance claimed.",
+    "Canonical original/FLAC/decoded bytes remain under ignored target; no personal course body in this receipt."
+  ]
+}
