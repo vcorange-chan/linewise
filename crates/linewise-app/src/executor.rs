@@ -1,8 +1,14 @@
 use crate::AppError;
 use linewise_core::{
-    cachekey::content_hash, execution::Checkpoint, ports::CheckpointRepo, DispatchStep,
+    cachekey::content_hash,
+    dispatch_audit::{
+        retry_decision, DispatchAuditEntry, DispatchAuditEvent, NotSentProof, RetryDecision,
+    },
+    execution::Checkpoint,
+    ports::CheckpointRepo,
+    DispatchStep,
 };
-use linewise_providers::transport::RawProvider;
+use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
 use serde::de::DeserializeOwned;
 
 /// 真实持久化驱动；不存在响应时不能补写已保存/已解析。
@@ -14,6 +20,12 @@ pub async fn execute<T: DeserializeOwned>(
 ) -> Result<T, AppError> {
     let hash = content_hash(request);
     let previous = journal.latest(task_id)?;
+    let audit = match journal.dispatch_audit(task_id) {
+        Ok(entries) => Some(entries),
+        Err(linewise_core::ports::StorageError::Unsupported) => None,
+        Err(error) => return Err(error.into()),
+    };
+    let first_dispatch = previous.is_none();
     let mut cp = if let Some(cp) = previous {
         if cp.request_hash != hash {
             return Err(AppError::Invalid("task request changed".into()));
@@ -29,18 +41,66 @@ pub async fn execute<T: DeserializeOwned>(
         journal.save(&cp)?; // durable before all network effects
         cp.step = DispatchStep::Sent;
         journal.save(&cp)?; // conservative send intent before actual send
-        let bytes = provider
-            .send(task_id, request)
-            .await
-            .map_err(AppError::Provider)?;
+        cp
+    };
+    if cp.step.rank() < DispatchStep::ResponsePersisted.rank() {
+        let attempt = if first_dispatch {
+            1
+        } else {
+            // 只有同request、完整Intent+明确失败处置才允许用户再次操作。
+            // 旧日志无审计、进程中断、取消、未知结果均不推断安全重发。
+            if cp.step != DispatchStep::Sent {
+                return Err(AppError::Ambiguous(task_id.into()));
+            }
+            match audit
+                .as_ref()
+                .map(|entries| retry_decision(entries, now_ms()))
+            {
+                Some(RetryDecision::Allowed { attempt }) => attempt,
+                Some(RetryDecision::WaitUntil(deadline)) => {
+                    return Err(AppError::Provider(ProviderError::RateLimited {
+                        retry_after: Some(deadline.saturating_sub(now_ms()).max(0) as u64),
+                    }))
+                }
+                Some(RetryDecision::Terminal) => {
+                    return Err(AppError::Invalid(
+                        "dispatch attempt reached a terminal outcome".into(),
+                    ))
+                }
+                _ => return Err(AppError::Ambiguous(task_id.into())),
+            }
+        };
+        let entry = |event| DispatchAuditEntry {
+            task_id: task_id.into(),
+            request_hash: cp.request_hash.clone(),
+            attempt,
+            event,
+        };
+        if audit.is_some() {
+            journal.append_dispatch_audit(&entry(DispatchAuditEvent::Intent))?;
+        }
+        let bytes = match provider.send(task_id, request).await {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                if audit.is_some() {
+                    journal.append_dispatch_audit(&entry(error_disposition(&error, now_ms())))?;
+                }
+                return Err(AppError::Provider(error));
+            }
+        };
         cp.step = DispatchStep::ResponsePersisted;
         cp.response_hash = Some(content_hash(&bytes));
         journal.save_response(&cp, &bytes)?; // raw first; semantic parse below
-        cp
-    };
-    // 存在派发意图但无响应，即使可能从未送达也不猜测重发。
-    if cp.step.rank() < DispatchStep::ResponsePersisted.rank() {
-        return Err(AppError::Ambiguous(task_id.into()));
+        if audit.is_some() {
+            journal.append_dispatch_audit(&DispatchAuditEntry {
+                task_id: task_id.into(),
+                request_hash: cp.request_hash.clone(),
+                attempt,
+                event: DispatchAuditEvent::ResponsePersisted {
+                    response_hash: content_hash(&bytes),
+                },
+            })?;
+        }
     }
     let bytes = journal
         .raw_response(task_id)?
@@ -48,7 +108,9 @@ pub async fn execute<T: DeserializeOwned>(
     if cp.response_hash.as_deref() != Some(content_hash(&bytes).as_str()) {
         return Err(AppError::Invalid("response changed".into()));
     }
-    let decoded = provider.decode_response(&bytes).map_err(|e| AppError::Invalid(format!("response envelope: {e}")))?;
+    let decoded = provider
+        .decode_response(&bytes)
+        .map_err(|e| AppError::Invalid(format!("response envelope: {e}")))?;
     let parsed = serde_json::from_slice(&decoded)
         .map_err(|e| AppError::Invalid(format!("response schema: {e}")))?;
     if cp.step == DispatchStep::ResponsePersisted {
@@ -60,4 +122,31 @@ pub async fn execute<T: DeserializeOwned>(
         journal.save(&cp)?;
     }
     Ok(parsed)
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis().min(i64::MAX as u128) as i64)
+        .unwrap_or(0)
+}
+fn error_disposition(error: &ProviderError, now: i64) -> DispatchAuditEvent {
+    match error {
+        ProviderError::NotSent { cause } => DispatchAuditEvent::NotSent {
+            proof: match cause {
+                NotSentCause::InvalidInput { .. } => NotSentProof::InvalidInput,
+                NotSentCause::UnsupportedLanguage { .. } => NotSentProof::UnsupportedLanguage,
+                NotSentCause::TransportBeforeSend { .. } => NotSentProof::TransportBeforeSend,
+            },
+        },
+        ProviderError::RateLimited { retry_after } => DispatchAuditEvent::RateLimited {
+            retry_at_ms: now.saturating_add(retry_after.unwrap_or(500).min(i64::MAX as u64) as i64),
+        },
+        ProviderError::RejectedPermanent { code, .. } => {
+            DispatchAuditEvent::PermanentRejected { code: *code }
+        }
+        ProviderError::Unavailable { .. } => DispatchAuditEvent::Unavailable,
+        ProviderError::Ambiguous { .. } => DispatchAuditEvent::Ambiguous,
+        ProviderError::Cancelled => DispatchAuditEvent::Cancelled,
+    }
 }

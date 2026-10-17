@@ -9,8 +9,8 @@ pub enum NotSentProof {
     TransportBeforeSend,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum DispatchAuditEvent {
     Intent,
     NotSent { proof: NotSentProof },
@@ -20,6 +20,76 @@ pub enum DispatchAuditEvent {
     Ambiguous,
     Cancelled,
     ResponsePersisted { response_hash: String },
+}
+impl<'de> Deserialize<'de> for DispatchAuditEvent {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        use serde::de::Error as _;
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Empty {}
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Proof {
+            proof: NotSentProof,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Rate {
+            retry_at_ms: i64,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Code {
+            code: u32,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Response {
+            response_hash: String,
+        }
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let mut map = match value {
+            serde_json::Value::Object(map) => map,
+            _ => return Err(D::Error::custom("dispatch audit event requires object")),
+        };
+        let kind = match map.remove("kind") {
+            Some(serde_json::Value::String(kind)) => kind,
+            _ => return Err(D::Error::custom("dispatch audit event requires kind")),
+        };
+        let fields = serde_json::Value::Object(map);
+        match kind.as_str() {
+            "not_sent" => {
+                let value: Proof = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::NotSent { proof: value.proof })
+            }
+            "rate_limited" => {
+                let value: Rate = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::RateLimited {
+                    retry_at_ms: value.retry_at_ms,
+                })
+            }
+            "permanent_rejected" => {
+                let value: Code = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::PermanentRejected { code: value.code })
+            }
+            "response_persisted" => {
+                let value: Response = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::ResponsePersisted {
+                    response_hash: value.response_hash,
+                })
+            }
+            "intent" | "unavailable" | "ambiguous" | "cancelled" => {
+                let _: Empty = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(match kind.as_str() {
+                    "intent" => Self::Intent,
+                    "unavailable" => Self::Unavailable,
+                    "ambiguous" => Self::Ambiguous,
+                    _ => Self::Cancelled,
+                })
+            }
+            _ => Err(D::Error::custom("unknown dispatch audit event")),
+        }
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -185,8 +185,7 @@ fn send_blocking(
         .headers()
         .get(reqwest::header::RETRY_AFTER)
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<u64>().ok())
-        .map(|seconds| seconds.saturating_mul(1000));
+        .and_then(|value| retry_after_ms(value, std::time::SystemTime::now()));
     if status == 429 {
         return Err(ProviderError::RateLimited { retry_after });
     }
@@ -220,6 +219,19 @@ fn send_blocking(
         });
     }
     Ok(raw)
+}
+
+fn retry_after_ms(value: &str, now: std::time::SystemTime) -> Option<u64> {
+    if let Ok(seconds) = value.parse::<u64>() {
+        return Some(seconds.saturating_mul(1000));
+    }
+    let deadline = httpdate::parse_http_date(value).ok()?;
+    let duration = deadline.duration_since(now).unwrap_or_default();
+    // 向上取整，不能因截去亚毫秒而在供应商允许前重试。
+    let milliseconds = duration
+        .as_millis()
+        .saturating_add(u128::from(duration.subsec_nanos() % 1_000_000 != 0));
+    Some(milliseconds.min(u64::MAX as u128) as u64)
 }
 
 /// 返回未修改的message.content字节；JSON DTO校验仍由app进行。
@@ -280,5 +292,20 @@ mod tests {
         assert!(Permit::acquire(count.clone()).is_ok());
         drop(permits);
         assert_eq!(count.load(Ordering::Acquire), 0);
+    }
+    #[test]
+    fn retry_after_supports_seconds_and_http_date_without_early_retry() {
+        let now = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        assert_eq!(retry_after_ms("2", now), Some(2000));
+        let future = httpdate::fmt_http_date(now + Duration::from_secs(3));
+        assert_eq!(
+            retry_after_ms(&future, now + Duration::from_micros(1)),
+            Some(3000)
+        );
+        assert_eq!(
+            retry_after_ms(&httpdate::fmt_http_date(now - Duration::from_secs(1)), now),
+            Some(0)
+        );
+        assert_eq!(retry_after_ms("invalid", now), None);
     }
 }

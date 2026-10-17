@@ -80,10 +80,7 @@ pub(super) fn append(
         DispatchAuditEvent::ResponsePersisted { response_hash }
             if response
                 .as_ref()
-                .is_some_and(|b| content_hash(b) == *response_hash) =>
-        {
-            ()
-        }
+                .is_some_and(|b| content_hash(b) == *response_hash) => {}
         DispatchAuditEvent::ResponsePersisted { .. } => {
             return Err(StorageError::Conflict(
                 "response outcome requires stored original".into(),
