@@ -1,0 +1,150 @@
+{
+  "status": "interrupted_424_of_480_by_diagnostic_status_publication_failure",
+  "scope": "Real local Whisper small on repeated natural lecture PCM; headless/model process only, not GUI, semantic quality or complete course.",
+  "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+  "original_tool_session": 37938,
+  "original_session_exit_code": 1,
+  "original_monitor": {
+    "path": "target/windows_4h_asr_monitor.py",
+    "sha256": "c3742a053fdba37387c6714e629aa7c0345e6354324b7340c7357e00d872d82b",
+    "bytes": 17553
+  },
+  "last_running_status_is_stale": true,
+  "failure": {
+    "utc": "2026-10-17T21:29:24Z",
+    "type": "PermissionError",
+    "winerror": 5,
+    "operation": "os.replace(status.json.tmp, status.json)",
+    "error_in_error_handler": true,
+    "cause_limit": "Windows reader sharing/replace race is consistent and reproduced. No individual reader or antivirus is identified as the cause.",
+    "business_model_error_claimed": false,
+    "status_failure": {
+      "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/status.json.tmp",
+      "sha256": "6886a8a2906efc35150ed536e2b8219e24b2ebaf9e54192e161daeb816e09f0f",
+      "bytes": 1913
+    },
+    "last_running_projection": {
+      "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/status.json",
+      "sha256": "ceb3d9b4d2eb72edf4ab220eec8a5b20fa4311b58a63149040a5dcb08dfafef3",
+      "bytes": 1564
+    },
+    "immutable_event_log": {
+      "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/observations.jsonl",
+      "sha256": "6a1ed575fc10e45270897862a19e75be9480cc7d4aba094ac24e32324469dd3b",
+      "bytes": 2961263
+    }
+  },
+  "durable_database": {
+    "original_uuid_unchanged": true,
+    "state": "cancelled",
+    "generation": 4,
+    "revision": 13,
+    "cancel_requested": true,
+    "failure": null,
+    "user_cancel_requested": false,
+    "reason": "Observer exception entered finally; stdin EOF caused the shared runtime normal shutdown to durably cancel the active job.",
+    "plan_id": "7030f12a423c37abdb43c77ce75ebff901d16e46a4f14018a97bf0b9fb2e2cb4",
+    "accepted_chunks": 424,
+    "raw_rows": 424,
+    "accepted_frame": 203520000,
+    "chain_hash": "4425d96dd5ea885b8e77f722063256b7bbf6980db0a276832164eae7c7673c02",
+    "manifest_present": false,
+    "all_raw_and_receipt_sha256_verified": true,
+    "accepted_indices_exact_prefix": true,
+    "native_stage_count": 4,
+    "all_native_stages_stopped_with_same_key_stop": true,
+    "read_only_backup": {
+      "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/snapshot.sqlite",
+      "sha256": "64f6aea5b898d461a822d483a2f9a0843bd4b17b325c9c3c28743b9a1fbf6fd6",
+      "bytes": 3387392
+    },
+    "private_metadata": {
+      "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/database-evidence.json",
+      "sha256": "d800b1933cfbb9719ab5739103d0f68b9812cf0c1dd4e9499a97c78fbda9700c",
+      "bytes": 576842
+    }
+  },
+  "actual_exit": {
+    "headless": {
+      "pid": 35952,
+      "exit_code": 0,
+      "reader_joined": true,
+      "same_handle_exit_confirmed": true
+    },
+    "python": {
+      "pid": 5940,
+      "role": "python",
+      "exited": true,
+      "start_token": "filetime:01dd5e6646f8587e",
+      "cpu_seconds": 10216.3125
+    },
+    "original_pids_absent_before_fresh_run": true
+  },
+  "recovery_contract": {
+    "cancelled_is_terminal_no_resume": true,
+    "db_manually_modified": false,
+    "same_uuid_restarted": false,
+    "remaining_56_chunks_spliced_to_claim_complete": false,
+    "full_4h_passed": false,
+    "full_course_complete_claimed": false,
+    "next_test": "Explicit newly authorized fresh UUID and independent database, same complete PCM/model/recipe; all 480 windows must infer anew. Not recovery or reuse of this prefix."
+  },
+  "diagnostic_only_fix": {
+    "sources": [
+      {
+        "path": "validation/tools/observer_status.py",
+        "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26",
+        "bytes": 1919
+      },
+      {
+        "path": "validation/tools/test_observer_status.py",
+        "sha256": "d44852c5f64bfc7333fb1f50c37ff5b6fea924afa9f3fad01a3f698a84b31222",
+        "bytes": 4742
+      },
+      {
+        "path": "validation/tools/windows_4h_asr_monitor.py",
+        "sha256": "a1d1c83aa054b1a22cda9688a43e49a9bc2e535eadb3d461fe77d72d155106cb",
+        "bytes": 18203
+      }
+    ],
+    "behavior": "Only optional status.json uses bounded PermissionError retry. On exhaustion retain an immutable unique pending observation, report best-effort and keep the real task running. No business or task control is performed.",
+    "business_input_writer_unchanged_fail_closed": true,
+    "fresh_complete_run_marker": "--no-kill-probe; incompatible with --resume-run; does not intentionally kill the fresh complete inference.",
+    "tests": {
+      "command": "python -m unittest discover -s validation/tools -p test_observer_status.py -v",
+      "exit_code": 0,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "actual_windows_handle_cases": 2,
+      "cases": [
+        "Normal publication",
+        "Nonfatal bounded replace failure even if diagnostic logging fails",
+        "Real Windows reader denies FILE_SHARE_DELETE; old file and unpublished observation retained",
+        "Real Windows reader released; same bounded publication finishes without task interruption"
+      ],
+      "log": {
+        "path": "target/windows-4h-asr-20261018/status-controls-20261018-01.log",
+        "sha256": "30556a9e42264940e86585e292575c1276de5e26b60468836bf577b45eecebfb",
+        "bytes": 755
+      }
+    },
+    "py_compile_source_count": 3,
+    "py_compile_exit_code": 0
+  },
+  "resources": {
+    "own_gradle_pid": 42756,
+    "creation_local": "2026-10-18T07:00:42.482361+10:00",
+    "status_before_stop": "Only own Gradle9.3.1 IDLE; no other active daemon.",
+    "normal_gradlew_stop_exit_code": 0,
+    "actual_pid_exit_confirmed": true,
+    "free_physical_memory_kib_after_exit": 5038696,
+    "new_model_started_at_receipt_creation": false
+  },
+  "privacy": "No lecture body/audio/model bytes or credentials included. Raw originals and the full private backup stay in ignored target.",
+  "limits": [
+    "424 accepted is not a four-hour success.",
+    "Observed memory and time belong to the interrupted headless/Python run, not complete GUI or an uninterrupted full duration.",
+    "No production state transition, dispatch identity, model threshold or raw content was changed to make this diagnostic pass."
+  ]
+}
