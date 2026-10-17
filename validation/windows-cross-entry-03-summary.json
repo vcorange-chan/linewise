@@ -1,0 +1,290 @@
+{
+  "validation_id": "windows-cross-entry-03",
+  "status": "passed",
+  "source_scope": "Test-only independent FFI and headless contracts; no production interface or GUI change",
+  "native_artifacts": {
+    "ffi": {
+      "path": "target/windows-release-build-03/app/linewise_ffi.dll",
+      "sha256": "897b56573ab044c329ed575cae351145c8a4dc256049530f7cdc92b0cbcf8c5d"
+    },
+    "headless": {
+      "path": "target/windows-native-current-03/linewise-headless.exe",
+      "sha256": "759923d728be0d3a3692355f5f90e91976b9b94ff355a39761868a959119e366"
+    },
+    "artifact_identity_receipt": "validation/windows-release-03-native-summary.json",
+    "rebuild_for_this_batch": false
+  },
+  "test": {
+    "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+    "sha256": "65004febc8199e8e7f71f3617818dc559fe2e84d90e365ae833d004696e8be5f",
+    "passed": 2,
+    "skipped": 0,
+    "exit_code": 0,
+    "final_analyze_exit_code": 0,
+    "final_analyze": "No issues found (8.3s)"
+  },
+  "shared_inputs": {
+    "import_uuid": "019a0000-0000-7000-8000-000000001001",
+    "dictation_uuid": "019a0000-0000-7000-8000-000000001002",
+    "rating_uuids": [
+      "019a0000-0000-7000-8000-000000001010",
+      "019a0000-0000-7000-8000-000000001011",
+      "019a0000-0000-7000-8000-000000001012",
+      "019a0000-0000-7000-8000-000000001013"
+    ],
+    "active_queue_uuid": "019a0000-0000-7000-8000-000000001101",
+    "queued_cancel_uuid": "019a0000-0000-7000-8000-000000001102",
+    "accepted_now_ms": 1700000000000,
+    "utc_offset_minutes": 600,
+    "independent_databases_per_entry": true,
+    "same_loopback_service_identity_per_pair": true
+  },
+  "scenario_a": {
+    "import_replay_conflict_course_export": true,
+    "wrong_dictation_and_original_uuid_replay": true,
+    "dictation_original_uuid_changed_payload_conflict": true,
+    "four_ratings": [
+      "again",
+      "hard",
+      "good",
+      "easy"
+    ],
+    "all_ratings_replayed_without_new_events": true,
+    "close_reopen_library_queue_review_summary_equal": true,
+    "exact_business_json_comparison": true,
+    "sqlite_facts_equal": true,
+    "rows_per_entry": {
+      "materials": 1,
+      "sentences": 2,
+      "processing_jobs": 1,
+      "practice_events": 5,
+      "srs_records": 1,
+      "wrong_words": 1,
+      "learning_results": 5
+    },
+    "http_received": {
+      "ffi": 1,
+      "headless": 1
+    }
+  },
+  "scenario_b": {
+    "provider_response_gate_used": true,
+    "admission_ack_before_response": true,
+    "stable_active_view_has_real_stage": true,
+    "second_job_queued_cancelled_without_dispatch": true,
+    "completion_replay_and_reopen_equal": true,
+    "full_stable_queue_views_compared": true,
+    "removed_queue_fields": [],
+    "wall_clock_normalization_used": false,
+    "compared_fields_include": [
+      "request_id",
+      "operation",
+      "enqueue_seq",
+      "state",
+      "stage",
+      "revision",
+      "generation",
+      "cancel_requested",
+      "created_at_ms",
+      "failure",
+      "allowed_actions",
+      "result"
+    ],
+    "ack_scope": "Original ACKs retained. Their documented admission fields are asserted; full cross-entry views compare at stable provider-gated checkpoints because advisory ACK actions may race a changing revision.",
+    "rows_per_entry": {
+      "materials": 1,
+      "sentences": 1,
+      "processing_jobs": 2,
+      "practice_events": 0,
+      "srs_records": 0,
+      "wrong_words": 0,
+      "learning_results": 0
+    },
+    "http_received": {
+      "ffi": 1,
+      "headless": 1
+    }
+  },
+  "error_contract": {
+    "queue_conflict_rust_message": "queue request UUID conflicts with its original command or service",
+    "ffi_original_type": "AnyhowException",
+    "rpc_original_error_code": -32000,
+    "ffi_numeric_code": "not supplied by the existing FFI contract",
+    "original_errors_preserved": true,
+    "diagnostic_delimiter": "\\n\\nStack backtrace:\\n",
+    "comparison": "Exact original Rust business message, RPC original code, FFI original type; full original FFI message/backtrace retained. Learning conflict retains Storage(Conflict(...)) classification."
+  },
+  "independent_sqlite_oracle": {
+    "path": "target/windows-native-current-03/entry-contract/sqlite-oracle.json",
+    "all_four_databases_closed_before_read": true,
+    "read_only": true,
+    "practice_events_srs_wrong_words_learning_results_equal": true,
+    "blob_comparison": "Equal byte lengths and SHA256 of persisted result BLOBs; scalar columns compared exactly."
+  },
+  "preserved_failures": [
+    {
+      "log": "target/windows-native-current-03/entry-contract-analyze.log",
+      "reason": "Test used json instead of generated commandJson parameter, plus formatting diagnostics; test-only correction."
+    },
+    {
+      "log": "target/windows-native-current-03/entry-contract-tests-01.log",
+      "reason": "First A expectation included no allowance for FRB-appended backtrace; B passed. Full originals retained, next test separates only the explicit diagnostic delimiter."
+    }
+  ],
+  "not_claimed": [
+    "Default desktop UI/picker acceptance",
+    "ASR/model quality",
+    "External provider semantic quality",
+    "Audible playback or five-material functional_v3 acceptance",
+    "Android entry verification"
+  ],
+  "resources": {
+    "cargo_rebuild": false,
+    "gui_calls": false,
+    "models_or_players_started": false,
+    "all_test_processes_closed": true,
+    "default_user_workspace_or_credentials_modified": false
+  },
+  "proof_files": [
+    {
+      "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "bytes": 16255,
+      "sha256": "65004febc8199e8e7f71f3617818dc559fe2e84d90e365ae833d004696e8be5f"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-tests-01.log",
+      "bytes": 1821,
+      "sha256": "a26a1f7af9140451817afb2ef5b4f2add1f26b006eb8f9deaea929d987eeaf07"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-tests-01-result.json",
+      "bytes": 75,
+      "sha256": "2aa54bded1bf1d85bfda8b9667d4e295d249663c1255138a1924f1ddd486d6bb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-tests-02.log",
+      "bytes": 625,
+      "sha256": "43a6f98a8c08e3142a206e15b7f386db7b0d2257ceede3d9b5a8cac2f0b3674c"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-tests-02-result.json",
+      "bytes": 75,
+      "sha256": "1dee2402231821d53890122330e12dc14ab9301a702e54e3e6d8683691c7e43a"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-analyze-03.log",
+      "bytes": 98,
+      "sha256": "b795c6ca3b67ff2ef746bbc495e68182452f297fe2971d42f1dc437e77567b98"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract-analyze-03-result.json",
+      "bytes": 75,
+      "sha256": "4d6880bfe53b8987dcd47e055365cdac30ba2847b2aa95ca1a96f8b35ae11816"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/sqlite-oracle.json",
+      "bytes": 22014,
+      "sha256": "222a006b205905b8c35782fd77ddf71d9afcc9165c31bb70aee352ac1f5c183e"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/evidence.json",
+      "bytes": 16835,
+      "sha256": "3f6555e8765fe0becebc6ce6562ff5d7c771d51b07d87610cfd6f9136791dee7"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/ffi.sqlite",
+      "bytes": 307200,
+      "sha256": "4b138a923282cb045f3c63b6660ac2ec0b7674ca929772e45534d0b8aa0dd7fb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/ffi.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/ffi.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/ffi.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/headless.sqlite",
+      "bytes": 307200,
+      "sha256": "0f9a687224cb66e2101088949600117599e71c560dff483ee155de04d6fd917f"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/headless.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/headless.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/headless.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/business/services.json",
+      "bytes": 259,
+      "sha256": "c44c4a97dc819aa026f8b1cc0afcbb4281b47e03ed88caa1d0cf70c0e456eb6b"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/evidence.json",
+      "bytes": 10927,
+      "sha256": "9a1a1cd4fa97defe053d56e08a7878b090749584dc81dd3bc32970adf80660e0"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/ffi.sqlite",
+      "bytes": 299008,
+      "sha256": "4bcbd31e9d9713dec0d58666338b7d860ced3a8eb49963f925cc06c0a20ba8ba"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/ffi.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/ffi.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/ffi.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/headless.sqlite",
+      "bytes": 299008,
+      "sha256": "12d532dd06fa3b5625b84e84b1239ea1bab0b3e374046fbcbe4f1af3e178ee79"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/headless.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/headless.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/headless.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/entry-contract/queue/services.json",
+      "bytes": 259,
+      "sha256": "83f7b28b80ea28a6ea50fb6cd8e8b8d9789fce49f335c2fb97e55c1af7643ed5"
+    }
+  ]
+}
