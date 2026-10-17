@@ -1,0 +1,162 @@
+{
+  "status": "blocked_waiting_for_device_owner_security_choice",
+  "scope": "Explicit Android Profile API3 bridge diagnostic; not default Release UI or model acceptance.",
+  "source_commit": "96e59923e5fa1f97d9800f2bf631ac282d01e318",
+  "source_files_checked_before_and_after": 802,
+  "source_sha256": "6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59",
+  "diagnostic_target": "tool/android_bridge_contract.dart",
+  "preparation_commit": "d20e766b070f6f6231e4756fc5ad23715c0f1e60",
+  "device": {
+    "alias": "physical-arm64-01",
+    "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f"
+  },
+  "actual_business_acceptance": {
+    "api3_event_test_passed": false,
+    "full_material_getter_passed": false,
+    "diagnostic_proof_database_created": false,
+    "new_model_inference": false,
+    "reason": "Attempt one did not launch. Attempt two failed the compiled source SHA guard before fixture open/handshake/business calls."
+  },
+  "builds": [
+    {
+      "session": 84179,
+      "exit_code": 0,
+      "artifact_sha256": "19d1baf0c97c7970ad6c42e18e914bca5e3800d95cdbe1c86532f2a22172a29c",
+      "scope": "Complete Profile main plus debug standard test, no excluded tasks.",
+      "usable_for_diagnostic": false,
+      "reason": "Source SHA supplied via environment did not reach Flutter dart-defines; actual device guard rejected it.",
+      "receipt": {
+        "path": "target/native-projection-source-01/target/media-android-proof/build-runs/20261017T210040Z-2c605515aae2/build.json",
+        "bytes": 3316,
+        "sha256": "ef4e7b26e1e160db89964aec3e2ec7898b668cd2f0a9d88aff8b3bee9eb818d0"
+      }
+    },
+    {
+      "session": 44319,
+      "exit_code": 0,
+      "elapsed_seconds": 48.85899999999674,
+      "scope": "Explicit API3 diagnostic main AOT only; existing standard test APK not rebuilt.",
+      "artifact": {
+        "path": "target/android-bridge-contract-20261018/explicit-build-96-01/app-profile.apk",
+        "bytes": 53378924,
+        "sha256": "fbbe7deaedc76fd704efc0f80b4f033a519e8820cb92fa73424828a3ee03699c"
+      },
+      "build_receipt": {
+        "path": "target/android-bridge-contract-20261018/explicit-build-96-01/build.json",
+        "bytes": 3447,
+        "sha256": "f4115bd3a423ff735b325aabb276147d49171328da7e13651d22864a0d2860d8"
+      },
+      "command": [
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\android\\gradlew.bat",
+        ":app:assembleProfile",
+        "-Ptarget-platform=android-arm64",
+        "-Ptarget=tool/android_bridge_contract.dart",
+        "-Pdart-defines=TElORVdJU0VfQlJJREdFX1NPVVJDRV9TSEE9NmExYTljN2YwYjBhMTYwODYyNmQwMTcxZjM2ZGZmNTMyM2RkM2ZjZGI5MGI2MjJhNzY2YTQyODNjODJlMGI1OQ==",
+        "--max-workers=1",
+        "--console=plain"
+      ],
+      "aot_layout": true,
+      "tracked_sources_unchanged": 802,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false,
+      "deployment_performed": false,
+      "limit": "Explicit command succeeded; compiled define still needs actual device execution after owner resolves the security choice."
+    }
+  ],
+  "failed_attempts": [
+    {
+      "session": 32093,
+      "exit_code": 1,
+      "stage": "host activity launch",
+      "reason": "Android rejected unsupported --activity-new-task. Correct host argv uses -f 0x10008000.",
+      "evidence": {
+        "path": "target/android-bridge-contract-20261018/device-bridge-api3-01/diagnostic-error.txt",
+        "bytes": 2566,
+        "sha256": "5dabbc50e45e1f3d6a93e83ada902662fab5e923eb003d3410ee7d8ccfc206eb"
+      },
+      "main_restored": true,
+      "original_data_standard_readonly_passed": true
+    },
+    {
+      "session": 36161,
+      "exit_code": 1,
+      "stage": "diagnostic pre-main source identity guard",
+      "reason": "Build source SHA required. ORG_GRADLE_PROJECT_dart-defines did not populate Flutter project.findProperty(\"dart-defines\").",
+      "log": {
+        "path": "target/android-bridge-contract-20261018/device-bridge-api3-02/live-flutter-log.txt",
+        "bytes": 572342,
+        "sha256": "1d83b67c0557e41c34776cb2cd0cc7dde4125c3915f33420f9e488e04d38852f"
+      },
+      "main_restored": true,
+      "second_original_data_readonly_run_completed": false,
+      "reason_for_second_readonly_incomplete": "Repeated standard test APK install requested a Google Play Protect owner security choice; host wrapper timed out. No instrumentation ran in this attempt."
+    }
+  ],
+  "installed_after_restoration": {
+    "main_package": "dev.linewise.linewise_app",
+    "main_apk_sha256": "f5197594c4cb45482d7576c2a66ca01a2c9e05d25d395aba92bc15744261ad2c",
+    "test_apk_sha256": "c6ea36c9e64724f88e93c7f7bc036c914ed870758a2695f977df5d57f3ec8178",
+    "actual_device_base_apk_hashes_verified": true,
+    "release_run_as_denied": true,
+    "default_window_reopened_after_second_attempt": false,
+    "first_standard_readonly_receipt": {
+      "path": "target/android-bridge-contract-20261018/device-bridge-api3-01/restored-release-readonly/summary.json",
+      "bytes": 1454,
+      "sha256": "eb04310d2490189581f3d1443927b8912b7f89da4f6907124c086a6567113424"
+    },
+    "latest_installed_hash_receipt": {
+      "path": "target/android-bridge-contract-20261018/restoration-after-02/summary.json",
+      "bytes": 208,
+      "sha256": "302891516d858bfefce0ad14b1109327f188be1e4c061b07b70300df2c326a69"
+    }
+  },
+  "security_choice": {
+    "application": "dev.linewise.linewise_app.test",
+    "prompt": "Google Play Protect: Send app for a security check?",
+    "options": [
+      "Always send unknown apps",
+      "Send this time",
+      "Don't send"
+    ],
+    "owner_choice_required": true,
+    "agent_clicked_or_sent": false,
+    "global_security_settings_changed": false,
+    "adb_server_restarted": false,
+    "pending_install_client": {
+      "pid": 39852,
+      "creation_local": "2026-10-18T07:16:06.122222+10:00",
+      "observed_running_after_parent_timeout": true,
+      "meaning": "Host client pending only; not an APK commit or business/stop receipt."
+    },
+    "private_screen": {
+      "path": "target/android-bridge-contract-20261018/restoration-after-02/screen.png",
+      "bytes": 1276912,
+      "sha256": "12e5433fe5dff22c03af2ce2f122666d2280e6db7e2c99446edbb3c83521d462"
+    },
+    "private_screen_xml": {
+      "path": "target/android-bridge-contract-20261018/restoration-after-02/screen.xml",
+      "bytes": 8443,
+      "sha256": "28f72a01a053f7a6a5d6561d9263c3f52d5dc6d964f159ba7d8cd1a3486cb442"
+    }
+  },
+  "resume_handoff": [
+    "The device owner decides the existing Play Protect prompt. Do not select/send or weaken protections on their behalf.",
+    "After the choice, confirm the original pending client terminal state. Do not infer package completion from host timeout or restart ADB.",
+    "Recheck installed main f519 and test c6ea. If unchanged, reuse the already signed/target-validated standard test runner without another install.",
+    "After owner approval/resource scheduling, install only the explicit-build-96-01 Profile diagnostic update using the same certificate; never uninstall or clear user data.",
+    "Before launch, verify actual Profile run-as access and no existing bridge-api3-01 proof directory; immutable prepared fixture files must match all original SHA256 values.",
+    "First launch in the new process with am start -W -f 0x10008000 -n dev.linewise.linewise_app/.MainActivity --es route <fixture launch_route>. Do not start the default route first: cached process engine preserves the first route.",
+    "Run typed events/getter assertions and host fixture check. Treat no-model diagnostic results separately from default Release GUI and model quality.",
+    "Regardless of diagnostic success, restore exact Release f519, verify installed SHA and nondebuggable/run-as refusal, reuse standard read-only runner for old/new raw preservation, then capture the default ready window."
+  ],
+  "privacy": "No personal course text, raw audio, device serial, private key or fixture expected Material included in this committed summary. Private proof files remain under ignored target.",
+  "limits": [
+    "No successful Android API3 business event/getter assertion yet.",
+    "No new model load, semantic user service, performance or default GUI acceptance.",
+    "Main Release was restored; the owner security prompt and latest default-window reopen remain separate outstanding steps.",
+    "Original Windows 4h request/process continues unchanged; its completion is not inferred here."
+  ]
+}
