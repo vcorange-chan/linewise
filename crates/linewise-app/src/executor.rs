@@ -48,7 +48,8 @@ pub async fn execute<T: DeserializeOwned>(
     if cp.response_hash.as_deref() != Some(content_hash(&bytes).as_str()) {
         return Err(AppError::Invalid("response changed".into()));
     }
-    let parsed = serde_json::from_slice(&bytes)
+    let decoded = provider.decode_response(&bytes).map_err(|e| AppError::Invalid(format!("response envelope: {e}")))?;
+    let parsed = serde_json::from_slice(&decoded)
         .map_err(|e| AppError::Invalid(format!("response schema: {e}")))?;
     if cp.step == DispatchStep::ResponsePersisted {
         cp.step = DispatchStep::Parsed;

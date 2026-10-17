@@ -3,6 +3,7 @@
 pub mod contract;
 pub mod executor;
 pub mod workspace;
+pub mod preparation;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
 use linewise_core::{
@@ -51,6 +52,7 @@ impl App {
             events: vec![],
         }
     }
+    pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) { self.provider = provider; }
     fn emit(&mut self, event: Event) {
         self.events.push(AppEvent {
             seq: self.events.len() as u64 + 1,

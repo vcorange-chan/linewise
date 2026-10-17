@@ -19,9 +19,10 @@ flutter_rust_bridge = "=2.13.0"
 # 命令 DTO 复用 core serde 类型（frb 原生类型映射，不另造平行类型）
 linewise-core = { workspace = true }
 linewise-app.workspace = true
-linewise-bootstrap = { workspace = true, features = ["factory-sqlite"] }
+linewise-bootstrap = { workspace = true, features = ["factory-sqlite", "factory-http"] }
 linewise-providers.workspace = true
 futures = "0.3"
+serde_json.workspace = true
 
 # FFI 面错误兜底（握手版本不符等传输层错误）
 anyhow = { workspace = true }

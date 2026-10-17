@@ -41,7 +41,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 2 {
+        if version > 3 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -56,6 +56,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0002.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 2).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 3 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0003.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 3).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {
@@ -183,6 +190,56 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn analysis(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::SentenceAnalysis>, StorageError> {
+        let connection = self.lock()?;
+        let json: Option<String> = connection
+            .query_row(
+                "SELECT json FROM sentence_analysis WHERE sentence_id=?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        json.map(|s| serde_json::from_str(&s).map_err(corrupt))
+            .transpose()
+    }
+    fn save_analysis(
+        &self,
+        analysis: &linewise_core::execution::SentenceAnalysis,
+    ) -> Result<(), StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        let old: Option<String> = tx
+            .query_row(
+                "SELECT json FROM sentence_analysis WHERE sentence_id=?1",
+                [&analysis.sentence_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let history: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM practice_events WHERE sentence_id=?1)",
+                [&analysis.sentence_id],
+                |r| r.get(0),
+            )
+            .map_err(io)?;
+        if history {
+            let old: Option<linewise_core::execution::SentenceAnalysis> = old
+                .map(|s| serde_json::from_str(&s).map_err(corrupt))
+                .transpose()?;
+            if old.as_ref().and_then(|s| s.script.as_ref()) != analysis.script.as_ref() {
+                return Err(StorageError::Conflict(
+                    "cannot change scoring baseline after practice".into(),
+                ));
+            }
+        }
+        tx.execute("INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2) ON CONFLICT(sentence_id) DO UPDATE SET json=excluded.json",params![analysis.sentence_id,serde_json::to_string(analysis).map_err(corrupt)?]).map_err(io)?;
+        tx.commit().map_err(io)
+    }
     fn list(&self) -> Result<Vec<Material>, StorageError> {
         let connection = self.lock()?;
         let mut statement = connection

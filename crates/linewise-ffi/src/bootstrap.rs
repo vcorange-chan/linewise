@@ -35,6 +35,43 @@ pub async fn open(path: String) -> anyhow::Result<()> {
 pub async fn close() {
     *session().lock().await = None;
 }
+pub async fn workspace_command(json: String) -> anyhow::Result<String> {
+    let lock = session().lock().await;
+    let state = lock
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    Ok(state.app.workspace_command(&json)?)
+}
+pub async fn configure_services(config: String, secrets: String) -> anyhow::Result<()> {
+    let config = serde_json::from_str(&config)
+        .map_err(|_| anyhow::anyhow!("invalid service configuration"))?;
+    let values: std::collections::BTreeMap<String, String> = serde_json::from_str(&secrets)
+        .map_err(|_| anyhow::anyhow!("invalid credential entries"))?;
+    let memory = Arc::new(linewise_providers::config::MemorySecrets::default());
+    for (name, value) in values {
+        memory
+            .insert(name, value)
+            .map_err(|_| anyhow::anyhow!("invalid credential"))?;
+    }
+    let provider = linewise_bootstrap::http_provider(config, memory).map_err(anyhow::Error::msg)?;
+    let mut lock = session().lock().await;
+    let state = lock
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    state.app.replace_provider(provider);
+    Ok(())
+}
+pub async fn prepare_course(json: String, now: i64) -> anyhow::Result<String> {
+    let request = serde_json::from_str(&json)
+        .map_err(|_| anyhow::anyhow!("invalid course preparation request"))?;
+    let mut lock = session().lock().await;
+    let state = lock
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    Ok(serde_json::to_string(
+        &state.app.prepare_course(request, now).await?,
+    )?)
+}
 pub async fn process(
     request: ProcessSubtitleRequest,
     now_ms: i64,

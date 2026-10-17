@@ -47,15 +47,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut db = None;
     let mut script = None;
     let mut replay = None;
+    let mut config = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--db" => db = args.next(),
             "--script" => script = args.next(),
             "--replay" => replay = args.next(),
+            "--config" => config = args.next(),
             _ => return Err(format!("unknown argument: {arg}").into()),
         }
     }
-    let provider: Arc<dyn RawProvider> = if let Some(path) = replay {
+    if replay.is_some() && config.is_some() {
+        return Err("--replay and --config are mutually exclusive".into());
+    }
+    let provider: Arc<dyn RawProvider> = if let Some(path) = config {
+        let config = serde_json::from_slice(&std::fs::read(path)?)
+            .map_err(|_| "invalid provider configuration")?;
+        linewise_bootstrap::http_provider(config, Arc::new(linewise_providers::config::EnvSecrets))
+            .map_err(std::io::Error::other)?
+    } else if let Some(path) = replay {
         let responses: Vec<Value> = serde_json::from_slice(&std::fs::read(path)?)?;
         Arc::new(ReplayProvider {
             responses: Mutex::new(
@@ -110,9 +120,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .material(rpc.params["material_id"].as_str().unwrap_or(""))
                     .map(|m| json!(m))
                     .map_err(|e| e.to_string()),
+                "prepare_course" => {
+                    match serde_json::from_value::<linewise_app::preparation::PrepareCourseRequest>(
+                        rpc.params,
+                    ) {
+                        Ok(request) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(app.prepare_course(request, now))
+                                .map(|r| json!(r))
+                                .map_err(|e| e.to_string())
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
                 "events_since" => Ok(json!(
                     app.events_since(rpc.params["seq"].as_u64().unwrap_or(0))
                 )),
+                "workspace_command" => app
+                    .workspace_command(&rpc.params.to_string())
+                    .and_then(|result| {
+                        serde_json::from_str(&result)
+                            .map_err(|e| linewise_app::AppError::Invalid(e.to_string()))
+                    })
+                    .map_err(|e| e.to_string()),
                 _ => Err("method not found".into()),
             }
         };

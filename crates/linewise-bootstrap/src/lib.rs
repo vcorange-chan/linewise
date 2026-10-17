@@ -13,6 +13,16 @@ pub fn assemble(spec: WiringSpec) -> App {
     App::new(spec.stores, spec.provider)
 }
 
+#[cfg(feature = "factory-http")]
+pub fn http_provider(
+    config: linewise_providers::config::ProviderConfig,
+    secrets: Arc<dyn linewise_providers::config::SecretResolver>,
+) -> Result<Arc<dyn RawProvider>, String> {
+    Ok(Arc::new(linewise_providers::http::HttpRegistry::new(
+        config, secrets,
+    )?))
+}
+
 #[cfg(feature = "factory-sqlite")]
 pub mod defaults {
     use super::*;

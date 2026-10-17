@@ -122,16 +122,22 @@ impl App {
                     .or_insert(0);
                 let sentence_id = s.stable_id(id, *ordinal).0;
                 *ordinal += 1;
-                SentenceView {
+                let analysis = self.stores.materials.analysis(&sentence_id)?;
+                let clean_text = analysis
+                    .as_ref()
+                    .and_then(|a| a.script.as_ref())
+                    .map(|script| linewise_core::guard::apply_edit_script(&s.raw_text, script))
+                    .unwrap_or_else(|| s.raw_text.clone());
+                Ok(SentenceView {
                     sentence_id,
                     start_ms: s.start_ms,
                     end_ms: s.end_ms,
                     raw_text: s.raw_text.clone(),
-                    clean_text: s.raw_text.clone(),
-                    translation: None,
-                }
+                    clean_text,
+                    translation: analysis.map(|a| a.translation),
+                })
             })
-            .collect();
+            .collect::<Result<Vec<_>, AppError>>()?;
         Ok(CourseView {
             material_id: id.into(),
             language: m.raw.lang,

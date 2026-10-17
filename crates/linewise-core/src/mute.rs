@@ -50,6 +50,128 @@ pub struct MuteSpans {
     pub spans: Vec<MuteSpan>,
 }
 
+/// 纯计算产出；degraded_ops 表示只删文本、没有充分词戳可静音的操作。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MutePlan {
+    pub mute_spans: MuteSpans,
+    pub degraded_ops: Vec<usize>,
+}
+
+/// 将有据 Delete 展开为内侧全零区间。两侧保护带保留给渲染器 fade，
+/// 不推测词戳、不静音 Substitute/Strip/未锚定操作。
+pub fn plan_mute(
+    sentence: &crate::segmentation::Sentence,
+    script: &crate::edit_script::EditScript,
+    protection_ms: u64,
+) -> Result<MutePlan, String> {
+    use crate::edit_script::{EditOpKind, Reason};
+    if !(30..=60).contains(&protection_ms) {
+        return Err("mute protection must be 30..60 ms".into());
+    }
+    crate::validate::validate_edit_script(&sentence.raw_text, script)
+        .map_err(|e| format!("invalid edit script: {e:?}"))?;
+    let source_words = crate::guard::word_segments(&sentence.raw_text);
+    let evidence_words: Vec<String> = sentence
+        .words
+        .iter()
+        .flat_map(|w| {
+            crate::guard::word_segments(&w.text)
+                .into_iter()
+                .map(|w| w.text)
+        })
+        .collect();
+    let evidence_valid = !sentence.words.is_empty()
+        && source_words
+            .iter()
+            .map(|w| &w.text)
+            .eq(evidence_words.iter())
+        && sentence.words.iter().enumerate().all(|(index, w)| {
+            w.start_ms < w.end_ms
+                && w.start_ms >= sentence.start_ms
+                && w.end_ms <= sentence.end_ms
+                && w.confidence.is_finite()
+                && (0.0..=1.0).contains(&w.confidence)
+                && (index == 0 || sentence.words[index - 1].end_ms <= w.start_ms)
+        });
+    let mut plan = MutePlan {
+        mute_spans: MuteSpans::default(),
+        degraded_ops: vec![],
+    };
+    for (index, op) in script.ops.iter().enumerate() {
+        if op.op != EditOpKind::Delete {
+            continue;
+        }
+        if op.grounded != Some(true) || !evidence_valid {
+            plan.degraded_ops.push(index);
+            continue;
+        }
+        let Some(range) = op.ts else {
+            plan.degraded_ops.push(index);
+            continue;
+        };
+        let from = range.from_word as usize;
+        let to = range.to_word as usize;
+        if from >= to || to > sentence.words.len() {
+            plan.degraded_ops.push(index);
+            continue;
+        }
+        // 同音或重复词也不能以词面相同就错接到另一个位置：要求全局词序下的
+        // 累计 token 位置，且 Delete 的字符区间覆盖完整相应 token。
+        let before: usize = sentence.words[..from]
+            .iter()
+            .map(|w| crate::guard::word_segments(&w.text).len())
+            .sum();
+        let count: usize = sentence.words[from..to]
+            .iter()
+            .map(|w| crate::guard::word_segments(&w.text).len())
+            .sum();
+        if count == 0
+            || before + count > source_words.len()
+            || source_words.iter().enumerate().any(|(i, w)| {
+                let inside = before <= i && i < before + count;
+                let overlap = w.span.start < op.src_span.end && op.src_span.start < w.span.end;
+                inside != overlap
+                    || (inside
+                        && (w.span.start < op.src_span.start || w.span.end > op.src_span.end))
+            })
+        {
+            plan.degraded_ops.push(index);
+            continue;
+        }
+        let start = sentence.words[from]
+            .start_ms
+            .saturating_add(protection_ms)
+            .max(sentence.start_ms);
+        let end = sentence.words[to - 1]
+            .end_ms
+            .saturating_sub(protection_ms)
+            .min(sentence.end_ms);
+        if start >= end {
+            plan.degraded_ops.push(index);
+            continue;
+        }
+        let reason = match op.reason {
+            Some(Reason::StutterRepeat) => MuteReason::StutterRepeat,
+            Some(Reason::Filler) => MuteReason::Filler,
+            Some(Reason::Interjection) => MuteReason::Interjection,
+            Some(Reason::NonSpeech) => MuteReason::NonSpeech,
+            _ => return Err("delete reason outside mute domain".into()),
+        };
+        if let Some(previous) = plan.mute_spans.spans.last_mut() {
+            if start <= previous.end_ms && previous.reason == reason {
+                previous.end_ms = previous.end_ms.max(end);
+                continue;
+            }
+        }
+        plan.mute_spans.spans.push(MuteSpan {
+            start_ms: start,
+            end_ms: end,
+            reason,
+        });
+    }
+    Ok(plan)
+}
+
 /// 处理版音频契约：**不删时双断言**的类型级表达（ADR-U0-01）。
 ///
 /// - 断言① [`ProcessedAudioContract::verify_length_unchanged`]：渲染前后同采样率

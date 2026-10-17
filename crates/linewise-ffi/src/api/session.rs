@@ -40,3 +40,15 @@ pub async fn process_subtitle(
 pub async fn get_material(material_id: String) -> anyhow::Result<Option<CommandResult>> {
     crate::bootstrap::material(material_id).await
 }
+
+/// JSON 仅为传输编码，命令/结果 schema 单源在 app::workspace。
+pub async fn workspace_command(command_json: String) -> anyhow::Result<String> {
+    crate::bootstrap::workspace_command(command_json).await
+}
+/// 凭据由原生安全存储读取注入；不写入 SQLite、不返回凭据。
+pub async fn configure_services(config_json: String, secrets_json: String) -> anyhow::Result<()> {
+    crate::bootstrap::configure_services(config_json, secrets_json).await
+}
+pub async fn prepare_course(request_json: String, now_ms: i64) -> anyhow::Result<String> {
+    crate::bootstrap::prepare_course(request_json, now_ms).await
+}

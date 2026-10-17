@@ -14,6 +14,17 @@ pub struct Material {
     pub sentences: Vec<Sentence>,
 }
 
+/// 每句的持久清洗证据与译文；清洗文本始终从原句和脚本派生。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentenceAnalysis {
+    pub sentence_id: String,
+    pub script: Option<crate::edit_script::EditScript>,
+    pub target_language: String,
+    pub translation: String,
+    pub fallback_reason: Option<String>,
+}
+
 /// 一次请求身份内的最后持久步骤，响应引用必须由真实字节验证。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
