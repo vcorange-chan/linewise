@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+Android 03 新包 `20261017T160942Z-54088f5d4633`（237 编译输入无变化）已将修复后的短流程完整跑通：实际 SAF、本机识别/队列制课、queued 取消、03 原 Prepare UUID NotSent→Resume→Completed、播放/听写/复习/关闭重开，errors=[]。独立 SQLite 证明同 Prepare 行 gen1/rev3→gen2/rev7、同 task attempt1 NotSent/attempt2 response；native stages 已停止，App/服务退出。只增加 Android 学习闭环一项，当前38/60=63.3%。词戳降级、真实语义服务、模型设置、授权回收、生命周期、范围/人工试听及 active ASR 取消/kill 仍各自待验；02 原任务未恢复，不回改失败事实。
+
+本地模型导入补足基础校验：SAF 流保持背压，先写私有 `.part`，核对已知选中文件长度、Whisper GGML magic/48B hparams 后才发布独立版本路径；复制中断/错误文件清理本次临时文件，旧模型和已保存设置不变。设置页明确失败提示和模型入口文案。此为基础格式/复制完整性检查，不能证明全量权重兼容，实际 native 加载仍是运行时验证；15 项模型导入/设置发布回归及定向 analyze 通过，真实模型 SAF 保存/重启待下一包验证。
+
 长课实证：下载目录两份原 VTT（742/1,286 cue）已分别通过真实 ProcessingRuntime/SQLite 全轨导入，Material/线性稿/Course 的正文与时轴逐条一致；关闭重开后原 UUID 重放零新增派发，改输入冲突。实际请求上限 64 cue/2,480 字符/4,179B；语义回复为明确本机夹具，不代表外部模型质量。测试及严格 Clippy 通过，见 `crates/linewise-bootstrap/validation/downloaded-vtt-queue-20261018.json`。
 
 Android 第二新包 `20261017T155836Z-da98d5442cdf` 完整构建和更新安装后，公开诊断路由实际工作区打开、SAF 私有复制、FGS/JNI、本机 ASR 单块原件及 Rust 制课 Completed、queued 取消通过；15 词正文保留，但一个非正词区间触发整段词戳降级，不能宣称逐词对齐通过。后半 Prepare NotSent → 同 UUID Resume 的 CAS 已落库 Active/rev4/gen2，诊断工具却在异步动作 ACK 前读到旧 AwaitingRetry/rev3 并退出，未完成播放/听写；原目录及任务保留。两端 short-flow 工具现共用动作 ACK 等待，延迟回执回归随 queue/widget 共 12 项通过，修正后完整包仍须复验。此批不改生产队列裁决、不以新任务冒充旧任务恢复。

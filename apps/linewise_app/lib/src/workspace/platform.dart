@@ -17,6 +17,7 @@ import 'outbox.dart';
 import 'native_commands.dart';
 import 'playback_events.dart';
 import 'queue_transport.dart';
+import 'local_model_import.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -346,7 +347,13 @@ Future<String?> pickPrivateModel(WorkspaceController workspace) async {
     allowedExtensions: ['bin'],
   );
   if (selected == null) return null;
-  return _copyPicked(workspace, selected, 'models');
+  return importLocalWhisperModel(
+    bytes: selected.readAsByteStream(),
+    folder: Directory('${workspace.root.path}/models'),
+    filename: selected.name,
+    version: _uuid.v7(),
+    expectedBytes: selected.lengthSync(),
+  );
 }
 
 Future<String> _copyPicked(

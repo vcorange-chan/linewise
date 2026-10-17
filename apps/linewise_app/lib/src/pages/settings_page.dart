@@ -277,16 +277,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     path.key == 'whisper_executable' ||
                     path.key == 'alignment_python')
                   IconButton(
-                    tooltip: '选择程序',
+                    tooltip: path.key == 'android_whisper_model_path'
+                        ? '导入本地模型'
+                        : '选择程序',
                     onPressed: !available
                         ? null
-                        : () => showActionError(context, () async {
-                            final selected =
+                        : () => showActionError(
+                            context,
+                            () async {
+                              final selected =
+                                  path.key == 'android_whisper_model_path'
+                                  ? await pickPrivateModel(workspace!)
+                                  : await pickExecutable();
+                              if (selected != null) path.value.text = selected;
+                            },
+                            failureMessage:
                                 path.key == 'android_whisper_model_path'
-                                ? await pickPrivateModel(workspace!)
-                                : await pickExecutable();
-                            if (selected != null) path.value.text = selected;
-                          }),
+                                ? '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'
+                                : '文件无法读取或保存，请重新选择。',
+                          ),
                     icon: const Icon(Icons.folder_open),
                   ),
               ],

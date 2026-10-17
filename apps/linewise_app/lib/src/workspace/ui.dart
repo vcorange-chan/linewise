@@ -108,14 +108,15 @@ class SentenceText extends StatelessWidget {
 
 Future<void> showActionError(
   BuildContext context,
-  Future<void> Function() action,
-) async {
+  Future<void> Function() action, {
+  String failureMessage = '文件无法读取或保存，请重新选择。',
+}) async {
   try {
     await action();
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('文件无法读取或保存，请重新选择。')));
+          .showSnackBar(SnackBar(content: Text(failureMessage)));
     }
   }
 }

@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-18 当前 **37 / 60 = 61.7%（约 62%）**。用户要求每次关心进度均报告百分比。
+2026-10-18 当前 **38 / 60 = 63.3%（约 63%）**。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -10,7 +10,7 @@
 | 2 真实制课链 | 7/10 | 70% |
 | 3 媒体与播放 | 6/10 | 60% |
 | 4 Windows 学习闭环 | 6/10 | 60% |
-| 5 Android 产品化 | 6/10 | 60% |
+| 5 Android 产品化 | 7/10 | 70% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -69,7 +69,7 @@
 - [ ] SAF 文件导入与授权回收
 - [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
 - [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
-- [ ] Android 学习/听写/复习/播放完整流程
+- [x] Android 学习/听写/复习/播放完整流程（03 真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听验收）
 - [ ] 生命周期、前后台与返回恢复
 - [ ] 小屏布局和设备性能验收
 
@@ -86,6 +86,8 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+2026-10-18 Android 03 增加阶段 5 学习闭环一项，总 38/60。完整实机包/实际 SAF/FGS/JNI/共享 Rust 队列已执行制课、queued 取消、03 原 Prepare UUID NotSent→同 UUID Resume→Completed、播放/暂停、听写、良好评级、SQLite 关闭重开；工具 errors=[]，独立数据库复核 gen1/rev3→gen2/rev7、同 task 的 attempt1 NotSent/attempt2 response，且 native stages 停止、App/服务退出。证据 `crates/linewise-media/android/validation/android-public-native-20261017-03.json`。逐词时间仍因原始无效区间降级，HTTP 语义为明确夹具；预置模型、公开诊断入口、未做授权回收/生命周期/范围试听/active ASR 取消或 kill，不一并勾选其他项。02 失败记录及其未完成原任务保留，不冒充已恢复。
 
 2026-10-17 本批新增阶段 4 的复查流程一项，总 37/60。06j 固定 DLL `b7d2972b...87e320` 中实际 restore/adopt widget callback 均调用，可见 diff、旧课保留和新修订存在；原 SQLite 已保存响应及 sentence_choices 只读复核首句 restored=true、raw_text=clean_text，结果 SHA256 `3cd6bb2c...e7db15`，零业务重发。证据为 `validation/windows-06j-summary.json` 与 `validation/windows-06j-restored-response.json`。use-clean 按钮、系统另存选择器、Windows 全流程与 Android 全链未据此验收。
 
