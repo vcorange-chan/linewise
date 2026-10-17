@@ -470,7 +470,19 @@ impl ProcessingQueueRepo for SqliteStores {
             .map_err(io)?;
         assert_worker(&tx, worker)?;
         let mut recovered = vec![];
-        for old in jobs(&tx)? {
+        let active = {
+            let mut statement = tx.prepare(&format!("SELECT {COLUMNS} FROM processing_jobs WHERE state IN ('active','restoring','cancelling') ORDER BY enqueue_seq")).map_err(io)?;
+            let stored = statement
+                .query_map([], row)
+                .map_err(io)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(io)?;
+            stored
+                .into_iter()
+                .map(decode)
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        for old in active {
             if matches!(
                 old.state,
                 TaskLifecycle::Active | TaskLifecycle::Restoring | TaskLifecycle::Cancelling

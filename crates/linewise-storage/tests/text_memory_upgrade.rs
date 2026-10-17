@@ -1,6 +1,6 @@
 use linewise_core::{
     cachekey::content_hash,
-    processing_queue::{NewProcessingJob, ProcessingOperation},
+    processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
     TaskLifecycle,
 };
 use linewise_storage::SqliteStores;
@@ -146,4 +146,49 @@ fn overview_does_not_decode_large_history_payloads_and_front_reads_only_fifo_hea
     assert_eq!(overview.jobs[0].operation, ProcessingOperation::TextMemory);
     assert!(serde_json::to_vec(&overview).unwrap().len() < 2048);
     assert_eq!(stores.queue.front().unwrap(), Some(queued));
+    // Repository-level owner proofs simulate successive processes here; OS
+    // lock retention is verified separately by bootstrap process-kill tests.
+    let first = stores
+        .queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "old".into(),
+        ))
+        .unwrap();
+    stores.queue.claim_next(&first).unwrap().unwrap();
+    let second = stores
+        .queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "new".into(),
+        ))
+        .unwrap();
+    let recovered = stores.queue.recover(&second).unwrap();
+    assert_eq!(recovered.len(), 1);
+    assert_eq!(
+        recovered[0].command.request_id,
+        "019a0000-0000-7000-8000-000000000154"
+    );
+    assert_eq!(recovered[0].state, TaskLifecycle::Interrupted);
+    assert!(stores.queue.get(&history.request_id).is_err());
+    // Unlike terminal history, an invalid active command must stop recovery.
+    let active = stores
+        .queue
+        .resume(
+            &second,
+            &recovered[0].command.request_id,
+            recovered[0].revision,
+        )
+        .unwrap();
+    connection
+        .execute(
+            "UPDATE processing_jobs SET command=?1 WHERE request_id=?2",
+            rusqlite::params![b"invalid active job".as_slice(), active.command.request_id],
+        )
+        .unwrap();
+    let third = stores
+        .queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "third".into(),
+        ))
+        .unwrap();
+    assert!(stores.queue.recover(&third).is_err());
 }
