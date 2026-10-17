@@ -1,0 +1,62 @@
+{
+  "run_id": "20261017T102850Z-134f3b3eff7a",
+  "scope": "packaging tool checks; no release application build/launch acceptance",
+  "notice_sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285",
+  "default_native_inputs": [
+    {
+      "abi": "x86_64",
+      "bytes": 2043192,
+      "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1755592,
+      "sha256": "6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null
+    }
+  ],
+  "actual_powershell_archive": {
+    "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+    "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285",
+    "bytes": 1099
+  },
+  "actual_powershell_archive_sha256": "35f62df237639ea6251ba3fe569751544337daee90ff2beadb8ed50ef67e37bf",
+  "media_entries_fixture": {
+    "notice": {
+      "entry": "assets/whisper.cpp-LICENSE.txt",
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285",
+      "bytes": 1099
+    },
+    "packaged_native_inputs": [
+      {
+        "abi": "x86_64",
+        "bytes": 2043192,
+        "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null
+      },
+      {
+        "abi": "arm64-v8a",
+        "bytes": 1755592,
+        "sha256": "6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null
+      }
+    ]
+  },
+  "same_size_changed_native_rejected": true,
+  "actual_old_apk_missing_notice_rejected": true,
+  "actual_profile_public_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "actual_profile_apk_sha256": "f01c77eb2d582174a9eef53fef67adbe687e5ed091e672a1fa26df6e01787d85",
+  "unexpected_public_certificate_rejected": true
+}

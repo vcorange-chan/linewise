@@ -73,3 +73,20 @@ run `20261017T101709Z-90c31a4d187a` 的15词全文、每词起止时间和概率
 `--with-ui` 将实际启动主 Activity，等 Flutter 首帧，检查当前首选 ABI 对应共享 Rust 库已映射，再保留整个界面与插件进程进行推理和取消。Android 直接从 APK 映射 `.so` 时，检查 ZIP 中该库的真实字节范围与 `/proc/self/maps` 可执行段，不能只搜库文件名，也不能误取另一个 ABI 的同名库。输出明确区分 `native_component` / `full_app`，记录安装 APK 的 hash/大小和 debuggable 状态；调试包结果不代替正式包或真机门。
 
 此项以 Instrumentation 直接调用 JNI 测量界面与模型同时存在的进程峰值；界面导入 → 共用业务命令 → SQLite 原件持久化的完整用户流程另行验收。
+
+## 发行准备与媒体许可
+
+`release_support.py` 是构建入口共用的媒体打包检查，不下载模型，不读取私钥，也不调用签名操作：
+
+- `check-jni-inputs --abi arm64-v8a --abi x86_64` 校验本地库ABI、固定commit、大小和SHA，并拒绝实验overlay。
+- `copy-windows-notice --directory <Release目录>` 写入 `notices/linewise-media/whisper.cpp-LICENSE.txt`；`verify-windows-archive --archive <zip>` 核验ZIP内唯一条目、大小和完整内容。现有内容不同则拒绝覆盖。
+- `verify-apk-notice --apk <apk>` 核验实际 `assets/whisper.cpp-LICENSE.txt`；`verify-apk-media --apk <apk> --abi x86_64` 另核验APK中JNI唯一条目、大小和SHA与本地默认输入完全相同。根发行脚本还比较打包前后输入身份，拒绝构建途中被更换的ignored产物。
+- `check-apk-signature --apk <apk> --sdk <SDK> --java-home <JDK>` 只调用SDK的 `apksigner verify --print-certs`，输出公开证书指纹和debug签名标记。可给 `--expected-certificate-sha256 <公开指纹>` 核对预期身份；未指定正式身份时不把开发签名标成正式发行。
+
+许可文件固定1099 bytes，SHA256 `bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285`。Android由main.assets接入媒体licenses目录，不夹带模型；Windows由发行脚本显式复制到打包目录。这只是此媒体运行库notice的检查，其他发行依赖仍以各自打包证据为准。
+
+工具实证 `20261017T102850Z-134f3b3eff7a`：实际PowerShell `Compress-Archive` 产物内notice校验通过；媒体条目ZIP传输正例、同大小JNI字节变造负例、旧真实APK缺notice负例、公开证书不匹配负例均按预期通过。条目ZIP是工具夹具，不能充当可安装APK或完整release证明。
+
+Android05c真实工具APK另验 `20261017T102934Z-d628257108fa`：137,723,690 bytes，SHA `b390ed2c106b4ab08cd95897c887e6a55ff47a9bb0b8939c9e2ef62e668b7f70`；已实际携带正确notice、x86_64默认JNI与本地产物hash完全相同，overlay为空。签名验证成功，但公开证书为Android Debug，`distribution_identity_confirmed=false`。这是debug工具包检查，不是release包或ARM真机验收。
+
+可复现开发release构建准备使用同一 `build_profile_proof.py --mode release --abi arm64-v8a --abi x86_64 --sdk <SDK> --java-home <JDK> --flutter-root <Flutter>`；保留历史文件名兼容profile命令。release默认只构建主包，`--with-tests` 可显式加debug测试包；profile仍默认两包。构建不排除Flutter/Rust任务，打包后核对notice及JNI字节、比较JNI起始身份，再记录公开签名。它按应用现有Gradle签名配置构建，既不生成正式密钥，也不替换配置。新release分支目前只完成工具与依赖检查，尚未实际完整构建；ARM安装、R8下JNI调用、正式签名、目标机稳定性分别验收。根 `scripts/build-geek-release.ps1` 已接共用检查，最终发行从已提交源码构建。

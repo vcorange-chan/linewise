@@ -1,0 +1,31 @@
+{
+  "run_id": "20261017T102934Z-d628257108fa",
+  "scope": "actual Android05c debug tool APK notice/native/public-signature verification; not release acceptance",
+  "apk_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-workspace-proof\\20261017T102809Z-485b89135e77\\tool.apk",
+  "apk_sha256": "b390ed2c106b4ab08cd95897c887e6a55ff47a9bb0b8939c9e2ef62e668b7f70",
+  "apk_bytes": 137723690,
+  "media_package": {
+    "notice": {
+      "entry": "assets/whisper.cpp-LICENSE.txt",
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285",
+      "bytes": 1099
+    },
+    "packaged_native_inputs": [
+      {
+        "abi": "x86_64",
+        "bytes": 2043192,
+        "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null
+      }
+    ]
+  },
+  "public_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  }
+}
