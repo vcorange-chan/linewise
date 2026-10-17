@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,10 +143,15 @@ void main() {
           configJson: jsonEncode(server.config),
           secretsJson: jsonEncode(server.secrets),
         );
+        final seedIds = {
+          'short': <String, String>{},
+          'long': <String, String>{},
+        };
         final id = await prepareDeclaredMedia(
           Directory('${root.path}/short'),
           spec,
           long: false,
+          requestIds: seedIds['short'],
         );
         // Video is copied as an opaque source; rendering is the actual PCM path.
         final video = File('tool/fixtures/video-clock-h264.mp4').absolute;
@@ -179,6 +183,7 @@ void main() {
           Directory('${root.path}/long'),
           spec,
           long: true,
+          requestIds: seedIds['long'],
         );
         // No video timeline claim in this host-only long render preflight.
         final longAssets = mediaMap(
@@ -203,6 +208,30 @@ void main() {
           mediaMap(longAssets['contract']),
         );
         expect(longSample['frames'], 976000);
+        final overview = mediaMap(
+          jsonDecode(
+            await native.workspaceCommand(
+              commandJson: jsonEncode({'queue_snapshot': <String, dynamic>{}}),
+            ),
+          ),
+        );
+        final jobs = (overview['jobs'] as List).cast<Map>();
+        expect(
+          jobs.length,
+          4,
+          reason: 'Legacy direct FFI still uses shared enqueue-and-await',
+        );
+        final expectedIds = seedIds.values
+            .expand((seed) => seed.values)
+            .toSet();
+        expect(jobs.map((j) => j['request_id']).toSet(), expectedIds);
+        for (final seed in seedIds.values) {
+          for (final entry in seed.entries) {
+            final job = jobs.singleWhere((j) => j['request_id'] == entry.value);
+            expect(job['operation'], entry.key);
+            expect(job['state'], 'completed');
+          }
+        }
         expect(server.errors, isEmpty);
         await mediaAtomicJson(File('${root.path}/preflight.json'), {
           'scope': 'Windows actual FFI declared timings/loopback semantic fixture; no model/player/device',
@@ -212,6 +241,8 @@ void main() {
           'long_assets': longAssets,
           'long_sample_oracle': longSample,
           'http': server.calls,
+          'seed_request_ids': seedIds,
+          'actual_seed_jobs': jobs,
           'source_video_sha256_before_after': sourceHash,
         });
       } finally {

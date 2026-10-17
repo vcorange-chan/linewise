@@ -1,0 +1,257 @@
+{
+  "validation_id": "android-media-memory-entry-controls-20261018-02",
+  "recorded_at_utc": "2026-10-17T21:36:24.264718+00:00",
+  "status": "passed_host_controls_and_FFI_preflight_not_device",
+  "scope": "Diagnostic-only Dart entry, file capture ACK, explicit declared word timing, actual existing Windows FFI prepare/render. No model, Android build, install or device execution.",
+  "production_code_modified": false,
+  "source_identity_scope": "Selected changed-file after-test hashes and immutable snapshots; not a full APK compile input before/after guard.",
+  "sources": [
+    {
+      "current_source": {
+        "path": "apps/linewise_app/tool/android_media_memory.dart",
+        "bytes": 25672,
+        "sha256": "46e0b0387f09d9cc504131573f3322ceee10e5ebc5e21f4ec900f1fcd881511a"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/android_media_memory.dart",
+        "bytes": 25672,
+        "sha256": "46e0b0387f09d9cc504131573f3322ceee10e5ebc5e21f4ec900f1fcd881511a"
+      }
+    },
+    {
+      "current_source": {
+        "path": "apps/linewise_app/tool/android_media_memory.md",
+        "bytes": 5257,
+        "sha256": "43f996ec029757d03f719d438b76b79a2f62a53b01d79cd880d21f0da22bd661"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/android_media_memory.md",
+        "bytes": 5257,
+        "sha256": "43f996ec029757d03f719d438b76b79a2f62a53b01d79cd880d21f0da22bd661"
+      }
+    },
+    {
+      "current_source": {
+        "path": "apps/linewise_app/tool/android_media_fixture.dart",
+        "bytes": 14941,
+        "sha256": "e86dc8f55b64059d8563867711489a28e340f36f32979b1c5d8d8fe0316a9b6f"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/android_media_fixture.dart",
+        "bytes": 14941,
+        "sha256": "e86dc8f55b64059d8563867711489a28e340f36f32979b1c5d8d8fe0316a9b6f"
+      }
+    },
+    {
+      "current_source": {
+        "path": "apps/linewise_app/tool/fixtures/media-memory-declared-v1.json",
+        "bytes": 529,
+        "sha256": "fd287089287447bdf73b4f2007b42f480e555b5a2b92d6cd1567b5275e60a485"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/media-memory-declared-v1.json",
+        "bytes": 529,
+        "sha256": "fd287089287447bdf73b4f2007b42f480e555b5a2b92d6cd1567b5275e60a485"
+      }
+    },
+    {
+      "current_source": {
+        "path": "apps/linewise_app/test/native_media_fixture_test.dart",
+        "bytes": 9029,
+        "sha256": "e37a959b7a6212f844551a03fcd636a80b9cba6c813fc0a78c942ca7479f92c5"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/native_media_fixture_test.dart",
+        "bytes": 9029,
+        "sha256": "e37a959b7a6212f844551a03fcd636a80b9cba6c813fc0a78c942ca7479f92c5"
+      }
+    },
+    {
+      "current_source": {
+        "path": "apps/linewise_app/test/native_media_memory_protocol_test.dart",
+        "bytes": 4190,
+        "sha256": "eb75e5023762ca029b5ee9d868edabcdb2e1866cde83bd543d386029bae14336"
+      },
+      "snapshot": {
+        "path": "target/media-memory-entry-controls-20261018-02/native_media_memory_protocol_test.dart",
+        "bytes": 4190,
+        "sha256": "eb75e5023762ca029b5ee9d868edabcdb2e1866cde83bd543d386029bae14336"
+      }
+    }
+  ],
+  "targeted_tests": {
+    "command": "dart flutter_tools.snapshot --suppress-analytics test --no-pub --concurrency=1 test/native_media_fixture_test.dart test/native_media_memory_protocol_test.dart --reporter expanded",
+    "exit_code": 0,
+    "passed": 6,
+    "skipped": 0,
+    "controlled_cases": 5,
+    "actual_FFI_cases": 1,
+    "log": {
+      "path": "apps/linewise_app/build/media-memory-controls-06.log",
+      "bytes": 1312,
+      "sha256": "196ab557e4e93bbf6d7c2546f890e12aa76f93fcf1a4e5a7f4ac644262ddd7e0"
+    },
+    "SDK_write": "normal cache lock access required approved sandbox escalation; no SDK workaround or manual lock deletion",
+    "actual_FFI": {
+      "path": "target/media-memory-preflight-05/preflight.json",
+      "bytes": 5110,
+      "sha256": "9c26d751503ca174cfadf345b93edaa67bba3d733feb41f7c6221c9017a5efb7"
+    },
+    "FFI_dll_sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+    "short_sample_oracle": {
+      "frames": 16000,
+      "changed_samples": 4117,
+      "zero_samples": 3200,
+      "outside_fade_equal_samples": 11840,
+      "mute_spans": [
+        {
+          "start_ms": 50,
+          "end_ms": 250,
+          "reason": "filler"
+        }
+      ],
+      "declared_word_timing_not_asr_quality": true
+    },
+    "long_sample_oracle": {
+      "frames": 976000,
+      "changed_samples": 4117,
+      "zero_samples": 3200,
+      "outside_fade_equal_samples": 971840,
+      "mute_spans": [
+        {
+          "start_ms": 50,
+          "end_ms": 250,
+          "reason": "filler"
+        }
+      ],
+      "declared_word_timing_not_asr_quality": true
+    }
+  },
+  "static_analysis": {
+    "exit_code": 0,
+    "result": "No issues found",
+    "log": {
+      "path": "apps/linewise_app/build/media-memory-analyze-05.log",
+      "bytes": 158,
+      "sha256": "677267a2d31ce25ab86b304052b145fbbd27eb89ebea419e94e90b4033804e4a"
+    }
+  },
+  "negative_attempts_preserved": [
+    {
+      "attempt": "protocol01",
+      "result": "own call interrupted; no testcase output, not counted as executed",
+      "log": {
+        "path": "apps/linewise_app/build/media-memory-protocol-01.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "attempt": "protocol02",
+      "exit_code": -1073741816,
+      "result": "Flutter SDK cache lock access denied in sandbox, not a product failure",
+      "log": {
+        "path": "apps/linewise_app/build/media-memory-protocol-02.log",
+        "bytes": 257,
+        "sha256": "106b86431dba79303275da0fe69fe00e3d7609ad2d9e2cffb2445ffdb130334d"
+      }
+    }
+  ],
+  "protocol_cases": [
+    "immutable request equals atomically published mailbox bytes",
+    "incomplete ACK retries; original run/nonce/sequence/request SHA/identities required",
+    "captured ACK only observation, never native exit authority",
+    "duplicate phase rejected; next original sequence advances",
+    "bound negative unavailable ACK fails diagnostic rather than authorizing playback scenario",
+    "hash-looking source path cannot be mistaken for hash result"
+  ],
+  "planned_device_order": [
+    "declared real renderer and two physical normal-backend codecs",
+    "actual IME/layout before real ASR",
+    "preloaded long course, original ASR UUID numeric next_start, still Active check",
+    "actual play/pause/rate and audio clock movement, original Progress Stop",
+    "automatic service absence/PID/memory observations before explicit finally",
+    "join one playback-dispose Future, close session, terminal then closed archive oracle"
+  ],
+  "compile_time_identity": "LINEWISE_MEDIA_MEMORY_SOURCE_SHA must arrive in explicit Gradle -Pdart-defines base64; Profile only",
+  "pending": [
+    "Profile APK real compile/source/manifest guard",
+    "User Play Protect decision before any next installation; no device action in this batch",
+    "actual visible MPEG4/H264 source and differing renderer track selection",
+    "actual active inference playback and original Stop/native resource release/auto FGS",
+    "physical narrow-phone hardware and Release memory ceiling are not covered by this tablet Profile diagnostic"
+  ],
+  "preceding_validation": "validation/android-media-memory-entry-controls-20261018-01.json",
+  "additional_finding": "Direct legacy FFI import/preparation also enqueue-and-await; treating the seed as absent from queue would falsely reject the later archive. No product change.",
+  "seed_request_ids": {
+    "short": {
+      "local_transcript": "01a14bcb-17f3-778b-9466-03888c358037",
+      "prepare": "01a14bcb-1855-76d9-a50d-235b1cc47648"
+    },
+    "long": {
+      "local_transcript": "01a14bcb-1a8d-7571-8c10-491258fd4bb6",
+      "prepare": "01a14bcb-1b37-7032-9d1c-8f7661a6fa11"
+    }
+  },
+  "actual_seed_jobs": [
+    {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792272963574,
+      "enqueue_seq": 1,
+      "failure": null,
+      "generation": 1,
+      "operation": "local_transcript",
+      "request_id": "01a14bcb-17f3-778b-9466-03888c358037",
+      "revision": 5,
+      "stage": "resegment",
+      "state": "completed"
+    },
+    {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792272963669,
+      "enqueue_seq": 2,
+      "failure": null,
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a14bcb-1855-76d9-a50d-235b1cc47648",
+      "revision": 4,
+      "stage": "translate",
+      "state": "completed"
+    },
+    {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792272964237,
+      "enqueue_seq": 3,
+      "failure": null,
+      "generation": 1,
+      "operation": "local_transcript",
+      "request_id": "01a14bcb-1a8d-7571-8c10-491258fd4bb6",
+      "revision": 5,
+      "stage": "resegment",
+      "state": "completed"
+    },
+    {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792272964407,
+      "enqueue_seq": 4,
+      "failure": null,
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a14bcb-1b37-7032-9d1c-8f7661a6fa11",
+      "revision": 4,
+      "stage": "translate",
+      "state": "completed"
+    }
+  ],
+  "verified_seed_cardinality": {
+    "local_transcript_completed": 2,
+    "prepare_completed": 2,
+    "other_jobs": 0
+  },
+  "planned_device_archive_exact_jobs": "These four captured seed UUIDs plus one original ASR UUID. AudioSource operation is audio_source; command outer tag is native_audio_source. No extra jobs allowed.",
+  "player_errors_policy": "All unclassified native player errors retained and force scope_completed false; no allowlist."
+}

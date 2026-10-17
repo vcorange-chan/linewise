@@ -4,7 +4,6 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:linewise_app/src/rust/api/session.dart' as native;
@@ -266,6 +265,7 @@ Future<String> prepareDeclaredMedia(
   Directory root,
   DeclaredMediaSpec spec, {
   required bool long,
+  Map<String, String>? requestIds,
 }) async {
   await root.create(recursive: true);
   final pcm = File('${root.path}/source.wav');
@@ -280,9 +280,11 @@ Future<String> prepareDeclaredMedia(
     'Declared timing fixture identity; NEVER load for inference.\n',
     flush: true,
   );
+  final importId = const Uuid().v7();
+  requestIds?['local_transcript'] = importId;
   final imported = await native.importLocalTranscript(
     requestJson: jsonEncode({
-      'idempotency_key': const Uuid().v7(),
+      'idempotency_key': importId,
       'pcm_path': pcm.path,
       'source_path': null,
       'language': 'en',
@@ -291,11 +293,13 @@ Future<String> prepareDeclaredMedia(
     }),
     nowMs: PlatformInt64Util.from(DateTime.now().millisecondsSinceEpoch),
   );
+  final prepareId = const Uuid().v7();
+  requestIds?['prepare'] = prepareId;
   final prepared = mediaMap(
     jsonDecode(
       await native.prepareCourse(
         requestJson: jsonEncode({
-          'request_id': const Uuid().v7(),
+          'request_id': prepareId,
           'material_id': imported.materialId,
           'target_language': 'zh',
         }),
