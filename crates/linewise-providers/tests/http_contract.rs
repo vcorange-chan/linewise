@@ -97,6 +97,30 @@ fn registry(config: ProviderConfig) -> HttpRegistry {
         .unwrap();
     HttpRegistry::new(config, secrets).unwrap()
 }
+
+#[test]
+fn oversized_serialized_group_wire_is_not_sent_even_when_domain_input_is_small() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut spec = config(format!(
+        "http://{}/v1/chat/completions",
+        listener.local_addr().unwrap()
+    ));
+    spec.profiles[0].model = "x".repeat(128 * 1024);
+    let provider = registry(spec);
+    let error =
+        block_on(provider.send("bounded-wire", br#"{"operation":"group_fragments"}"#)).unwrap_err();
+    assert!(matches!(
+        error,
+        ProviderError::NotSent {
+            cause: NotSentCause::InvalidInput { .. }
+        }
+    ));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
 fn request(operation: &str) -> Vec<u8> {
     serde_json::to_vec(&json!({"operation":operation,"text":"原文🙂 source"})).unwrap()
 }

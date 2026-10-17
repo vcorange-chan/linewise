@@ -9,6 +9,7 @@ linewise-core.workspace = true
 linewise-providers.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+unicode-segmentation.workspace = true
 
 [dev-dependencies]
 linewise-providers = { workspace = true, features = ["http"] }

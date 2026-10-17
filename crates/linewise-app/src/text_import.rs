@@ -153,27 +153,21 @@ impl App {
             stage: Stage::Segment,
             percent: 0,
         });
-        #[derive(Serialize)]
-        struct SegmentRequest<'a> {
-            operation: &'a str,
-            mode: &'a str,
-            processing_version: u32,
-            language: &'a str,
-            text: &'a str,
-        }
-        let bytes = serde_json::to_vec(&SegmentRequest {
-            operation: "group_fragments",
-            mode: "untimed_text",
-            processing_version: 1,
-            language: &request.language,
-            text: &raw_text,
-        })
-        .map_err(|e| AppError::Invalid(e.to_string()))?;
-        let task = content_hash(
-            format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
-        );
-        let grouped: Result<TextSegmentation, _> =
-            executor::execute(&*self.stores.checkpoints, &*self.provider, &task, &bytes).await;
+        let events = self.event_log();
+        let grouped = crate::grouping::segment_text(
+            &*self.stores.checkpoints,
+            &*self.provider,
+            &raw_text,
+            &request.language,
+            &self.cancellation_token(),
+            |percent| {
+                events.emit(Event::TaskStageChanged {
+                    stage: Stage::Segment,
+                    percent,
+                })
+            },
+        )
+        .await;
         self.check_cancelled()?;
         let sentences = match grouped {
             Ok(grouped)

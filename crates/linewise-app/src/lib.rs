@@ -4,6 +4,7 @@ pub mod audio_import;
 pub mod cancellation;
 pub mod contract;
 pub mod executor;
+mod grouping;
 pub mod playback;
 pub mod preparation;
 pub mod review;
@@ -200,35 +201,18 @@ impl App {
             stage: Stage::Segment,
             percent: 0,
         });
-        #[derive(serde::Serialize)]
-        struct GroupRequest<'a> {
-            operation: &'static str,
-            processing_version: u32,
-            language: &'a str,
-            cues: &'a [linewise_core::SubtitleCue],
-        }
-        let request_bytes = serde_json::to_vec(&GroupRequest {
-            operation: "group_fragments",
-            processing_version: 1,
-            language: &linear.lang,
-            cues: &linear.cues,
-        })
-        .map_err(|e| AppError::Invalid(e.to_string()))?;
-        // 同业务输入 + provider/model 身份固定请求任务；UUID 不参与内容去重。
-        let task_id = content_hash(
-            format!(
-                "{}:{}",
-                self.provider.identity(),
-                content_hash(&request_bytes)
-            )
-            .as_bytes(),
-        );
-        self.check_cancelled()?;
-        let grouping: SentenceGrouping = executor::execute(
+        let events = self.event_log();
+        let grouping = grouping::group_cues(
             self.stores.checkpoints.as_ref(),
             self.provider.as_ref(),
-            &task_id,
-            &request_bytes,
+            &linear,
+            &self.cancellation_token(),
+            |percent| {
+                events.emit(Event::TaskStageChanged {
+                    stage: Stage::Segment,
+                    percent,
+                })
+            },
         )
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
