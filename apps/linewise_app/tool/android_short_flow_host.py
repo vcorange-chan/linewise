@@ -39,6 +39,13 @@ def unique(nodes: list[ET.Element]) -> ET.Element | None:
     return next(iter(by_bounds.values()), None)
 
 
+def file_target(nodes: list[ET.Element], filename: str) -> ET.Element | None:
+    return unique([node for node in nodes
+        if node.get("text") in {filename, filename[:-4]}
+        and not node.get("class", "").endswith("EditText")
+        and "search_src_text" not in node.get("resource-id", "")])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--adb", default="C:/Users/1/AppData/Local/Android/Sdk/platform-tools/adb.exe")
@@ -117,7 +124,7 @@ def main() -> int:
                 save()
                 time.sleep(0.5)
                 continue
-            target = unique([node for node in nodes if node.get("text") in {filename, filename[:-4]}])
+            target = file_target(nodes, filename)
             if target is not None:
                 (args.output / "saf-before-selection.png").write_bytes(adb("exec-out", "screencap -p"))
                 tap(target, "exact test-copy name observed in SAF")

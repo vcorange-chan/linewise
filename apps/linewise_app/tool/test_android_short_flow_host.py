@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from android_short_flow_host import midpoint, unique
+from android_short_flow_host import file_target, midpoint, unique
 
 
 class SafTargetTests(unittest.TestCase):
@@ -22,6 +22,14 @@ class SafTargetTests(unittest.TestCase):
         node = ET.Element('node', {'bounds': '[0,0][10,10]'})
         self.assertIs(unique([node, node]), node)
         self.assertIsNone(unique([]))
+
+    def test_search_field_text_is_not_a_file_result(self):
+        filename='OMP-short-case.wav'
+        search=ET.Element('node',{'text':filename,'class':'android.widget.EditText',
+            'resource-id':'picker:id/search_src_text','bounds':'[0,0][100,20]'})
+        result=ET.Element('node',{'text':filename,'class':'android.widget.TextView','bounds':'[0,30][100,60]'})
+        self.assertIs(file_target([search,result],filename),result)
+        self.assertIsNone(file_target([search],filename))
 
 
 if __name__ == '__main__':
