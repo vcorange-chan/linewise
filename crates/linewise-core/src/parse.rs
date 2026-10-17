@@ -92,10 +92,7 @@ pub fn decode_bytes(bytes: &[u8]) -> (String, &'static str) {
 pub fn decode_bytes_with(bytes: &[u8], legacy: &[&dyn LegacyCharset]) -> (String, &'static str) {
     if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
         // UTF-8 BOM：剥离后仍走 lossy（BOM 之后也可能有坏字节）
-        return (
-            String::from_utf8_lossy(&bytes[3..]).into_owned(),
-            ENC_UTF_8,
-        );
+        return (String::from_utf8_lossy(&bytes[3..]).into_owned(), ENC_UTF_8);
     }
     if bytes.starts_with(&[0xFF, 0xFE]) {
         return (decode_utf16(&bytes[2..], true), ENC_UTF_16LE);
@@ -104,7 +101,11 @@ pub fn decode_bytes_with(bytes: &[u8], legacy: &[&dyn LegacyCharset]) -> (String
         return (decode_utf16(&bytes[2..], false), ENC_UTF_16BE);
     }
     if let Some(little_endian) = guess_utf16(bytes) {
-        let name = if little_endian { ENC_UTF_16LE } else { ENC_UTF_16BE };
+        let name = if little_endian {
+            ENC_UTF_16LE
+        } else {
+            ENC_UTF_16BE
+        };
         return (decode_utf16(bytes, little_endian), name);
     }
     if let Ok(s) = std::str::from_utf8(bytes) {
@@ -179,6 +180,7 @@ fn to_cues(items: Vec<(u64, u64, String)>) -> Vec<SubtitleCue> {
         .into_iter()
         .enumerate()
         .map(|(id, (start_ms, end_ms, text))| SubtitleCue {
+            end_estimated: false,
             id: id as u64,
             start_ms,
             end_ms,
@@ -214,10 +216,7 @@ fn find_arrow_line(block: &[String]) -> Option<(usize, u64, u64)> {
     for (idx, line) in block.iter().enumerate() {
         if let Some((lhs, rhs)) = line.split_once("-->") {
             let start = parse_timecode(lhs)?;
-            let end = rhs
-                .split_whitespace()
-                .next()
-                .and_then(parse_timecode)?;
+            let end = rhs.split_whitespace().next().and_then(parse_timecode)?;
             return Some((idx, start, end));
         }
     }
@@ -339,7 +338,10 @@ fn parse_ass(text: &str) -> Vec<SubtitleCue> {
         };
         let kind = kind.trim().to_ascii_lowercase();
         if kind == "format" {
-            fields = rest.split(',').map(|f| f.trim().to_ascii_lowercase()).collect();
+            fields = rest
+                .split(',')
+                .map(|f| f.trim().to_ascii_lowercase())
+                .collect();
         } else if kind == "dialogue" {
             if let Some(item) = parse_ass_dialogue(rest, &fields) {
                 items.push(item);
@@ -425,14 +427,39 @@ fn parse_lrc(text: &str) -> Vec<SubtitleCue> {
         .iter()
         .enumerate()
         .map(|(i, (start, cue_text))| {
-            let end = entries.get(i + 1).map_or(
-                start.saturating_add(LRC_LAST_CUE_TAIL_MS),
-                |next| next.0,
-            );
+            let end = entries
+                .get(i + 1)
+                .map_or(start.saturating_add(LRC_LAST_CUE_TAIL_MS), |next| next.0);
             (*start, end, cue_text.clone())
         })
         .collect();
-    to_cues(items)
+    let mut cues = to_cues(items);
+    if let Some(last) = cues.last_mut() {
+        last.end_estimated = true;
+    }
+    cues
+}
+
+/// 使用真实媒体终点确认 LRC 末句；无时长时保留估计标记。
+/// 媒体终点必须晚于末句起点，否则显式拒绝，不删除正文。
+pub fn resolve_lrc_tail(
+    cues: &mut [SubtitleCue],
+    duration_ms: Option<u64>,
+) -> Result<(), &'static str> {
+    let Some(last) = cues.last_mut() else {
+        return Ok(());
+    };
+    if !last.end_estimated {
+        return Ok(());
+    }
+    if let Some(duration) = duration_ms {
+        if duration <= last.start_ms {
+            return Err("media ends before last LRC cue");
+        }
+        last.end_ms = duration;
+        last.end_estimated = false;
+    }
+    Ok(())
 }
 
 /// 剥离行首全部 `[...]` 标签：时间戳标签（形状由 [`parse_timecode`]
@@ -492,6 +519,7 @@ mod tests {
 
     fn cue(id: u64, start_ms: u64, end_ms: u64, text: &str) -> SubtitleCue {
         SubtitleCue {
+            end_estimated: false,
             id,
             start_ms,
             end_ms,
@@ -570,7 +598,8 @@ mod tests {
 
     #[test]
     fn srt_overlapping_cues_kept_in_file_order() {
-        let srt = "1\n00:00:10,000 --> 00:00:20,000\nfirst\n\n2\n00:00:12,000 --> 00:00:22,000\noverlap";
+        let srt =
+            "1\n00:00:10,000 --> 00:00:20,000\nfirst\n\n2\n00:00:12,000 --> 00:00:22,000\noverlap";
         let cues = parse_cues(SubtitleFormat::Srt, srt);
         assert_eq!(cues.len(), 2);
         assert_eq!(cues[0].text, "first");
@@ -610,7 +639,11 @@ mod tests {
 
     #[test]
     fn vtt_missing_header_yields_nothing() {
-        assert!(parse_cues(SubtitleFormat::Vtt, "00:00:01.000 --> 00:00:02.000\nno header").is_empty());
+        assert!(parse_cues(
+            SubtitleFormat::Vtt,
+            "00:00:01.000 --> 00:00:02.000\nno header"
+        )
+        .is_empty());
     }
 
     #[test]
@@ -635,7 +668,8 @@ mod tests {
 
     #[test]
     fn ass_custom_format_order_and_commas_in_text() {
-        let ass = "[Events]\nFormat: Start, End, Text\nDialogue: 0:00:01.00,0:00:02.00,Hi, there, friend";
+        let ass =
+            "[Events]\nFormat: Start, End, Text\nDialogue: 0:00:01.00,0:00:02.00,Hi, there, friend";
         let cues = parse_cues(SubtitleFormat::Ass, ass);
         assert_eq!(cues, vec![cue(0, 1_000, 2_000, "Hi, there, friend")]);
     }
@@ -666,6 +700,12 @@ mod tests {
         assert!(parse_cues(SubtitleFormat::Ass, ass).is_empty());
     }
 
+    fn estimated_cue(id: u64, start_ms: u64, end_ms: u64, text: &str) -> SubtitleCue {
+        let mut c = cue(id, start_ms, end_ms, text);
+        c.end_estimated = true;
+        c
+    }
+
     // ---------- LRC ----------
 
     #[test]
@@ -676,7 +716,7 @@ mod tests {
             cues,
             vec![
                 cue(0, 10_000, 20_500, "first"),
-                cue(1, 20_500, 25_500, "second"), // 末行名义尾部兜底
+                estimated_cue(1, 20_500, 25_500, "second"), // 末行名义尾部兜底
             ]
         );
     }
@@ -689,7 +729,7 @@ mod tests {
             cues,
             vec![
                 cue(0, 12_000, 17_200, "chorus"),
-                cue(1, 17_200, 22_200, "chorus"), // 末条＝名义尾部
+                estimated_cue(1, 17_200, 22_200, "chorus"), // 末条＝名义尾部
             ]
         );
     }
@@ -698,14 +738,14 @@ mod tests {
     fn lrc_metadata_tags_and_plain_lines_ignored() {
         let lrc = "[ti:song]\n[offset:+500]\nplain line no stamp\n[00:05.00]kept";
         let cues = parse_cues(SubtitleFormat::Lrc, lrc);
-        assert_eq!(cues, vec![cue(0, 5_000, 10_000, "kept")]);
+        assert_eq!(cues, vec![estimated_cue(0, 5_000, 10_000, "kept")]);
     }
 
     #[test]
     fn lrc_inline_word_stamps_stripped() {
         let lrc = "[00:01.00]Sing <00:01.50>along <00:02.00>now";
         let cues = parse_cues(SubtitleFormat::Lrc, lrc);
-        assert_eq!(cues, vec![cue(0, 1_000, 6_000, "Sing along now")]);
+        assert_eq!(cues, vec![estimated_cue(0, 1_000, 6_000, "Sing along now")]);
     }
 
     #[test]
@@ -722,7 +762,7 @@ mod tests {
         // 秒 >59 → 非时间戳形状，该行按无时间戳忽略（此前小数被静默清零）
         let lrc = "[00:12.5a]dropped\n[00:13.1234]dropped\n[00:65.00]dropped\n[00:20.00]kept";
         let cues = parse_cues(SubtitleFormat::Lrc, lrc);
-        assert_eq!(cues, vec![cue(0, 20_000, 25_000, "kept")]);
+        assert_eq!(cues, vec![estimated_cue(0, 20_000, 25_000, "kept")]);
     }
 
     #[test]
@@ -734,7 +774,7 @@ mod tests {
         // 倒挂区间原样透传（end < start），清洗归 linearize
         assert_eq!(cues[0], cue(0, 30_000, 10_000, "later"));
         // 文件序末条按名义尾部兜底（时间上最早 ≠ 文件序末行）
-        assert_eq!(cues[1], cue(1, 10_000, 15_000, "earlier"));
+        assert_eq!(cues[1], estimated_cue(1, 10_000, 15_000, "earlier"));
     }
 
     #[test]
@@ -747,13 +787,13 @@ mod tests {
             cues: parse_cues(SubtitleFormat::Lrc, lrc),
             lang: "en".to_string(),
         };
-        let linear = linearize(&subtitle);
+        let linear = linearize(&subtitle).unwrap();
         assert_eq!(
             linear.cues,
             vec![
                 cue(0, 10_000, 20_000, "a"),
                 cue(1, 20_000, 30_000, "b"),
-                cue(2, 30_000, 35_000, "c"),
+                estimated_cue(2, 30_000, 35_000, "c"),
             ]
         );
     }
@@ -766,6 +806,7 @@ mod tests {
         assert_eq!(
             cues,
             vec![SubtitleCue {
+                end_estimated: false,
                 id: 0,
                 start_ms: 0,
                 end_ms: 0,
@@ -905,11 +946,11 @@ mod tests {
             cues: parse_cues(SubtitleFormat::Srt, srt),
             lang: "en".to_string(),
         };
-        let linear = linearize(&subtitle);
-        assert_eq!(linear.cues.len(), 2);
-        assert_eq!(linear.cues[0].text, "overlapping");
+        let linear = linearize(&subtitle).unwrap();
+        assert_eq!(linear.cues.len(), 1);
+        assert_eq!(linear.cues[0].text, "overlapping\nfirst");
         assert_eq!(linear.cues[0].start_ms, 5_000);
-        assert_eq!(linear.cues[1].start_ms, 12_000); // 钳到前 cue 末尾
+        assert_eq!(linear.cues[0].end_ms, 20_000); // 合并粗区间，正文完整
         assert!(crate::validate::validate_subtitle(&linear).is_ok());
     }
 }

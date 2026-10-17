@@ -359,7 +359,9 @@ pub(crate) fn build_sentence<'a>(
     let mut end_ms = 0;
     let mut parts: Vec<&str> = Vec::new();
     let mut words: Vec<WordSpan> = Vec::new();
+    let mut estimated = false;
     for cue in cues {
+        estimated |= cue.end_estimated;
         start_ms = start_ms.min(cue.start_ms);
         end_ms = end_ms.max(cue.end_ms);
         if !cue.text.is_empty() {
@@ -384,7 +386,11 @@ pub(crate) fn build_sentence<'a>(
         end_ms,
         raw_text,
         words,
-        fidelity: SplitFidelity::Evidenced,
+        fidelity: if estimated {
+            SplitFidelity::Degraded
+        } else {
+            SplitFidelity::Evidenced
+        },
     }
 }
 
@@ -449,6 +455,7 @@ mod tests {
 
     fn cue(id: u64, start_ms: u64, end_ms: u64, text: &str) -> SubtitleCue {
         SubtitleCue {
+            end_estimated: false,
             id,
             start_ms,
             end_ms,
@@ -494,6 +501,7 @@ mod tests {
     fn multi_group_merges_words_and_backfills_min_max() {
         let cues = vec![
             SubtitleCue {
+                end_estimated: false,
                 id: 1,
                 start_ms: 0,
                 end_ms: 1000,
@@ -501,6 +509,7 @@ mod tests {
                 words: vec![word_span(0, 500, "Today")],
             },
             SubtitleCue {
+                end_estimated: false,
                 id: 2,
                 start_ms: 1000,
                 end_ms: 2000,
@@ -508,6 +517,7 @@ mod tests {
                 words: vec![word_span(1000, 1200, "is"), word_span(1200, 2000, "Friday")],
             },
             SubtitleCue {
+                end_estimated: false,
                 id: 3,
                 start_ms: 2000,
                 end_ms: 3000,
@@ -588,6 +598,7 @@ mod tests {
     fn inconsistent_word_stamps_are_dropped_not_carried() {
         // 词戳与碎片文本逐词不一致 ⇒ 不构成证据，句构建即清空（不外流）
         let cues = vec![SubtitleCue {
+            end_estimated: false,
             id: 1,
             start_ms: 0,
             end_ms: 1000,

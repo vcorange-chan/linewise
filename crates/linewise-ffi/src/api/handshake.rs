@@ -8,7 +8,7 @@ use anyhow::bail;
 use super::events::next_seq;
 
 /// 本 crate FFI 传输面的 api_version（与 domain_schema_version 正交）。
-const API_VERSION: u32 = 1;
+const API_VERSION: u32 = 2;
 
 /// init 请求：壳侧上报其 api_version。
 pub struct InitRequest {
@@ -35,7 +35,6 @@ pub fn init_app() {
 pub struct Pong {
     pub seq: u64,
 }
-
 
 /// api_version 握手：major 不符即拒（旧版留一个 minor 周期，06 §3.4）。
 pub fn init(req: InitRequest) -> anyhow::Result<InitResponse> {
@@ -67,7 +66,10 @@ mod tests {
 
     #[test]
     fn init_ok_on_matching_version() {
-        let resp = init(InitRequest { api_version: API_VERSION }).expect("handshake");
+        let resp = init(InitRequest {
+            api_version: API_VERSION,
+        })
+        .expect("handshake");
         assert_eq!(resp.api_version, API_VERSION);
         assert_eq!(resp.capabilities, vec!["command", "query", "event"]);
         assert!(!resp.server_version.is_empty());
@@ -75,6 +77,9 @@ mod tests {
 
     #[test]
     fn init_rejects_version_mismatch() {
-        assert!(init(InitRequest { api_version: API_VERSION + 1 }).is_err());
+        assert!(init(InitRequest {
+            api_version: API_VERSION + 1
+        })
+        .is_err());
     }
 }

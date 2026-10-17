@@ -14,7 +14,11 @@
 ## 进度
 
 1. 合并正确性：同 event_id 校验课程/句子归属；同内容修订的 conflict_flag 单调 OR。永久回归测试 `merge_regressions` 验证归属冲突及合并三定律。
-2. 正在处理：护栏完整 token 保护、采纳与证据分离、无损切分、脚本版本、FSRS 参数；之后处理字幕和 Flutter 边界。
+2. 已修复评审 1–13：重叠正文合并保留、词戳合法性显式拒绝、完整 token 保护、采纳选择与证据分离、逐字符无损切分、脚本版本 999 变异、不可变 FSRS 校验参数、LRC 终点估计标记及真实媒体终点覆写、命令面板空结果、桥生命周期、系统返回和 Esc 共用动作。FFI 原生布局新增 end_estimated，api_version 升为 2，Rust/Dart 绑定已重新生成。
+   - `cargo test --workspace --quiet` 全通过（core 单元 216、边界回归 5、合并回归 2，golden/变异及其他 crate 全过）。
+   - `cargo clippy --workspace --all-targets -- -D warnings` 通过；沙箱文件系统有 incremental hard-link 环境警告，无代码 lint。
+   - Flutter 8 个测试通过，`flutter analyze --no-pub` 无问题。新增延迟握手成功/失败、根页/跳转页系统返回、空搜索恢复及真实 launch 加载器失败回归。
+   - 未验证：Android 实机、真实音频渲染、发布产物；不能把组件测试当作实机验收。
 3. 按既有路线的下一批：app + bootstrap + headless 同日落地，共用最小处理链；逐步接存储、媒体、真实 provider。
 
 验收口径：设计、实现、模拟验证、真实平台验证分别记录；尚未实机验证的四个架构 spike 不因已有演示被视为通过。

@@ -102,6 +102,14 @@ fn edit_script_mutants(out: &mut Vec<Mutant>) {
     };
 
     // 脚本层：字段改名／删必填／加未知字段
+    let mut unsupported = baseline.clone();
+    unsupported["schema_version"] = json!(999);
+    push(
+        out,
+        "unsupported_version",
+        "script.schema_version=999".into(),
+        unsupported,
+    );
     for key in ["ops", "schema_version"] {
         if let Some(m) = rules::rename_key(&baseline, key, &format!("mutated_{key}")) {
             push(out, "rename_field", format!("script.{key}"), m);

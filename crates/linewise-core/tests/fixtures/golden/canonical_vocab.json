@@ -150,6 +150,7 @@
     "values": [
       "time_monotonic_non_overlapping",
       "word_spans_within_cue",
+      "schema_version",
       "track_correspondence",
       "ungrounded_no_mute",
       "grapheme_boundary",

@@ -279,6 +279,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
   EchoSubtitleRequest dco_decode_box_autoadd_echo_subtitle_request(
     dynamic raw,
   ) {
@@ -378,14 +384,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SubtitleCue dco_decode_subtitle_cue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return SubtitleCue(
       id: dco_decode_u_64(arr[0]),
       startMs: dco_decode_u_64(arr[1]),
       endMs: dco_decode_u_64(arr[2]),
-      text: dco_decode_String(arr[3]),
-      words: dco_decode_list_word_span(arr[4]),
+      endEstimated: dco_decode_bool(arr[3]),
+      text: dco_decode_String(arr[4]),
+      words: dco_decode_list_word_span(arr[5]),
     );
   }
 
@@ -462,6 +469,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
   }
 
   @protected
@@ -579,12 +592,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_u_64(deserializer);
     var var_startMs = sse_decode_u_64(deserializer);
     var var_endMs = sse_decode_u_64(deserializer);
+    var var_endEstimated = sse_decode_bool(deserializer);
     var var_text = sse_decode_String(deserializer);
     var var_words = sse_decode_list_word_span(deserializer);
     return SubtitleCue(
       id: var_id,
       startMs: var_startMs,
       endMs: var_endMs,
+      endEstimated: var_endEstimated,
       text: var_text,
       words: var_words,
     );
@@ -635,12 +650,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -681,6 +690,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_u_64(seq, serializer);
         sse_encode_String(payload, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
   }
 
   @protected
@@ -792,6 +807,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.id, serializer);
     sse_encode_u_64(self.startMs, serializer);
     sse_encode_u_64(self.endMs, serializer);
+    sse_encode_bool(self.endEstimated, serializer);
     sse_encode_String(self.text, serializer);
     sse_encode_list_word_span(self.words, serializer);
   }
@@ -832,11 +848,5 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
   }
 }

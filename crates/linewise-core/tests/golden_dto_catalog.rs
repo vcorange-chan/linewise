@@ -11,11 +11,10 @@ use common::{assert_golden, json_of};
 use linewise_core::{
     CancelSettlement, ConsentState, DispatchOrderError, DispatchStep, EditOp, EditOpKind,
     EditScript, EquivalenceVerdict, FoldDuplicateKey, FoldPartitionKey, FoldSortKey, GuardRule,
-    GuardViolation, MuteReason, MuteSpan, MuteSpans, PracticeEvent, ProcessedAudioContract,
-    Reason, RewriteGuardOutcome, ScoringResult, ScoreOutcome, SentenceCard, Span, Subtitle,
-    SubtitleCue, TextTrack, TokenDiff, TokenScore, TokenVerdict, TranslationCacheKey,
-    ValidationError, ValidationRule, WordSpan, WordSpanRange, WrongWordRecord,
-    EDIT_SCRIPT_SCHEMA_VERSION,
+    GuardViolation, MuteReason, MuteSpan, MuteSpans, PracticeEvent, ProcessedAudioContract, Reason,
+    RewriteGuardOutcome, ScoreOutcome, ScoringResult, SentenceCard, Span, Subtitle, SubtitleCue,
+    TextTrack, TokenDiff, TokenScore, TokenVerdict, TranslationCacheKey, ValidationError,
+    ValidationRule, WordSpan, WordSpanRange, WrongWordRecord, EDIT_SCRIPT_SCHEMA_VERSION,
 };
 use serde_json::{Map, Value};
 
@@ -50,6 +49,7 @@ fn token(
 
 fn subtitle_cue(words: Vec<WordSpan>) -> SubtitleCue {
     SubtitleCue {
+        end_estimated: false,
         id: 7,
         start_ms: 0,
         end_ms: 900,
@@ -76,6 +76,7 @@ fn subtitle() -> Subtitle {
                 },
             ]),
             SubtitleCue {
+                end_estimated: false,
                 id: 8,
                 start_ms: 1000,
                 end_ms: 1500,

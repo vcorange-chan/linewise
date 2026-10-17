@@ -69,16 +69,25 @@ class _CommandPaletteState extends State<CommandPalette> {
                   color: ShellColors.bg1,
                   border: Border.all(color: ShellColors.line2),
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 40)],
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black45, blurRadius: 40),
+                  ],
                 ),
                 child: CallbackShortcuts(
                   bindings: {
-                    const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
-                    const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                        setState(() => _sel = (_sel + 1) % matches.length),
-                    const SingleActivator(LogicalKeyboardKey.arrowUp): () => setState(
-                          () => _sel = (_sel - 1 + matches.length) % matches.length,
-                        ),
+                    const SingleActivator(LogicalKeyboardKey.escape):
+                        widget.onClose,
+                    const SingleActivator(LogicalKeyboardKey.arrowDown): () {
+                      if (matches.isEmpty) return;
+                      setState(() => _sel = (_sel + 1) % matches.length);
+                    },
+                    const SingleActivator(LogicalKeyboardKey.arrowUp): () {
+                      if (matches.isEmpty) return;
+                      setState(
+                        () =>
+                            _sel = (_sel - 1 + matches.length) % matches.length,
+                      );
+                    },
                   },
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -87,34 +96,48 @@ class _CommandPaletteState extends State<CommandPalette> {
                         controller: _input,
                         focusNode: _focus,
                         autofocus: true,
-                        style: const TextStyle(fontSize: 14, color: ShellColors.fg),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: ShellColors.fg,
+                        ),
                         decoration: const InputDecoration(
                           isDense: true,
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           hintText: '跳转页面…（↑↓ 选择，回车前往）',
-                          hintStyle:
-                              TextStyle(fontSize: 13, color: ShellColors.fg2),
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            color: ShellColors.fg2,
+                          ),
                           border: InputBorder.none,
                           fillColor: ShellColors.bg1,
                           filled: true,
                         ),
                         onSubmitted: (_) {
-                          if (matches.isNotEmpty) _run(matches[_sel.clamp(0, matches.length - 1)]);
+                          if (matches.isNotEmpty)
+                            _run(matches[_sel.clamp(0, matches.length - 1)]);
                         },
                       ),
                       Divider(height: 1, color: ShellColors.line),
                       ...matches.asMap().entries.map(
-                            (e) => _PaletteItem(
-                              page: e.value,
-                              selected: e.key == _sel,
-                              onTap: () => _run(e.value),
-                            ),
-                          ),
+                        (e) => _PaletteItem(
+                          page: e.value,
+                          selected: e.key == _sel,
+                          onTap: () => _run(e.value),
+                        ),
+                      ),
                       if (matches.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: Text('没有匹配的页面', style: const TextStyle(fontSize: 12.5, color: ShellColors.fg2)),
+                          child: Text(
+                            '没有匹配的页面',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: ShellColors.fg2,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -144,7 +167,10 @@ class _PaletteItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           children: [
-            Text(page.glyph, style: mono(14, selected ? ShellColors.accent : ShellColors.fg2)),
+            Text(
+              page.glyph,
+              style: mono(14, selected ? ShellColors.accent : ShellColors.fg2),
+            ),
             const SizedBox(width: 10),
             Text(
               '去：${page.label}',

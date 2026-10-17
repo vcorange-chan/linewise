@@ -243,7 +243,7 @@ fn emit_chunk(chunk: &[SubtitleCue], first_index: u32, out: &mut Vec<Sentence>) 
 ///
 /// 块文本按词边界从 `cue.text` 切取原串切片（不重拼）：首块含前导非词
 /// 前缀（如引号），各块吞并末词后紧邻的标点/符号（非空白、非字母数字，
-/// 至空白或文本末尾止）；切点处隔空格的悬空标点丢弃（词级无损不受影响）。
+/// 至空白或文本末尾止）；切点之间全部字符归前块，完整重组原文。
 fn split_at_word_boundaries(cue: &SubtitleCue, cue_index: u32, out: &mut Vec<Sentence>) {
     if cue.words.is_empty() || !word_evidence_usable(cue) {
         let mut coarse = build_sentence([cue], cue_index, cue_index);
@@ -332,20 +332,17 @@ fn word_chunk_sentence(
 ) -> Sentence {
     let group = &cue.words[first_span..=last_span];
     let first_word = span_word_start[first_span];
-    let last_word =
-        span_word_start[last_span] + cue.words[last_span].text.unicode_words().count() - 1;
     let start = if first_span == 0 {
         0
     } else {
         segments[first_word].0
     };
-    let word_end = segments[last_word].0 + segments[last_word].1.len();
-    let end = word_end
-        + cue.text[word_end..]
-            .chars()
-            .take_while(|&c| !c.is_whitespace() && !c.is_alphanumeric())
-            .map(char::len_utf8)
-            .sum::<usize>();
+    // 相邻块共享同一切点：词间全部空白和标点归前块，首尾字符完整保留。
+    let end = if last_span + 1 < cue.words.len() {
+        segments[span_word_start[last_span + 1]].0
+    } else {
+        cue.text.len()
+    };
     let raw_text = cue.text[start..end].to_string();
     let (cjk, latin) = char_counts(&raw_text);
     let duration = group[group.len() - 1]
@@ -375,6 +372,7 @@ mod tests {
 
     fn cue(id: u64, start_ms: u64, end_ms: u64, text: &str) -> SubtitleCue {
         SubtitleCue {
+            end_estimated: false,
             id,
             start_ms,
             end_ms,
@@ -391,6 +389,7 @@ mod tests {
         words: &[(u64, u64, &str)],
     ) -> SubtitleCue {
         SubtitleCue {
+            end_estimated: false,
             id,
             start_ms,
             end_ms,
@@ -542,7 +541,7 @@ mod tests {
         let out = resegment(&cues, &input);
         assert_eq!(out.len(), 2);
         // 词级贪心：[alpha beta]（0–20s）｜[gamma]（20–30s），均 ≤25s
-        assert_eq!(out[0].raw_text, "alpha beta");
+        assert_eq!(out[0].raw_text, "alpha beta ");
         assert_eq!((out[0].start_ms, out[0].end_ms), (0, 20_000));
         assert_eq!(out[0].words.len(), 2);
         assert_eq!(out[1].raw_text, "gamma");
@@ -704,6 +703,7 @@ mod tests {
             })
             .collect();
         let cues = vec![SubtitleCue {
+            end_estimated: false,
             id: 1,
             start_ms: 0,
             end_ms: 3200,
@@ -736,7 +736,7 @@ mod tests {
         let input = stage1(&cues, &[vec![0]]);
         let out = resegment(&cues, &input);
         assert_eq!(out.len(), 2); // 时长贪心：[hello]｜[world]（0–30s 越限）
-        assert_eq!(out[0].raw_text, "hello,");
+        assert_eq!(out[0].raw_text, "hello, ");
         assert_eq!(out[1].raw_text, "world");
         assert!(out.iter().all(|s| s.fidelity == SplitFidelity::Evidenced));
         assert_eq!(word_seq(&out), word_seq(&input));

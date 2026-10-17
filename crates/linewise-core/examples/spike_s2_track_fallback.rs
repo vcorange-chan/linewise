@@ -38,10 +38,22 @@ struct Capabilities {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum SelectionEvent {
-    DefaultTrackSelected { track_id: String, lang: String },
-    DefaultTrackMissing { default_lang: Option<String>, wanted: Vec<String> },
-    FallbackChainAdvanced { to_lang: String, track_id: String },
-    DegradedMarkerSet { track_id: String, reason: String },
+    DefaultTrackSelected {
+        track_id: String,
+        lang: String,
+    },
+    DefaultTrackMissing {
+        default_lang: Option<String>,
+        wanted: Vec<String>,
+    },
+    FallbackChainAdvanced {
+        to_lang: String,
+        track_id: String,
+    },
+    DegradedMarkerSet {
+        track_id: String,
+        reason: String,
+    },
     NoTrackAvailable,
 }
 
@@ -58,7 +70,12 @@ impl Selection {
     fn event_kinds(&self) -> Vec<String> {
         self.events
             .iter()
-            .map(|e| serde_json::to_value(e).unwrap()["kind"].as_str().unwrap().to_string())
+            .map(|e| {
+                serde_json::to_value(e).unwrap()["kind"]
+                    .as_str()
+                    .unwrap()
+                    .to_string()
+            })
             .collect()
     }
 }
@@ -78,7 +95,11 @@ fn select_track(manifest: &[MockTrack], caps: &Capabilities) -> Selection {
                 track_id: default.id.clone(),
                 lang: default.lang.clone(),
             });
-            return Selection { chosen: Some(default.clone()), degraded: false, events };
+            return Selection {
+                chosen: Some(default.clone()),
+                degraded: false,
+                events,
+            };
         }
         events.push(SelectionEvent::DefaultTrackMissing {
             default_lang: Some(default.lang.clone()),
@@ -98,7 +119,11 @@ fn select_track(manifest: &[MockTrack], caps: &Capabilities) -> Selection {
                 to_lang: lang.clone(),
                 track_id: track.id.clone(),
             });
-            return Selection { chosen: Some(track.clone()), degraded: false, events };
+            return Selection {
+                chosen: Some(track.clone()),
+                degraded: false,
+                events,
+            };
         }
     }
 
@@ -109,13 +134,21 @@ fn select_track(manifest: &[MockTrack], caps: &Capabilities) -> Selection {
                 track_id: track.id.clone(),
                 reason: format!("preferred chain {:?} exhausted", caps.preferred_langs),
             });
-            return Selection { chosen: Some(track.clone()), degraded: true, events };
+            return Selection {
+                chosen: Some(track.clone()),
+                degraded: true,
+                events,
+            };
         }
     }
 
     // 步骤4 无轨可用。
     events.push(SelectionEvent::NoTrackAvailable);
-    Selection { chosen: None, degraded: true, events }
+    Selection {
+        chosen: None,
+        degraded: true,
+        events,
+    }
 }
 
 struct Scenario {
@@ -132,6 +165,7 @@ fn track(id: &str, lang: &str, is_default: bool, cue_count: usize) -> MockTrack 
     let subtitle = (cue_count > 0).then(|| Subtitle {
         cues: (1..=cue_count as u64)
             .map(|i| linewise_core::SubtitleCue {
+                end_estimated: false,
                 id: i,
                 start_ms: i * 1_000,
                 end_ms: i * 1_000 + 900,
@@ -275,9 +309,15 @@ fn main() {
 
     println!("\n== S2 退出判据 ==");
     let verdicts = [
-        ("回退决策为纯函数（同输入同输出 + serde 往返稳定）", purity_ok),
+        (
+            "回退决策为纯函数（同输入同输出 + serde 往返稳定）",
+            purity_ok,
+        ),
         ("决策表 6 场景全部命中（选择/途经/降级/事件序列）", table_ok),
-        ("每步有事件语义（非首选路径必发类型化事件）", event_semantics_ok),
+        (
+            "每步有事件语义（非首选路径必发类型化事件）",
+            event_semantics_ok,
+        ),
     ];
     let all = verdicts.iter().all(|(_, ok)| *ok);
     for (name, ok) in &verdicts {

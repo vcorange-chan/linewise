@@ -53,6 +53,7 @@ class SubtitleCue {
   final BigInt id;
   final BigInt startMs;
   final BigInt endMs;
+  final bool endEstimated;
   final String text;
   final List<WordSpan> words;
 
@@ -60,6 +61,7 @@ class SubtitleCue {
     required this.id,
     required this.startMs,
     required this.endMs,
+    required this.endEstimated,
     required this.text,
     required this.words,
   });
@@ -69,6 +71,7 @@ class SubtitleCue {
       id.hashCode ^
       startMs.hashCode ^
       endMs.hashCode ^
+      endEstimated.hashCode ^
       text.hashCode ^
       words.hashCode;
 
@@ -80,6 +83,7 @@ class SubtitleCue {
           id == other.id &&
           startMs == other.startMs &&
           endMs == other.endMs &&
+          endEstimated == other.endEstimated &&
           text == other.text &&
           words == other.words;
 }

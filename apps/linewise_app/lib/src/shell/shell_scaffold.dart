@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../bridge/commands.dart';
 import '../bridge/bridge.dart';
 import '../pages/import_page.dart';
@@ -18,27 +19,31 @@ import 'widgets.dart';
 /// 导航红线 2：栈深 ≤ 2——一级页互为平级，跨页跳转（演示路径）只入
 /// 一层；Android 返回键（PopScope）与 Esc 同效，至多一次回到上级。
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key});
+  const ShellPage({super.key, this.bridge, this.nav});
+  final BridgeController? bridge;
+  final ShellNav? nav;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
 }
 
 class _ShellPageState extends State<ShellPage> {
-  final BridgeController _bridge = BridgeController();
-  final ShellNav _nav = ShellNav();
+  late final BridgeController _bridge;
+  late final ShellNav _nav;
   bool _paletteOpen = false;
 
   @override
   void initState() {
     super.initState();
+    _bridge = widget.bridge ?? BridgeController();
+    _nav = widget.nav ?? ShellNav();
     _bridge.start();
   }
 
   @override
   void dispose() {
-    _bridge.dispose();
-    _nav.dispose();
+    if (widget.bridge == null) _bridge.dispose();
+    if (widget.nav == null) _nav.dispose();
     super.dispose();
   }
 
@@ -54,19 +59,19 @@ class _ShellPageState extends State<ShellPage> {
     // 快捷键：1–6 切页（左轨同序）、Esc 返回（与 Android 返回键同效，红线 2）、
     // ⌘K / Ctrl+K 命令面板。全部为导航转发，无业务。
     final bindings = <ShortcutActivator, VoidCallback>{
-      const SingleActivator(LogicalKeyboardKey.digit1): () => _nav.selectRoot(ShellPageId.import),
-      const SingleActivator(LogicalKeyboardKey.digit2): () => _nav.selectRoot(ShellPageId.progress),
-      const SingleActivator(LogicalKeyboardKey.digit3): () => _nav.selectRoot(ShellPageId.review),
-      const SingleActivator(LogicalKeyboardKey.digit4): () => _nav.selectRoot(ShellPageId.study),
-      const SingleActivator(LogicalKeyboardKey.digit5): () => _nav.selectRoot(ShellPageId.recall),
-      const SingleActivator(LogicalKeyboardKey.digit6): () => _nav.selectRoot(ShellPageId.settings),
-      const SingleActivator(LogicalKeyboardKey.escape): () {
-        if (_paletteOpen) {
-          setState(() => _paletteOpen = false);
-        } else {
-          _nav.pop();
-        }
-      },
+      const SingleActivator(LogicalKeyboardKey.digit1): () =>
+          _nav.selectRoot(ShellPageId.import),
+      const SingleActivator(LogicalKeyboardKey.digit2): () =>
+          _nav.selectRoot(ShellPageId.progress),
+      const SingleActivator(LogicalKeyboardKey.digit3): () =>
+          _nav.selectRoot(ShellPageId.review),
+      const SingleActivator(LogicalKeyboardKey.digit4): () =>
+          _nav.selectRoot(ShellPageId.study),
+      const SingleActivator(LogicalKeyboardKey.digit5): () =>
+          _nav.selectRoot(ShellPageId.recall),
+      const SingleActivator(LogicalKeyboardKey.digit6): () =>
+          _nav.selectRoot(ShellPageId.settings),
+      const SingleActivator(LogicalKeyboardKey.escape): _handleBack,
       const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
           setState(() => _paletteOpen = !_paletteOpen),
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
@@ -74,9 +79,9 @@ class _ShellPageState extends State<ShellPage> {
     };
 
     return PopScope(
-      canPop: _nav.depth == 1, // 根层交给系统返回（退出）；跳转层壳内消化
+      canPop: !_paletteOpen && _nav.depth == 1,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _nav.pop();
+        if (!didPop) _handleBack();
       },
       child: CallbackShortcuts(
         bindings: bindings,
@@ -87,12 +92,24 @@ class _ShellPageState extends State<ShellPage> {
               children: [
                 Row(
                   children: [
-                    _Rail(nav: _nav, onPalette: () => setState(() => _paletteOpen = true)),
-                    const VerticalDivider(width: 1, thickness: 1, color: ShellColors.line),
+                    _Rail(
+                      nav: _nav,
+                      onPalette: () => setState(() => _paletteOpen = true),
+                    ),
+                    const VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: ShellColors.line,
+                    ),
                     Expanded(
                       child: Column(
                         children: [
-                          _TopBar(bridge: _bridge, nav: _nav, onPalette: () => setState(() => _paletteOpen = true)),
+                          _TopBar(
+                            bridge: _bridge,
+                            nav: _nav,
+                            onPalette: () =>
+                                setState(() => _paletteOpen = true),
+                          ),
                           if (_bridge.engine == EngineStatus.degraded)
                             _DegradedBanner(notice: _bridge.degradeNotice),
                           Expanded(child: _buildPage()),
@@ -115,17 +132,25 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
+  void _handleBack() {
+    if (_paletteOpen) {
+      setState(() => _paletteOpen = false);
+    } else {
+      _nav.pop();
+    }
+  }
+
   // TODO(R5)：六页注入方式现状不统一（六种接法）；ViewState 接入时
   // 统一注入方式（单一 InheritedWidget/Provider 或统一切面参数），
   // 避免接法扩散。
   Widget _buildPage() => switch (_nav.current) {
-        ShellPageId.import => ImportPage(nav: _nav),
-        ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
-        ShellPageId.review => ReviewPage(nav: _nav),
-        ShellPageId.study => const StudyPage(),
-        ShellPageId.recall => RecallPage(nav: _nav),
-        ShellPageId.settings => const SettingsPage(),
-      };
+    ShellPageId.import => ImportPage(nav: _nav),
+    ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
+    ShellPageId.review => ReviewPage(nav: _nav),
+    ShellPageId.study => const StudyPage(),
+    ShellPageId.recall => RecallPage(nav: _nav),
+    ShellPageId.settings => const SettingsPage(),
+  };
 }
 
 /// 左轨：图标 + 页名 + 数字键位。
@@ -254,7 +279,11 @@ class _RailButton extends StatelessWidget {
 
 /// 顶栏：面包屑 + 引擎状态 + 命令入口。
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.bridge, required this.nav, required this.onPalette});
+  const _TopBar({
+    required this.bridge,
+    required this.nav,
+    required this.onPalette,
+  });
 
   final BridgeController bridge;
   final ShellNav nav;
@@ -310,9 +339,9 @@ class _TopBar extends StatelessWidget {
                     try {
                       await bridge.commands.send(const PingCommand());
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('连接正常')),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(const SnackBar(content: Text('连接正常')));
                       }
                     } catch (_) {}
                   }
@@ -341,7 +370,10 @@ class _DegradedBanner extends StatelessWidget {
         color: Color(0xFF2A230F),
         border: Border(bottom: BorderSide(color: Color(0xFF5A4A1F))),
       ),
-      child: Text(notice, style: const TextStyle(fontSize: 12, color: ShellColors.warn)),
+      child: Text(
+        notice,
+        style: const TextStyle(fontSize: 12, color: ShellColors.warn),
+      ),
     );
   }
 }
@@ -365,10 +397,7 @@ class _StatusBar extends StatelessWidget {
         children: [
           Text(nav.current.label, style: mono(11)),
           const Spacer(),
-          Text(
-            '数据仅存本机 · 无需账号 · 视频不出设备',
-            style: mono(11),
-          ),
+          Text('数据仅存本机 · 无需账号 · 视频不出设备', style: mono(11)),
         ],
       ),
     );

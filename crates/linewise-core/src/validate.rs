@@ -18,6 +18,8 @@ use crate::subtitle::Subtitle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ValidationRule {
+    /// 编辑脚本版本必须受当前核心支持；旧版须先经显式迁移。
+    SchemaVersion,
     /// 时间单调不重叠：cue 时间轴单调、区间互不重叠；mute spans 同规则承载。
     TimeMonotonicNonOverlapping,
     /// 词序在 cue 内：词级时间戳落在所属 cue 时间范围内、按出现序单调不重叠。
@@ -74,6 +76,12 @@ fn err(rule: ValidationRule, detail: String) -> ValidationError {
 /// 返回全部命中的规则（一次报全，供诊断与变异夹具断言）。
 pub fn validate_edit_script(source: &str, script: &EditScript) -> Result<(), Vec<ValidationError>> {
     let mut errors = Vec::new();
+    if script.schema_version != crate::edit_script::EDIT_SCRIPT_SCHEMA_VERSION {
+        errors.push(err(
+            ValidationRule::SchemaVersion,
+            format!("unsupported edit schema_version {}", script.schema_version),
+        ));
+    }
 
     // grapheme 边界表（Unicode 标量值序数域）
     let char_len = source.chars().count();
@@ -292,20 +300,11 @@ pub fn validate_mute_spans(total_ms: u64, spans: &MuteSpans) -> Result<(), Vec<V
     for (index, span) in spans.spans.iter().enumerate() {
         // MuteReasonDomain：穷尽匹配（编译期守卫——MuteReason 增值时此处
         // 必须同步裁决，防新值静默滑入静音域）
-        if !matches!(
-            span.reason,
+        match span.reason {
             MuteReason::StutterRepeat
-                | MuteReason::Filler
-                | MuteReason::Interjection
-                | MuteReason::NonSpeech
-        ) {
-            errors.push(err(
-                ValidationRule::MuteReasonDomain,
-                format!(
-                    "mute[{index}] 静音原因越域（{:?} 不属 Delete 域四值）",
-                    span.reason
-                ),
-            ));
+            | MuteReason::Filler
+            | MuteReason::Interjection
+            | MuteReason::NonSpeech => {}
         }
         if span.start_ms >= span.end_ms {
             errors.push(err(
@@ -371,6 +370,7 @@ mod tests {
 
     fn cue(id: u64, start_ms: u64, end_ms: u64, words: Vec<WordSpan>) -> SubtitleCue {
         SubtitleCue {
+            end_estimated: false,
             id,
             start_ms,
             end_ms,

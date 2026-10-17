@@ -10,8 +10,8 @@ mod common;
 
 use common::{assert_golden, json_of};
 use linewise_core::{
-    CacheEntryClass, DispatchStep, EditOpKind, GuardRule, MuteReason, Reason, Stage,
-    TaskLifecycle, TokenVerdict, ValidationRule,
+    CacheEntryClass, DispatchStep, EditOpKind, GuardRule, MuteReason, Reason, Stage, TaskLifecycle,
+    TokenVerdict, ValidationRule,
 };
 use serde_json::{json, Map, Value};
 
@@ -179,6 +179,7 @@ fn golden_canonical_vocab() {
             "values": literals(&[
                 ValidationRule::TimeMonotonicNonOverlapping,
                 ValidationRule::WordSpansWithinCue,
+                ValidationRule::SchemaVersion,
                 ValidationRule::TrackCorrespondence,
                 ValidationRule::UngroundedNoMute,
                 ValidationRule::GraphemeBoundary,

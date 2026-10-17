@@ -234,6 +234,7 @@ const _: fn() = || {
         let _: u64 = SubtitleCue.id;
         let _: u64 = SubtitleCue.start_ms;
         let _: u64 = SubtitleCue.end_ms;
+        let _: bool = SubtitleCue.end_estimated;
         let _: String = SubtitleCue.text;
         let _: Vec<crate::api::echo::WordSpan> = SubtitleCue.words;
     }
@@ -291,6 +292,13 @@ impl SseDecode for crate::api::events::AppEvent {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u8().unwrap() != 0
     }
 }
 
@@ -409,12 +417,14 @@ impl SseDecode for crate::api::echo::SubtitleCue {
         let mut var_id = <u64>::sse_decode(deserializer);
         let mut var_startMs = <u64>::sse_decode(deserializer);
         let mut var_endMs = <u64>::sse_decode(deserializer);
+        let mut var_endEstimated = <bool>::sse_decode(deserializer);
         let mut var_text = <String>::sse_decode(deserializer);
         let mut var_words = <Vec<crate::api::echo::WordSpan>>::sse_decode(deserializer);
         return crate::api::echo::SubtitleCue {
             id: var_id,
             start_ms: var_startMs,
             end_ms: var_endMs,
+            end_estimated: var_endEstimated,
             text: var_text,
             words: var_words,
         };
@@ -467,13 +477,6 @@ impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i32::<NativeEndian>().unwrap()
-    }
-}
-
-impl SseDecode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u8().unwrap() != 0
     }
 }
 
@@ -631,6 +634,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::echo::SubtitleCue>
             self.0.id.into_into_dart().into_dart(),
             self.0.start_ms.into_into_dart().into_dart(),
             self.0.end_ms.into_into_dart().into_dart(),
+            self.0.end_estimated.into_into_dart().into_dart(),
             self.0.text.into_into_dart().into_dart(),
             self.0.words.into_into_dart().into_dart(),
         ]
@@ -708,6 +712,13 @@ impl SseEncode for crate::api::events::AppEvent {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u8(self as _).unwrap();
     }
 }
 
@@ -802,6 +813,7 @@ impl SseEncode for crate::api::echo::SubtitleCue {
         <u64>::sse_encode(self.id, serializer);
         <u64>::sse_encode(self.start_ms, serializer);
         <u64>::sse_encode(self.end_ms, serializer);
+        <bool>::sse_encode(self.end_estimated, serializer);
         <String>::sse_encode(self.text, serializer);
         <Vec<crate::api::echo::WordSpan>>::sse_encode(self.words, serializer);
     }
@@ -847,13 +859,6 @@ impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
-    }
-}
-
-impl SseEncode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_u8(self as _).unwrap();
     }
 }
 

@@ -76,14 +76,40 @@ pub enum Rating {
 /// FSRS 参数集：权重（可整体替换为训练产物）＋ desired_retention（设置页
 /// 可调项，PRD §7）＋间隔上限。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "RawFsrsParams")]
 pub struct FsrsParams {
     /// 19 权重（FSRS-5 参数集；替换训练产物时公式不变）
-    pub w: [f32; 19],
+    w: [f32; 19],
     /// 目标记忆保持率 (0,1)；间隔按它反解（r=0.9 时 I=S）
-    pub desired_retention: f32,
+    desired_retention: f32,
     /// 间隔上限（天）
-    pub maximum_interval_days: u32,
+    maximum_interval_days: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawFsrsParams {
+    w: [f32; 19],
+    desired_retention: f32,
+    maximum_interval_days: u32,
+}
+
+/// 非法配置在构造及反序列化边界被拒绝。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InvalidFsrsParams(pub &'static str);
+
+impl std::fmt::Display for InvalidFsrsParams {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "invalid FSRS parameter: {}", self.0)
+    }
+}
+impl std::error::Error for InvalidFsrsParams {}
+
+impl TryFrom<RawFsrsParams> for FsrsParams {
+    type Error = InvalidFsrsParams;
+    fn try_from(raw: RawFsrsParams) -> Result<Self, Self::Error> {
+        Self::new(raw.w, raw.desired_retention, raw.maximum_interval_days)
+    }
 }
 
 impl Default for FsrsParams {
@@ -113,6 +139,44 @@ fn constrain_difficulty(d: f32) -> f32 {
 }
 
 impl FsrsParams {
+    /// 唯一外部构造入口；字段私有，已验证参数不可被原地改坏。
+    pub fn new(
+        w: [f32; 19],
+        desired_retention: f32,
+        maximum_interval_days: u32,
+    ) -> Result<Self, InvalidFsrsParams> {
+        if !desired_retention.is_finite()
+            || !(0.0..1.0).contains(&desired_retention)
+            || desired_retention == 0.0
+        {
+            return Err(InvalidFsrsParams("desired_retention must be in (0, 1)"));
+        }
+        if maximum_interval_days == 0 {
+            return Err(InvalidFsrsParams("maximum_interval_days must be positive"));
+        }
+        if w.iter().any(|w| !w.is_finite()) {
+            return Err(InvalidFsrsParams("weights must be finite"));
+        }
+        Ok(Self {
+            w,
+            desired_retention,
+            maximum_interval_days,
+        })
+    }
+
+    /// 当前目标保持率。
+    pub fn desired_retention(&self) -> f32 {
+        self.desired_retention
+    }
+    /// 当前间隔上限。
+    pub fn maximum_interval_days(&self) -> u32 {
+        self.maximum_interval_days
+    }
+    /// 当前权重的只读引用。
+    pub fn weights(&self) -> &[f32; 19] {
+        &self.w
+    }
+
     fn constrain_stability(&self, s: f32) -> f32 {
         s.clamp(STABILITY_MIN, self.maximum_interval_days as f32)
     }
@@ -164,8 +228,16 @@ impl FsrsParams {
                     * (self.w[14] * (1.0 - retrievability)).exp(),
             );
         }
-        let hard_penalty = if rating == Rating::Hard { self.w[15] } else { 1.0 };
-        let easy_bonus = if rating == Rating::Easy { self.w[16] } else { 1.0 };
+        let hard_penalty = if rating == Rating::Hard {
+            self.w[15]
+        } else {
+            1.0
+        };
+        let easy_bonus = if rating == Rating::Easy {
+            self.w[16]
+        } else {
+            1.0
+        };
         self.constrain_stability(
             stability
                 * (1.0
@@ -190,7 +262,11 @@ impl FsrsParams {
     /// 可提取性 R 再递推。lapses 只对**已见卡**的 again 递增（新卡无从遗忘）。
     pub fn schedule(&self, card: &SentenceCard, rating: Rating, now_ms: i64) -> ScheduledCard {
         let (stability, difficulty, retrievability) = if card.reps == 0 {
-            (self.init_stability(rating), self.init_difficulty(rating), 1.0)
+            (
+                self.init_stability(rating),
+                self.init_difficulty(rating),
+                1.0,
+            )
         } else {
             let r = self.retrievability(now_ms - card.last_review_at, card.stability);
             (
@@ -259,7 +335,11 @@ pub fn build_daily_queue(
         .iter()
         .filter(|card| card.due_at <= now_ms)
         .collect();
-    due.sort_by(|a, b| a.due_at.cmp(&b.due_at).then_with(|| a.sentence_id.cmp(&b.sentence_id)));
+    due.sort_by(|a, b| {
+        a.due_at
+            .cmp(&b.due_at)
+            .then_with(|| a.sentence_id.cmp(&b.sentence_id))
+    });
 
     let take = |cards: &[&SentenceCard], limit: u32| -> (Vec<String>, u32) {
         let limit = limit as usize;
@@ -350,10 +430,7 @@ mod tests {
         assert_eq!(Rating::Hard as usize, 2);
         assert_eq!(Rating::Good as usize, 3);
         assert_eq!(Rating::Easy as usize, 4);
-        assert_eq!(
-            serde_json::to_string(&Rating::Again).unwrap(),
-            r#""again""#
-        );
+        assert_eq!(serde_json::to_string(&Rating::Again).unwrap(), r#""again""#);
         for rating in [Rating::Again, Rating::Hard, Rating::Good, Rating::Easy] {
             assert_eq!(roundtrip(&rating), rating);
         }
@@ -391,7 +468,9 @@ mod tests {
     fn interval_conjugates_stability_at_default_retention() {
         // r=0.9 时 I(S)=round(S)（FACTOR 与 DECAY 共轭）；clamp [1, 36500]
         let params = FsrsParams::default();
-        for s in [0.1f32, 0.40255, 1.18385, 3.173, 15.69105, 100.4923, 3387.9884] {
+        for s in [
+            0.1f32, 0.40255, 1.18385, 3.173, 15.69105, 100.4923, 3387.9884,
+        ] {
             assert_eq!(params.interval_days(s), s.round().max(1.0) as u32, "S={s}");
         }
         assert_eq!(params.interval_days(100_000.0), 36_500);
@@ -575,12 +654,8 @@ mod tests {
         // 不变量②：错卡重置——again 后间隔骤降、stability 回落、lapses+1、
         // 之后 good 恢复增长（3 次 good 成熟卡再 again：101 -> 6 天）
         let params = FsrsParams::default();
-        let (mature, intervals, _) = run_sequence(&[
-            Rating::Good,
-            Rating::Good,
-            Rating::Good,
-            Rating::Good,
-        ]);
+        let (mature, intervals, _) =
+            run_sequence(&[Rating::Good, Rating::Good, Rating::Good, Rating::Good]);
         assert_eq!(intervals, vec![3, 11, 35, 101]);
         let interval_before = params.interval_days(mature.stability);
         let stability_before = mature.stability;
@@ -606,7 +681,6 @@ mod tests {
         assert_eq!(recover.card.lapses, 1, "good 不改 lapse 计数");
     }
 
-
     #[test]
     fn wrong_word_helpers_count_and_keep_first_seen() {
         let record = new_wrong_word("cue-0003", "rhythm", T0);
@@ -614,7 +688,10 @@ mod tests {
         assert_eq!(record.first_wrong_at, T0);
         let bumped = bump_wrong_word(&record);
         assert_eq!(bumped.count, 2);
-        assert_eq!(bumped.first_wrong_at, T0, "首错时间是历史事实，不随计数更新");
+        assert_eq!(
+            bumped.first_wrong_at, T0,
+            "首错时间是历史事实，不随计数更新"
+        );
         assert_eq!(bump_wrong_word(&bumped).count, 3);
     }
 }

@@ -117,16 +117,71 @@ const fn is_immutable_scalar(c: char) -> bool {
 /// 归后续语种插件（同 CJK 数字词口径）。
 const EN_NUMBER_WORDS: &[&str] = &[
     // 基数
-    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
-    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
-    "hundred", "thousand", "million", "billion", "trillion",
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred",
+    "thousand",
+    "million",
+    "billion",
+    "trillion",
     // 序数
-    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
-    "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
-    "seventeenth", "eighteenth", "nineteenth", "twentieth", "thirtieth", "fortieth",
-    "fiftieth", "sixtieth", "seventieth", "eightieth", "ninetieth", "hundredth", "thousandth",
-    "millionth", "billionth",
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+    "thirteenth",
+    "fourteenth",
+    "fifteenth",
+    "sixteenth",
+    "seventeenth",
+    "eighteenth",
+    "nineteenth",
+    "twentieth",
+    "thirtieth",
+    "fortieth",
+    "fiftieth",
+    "sixtieth",
+    "seventieth",
+    "eightieth",
+    "ninetieth",
+    "hundredth",
+    "thousandth",
+    "millionth",
+    "billionth",
 ];
 
 /// 按 Unicode 标量值序数切片（`Span` 单位约定，[`crate::edit_script::Span`]）。
@@ -200,6 +255,43 @@ pub fn enforce_rule_lock(
         ));
     }
 
+    // 先在完整原文建立保护范围；局部编辑不能改变词典看到的词面。
+    let mut protected: Vec<Span> = word_segments(source)
+        .into_iter()
+        .filter(|word| {
+            word.text.chars().any(is_immutable_scalar)
+                || EN_NUMBER_WORDS.contains(&word.text.to_lowercase().as_str())
+                || lexicon.is_proper_noun(&word.text)
+        })
+        .map(|word| word.span)
+        .collect();
+    // 数字的符号、小数点、日期分隔符、金额符同属整个数值。
+    let chars: Vec<char> = source.chars().collect();
+    let numeric = |c: char| {
+        is_immutable_scalar(c)
+            || matches!(
+                c,
+                '+' | '-' | '−' | '－' | '.' | '．' | ',' | '/' | ':' | '%'
+            )
+    };
+    let mut i = 0;
+    while i < chars.len() {
+        if !numeric(chars[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && numeric(chars[i]) {
+            i += 1;
+        }
+        if chars[start..i].iter().copied().any(is_immutable_scalar) {
+            protected.push(Span {
+                start: start as u32,
+                end: i as u32,
+            });
+        }
+    }
+
     // 规则：白名单编辑类型＋不可变 token（逐非 Keep 操作）
     for (index, op) in script.ops.iter().enumerate() {
         let span = op.src_span;
@@ -233,20 +325,14 @@ pub fn enforce_rule_lock(
                     ),
                 ));
             }
-            for word in word_segments(&span_text) {
-                let lowered = word.text.to_lowercase();
-                if EN_NUMBER_WORDS.contains(&lowered.as_str()) {
-                    violations.push(violation(
-                        GuardRule::ImmutableToken,
-                        format!("op[{index}] 不可变 token（英文数字词）被改动: {:?}", word.text),
-                    ));
-                }
-                if lexicon.is_proper_noun(&word.text) {
-                    violations.push(violation(
-                        GuardRule::ImmutableToken,
-                        format!("op[{index}] 不可变 token（专名）被改动: {:?}", word.text),
-                    ));
-                }
+            if protected
+                .iter()
+                .any(|p| span.start < p.end && p.start < span.end)
+            {
+                violations.push(violation(
+                    GuardRule::ImmutableToken,
+                    format!("op[{index}] intersects protected source token: {span:?}"),
+                ));
             }
         }
     }
@@ -294,6 +380,10 @@ pub fn enforce_rule_lock(
 /// 缝隙（未铺满段）按保留兜底——确定性、零信息丢失；缝隙本身已由
 /// 护栏① [`GuardRule::SentenceBoundary`] 命中回退，不达此处。
 pub fn apply_edit_script(source: &str, script: &EditScript) -> String {
+    apply_selected_script(source, script, false)
+}
+
+fn apply_selected_script(source: &str, script: &EditScript, adopted: bool) -> String {
     let char_len = source.chars().count() as u32;
     let mut out = String::new();
     let mut cursor = 0u32;
@@ -307,7 +397,7 @@ pub fn apply_edit_script(source: &str, script: &EditScript) -> String {
                 },
             ));
         }
-        if op.grounded == Some(false) {
+        if op.grounded == Some(false) && !adopted {
             // 无据修正隔离：按保留处理，不写入清洗版/判分基准
             out.push_str(&slice_span(source, op.src_span));
         } else {
@@ -332,17 +422,30 @@ pub fn apply_edit_script(source: &str, script: &EditScript) -> String {
 }
 
 /// 显式采纳无据修正（04 §6「默认不应用，用户逐句采纳才生效」）：
-/// 返回把全部 `grounded == Some(false)` 置为 `Some(true)` 的新脚本
-/// （原脚本不变）；采纳后的脚本经 [`apply_edit_script`] 即把该批修正
-/// 写入清洗版＝判分基准。
-pub fn adopt_ungrounded(script: &EditScript) -> EditScript {
-    let mut adopted = script.clone();
-    for op in &mut adopted.ops {
-        if op.grounded == Some(false) {
-            op.grounded = Some(true);
-        }
+/// 采纳是文字应用选择，不能制造音频证据。返回独立选择记录。
+pub fn adopt_ungrounded(script: &EditScript) -> AdoptedEditScript {
+    AdoptedEditScript {
+        script: script.clone(),
     }
-    adopted
+}
+
+/// 用户显式采纳的脚本。原证据逐条保留，静音只能消费原脚本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdoptedEditScript {
+    script: EditScript,
+}
+
+impl AdoptedEditScript {
+    /// 原证据，用户同意不改变 grounded。
+    pub fn script(&self) -> &EditScript {
+        &self.script
+    }
+
+    /// 把采纳选择应用到文字。
+    pub fn apply(&self, source: &str) -> String {
+        apply_selected_script(source, &self.script, true)
+    }
 }
 
 /// 护栏②语义交叉校验协议（04 层二；06 §3.6 三校验分界——语义等价在
@@ -902,7 +1005,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn rule_lock_rejects_proper_noun_edit_via_lexicon() {
         // 专名硬锁（词典注入）；London 6/41 < 20%，隔离本规则
@@ -994,7 +1096,10 @@ mod tests {
             14,
             vec![with_reason(op(EditOpKind::Delete, 0, 2), Reason::Filler)],
         );
-        assert_eq!(enforce_rule_lock("aa bb cc dd ee", &s, &NoProperNouns), Ok(()));
+        assert_eq!(
+            enforce_rule_lock("aa bb cc dd ee", &s, &NoProperNouns),
+            Ok(())
+        );
     }
 
     #[test]
@@ -1051,7 +1156,12 @@ mod tests {
             guard_rewrite("uh well hello world ok", &s, &NoProperNouns, &PassVerifier),
             RewriteGuardOutcome::Accept
         );
-        match guard_rewrite("uh well hello world ok", &s, &NoProperNouns, &MismatchVerifier) {
+        match guard_rewrite(
+            "uh well hello world ok",
+            &s,
+            &NoProperNouns,
+            &MismatchVerifier,
+        ) {
             RewriteGuardOutcome::SemanticRollback { locations } => {
                 assert_eq!(locations, vec!["op[1] 数字 12 → 13".to_string()])
             }
@@ -1105,21 +1215,27 @@ mod tests {
             )
         };
         let full = |first: EditOp| {
-            script(vec![first, op(EditOpKind::Keep, 3, src.chars().count() as u32)])
+            script(vec![
+                first,
+                op(EditOpKind::Keep, 3, src.chars().count() as u32),
+            ])
         };
         let clean = "the cat sat on the mat very quietly ok";
         // 有据（grounded=true）：直接应用（04 §6）
-        assert_eq!(apply_edit_script(src, &full(substitution(Some(true)))), clean);
+        assert_eq!(
+            apply_edit_script(src, &full(substitution(Some(true)))),
+            clean
+        );
         // 无据（grounded=false）：隔离——原文保留，永不自动进清洗版/判分基准
-        assert_eq!(apply_edit_script(src, &full(substitution(Some(false)))), src);
+        assert_eq!(
+            apply_edit_script(src, &full(substitution(Some(false)))),
+            src
+        );
         // 未判定（None）：不属无据修正，按可应用处理（validate 同口径）
         assert_eq!(apply_edit_script(src, &full(substitution(None))), clean);
         // 显式采纳（adopt_ungrounded）后写入；原脚本不变（采纳是新脚本）
         let pending = full(substitution(Some(false)));
-        assert_eq!(
-            apply_edit_script(src, &adopt_ungrounded(&pending)),
-            clean
-        );
+        assert_eq!(adopt_ungrounded(&pending).apply(src), clean);
         assert_eq!(apply_edit_script(src, &pending), src);
 
         // 无据 Delete 同样隔离；采纳后生效
@@ -1135,7 +1251,7 @@ mod tests {
             "uh well hello world ok"
         );
         assert_eq!(
-            apply_edit_script("uh well hello world ok", &adopt_ungrounded(&del_pending)),
+            adopt_ungrounded(&del_pending).apply("uh well hello world ok"),
             " well hello world ok"
         );
     }

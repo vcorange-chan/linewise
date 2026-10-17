@@ -18,6 +18,9 @@ pub struct SubtitleCue {
     pub start_ms: u64,
     /// 结束时间（毫秒）
     pub end_ms: u64,
+    /// 终点是估计值而非音频证据；媒体时长/对齐确认后才可清除。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub end_estimated: bool,
     /// 字幕文本
     pub text: String,
     /// 词级时间戳（按出现序；旧数据无此字段时视为空）
@@ -69,6 +72,7 @@ mod tests {
     fn subtitle_serde_roundtrip_with_words() {
         let subtitle = Subtitle {
             cues: vec![SubtitleCue {
+                end_estimated: false,
                 id: 7,
                 start_ms: 0,
                 end_ms: 900,
@@ -96,8 +100,14 @@ mod tests {
     #[test]
     fn track_alignment_serde_literals() {
         // 线上字面量契约：none/word/degraded（07 #22 三态）
-        assert_eq!(serde_json::to_string(&TrackAlignment::None).unwrap(), r#""none""#);
-        assert_eq!(serde_json::to_string(&TrackAlignment::Word).unwrap(), r#""word""#);
+        assert_eq!(
+            serde_json::to_string(&TrackAlignment::None).unwrap(),
+            r#""none""#
+        );
+        assert_eq!(
+            serde_json::to_string(&TrackAlignment::Word).unwrap(),
+            r#""word""#
+        );
         assert_eq!(
             serde_json::to_string(&TrackAlignment::Degraded).unwrap(),
             r#""degraded""#

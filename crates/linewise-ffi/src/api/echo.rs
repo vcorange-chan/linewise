@@ -9,8 +9,6 @@
 //!（Q9 §9），app crate 随第一个真实消费者落地时迁移；当前骨架以
 //! ffi 内最小形态先验证「core 类型可过桥」这一传输面事实。
 
-
-
 /// 公开再导出镜像目标：frb 生成物以 `crate::api::echo::<T>` 路径引用
 /// core 类型（私有 use 会 E0603），故镜像目标须 pub 再导出。
 pub use linewise_core::{Subtitle, SubtitleCue, WordSpan};
@@ -29,6 +27,7 @@ pub struct _SubtitleCueMirror {
     pub id: u64,
     pub start_ms: u64,
     pub end_ms: u64,
+    pub end_estimated: bool,
     pub text: String,
     pub words: Vec<WordSpan>,
 }
