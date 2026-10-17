@@ -10,6 +10,8 @@
 
 `WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。
 
+Windows 新增独立 `WhisperChunkRuntime` 持久块会话：实际 suspended Python 身份先交上层绑定，随后一次 load、每次仅一个30秒原帧窗口；v2完整块原件原子发布。该底层暂未替换默认ASR路由，受控协议测试不算真实模型或4h验收，详见 [WHISPER_SESSION.md](WHISPER_SESSION.md)。
+
 `ForcedAlignmentRuntime` 保持独立端口。桌面 `CtcAlignmentRuntime` 使用已安装 TorchAudio 2.7 的 Wav2Vec2 英文 CTC，显式接收 Python、模型文件、作业目录。模型只从本地文件读取，运行时不下载。上层先语义划句并验证切片拼接等于全部 TXT，再将原句送入 CTC；完整原始 JSON 先落盘，随后验证原句、词戳、置信度与不重叠时间轴。失败实际保存阅读稿，界面时间戳为缺失值，不以 ASR 正文或均匀分配伪造对齐。
 
 当前 CTC 验收覆盖英文约 6.7 秒/3 句/15 词的 SQLite 保存及重启复用，以及 148.797 秒重复语音的 22 原切片/330 词真实跨窗对齐（84.79 秒）。音频按 20 秒读取、左右 1 秒上下文；声学中间件映射到磁盘，以字符上下文单调锚点分成最多 60 秒的 forced_align 窗，每窗帧数×目标字符数最多一千万。总输入允许不超过四小时，但自然长片/四小时模型推理仍未验收；重复样本不替代自然长片。中文、数字和安装模型不支持的字符明确降级阅读稿，Android 尚无 forced-alignment runtime。完整设计、首次重复词失败与修复证据见 [ALIGNMENT.md](ALIGNMENT.md)。

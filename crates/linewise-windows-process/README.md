@@ -54,10 +54,20 @@ Drop 或 kill 请求作为可信 stop。等待 suspended child 自然退出会�
 的外部执行域。存活 owner 的 wait 会等待其 job 全部进程；跨进程恢复时不能
 把仅记录的两 PID 自动扩展为任意未知进程树的完整证明。
 
+模型会话必须显式 `SpawnSpec::single_process_job()`：以
+JOB_OBJECT_LIMIT_ACTIVE_PROCESS / ActiveProcessLimit=1 禁止额外进程。
+`cancellation_handle()` 可克隆准确的主进程 HANDLE 作独立终止通知，但不持
+Job HANDLE、不签proof。真正停止仍要 owner wait 和上层 reader/watcher join；
+持有迟到取消句柄不会妨碍唯一 Job handle 关闭触发 kill-on-close。
+
 ## 已验证与边界
 
-`cargo test -p linewise-windows-process --all-features --offline`：2 单元 +
-7 实际 Windows 进程测试通过；all-features/all-targets 严格 Clippy 通过。
+`spawn_suspended_tracked` 把 CreateProcess 之后的失败和原 suspended child 一起
+返回；调用方必须保留该 owner 并实际 terminate/wait。出生身份查询失败不等于
+未创建，Drop的kill/wait仍不是停止证明。未创建的错误才无 child。
+
+`cargo test -p linewise-windows-process --all-features --offline`：3 单元 +
+9 实际 Windows 进程测试通过；all-features/all-targets 严格 Clippy 通过。
 受控 fixture 覆盖父进程在子 suspended 与 running 两窗口实际 kill/wait、
 原子入 job 后没有遗留 child、真实创建身份、UTF8 管道/Unicode 参数、
 真实受保护 System PID4 访问被拒仍 Unknown、活 owner 不动 runner，及

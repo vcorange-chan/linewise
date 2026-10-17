@@ -10,3 +10,6 @@ linewise-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+linewise-windows-process.workspace = true

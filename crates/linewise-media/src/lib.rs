@@ -8,6 +8,8 @@ pub mod process;
 pub mod runtime;
 pub mod speech;
 pub mod wav;
+#[cfg(windows)]
+pub mod whisper_session;
 
 use std::fmt;
 

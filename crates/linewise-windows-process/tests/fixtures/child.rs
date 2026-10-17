@@ -45,6 +45,18 @@ fn main() {
                 std::thread::park();
             }
         }
+        "exit-marker" => {
+            std::fs::write(&arguments[1], b"unexpected descendant executed").unwrap();
+        }
+        "attempt-spawn" => {
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg("exit-marker")
+                .arg(&arguments[1])
+                .status();
+            // Either creation is refused or the kernel terminates the excess
+            // process before its primary thread can execute. No exact errno.
+            println!("{}", result.is_ok_and(|v| v.success()));
+        }
         "owner" => {
             let state = PathBuf::from(&arguments[1]);
             let leaf = PathBuf::from(&arguments[2]);

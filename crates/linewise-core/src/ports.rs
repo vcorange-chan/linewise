@@ -216,7 +216,8 @@ pub trait AsrChunkRepo: Send + Sync {
         window: &crate::asr_chunks::AsrChunkWindow,
         raw: &[u8],
     ) -> Result<crate::asr_chunks::AsrChunkRawReceipt, StorageError>;
-    /// Trusted adapter validated a complete immutable final file + sidecar from
+    /// Trusted adapter validated a complete immutable final with embedded
+    /// original execution/plan/window/response digest (no missing metadata) from
     /// the exact old stopped execution. Keep its old provenance; current owner
     /// only authorizes preservation. A .part file or exit alone is insufficient.
     fn preserve_recovered_raw(

@@ -13,6 +13,7 @@ use std::{
     },
     path::PathBuf,
     ptr::{null, null_mut},
+    sync::Arc,
     time::Duration,
 };
 use windows_sys::{
@@ -35,6 +36,7 @@ pub struct SpawnSpec {
     executable: PathBuf,
     arguments: Vec<OsString>,
     directory: Option<PathBuf>,
+    single_process: bool,
 }
 impl SpawnSpec {
     pub fn new(executable: PathBuf) -> Self {
@@ -42,6 +44,7 @@ impl SpawnSpec {
             executable,
             arguments: Vec::new(),
             directory: None,
+            single_process: false,
         }
     }
     pub fn arg(&mut self, argument: impl Into<OsString>) -> &mut Self {
@@ -58,6 +61,12 @@ impl SpawnSpec {
     }
     pub fn current_dir(&mut self, directory: PathBuf) -> &mut Self {
         self.directory = Some(directory);
+        self
+    }
+    /// For a model domain whose durable identity binds only its main process.
+    /// The kernel refuses additional processes in this job (including children).
+    pub fn single_process_job(&mut self) -> &mut Self {
+        self.single_process = true;
         self
     }
 }
@@ -211,7 +220,7 @@ impl Drop for Attributes {
 /// that KILL_ON_JOB_CLOSE job and suspended; persist identity BEFORE resume.
 pub struct OwnedJobChild {
     job: Option<OwnedHandle>,
-    process: OwnedHandle,
+    process: Arc<OwnedHandle>,
     primary_thread: Option<OwnedHandle>,
     identity: Option<ProcessIncarnation>,
     stdin: Option<File>,
@@ -227,8 +236,19 @@ impl std::fmt::Debug for OwnedJobChild {
 }
 impl OwnedJobChild {
     pub fn spawn_suspended(spec: &SpawnSpec) -> io::Result<Self> {
+        Self::spawn_suspended_tracked(spec).map_err(|failure| failure.error)
+    }
+    /// Post-CreateProcess failure retains the exact suspended child. The caller
+    /// must actually terminate/wait it; absence of a ready identity is NOT exit.
+    pub fn spawn_suspended_tracked(spec: &SpawnSpec) -> Result<Self, SuspendedSpawnFailure> {
+        Self::spawn_with_identity(spec, identity_from_handle)
+    }
+    fn spawn_with_identity(
+        spec: &SpawnSpec,
+        capture: fn(HANDLE, u32, String) -> io::Result<ProcessIncarnation>,
+    ) -> Result<Self, SuspendedSpawnFailure> {
         if !spec.executable.is_absolute() {
-            return Err(invalid("absolute executable required"));
+            return Err(invalid("absolute executable required").into());
         }
         let boot = boot_identity()?;
         let application = wide(spec.executable.as_os_str())?;
@@ -239,7 +259,7 @@ impl OwnedJobChild {
         }
         command.push(0);
         if command.len() > 32_767 {
-            return Err(invalid("process command line too long"));
+            return Err(invalid("process command line too long").into());
         }
         let directory = spec
             .directory
@@ -250,6 +270,10 @@ impl OwnedJobChild {
         let job = owned(unsafe { CreateJobObjectW(null(), null()) })?;
         let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if spec.single_process {
+            limits.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+            limits.BasicLimitInformation.ActiveProcessLimit = 1;
+        }
         // SAFETY: exact documented structure and size for this information class.
         if unsafe {
             SetInformationJobObject(
@@ -260,7 +284,7 @@ impl OwnedJobChild {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(io::Error::last_os_error().into());
         }
         let (child_in, parent_in) = pipe()?;
         let (parent_out, child_out) = pipe()?;
@@ -300,29 +324,40 @@ impl OwnedJobChild {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(io::Error::last_os_error().into());
         }
         let mut child = Self {
             job: Some(job),
-            process: owned(information.hProcess)?,
-            primary_thread: Some(owned(information.hThread)?),
+            // SAFETY: successful CreateProcessW guarantees these two newly
+            // owned, valid handles. No fallible conversion can lose the child.
+            process: Arc::new(unsafe { OwnedHandle::from_raw_handle(information.hProcess) }),
+            // SAFETY: the successful call likewise transfers the primary thread.
+            primary_thread: Some(unsafe { OwnedHandle::from_raw_handle(information.hThread) }),
             identity: None,
             stdin: Some(File::from(parent_in)),
             stdout: Some(File::from(parent_out)),
         };
         // All failure paths from this point own the job and wait in Drop. The
         // primary thread has never executed, including during identity capture.
-        child.identity = Some(identity_from_handle(
-            child.process.as_raw_handle(),
-            information.dwProcessId,
-            boot,
-        )?);
+        child.identity = match capture(child.process.as_raw_handle(), information.dwProcessId, boot)
+        {
+            Ok(identity) => Some(identity),
+            Err(error) => {
+                return Err(SuspendedSpawnFailure {
+                    error,
+                    child: Some(Box::new(child)),
+                })
+            }
+        };
         Ok(child)
     }
     pub fn identity(&self) -> &ProcessIncarnation {
         self.identity
             .as_ref()
             .expect("successful spawn has a process identity")
+    }
+    pub fn cancellation_handle(&self) -> ProcessCancellation {
+        ProcessCancellation(self.process.clone())
     }
     pub fn take_stdin(&mut self) -> Option<File> {
         self.stdin.take()
@@ -386,6 +421,40 @@ impl OwnedJobChild {
             }
         }
         self.wait()
+    }
+}
+#[derive(Debug)]
+pub struct SuspendedSpawnFailure {
+    error: io::Error,
+    child: Option<Box<OwnedJobChild>>,
+}
+impl SuspendedSpawnFailure {
+    pub fn into_parts(self) -> (io::Error, Option<Box<OwnedJobChild>>) {
+        (self.error, self.child)
+    }
+}
+impl From<io::Error> for SuspendedSpawnFailure {
+    fn from(error: io::Error) -> Self {
+        Self { error, child: None }
+    }
+}
+/// An exact held process HANDLE, never a PID lookup and never a stop receipt.
+/// It deliberately does not retain the job handle: dropping the owner must still
+/// trigger KILL_ON_JOB_CLOSE even while a cancellation watcher holds this value.
+#[derive(Clone, Debug)]
+pub struct ProcessCancellation(Arc<OwnedHandle>);
+impl ProcessCancellation {
+    pub fn request_termination(&self) -> io::Result<()> {
+        if wait_process(self.0.as_raw_handle(), 0)?.is_some() {
+            return Ok(());
+        }
+        // SAFETY: held process handle refers only to this owner's original child.
+        if unsafe { TerminateProcess(self.0.as_raw_handle(), 1) } == 0
+            && wait_process(self.0.as_raw_handle(), 0)?.is_none()
+        {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 }
 impl Drop for OwnedJobChild {
@@ -764,5 +833,24 @@ mod tests {
             ),
             ProcessObservation::Unknown(_)
         ));
+    }
+    #[test]
+    fn post_create_identity_error_retains_real_suspended_child_until_verified_cleanup() {
+        let failure = OwnedJobChild::spawn_with_identity(
+            &SpawnSpec::new(std::env::current_exe().unwrap()),
+            |_, _, _| Err(io::Error::from_raw_os_error(ERROR_ACCESS_DENIED as i32)),
+        )
+        .unwrap_err();
+        let (_, child) = failure.into_parts();
+        let mut child = child.expect("post-create owner retained");
+        assert!(child.identity.is_none());
+        assert!(child.try_wait().unwrap().is_none());
+        child.terminate_and_wait().unwrap();
+        assert!(child.try_wait().unwrap().is_some());
+        let (_, child) =
+            OwnedJobChild::spawn_suspended_tracked(&SpawnSpec::new(PathBuf::from("relative.exe")))
+                .unwrap_err()
+                .into_parts();
+        assert!(child.is_none());
     }
 }

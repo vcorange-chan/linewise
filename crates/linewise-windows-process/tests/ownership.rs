@@ -316,3 +316,43 @@ fn noncanonical_incarnation_tokens_cannot_manufacture_a_different_boot_or_birth(
         ProcessObservation::Unknown(ProbeIssue::InvalidIdentity)
     );
 }
+
+#[test]
+fn single_process_job_prevents_hidden_model_descendants() {
+    let root = directory();
+    let marker = root.join("forbidden-child");
+    let mut spec = SpawnSpec::new(fixture());
+    spec.arg("attempt-spawn").arg(&marker).single_process_job();
+    let mut child = OwnedJobChild::spawn_suspended(&spec).unwrap();
+    let mut stdout = child.take_stdout().unwrap();
+    child.resume().unwrap();
+    child.wait().unwrap();
+    let mut reply = String::new();
+    stdout.read_to_string(&mut reply).unwrap();
+    assert_eq!(reply.trim(), "false");
+    assert!(!marker.exists());
+}
+
+#[test]
+fn cancellation_handle_does_not_keep_job_alive_and_requires_separate_wait() {
+    let root = directory();
+    let marker = root.join("leaf.json");
+    let mut spec = SpawnSpec::new(fixture());
+    spec.arg("leaf").arg(&marker).single_process_job();
+    let mut child = OwnedJobChild::spawn_suspended(&spec).unwrap();
+    let notice = child.cancellation_handle();
+    let identity = child.identity().clone();
+    child.resume().unwrap();
+    wait_file(&marker);
+    let waiter = std::thread::spawn(move || child.wait().unwrap());
+    notice.request_termination().unwrap();
+    assert_ne!(waiter.join().unwrap(), 0);
+    wait_dead(&identity);
+    let mut child = OwnedJobChild::spawn_suspended(&spec).unwrap();
+    let retained_notice = child.cancellation_handle();
+    let identity = child.identity().clone();
+    child.resume().unwrap();
+    drop(child);
+    wait_dead(&identity);
+    retained_notice.request_termination().unwrap();
+}
