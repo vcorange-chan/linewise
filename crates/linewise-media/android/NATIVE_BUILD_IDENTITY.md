@@ -183,3 +183,36 @@ identify this binary. The caught runtime error text was not retained by the old
 Dart entry, so this diagnosis binds the actual compiler and its source rather
 than claiming an observed Throwable. A JNI ClassLoader error was not observed.
 See `validation/android-public-startup-20261017T153937Z-bef97c58d2a9.json`.
+
+## Physical short-flow 06: range behavior passed, automatic service cleanup failed
+
+Build `20261017T165226Z-495d533ea5fa` used HEAD `62ef190`, the explicit
+`tool/android_short_flow.dart` target, and 240 unchanged guarded inputs. The
+complete ARM profile/debugTest build, packaged source-bound JNI, public signatures,
+update installation and installed APK hashes passed. Main APK SHA-256 is
+`c7255f77a79f88816b37354579b5b1600f294643b6881b5e064ac1c32815aedc`.
+Existing data and the unresolved run-02 workspace were retained.
+
+Fresh physical run `android-short-20261017-06` completed with host exit 0:
+actual SAF/import, native chunk/SQLite receipt, queued cancellation, same-UUID
+NotSent/resume, three real native EOF loop restarts, one lost Ended reply after
+Rust commit and identical replay, whole-range paused hold, loop cancellation,
+continuous mode at 1.25 speed, dictation, review, export and reopen. The numeric
+`LinewiseNativeChunk` trace matches the durable execution key and original
+`[0,149135)` frame window. The fixed synthetic text is correct; word timestamps
+remain empty and have not passed. Native ranges remain disabled by default.
+This diagnostic package is not the formal default-main release, human listening,
+or functional-v3 acceptance.
+
+The separately observed automatic foreground-service cleanup **failed**. Across
+13 valid observations before diagnostic finally, both processing jobs were
+Completed, the same app PID remained live, and `NativeMediaService` still existed;
+several observations also show the app's actual OpenSL ES player started. The
+first service dump reports a newly created service after the ASR completion
+observation. Static inspection identifies legacy attachment decode as an admission
+path outside Dart runtime ownership; this run did not log the exact prior
+onDestroy/restart boundary. The eventual explicit finally stop succeeded, but
+does not satisfy automatic cleanup. No native stop proof is inferred from
+dumpsys or player state. Full scoped playback/learning success and this service
+failure are recorded separately in
+`validation/android-native-ranges-20261017-06.json`.

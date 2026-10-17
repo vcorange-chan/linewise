@@ -1,0 +1,760 @@
+{
+  "run_id": "android-short-20261017-06",
+  "scope": "real_native_range_full_short_flow_with_independent_automatic_service_teardown_failure",
+  "default_main_release_or_functional_v3_acceptance": false,
+  "full_flow_passed": true,
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T165226Z-495d533ea5fa",
+  "build_mode": "profile",
+  "main_apk_sha256": "c7255f77a79f88816b37354579b5b1600f294643b6881b5e064ac1c32815aedc",
+  "dart_entrypoint": {
+    "path": "tool/android_short_flow.dart",
+    "sha256": "9f519ecf0cfabf51f9802f3bc4653f4c10fc1d5241a798ec44fd21b7a22e1e40",
+    "default_product_entrypoint": false
+  },
+  "compiled_sources_unchanged": true,
+  "compiled_input_count": 240,
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1780672,
+      "sha256": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T140022Z-8a2c97ed1a55"
+    }
+  ],
+  "installed": [
+    {
+      "package": "dev.linewise.linewise_app",
+      "sha256": "c7255f77a79f88816b37354579b5b1600f294643b6881b5e064ac1c32815aedc"
+    },
+    {
+      "package": "dev.linewise.linewise_app.test",
+      "sha256": "2df8b9e325f314482d7be1486d0ad69e2d8b6bbc4a093613d705a98db1ef94f2"
+    }
+  ],
+  "source_kind": "synthetic_tts",
+  "source_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "workspace_open_succeeded": true,
+  "foreground_registration_and_rust_jni_path_executed": true,
+  "actual_SAF_button_path": true,
+  "admission_ack_elapsed_ms": 77,
+  "jobs": [
+    {
+      "request_id": "01a14aca-3481-70dc-866d-4cdde2ddb6fb",
+      "state": "completed",
+      "stage": "resegment",
+      "revision": 5,
+      "generation": 1,
+      "cancel_requested": 0
+    },
+    {
+      "request_id": "01a14aca-3648-74cd-9c0e-bea72e3ff783",
+      "state": "cancelled",
+      "stage": null,
+      "revision": 1,
+      "generation": 0,
+      "cancel_requested": 1
+    },
+    {
+      "request_id": "01a14aca-4a3f-76d0-9e1a-bb768b797053",
+      "state": "completed",
+      "stage": "translate",
+      "revision": 7,
+      "generation": 2,
+      "cancel_requested": 0
+    }
+  ],
+  "native_chain": {
+    "verified": true,
+    "native_stages": [
+      {
+        "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": null
+      },
+      {
+        "stage_id": "bec730a6e25308e087bfb68ac7ee469fbfa936d89771c09bf6710697aab00ca2",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": "988c9ee1c603de433d3fd556a1420b338c45eb358463bf4ba19b5b18c3e792ab"
+      }
+    ],
+    "process_binding_rows": 2,
+    "plan_id": "03c80dd7d35645fd0445673cb3a4426dbf92afb4b937577018daf05a3cd9a148",
+    "sample_rate": 22050,
+    "total_frames": 149135,
+    "decoded_pcm_payload_matches_source": true,
+    "decoded_file_sha256": "b8d41b9fe8c16d8e31efdbbb1d36f20310cc6e59a8c42e935dee64b31583c548",
+    "accepted_chunks": 1,
+    "next_index": 1,
+    "next_frame": 149135,
+    "manifest_sha256": "03bfb2ed6d497ca8f5229d895e59cc75c4e55a3504901680479e3188d26908d8",
+    "chunk_raw_sha256": "7c23c4e29116eeb1ad73c44f9e7fc86274aed177df6391adfbd74cdabcada2cd",
+    "chunk_raw_bytes": 1419,
+    "response_sha256": "624a514e11397ef43f79b0a8bbf0567630a6743719bcb61eb456d557ebf2cac9",
+    "response_exact_bytes_verified": true,
+    "execution_key_matches_durable_receipt": true
+  },
+  "text_quality": {
+    "fixed_synthetic_15_words_exact": true,
+    "words_returned": 0,
+    "word_timestamps_passed": false,
+    "word_evidence": {
+      "candidate_words": 15,
+      "rejected_segments": 1,
+      "overlaps": 0,
+      "invalid_intervals": 1,
+      "out_of_bounds": 0,
+      "invalid_probabilities": 0,
+      "invalid_utf8_words": 0,
+      "text_mismatches": 0,
+      "first_failure_code": "non_positive_interval",
+      "first_failure_segment": 0,
+      "minimum_start_ms": 120,
+      "maximum_end_ms": 6000
+    }
+  },
+  "process_high_water_rss_kb_at_response": 535232,
+  "memory_is_optimization_target_not_release_blocker": true,
+  "queued_cancel_verified": true,
+  "active_asr_cancel_verified": false,
+  "finally_explicit_service_stopped": true,
+  "app_and_model_processes_exited": true,
+  "same_uuid_retry": {
+    "reported_not_sent": {
+      "allowed_actions": [
+        "cancel",
+        "resume"
+      ],
+      "cancel_requested": false,
+      "created_at_ms": 1792256133695,
+      "enqueue_seq": 3,
+      "failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      },
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a14aca-4a3f-76d0-9e1a-bb768b797053",
+      "result": null,
+      "revision": 3,
+      "stage": "rewrite",
+      "state": "awaiting_retry"
+    },
+    "database_completed": {
+      "request_id": "01a14aca-4a3f-76d0-9e1a-bb768b797053",
+      "state": "completed",
+      "stage": "translate",
+      "revision": 7,
+      "generation": 2,
+      "cancel_requested": 0
+    },
+    "same_uuid_resume_completed": true,
+    "dispatch_audit": [
+      {
+        "task_id": "66cbf2dba86a790e86059bce254368f12e4de46c5710fe269e17f3885db8640c",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "66cbf2dba86a790e86059bce254368f12e4de46c5710fe269e17f3885db8640c",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 1,
+        "event": {
+          "kind": "not_sent",
+          "proof": "transport_before_send"
+        }
+      },
+      {
+        "task_id": "66cbf2dba86a790e86059bce254368f12e4de46c5710fe269e17f3885db8640c",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 2,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "66cbf2dba86a790e86059bce254368f12e4de46c5710fe269e17f3885db8640c",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 2,
+        "event": {
+          "kind": "response_persisted",
+          "response_hash": "05224ea37f16036f911bbe5302fa507c022f37c708048898c65d62b67ca2e2b6"
+        }
+      }
+    ],
+    "new_UUID_not_substituted": true,
+    "not_recovery_of_previous_run_02": true
+  },
+  "learning": {
+    "playback_after_pause": {
+      "generation": 17,
+      "play_until_ms": 6080,
+      "progress_dirty": true,
+      "source_path": null,
+      "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+      "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+      "sentence_index": 0,
+      "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+      "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/raw.wav",
+      "audio_track": "raw",
+      "mode": "continuous",
+      "pending_mode": null,
+      "playing": false,
+      "position_ms": 274,
+      "start_ms": 0,
+      "end_ms": 6080,
+      "rate": 1.25,
+      "seek_ms": null
+    },
+    "physical_speaker_timing_claimed": false,
+    "dictation_scored": true,
+    "dictation_input": "deliberately incorrect answer",
+    "wrong_word_rows": 15,
+    "srs_rows": 1,
+    "rating_saved": true,
+    "export_and_reopen": true,
+    "reopened_original_job": {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792256128129,
+      "enqueue_seq": 1,
+      "failure": null,
+      "generation": 1,
+      "operation": "audio_source",
+      "request_id": "01a14aca-3481-70dc-866d-4cdde2ddb6fb",
+      "result": {
+        "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+        "sentence_count": 1
+      },
+      "revision": 5,
+      "stage": "resegment",
+      "state": "completed"
+    }
+  },
+  "screenshots": {
+    "01-native-asr-stage.png": "7c378b0a136f3c4650a026d25447dbc7d36370392e3d4cb5bc53cc89f8e8c32b",
+    "02-queued-cancelled.png": "ef2e8b4099dfe71c68f990be87be9e72cd3b62ff3ceaaf7f80a568d2c00a7a1a",
+    "03-native-asr-result.png": "81dbd01b265aebb0e600b261c945ca8e8d6a6d3a27b894efd3eeb0a70a3604ae",
+    "04-prepare-not-sent.png": "1aff767f32447d25910e455374cc5dca2ac4955e9b28247d9bdce77addb5a434",
+    "05-prepared-review.png": "ad5cfdd3b123ed26920978024917c4bbebd066446542ce21437a5410404f5e0a",
+    "06-review-queue.png": "fdf56ff9aa87e43a9251baebca084f6c1f2d66fe882c119b4b0a3bcd0572d61e"
+  },
+  "evidence_sha256": {
+    "target\\media-android-proof\\build-runs\\20261017T165226Z-495d533ea5fa\\build.json": "17cf3febc4b59ce7012b7da0f7f3a61b79a679a608c0816d55fcf0b8afb914db",
+    "target\\media-android-proof\\build-runs\\20261017T165226Z-495d533ea5fa\\workspace-source-proof.json": "b42ec61959877e64c4d51d8de31adb9891c9aa5cec7dc93777a9e6d23ece201b",
+    "target\\android-short-install\\20261017T165426Z-327e9dfaadf0\\summary.json": "c3b886ede8fef0192ce843f11d44b17984fdf0b4124015fd18cbb78b764ffcca",
+    "target\\android-short-ui\\20261017-06\\android_short_flow.json": "4e3d641f32570be0db6a2e91913910bd23d5095226eb54406fdeb7a765786dfc",
+    "target\\android-short-ui\\20261017-06\\host.json": "493e64dbb32d0d4cf6e90e127b596e81e91d5b079f28802b9853f892723e2c86",
+    "target\\android-short-ui\\20261017-06\\private-proof.tar": "f0a9d2184cc8bad42a3c261dc70143f35f19a36ca8845d6f20f6b45df852fafc",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-000.txt": "873d3624dc170e98725d081f6d132aa0de10cc9f14a964d83f7814773a838327",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-001.txt": "873d3624dc170e98725d081f6d132aa0de10cc9f14a964d83f7814773a838327",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-002.txt": "873d3624dc170e98725d081f6d132aa0de10cc9f14a964d83f7814773a838327",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-003.txt": "33b00ba537963096ef7c4dab3b093127ebce38b83b1a8d7169f8a12f8533e433",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-004.txt": "33b00ba537963096ef7c4dab3b093127ebce38b83b1a8d7169f8a12f8533e433",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-005.txt": "33b00ba537963096ef7c4dab3b093127ebce38b83b1a8d7169f8a12f8533e433",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-006.txt": "33b00ba537963096ef7c4dab3b093127ebce38b83b1a8d7169f8a12f8533e433",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-007.txt": "d571f76bb37abd88334640999b041dbbf778d83609275af93a24914d77c5c38b",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-008.txt": "6bccb2f70b78fb89d407395754a78cf84e9f2e07d0a66cf8fa0f061f44552d73",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-009.txt": "6bccb2f70b78fb89d407395754a78cf84e9f2e07d0a66cf8fa0f061f44552d73",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-010.txt": "6bccb2f70b78fb89d407395754a78cf84e9f2e07d0a66cf8fa0f061f44552d73",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-011.txt": "6bccb2f70b78fb89d407395754a78cf84e9f2e07d0a66cf8fa0f061f44552d73",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-012.txt": "694bd4a6dbf91d2b5e7592a1a9cb51c7be08e866db7cdd0af670f1a572023eb0",
+    "target\\android-runtime-watch\\20261017-06-watch2\\audio-own-uid-013.txt": "3b1a237087ff14a235ca0ae04456ea3ff3241c259d93e3233144395819ba7555",
+    "target\\android-runtime-watch\\20261017-06-watch2\\host-output.txt": "759eefa02aecaa3870c262adcab4365d8bba3026f8f53922951d2b6ccf8479fc",
+    "target\\android-runtime-watch\\20261017-06-watch2\\logcat-error.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "target\\android-runtime-watch\\20261017-06-watch2\\native-chunk-logcat.txt": "8782411eb3a946b76353fdfc53a2bc1b43bbd1adfd3f9bbf31e7ffc9a809ab27",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-000.txt": "2d5a72c2ec962d8537f5ccee9b7c96e796fc378359f77a1107c7584ee5428a11",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-001.txt": "2d62f61c00769c7ac6f089f83793530121ea3866257e54ebac88b745bd2a03f4",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-002.txt": "933d0267ae2da26c301ccbbff630efe47ba5b35e643c2931a7e542a29061882c",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-003.txt": "0ca3e1798b0089705885580a735b9c1ef191051125199f32f037d94e96c90550",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-004.txt": "184e15f507d6c3e221e42ec77ac902622cabe8bbbe2c345f3b312474cb6e0c5c",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-005.txt": "f08fd181f8d19a66780fa7cb17e137c9c584df10ec7424228ad0b790428e8c7f",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-006.txt": "c8c8dae60d1d9182388d555fa35fd09b782547a77f0385c6d382bd91952d98d2",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-007.txt": "0463f7a007ffebc8ecb769731e89c6d1a5055939f8d6654e1dbc57f1af2fe67a",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-008.txt": "d0913b37c5ed735d031a110454eabf1b62006fe6db95ff47b346738c15a15a4b",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-009.txt": "11ae15b04701c73665625a2ec7868823b5204398560d70576ce20020327da28d",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-010.txt": "3dbe1822c4a1705c78c6c96654a331dc65e4849a6112eb34b78ae0a232aad84a",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-011.txt": "2d66e70eafdee6949a98584a7ea86441b00122a9f2d32e3a996920f17ff5ec5e",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-012.txt": "95659d70f3d598c842e71d80f57d0afcad71383653bae160ba06805fdceb7793",
+    "target\\android-runtime-watch\\20261017-06-watch2\\services-013.txt": "6020a878669c66b4ce98636ba786b00ac1ba0b0a180de8daee4aec7a31e2d5e8",
+    "target\\android-runtime-watch\\20261017-06-watch2\\summary.json": "cf86252a0dfa170c484598e5c9752936810f00f98f3a1e09db90562a495c0dd4"
+  },
+  "all_requested_checks_passed": false,
+  "native_ranges": {
+    "explicitly_enabled": true,
+    "default_enabled": false,
+    "functional_checks_passed": true,
+    "range_proof": {
+      "ended_deliveries": [
+        {
+          "issued": {
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "intent": {
+              "ended": {
+                "generation": 8,
+                "play_until_ms": 6080
+              }
+            }
+          },
+          "shared_result": {
+            "generation": 9,
+            "play_until_ms": 6080,
+            "progress_dirty": false,
+            "source_path": null,
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+            "sentence_index": 0,
+            "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+            "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/clean.wav",
+            "audio_track": "clean",
+            "mode": "intensive",
+            "pending_mode": null,
+            "playing": true,
+            "position_ms": 0,
+            "start_ms": 0,
+            "end_ms": 6080,
+            "rate": 1.0,
+            "seek_ms": 0
+          },
+          "reply_deliberately_lost": true,
+          "native_eof": "yes",
+          "native_position": "5.750711"
+        },
+        {
+          "issued": {
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "intent": {
+              "ended": {
+                "generation": 8,
+                "play_until_ms": 6080
+              }
+            }
+          },
+          "shared_result": {
+            "generation": 9,
+            "play_until_ms": 6080,
+            "progress_dirty": false,
+            "source_path": null,
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+            "sentence_index": 0,
+            "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+            "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/clean.wav",
+            "audio_track": "clean",
+            "mode": "intensive",
+            "pending_mode": null,
+            "playing": true,
+            "position_ms": 0,
+            "start_ms": 0,
+            "end_ms": 6080,
+            "rate": 1.0,
+            "seek_ms": null
+          },
+          "reply_deliberately_lost": false,
+          "native_eof": "yes",
+          "native_position": "5.750711"
+        },
+        {
+          "issued": {
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "intent": {
+              "ended": {
+                "generation": 9,
+                "play_until_ms": 6080
+              }
+            }
+          },
+          "shared_result": {
+            "generation": 10,
+            "play_until_ms": 6080,
+            "progress_dirty": false,
+            "source_path": null,
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+            "sentence_index": 0,
+            "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+            "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/clean.wav",
+            "audio_track": "clean",
+            "mode": "intensive",
+            "pending_mode": null,
+            "playing": true,
+            "position_ms": 0,
+            "start_ms": 0,
+            "end_ms": 6080,
+            "rate": 1.0,
+            "seek_ms": 0
+          },
+          "reply_deliberately_lost": false,
+          "native_eof": "yes",
+          "native_position": "5.750795"
+        },
+        {
+          "issued": {
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "intent": {
+              "ended": {
+                "generation": 10,
+                "play_until_ms": 6080
+              }
+            }
+          },
+          "shared_result": {
+            "generation": 11,
+            "play_until_ms": 6080,
+            "progress_dirty": false,
+            "source_path": null,
+            "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+            "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+            "sentence_index": 0,
+            "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+            "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/clean.wav",
+            "audio_track": "clean",
+            "mode": "intensive",
+            "pending_mode": null,
+            "playing": true,
+            "position_ms": 0,
+            "start_ms": 0,
+            "end_ms": 6080,
+            "rate": 1.0,
+            "seek_ms": 0
+          },
+          "reply_deliberately_lost": false,
+          "native_eof": "yes",
+          "native_position": "5.750383"
+        }
+      ],
+      "restarts": [
+        {
+          "generation": 9,
+          "shared_position_ms": 31,
+          "native_position_seconds": 0.006792,
+          "native_eof": "no",
+          "native_pause": "no",
+          "issued_start_ms": 0,
+          "issued_end_ms": 6080
+        },
+        {
+          "generation": 10,
+          "shared_position_ms": 32,
+          "native_position_seconds": 0.008312,
+          "native_eof": "no",
+          "native_pause": "no",
+          "issued_start_ms": 0,
+          "issued_end_ms": 6080
+        },
+        {
+          "generation": 11,
+          "shared_position_ms": 28,
+          "native_position_seconds": 0.003515,
+          "native_eof": "no",
+          "native_pause": "no",
+          "issued_start_ms": 0,
+          "issued_end_ms": 6080
+        }
+      ],
+      "expected_faults": [
+        "diagnostic_ended_reply_lost_after_shared_commit"
+      ],
+      "mode_rate_trigger": "shared_playback_intent",
+      "loop_play_pause_trigger": "actual_study_page_buttons",
+      "human_listening": false,
+      "pause_holds_for_whole_issued_range": true,
+      "paused_projection": {
+        "generation": 12,
+        "play_until_ms": 6080,
+        "progress_dirty": true,
+        "source_path": null,
+        "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+        "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+        "sentence_index": 0,
+        "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+        "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/clean.wav",
+        "audio_track": "clean",
+        "mode": "intensive",
+        "pending_mode": null,
+        "playing": false,
+        "position_ms": 266,
+        "start_ms": 0,
+        "end_ms": 6080,
+        "rate": 1.0,
+        "seek_ms": null
+      },
+      "paused_native_position_before": "0.282722",
+      "paused_native_position_after": "0.499955",
+      "continuous_after_cancel_loop": {
+        "generation": 17,
+        "play_until_ms": 6080,
+        "progress_dirty": true,
+        "source_path": null,
+        "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+        "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+        "sentence_index": 0,
+        "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+        "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-06/media/2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792256135095505764/raw.wav",
+        "audio_track": "raw",
+        "mode": "continuous",
+        "pending_mode": null,
+        "playing": false,
+        "position_ms": 274,
+        "start_ms": 0,
+        "end_ms": 6080,
+        "rate": 1.25,
+        "seek_ms": null
+      },
+      "scope_completed": true
+    },
+    "human_listening": false,
+    "physical_speaker_timing_claimed": false
+  },
+  "automatic_foreground_service_teardown": {
+    "passed": false,
+    "before_diagnostic_finally": true,
+    "same_live_pid_observations": 13,
+    "observed_service_present": true,
+    "audio_actually_started_in_multiple_samples": true,
+    "observation": {
+      "run_id": "android-short-20261017-06",
+      "device_alias": "physical-arm64-01",
+      "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+      "scope": "independent_existing_phase_service_and_audio_observation_before_diagnostic_finally",
+      "automatic_foreground_stop_verified": false,
+      "native_resource_stop_proof_claimed": false,
+      "observations": [
+        {
+          "elapsed_host_seconds": 26.344,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-000.txt",
+          "audio_own_uid_file": "audio-own-uid-000.txt"
+        },
+        {
+          "elapsed_host_seconds": 27.781,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-001.txt",
+          "audio_own_uid_file": "audio-own-uid-001.txt"
+        },
+        {
+          "elapsed_host_seconds": 29.094,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-002.txt",
+          "audio_own_uid_file": "audio-own-uid-002.txt"
+        },
+        {
+          "elapsed_host_seconds": 30.734,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-003.txt",
+          "audio_own_uid_file": "audio-own-uid-003.txt"
+        },
+        {
+          "elapsed_host_seconds": 32.125,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-004.txt",
+          "audio_own_uid_file": "audio-own-uid-004.txt"
+        },
+        {
+          "elapsed_host_seconds": 33.594,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-005.txt",
+          "audio_own_uid_file": "audio-own-uid-005.txt"
+        },
+        {
+          "elapsed_host_seconds": 35.281,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-006.txt",
+          "audio_own_uid_file": "audio-own-uid-006.txt"
+        },
+        {
+          "elapsed_host_seconds": 36.734,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-007.txt",
+          "audio_own_uid_file": "audio-own-uid-007.txt"
+        },
+        {
+          "elapsed_host_seconds": 38.375,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": false,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-008.txt",
+          "audio_own_uid_file": "audio-own-uid-008.txt"
+        },
+        {
+          "elapsed_host_seconds": 40.078,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": false,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-009.txt",
+          "audio_own_uid_file": "audio-own-uid-009.txt"
+        },
+        {
+          "elapsed_host_seconds": 41.5,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": false,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-010.txt",
+          "audio_own_uid_file": "audio-own-uid-010.txt"
+        },
+        {
+          "elapsed_host_seconds": 42.906,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": false,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-011.txt",
+          "audio_own_uid_file": "audio-own-uid-011.txt"
+        },
+        {
+          "elapsed_host_seconds": 44.594,
+          "phase_before": "native_range_functional",
+          "phase_after": "native_range_functional",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "9514",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": true,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-012.txt",
+          "audio_own_uid_file": "audio-own-uid-012.txt"
+        },
+        {
+          "elapsed_host_seconds": 46.031,
+          "phase_before": "native_range_functional",
+          "phase_after": "review",
+          "terminal_after": false,
+          "pid_before": "9514",
+          "pid_after": "",
+          "native_media_service_absent": false,
+          "own_uid_audio_started": false,
+          "queue_audio_and_prepare_completed": true,
+          "services_file": "services-013.txt",
+          "audio_own_uid_file": "audio-own-uid-013.txt"
+        }
+      ],
+      "host_exit_code": 0,
+      "elapsed_host_seconds": 47.906,
+      "logcat_tag_filter": "LinewiseNativeChunk:I *:S"
+    },
+    "finally_success_not_substituted": true,
+    "possible_unowned_legacy_attachment_service_not_instrumented_as_exact_cause": true
+  },
+  "native_chunk_trace": {
+    "tag_filter": "LinewiseNativeChunk:I *:S",
+    "events": [
+      {
+        "event": "next_start",
+        "key": {
+          "request_id": "01a14aca-3481-70dc-866d-4cdde2ddb6fb",
+          "worker": {
+            "owner_id": "ffi-9514-0",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "bec730a6e25308e087bfb68ac7ee469fbfa936d89771c09bf6710697aab00ca2",
+          "attempt": 1,
+          "request_hash": "3a34e1447dbbe02bd0c431a892ffd3385ffbfcdd2ce46024d57e13c6dab85e80",
+          "broker_session": "native-audio-v1:04a7042be2ab519054447c60aa886849bb559c10d2cf666d904ed04374dec84a"
+        },
+        "index": 0,
+        "start_frame": 0,
+        "end_frame": 149135
+      }
+    ],
+    "execution_matches_database_receipt": true,
+    "no_text_or_path_fields": true
+  }
+}
