@@ -1,0 +1,126 @@
+{
+  "kind": "Windows default lib/main.dart Release build; runtime launch pending",
+  "source_head": "6b1e127d1f502b88cefb2538afbd1505d79953e9",
+  "head_at_finish": "9f781f9bcc0040664406ecc7b633d5701e3a84a7",
+  "compile_input_count": 188,
+  "compile_inputs_unchanged": true,
+  "target": "lib/main.dart",
+  "build_exit_code": 0,
+  "build_elapsed_ms": 296828,
+  "artifact_file_count": 25,
+  "artifact_total_bytes": 88791914,
+  "artifacts": {
+    "d3dcompiler_47.dll": {
+      "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a",
+      "bytes": 4891080
+    },
+    "data/app.so": {
+      "sha256": "42334e1de163d44e1d0b35137027fc58b7ac86ff47ac5372dc299d294e39ba4f",
+      "bytes": 6751112
+    },
+    "data/flutter_assets/AssetManifest.bin": {
+      "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4",
+      "bytes": 313
+    },
+    "data/flutter_assets/FontManifest.json": {
+      "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21",
+      "bytes": 208
+    },
+    "data/flutter_assets/fonts/MaterialIcons-Regular.otf": {
+      "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9",
+      "bytes": 3632
+    },
+    "data/flutter_assets/NativeAssetsManifest.json": {
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+      "bytes": 45
+    },
+    "data/flutter_assets/NOTICES.Z": {
+      "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70",
+      "bytes": 112771
+    },
+    "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": {
+      "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c",
+      "bytes": 257628
+    },
+    "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js": {
+      "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38",
+      "bytes": 374690
+    },
+    "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js": {
+      "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e",
+      "bytes": 13669
+    },
+    "data/flutter_assets/shaders/ink_sparkle.frag": {
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af",
+      "bytes": 21856
+    },
+    "data/flutter_assets/shaders/stretch_effect.frag": {
+      "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f",
+      "bytes": 17616
+    },
+    "data/icudtl.dat": {
+      "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7",
+      "bytes": 864880
+    },
+    "flutter_secure_storage_windows_plugin.dll": {
+      "sha256": "36cb69dcd5d99c5df97198462b56f2ce39bdb1d2091b596a4893b4aa7cb7b6b8",
+      "bytes": 159744
+    },
+    "flutter_windows.dll": {
+      "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3",
+      "bytes": 21274112
+    },
+    "libEGL.dll": {
+      "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac",
+      "bytes": 472904
+    },
+    "libGLESv2.dll": {
+      "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39",
+      "bytes": 7414088
+    },
+    "libmpv-2.dll": {
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+      "bytes": 29764622
+    },
+    "linewise_app.exe": {
+      "sha256": "cc90ce0003ad3117ae5317d6ddd01e926e9e6d52867906e343eb27d783e7a750",
+      "bytes": 92160
+    },
+    "linewise_ffi.dll": {
+      "sha256": "25fd93b6f3e7340370edea0552109eb3df24ee36ef91504d615eb219710789c3",
+      "bytes": 10256896
+    },
+    "media_kit_libs_windows_video_plugin.dll": {
+      "sha256": "578a19aefc96d14a9a796b122617d1bdf5dc09d52842b3b713f892524c55a0f6",
+      "bytes": 12800
+    },
+    "media_kit_video_plugin.dll": {
+      "sha256": "625446e25934890149fd450e973cb822f9b596335150e5bd6a79efa28a2fbfe4",
+      "bytes": 151040
+    },
+    "vk_swiftshader.dll": {
+      "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2",
+      "bytes": 4808008
+    },
+    "vulkan-1.dll": {
+      "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566",
+      "bytes": 872776
+    },
+    "zlib.dll": {
+      "sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+      "bytes": 203264
+    }
+  },
+  "runtime_gate": {
+    "core_items": 10,
+    "install_manifest_entries": 24
+  },
+  "source_map_sha256": "c1b8bea471698c30536f726df4c633b5a33bae3618816e8dbe4d24b7075879c6",
+  "build_log_sha256": "20dcd84b89eb9984f9169855c2428b21bcb0c18ea2f14e4aafd365850c0735ef",
+  "limits": [
+    "Default target build is proven; actual launch and real file picker are separate pending evidence",
+    "Not a validated final distribution or clean-machine check",
+    "Third-party media notice/source offer review remains open",
+    "Built before Android-only worker lock compatibility patch; retain exact source_head identity"
+  ]
+}

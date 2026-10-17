@@ -12,6 +12,8 @@ import 'package:linewise_app/src/workspace/processing_jobs.dart';
 import 'package:linewise_app/src/workspace/queue_transport.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
 
+import '../tool/processing_action_wait.dart';
+
 Map<String, dynamic> job(
   String id, {
   String state = 'queued',
@@ -34,7 +36,7 @@ class _Api implements WorkspaceApi {
   final writes = <PendingWrite>[];
   final queries = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> jobs = [];
-  Completer<void>? localGate, courseGate;
+  Completer<void>? localGate, courseGate, actionGate;
   bool rejectAction = false;
   Future<dynamic> Function()? snapshot;
   @override
@@ -74,6 +76,7 @@ class _Api implements WorkspaceApi {
     }
     if (command.containsKey('queue_cancel') ||
         command.containsKey('queue_resume')) {
+      await actionGate?.future;
       if (rejectAction) throw StateError('revision conflict');
       return {};
     }
@@ -118,6 +121,30 @@ void main() {
   tearDown(() async {
     controller.dispose();
     await root.delete(recursive: true);
+  });
+
+  test('short-flow does not inspect stale failure before resume ACK', () async {
+    api.actionGate = Completer<void>();
+    final action = controller.processingAction(
+      job('original', state: 'awaiting_retry', actions: ['resume']),
+      'resume',
+    );
+    var acknowledged = false;
+    final waiting = waitProcessingAction(controller, 'original').then((_) {
+      acknowledged = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(controller.queueActionsInFlight, contains('original'));
+    expect(acknowledged, isFalse);
+    api.actionGate!.complete();
+    await action;
+    await waiting;
+    expect(acknowledged, isTrue);
+    expect(api.queries.where((query) => query.containsKey('queue_resume')), [
+      {
+        'queue_resume': {'request_id': 'original', 'expected_revision': 7},
+      },
+    ]);
   });
 
   test('admission frees UI for second input and never switches the selected course', () async {

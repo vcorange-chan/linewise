@@ -2,6 +2,12 @@
 
 > 2026-10-18 现行口径：ADR-CODEX-05 / `functional_v3`，以不截词不串句、播放状态一致和至少五段真机试听验收；下文 80/50/30ms、冷热统计与环回均为历史记录，不再作为发布门。不继续测量专项。后续按 Windows 短素材闭环、取消恢复、Android 真机流程接线；未完成项不因口径调整自动通过。
 
+## 2026-10-18 Android 第二包与短流程验证工具修正
+
+第二包 `20261017T155836Z-da98d5442cdf` 实际更新安装后，公开诊断路由的工作区打开、系统文件选择/私有复制、FGS/JNI、本机 ASR 原件和 Rust 制课 Completed 通过，入队确认 89ms，另一 queued 任务经实际按钮取消。正文 15 词正确；一个非正词区间使整段 `words=[]`，保留句级时间和全文，逐词对齐尚未通过。
+
+本轮后半仍失败，证据保留在 `target/android-short-ui/20261017-02`：工具点击 Resume 后未等异步 ACK，直接将旧 `AwaitingRetry/rev3` 当成终态并退出。数据库显示同一 Prepare UUID 实际已进入 `Active/rev4/gen2`；尚无新响应，未完成本轮播放/听写。Windows/Android 两 short-flow 现共用 `waitProcessingAction`，等实际队列动作回执后再读最新 Rust 状态；延迟回执回归及既有 queue/widget 共 12 项通过。修复不改生产队列，不将本轮失败改记通过，下一轮新流程与本轮保留任务分别编号。
+
 ## 2026-10-18 Android 持久音频入口（接线，设备待验）
 
 Android 新音视频命令经 outbox 原 UUID 保存受理确认，再交 `queue_submit.native_audio_source`：request 仅含 idempotency_key/source_path/language，config 复用现有设置的 model_path 与自持 job_root。Dart 不先运行解码/识别，阶段许可、分块原件、游标、取消和恢复均由 Rust 决定。旧 pending 的 import_audio 仍保留原含义，不把业务完成收条改成队列确认。

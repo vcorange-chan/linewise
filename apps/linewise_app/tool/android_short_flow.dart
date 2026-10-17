@@ -26,6 +26,7 @@ import 'package:linewise_app/src/workspace/platform.dart';
 import 'native_validation.dart'
     show frame, invokeActualButton, require, waitIdle;
 import 'windows_short_flow.dart' show AudioDiagnosticDevice;
+import 'processing_action_wait.dart';
 
 const media = MethodChannel('dev.linewise/media');
 
@@ -419,6 +420,7 @@ Future<void> main() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     listen(server);
     await invokeActualButton(capture, ValueKey('resume-job-$prepareId'));
+    await waitProcessingAction(controller, prepareId);
     report['prepare_completed'] = await waitJob(
       prepareId,
       (job) => job['state'] == 'completed',

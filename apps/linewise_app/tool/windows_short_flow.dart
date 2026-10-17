@@ -22,6 +22,7 @@ import 'package:linewise_app/src/workspace/platform.dart';
 
 import 'native_validation.dart'
     show frame, invokeActualButton, require, waitIdle;
+import 'processing_action_wait.dart';
 
 const base = String.fromEnvironment('LINEWISE_SMOKE_ROOT');
 const repo = String.fromEnvironment('LINEWISE_REPO');
@@ -371,6 +372,7 @@ Future<void> main() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     serve(server);
     await invokeActualButton(capture, ValueKey('resume-job-$prepareId'));
+    await waitProcessingAction(controller, prepareId);
     report['prepare_completed'] = await waitJob(
       prepareId,
       (job) => job['state'] == 'completed',

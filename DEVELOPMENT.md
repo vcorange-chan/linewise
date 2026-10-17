@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+长课实证：下载目录两份原 VTT（742/1,286 cue）已分别通过真实 ProcessingRuntime/SQLite 全轨导入，Material/线性稿/Course 的正文与时轴逐条一致；关闭重开后原 UUID 重放零新增派发，改输入冲突。实际请求上限 64 cue/2,480 字符/4,179B；语义回复为明确本机夹具，不代表外部模型质量。测试及严格 Clippy 通过，见 `crates/linewise-bootstrap/validation/downloaded-vtt-queue-20261018.json`。
+
+Android 第二新包 `20261017T155836Z-da98d5442cdf` 完整构建和更新安装后，公开诊断路由实际工作区打开、SAF 私有复制、FGS/JNI、本机 ASR 单块原件及 Rust 制课 Completed、queued 取消通过；15 词正文保留，但一个非正词区间触发整段词戳降级，不能宣称逐词对齐通过。后半 Prepare NotSent → 同 UUID Resume 的 CAS 已落库 Active/rev4/gen2，诊断工具却在异步动作 ACK 前读到旧 AwaitingRetry/rev3 并退出，未完成播放/听写；原目录及任务保留。两端 short-flow 工具现共用动作 ACK 等待，延迟回执回归随 queue/widget 共 12 项通过，修正后完整包仍须复验。此批不改生产队列裁决、不以新任务冒充旧任务恢复。
+
 Android 首新包 `20261017T153937Z-bef97c58d2a9` 完整构建/安装校验通过，但公开界面开工作区失败、尚未调用 JNI 注册/模型。SQLite 17 迁移已齐、worker 未登记；APK ELF `.comment` 确认 Rust 1.95.0 / 59807616e，与该精确官方 std 源码相核，Android 的 `File::try_lock` 路径为 Unsupported（新版 dev-doc 已支持，不能混作当前工具链）。修复仅在 Android 使用固定 fs2 0.4.3 的非阻塞 flock，worker 与 decode-cache 两入口共用函数；File 生命周期和进程退出释放规则保留，其他平台仍 std 锁。不将取消当退出，不删除锁文件伪造释放。宿主实际句柄独占/关闭后释放测试、bootstrap 严格 Clippy、Android target 的 factory-media 交叉检查通过；修复包启动/实际识别仍待真机复验。独立 Java 入口另由 d44c1ee 在 FGS 许可后显式加载已打包 Rust 库再注册，先前包没到该步，不能追认为已实测 JNI 异常。
 
 VTT 可见正文升级以 processing_version=2 纳入新任务身份；旧 UUID 仅在 v2 存储冲突后尝试相同输入/服务的原 v1 指纹，沿精确 legacy 解析重建原 payload/task。旧未知 Intent 不会改成新付费任务；旧 raw 与完成结果继续原样重放，v2 重试保持新解析。四项真实 SQLite 升级回归及 core/app/test 严格 Clippy 通过。原件 source hash 不变，已完成旧课程不静默改正文；新 UUID 遇旧处理版本按既有规则要求显式重建。
