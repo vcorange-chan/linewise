@@ -1,0 +1,317 @@
+{
+  "validation_id": "geek-candidate-96e59923-windows-build",
+  "recorded_at": "2026-10-17T20:55:11.286401+00:00",
+  "status": "fixed_windows_release_default_loader_and_runtime_gates_passed",
+  "candidate_commit": "96e59923e5fa1f97d9800f2bf631ac282d01e318",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_entrypoint": false,
+  "build": {
+    "target": "Windows",
+    "checks_skipped": true,
+    "exit_code": 0,
+    "Flutter_reported_seconds": 65.5,
+    "Cargo_jobs": 1,
+    "temporary_short_mapping": "W:",
+    "no_Both_invocation": true,
+    "log": {
+      "path": "target/geek-rebuild-96e5-01/windows-build-01.log",
+      "sha256": "bca350d6327a3126b03e9ddd3eb77800e7029760d44c28018f2d780bb37e60cb"
+    },
+    "full_manifest": {
+      "path": "target/geek-release-source-01/target/geek-release/manifest-96e59923-Windows.json",
+      "sha256": "1035ed01c56016fc1786845c7f13ce609e86e9b7f9f3d6f12808cb76f24a6405"
+    },
+    "artifact": {
+      "name": "OMP-geek-windows-x64-96e59923.zip",
+      "bytes": 37615402,
+      "sha256": "3dc53c494712b2c8055fbccbbdce2ff389e67dda5026151140813a13e9715ccc",
+      "path": "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-96e59923.zip"
+    }
+  },
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "25ef63eb9060193c33f0c84c2323ed6221d29c8a4dca7d3f740cdaed0cc1e103",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "source_guard": {
+    "clean_fixed_detached": true,
+    "tracked_files_per_tree": 802,
+    "both_worktrees_exact_before_after": true,
+    "before": {
+      "path": "target/geek-rebuild-96e5-01/source-before-windows.json",
+      "sha256": "ead4a609c63f5a7453e8e12837d3a99b860a61d12f0ebc215e0b42ecae14acb9"
+    },
+    "after": {
+      "path": "target/geek-rebuild-96e5-01/source-after-windows.json",
+      "sha256": "eda6214e3f01b1ae8528321fad6f7d02fecbbf2725c1511d0710c3813f66ee89"
+    },
+    "prior_packages_and_manifests": {
+      "path": "target/geek-rebuild-96e5-01/prior-artifacts.json",
+      "sha256": "8ca5acd1e2f151d9a7bd49e457d08ec76820b26185cb9e5de32987389c1ac92f"
+    },
+    "old_count_preserved": 19
+  },
+  "actual_extracted_package": {
+    "directory": "target/geek-windows-unpacked-96e59923-01",
+    "files": 26,
+    "entries": [
+      {
+        "path": "data/app.so",
+        "bytes": 6767496,
+        "sha256": "d8872c5d51b9308ef06facc91721f8b964cef35a8b04dc286edcf7b872b938f4"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 864880,
+        "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 313,
+        "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 208,
+        "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 45,
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 112771,
+        "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 3632,
+        "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9"
+      },
+      {
+        "path": "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf",
+        "bytes": 257628,
+        "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+      },
+      {
+        "path": "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js",
+        "bytes": 374690,
+        "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+      },
+      {
+        "path": "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js",
+        "bytes": 13669,
+        "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17616,
+        "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+      },
+      {
+        "path": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+        "bytes": 1078,
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      {
+        "path": "d3dcompiler_47.dll",
+        "bytes": 4891080,
+        "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+      },
+      {
+        "path": "flutter_secure_storage_windows_plugin.dll",
+        "bytes": 159744,
+        "sha256": "f2a76619be329b2701776d50e1a21a97064909af2679313a88b4ded181b4fc37"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21274112,
+        "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3"
+      },
+      {
+        "path": "libEGL.dll",
+        "bytes": 472904,
+        "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+      },
+      {
+        "path": "libGLESv2.dll",
+        "bytes": 7414088,
+        "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+      },
+      {
+        "path": "libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      },
+      {
+        "path": "linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "fa9b89dc96d2b97268b9cae512877f5409d476e132c4d69e653a6fee4c47ec41"
+      },
+      {
+        "path": "linewise_ffi.dll",
+        "bytes": 10275328,
+        "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b"
+      },
+      {
+        "path": "media_kit_libs_windows_video_plugin.dll",
+        "bytes": 12800,
+        "sha256": "95fce2429f015d5b21bc3dba91d03b1fb8587d9455914b88de55a8c5bf86a641"
+      },
+      {
+        "path": "media_kit_video_plugin.dll",
+        "bytes": 151040,
+        "sha256": "92c6bf541a7a3eff978101a7f6111da037356f5e2bc5c42516f0eb091342b0e6"
+      },
+      {
+        "path": "native_assets.json",
+        "bytes": 45,
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+      },
+      {
+        "path": "vk_swiftshader.dll",
+        "bytes": 4808008,
+        "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+      },
+      {
+        "path": "vulkan-1.dll",
+        "bytes": 872776,
+        "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+      }
+    ],
+    "core_files": 10,
+    "install_manifest_entries": 24,
+    "install_manifest": {
+      "path": "target/geek-rebuild-96e5-01/windows-install-manifest.txt",
+      "sha256": "62f07a1464212a9ba4d1357ad2e208ba93bf76cde372f8c08a1749a544bb95d9"
+    },
+    "runtime_PE_gate": {
+      "path": "target/geek-rebuild-96e5-01/windows-runtime-pe-gate.json",
+      "sha256": "314f524e7dfad9349a725f60e96fe14417574334ca335294f6d9913060cdabd9"
+    },
+    "PE_images": 12,
+    "Debug_CRT_normal_and_delay_imports": [],
+    "no_zlib": true,
+    "same_ANGLE_libraries_as_prior_actual_offscreen_probe": {
+      "path": "target/geek-rebuild-96e5-01/angle-identity.json",
+      "sha256": "b218ed083fbf6a442c96cfc7124eb1e96f867233ae01e19d334f3455b5b5f2f8"
+    },
+    "offscreen_probe_not_reexecuted_on_this_package": true
+  },
+  "actual_new_DLL": {
+    "path": "target/geek-windows-unpacked-96e59923-01/linewise_ffi.dll",
+    "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+    "same_bytes_as_e503_tested_DLL": true
+  },
+  "native_evidence_reuse": {
+    "new_native_test_executions_this_batch": 0,
+    "same_bytes_verified": true,
+    "reference": {
+      "path": "validation/windows-native-contract-e503f615-20261018-01.json",
+      "sha256": "c6f65f68dc7b9e1818ef3c1fcab36f7f87afdcd81c9c77f0518c7ed5a29225a7"
+    },
+    "referenced_actual_cases": 23,
+    "referenced_case_execution_source_commit": "e503f615819c9e3cba2629b4727086431904b9a0",
+    "source_comparison": {
+      "path": "target/geek-rebuild-96e5-01/windows-input-comparison.json",
+      "sha256": "f2c4dde766be465504e5c105c96914f0a403fb26a9bcfcda42180544aed7cc32"
+    },
+    "Windows_inputs_exact_count": 137,
+    "literal_embeds_include_two_Python_workers_and_seventeen_SQL_migrations": true,
+    "old_headless_still_byte_identical": {
+      "path": "target/geek-headless-e503-01/linewise-headless.exe",
+      "bytes": 9640448,
+      "sha256": "e7760cc34497995b44d504a9868c3db7f09a91fc0ce39120bbf84bc1b39f42ed"
+    },
+    "headless_765_full_clean_build_proof": {
+      "path": "target/geek-headless-e503-01/artifacts.json",
+      "sha256": "05c08b57189c407fd1723198e0b9be38b737040a03759760291d86fab48e27a0"
+    },
+    "eight_original_test_sources_still_identical": [
+      {
+        "path": "apps/linewise_app/test/native_bridge_test.dart",
+        "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_transport_contract_test.dart",
+        "sha256": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142",
+        "cases": 3,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_workspace_events_test.dart",
+        "sha256": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf",
+        "cases": 2,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_import_test.dart",
+        "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+        "sha256": "4ea92e6429e4d7bcf0607c296d60375acc7d2ccabd81cd4c8c0ac40522055b57",
+        "cases": 6,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+        "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+        "cases": 6,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+        "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+        "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2",
+        "cases": 3,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      }
+    ],
+    "generated_bindings_only_stem_change": true,
+    "six_Android_build_input_changes_are_explicitly_excluded_by_non_test_Windows_cfg_and_retained_in_comparison": true,
+    "requires_new_23_run_if_DLL_differs": false
+  },
+  "limitations": [
+    "Same-byte evidence reference is not a fresh test run. If new DLL identity differs this receipt does not mark any native cases newly passed.",
+    "The prior 23 tests explicitly loaded the native DLL and never proved the old broken UNKNOWN default loader. That old failure remains intact. The new default loader is name-checked before/after this build; root separately recorded production launch() default-name startup on a test process.",
+    "This receipt does not claim an actual Windows packaged GUI/picker/default EXE launch or clean Windows machine; Microsoft v14 x64 runtime remains an external prerequisite.",
+    "No model inference, new paid/external semantic service, actual audio/player output, device install, installer identity or automatic checkpoint acceptance was run by this build task.",
+    "Five previous offscreen ANGLE probes are referenced by exact library hashes, not repeated or elevated to GUI/texture-sharing proof.",
+    "No binary reproducibility claim; old artifacts, extracted e503 DLL and fixed headless remain unchanged. Root owns full regression records; SkipChecks is explicit."
+  ]
+}
