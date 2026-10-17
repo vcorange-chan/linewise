@@ -34,10 +34,15 @@ CPU 运行库固定官方 whisper.cpp v1.9.5 commit `d1be6fde11ac6e0407606b4e42f
 | small Q4_0 + Flash Attention | 145458015 | 8763 | 5733 | 443492 | 20261017T083854Z-29de4e1e677f |
 | base Q5_1 | 59707625 | 8835 | 6834 | 385016 | 20261017T084257Z-e539bafff7b8 |
 | base Q5_1 + 完整 Flutter 调试界面 | 59707625 | 8141 | 561 | 593336 | 20261017T091922Z-acb7190857b3 |
+| base Q5_1 + 完整 AOT/profile 界面 | 59707625 | 8207 | 6651 | 499384 | 20261017T093238Z-6df2575dd44a |
 
 Flash Attention 本夹具仅减约 1MB 且更慢，已回退关闭。base Q5_1 是显式取得的官方开发实测资源，不更改产品默认模型，不引入启动下载；SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`。该次 JNI 组件峰值为 394,256,384 bytes，距十进制 400MB 仅约 6MB；测试未启动 Flutter。后续完整调试包首帧/真实 Rust 映射后，ASR 峰值为 **607,576,064 bytes，未过 400MB**。正式发布包/真机仍未测，不能将调试峰值直接当正式包结果，也不能用组件值代替整 App 门。短英文合成夹具正确不代表真实语料/多语言质量。
 
 完整 x86_64 主包与测试包由一次无排除任务 Gradle 构建取得，build_id `20261017T091559Z-17d21ee0cc32`，日志/源码起点/两个 APK 归档在 `target/media-android-proof/build-runs/<build_id>/`。主包 111,653,302 bytes，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`，全部 `.so` 的 ABI 与 Flutter/Rust 配套、FFI 16KiB LOAD 对齐、Whisper 存在检查通过。随后新增业务不属于此固定安装包的验收范围。APK/模型不入 Git，Git 保存 run 摘要及固定合成夹具。
+
+AOT/profile 包另由无排除任务完整构建，build_id `20261017T092658Z-2f93bc8adecd`，55,680,957 bytes，SHA256 `32632136d71f55daaaf60987ff330019b634addbbb38c05ffadbbb2f28c0f48b`；确认有 `libapp.so`、无 debug `kernel_blob.bin`，全 ABI/FFI16KiB/Whisper 检查通过。本机 Flutter profile 继承 Android debuggable=true，仍明确是 profile，不冒充 release。脚本必须先核对 build record 的 APK hash 与实际安装包一致，才记录 build_mode/build_id。
+
+该 profile 测试在真实视频解码后启动界面，ASR 前 RSS 251,964KB（258,011,136 bytes），包含解码后缓存、界面/框架和已加载 Rust，不是纯空白 Flutter 基线。ASR 内峰值 497,692KB；完成取消后读取 `/proc/self/status` 的最终 VmHWM 为 **499,384KB（511,369,216 bytes），仍未过400MB**。表中 profile 行取最终进程峰，旧行仅有 JNI 返回时 `getrusage` 峰。模型运行期相对 ASR 前 RSS 增加约252MB，这是观测差值，不把各阶段高水位机械相加当内存归因。正式 release、真机、播放同时运行的最坏情况仍需分别实测。
 
 显式量化：先 `build_whisper.py --sdk <SDK> --abi x86_64 --quantizer`，再 `quantize_model.py --adb <adb> --model <本地GGML> --output <新文件> --type q4_0`，运行固定官方离线工具且拒绝覆盖。
 

@@ -85,6 +85,7 @@ class MediaDecoderInstrumentation : Instrumentation() {
             }
             options.getString("model")?.let { model ->
                 val audio = options.getString("audio") ?: error("ASR audio fixture path missing")
+                asrProof += "LOCAL_ASR_BASELINE_OK rssKb=${processMemoryKb("VmRSS")} peakRssKb=${processMemoryKb("VmHWM")}\n"
                 val start = SystemClock.elapsedRealtime()
                 val raw = LocalWhisper.transcribeRaw(model, audio, "en")
                 val archive = File(directory, "asr-response.json").apply { writeBytes(raw) }
@@ -124,6 +125,7 @@ class MediaDecoderInstrumentation : Instrumentation() {
                     check(SystemClock.elapsedRealtime() - cancelStart < 15_000) { "Local ASR did not release promptly" }
                 } finally { stopper.join() }
                 asrProof += "LOCAL_WHISPER_CANCEL_OK elapsedMs=${SystemClock.elapsedRealtime() - cancelStart}\n"
+                asrProof += "PROCESS_MEMORY_OK peakRssKb=${processMemoryKb("VmHWM")}\n"
             }
             uiActivity?.let { activity -> runOnMainSync { activity.finish() } }
             result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n$asrProof")
@@ -140,6 +142,9 @@ class MediaDecoderInstrumentation : Instrumentation() {
             while (true) { val size = input.read(buffer); if (size < 0) break; digest.update(buffer, 0, size) }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+    private fun processMemoryKb(field: String): Long = File("/proc/self/status").useLines { lines ->
+        lines.first { it.startsWith("$field:") }.trim().split(Regex("\\s+"))[1].toLong()
     }
     /** Android may map an uncompressed library directly from base.apk, without its name in maps. */
     private fun isLibraryMapped(name: String): Boolean {

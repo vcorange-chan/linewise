@@ -1,0 +1,20 @@
+{
+  "aot_library_present": true,
+  "scope": "x86_64 AOT/profile full app; no excluded build tasks",
+  "asr_run_id": "20261017T093238Z-6df2575dd44a",
+  "abi_verification": "all packaged native ABIs match Flutter/Rust; x64 FFI 16KiB LOAD alignment; Whisper present",
+  "build_id": "20261017T092658Z-2f93bc8adecd",
+  "debug_kernel_absent": true,
+  "artifacts": [
+    {
+      "sha256": "32632136d71f55daaaf60987ff330019b634addbbb38c05ffadbbb2f28c0f48b",
+      "bytes": 55680957,
+      "file": "app-profile.apk"
+    },
+    {
+      "sha256": "853ec25c631ed2bd781d34a0143e432002daee123e69b58ea4c9fd3f2f003c9c",
+      "bytes": 359729,
+      "file": "app-debug-androidTest.apk"
+    }
+  ]
+}

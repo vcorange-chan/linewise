@@ -1,0 +1,11 @@
+{
+  "started_utc": "2026-10-17T09:26:58.4939655Z",
+  "scope": "x64 AOT/profile engine app plus framework media instrumentation; no excluded build tasks",
+  "command": "gradlew :app:assembleProfile :app:assembleDebugAndroidTest -Ptarget-platform=android-x64 -Ptarget=lib/main.dart --console=plain",
+  "build_id": "20261017T092658Z-2f93bc8adecd",
+  "apk_bytes": 55680957,
+  "apk_sha256": "32632136d71f55daaaf60987ff330019b634addbbb38c05ffadbbb2f28c0f48b",
+  "build_mode": "profile",
+  "git_head_at_start": "fbc5040a16250e9ff480aed00954543b427326a4",
+  "source_dirty": true
+}

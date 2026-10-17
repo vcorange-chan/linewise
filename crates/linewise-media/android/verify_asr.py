@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--audio", type=Path, default=Path(__file__).resolve().parent / "src/androidTest/assets/hello.fixture.wav", help="Fixed synthetic English PCM fixture; optional explicit override must match the test oracle")
     parser.add_argument("--with-ui", action="store_true", help="Start installed full Flutter app and require its first frame before ASR")
+    parser.add_argument("--build-record", type=Path, help="Immutable build.json with build_mode/build_id/apk_sha256; must match installed APK")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_.]+", args.package):
         raise ValueError("Invalid application package")
@@ -76,7 +77,15 @@ def main():
         proof["flutter_first_frame"] = True
         proof["rust_library_loaded"] = True
         proof["debuggable"] = "debuggable=true" in result
-    for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_OK elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_OK elapsedMs=(\d+)")]:
+    if args.build_record:
+        build = json.loads(args.build_record.read_text(encoding="utf-8-sig"))
+        if build["apk_sha256"] not in proof["installed_apk_sha256"].values():
+            raise RuntimeError("Build record does not match the actually installed APK")
+        proof["build_mode"] = build["build_mode"]
+        proof["build_id"] = build["build_id"]
+        with args.build_record.open("rb") as record:
+            proof["build_record_sha256"] = hashlib.file_digest(record, "sha256").hexdigest()
+    for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_OK elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_OK elapsedMs=(\d+)"), ("baseline_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=(\d+)"), ("baseline_peak_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=\d+ peakRssKb=(\d+)"), ("process_peak_rss_kb", r"PROCESS_MEMORY_OK peakRssKb=(\d+)")]:
         match = re.search(pattern, result)
         if match:
             proof[field] = match.group(1) if field == "jni_sha256" else int(match.group(1))
