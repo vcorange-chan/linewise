@@ -1,0 +1,67 @@
+{
+  "validation_id": "android-process-engine-20261018-01",
+  "trigger": "validation/android-release-lifecycle-20261018-01.json",
+  "scope": "real Android/Flutter embedding compilation plus controlled JVM tests; no new APK/device run",
+  "installed_embedding": "1.0.0-deb287481e3ce9468f3434937ced4240a70539ca",
+  "approach": [
+    "One lazy process-owned FlutterEngine; Activity does not destroy it",
+    "Initial route and Dart entrypoint execute once",
+    "Engine-scoped channel captures application context, not an Activity",
+    "Visible host is weak and cleared by identity; old callbacks cannot hide replacement",
+    "Existing Dart admission/cleanup state survives UI replacement; process death recovery unchanged"
+  ],
+  "proof": {
+    "path": "target/native-stage-coordination/20261017T181207Z-c55dad5d13bd/summary.json",
+    "sha256": "dfa65cdc10a815e5472a1373fda1077005b6059e823ac4aedf94056ae3bc944c"
+  },
+  "cases": {
+    "stage": 14,
+    "chunk_envelope": 4,
+    "asr_aggregation": 2,
+    "chunk_coordination": 20,
+    "service_stop_receipts": 13,
+    "engine_owner": 6,
+    "total": 59
+  },
+  "exit_code": 0,
+  "sources": {
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalSpeechCall.kt": "d2d431ea1bf5edc47e6f49463ffee31be67073824af51424048324d7581a98dc",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalWhisper.kt": "5b3937b03e3e382d09447a180a95cd424cc7dd9b32ef39afc2aad9a291ed72a0",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalMediaDecoder.kt": "85f9b70a7f59d4a27b56ef8dad7fe96e25570961da1fff6d71ff1f01742b9e69",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeResourceCleanup.kt": "cca984717a00bc2bb66cf36c21810129167550aabe45ea1f8ed7e2253c79b79e",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeStageCoordinator.kt": "161321689ade1ec2c6b32b814a7207144d31a0188b27d2c051b3e056aff13302",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeStageWire.kt": "aa3711c69bd65dea4bed0a07610a8d72705e66e3b3a3bb2edd1d60c1807186d2",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeStageRunner.kt": "9f1add10f2dfbb8955b21343aa7ca4dc9194428a6ed57611fe79c623d3184486",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalWhisperSession.kt": "1e772dd799769a926c250e4b3ac8152198488e5cfb0c137441796674888e8390",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeChunkEnvelope.kt": "4297ec050aef33cdbfac4f101c37871c27287159c3574965c4eee47f123eeab2",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeChunkCoordinator.kt": "9bf3bb612cddb1fc1dbd6783f993bf4806367a6612d12775dea0c42f55ed0cff",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeForegroundAdmission.kt": "be8288722722510e8f1ee122ac0c91d8a29d329493c9b780996b8b2741090c1c",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeChunkBroker.kt": "9454c73c0372b00ab34108acd2a151184d3845066f88abd29e98630c52866930",
+    "crates\\linewise-media\\android\\tests\\NativeStageCoordinatorTest.kt": "48028b280a0956175b049a4cd833893b679b9b2e5cfbceed060d727174547c21",
+    "crates\\linewise-media\\android\\tests\\NativeChunkEnvelopeTest.kt": "5a9926643c5163f5043b19fe883cdb962e4221937a33e3a362dcaef0b0beb4eb",
+    "crates\\linewise-media\\android\\tests\\LocalAsrDeviceFixtureTest.kt": "d7f9e048f69a58415758a64793cfccd3660214ea284c9ab754cb625f3218e04d",
+    "crates\\linewise-media\\android\\src\\androidTest\\kotlin\\dev\\linewise\\media\\LocalAsrDeviceFixture.kt": "0fd3b1aa80bb6b2d414c7ec97e83ba48f3784cbf3f00c01096c443267e33b662",
+    "crates\\linewise-media\\android\\src\\androidTest\\kotlin\\dev\\linewise\\media\\LocalWhisperSessionDeviceFixture.kt": "b8471a43c3c6d64cd002d590f5ce6092397e9c5d4ebec6b7176e0ac73218d38f",
+    "crates\\linewise-media\\android\\src\\androidTest\\kotlin\\dev\\linewise\\media\\NativeStageDeviceFixture.kt": "1375b5881ebee864b29ad3e9db20c1a59edfe7b984e28886878678e878e51f41",
+    "crates\\linewise-media\\android\\src\\androidTest\\kotlin\\dev\\linewise\\media\\NativeChunkLifecycleDeviceFixture.kt": "add8669b84685d3d99415797a758b4c27b316e44e1dcb47c36603d6714a27efb",
+    "crates\\linewise-media\\android\\tests\\NativeChunkCoordinatorTest.kt": "856bd112f6a7de874ccebae81a2bd0ed7f83bc540f734b48dd49094538c96a30",
+    "crates\\linewise-media\\android\\tests\\NativeServiceStopReceiptsTest.kt": "97bed09f27bcf8e03453316a05d1e842961f8c545439a451f690bff320b517d3",
+    "crates\\linewise-media\\android\\tests\\ProcessEngineOwnerTest.kt": "1a79e8c6d23bfd3fdc855be5179eeabc829fb6f55488ffea0cb38e1b55f13620",
+    "crates\\linewise-media\\android\\src\\androidTest\\kotlin\\dev\\linewise\\media\\MediaDecoderInstrumentation.kt": "0985a63f947f7f0486aa1aa7dedf62cf3d7fbd3103be9a1626b7ad5bb9df9f11",
+    "apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaService.kt": "def99983a74d3328dfd4b7ee4ce9538c36b951611fea9a1502057b5fc387971f",
+    "apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\LegacyMediaOwner.kt": "aa6fe05ffe0c017ce208cfa6fb39574d0ad3c8170898c112cbe1049c08220a64",
+    "apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\MainActivity.kt": "a946fcdd0d926d7c874828acad2f65f911cbc2f6683b6c126071013eac6c0bfc",
+    "apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\ProcessEngineOwner.kt": "15776c7810064aa7fd82057b409792fc37b663953fa797caaecf21ffa7acf6d3",
+    "apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaChannel.kt": "6a3ba9641c02bfcabb09d5451282ee3bf4bf838087d15d703fe692ea6d23cedc",
+    "apps\\linewise_app\\android\\app\\src\\main\\AndroidManifest.xml": "4bcc4d6492a3c05c38190a0db684185bef713728a9cb98f5d72317f705383ad3",
+    "apps\\linewise_app\\android\\app\\build.gradle.kts": "7aaf2440bcac85d669268caec68fb2780660d5e5d4ebc5a6c6897b57c5cd3216",
+    "apps\\linewise_app\\android\\app\\proguard-rules.pro": "4ae0c6f1be6ea68315fb452c0c4d9e656acb1a80039ec23b9a49680825744338"
+  },
+  "limits": [
+    "Controlled engine cases use fake engine; actual embedding sources compile against installed Android/Flutter jars",
+    "Updated release-device Activity replacement, automatic FGS exit and new SAF use still pending",
+    "One retained Dart heap is a process-lifetime memory cost; no full-App memory or lifecycle acceptance claimed"
+  ],
+  "official_reference": "https://docs.flutter.dev/add-to-app/android/add-flutter-screen",
+  "progress_unchanged": "40/60"
+}

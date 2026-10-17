@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+默认 Release 真机确认 Activity 同 PID 真销毁/重建能续完原 95 秒任务，但新 Dart 生命周期失去 FGS 清理责任，结束 25 秒后服务仍在；失败证据 `validation/android-release-lifecycle-20261018-01.json` 保留，四小时 Android 推理尚未开始。现改用进程级单个 FlutterEngine，Activity 只是可替换视图，保留原 controller/admission hold/清理责任；通道只捕获 appContext 与弱引用的当前可见 host，旧 host 的迟到回调不能清新 host。原生新任务仍需前台许可，进程死亡仍走原 SQLite 恢复，未新增 Rust 生命周期协议或第二个业务执行器。真实 Android 源码编译及 59 项 JVM 协调回归通过，记 `validation/android-process-engine-20261018-01.json`；尚待修复包实际重建/收尾和新 SAF 验证，不计生命周期通过。单引擎 Dart heap 进程常驻的内存成本交由后续整机测试报告。
+
 自用候选固定源 d724b222：Windows ZIP（37,680,753B，SHA `dbed163c…fcba0`）与 Android Release APK（88,383,369B，SHA `4a2e41b7…bed72`）已生成。Windows 使用短路径完成，原 Both 命令在 Android 跨盘 Kotlin 缓存失败；Android 改同一 worktree 的原盘路径单端构建成功，不将原 Both 改记成功。完整来源、失败保留、双 ABI/16 KiB/新 JNI、开发签名与检查复用边界见 `validation/releases/geek-candidate-d724b222.json`。Android 已实际更新安装并比对安装 APK；后续默认任务及生命周期实测仍在进行，不能用安装代替实际推理。
 
 新 ZIP 解包的 DLL 已独立通过四项原生/两入口回归，203 项 Rust/Cargo 源与已固定 headless 对照、独立 SQLite 业务事实和测试后文件哈希均通过：`validation/windows-geek-candidate-01-summary.json`。默认主入口的一次隐藏启动加载新 DLL/播放器并完成 Rust 握手，但无可见窗口句柄，CloseMainWindow=false，仅结束本轮 PID；`validation/windows-candidate-default-startup-20261018-01.json` 如实记为部分启动证明，不是 GUI/正常关闭验收。mpv 原档案 MD5 符合插件现有 pin，直接解压库与随包库字节一致，见 `validation/windows-candidate-mpv-source-01.json`；许可证交付仍待独立收口。

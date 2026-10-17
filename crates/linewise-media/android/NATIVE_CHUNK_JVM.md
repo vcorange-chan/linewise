@@ -5,7 +5,7 @@ methods stay on `dev.linewise.media.NativeStageRunner`, using the registered
 class GlobalRef and JavaVM. None is registered on the Dart MethodChannel. This
 batch's prior device fixture is component evidence, not this default route.
 
-`MainActivity.prepareNativeRuntime` obtains foreground admission before calling
+The engine-scoped media channel's `prepareNativeRuntime` obtains foreground admission before calling
 `System.loadLibrary("linewise_ffi")` through its Android ClassLoader and then
 `registerNative`. Dart FFI initialization alone does not replace that JNI loader
 association. Loading/registration errors never return ready. This load stays out
@@ -17,6 +17,31 @@ execute this Android native load. The earlier physical public route failed at
 workspace open before registration; this wiring change is not a claim that a
 ClassLoader error had been observed there. New package/device verification is
 required separately.
+
+## Process engine and replaceable Activity (2026-10-18)
+
+Release candidate d724b222 proved a same-PID Activity destroy/create could keep
+the Rust task running but lose the new Dart instance's foreground-service
+cleanup responsibility. The immutable failure is
+`validation/android-release-lifecycle-20261018-01.json`.
+
+`MainActivity` now provides one lazy process-owned FlutterEngine and does not
+destroy it with its Activity. Its initial route executes once; replacement
+Activities reuse the live controller, admission holds and cleanup ownership.
+The engine-scoped MethodChannel captures only application context and a weak,
+identity-checked visible host. Pausing/destroying an old host cannot clear a
+new host's visibility. New native admission still requires a visible Activity;
+completion/idle cleanup works without one. ActivityAware plugins retain the
+embedding's normal detach/attach path. Process death still uses SQLite recovery.
+The single cached Dart heap remains resident while the process lives; this is
+not evidence that full-App memory usage or physical lifecycle acceptance passed.
+
+The installed embedding API was checked and the real Android sources compiled;
+53 existing coordination cases plus six engine-owner cases pass. The engine
+cases use an explicit fake engine, not Android UI. New release-device Activity
+replacement, automatic service exit and a fresh SAF picker remain required.
+See `validation/android-process-engine-20261018-01.json` and the
+[Flutter engine lifecycle documentation](https://docs.flutter.dev/add-to-app/android/add-flutter-screen).
 
 ## First real public-route native execution
 

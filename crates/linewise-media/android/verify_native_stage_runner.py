@@ -38,9 +38,10 @@ def main():
           android / "src/androidTest/kotlin/dev/linewise/media/NativeChunkLifecycleDeviceFixture.kt",
           android / "tests/NativeChunkCoordinatorTest.kt",
           android / "tests/NativeServiceStopReceiptsTest.kt",
+          android / "tests/ProcessEngineOwnerTest.kt",
           android / "src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt"] + [
               repository / "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app" / name
-              for name in ("NativeMediaService.kt", "LegacyMediaOwner.kt", "MainActivity.kt")]
+              for name in ("NativeMediaService.kt", "LegacyMediaOwner.kt", "MainActivity.kt", "ProcessEngineOwner.kt", "NativeMediaChannel.kt")]
     input_files = sources + [
         repository / "apps/linewise_app/android/app/src/main/AndroidManifest.xml",
         repository / "apps/linewise_app/android/app/build.gradle.kts",
@@ -107,8 +108,15 @@ def main():
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
     )
     (run / "service-stop-test.log").write_text(service.stdout + service.stderr, encoding="utf-8")
+    engine_owner = subprocess.run(
+        [str(options.java), "-ea", "-cp", str(classes) + os.pathsep + runtime,
+         "dev.linewise.linewise_app.ProcessEngineOwnerTestKt"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+    )
+    (run / "engine-owner-test.log").write_text(engine_owner.stdout + engine_owner.stderr, encoding="utf-8")
     after = {str(path.relative_to(repository)): digest(path) for path in input_files}
     success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after and chunk.returncode == 0 and "NATIVE_CHUNK_COORDINATION_OK cases=20" in chunk.stdout and service.returncode == 0 and "NATIVE_SERVICE_STOP_RECEIPTS_OK cases=13" in service.stdout
+    success = success and engine_owner.returncode == 0 and "PROCESS_ENGINE_OWNER_OK cases=6" in engine_owner.stdout
     summary = {
         "run_id": run.name, "scope": "jvm_stage_coordination_android_sources_compiled",
         "sources": before, "compiler_artifacts": {name: digest(path) for name, path in jars.items()},
@@ -117,6 +125,7 @@ def main():
         "jni_model_run": False, "apk_or_device_validation": False,
         "chunk_coordination_cases": 20, "chunk_test_output": chunk.stdout.strip(),
         "service_stop_receipt_cases": 13, "service_stop_test_output": service.stdout.strip(),
+        "engine_owner_cases": 6, "engine_owner_test_output": engine_owner.stdout.strip(),
         "actual_service_on_destroy_device_receipt_validated": False,
         "foreground_service_api_compiled": True, "foreground_service_device_validation": False,
         "activity_and_instrumentation_sources_compiled": True,
