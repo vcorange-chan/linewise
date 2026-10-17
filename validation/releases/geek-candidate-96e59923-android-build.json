@@ -1,0 +1,122 @@
+{
+  "validation_id": "geek-candidate-96e59923-android-build",
+  "recorded_at": "2026-10-17T20:49:13.900493+00:00",
+  "status": "fixed_android_release_with_verified_default_loader_name",
+  "candidate_commit": "96e59923e5fa1f97d9800f2bf631ac282d01e318",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_entrypoint": false,
+  "build": {
+    "target": "Android",
+    "canonical_original_drive": true,
+    "checks_skipped": true,
+    "exit_code": 0,
+    "Gradle_reported_seconds": 195.9,
+    "worker_and_cargo_jobs": 1,
+    "no_Both_invocation": true,
+    "log": {
+      "path": "target/geek-rebuild-96e5-01/android-build-01.log",
+      "sha256": "c6e3aa25e0bf6fb99bee9ffd333b450772fa0c46af6cb71d70cf3bbeb440b0bb"
+    },
+    "full_manifest": {
+      "path": "target/native-projection-source-01/target/geek-release/manifest-96e59923-Android.json",
+      "sha256": "09ee0fec3a3197d95a51c83318f22ecd27a28832abb4201980e8bc2cab5b51a1"
+    },
+    "artifact": {
+      "name": "OMP-geek-android-96e59923.apk",
+      "bytes": 88432521,
+      "sha256": "f5197594c4cb45482d7576c2a66ca01a2c9e05d25d395aba92bc15744261ad2c",
+      "path": "target/native-projection-source-01/target/geek-release/OMP-geek-android-96e59923.apk"
+    }
+  },
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "25ef63eb9060193c33f0c84c2323ed6221d29c8a4dca7d3f740cdaed0cc1e103",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "source_guard": {
+    "both_clean_worktrees": true,
+    "tracked_files_per_tree": 802,
+    "all_exact_before_after": true,
+    "before": {
+      "path": "target/geek-rebuild-96e5-01/source-before-android.json",
+      "sha256": "ead4a609c63f5a7453e8e12837d3a99b860a61d12f0ebc215e0b42ecae14acb9"
+    },
+    "after": {
+      "path": "target/geek-rebuild-96e5-01/source-after-android.json",
+      "sha256": "208fe7fd7dcecccd82bf3d157e0f35d0206ec6837da869a2f8d5d72919110d35"
+    },
+    "prior_artifacts": {
+      "path": "target/geek-rebuild-96e5-01/prior-artifacts.json",
+      "sha256": "8ca5acd1e2f151d9a7bd49e457d08ec76820b26185cb9e5de32987389c1ac92f"
+    },
+    "old_packages_and_manifests_unchanged": 19,
+    "all_tracked_guard_includes_embedded_workers_SQL_migrations_and_six_JNI_build_inputs": true
+  },
+  "JNI": {
+    "reused_exact_source_bound_2cf_build_not_recompiled": true,
+    "six_clean_source_bytes_match_metadata": true,
+    "identity": {
+      "path": "target/geek-rebuild-96e5-01/reused-jni-inputs.json",
+      "sha256": "a965a2ca5c397149cbd9f5f2d7054f17edfd2aa83ac4ffe7292aade25af445c4"
+    },
+    "overlay": null,
+    "packaged_bytes_match": true,
+    "required_FFI_and_Whisper_two_ABI_architecture_and_16KiB_LOAD_gates_passed": true,
+    "packaged_libraries": [
+      {
+        "path": "lib/arm64-v8a/liblinewise_whisper.so",
+        "bytes": 1786448,
+        "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18"
+      },
+      {
+        "path": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 8524536,
+        "sha256": "720e0ac0e5955459b36e27f6e8de34340bad88c9e85359c72a76f26a5377dc8e"
+      },
+      {
+        "path": "lib/x86_64/liblinewise_whisper.so",
+        "bytes": 2080520,
+        "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402"
+      },
+      {
+        "path": "lib/x86_64/liblinewise_ffi.so",
+        "bytes": 9447368,
+        "sha256": "d79d539a3b86b90121b7281336d7621ccc72701ab348561cfc652813faae74bf"
+      }
+    ]
+  },
+  "notice": [
+    {
+      "entry": "assets/whisper.cpp-LICENSE.txt",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "bytes": 1078
+    }
+  ],
+  "public_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "previous_default_startup_failure": "The old 2cf package contains UNKNOWN default stem and remains a failed default-entry candidate. Its bytes and failure evidence were retained; it is not relabeled successful.",
+  "limitations": [
+    "This records source/name consistency and actual packaging gates. It is not device default-startup or bad-projection runtime acceptance; media must run those on this new APK.",
+    "No installation, device modification, model inference, external API, GUI/player output or automatic checkpoint acceptance performed by this build task.",
+    "Public development certificate only; signature verification does not confirm formal distribution identity.",
+    "Root owns the separate actual production launch() default-loader test and regression logs. SkipChecks does not claim those suites were rerun by this command.",
+    "Existing Windows explicit-library native tests bypassed the old UNKNOWN loader; they were true interface results, not proof of the old default entrypoint.",
+    "Old candidate artifacts, extracted e503 DLL/headless and failed four-hour task evidence are preserved; no incompatible recipe resume or model substitution."
+  ]
+}
