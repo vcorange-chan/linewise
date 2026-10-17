@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "recorded_at": "2026-10-17T19:47:07.247429+00:00",
+  "status": "passed",
+  "scope": "API3 development native pair, query-only completed real saved-ASR material; not a Release candidate or fresh inference test.",
+  "pair_source_receipt": "validation/windows-transport-contract-api3-dev-20261018-01.json",
+  "artifacts": {
+    "dll": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/workspace-events-native-01/linewise_ffi.dll",
+      "sha256": "33d125c78045dd019997db42f368d2bdb913362023e1aa91038a91e4bc6ecf94"
+    },
+    "headless": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/workspace-events-native-01/linewise-headless.exe",
+      "sha256": "0928f997e807a5a801877e519546bd47bd77eb86c1471954aed65ae6236b7af2"
+    }
+  },
+  "actual_test": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "api_version": 3,
+    "source_path": "apps\\linewise_app\\test\\native_material_evidence_contract_test.dart",
+    "source_sha256": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939",
+    "log_path": "target/native-processing-contract-inputs/material-evidence-test.log",
+    "log_sha256": "5925b724a0ab3e7b98132cc3aeaa2fe9fe9dea97781c50f6d74b956bb09d92d7",
+    "analyze": "No issues found",
+    "analyze_log_sha256": "0a327850e813c17ab5dcf2beeaed26ba5b3365d1f01b2521cadfbdad902c0a63"
+  },
+  "actual_evidence": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-41ccf3f5\\evidence.json",
+    "sha256": "d3f62acc3ca3324ed58251d2e8bcb3bc635c44dbffa96a2d7b048e15fdd4bd38",
+    "contains_original_materials_and_all_original_numeric_values": true,
+    "not_committed_because_it_contains_real_course_text": true
+  },
+  "source_before": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\saved-transcript\\state.sqlite",
+    "database_sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "source_after": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\saved-transcript\\state.sqlite",
+    "database_sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "ffi_copy_before": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-41ccf3f5\\ffi\\state.sqlite",
+    "database_sha256": "bb78d2146a58595e41782b59f8ff5ad782121bd7db39dec0944c40e1553410de",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "ffi_copy_after": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-41ccf3f5\\ffi\\state.sqlite",
+    "database_sha256": "ed38e9a6f29e4a8a50f3efaf1e78e8fedfd3cebc8af811751cba258b22d61856",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "rpc_copy_before": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-41ccf3f5\\rpc\\state.sqlite",
+    "database_sha256": "bb78d2146a58595e41782b59f8ff5ad782121bd7db39dec0944c40e1553410de",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "rpc_copy_after": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-41ccf3f5\\rpc\\state.sqlite",
+    "database_sha256": "9de6438dcc3af8ec36eada432ba50b879dd1915ecdb262eb2b17062854a9dd3f",
+    "pending_jobs": 0,
+    "business_tables": {
+      "materials": {
+        "count": 1,
+        "rows_sha256": "a6edf17839345fbdc96248c7f6fd814ef4f72ba82e04a7a33c02c2d610b6220e"
+      },
+      "tasks": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "task_dispatch": {
+        "count": 2,
+        "rows_sha256": "b7521e2772e8d0c80f51561963d159d623325c1639a70335a55291b3cdc759b7"
+      },
+      "dispatch_attempt_audit": {
+        "count": 4,
+        "rows_sha256": "41084ed112b429eae046623d7182f2a1b6f407b6757d8715fc1c17ab3b83b586"
+      },
+      "raw_responses": {
+        "count": 2,
+        "rows_sha256": "af255f2ce043179b62e5ba7ad5042f9d986f72ba327e8245f384fad4afade923"
+      },
+      "processing_jobs": {
+        "count": 1,
+        "rows_sha256": "64a68180b2d4cc62d3cbb3221748871e837d02e187bd96ce05024b7fa683fc07"
+      },
+      "processing_commands": {
+        "count": 1,
+        "rows_sha256": "dcfba87d0969a56199312d7ed335d9dd86ea6d3b1b25eb3a0a642dfb4fc3637c"
+      },
+      "file_commands": {
+        "count": 1,
+        "rows_sha256": "e8cdfcabdad9f128123d331f86a201a022c3b390095dc7aecbae74c9b2d493c9"
+      }
+    },
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "byte_length": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "byte_length": 105
+      }
+    ],
+    "materials": [
+      {
+        "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+        "original_json_sha256": "a9990b4b92be7d4cb05b8c32b59892bdc9045003bcaa11fc0d52a76b1a441405",
+        "raw_words": 34
+      }
+    ]
+  },
+  "comparison": {
+    "raw_word_occurrences": 34,
+    "linear_word_occurrences": 34,
+    "sentence_word_occurrences": 28,
+    "total_confidence_fields_per_representation": 96,
+    "representations": [
+      "original stored core Material JSON",
+      "typed FFI widened double",
+      "actual JSON RPC result numbers"
+    ],
+    "declared_field": "core::WordSpan.confidence: f32",
+    "rule": "Each original numeric value is converted to actual IEEE754 binary32 and compared by all 32 bits. No epsilon; all other Material fields, keys, text, ids and times compare exactly.",
+    "ffi_rpc_numeric_value_differences": 0,
+    "stored_short_decimal_vs_ffi_differences": 96,
+    "explanation": "Current RPC json!(Material) passes through serde_json::Value, widening f32 before emitting JSON; actual RPC numbers equal typed doubles here. Stored core JSON retains short f32 decimals. Original values from all three forms remain separately preserved in ignored evidence.",
+    "all_float_bits_equal": true,
+    "all_non_confidence_fields_exact": true,
+    "confidence_evidence_sha256": "fd3e0df3ed92bfd954bf77bf65f86b1a3ae7da61f3cdb7948dbcd5c66d6de543"
+  },
+  "missing_material": {
+    "ffi": null,
+    "original_rpc": {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "result": null
+    },
+    "explicit_rpc_result_key_preserved": true
+  },
+  "no_business_dispatch": {
+    "source_and_both_copies_all_terminal": true,
+    "new_http_requests": 0,
+    "new_asr_inference": 0,
+    "new_queue_jobs": 0,
+    "business_tables_and_raw_blob_hashes_before_after_equal": true,
+    "original_source_database_bytes_equal": true,
+    "runtime_worker_metadata_may_change_in_owned_copies": true
+  },
+  "first_extra_assumption_failure": {
+    "log_path": "target\\native-processing-contract-inputs\\material-evidence-short-decimal-assumption-failed.log",
+    "sha256": "172d99cce00d3c7fb037dce9ac3134ee9918a5f6757cd101325c59d1c7a9fde1",
+    "reason": "An extra test assumption required literal numeric differences between FFI and RPC. Actual current RPC already widens f32, so the observed difference count was zero. Kept the real outputs, then compared the original stored JSON as a third representation; no production change or fabricated numeric difference."
+  },
+  "limits": [
+    "No new model loading, import, semantic service, HTTP, playback, recognition-quality or Release acceptance is claimed.",
+    "Full original materials and original RPC JSON remain only in ignored private test evidence, not in Git.",
+    "The original running 4h model/UUID/process was not changed or restarted."
+  ]
+}
