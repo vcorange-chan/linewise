@@ -1,0 +1,157 @@
+{
+  "validation_id": "geek-candidate-0c1f0b3f-build",
+  "recorded_at": "2026-10-17T19:09:29.210974+00:00",
+  "status": "windows_only_fixed_packaging_and_native_gates_passed",
+  "candidate_commit": "0c1f0b3f09ecb7a16108e3e0bc05da6ab275c47b",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_dart_target": false,
+  "clean_detached_worktree": "target/geek-release-source-01",
+  "source_proof": {
+    "tracked_files_hashed": 733,
+    "all_bytes_unchanged": true,
+    "git_clean_before_and_after": true,
+    "before": {
+      "path": "target/geek-rebuild-0c1f-01/source-before.json",
+      "sha256": "9e2c07ef1156ef07e228d32386215aea1e3c1c0d6507b89214dcc8b4391d4894"
+    },
+    "after": {
+      "path": "target/geek-rebuild-0c1f-01/source-after.json",
+      "sha256": "53d5048a49d93199e7041992a3e11adfe7e63f05c500166fbf929cb3c890bafb"
+    },
+    "prior_11_artifacts_unchanged": {
+      "path": "target/geek-rebuild-0c1f-01/prior-artifacts.json",
+      "sha256": "0246ec31f367bb60ec397e9d2891e8aaaaf96bcf6a1f17444044c953a86a7294"
+    }
+  },
+  "build": {
+    "platform": "Windows",
+    "target": "Windows",
+    "checks_skipped": true,
+    "exit_code": 0,
+    "flutter_reported_build_seconds": 55.4,
+    "log": {
+      "path": "target/geek-rebuild-0c1f-01/windows-build-01.log",
+      "sha256": "750d3748f44ec803a07efb400cff8bb0c60897a39022e933e25451cc2878b726"
+    },
+    "manifest": {
+      "path": "target/geek-release-source-01/target/geek-release/manifest-0c1f0b3f-Windows.json",
+      "sha256": "6416589c05a8e20ba29c9443a352e17acff61df862e6fbae5cb98949b74975fa"
+    },
+    "artifact": {
+      "name": "OMP-geek-windows-x64-0c1f0b3f.zip",
+      "bytes": 37603317,
+      "sha256": "a270962fba50dc76abbe06f34e17f7409469f667cd922c7af99d18dc4c426c87",
+      "path": "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-0c1f0b3f.zip"
+    },
+    "media_notices": [
+      {
+        "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+        "bytes": 1078
+      }
+    ],
+    "temporary_own_W_mapping_verified_removed": true
+  },
+  "windows_runtime": {
+    "unpacked_dir": "target/geek-windows-unpacked-0c1f0b3f-01",
+    "files": 26,
+    "zip_entry_hashes_match_extracted_files": true,
+    "all_files_unchanged_after_14_native_tests": true,
+    "core_files": 10,
+    "install_manifest_entries": 24,
+    "gate": {
+      "path": "target/geek-rebuild-0c1f-01/windows-runtime-pe-gate.json",
+      "sha256": "d6f9710365c15a412f1215cfac760af9be715d97003b9db4653532c8ca1e3fb7"
+    },
+    "fixed_file_hashes": {
+      "path": "target/geek-rebuild-0c1f-01/windows-fixed.json",
+      "sha256": "3c06654a50b6b10448a31c7f661453c15debc28702bc6d154fcc7f4681151b62"
+    },
+    "install_manifest_copy": {
+      "path": "target/geek-rebuild-0c1f-01/windows-install-manifest.txt",
+      "sha256": "62f07a1464212a9ba4d1357ad2e208ba93bf76cde372f8c08a1749a544bb95d9"
+    },
+    "ffi_sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3",
+    "aot_sha256": "80a12f57d004fb781506d9c3b3696e5421dad26e5e94167a7c347781650dc132",
+    "pe_images_scanned": 12,
+    "normal_and_delay_imports_inspected": true,
+    "debug_crt_dependencies": [],
+    "external_vc_imports": [
+      "MSVCP140.dll",
+      "VCRUNTIME140.dll",
+      "VCRUNTIME140_1.dll"
+    ],
+    "vc_prerequisite": "Windows x64 v14 Redistributable at least the build toolset version; see GEEK_QUICKSTART.md. No system DLLs copied into the package.",
+    "toolchain": {
+      "msvc_tools": "14.44.35207",
+      "compiler": "19.44.35229.0",
+      "architecture": "x64",
+      "windows_sdk": "10.0.26100.0"
+    }
+  },
+  "known_zlib_repair": {
+    "known_sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+    "old_known_runner_release_zlib_removed_by_cmake_install": true,
+    "new_zip_and_manifest_contain_no_zlib": true,
+    "vendor_angle_zlib_retained_byte_identical": true,
+    "before_identity": {
+      "path": "target/geek-rebuild-0c1f-01/zlib-before.json",
+      "sha256": "8e196ce9647102544a6bf88a6fd2e4edbec6c2be0628f2b9c72014ab29834e69"
+    },
+    "old_14e_package_and_failure_evidence_preserved": true,
+    "scope": "Only exact known ANGLE auxiliary Debug-CRT library is excluded for non-Debug; no ordinary zlib substitution, cache mutation or unknown DLL deletion."
+  },
+  "offscreen_identity": {
+    "same_five_angle_library_bytes_as_prior_real_probe": [
+      {
+        "name": "libEGL.dll",
+        "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+      },
+      {
+        "name": "libGLESv2.dll",
+        "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+      },
+      {
+        "name": "d3dcompiler_47.dll",
+        "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+      },
+      {
+        "name": "vulkan-1.dll",
+        "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+      },
+      {
+        "name": "vk_swiftshader.dll",
+        "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+      }
+    ],
+    "prior_real_probe": "target/windows-angle-no-zlib-01/summary.json",
+    "prior_probe_sha256": "3eccfc960cfeadbde0bd73bbdba3a3a99541e1952edb503d36fc77da52a368e2",
+    "new_package_has_no_zlib": true,
+    "not_repeated_on_new_package": true,
+    "scope": "same library identity for existing five offscreen probes, not GUI/texture-sharing/complete player",
+    "identity_receipt": {
+      "path": "target/geek-rebuild-0c1f-01/angle-identity.json",
+      "sha256": "3692ecc1ed75a49455b4694813ff48bc375e9217be4869c334391a383fd2708e"
+    }
+  },
+  "native_regression": {
+    "evidence": "validation/windows-native-contract-0c1f0b3f-20261018-01.json",
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "separate_full_regression": {
+    "evidence": "validation/current-regression-20261018-05.json",
+    "source": "14e011d5 (203 Rust inputs identical to this candidate)",
+    "not_run_by_skipchecks_packaging": true,
+    "note": "CMake repair has its separate real six-case configure/install evidence and existing five actual EGL probes; no full Rust/model rerun claimed."
+  },
+  "boundaries": [
+    "This round builds Windows only. No Android/JNI rebuild, device installation or model inference. Earlier Android candidates remain separate identities.",
+    "Normal/delay PE imports and exact ANGLE library identity do not prove every computed dynamic load, clean-machine operation, complete player/video texture sharing or default GUI/file picker.",
+    "Five EGL/GLES offscreen probes were actually executed previously on the byte-identical five libraries in the no-zlib runtime. They were not executed again on this new package.",
+    "VC/UCRT presence on the development computer does not prove a clean Windows machine. No redistributable download or installation was performed.",
+    "No real external semantic quality, legal redistribution clearance, complete model-success parity, full end-to-end acceptance or progress percentage is asserted."
+  ]
+}

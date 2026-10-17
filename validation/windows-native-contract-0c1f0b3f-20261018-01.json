@@ -1,0 +1,1115 @@
+{
+  "validation_id": "windows-native-contract-0c1f0b3f-20261018-01",
+  "recorded_at": "2026-10-17T19:09:29.210974+00:00",
+  "status": "passed",
+  "candidate_commit": "0c1f0b3f09ecb7a16108e3e0bc05da6ab275c47b",
+  "build_evidence": "validation/releases/geek-candidate-0c1f0b3f-build.json",
+  "tests_source": "Original repository tests, including processing Assets assertion commit 7fc6235; not substituted into the fixed candidate source. Exact current file bytes below.",
+  "native_artifacts": {
+    "ffi": {
+      "path": "target/geek-windows-unpacked-0c1f0b3f-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "extracted_from_new_zip": true,
+    "headless": {
+      "path": "target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    },
+    "headless_build_commit": "9d6c5a198919c4df3d4c1efadf4615d684bb9705",
+    "203_input_source_proof": {
+      "path": "target/geek-rebuild-0c1f-01/headless-source-proof.json",
+      "sha256": "b0fb5dbde4ed7a6fe686b2a847994b9319b11ed016affa5ce5bad84445c5d425"
+    },
+    "scope": "Git LF versus sole checkout CRLF expansion explicitly checked; no binary reproducibility assertion."
+  },
+  "actual_run": {
+    "command": "flutter test --no-pub test/native_bridge_test.dart test/native_import_test.dart test/native_entry_contract_test.dart test/native_processing_contract_test.dart --reporter expanded",
+    "test_sources": [
+      {
+        "path": "apps/linewise_app/test/native_bridge_test.dart",
+        "sha256": "8f7699d5eddc9b4478108d370f223c41c73622e3ca0a4b9548676ea690f02110",
+        "cases": 1
+      },
+      {
+        "path": "apps/linewise_app/test/native_import_test.dart",
+        "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+        "cases": 1
+      },
+      {
+        "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+        "sha256": "eb66ca54daba5628e3d9a701acec828fa69967e77f94da57b51dce316bf927df",
+        "cases": 6
+      },
+      {
+        "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+        "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+        "cases": 6
+      }
+    ],
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "reported_seconds": 15,
+    "log": {
+      "path": "target/geek-rebuild-0c1f-01/native-tests-01.log",
+      "sha256": "959ef09586768bd77e604b0a9e61691dc32995c5f539c6dca695bb170cfd6469"
+    },
+    "no_model_inference_or_player_gui": true
+  },
+  "coverage": {
+    "workspace_command_variants": [
+      "set_study_limits",
+      "review_queue_summary",
+      "save_playback",
+      "learning_settings",
+      "set_learning_settings",
+      "review",
+      "events_since",
+      "playback",
+      "library",
+      "course",
+      "dictation",
+      "rate",
+      "review_queue",
+      "export"
+    ],
+    "workspace_variant_count": 14,
+    "queue_variants": [
+      "queue_submit",
+      "queue_snapshot",
+      "queue_get",
+      "queue_cancel",
+      "queue_resume"
+    ],
+    "playback_intents_decoded": [
+      "snapshot",
+      "select",
+      "mode",
+      "play",
+      "pause",
+      "tick",
+      "clock",
+      "ended",
+      "rate",
+      "loop"
+    ],
+    "playback_success_scope": "no-media paused projections, bookmark restore, stale clock/ended ignored, exact original failures for play without media/rate/invalid AB; no real clock or EOF claim",
+    "review_choices_scope": "restore after actual practice forks revision, old course preserved; use_clean resets selection on unpracticed revision; adopt_ungrounded rejects absent speculation, no fabricated grounded analysis",
+    "processing_command_variants": [
+      "native_audio_source",
+      "subtitle",
+      "text",
+      "text_file",
+      "audio_source",
+      "audio_pcm",
+      "local_transcript",
+      "prepare"
+    ],
+    "processing_variant_count": 8,
+    "direct_entry_counterpart_note": "FFI process_text maps to queued TextFile and RPC process_text_file; RPC process_text is in-memory Text. attach_audio is a direct legacy entry, not a ProcessingCommand variant.",
+    "processing_variant_outcomes": {
+      "subtitle": "independent first executions plus original UUID replay; loopback grouping fixture",
+      "text": "in-memory reading draft; independent headless then FFI queue replay",
+      "text_file": "independent TXT-file first executions plus legacy/queue original UUID replay; no-audio reading draft, zero HTTP",
+      "local_transcript": "independent first imports from exact saved real ASR response/PCM/model hashes plus direct/queue original UUID replay; no inference",
+      "prepare": "independent real shared rewrite/verify/translation pipeline with explicitly synthetic loopback responses, original UUID replay",
+      "audio_source": "real missing configured runtime refusal: manual/needs_manual; direct FFI and independent RPC exact business error, queue replay; zero dispatch/raw",
+      "audio_pcm": "real missing environment refusal in both independent entries, original UUID replay; zero dispatch/raw",
+      "native_audio_source": "real unsupported/missing runtime refusal on Windows in both independent entries, original UUID replay; zero dispatch/raw"
+    },
+    "legacy_direct_contracts": {
+      "process_subtitle": "first execution and original UUID/service-context replay",
+      "prepare_course": "independent first execution and replay; explicit semantic fixture",
+      "attach_audio": "independent first execution/replay from 2-second PCM; every stable Assets field and real files compared; not a ProcessingCommand variant",
+      "process_text / RPC process_text_file": "file reading fallback plus original UUID replay, distinct from RPC process_text memory DTO",
+      "import_local_transcript": "saved actual raw/PCM/model identity first import and replay; no new ASR",
+      "process_audio": "actual missing-runtime error first refusal and replay; not success/inference"
+    },
+    "assessment": "All current enum tags are exercised with these explicit success, replay or supported refusal outcomes. This is a bounded public-entry contract matrix, not every branch/input combination, full model-success first-dispatch parity, Android bridge parity or physical end-to-end acceptance."
+  },
+  "comparison_rules": {
+    "ordinary_business_fields": "exact deep JSON equality, including original revisions/stages/allowed_actions/failures/results/timestamps and reopen projections",
+    "errors": "retain original FFI AnyhowException full message and original RPC -32000; compare exact Rust business message after removing only the FFI stack-backtrace suffix for comparison",
+    "generation": "preserve all original values in evidence; playback process-global opaque tokens compared by first-seen equivalence/order role and validated positive/advance/stale unchanged relationships; reopened token is a new process domain, other fields exact",
+    "queue_ack": "actual asynchronous admission ACK retained but moving ACK revision not compared as stable checkpoint; completed/blocked/cancelled stable views compared fully",
+    "sqlite": "every table count equal; all table rows exact except processing_jobs owner_id and per-process processing_worker lease/owner data, retained without pretending equality",
+    "processing_stable_jobs": "request_id/operation/state/stage/revision/generation/cancel_requested/result/failure/enqueue_seq compared exactly between independent DBs; legacy RPC own created_at_ms retained and not erased",
+    "assets": "All stable Assets JSON fields exact. Only two runtime nanosecond directory paths differ; original full JSON retained, both raw/clean actual WAV hashes and headers compared."
+  },
+  "independent_oracle": {
+    "status": "passed",
+    "private_receipt": {
+      "path": "target/geek-rebuild-0c1f-01/independent-native-oracle.json",
+      "sha256": "89e32e6d9e903384ffc41d7d4e2385b174da41feb131213d1973eff8d9236f8a"
+    },
+    "core_six_pairs": [
+      {
+        "case": "business-eac93a3d",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/business-eac93a3d/evidence.json",
+          "sha256": "d63e04aa6864f55af2a1206c74bea0e96bb39d19400752fedea24c262ce24c64"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 1,
+          "learning_results": 5,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 5,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 2,
+          "srs_records": 1,
+          "study_daily_usage": 1,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 1
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 1,
+        "raw_response_count_verified": 1
+      },
+      {
+        "case": "queue-2b0f6b61",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/queue-2b0f6b61/evidence.json",
+          "sha256": "1ad263d27ed3b760501a08f0f0e4671bdcba03e76824a83d8a586b12b5ab09e6"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 1,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 2,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 1,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 1,
+        "raw_response_count_verified": 1
+      },
+      {
+        "case": "preferences-review-592f81d7",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/preferences-review-592f81d7/evidence.json",
+          "sha256": "b44a18b8f295c3a2ba969de9874e721cdb8b59a5aeeaca6abefaefe87455c199"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 1,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 6,
+          "learning_results": 4,
+          "learning_settings": 1,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 2,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 4,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 2,
+          "sentences": 4,
+          "srs_records": 2,
+          "study_daily_usage": 2,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 6
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 1,
+        "raw_response_count_verified": 1
+      },
+      {
+        "case": "bookmark-playback-342e2fcc",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/bookmark-playback-342e2fcc/evidence.json",
+          "sha256": "f4251091e45f69aa9ca3edf87b54b340feb53269f74570a033f6410edf7dfa67"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 2,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 1,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 2,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 1,
+        "raw_response_count_verified": 1
+      },
+      {
+        "case": "reading-errors-5310ad7e",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/reading-errors-5310ad7e/evidence.json",
+          "sha256": "018d8e8d53fcc6403ece5fb63eebaef34e98e0d8ac2df16ae5e73abe5de37b58"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 0,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 0,
+          "file_commands": 0,
+          "idempotency_keys": 2,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 0,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 0,
+          "reading_drafts": 1,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 0,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 0,
+          "tasks": 0,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 0,
+        "raw_response_count_verified": 0
+      },
+      {
+        "case": "resume-not-sent-196a35d2",
+        "evidence": {
+          "path": "target/geek-rebuild-0c1f-01/entry-evidence/resume-not-sent-196a35d2/evidence.json",
+          "sha256": "ff16b1b469acd653f32a18b85b70498415ab3cd66ba9fe7599c82caca2817607"
+        },
+        "rows_per_entry": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 4,
+          "file_commands": 0,
+          "idempotency_keys": 1,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 1,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "exact_equal_tables": [
+          "asr_chunks",
+          "asr_plans",
+          "checkpoints",
+          "course_revisions",
+          "dispatch_attempt_audit",
+          "file_commands",
+          "idempotency_keys",
+          "learning_results",
+          "learning_settings",
+          "ledger",
+          "material_media",
+          "materials",
+          "native_execution_processes",
+          "native_process_deaths",
+          "native_stages",
+          "playback_bookmarks",
+          "practice_events",
+          "processing_commands",
+          "raw_responses",
+          "reading_drafts",
+          "sentence_analysis",
+          "sentence_choices",
+          "sentences",
+          "srs_records",
+          "study_daily_usage",
+          "task_dispatch",
+          "tasks",
+          "translation_cache_local",
+          "wrong_words"
+        ],
+        "per_process_exceptions": [
+          "processing_worker",
+          "processing_jobs.owner_id"
+        ],
+        "http_per_entry": 1,
+        "raw_response_count_verified": 1
+      }
+    ],
+    "processing_twelve_databases": [
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/audio_pcm/independent-rpc/state.sqlite",
+        "sha256": "57b53fb2bf528a5f3dc68852db6846ce61c0c281154eb1fc053cff699a84ac5c",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002031",
+            "operation": "audio_pcm",
+            "state": "needs_manual",
+            "stage": "asr",
+            "revision": 3,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/audio_pcm/state.sqlite",
+        "sha256": "8b04d54cc7efc6d29063521b9a1d281532ea219736eb8c833f50793525e6e44f",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002031",
+            "operation": "audio_pcm",
+            "state": "needs_manual",
+            "stage": "asr",
+            "revision": 3,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/audio_source/independent-rpc/state.sqlite",
+        "sha256": "164889e662568a0d715f288c85b8c1b1f1664ce2bc2d24259ed62e86912146b3",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002030",
+            "operation": "audio_source",
+            "state": "needs_manual",
+            "stage": "asr",
+            "revision": 3,
+            "generation": 1,
+            "created_at_ms": 1792263843584
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/audio_source/state.sqlite",
+        "sha256": "46f6115847969080a365628fb5fd7bd8dd1f293bdeb5b2e0ad60b99cf693953c",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002030",
+            "operation": "audio_source",
+            "state": "needs_manual",
+            "stage": "asr",
+            "revision": 3,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/native_audio_source/independent-rpc/state.sqlite",
+        "sha256": "c54260b717c5d7cd34dc1655e2db076f1756eb3e4a182ffed53baede4914bc31",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 0,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002032",
+            "operation": "audio_source",
+            "state": "needs_manual",
+            "stage": null,
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/native_audio_source/state.sqlite",
+        "sha256": "00c00b95defbab76e988b7538171083e2bb8c5cbc92cb289208236ae787e5a50",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 0,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002032",
+            "operation": "audio_source",
+            "state": "needs_manual",
+            "stage": null,
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/saved-transcript/independent-rpc/state.sqlite",
+        "sha256": "8597887824d9875fc0caf53b6171b4cf26073e9a15fac58fd92ca7182426516b",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 2,
+          "task_dispatch": 2,
+          "dispatch_attempt_audit": 4,
+          "raw_responses": 2,
+          "materials": 1,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002021",
+            "operation": "local_transcript",
+            "state": "completed",
+            "stage": "resegment",
+            "revision": 5,
+            "generation": 1,
+            "created_at_ms": 1792263832801
+          }
+        ],
+        "raw_hashes_verified": 2
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/saved-transcript/state.sqlite",
+        "sha256": "a8845c16694e441b1ccb25293fd5e6d601babcaf41eefe59abbcfbd227a6741e",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 2,
+          "task_dispatch": 2,
+          "dispatch_attempt_audit": 4,
+          "raw_responses": 2,
+          "materials": 1,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002021",
+            "operation": "local_transcript",
+            "state": "completed",
+            "stage": "resegment",
+            "revision": 5,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 2
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/subtitle-prepare-attach/independent-rpc/state.sqlite",
+        "sha256": "5e54b3bbf479fb28f023fa0c61f807f19bfb138ca7bb2c4bbcbf189ccd98138b",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 4,
+          "task_dispatch": 4,
+          "dispatch_attempt_audit": 8,
+          "raw_responses": 4,
+          "materials": 1,
+          "file_commands": 0,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002001",
+            "operation": "subtitle",
+            "state": "completed",
+            "stage": "resegment",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1792263830397
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002002",
+            "operation": "prepare",
+            "state": "completed",
+            "stage": "translate",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1792263830451
+          }
+        ],
+        "raw_hashes_verified": 4
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/subtitle-prepare-attach/state.sqlite",
+        "sha256": "1ead360fd9aab702a4710cd19987978a456fbe9a40a86d4819687f8431ac9f65",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 4,
+          "task_dispatch": 4,
+          "dispatch_attempt_audit": 8,
+          "raw_responses": 4,
+          "materials": 1,
+          "file_commands": 0,
+          "reading_drafts": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002001",
+            "operation": "subtitle",
+            "state": "completed",
+            "stage": "resegment",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002002",
+            "operation": "prepare",
+            "state": "completed",
+            "stage": "translate",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          }
+        ],
+        "raw_hashes_verified": 4
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/text-file/independent-rpc/state.sqlite",
+        "sha256": "ec6004dcfed3b57fbdb66f7a7671dd07dfea6412b54cb504933c50707ac73b8c",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 1
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002011",
+            "operation": "text_file",
+            "state": "completed",
+            "stage": null,
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1792263831364
+          }
+        ],
+        "raw_hashes_verified": 0
+      },
+      {
+        "path": "target/geek-rebuild-0c1f-01/processing-evidence/text-file/state.sqlite",
+        "sha256": "90ed835d40bc3ce0e15f86bc516b59dd8048511a7996badbd6d3d54b53d61ecf",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 2
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002011",
+            "operation": "text_file",
+            "state": "completed",
+            "stage": null,
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000123
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000002012",
+            "operation": "text_memory",
+            "state": "completed",
+            "stage": null,
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1792263831254
+          }
+        ],
+        "raw_hashes_verified": 0
+      }
+    ],
+    "required_processing_tables_checked": [
+      "processing_jobs",
+      "processing_commands",
+      "tasks",
+      "task_dispatch",
+      "dispatch_attempt_audit",
+      "raw_responses",
+      "materials",
+      "file_commands",
+      "reading_drafts"
+    ],
+    "processing_stable_job_fields_exact": [
+      "request_id",
+      "operation",
+      "state",
+      "stage",
+      "revision",
+      "generation",
+      "cancel_requested",
+      "result",
+      "failure",
+      "enqueue_seq"
+    ],
+    "legacy_wall_clocks_retained": [
+      {
+        "case": "subtitle-prepare-attach",
+        "request_id": "019a0000-0000-7000-8000-000000002001",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1792263830397,
+        "legacy_rpc_has_own_wall_clock": true
+      },
+      {
+        "case": "subtitle-prepare-attach",
+        "request_id": "019a0000-0000-7000-8000-000000002002",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1792263830451,
+        "legacy_rpc_has_own_wall_clock": true
+      },
+      {
+        "case": "text-file",
+        "request_id": "019a0000-0000-7000-8000-000000002011",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1792263831364,
+        "legacy_rpc_has_own_wall_clock": true
+      },
+      {
+        "case": "saved-transcript",
+        "request_id": "019a0000-0000-7000-8000-000000002021",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1792263832801,
+        "legacy_rpc_has_own_wall_clock": true
+      },
+      {
+        "case": "audio_source",
+        "request_id": "019a0000-0000-7000-8000-000000002030",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1792263843584,
+        "legacy_rpc_has_own_wall_clock": true
+      },
+      {
+        "case": "audio_pcm",
+        "request_id": "019a0000-0000-7000-8000-000000002031",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1700000000123,
+        "legacy_rpc_has_own_wall_clock": false
+      },
+      {
+        "case": "native_audio_source",
+        "request_id": "019a0000-0000-7000-8000-000000002032",
+        "ffi_created_at_ms": 1700000000123,
+        "rpc_created_at_ms": 1700000000123,
+        "legacy_rpc_has_own_wall_clock": false
+      }
+    ],
+    "full_stable_assets_equal": true,
+    "physical_audio_correspondence": [
+      {
+        "field": "raw_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      },
+      {
+        "field": "clean_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      }
+    ],
+    "processing_fixture_http_operations": {
+      "group_fragments": 4,
+      "rewrite_sentence": 2,
+      "verify_equivalence": 2,
+      "translate": 2
+    },
+    "bridge_closed_db": {
+      "path": "target/geek-rebuild-0c1f-01/bridge-evidence/state.sqlite.closed",
+      "sha256": "8e3d806ae6c4d18fb29c36ce99872c02274b55801da97276d3bcbe8cb795c6b0",
+      "counts": {
+        "materials": 1,
+        "sentences": 1,
+        "tasks": 1,
+        "raw_responses": 1,
+        "dispatch_attempt_audit": 2,
+        "practice_events": 0
+      },
+      "integrity": "ok",
+      "raw_hash_verified": true,
+      "original_test_verified_close_then_renamed_database": true
+    },
+    "native_import_temp_db": "Original test performs real assertions then removes only its own temporary directory; no retained DB asserted.",
+    "package_files_unchanged_after_tests": 26
+  },
+  "saved_real_asr_inputs": {
+    "raw": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.json",
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5"
+    },
+    "pcm": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.wav",
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70"
+    },
+    "model": "Existing small.pt used only for identity verification; no weight loading/inference",
+    "raw_quality": "Already-generated real response, not a fabricated transcript. Its successful import does not prove new model inference or language quality."
+  },
+  "transport_fixture": {
+    "loopback_only": true,
+    "synthetic_credential": true,
+    "real_external_semantic_service": false,
+    "grouping_rewrite_verification_translation": "Controlled protocol responses, never a semantic quality claim",
+    "not_sent_resume": "Same original UUID, same endpoint and service identity; initially refused connection then service comes up. Exactly one actual HTTP business request per entry after resume, zero before."
+  },
+  "diagnostic_corrections": [
+    "Independent post-test oracle first omitted sqlite3 URI flag, then could not JSON-serialize original SQLite BLOB; both were private diagnostic serialization defects. All exact business/database assertions ultimately passed with read-only URI access and explicit lossless BLOB hex representation. The actual 14-test run passed on its first completed invocation."
+  ],
+  "boundaries": [
+    "No inference, extraction, actual paid API, GUI, actual player clock, audio output, physical Android bridge or new device operation was run.",
+    "AudioSource/Pcm/Native branches use genuine missing-environment or unsupported refusals, not successful model first-dispatch parity; no new evidence of kill/recovery or physical full learning flow.",
+    "Unknown business fields were not normalized away. Process-specific owners/leases and explicitly uncontrolled legacy creation clocks are retained separately. Opaque playback generations retain original values and validated relations.",
+    "No automatic checkpoint or progress change; parent reviews the full acceptance scope.",
+    "Private evidence retains original errors and source text; this summary deliberately does not include user course transcript body."
+  ]
+}
