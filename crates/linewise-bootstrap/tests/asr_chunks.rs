@@ -1,6 +1,8 @@
 #![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
 //! Shared raw-first validation tests with real SQLite. No model/platform claims.
-use linewise_bootstrap::asr_chunks::{ChunkCoordinator, ChunkError};
+use linewise_bootstrap::asr_chunks::{
+    chunk_final_path, collect_stopped_final, ChunkCoordinator, ChunkError,
+};
 use linewise_core::{
     asr_chunks::{AsrChunkPlan, AsrContextPolicy, FreshLocalDispatchProof},
     cachekey::content_hash,
@@ -8,7 +10,7 @@ use linewise_core::{
     execution::Checkpoint,
     native_stage::{
         NativeExecutionProcesses, NativeFileRef, NativeProcessPlatform, NativeStageKey,
-        NativeStageOperation, NativeStageRequest, ProcessIncarnation,
+        NativeStageOperation, NativeStageRequest, NativeStopProof, ProcessIncarnation,
     },
     ports::StoreBundle,
     processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
@@ -36,6 +38,9 @@ impl Fixture {
                 .as_nanos()
         ));
         let stores = linewise_storage::SqliteStores::open(&path).unwrap();
+        let attempt = path.with_extension("files").join("attempt-1");
+        std::fs::create_dir_all(&attempt).unwrap();
+        let attempt = std::fs::canonicalize(attempt).unwrap();
         let worker = stores
             .queue
             .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
@@ -81,7 +86,7 @@ impl Fixture {
                 job.generation,
                 &request,
                 "session",
-                "attempt/result.json",
+                attempt.join("result.json").to_str().unwrap(),
             )
             .unwrap();
         let plan = AsrChunkPlan {
@@ -158,9 +163,13 @@ impl Fixture {
         ChunkCoordinator::new(self.stores.asr_chunks.clone())
     }
     fn wire(&self, index: u64) -> Value {
-        json!({"version":1,"plan_id":self.plan.id().unwrap(),"window":self.plan.window(index).unwrap(),"complete":true,
+        json!({"version":2,"plan_id":self.plan.id().unwrap(),"execution":self.key,"window":self.plan.window(index).unwrap(),"complete":true,
             "response":{"language":"en","segments":[{"start":0.0,"end":0.5,"text":"a","words":[{"start":0.0,"end":0.5,"word":"a","probability":0.95}]}]}})
     }
+}
+fn encode(mut wire: Value) -> Vec<u8> {
+    wire["response_sha256"] = content_hash(&serde_json::to_vec(&wire["response"]).unwrap()).into();
+    serde_json::to_vec(&wire).unwrap()
 }
 
 #[test]
@@ -170,7 +179,7 @@ fn exact_frame_chunks_preserve_raw_then_advance_and_form_a_small_manifest() {
     let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
     assert!(coordinator.finish(&fixture.key, &state).is_err());
     for index in 0..3 {
-        let raw = serde_json::to_vec(&fixture.wire(index)).unwrap();
+        let raw = encode(fixture.wire(index));
         let window = state.next_window().unwrap().unwrap();
         let subtitle = coordinator
             .preserve_and_accept(&fixture.key, &mut state, &window, &raw)
@@ -209,7 +218,7 @@ fn raw_saved_cursor_gap_reopens_and_accepts_existing_bytes_without_inference() {
     let fixture = Fixture::new();
     let plan_id = fixture.plan.id().unwrap();
     let initial = fixture.plan.initial_cursor().unwrap();
-    let raw = serde_json::to_vec(&fixture.wire(0)).unwrap();
+    let raw = encode(fixture.wire(0));
     fixture
         .stores
         .asr_chunks
@@ -254,6 +263,8 @@ fn parser_rejection_retains_exact_raw_and_does_not_advance_or_replace_it() {
         "unknown_metadata",
         "partial_whole_task",
         "inner_incomplete",
+        "wrong_execution",
+        "old_version",
     ] {
         let fixture = Fixture::new();
         let coordinator = fixture.coordinator();
@@ -271,9 +282,11 @@ fn parser_rejection_retains_exact_raw_and_does_not_advance_or_replace_it() {
                 wire["response"]["partial_segments"] = json!([]);
             }
             "inner_incomplete" => wire["response"]["runtime"]["complete"] = false.into(),
+            "wrong_execution" => wire["execution"]["generation"] = 999.into(),
+            "old_version" => wire["version"] = 1.into(),
             _ => unreachable!(),
         }
-        let raw = serde_json::to_vec(&wire).unwrap();
+        let raw = encode(wire);
         let window = fixture.plan.window(0).unwrap();
         assert!(
             matches!(
@@ -296,7 +309,7 @@ fn parser_rejection_retains_exact_raw_and_does_not_advance_or_replace_it() {
         assert!(coordinator
             .accept_pending(&fixture.key, &mut state)
             .is_err());
-        let correct = serde_json::to_vec(&fixture.wire(0)).unwrap();
+        let correct = encode(fixture.wire(0));
         assert!(coordinator
             .preserve_and_accept(&fixture.key, &mut state, &window, &correct)
             .is_err());
@@ -330,7 +343,7 @@ fn cancel_keeps_already_completed_chunk_but_is_not_permission_to_start_next() {
         .native_stages
         .request_cancel(&fixture.key, stage.revision)
         .unwrap();
-    let raw = serde_json::to_vec(&fixture.wire(0)).unwrap();
+    let raw = encode(fixture.wire(0));
     coordinator
         .preserve_and_accept(
             &fixture.key,
@@ -359,7 +372,7 @@ fn silence_is_a_complete_chunk_and_duplicate_response_fields_are_refused() {
     let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
     let mut wire = fixture.wire(0);
     wire["response"]["segments"] = json!([]);
-    let raw = serde_json::to_vec(&wire).unwrap();
+    let raw = encode(wire);
     assert!(coordinator
         .preserve_and_accept(
             &fixture.key,
@@ -371,7 +384,8 @@ fn silence_is_a_complete_chunk_and_duplicate_response_fields_are_refused() {
         .cues
         .is_empty());
     let wire = fixture.wire(1);
-    let raw=format!("{{\"version\":1,\"plan_id\":{},\"window\":{},\"complete\":true,\"response\":{{\"language\":\"en\",\"language\":\"zh\",\"segments\":[]}}}}",wire["plan_id"],wire["window"]).into_bytes();
+    let response = r#"{"language":"en","language":"zh","segments":[]}"#;
+    let raw=format!("{{\"version\":2,\"plan_id\":{},\"execution\":{},\"window\":{},\"complete\":true,\"response_sha256\":\"{}\",\"response\":{response}}}",wire["plan_id"],wire["execution"],wire["window"],content_hash(response.as_bytes())).into_bytes();
     assert!(coordinator
         .preserve_and_accept(
             &fixture.key,
@@ -381,4 +395,175 @@ fn silence_is_a_complete_chunk_and_duplicate_response_fields_are_refused() {
         )
         .is_err());
     assert_eq!(state.cursor().next_index, 1);
+}
+
+#[test]
+fn exact_response_bytes_are_checksummed_without_json_reserialization() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+    let wire = fixture.wire(0);
+    let response = "{ \"language\" : \"en\", \"segments\" : [] }";
+    let raw=format!("{{\"version\":2,\"plan_id\":{},\"execution\":{},\"window\":{},\"complete\":true,\"response_sha256\":\"{}\",\"response\":{response}}}",wire["plan_id"],wire["execution"],wire["window"],content_hash(response.as_bytes())).into_bytes();
+    coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(0).unwrap(),
+            &raw,
+        )
+        .unwrap();
+    assert_eq!(
+        fixture
+            .stores
+            .asr_chunks
+            .raw_chunk(&fixture.plan.id().unwrap(), 0)
+            .unwrap()
+            .unwrap()
+            .1,
+        raw
+    );
+    let mut bad = fixture.wire(1);
+    bad["response_sha256"] = "0".repeat(64).into();
+    let raw = serde_json::to_vec(&bad).unwrap();
+    assert!(coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(1).unwrap(),
+            &raw
+        )
+        .is_err());
+    assert_eq!(state.cursor().next_index, 1);
+}
+
+#[test]
+fn atomic_final_without_db_receipt_is_collected_only_after_actual_exit_and_keeps_old_source() {
+    let fixture = Fixture::new();
+    let plan_id = fixture.plan.id().unwrap();
+    let window = fixture.plan.window(0).unwrap();
+    let stage = fixture
+        .stores
+        .native_stages
+        .get(&fixture.key)
+        .unwrap()
+        .unwrap();
+    let final_path = chunk_final_path(&stage, 0).unwrap();
+    let raw = encode(fixture.wire(0));
+    std::fs::write(&final_path, &raw).unwrap();
+    assert!(collect_stopped_final(
+        &*fixture.stores.native_stages,
+        &fixture.key,
+        &fixture.plan,
+        &window
+    )
+    .is_err());
+    let stopped = fixture
+        .stores
+        .native_stages
+        .acknowledge_stop(
+            &fixture.key,
+            stage.revision,
+            &NativeStopProof::after_actual_exit(fixture.key.clone()),
+        )
+        .unwrap();
+    let found = collect_stopped_final(
+        &*fixture.stores.native_stages,
+        &fixture.key,
+        &fixture.plan,
+        &window,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(found.raw(), raw);
+    assert_eq!(found.file().sha256, content_hash(&raw));
+    let attempt = final_path
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("attempt-2");
+    std::fs::create_dir(&attempt).unwrap();
+    let next = fixture
+        .stores
+        .native_stages
+        .permit(
+            &fixture.key.worker,
+            &fixture.key.request_id,
+            fixture.key.generation,
+            &stopped.request,
+            "second-session",
+            attempt.join("result.json").to_str().unwrap(),
+        )
+        .unwrap();
+    fixture
+        .stores
+        .native_stages
+        .mark_running(&next.key, next.revision)
+        .unwrap();
+    let coordinator = fixture.coordinator();
+    let mut state = coordinator.restore(&plan_id).unwrap();
+    coordinator
+        .preserve_recovered_file(&next.key, &mut state, &found)
+        .unwrap();
+    let (receipt, saved) = fixture
+        .stores
+        .asr_chunks
+        .raw_chunk(&plan_id, 0)
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved, raw);
+    assert_eq!(receipt.execution, fixture.key);
+    assert_ne!(receipt.execution, next.key);
+    assert_eq!(state.cursor().next_index, 1);
+    assert_eq!(std::fs::read(&final_path).unwrap(), raw);
+}
+
+#[test]
+fn partial_is_ignored_and_a_wrong_execution_final_is_an_error_not_permission_to_reinfer() {
+    let fixture = Fixture::new();
+    let window = fixture.plan.window(0).unwrap();
+    let stage = fixture
+        .stores
+        .native_stages
+        .get(&fixture.key)
+        .unwrap()
+        .unwrap();
+    fixture
+        .stores
+        .native_stages
+        .acknowledge_stop(
+            &fixture.key,
+            stage.revision,
+            &NativeStopProof::after_actual_exit(fixture.key.clone()),
+        )
+        .unwrap();
+    let path = chunk_final_path(&stage, 0).unwrap();
+    std::fs::write(path.with_extension("json.part"), b"incomplete").unwrap();
+    assert!(collect_stopped_final(
+        &*fixture.stores.native_stages,
+        &fixture.key,
+        &fixture.plan,
+        &window
+    )
+    .unwrap()
+    .is_none());
+    let mut wire = fixture.wire(0);
+    wire["execution"]["generation"] = 999.into();
+    let raw = encode(wire);
+    std::fs::write(&path, &raw).unwrap();
+    assert!(collect_stopped_final(
+        &*fixture.stores.native_stages,
+        &fixture.key,
+        &fixture.plan,
+        &window
+    )
+    .is_err());
+    assert_eq!(std::fs::read(path).unwrap(), raw);
+    assert!(fixture
+        .stores
+        .asr_chunks
+        .raw_chunk(&fixture.plan.id().unwrap(), 0)
+        .unwrap()
+        .is_none());
 }

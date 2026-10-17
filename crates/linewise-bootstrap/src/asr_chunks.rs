@@ -6,13 +6,20 @@ use linewise_core::{
         AsrChunkCursor, AsrChunkManifest, AsrChunkPlan, AsrChunkRawReceipt, AsrChunkWindow,
         CompleteChainProof, ValidatedChunkProof, MAX_CHUNK_RAW_BYTES,
     },
-    native_stage::NativeStageKey,
-    ports::{AsrChunkRepo, StorageError},
+    cachekey::content_hash,
+    native_stage::{
+        NativeFileRef, NativeStageKey, NativeStageOperation, NativeStageRecord, NativeStageState,
+    },
+    ports::{AsrChunkRepo, NativeStageRepo, StorageError},
     Subtitle,
 };
 use linewise_media::speech::parse_whisper_response;
 use serde::Deserialize;
-use std::sync::Arc;
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 #[derive(Debug)]
 pub enum ChunkError {
@@ -32,8 +39,10 @@ impl From<StorageError> for ChunkError {
 struct ChunkEnvelope {
     version: u32,
     plan_id: String,
+    execution: NativeStageKey,
     window: AsrChunkWindow,
     complete: bool,
+    response_sha256: String,
     response: Box<serde_json::value::RawValue>,
 }
 
@@ -64,6 +73,129 @@ impl ChunkState {
 pub struct ChunkCoordinator {
     journal: Arc<dyn AsrChunkRepo>,
 }
+
+/// One verified, atomically published final, never a partial or exit proof.
+/// The embedded original key and response checksum are in the SAME file.
+pub struct DurableChunkFile {
+    plan_id: String,
+    execution: NativeStageKey,
+    window: AsrChunkWindow,
+    file: NativeFileRef,
+    raw: Vec<u8>,
+}
+impl DurableChunkFile {
+    pub fn file(&self) -> &NativeFileRef {
+        &self.file
+    }
+    pub fn raw(&self) -> &[u8] {
+        &self.raw
+    }
+}
+
+/// The exact shared path supplied to platform next(). An existing unrelated
+/// final is never overwritten. Whole-session result.json remains separate.
+pub fn chunk_final_path(record: &NativeStageRecord, index: u64) -> Result<PathBuf, ChunkError> {
+    let output = Path::new(&record.output_path);
+    let parent = output
+        .parent()
+        .ok_or(ChunkError::Invalid("missing ASR attempt directory"))?;
+    if !output.is_absolute() || std::fs::canonicalize(parent).ok().as_deref() != Some(parent) {
+        return Err(ChunkError::Invalid(
+            "ASR attempt directory is not canonical",
+        ));
+    }
+    Ok(parent.join(format!("chunk-{index:06}.json")))
+}
+
+/// Recover only AFTER the original stage's real exit/death was settled. A
+/// complete file cannot prove that settlement, and a .part is never inspected.
+pub fn collect_stopped_final(
+    stages: &dyn NativeStageRepo,
+    source: &NativeStageKey,
+    plan: &AsrChunkPlan,
+    window: &AsrChunkWindow,
+) -> Result<Option<DurableChunkFile>, ChunkError> {
+    let record = stages
+        .get(source)?
+        .ok_or(ChunkError::Invalid("ASR source execution missing"))?;
+    if record.state != NativeStageState::Stopped
+        || record.stop.is_none()
+        || stages.execution_process(source)?.is_none()
+    {
+        return Err(ChunkError::Invalid(
+            "ASR source execution has no confirmed exit/domain",
+        ));
+    }
+    match &record.request.operation {
+        NativeStageOperation::Transcribe {
+            pcm,
+            model,
+            language,
+        } if source.request_id == plan.request_id
+            && pcm.sha256 == plan.source_pcm_hash
+            && model.sha256 == plan.model_hash
+            && language == &plan.language => {}
+        _ => {
+            return Err(ChunkError::Invalid(
+                "ASR original file input differs from plan",
+            ))
+        }
+    }
+    read_final(&record, plan, window)
+}
+
+pub(crate) fn read_final(
+    record: &NativeStageRecord,
+    plan: &AsrChunkPlan,
+    window: &AsrChunkWindow,
+) -> Result<Option<DurableChunkFile>, ChunkError> {
+    if plan.window(window.index).map_err(ChunkError::Invalid)? != *window {
+        return Err(ChunkError::Invalid("ASR file frame window differs"));
+    }
+    let path = chunk_final_path(record, window.index)?;
+    let mut file = match std::fs::File::open(&path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err(ChunkError::Invalid("ASR final cannot be opened")),
+    };
+    let metadata = file
+        .metadata()
+        .map_err(|_| ChunkError::Invalid("ASR final metadata unavailable"))?;
+    if !metadata.is_file()
+        || metadata.len() == 0
+        || metadata.len() > MAX_CHUNK_RAW_BYTES as u64
+        || std::fs::canonicalize(&path).ok().as_ref() != Some(&path)
+    {
+        return Err(ChunkError::Invalid(
+            "ASR final is invalid or outside its attempt",
+        ));
+    }
+    let mut raw = Vec::new();
+    (&mut file)
+        .take(MAX_CHUNK_RAW_BYTES as u64 + 1)
+        .read_to_end(&mut raw)
+        .map_err(|_| ChunkError::Invalid("ASR final read failed"))?;
+    if raw.len() as u64 != metadata.len() {
+        return Err(ChunkError::Invalid("ASR final length changed"));
+    }
+    // Only transport metadata/checksum is read here. Transcript semantics are
+    // parsed by accept_saved AFTER preservation in the DB raw journal.
+    parse_wire(plan, &record.key, window, &raw)?;
+    Ok(Some(DurableChunkFile {
+        plan_id: plan.id().map_err(ChunkError::Invalid)?,
+        execution: record.key.clone(),
+        window: window.clone(),
+        file: NativeFileRef {
+            path: path
+                .to_str()
+                .ok_or(ChunkError::Invalid("invalid ASR final path"))?
+                .into(),
+            sha256: content_hash(&raw),
+            byte_len: raw.len() as u64,
+        },
+        raw,
+    }))
+}
 impl ChunkCoordinator {
     pub fn new(journal: Arc<dyn AsrChunkRepo>) -> Self {
         Self { journal }
@@ -85,7 +217,7 @@ impl ChunkCoordinator {
                 .ok_or(ChunkError::Invalid("accepted ASR prefix has a hole"))?;
             validate_link(&saved.plan, &verified, &receipt, &raw)?;
             // Parse only an already-durable chunk and release its text here.
-            validate_wire(&saved.plan, &receipt.window, &raw)?;
+            validate_wire(&saved.plan, &receipt.execution, &receipt.window, &raw)?;
             verified = advanced(&verified, &receipt)?;
         }
         if verified != saved.cursor {
@@ -139,6 +271,30 @@ impl ChunkCoordinator {
         self.accept_saved(key, state, receipt, raw)
     }
 
+    pub fn preserve_recovered_file(
+        &self,
+        key: &NativeStageKey,
+        state: &mut ChunkState,
+        file: &DurableChunkFile,
+    ) -> Result<Subtitle, ChunkError> {
+        if file.plan_id != state.plan.id().map_err(ChunkError::Invalid)?
+            || state.next_window()?.as_ref() != Some(&file.window)
+        {
+            return Err(ChunkError::Invalid(
+                "ASR recovered final is not the next chunk",
+            ));
+        }
+        let receipt = self.journal.preserve_recovered_raw(
+            key,
+            &file.execution,
+            &file.plan_id,
+            state.cursor.revision,
+            &file.window,
+            &file.raw,
+        )?;
+        self.accept_saved(key, state, receipt, &file.raw)
+    }
+
     fn accept_saved(
         &self,
         key: &NativeStageKey,
@@ -147,7 +303,7 @@ impl ChunkCoordinator {
         raw: &[u8],
     ) -> Result<Subtitle, ChunkError> {
         validate_link(&state.plan, &state.cursor, &receipt, raw)?;
-        let subtitle = validate_wire(&state.plan, &receipt.window, raw)?;
+        let subtitle = validate_wire(&state.plan, &receipt.execution, &receipt.window, raw)?;
         let expected = advanced(&state.cursor, &receipt)?;
         let cursor = self.journal.accept_chunk(
             key,
@@ -223,25 +379,38 @@ fn advanced(
 /// Original seconds must fit the exact frame window before millisecond rounding.
 /// Empty silence chunks are valid; incomplete chunks or whole-task partials are
 /// not. IDs encode chunk/index, keeping cues unique without a full-course count.
-fn validate_wire(
+fn parse_wire(
     plan: &AsrChunkPlan,
+    execution: &NativeStageKey,
     window: &AsrChunkWindow,
     raw: &[u8],
-) -> Result<Subtitle, ChunkError> {
+) -> Result<ChunkEnvelope, ChunkError> {
     if raw.len() > MAX_CHUNK_RAW_BYTES {
         return Err(ChunkError::Invalid("ASR chunk exceeds raw limit"));
     }
     let wire: ChunkEnvelope = serde_json::from_slice(raw)
         .map_err(|_| ChunkError::Invalid("invalid ASR chunk envelope"))?;
-    if wire.version != 1
+    if wire.version != 2
         || !wire.complete
         || wire.plan_id != plan.id().map_err(ChunkError::Invalid)?
+        || &wire.execution != execution
         || &wire.window != window
+        || wire.response_sha256 != content_hash(wire.response.get().as_bytes())
     {
         return Err(ChunkError::Invalid(
             "ASR chunk completion or identity mismatch",
         ));
     }
+    Ok(wire)
+}
+
+fn validate_wire(
+    plan: &AsrChunkPlan,
+    execution: &NativeStageKey,
+    window: &AsrChunkWindow,
+    raw: &[u8],
+) -> Result<Subtitle, ChunkError> {
+    let wire = parse_wire(plan, execution, window, raw)?;
     let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
         .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
     if subtitle.lang != plan.language {

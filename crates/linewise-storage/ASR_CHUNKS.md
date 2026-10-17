@@ -26,12 +26,14 @@ Permitted 许可后创建计划；它本身不创建 checkpoint、Intent 或模�
 不能由接纳原件推断可以启动下一块。
 
 `journal_for_task` 直接查原任务的已保存配方，不依赖升级后的二进制重算旧配方
-哈希。若完整 final 文件和 sidecar 已发布而 SQLite ACK 尚未提交，组合根先
-确认原 outer 已 Stopped，再核验旧 attempt 的固定路径、完整 key、plan/window、
-长度和摘要，调用 `preserve_recovered_raw(current_key,source_key,...)`。仓库要求
+哈希。若完整 final 文件已发布而 SQLite ACK 尚未提交，组合根先
+确认原 outer 已 Stopped，再核验旧 attempt 固定 canonical 路径、v2 单文件内的
+完整原 key、plan/window/complete、长度和 exact response 摘要，调用
+`preserve_recovered_raw(current_key,source_key,...)`。身份和摘要内嵌同一原子 final，
+不依赖第二个 sidecar 的发布窗口。仓库要求
 旧源同 UUID/输入/模型/语言、原进程域绑定和 Stopped；新 owner 仅授权接纳，
 收条的 execution 仍为旧 key。Running/Interrupted 源不允许收，`.part` 或
-缺少完整 sidecar 的文件只保全不认可。数据库已有 raw 时直接读取，不换来源。
+缺少完整内嵌 metadata 的文件只保全不认可。数据库已有 raw 时直接读取，不换来源。
 
 摘要链每次只哈希当前原件及固定头，不重新拼接或重写全部前缀。完成时逐块
 读取验证一次，内存上界为一块，生成仅含 plan/count/frame/head 的小 manifest。
