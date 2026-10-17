@@ -1,0 +1,324 @@
+{
+  "validation_id": "windows-shutdown-native-contract-20261018-01",
+  "recorded_at_utc": "2026-10-17T22:29:14.257566+00:00",
+  "status": "passed_native_contract_and_default_launch_not_GUI_or_new_model_acceptance",
+  "source_commit": "55a733559471d8b5c63a142e2c7fc171d9fd65e9",
+  "tracked_source_before_after_equal": 833,
+  "source_clean": true,
+  "artifact_and_input_metadata": {
+    "path": "target\\shutdown-release-preparation-20261018-01\\native-run-inputs-01.json",
+    "bytes": 3001,
+    "sha256": "8fc084a1e7c98ed8b0df9d96cce183d97017409a773cf0b4e2b335627630380e"
+  },
+  "binary_and_input_SHA_before_after_equal": {
+    "LINEWISE_FFI_LIBRARY": {
+      "sha256": "7c51352de0941061dd891cc9367a32d42471f05b76ca4cbca7c6377fe0d04cf6",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-candidate-static-20261018-02\\zip-members\\linewise_ffi.dll"
+    },
+    "LINEWISE_HEADLESS_EXE": {
+      "sha256": "49e11e414f199e262998a284bcf242d6ad08bcbc3c3ed421712eedd83cf02f77",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-native-pair-01\\linewise-headless.exe"
+    },
+    "LINEWISE_CONTRACT_PYTHON": {
+      "sha256": "b847bb9f4e48c19f585c8bf7d8b355f3f8c6d2125717ece9c9d7e16fb9f09de8",
+      "path": "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe"
+    },
+    "LINEWISE_SAVED_ASR_RAW": {
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.json"
+    },
+    "LINEWISE_SAVED_ASR_PCM": {
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.wav"
+    },
+    "LINEWISE_SAVED_ASR_MODEL": {
+      "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+      "path": "C:\\Users\\1\\.cache\\whisper\\small.pt"
+    },
+    "LINEWISE_MATERIAL_SOURCE_DB": {
+      "sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\saved-transcript\\state.sqlite"
+    }
+  },
+  "actual_contract_tests": {
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "concurrency": 1,
+    "source_tests": {
+      "test/native_subtitle_format_contract_test.dart": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2",
+      "test/native_entry_contract_test.dart": "4ea92e6429e4d7bcf0607c296d60375acc7d2ccabd81cd4c8c0ac40522055b57",
+      "test/native_playback_contract_test.dart": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f",
+      "test/native_transport_contract_test.dart": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142",
+      "test/native_processing_contract_test.dart": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+      "test/native_bridge_test.dart": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c",
+      "test/native_workspace_events_test.dart": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf",
+      "test/native_import_test.dart": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+      "test/native_material_evidence_contract_test.dart": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939"
+    },
+    "log": {
+      "path": "target\\shutdown-release-preparation-20261018-01\\native-contract-tests-01.log",
+      "bytes": 6900,
+      "sha256": "9894c0831ff3470317e55d29ce630cd351ce49d6bf94affa9e5eb1588aedc805"
+    },
+    "retained_fail_to_post_message_diagnostics": 3
+  },
+  "actual_default_launch": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "source": {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\test\\native_default_startup_test.dart",
+      "bytes": 1730,
+      "sha256": "53416180cd55944fa16bdfe22c749c2fbfddc991fa1ef2a0b839f5b5fad57dd9"
+    },
+    "log": {
+      "path": "target\\shutdown-release-preparation-20261018-01\\default-loader-test-01.log",
+      "bytes": 185,
+      "sha256": "b42dff91f526e7d5b6dc89598acaee48f1b2e3a28fed88c3fd17529075af7446"
+    },
+    "library_directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-candidate-static-20261018-02\\zip-members",
+    "explicit_library_filename_supplied": false
+  },
+  "fresh_same_source_headless_build": {
+    "command": "cargo build -p linewise-headless --all-features --offline --release --target x86_64-pc-windows-msvc --target-dir W:/apps/linewise_app/build/windows/x64/plugins/linewise_ffi/cargokit_build",
+    "exit_code": 0,
+    "log": {
+      "path": "target\\shutdown-release-preparation-20261018-01\\headless-build-01.log",
+      "bytes": 816,
+      "sha256": "08e09ccee5f9c85ce0ada0d276408809049b8be583b038c6d86dc49eba712f5d"
+    }
+  },
+  "independent_readonly_databases": [
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-8e9ca377\\state.sqlite",
+      "sha256": "055bd318967b6e264ee5e016233a18a856054e355e8ae5cc7c6aa6da88f76798",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 0,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-4600e13d\\ffi\\state.sqlite",
+      "sha256": "66f08d52bfa4291b03645fb2b886441ed8298eff13c3529bccf4113cffcc8ac0",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-4600e13d\\rpc\\state.sqlite",
+      "sha256": "34f11c327f1f2eeb0f2aa5aa6b4c312840b16ed9b0cf02709e3ce3f1b6563cdc",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\audio_pcm\\independent-rpc\\state.sqlite",
+      "sha256": "091688ad2ee4c96cfe097091507c636b27d988cc3d20f004ca7e873e76555951",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\audio_pcm\\state.sqlite",
+      "sha256": "03f95a8bd4815075be05b75f33d2dadc0889aea1ed483f9a4e0e14765aba7593",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\audio_source\\independent-rpc\\state.sqlite",
+      "sha256": "10db27e3d5c626848bd26cf003ad514f9a1f254aa047915b4fd8627da741ca26",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\audio_source\\state.sqlite",
+      "sha256": "773abff1eadc1698b01b6c8addcd71a2dd736dd78cec5c43b58f35e302ec4cb1",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\native_audio_source\\independent-rpc\\state.sqlite",
+      "sha256": "0a7647aaa38df3a71ee7ab5b0b39aaafc90accaa7dc142adafc4a6ef29258cae",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\native_audio_source\\state.sqlite",
+      "sha256": "c9e993f3115f33200897e29547a5509d5f9c6ed8108e8921f01a6f0ae8306273",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\saved-transcript\\independent-rpc\\state.sqlite",
+      "sha256": "bec3f89dacb9bcd8c80e7b4b810976302c181ec43da7ad610ab04cad788be93b",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\saved-transcript\\state.sqlite",
+      "sha256": "cd56097e87959d8983f5eafc065638aaeab088f0d44b0426b4be1d57a0735bbf",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\subtitle-prepare-attach\\independent-rpc\\state.sqlite",
+      "sha256": "e63ee9ddd318399dec84d2ddf2d9fc9b80995315167dbd1c2981dae23048ef28",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 4
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\subtitle-prepare-attach\\state.sqlite",
+      "sha256": "924e2b169d86f0e714f087a0cc8ca96f37b63f4ec43f13a2bd7ec9600a94feed",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 4
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\text-file\\independent-rpc\\state.sqlite",
+      "sha256": "f453d05c369423ca99f617adcebd6acbaaea25d90d24e6dd346d156ba8df853e",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-processing-contract\\actual-568b76c0\\text-file\\state.sqlite",
+      "sha256": "3282704b8059266edbaab9baac56e4c4e50c9c897acd7b5e7f0bfcfe52c40095",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 2,
+        "raw_responses": 0
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\ass\\independent-rpc\\state.sqlite",
+      "sha256": "fa2c7e0b662da9fa0d9e7068f22197b145144e30ead422e4f6e0c3d110005b69",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\ass\\state.sqlite",
+      "sha256": "d89be7dfdad851e0ed2959e3f699d04cde32f6898db2bf9f7fde289775adaf63",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\lrc\\independent-rpc\\state.sqlite",
+      "sha256": "91816ebdb71d5c7ea7b80d07fe627cb1202154cfc6a6f9392b8f5d76f6573951",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\lrc\\state.sqlite",
+      "sha256": "f5d4458f67c6fdf15de974eb5064ac4b57f7f54a2373f58a62c2872cdcad9568",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\vtt\\independent-rpc\\state.sqlite",
+      "sha256": "d861599a8c881b33ad0ce1043e87fbd645810ad640d2af9463928ec758f52cfa",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-456c248e\\vtt\\state.sqlite",
+      "sha256": "22c470ca0965c0a9541a28b727896adba4081dc54ca7a26d22c99c5da017506c",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      }
+    },
+    {
+      "path": "target\\shutdown-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-faa3db19\\cancellation\\state.sqlite",
+      "sha256": "24899b5129ca0ce14928e29738a2b107f54d49deac042150cbc56d506c0c81db",
+      "quick_check": "ok",
+      "counts": {
+        "materials": 2,
+        "processing_jobs": 3,
+        "raw_responses": 3
+      }
+    }
+  ],
+  "limits": [
+    "24 is one actual invocation including the nonempty saved-ASR getter exact-f32 test; default launch1 is separate. No skipped checks relabelled as passes.",
+    "Saved real ASR raw/PCM/model are identity inputs only; no model loaded or inference run by this batch. Semantic service replies are explicit loopback fixtures.",
+    "Shared playback state/declared Clock/Ended commands are not native player output or human listening.",
+    "Default launch uses production library-name loading with only the package directory supplied; it is not a visible packaged EXE or clean-machine acceptance.",
+    "New source shutdown fix has controlled runtime/IO recovery evidence separately; this batch does not claim real-model/GUI/device close recovery.",
+    "Old96/e503 candidate and active old-headless four-hour run remain separate; final Android, semantic API, licensing/signing and physical acceptance remain open."
+  ]
+}

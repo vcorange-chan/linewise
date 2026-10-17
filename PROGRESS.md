@@ -6,11 +6,11 @@
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
-含关闭恢复修复的55a73355 Windows ZIP已构建，833源身份/core10/真实manifest23/12PE静态检查通过，见 `validation/windows-shutdown-candidate-static-20261018-01.json`；默认加载、接口及GUI待另验，不计最终发布通过。Android仍为旧96候选，新包待构建。e515a7b另修未上机媒体诊断的回调/书签写链收尾，针对分析及peer通过，不算实机结果。总分仍41/60。
+含关闭恢复修复的55a73355 Windows ZIP已构建，833源身份/core10/真实manifest23/12PE静态检查通过，见 `validation/windows-shutdown-candidate-static-20261018-01.json`；随后实际ZIP DLL/同源headless24项接口及生产launch默认加载1项通过（均0 skip），见 `validation/windows-shutdown-native-contract-20261018-01.json`；GUI/最终发布仍待验。Android仍为旧96候选，新包正在构建且不操作手机。e515a7b另修未上机媒体诊断的回调/书签写链收尾，针对分析及peer通过，不算实机结果。总分仍41/60。
 
 本轮自动项补充（仍41/60）：媒体诊断的共享FFI/协议定向回归6项通过、主机采集离线控制38项通过，未编译部署新诊断包；不能算真机播放或内存验收。首四小时在424/480时被测试工具状态发布故障中断，原件全部保全，原任务Cancelled不再Resume；工具已通过真实文件锁控制，另起独立UUID/数据库完整复验，不拼接两轮结果。设备Play Protect本人选择、真实API和人工试听留待用户醒后；来源与启动身份见 `DEVELOPMENT.md` 当前快照。
 
-源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；固定55a73355新源随后完整workspace597 passed/20 ignored、全targets严格Clippy、客户端110 passed/27 skips和完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`。现有96候选和运行中的旧headless不含此修复，重建与整机验收仍待执行；本轮不增加检查点，不覆盖旧595项基线。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
+源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；固定55a73355新源随后完整workspace597 passed/20 ignored、全targets严格Clippy、客户端110 passed/27 skips和完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`。旧96候选和运行中的旧四小时headless不含此修复；新Windows包已构建并静态核验，新包接口/默认加载已通过，整机验收及Android新包仍待执行；本轮不增加检查点，不覆盖旧595项基线。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
 
 | 阶段 | 已验收 | 百分比 |
 |---|---:|---:|
