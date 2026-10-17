@@ -95,6 +95,46 @@ model was substituted. Human transcript/listening review and complete word
 alignment are still unaccepted. See
 `validation/android-public-native-20261017-04.json`.
 
+## Explicit native range and default model settings, physical run 05
+
+Complete profile build `20261017T162650Z-db954e3f483f` (239 source inputs
+unchanged, APK SHA
+`f3f60b23ce87a984762ad96f05194709f37f0ece8a51b7a0af55c4e7323936a6`)
+ran `android-short-20261017-05 --native-ranges`. Actual native EOF/restart
+generations 9, 10 and 11 were observed. The first generation-8 Ended reply was
+discarded after Rust committed generation 9; replaying that same Ended returned
+generation 9 again, with no double advance. Pause held for the whole issued
+6080 ms range without restarting. This is functional native-player evidence,
+not human listening or speaker timing, and default nativeRanges remains false.
+
+The **whole run remains failed**: the diagnostic cached an Element across an
+await, and its final continuous-playback pause click accessed an unmounted
+widget (`native_validation.dart:68`, caller `android_short_flow.dart:656`). The
+last pause and later learning steps were not accepted for this run. The earlier
+native-chain, queued-cancel and same-UUID prepare retry facts remain separate;
+the previous complete run 03 remains unchanged. See
+`validation/android-native-ranges-20261017-05.json`.
+
+The same installed APK then ran the ordinary `/` route, which delegates to the
+production app. On the actual Settings page, the model picker imported the
+hash-checked 59,707,625-byte base-q5_1 test copy into a UUID-named private
+`files/workspace/models/` file. Actual Save settings persisted its path. After
+force-stop and ordinary restart, both the UI field and saved path referred to
+the same readable file with SHA
+`422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`.
+Cancelling the picker and selecting an invalid-magic `.bin` each kept the old
+settings SHA, model path/hash and one-file inventory unchanged, with zero
+`.part` files. The bad selection displayed the actual import-failure notice.
+Clicks/scrolls came from current UI-tree bounds; no preset device coordinates
+were used. Only model preferences/hash were recorded, not settings contents or
+credentials. The retained run-02 database stayed byte-for-byte unchanged.
+
+This settings test loads no weights and does not certify arbitrary GGML model
+body compatibility; native loading remains a separate gate. It validates the
+default product **route** inside the identified diagnostic package, not a
+formal default-main release. See
+`validation/android-default-model-20261017-05.json`.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI

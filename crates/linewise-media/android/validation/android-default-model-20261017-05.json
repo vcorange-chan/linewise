@@ -1,0 +1,211 @@
+{
+  "run_id": "android-default-model-20261017-05",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T162650Z-db954e3f483f",
+  "apk_sha256": "f3f60b23ce87a984762ad96f05194709f37f0ece8a51b7a0af55c4e7323936a6",
+  "scope": "default_product_route_model_picker_not_default_main_release",
+  "actions": [
+    {
+      "kind": "default_product_route_launch",
+      "route": "/"
+    },
+    {
+      "kind": "tap",
+      "selector": "⚙ 设置",
+      "snapshot": "ui-001",
+      "bounds": "[7,571][91,655]"
+    },
+    {
+      "kind": "scroll_within_observed_viewport",
+      "snapshot": "ui-003",
+      "bounds": "[100,123][2304,1372]"
+    },
+    {
+      "kind": "tap",
+      "selector": "导入本地模型",
+      "snapshot": "ui-005",
+      "bounds": "[2189,1108][2273,1192]"
+    },
+    {
+      "kind": "tap",
+      "selector": "OMP-model-base-q5-1-20261017-05.bin",
+      "snapshot": "ui-007",
+      "bounds": "[140,818][916,861]"
+    },
+    {
+      "kind": "scroll_within_observed_viewport",
+      "snapshot": "ui-009",
+      "bounds": "[100,123][2304,1372]"
+    },
+    {
+      "kind": "tap",
+      "selector": "保存设置",
+      "snapshot": "ui-011",
+      "bounds": "[131,1139][304,1209]"
+    },
+    {
+      "kind": "default_product_route_launch",
+      "route": "/"
+    },
+    {
+      "kind": "tap",
+      "selector": "⚙ 设置",
+      "snapshot": "ui-013",
+      "bounds": "[7,571][91,655]"
+    },
+    {
+      "kind": "scroll_within_observed_viewport",
+      "snapshot": "ui-014",
+      "bounds": "[100,123][2304,1372]"
+    },
+    {
+      "kind": "tap",
+      "selector": "导入本地模型",
+      "snapshot": "ui-016",
+      "bounds": "[2189,1108][2273,1192]"
+    },
+    {
+      "kind": "picker_back",
+      "snapshot": "ui-017"
+    },
+    {
+      "kind": "tap",
+      "selector": "导入本地模型",
+      "snapshot": "ui-019",
+      "bounds": "[2189,1108][2273,1192]"
+    },
+    {
+      "kind": "tap",
+      "selector": "OMP-invalid-model-20261017-05.bin",
+      "snapshot": "ui-020",
+      "bounds": "[140,706][916,749]"
+    }
+  ],
+  "states": {
+    "baseline": {
+      "settings_exists": false,
+      "settings_sha256": null,
+      "model_path": null,
+      "model_file_count": 0,
+      "model_listing_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "partial_files": 0
+    },
+    "selected-not-saved": {
+      "settings_exists": false,
+      "settings_sha256": null,
+      "model_path": null,
+      "model_file_count": 1,
+      "model_listing_sha256": "e9d59bc0f0647b36700f89c9cd6ca91345029cee5915f0a87780b6ae700961cc",
+      "partial_files": 0
+    },
+    "saved": {
+      "settings_exists": true,
+      "settings_sha256": "383670f46d6bd4f872ff3bcd71101a4d83b5eebb04bc270fbf487582591638cd",
+      "model_path": "/data/user/0/dev.linewise.linewise_app/files/workspace/models/01a14ab6-345f-7267-ab2d-60ee6c11d3e7-OMP-model-base-q5-1-20261017-05.bin",
+      "model_file_count": 1,
+      "model_listing_sha256": "e9d59bc0f0647b36700f89c9cd6ca91345029cee5915f0a87780b6ae700961cc",
+      "partial_files": 0,
+      "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    "reopened": {
+      "settings_exists": true,
+      "settings_sha256": "383670f46d6bd4f872ff3bcd71101a4d83b5eebb04bc270fbf487582591638cd",
+      "model_path": "/data/user/0/dev.linewise.linewise_app/files/workspace/models/01a14ab6-345f-7267-ab2d-60ee6c11d3e7-OMP-model-base-q5-1-20261017-05.bin",
+      "model_file_count": 1,
+      "model_listing_sha256": "e9d59bc0f0647b36700f89c9cd6ca91345029cee5915f0a87780b6ae700961cc",
+      "partial_files": 0,
+      "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    "cancelled": {
+      "settings_exists": true,
+      "settings_sha256": "383670f46d6bd4f872ff3bcd71101a4d83b5eebb04bc270fbf487582591638cd",
+      "model_path": "/data/user/0/dev.linewise.linewise_app/files/workspace/models/01a14ab6-345f-7267-ab2d-60ee6c11d3e7-OMP-model-base-q5-1-20261017-05.bin",
+      "model_file_count": 1,
+      "model_listing_sha256": "e9d59bc0f0647b36700f89c9cd6ca91345029cee5915f0a87780b6ae700961cc",
+      "partial_files": 0,
+      "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    "bad-header": {
+      "settings_exists": true,
+      "settings_sha256": "383670f46d6bd4f872ff3bcd71101a4d83b5eebb04bc270fbf487582591638cd",
+      "model_path": "/data/user/0/dev.linewise.linewise_app/files/workspace/models/01a14ab6-345f-7267-ab2d-60ee6c11d3e7-OMP-model-base-q5-1-20261017-05.bin",
+      "model_file_count": 1,
+      "model_listing_sha256": "e9d59bc0f0647b36700f89c9cd6ca91345029cee5915f0a87780b6ae700961cc",
+      "partial_files": 0,
+      "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    }
+  },
+  "passed": true,
+  "old_run_02_database_unchanged": true,
+  "models_loaded_during_settings_test": 0,
+  "settings_file_keys_not_exported": true,
+  "saved_path_readable_after_force_stop": true,
+  "cancel_preserved_previous_configuration": true,
+  "bad_header_rejected_without_replacing_configuration": true,
+  "final_app_process_exited": true,
+  "full_model_weight_validation_claimed": false,
+  "default_main_release_claimed": false,
+  "screenshots": {
+    "ui-000.png": "68b108b9d156dc5a7bc17f9000555b983af231e32b6c61691c060598a9b694fe",
+    "ui-001.png": "68b108b9d156dc5a7bc17f9000555b983af231e32b6c61691c060598a9b694fe",
+    "ui-002.png": "8612d479b0e2a40286626352e6159e57803886afdd8914b017b28f69f13d86f7",
+    "ui-003.png": "7fd0ee2ebba780dcb329775468076da692a698de1e11cad5feb48e39085934ec",
+    "ui-004.png": "ed1a104495c9520ea091a952ed3691270cc780d5be50935874e865ec4e1251a7",
+    "ui-005.png": "ed1a104495c9520ea091a952ed3691270cc780d5be50935874e865ec4e1251a7",
+    "ui-006.png": "59e6feba85806be6db7d78923ae1a3a5de7892e4b445c561858f3f820a53e113",
+    "ui-007.png": "59e6feba85806be6db7d78923ae1a3a5de7892e4b445c561858f3f820a53e113",
+    "ui-008.png": "1742441884bb9e264b54e50adb2818129334577f7efdd1a18f883400c76af9b8",
+    "ui-009.png": "1742441884bb9e264b54e50adb2818129334577f7efdd1a18f883400c76af9b8",
+    "ui-010.png": "15dfc56b47625c864c71eacd033034daae9aa3d4d8eb5af02d6c00c5faec5158",
+    "ui-011.png": "578b689936da78e808d13ba6699f6df09a59ca0b64b2357e939550ec3b89a892",
+    "ui-012.png": "77204efb09e187aee37178069d2152647aea523018f9178db068a860e9fc02cc",
+    "ui-013.png": "77204efb09e187aee37178069d2152647aea523018f9178db068a860e9fc02cc",
+    "ui-014.png": "d8156b72ea41a7aa999dd709196b5cce73d915e985fe4e0505b4f88c5fb488c3",
+    "ui-015.png": "fdb2bbb7b8f732985d074c9bc708c3fc8e5da2130c54fae032a895aa5c8c6743",
+    "ui-016.png": "d728784592e7ad0f8d179e0da62e9cf82da2e19285ce1b73ccaa94e19d1a07cb",
+    "ui-017.png": "eabcc80da019d14585e096483e46dfa1aba2dcb50a220179f414a2d2fc3a4d8f",
+    "ui-018.png": "d728784592e7ad0f8d179e0da62e9cf82da2e19285ce1b73ccaa94e19d1a07cb",
+    "ui-019.png": "d728784592e7ad0f8d179e0da62e9cf82da2e19285ce1b73ccaa94e19d1a07cb",
+    "ui-020.png": "eabcc80da019d14585e096483e46dfa1aba2dcb50a220179f414a2d2fc3a4d8f",
+    "ui-021.png": "46f8310da168ebd324d485ed71d46852b18c74e7320220f9970e18f62d002e9c"
+  },
+  "ui_trees": {
+    "ui-000.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "ui-001.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "ui-002.xml": "c440c6e1b313a371dbf8b16754632418adbf9b77db6dcfd6d02342d70d44b9d2",
+    "ui-003.xml": "c440c6e1b313a371dbf8b16754632418adbf9b77db6dcfd6d02342d70d44b9d2",
+    "ui-004.xml": "9a7520acb2a3dfc04eb87cac6b3964c2ee0615ec44572003ac07573ea2fe052f",
+    "ui-005.xml": "9a7520acb2a3dfc04eb87cac6b3964c2ee0615ec44572003ac07573ea2fe052f",
+    "ui-006.xml": "d9d8e24bf4a6da2d503af5858201df589e7023c419cf2a684bbf0700e2f9cd89",
+    "ui-007.xml": "d9d8e24bf4a6da2d503af5858201df589e7023c419cf2a684bbf0700e2f9cd89",
+    "ui-008.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-009.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-010.xml": "e196f723157a35901291e50067d015458a188f6c98832894926ab40c86bff1c5",
+    "ui-011.xml": "e196f723157a35901291e50067d015458a188f6c98832894926ab40c86bff1c5",
+    "ui-012.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "ui-013.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "ui-014.xml": "c440c6e1b313a371dbf8b16754632418adbf9b77db6dcfd6d02342d70d44b9d2",
+    "ui-015.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-016.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-017.xml": "d9d8e24bf4a6da2d503af5858201df589e7023c419cf2a684bbf0700e2f9cd89",
+    "ui-018.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-019.xml": "1392ab988c3f62c32e78cbb72ff98fc510e13daf38adc2d4af4322a5d5e9e9e7",
+    "ui-020.xml": "d9d8e24bf4a6da2d503af5858201df589e7023c419cf2a684bbf0700e2f9cd89",
+    "ui-021.xml": "e8af48bbfe462eef213492a1fb72b00bc136c3355f648365808078ec587e7ab8"
+  },
+  "installed_package_dart_entrypoint": {
+    "path": "tool/android_short_flow.dart",
+    "sha256": "9f519ecf0cfabf51f9802f3bc4653f4c10fc1d5241a798ec44fd21b7a22e1e40",
+    "default_product_entrypoint": false
+  },
+  "actual_launch_route": "/",
+  "load_weights_or_JNI_model_execution_test": false,
+  "header_guard_scope": "basic_Whisper_GGML_header_and_complete_stream_copy_not_all_weights",
+  "evidence_sha256": {
+    "target\\android-default-model\\20261017-05\\summary.json": "153261288f526d0a1069199e4e743b73483520dbf6fa744abf8c02dfb714825c",
+    "target\\media-android-proof\\build-runs\\20261017T162650Z-db954e3f483f\\build.json": "7623e866b5f86f6fc7448da67c268fe4ee056047f0c5d008f23aca5fc79b907d",
+    "target\\media-android-proof\\build-runs\\20261017T162650Z-db954e3f483f\\workspace-source-proof.json": "b62d82f96e8909ab6048dffcca00b66413e4d1cf132e9f93a634da7672120120",
+    "target\\android_model_ui_05.py": "ed47735f7f7c02873f6b2da7a26e409144569e3fd6c4982b51f9659375a78c3b"
+  }
+}
