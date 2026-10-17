@@ -1,0 +1,253 @@
+{
+  "validation_id": "windows-playback-contract-0c1f0b3f-20261018-01",
+  "recorded_at": "2026-10-17T19:18:10.156695+00:00",
+  "status": "passed",
+  "production_commit": "0c1f0b3f09ecb7a16108e3e0bc05da6ab275c47b",
+  "build_evidence": "validation/releases/geek-candidate-0c1f0b3f-build.json",
+  "native_artifacts": {
+    "ffi": {
+      "path": "target/geek-windows-unpacked-0c1f0b3f-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "headless": {
+      "path": "target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    },
+    "same_203_Rust_inputs_proof": "target/geek-rebuild-0c1f-01/headless-source-proof.json"
+  },
+  "test": {
+    "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+    "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "actual_invocations": 2,
+    "first_pass_then_added_full_reopen_job_equality_assertion_and_passed_again": true,
+    "final_log": {
+      "path": "target/native-playback-contract-0c1f-01/actual-test-02.log",
+      "sha256": "debe02ec3bc27252df53aa01892b4ae4b2c2723165240d07826f70a40c2149e5"
+    },
+    "format_exit_code": 0,
+    "targeted_analyze_exit_code": 0,
+    "targeted_analyze_result": "No issues found!"
+  },
+  "evidence": {
+    "path": "target/native-playback-contract-0c1f-01/actual-evidence/evidence.json",
+    "sha256": "059ff9903dc44f2067fb8e3fcae85e778e894f6e7b5286da68f6957503ee04bd",
+    "source_path": "apps/linewise_app/build/native-playback-contract/actual-ff7bf32a",
+    "independent_database_oracle": [
+      {
+        "transport": "ffi",
+        "database": "target/native-playback-contract-0c1f-01/actual-evidence/ffi.sqlite",
+        "database_sha256": "28c97e09f4a18835ed2aa2f66f2129ad84a659742a99e41c8f640652585de49b",
+        "integrity": "ok",
+        "counts": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 3,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 1,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 1,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 2,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "raw_receipts": [
+          {
+            "task_id": "7ab2dd1518f549b9e6eab165aebb224c584e382ac4181eae7b9df8cdadbbff20",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "assets": {
+          "source_media_path": null,
+          "material_id": "61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5",
+          "raw_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264648985934700\\raw.wav",
+          "clean_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264648985934700\\clean.wav",
+          "rendered_sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "contract": {
+            "source_pcm_samples": 32000,
+            "rendered_pcm_samples": 32000,
+            "sample_rate_hz": 16000,
+            "mute_spans": {
+              "spans": []
+            }
+          }
+        },
+        "media": [
+          {
+            "field": "raw_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264648985934700\\raw.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          },
+          {
+            "field": "clean_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264648985934700\\clean.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          }
+        ],
+        "views": 28,
+        "reopened_views": 1,
+        "job_request_id": "019a0000-0000-7000-8000-000000004001",
+        "job_revision": 4,
+        "job_generation": 1
+      },
+      {
+        "transport": "headless",
+        "database": "target/native-playback-contract-0c1f-01/actual-evidence/headless.sqlite",
+        "database_sha256": "71e5531719428256f30e5c623c1f2d6cacd5ddcc4e2f88ae799066bf0475abca",
+        "integrity": "ok",
+        "counts": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 3,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 1,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 1,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 2,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "raw_receipts": [
+          {
+            "task_id": "7ab2dd1518f549b9e6eab165aebb224c584e382ac4181eae7b9df8cdadbbff20",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "assets": {
+          "clean_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264649200193100\\clean.wav",
+          "contract": {
+            "mute_spans": {
+              "spans": []
+            },
+            "rendered_pcm_samples": 32000,
+            "sample_rate_hz": 16000,
+            "source_pcm_samples": 32000
+          },
+          "material_id": "61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5",
+          "raw_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264649200193100\\raw.wav",
+          "rendered_sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "source_media_path": null
+        },
+        "media": [
+          {
+            "field": "raw_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264649200193100\\raw.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          },
+          {
+            "field": "clean_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-ff7bf32a\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792264649200193100\\clean.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          }
+        ],
+        "views": 28,
+        "reopened_views": 1,
+        "job_request_id": "019a0000-0000-7000-8000-000000004001",
+        "job_revision": 4,
+        "job_generation": 1
+      }
+    ]
+  },
+  "public_inputs": {
+    "subtitle": "Two explicit synthetic SRT cues [0,1000) and [1500,2000), original gap retained; no inferred speech or fabricated model timing.",
+    "pcm": "Actual 32000-frame 16kHz mono PCM16 silent WAV. Audio files are real but no playback or audibility difference is claimed.",
+    "same_import_attach_bookmark_request_UUIDs_in_both_independent_DBs": true,
+    "http_calls": 2,
+    "http_per_entry": 1,
+    "semantic_fixture": "Explicit loopback grouping [[0],[1]], synthetic credential, identical business request bodies; no external semantic service."
+  },
+  "scenarios": [
+    "Attach actual raw/clean assets and replay original attachment UUID without new render allocation.",
+    "Successful continuous Play then valid same-generation Clock inside sentence.",
+    "Mid-sentence intensive request defers to boundary and raw track; stale Ended and current-generation wrong target ignored.",
+    "Valid Ended commits intensive, pauses at first boundary and projects clean path; duplicate Ended has no second transition.",
+    "Play from ended sentence explicitly seeks start. AB [200,400) completes three declared ranges, each re-arms generation and seek; duplicate old receipts ignored.",
+    "Successful rate 1.5 changes generation; prior generation Clock ignored. Explicit pause holds under current-generation Ended.",
+    "Clear AB, defer continuous mode; valid Ended switches raw and continues at 1000ms through original 500ms gap instead of jumping to1500.",
+    "Select second sentence pauses/seeks; Play and final current Ended stop at course end.",
+    "Save original-UUID bookmark/replay; close each real process/session, reopen and restore1650ms/intensive/pending-continuous/rate1.25 paused, attachment and job results replay unchanged."
+  ],
+  "comparison": {
+    "business_fields": "Exact deep comparison of all PlaybackView fields after only the two explicit mappings below; all original full JSON retained. Course, attachment request and bookmark request/result exact.",
+    "generation": "Opaque process-local token values retained and relations asserted; comparison maps first-seen equivalence/order roles per process domain, not arbitrary removal. Reopen is an independent token domain.",
+    "audio_path": "Each actual path must equal its returned track Assets path and exist; SHA/WAV and every stable Assets field equal between independently allocated raw/clean files. Only unique output paths compare by verified physical file correspondence.",
+    "database": "All31 table counts equal; mandatory tables present/integrity OK/raw response hashes verified; exact retained bookmark rows equal. No blanket claim all process lease or rendered directory bytes are identical."
+  },
+  "limits": [
+    "Declared Clock positions and Ended messages are test inputs to real Rust business state, not a measurement of a device audio clock or observation of native player EOF.",
+    "No player, GUI, mpv, speaker, Android device, model inference, extractor or external semantic provider was run.",
+    "Both tracks happen to have identical silent PCM bytes; this tests real path selection/state contract, not audible content cleaning or texture sharing.",
+    "This adds positive media-backed playback contract coverage; other transport/format/model-first-dispatch and latest Android parity gaps remain. No automatic progress/checkpoint update."
+  ]
+}
