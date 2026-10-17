@@ -1,0 +1,199 @@
+{
+  "validation_id": "windows-default-release-01",
+  "status": "partial_startup_verified_ui_observation_blocked",
+  "entrypoint": "lib/main.dart",
+  "diagnostic_entrypoint": false,
+  "build_bundle": "target/windows-release-build-01/app",
+  "source_guard": {
+    "compiled_inputs": 188,
+    "unchanged": true,
+    "source": "target/windows-release-build-01/build.json"
+  },
+  "confirmed": {
+    "visible_process": {
+      "pid": 31064,
+      "cwd": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-release-build-01/app",
+      "visible": true,
+      "launched_utc": "2026-10-17T16:20:14.6629162Z"
+    },
+    "loaded_modules": {
+      "id": 31064,
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-release-build-01\\app\\linewise_app.exe",
+      "title": "linewise_app",
+      "window": 44500986,
+      "responding": true,
+      "modules": [
+        {
+          "name": "flutter_windows.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-release-build-01\\app\\flutter_windows.dll",
+          "sha256": "7B03815958C49D72385BE497FBD0EB1BB2AE27D24989D6C9AEE83EAFBD93E9D3"
+        },
+        {
+          "name": "libmpv-2.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-release-build-01\\app\\libmpv-2.dll",
+          "sha256": "D5F0694B08C124E785D858D00082F3E3B158DD9138BFC48C0382BF1EB443A5FC"
+        },
+        {
+          "name": "linewise_ffi.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-release-build-01\\app\\linewise_ffi.dll",
+          "sha256": "25FD93B6F3E7340370EDEA0552109EB3DF24EE36EF91504D615EB219710789C3"
+        }
+      ]
+    },
+    "returned_window": {
+      "source": "sky.list_windows",
+      "app": "process:C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-release-build-01\\app\\linewise_app.exe",
+      "id": 44500986,
+      "title": "linewise_app"
+    },
+    "same_interactive_session": {
+      "test_process": 1,
+      "explorer": 1
+    },
+    "rust_handshake": {
+      "source": "visible-stdout.log",
+      "line": "SMOKE|init|ok|server=0.1.0|api_version=2|caps=command,query,event",
+      "ping_and_events_observed": true
+    },
+    "workspace": {
+      "relative_to_roaming_appdata": "dev.linewise/linewise_app/workspace",
+      "existed_before_test": false,
+      "created_by_default_app": true,
+      "readonly_sqlite": {
+        "user_version": 17,
+        "worker_rows": 1,
+        "material_count": 0,
+        "processing_job_count": 0
+      },
+      "settings_json_present": false
+    },
+    "normal_shutdown": {
+      "pid": 31064,
+      "exit_code": 0,
+      "exited_utc": "2026-10-17T16:47:32.3126364Z"
+    }
+  },
+  "not_verified": [
+    "Rendered first-frame contents",
+    "Visible Ready state",
+    "Actual native file picker interaction",
+    "File import/private-copy roundtrip",
+    "Default UI service configuration",
+    "Default UI ASR/grouping/preparation/learning/review flow"
+  ],
+  "ui_tool_failures": [
+    {
+      "call": "sky.launch_app then list_windows",
+      "configured_tool_timeout_ms": 30000,
+      "result": "aborted_by_user",
+      "reported_elapsed_seconds": 1136.8,
+      "launch_outcome_at_that_time": "unknown; no first-frame observation"
+    },
+    {
+      "call": "sky.get_window_state",
+      "window_id": 44500986,
+      "include_screenshot": true,
+      "include_text": true,
+      "configured_tool_timeout_ms": 15000,
+      "result": "aborted_by_user",
+      "reported_elapsed_seconds": 1114.6,
+      "screenshot_or_tree_returned": false
+    },
+    {
+      "call": "sky.get_window_state",
+      "window_id": 44500986,
+      "include_screenshot": true,
+      "include_text": false,
+      "configured_tool_timeout_ms": 5000,
+      "outer_promise_race_deadline_ms": 12000,
+      "result": "functions.wait aborted_by_user",
+      "reported_wait_elapsed_seconds": 423.0,
+      "screenshot_or_tree_returned": false,
+      "deadline_return_observed": false
+    }
+  ],
+  "diagnostic_corrections": [
+    "Non-escalated process inspection could not see the test process; its empty result does not prove process exit.",
+    "Hidden PID33408 remained alive with handshake events and had no targetable window. It was intentionally stopped before the visible instance; exit -1 is test cleanup, not a spontaneous product crash.",
+    "Earlier PID35092/20680 lifecycle was not conclusively captured; no product-crash conclusion is made.",
+    "Application error-event inspection returned no matching startup event after elevated read; this does not prove absence of every error."
+  ],
+  "safety_and_scope": {
+    "existing_secure_store_preserved": true,
+    "secret_contents_read": false,
+    "workspace_deleted": false,
+    "credentials_modified": false,
+    "asr_or_playback_started": false,
+    "source_or_bundle_modified": false,
+    "computer_use_stopped": true,
+    "no_remaining_owned_host_sessions": true,
+    "backend_nfr_or_feature_acceptance_claimed": false
+  },
+  "proof_files": [
+    {
+      "path": "target/windows-default-ui-proof-01/startup.json",
+      "bytes": 206,
+      "sha256": "76ccad5c59da751e0af84af9263a5e344db263fa4153b91371c23016c4ed731f"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/stdout.log",
+      "bytes": 231,
+      "sha256": "ff9b76951180f7a1e323ca1ba9d3895814d873b6985ec0cd9b86008324a926ac"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/live-startup.json",
+      "bytes": 185,
+      "sha256": "b3f635f6de242c00003fcb1aa3d2cee160ab53ce5aae60b0f007d5b44147764d"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/live-exit.json",
+      "bytes": 91,
+      "sha256": "fe1fada1ecac935b84c0ff7cb4ed7cda79c7d962cbbb2dec741dbc8c3a8b62a2"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/visible-startup.json",
+      "bytes": 178,
+      "sha256": "8e5cb062cd4d6119e81d0784a58f27f9a453e2c9717cf54455e4f236ba2aea7a"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/visible-process-modules.json",
+      "bytes": 976,
+      "sha256": "aee186db233bf04ac89971ad9998ed1a72504073a803a05e5a6743496b0397da"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/final-process.json",
+      "bytes": 279,
+      "sha256": "a719860437c160be1cc66d584d5f332be4dfed6a987a30eccabcf5f7d37cd16d"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/cleanup.json",
+      "bytes": 148,
+      "sha256": "4bb04ab83ace9238fde9ea6a9fd365fba179ad7e95842c562930e98fee0d65c2"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/visible-exit.json",
+      "bytes": 90,
+      "sha256": "cc816be59899629a28ae3c9dd36eeb57ec6385119a8539c3afa069940281af92"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/visible-stdout.log",
+      "bytes": 120222,
+      "sha256": "9c38b23286e447fd0104ca84d4ddc97e623dadfad5b0186c577561ba91e33773"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/visible-stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    {
+      "path": "target/windows-default-ui-proof-01/workspace-files.json",
+      "bytes": 452,
+      "sha256": "d1f4f2901bef90847d4786deaba6a53b22790623c1aeb6cdc817c8216caec064"
+    }
+  ]
+}
