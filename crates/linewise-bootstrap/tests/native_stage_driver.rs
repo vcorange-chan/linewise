@@ -416,6 +416,202 @@ fn stopped_unbound_final_remains_unresolved_without_reentering_native() {
         .is_none());
     assert!(std::path::Path::new(&old.output_path).is_file());
 }
+
+#[cfg(windows)]
+#[test]
+#[ignore = "helper entered only by the parent process-kill regression"]
+fn atomic_publisher_child() {
+    let Some(marker) = std::env::var_os("LINEWISE_NATIVE_PUBLISHER_MARKER") else {
+        return;
+    };
+    let fixture = Fixture::new(Mode::Known);
+    let request = fixture.request();
+    let mut record = fixture
+        .stores
+        .native_stages
+        .permit(
+            fixture.job.worker.as_ref().unwrap(),
+            &fixture.job.command.request_id,
+            fixture.job.generation,
+            &request,
+            "child-native-session",
+            fixture
+                .root
+                .join("native")
+                .join("response.json")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+    let process = linewise_windows_process::capture_current_identity().unwrap();
+    record = fixture
+        .stores
+        .native_stages
+        .bind_execution_process(
+            &record.key,
+            record.revision,
+            &linewise_core::native_stage::NativeExecutionProcesses {
+                coordinator: process.clone(),
+                runner: process,
+            },
+        )
+        .unwrap();
+    record = fixture
+        .stores
+        .native_stages
+        .mark_running(&record.key, record.revision)
+        .unwrap();
+    // Real no-replace final publication, deliberately before its DB receipt.
+    let partial = PathBuf::from(&record.output_path).with_extension("part");
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&partial)
+        .unwrap();
+    file.write_all(RAW).unwrap();
+    file.sync_all().unwrap();
+    drop(file);
+    std::fs::hard_link(&partial, &record.output_path).unwrap();
+    let bytes = serde_json::to_vec(&serde_json::json!({
+        "root":fixture.root,"db":fixture.db,"job":fixture.job,"request":request,"key":record.key,
+    }))
+    .unwrap();
+    let mut marker = std::fs::File::create(marker).unwrap();
+    marker.write_all(&bytes).unwrap();
+    marker.sync_all().unwrap();
+    // Keep the real worker OS lock until the parent kills this process.
+    loop {
+        std::thread::park_timeout(Duration::from_secs(1));
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn real_process_kill_after_atomic_publish_recovers_old_final_without_native_replay() {
+    struct Child(std::process::Child);
+    impl Drop for Child {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/native-publisher-kill");
+    std::fs::create_dir_all(&root).unwrap();
+    let marker = root.join(format!(
+        "{}-{}.json",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut child = Child(
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "atomic_publisher_child",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("LINEWISE_NATIVE_PUBLISHER_MARKER", &marker)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::inherit())
+            .spawn()
+            .unwrap(),
+    );
+    until(|| {
+        std::fs::read(&marker)
+            .ok()
+            .is_some_and(|b| serde_json::from_slice::<serde_json::Value>(&b).is_ok())
+    });
+    let published: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&marker).unwrap()).unwrap();
+    let old_job: ProcessingJob = serde_json::from_value(published["job"].clone()).unwrap();
+    let key: NativeStageKey = serde_json::from_value(published["key"].clone()).unwrap();
+    let request: NativeStageRequest = serde_json::from_value(published["request"].clone()).unwrap();
+    child.0.kill().unwrap();
+    child.0.wait().unwrap();
+    let stores = linewise_storage::SqliteStores::open(published["db"].as_str().unwrap()).unwrap();
+    let worker_lock = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(stores.queue.worker_lock_path().unwrap())
+        .unwrap();
+    worker_lock.try_lock().unwrap();
+    let lease = stores
+        .queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "publisher-recovery".into(),
+        ))
+        .unwrap();
+    stores.queue.recover(&lease).unwrap();
+    let recovered = stores.native_stages.recover(&lease).unwrap();
+    assert_eq!(recovered.len(), 1);
+    let old = stores.native_stages.get(&key).unwrap().unwrap();
+    assert!(old.artifact.is_none());
+    assert!(stores.native_stages.raw(&key).unwrap().is_none());
+    let processes = stores
+        .native_stages
+        .execution_process(&key)
+        .unwrap()
+        .unwrap();
+    let linewise_windows_process::DomainDeathCheck::Proven(proof) =
+        linewise_windows_process::verify_execution_domain_dead(&key, &processes, false)
+    else {
+        panic!("actual killed publisher domain must be proven dead")
+    };
+    stores
+        .native_stages
+        .reconcile_process_death(&key, old.revision, &lease, &proof)
+        .unwrap();
+    let pending = stores
+        .queue
+        .get(&old_job.command.request_id)
+        .unwrap()
+        .unwrap();
+    let job = stores
+        .queue
+        .resume(&lease, &pending.command.request_id, pending.revision)
+        .unwrap();
+    struct NeverExecute;
+    impl NativeStagePort for NeverExecute {
+        fn execute(&self, _: &NativeStageRecord) -> NativeCall {
+            panic!("published work must not repeat")
+        }
+        fn request_cancel(&self, _: &NativeStageKey) {
+            panic!("replay must not start a cancel watcher")
+        }
+        fn wait_for_exit(&self, _: &NativeStageKey) -> NativeStopProof {
+            panic!("old death already proven")
+        }
+        fn release(&self, _: &NativeStageKey) {
+            panic!("old publisher is already gone")
+        }
+    }
+    let driver = NativeStageDriver::new(
+        stores.native_stages.clone(),
+        stores.queue.clone(),
+        Arc::new(NeverExecute),
+        &PathBuf::from(published["root"].as_str().unwrap()).join("native"),
+        "recovery-session".into(),
+    )
+    .unwrap();
+    let result = driver
+        .run(&job, request, CancellationToken::default())
+        .unwrap();
+    assert_eq!(result.record.key, key);
+    assert_eq!(result.raw.as_deref(), Some(RAW));
+    assert_eq!(
+        stores.native_stages.raw(&key).unwrap().as_deref(),
+        Some(RAW)
+    );
+    assert!(result.record.key.generation < job.generation);
+    assert!(PathBuf::from(&result.record.output_path)
+        .with_extension("part")
+        .is_file());
+    // The abandoned .part remains evidence; recovery used only the exact final.
+    drop(worker_lock);
+}
 fn until(mut predicate: impl FnMut() -> bool) {
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     while !predicate() {
