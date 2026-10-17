@@ -1,0 +1,361 @@
+{
+  "run_id": "android-short-20261017-04",
+  "scope": "real_SAF_foreground_JNI_shared_queue_natural_33_8s_two_chunks_with_same_UUID_retry_and_learning",
+  "default_main_release_or_functional_v3_acceptance": false,
+  "full_flow_passed": true,
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T160942Z-54088f5d4633",
+  "build_mode": "profile",
+  "main_apk_sha256": "dc8d26b8d360dd94f145a188c72e3c98795c8e580a50e4c7ee1e3ec814916222",
+  "dart_entrypoint": {
+    "path": "tool/android_short_flow.dart",
+    "sha256": "2f73aa67bd340ea297d075baaa6e24a5512e294c3b8060cfb30a71407f36f458",
+    "default_product_entrypoint": false
+  },
+  "compiled_sources_unchanged": true,
+  "compiled_input_count": 237,
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1780672,
+      "sha256": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T140022Z-8a2c97ed1a55"
+    }
+  ],
+  "installed": [
+    {
+      "package": "dev.linewise.linewise_app",
+      "sha256": "dc8d26b8d360dd94f145a188c72e3c98795c8e580a50e4c7ee1e3ec814916222"
+    },
+    {
+      "package": "dev.linewise.linewise_app.test",
+      "sha256": "2df8b9e325f314482d7be1486d0ad69e2d8b6bbc4a093613d705a98db1ef94f2"
+    }
+  ],
+  "source_kind": "natural_course_excerpt",
+  "source_sha256": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "workspace_open_succeeded": true,
+  "foreground_registration_and_rust_jni_path_executed": true,
+  "actual_SAF_button_path": true,
+  "admission_ack_elapsed_ms": 97,
+  "jobs": [
+    {
+      "request_id": "01a14aa7-61e2-7a96-a7f3-9537e6839bea",
+      "state": "completed",
+      "stage": "resegment",
+      "revision": 5,
+      "generation": 1,
+      "cancel_requested": 0
+    },
+    {
+      "request_id": "01a14aa7-63bf-756a-bc66-6d5fa12bbad8",
+      "state": "cancelled",
+      "stage": null,
+      "revision": 1,
+      "generation": 0,
+      "cancel_requested": 1
+    },
+    {
+      "request_id": "01a14aa7-92ba-7e8e-b8e3-51a317f2b4f2",
+      "state": "completed",
+      "stage": "translate",
+      "revision": 7,
+      "generation": 2,
+      "cancel_requested": 0
+    }
+  ],
+  "native_chain": {
+    "verified": true,
+    "native_stages": [
+      {
+        "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": null
+      },
+      {
+        "stage_id": "bc01fb52e99b61ad68cfa84ad1f2f6b15ae4233236e833f1a0a6a442bf62f4ee",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": "2de6d0bbff0ee6bac7b9ed056b0aed07a5c41b9ec6c1d7d441493e2dac6ae3fa"
+      }
+    ],
+    "process_binding_rows": 2,
+    "plan_id": "cbaf6140e2fb16b3096af1e69b0048c0ef4c90a42eacc2aeb43690789002fd85",
+    "sample_rate": 16000,
+    "total_frames": 540800,
+    "decoded_pcm_payload_matches_source": true,
+    "decoded_file_sha256": "772e02e6bbc6bcf18be3d25c3116eb9cf32d6bf8a38778c808ce0cc039c66086",
+    "accepted_chunks": 2,
+    "next_index": 2,
+    "next_frame": 540800,
+    "manifest_sha256": "55aec45f99532776be254475c97a4b396f7927950d1e1189765c04385f78d26a",
+    "chunks": [
+      {
+        "index": 0,
+        "window": {
+          "index": 0,
+          "start_frame": 0,
+          "end_frame": 480000
+        },
+        "raw_bytes": 2648,
+        "raw_sha256": "ed8d5eace20a84eba0c4129aec8d1244d9cdb6988290262d2061ddd700808a14",
+        "response_sha256": "aefe263feb5b1529e555cefbca8afe85a607f7c780d5e16a1d22ab88264d6e85",
+        "response_exact_bytes_verified": true,
+        "words_returned": 10,
+        "word_evidence": {
+          "candidate_words": 56,
+          "rejected_segments": 6,
+          "overlaps": 0,
+          "invalid_intervals": 6,
+          "out_of_bounds": 1,
+          "invalid_probabilities": 0,
+          "invalid_utf8_words": 0,
+          "text_mismatches": 0,
+          "first_failure_code": "non_positive_interval",
+          "first_failure_segment": 1,
+          "minimum_start_ms": 50,
+          "maximum_end_ms": 30010
+        },
+        "process_high_water_rss_kb_at_response": 499056
+      },
+      {
+        "index": 1,
+        "window": {
+          "index": 1,
+          "start_frame": 480000,
+          "end_frame": 540800
+        },
+        "raw_bytes": 1439,
+        "raw_sha256": "f3be6467e4adda53aa2d37232619925cbcf59c063eca47d8a6390f3cfc8dd950",
+        "response_sha256": "b4a35bc89137937cd89b9162686db6fbc1f139f16c2acb1ebd3ad19bb17cb65b",
+        "response_exact_bytes_verified": true,
+        "words_returned": 0,
+        "word_evidence": {
+          "candidate_words": 19,
+          "rejected_segments": 1,
+          "overlaps": 0,
+          "invalid_intervals": 13,
+          "out_of_bounds": 0,
+          "invalid_probabilities": 0,
+          "invalid_utf8_words": 0,
+          "text_mismatches": 0,
+          "first_failure_code": "non_positive_interval",
+          "first_failure_segment": 0,
+          "minimum_start_ms": 20,
+          "maximum_end_ms": 3790
+        },
+        "process_high_water_rss_kb_at_response": 499056
+      }
+    ],
+    "chunk_relative_seconds_offset_once_verified": true,
+    "merged_sentence_intervals_ms": [
+      [
+        0,
+        4120
+      ],
+      [
+        4120,
+        7720
+      ],
+      [
+        7720,
+        9560
+      ],
+      [
+        11800,
+        16800
+      ],
+      [
+        18400,
+        21600
+      ],
+      [
+        21600,
+        23400
+      ],
+      [
+        24640,
+        27720
+      ],
+      [
+        27720,
+        30000
+      ],
+      [
+        30000,
+        33800
+      ]
+    ],
+    "response_exact_bytes_verified": true,
+    "execution_key_matches_durable_receipt": true
+  },
+  "text_quality": {
+    "natural_asr_accuracy_human_reviewed": false,
+    "fixed_15_word_oracle_used": false,
+    "nonempty_response_text": true,
+    "words_returned": [
+      10,
+      0
+    ],
+    "some_segments_coarse_fallback": true,
+    "word_timestamps_fully_passed": false
+  },
+  "process_high_water_rss_kb_at_responses": [
+    499056,
+    499056
+  ],
+  "memory_is_optimization_target_not_release_blocker": true,
+  "queued_cancel_verified": true,
+  "active_asr_cancel_verified": false,
+  "idle_service_stopped": true,
+  "app_and_model_processes_exited": true,
+  "same_uuid_retry": {
+    "reported_not_sent": {
+      "allowed_actions": [
+        "cancel",
+        "resume"
+      ],
+      "cancel_requested": false,
+      "created_at_ms": 1792253858491,
+      "enqueue_seq": 3,
+      "failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      },
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a14aa7-92ba-7e8e-b8e3-51a317f2b4f2",
+      "result": null,
+      "revision": 3,
+      "stage": "rewrite",
+      "state": "awaiting_retry"
+    },
+    "database_completed": {
+      "request_id": "01a14aa7-92ba-7e8e-b8e3-51a317f2b4f2",
+      "state": "completed",
+      "stage": "translate",
+      "revision": 7,
+      "generation": 2,
+      "cancel_requested": 0
+    },
+    "same_uuid_resume_completed": true,
+    "dispatch_audit": [
+      {
+        "task_id": "a7680db26e41c01a8476e1abc67305fe6c5e7ecee79a803050f085bc554eb65c",
+        "request_hash": "788c9fae6489ebfa7b61a3ad9453668ba500977dad08ba9f27a15915b7ed6c31",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "a7680db26e41c01a8476e1abc67305fe6c5e7ecee79a803050f085bc554eb65c",
+        "request_hash": "788c9fae6489ebfa7b61a3ad9453668ba500977dad08ba9f27a15915b7ed6c31",
+        "attempt": 1,
+        "event": {
+          "kind": "not_sent",
+          "proof": "transport_before_send"
+        }
+      },
+      {
+        "task_id": "a7680db26e41c01a8476e1abc67305fe6c5e7ecee79a803050f085bc554eb65c",
+        "request_hash": "788c9fae6489ebfa7b61a3ad9453668ba500977dad08ba9f27a15915b7ed6c31",
+        "attempt": 2,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "a7680db26e41c01a8476e1abc67305fe6c5e7ecee79a803050f085bc554eb65c",
+        "request_hash": "788c9fae6489ebfa7b61a3ad9453668ba500977dad08ba9f27a15915b7ed6c31",
+        "attempt": 2,
+        "event": {
+          "kind": "response_persisted",
+          "response_hash": "5dd89f270398a22af028938bd43701d3956257e67ec65041811e8bcb2d1e6854"
+        }
+      }
+    ],
+    "new_UUID_not_substituted": true,
+    "not_recovery_of_previous_run_02": true
+  },
+  "learning": {
+    "playback_after_pause": {
+      "generation": 7,
+      "play_until_ms": 33800,
+      "progress_dirty": true,
+      "source_path": null,
+      "material_id": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+      "sentence_id": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b:0-0:0",
+      "sentence_index": 0,
+      "text": " Okay, assignment one, you tomorrow.",
+      "audio_path": "/data/user/0/dev.linewise.linewise_app/files/android-short-proofs/android-short-20261017-04/media/a62a8bb2a027e4aba2a7cac769335b00fe6ad12f30113025b589a913b1bd7ed4-1792253860172389592/raw.wav",
+      "audio_track": "raw",
+      "mode": "continuous",
+      "pending_mode": null,
+      "playing": false,
+      "position_ms": 916,
+      "start_ms": 0,
+      "end_ms": 4120,
+      "rate": 1.0,
+      "seek_ms": null
+    },
+    "physical_speaker_timing_claimed": false,
+    "dictation_scored": true,
+    "dictation_input": "deliberately incorrect answer",
+    "wrong_word_rows": 5,
+    "srs_rows": 1,
+    "rating_saved": true,
+    "export_and_reopen": true,
+    "reopened_original_job": {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792253845986,
+      "enqueue_seq": 1,
+      "failure": null,
+      "generation": 1,
+      "operation": "audio_source",
+      "request_id": "01a14aa7-61e2-7a96-a7f3-9537e6839bea",
+      "result": {
+        "material_id": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+        "sentence_count": 9
+      },
+      "revision": 5,
+      "stage": "resegment",
+      "state": "completed"
+    }
+  },
+  "screenshots": {
+    "01-native-asr-stage.png": "7c378b0a136f3c4650a026d25447dbc7d36370392e3d4cb5bc53cc89f8e8c32b",
+    "02-queued-cancelled.png": "ef2e8b4099dfe71c68f990be87be9e72cd3b62ff3ceaaf7f80a568d2c00a7a1a",
+    "03-native-asr-result.png": "f3bb70e82ef6aaa34017bb30449b9a694c503f06c88e2d83d1d792345fb6be41",
+    "04-prepare-not-sent.png": "1aff767f32447d25910e455374cc5dca2ac4955e9b28247d9bdce77addb5a434",
+    "05-prepared-review.png": "f8c9079779a4f272c18b1054717b425a744820500261c93c16dcf699673e614b",
+    "06-review-queue.png": "0afe57fbae7347c5b4624de7d915c3ee520c1c72ad5a598943744cac6d41c395"
+  },
+  "evidence_sha256": {
+    "target\\media-android-proof\\build-runs\\20261017T160942Z-54088f5d4633\\build.json": "a0365db22feaecb3dc076a0d6d04587e0128e79cc4b0f6461542ab2237d791e3",
+    "target\\media-android-proof\\build-runs\\20261017T160942Z-54088f5d4633\\workspace-source-proof.json": "345c0ddb7a8032dd3044f53741cbc16d38b71386926eec46ceb5265c1415a229",
+    "target\\android-short-install\\20261017T161138Z-e4251f039eb5\\summary.json": "ed879d57529cb1c5f8910cdc389d5084aeeb2167183b4a8f6588a9f672bfb9f7",
+    "target\\android-short-ui\\20261017-04\\android_short_flow.json": "53eff16c8dc7ce554d94ffe8c0a9e707e5306c58ddca65b0a8b24a9fccee0e1f",
+    "target\\android-short-ui\\20261017-04\\host.json": "624f53d8760b42859621e8d1a97985dc773b9bc8c5631b4820962879d16644e3",
+    "target\\android-short-ui\\20261017-04\\private-proof.tar": "6bd5e1658569b10b12e5b438005c922a9f36c5cd7a0ffba5501bc2eedad5a607"
+  }
+}

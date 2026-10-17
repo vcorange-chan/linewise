@@ -71,6 +71,30 @@ check. This is a diagnostic build using actual product pages, shared Rust logic,
 local JNI ASR and explicit on-device HTTP semantic fixtures.
 See `validation/android-public-native-20261017-03.json`.
 
+The same installed build then completed fresh public route
+`android-short-20261017-04` with the user's **natural course excerpt**, 33.8 seconds
+at 16000 Hz, mono PCM16 (source SHA
+`1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b`).
+The original user media was not changed. The actual SAF test copy was identified
+by hash, and the decoded PCM payload matched the excerpt sample for sample.
+The fixed synthetic 15-word oracle was not applied to this different input.
+
+The independent oracle verified two accepted v2 files and identical SQLite raw:
+windows `[0,480000)` and `[480000,540800)`, exact embedded response hashes,
+matching execution keys, durable cursor `(2,540800)` and the final manifest.
+Chunk-relative response times acquired exactly one 30000 ms offset in the
+merged course; its last interval is `[30000,33800]`. Both native stages stopped,
+and this run also completed its own same-UUID NotSent/Resume, queued cancellation,
+learning, dictation, review, export/reopen and service/process shutdown.
+
+This proves a real natural-input **workflow**, not natural ASR quality or kill
+recovery. The result had nine cues; chunk 0 retained ten valid word intervals
+while six segments degraded, and chunk 1 had no accepted word intervals. Raw
+rejection counts remain in the receipt. No timestamps were invented and no
+model was substituted. Human transcript/listening review and complete word
+alignment are still unaccepted. See
+`validation/android-public-native-20261017-04.json`.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI
