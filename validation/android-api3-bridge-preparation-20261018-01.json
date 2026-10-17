@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-17T20:16:15.461382+00:00",
+  "status": "prepared_not_executed_on_android",
+  "actual_android_bridge_cases_passed": 0,
+  "actual_model_inferences_started": 0,
+  "actual_build_install_or_adb_calls": 0,
+  "source": {
+    "diagnostic": {
+      "path": "apps/linewise_app/tool/android_bridge_contract.dart",
+      "bytes": 18778,
+      "sha256": "6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59"
+    },
+    "host_control": {
+      "path": "crates/linewise-media/android/prepare_bridge_contract.py",
+      "bytes": 11705,
+      "sha256": "1566d2d021532e428e8571dece7928902e3e0fbf362d16fc0c1bcc93ca61219c"
+    },
+    "host_tests": {
+      "path": "crates/linewise-media/android/test_prepare_bridge_contract.py",
+      "bytes": 4660,
+      "sha256": "d4f49061ff1da4fcf28115592cfa10b61680b788bcae68218abeb8f02c07734f"
+    }
+  },
+  "checks": {
+    "dart_format": {
+      "exit_code": 0
+    },
+    "targeted_analyze": {
+      "exit_code": 0,
+      "result": "No issues found",
+      "log": {
+        "path": "target/android-bridge-contract-analyze-final-20261018.log",
+        "bytes": 98,
+        "sha256": "7e840b89ff3fbde3ed0ade0bbbca4f083c94089235f6f9bd5ee7b8dfe98f5e03"
+      }
+    },
+    "input_controls": {
+      "passed": 4,
+      "failed": 0,
+      "exit_code": 0,
+      "scope": "Temporary SQLite input/backup controls; no Android or model execution",
+      "log": {
+        "path": "target/android-bridge-contract-input-controls-normal-20261018.log",
+        "bytes": 837,
+        "sha256": "6a733da30f92ad339e062dd5a4985274995adaf03b86f498847ec71f926c8b05"
+      }
+    },
+    "python_syntax": {
+      "exit_code": 0,
+      "scope": "py_compile only"
+    },
+    "earlier_failures_retained": [
+      {
+        "path": "target/android-bridge-contract-input-controls-20261018.log",
+        "bytes": 8226,
+        "sha256": "610175f052e32d72bee00fca1aa7c28fab0c36a09907062c9395ebcc211049a2"
+      },
+      {
+        "path": "target/android-bridge-contract-input-controls-final-20261018.log",
+        "bytes": 13570,
+        "sha256": "1d161969c57d1d1df43d2210ef22c117cd8b65d0c72d2a825e736fa4229b5c38"
+      },
+      {
+        "path": "target/android-bridge-contract-analyze-20261018.log",
+        "bytes": 283,
+        "sha256": "e5c1c0a4260a48c703adc59e438a6bf4a4e63de2efa249df4ca833cbad2d9497"
+      }
+    ]
+  },
+  "fixture": {
+    "run_id": "bridge-api3-01",
+    "source_database_sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+    "database": {
+      "file": "getter-input.sqlite",
+      "sha256": "bb78d2146a58595e41782b59f8ff5ad782121bd7db39dec0944c40e1553410de",
+      "bytes": 319488
+    },
+    "expected_material": {
+      "file": "getter-expected.json",
+      "sha256": "7e38cc9dc33e5cb52dbcaae80e43d56090442d70f7bf58c4bfe50eb87c632ccc",
+      "bytes": 18409
+    },
+    "fixture_manifest": {
+      "path": "target/android-bridge-contract-20261018/bridge-api3-01/fixture.json",
+      "bytes": 5561,
+      "sha256": "3bf952ff8259ff3db2f0df71b22118ed105ac4c2976a2490af4cd9c0cbf5ae3b"
+    },
+    "material_id": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70",
+    "pending_jobs": 0,
+    "raw_word_count": 34,
+    "raw_receipts": [
+      {
+        "task_id": "d40bd704cb3e7c867a618d77f36900de0cb8643ad140dc0adecd3fdc0479e53c",
+        "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+        "bytes": 4682
+      },
+      {
+        "task_id": "d9267362fb226810cec4e58845d205af20c9b29249734096a550427c13725265",
+        "sha256": "a80accd28f0cd1593ab0a89b003a4e75a5b40d674b0315e7de36640128c37351",
+        "bytes": 105
+      }
+    ],
+    "source_database_original_bytes_and_business_snapshot_unchanged": true,
+    "private_body_not_in_git_receipt": true
+  },
+  "planned_device_checks": [
+    "Actual API3 handshake and source/fixture SHA binding.",
+    "Pure complete Material getter on owned completed backup; every field and declared f32 bits; missing returns null. No configure/import/model/HTTP in getter phase.",
+    "Independent fresh event DB: artificial SRT and explicit loopback singleton fixture, live event before HTTP reply, backlog and events_since retain original seq.",
+    "Empty batches do not advance business seq; subscription cancellation and close/reopen isolate original EventLog.",
+    "Host verifies copied getter business rowsets/raw unchanged, no native-stage/ASR-plan rows in event DBs."
+  ],
+  "build_and_device_gate": {
+    "target": "tool/android_bridge_contract.dart",
+    "builder": "crates/linewise-media/android/build_profile_proof.py --mode profile --abi arm64-v8a --target tool/android_bridge_contract.dart",
+    "source_define": "Set prepared ORG_GRADLE_PROJECT_dart-defines only in child build environment; no global setting. Regenerate private fixture if physical source SHA changes.",
+    "prepared_launch_route": "/bridge-contract?run_id=bridge-api3-01&fixture_sha=3bf952ff8259ff3db2f0df71b22118ed105ac4c2976a2490af4cd9c0cbf5ae3b",
+    "private_input_relative_path": "files/bridge-contract-inputs/bridge-api3-01",
+    "private_proof_relative_path": "files/bridge-contract-proofs/bridge-api3-01",
+    "run_as": "Old03 profile uses run-as tar. Verify actual newly built profile permissions before pushing; never weaken nondebuggable Release.",
+    "identity": "Diagnostic profile AOT target is distinct from default Release main; capture source/APK/Rust .so/Whisper .so/certificate identities separately.",
+    "shared_package": "Profile uses same application ID; wait media idle and verify signer/version/data preservation, never uninstall or clear data; restore fixed new Release after diagnostic and verify preserved data.",
+    "jni_reuse": "No CPP/JNI changes in this batch; reuse only exact identity-matching already built library, no old-source substitute.",
+    "resource_order": "After new Release bad-window physical run and four Windows short ASR cases; no current SDK/NDK/device/model window taken."
+  },
+  "limits": [
+    "Preparation/4 input-control passes are not actual Android bridge execution.",
+    "No real service keys, semantic quality, model inference, default GUI, or full-course success claimed.",
+    "Saved original Material/raw and full expected JSON remain only in ignored private target.",
+    "Original Windows 4h UUID/model/processes continue unchanged."
+  ]
+}
