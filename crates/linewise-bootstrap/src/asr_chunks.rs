@@ -465,27 +465,34 @@ fn validate_wire(
         ));
     }
     let seconds = (window.end_frame - window.start_frame) as f64 / f64::from(plan.sample_rate);
-    for segment in value["segments"]
+    for (index, segment) in value["segments"]
         .as_array()
         .ok_or(ChunkError::Invalid("missing ASR segments"))?
+        .iter()
+        .enumerate()
     {
-        for item in std::iter::once(segment).chain(
-            segment
+        // Cue bounds always use original seconds, never rounded milliseconds.
+        let within_window = |item: &serde_json::Value| {
+            ["start", "end"].into_iter().all(|field| {
+                item[field]
+                    .as_f64()
+                    .is_some_and(|stamp| stamp.is_finite() && stamp >= 0.0 && stamp <= seconds)
+            })
+        };
+        if !within_window(segment) {
+            return Err(ChunkError::Invalid(
+                "ASR evidence exceeds exact chunk frames",
+            ));
+        }
+        // A formerly rejected frame-overrun word must not sneak through
+        // millisecond rounding. Drop this whole list, preserving the raw.
+        if !subtitle.cues[index].words.is_empty()
+            && segment
                 .get("words")
                 .and_then(|words| words.as_array())
-                .into_iter()
-                .flatten(),
-        ) {
-            for field in ["start", "end"] {
-                let stamp = item[field]
-                    .as_f64()
-                    .ok_or(ChunkError::Invalid("invalid ASR timestamp"))?;
-                if !stamp.is_finite() || stamp < 0.0 || stamp > seconds {
-                    return Err(ChunkError::Invalid(
-                        "ASR evidence exceeds exact chunk frames",
-                    ));
-                }
-            }
+                .is_none_or(|words| !words.iter().all(within_window))
+        {
+            subtitle.cues[index].words.clear();
         }
     }
     let offset = ((u128::from(window.start_frame) * 1000 + u128::from(plan.sample_rate / 2))

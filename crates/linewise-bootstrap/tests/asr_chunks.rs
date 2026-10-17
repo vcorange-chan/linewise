@@ -118,6 +118,113 @@ fn raw_saved_cursor_gap_reopens_and_accepts_existing_bytes_without_inference() {
 }
 
 #[test]
+fn persisted_zero_width_word_chunk_reopens_without_replacing_raw_or_losing_other_cue_words() {
+    let fixture = Fixture::new();
+    let plan_id = fixture.plan.id().unwrap();
+    let mut wire = fixture.wire(0);
+    wire["response"]["segments"] = json!([
+        {"start":0.0,"end":1.0,"text":"a","words":[{"word":"a","start":0.1,"end":0.7,"probability":0.9}]},
+        {"start":1.0,"end":2.0,"text":"b","words":[{"word":"b","start":1.7,"end":1.7,"probability":0.9}]},
+        {"start":16.0,"end":17.0,"text":"c","words":[{"word":"c","start":16.1,"end":16.1,"probability":0.9}]}
+    ]);
+    let raw = encode(wire);
+    fixture
+        .stores
+        .asr_chunks
+        .preserve_raw(
+            &fixture.key,
+            &plan_id,
+            0,
+            &fixture.plan.window(0).unwrap(),
+            &raw,
+        )
+        .unwrap();
+    let key = fixture.key.clone();
+    let path = fixture.path.clone();
+    drop(fixture);
+    let stores = linewise_storage::SqliteStores::open(path).unwrap();
+    let coordinator = ChunkCoordinator::new(stores.asr_chunks.clone());
+    let mut state = coordinator.restore(&plan_id).unwrap();
+    let subtitle = coordinator
+        .accept_pending(&key, &mut state)
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.cursor().next_index, 1);
+    assert_eq!(subtitle.cues[0].words.len(), 1);
+    assert!(subtitle.cues[1].words.is_empty());
+    assert!(subtitle.cues[2].words.is_empty());
+    assert_eq!(subtitle.cues[2].start_ms, 16_000);
+    assert_eq!(subtitle.cues[2].end_ms, 17_000);
+    assert_eq!(
+        stores.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap().1,
+        raw
+    );
+}
+
+#[test]
+fn exact_raw_segment_overrun_still_rejects_even_when_all_words_are_dropped() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+    let mut wire = fixture.wire(0);
+    wire["response"]["segments"][0]["end"] = 30.000_001.into();
+    wire["response"]["segments"][0]["words"][0]["end"] = 0.0.into();
+    let raw = encode(wire);
+    assert!(matches!(
+        coordinator.preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(0).unwrap(),
+            &raw
+        ),
+        Err(ChunkError::Invalid(_))
+    ));
+    assert_eq!(state.cursor().next_index, 0);
+    assert_eq!(
+        fixture
+            .stores
+            .asr_chunks
+            .raw_chunk(&fixture.plan.id().unwrap(), 0)
+            .unwrap()
+            .unwrap()
+            .1,
+        raw
+    );
+}
+
+#[test]
+fn rounded_word_overrun_is_dropped_but_not_retained_as_exact_frame_evidence() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+    let mut wire = fixture.wire(0);
+    wire["response"]["segments"][0]["end"] = 30.0.into();
+    wire["response"]["segments"][0]["words"][0]["end"] = 30.000_001.into();
+    let raw = encode(wire);
+    let subtitle = coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(0).unwrap(),
+            &raw,
+        )
+        .unwrap();
+    assert_eq!(subtitle.cues[0].end_ms, 30_000);
+    assert!(subtitle.cues[0].words.is_empty());
+    assert_eq!(state.cursor().next_index, 1);
+    assert_eq!(
+        fixture
+            .stores
+            .asr_chunks
+            .raw_chunk(&fixture.plan.id().unwrap(), 0)
+            .unwrap()
+            .unwrap()
+            .1,
+        raw
+    );
+}
+
+#[test]
 fn parser_rejection_retains_exact_raw_and_does_not_advance_or_replace_it() {
     for bad in [
         "language",

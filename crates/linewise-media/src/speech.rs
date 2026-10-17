@@ -141,22 +141,38 @@ pub fn parse_whisper_response(raw: &[u8]) -> Result<Subtitle> {
     }
     let mut cues = Vec::with_capacity(response.segments.len());
     for (index, segment) in response.segments.into_iter().enumerate() {
+        let start_ms = milliseconds(segment.start)?;
+        let end_ms = milliseconds(segment.end)?;
         let mut words = Vec::with_capacity(segment.words.len());
+        let mut previous_ms = start_ms;
         for word in segment.words {
-            if !word.probability.is_finite() || !(0.0..=1.0).contains(&word.probability) {
-                return Err(MediaError::Invalid("invalid speech confidence"));
+            let times = milliseconds(word.start)
+                .and_then(|start| milliseconds(word.end).map(|end| (start, end)));
+            // Keep the original millisecond acceptance for previously valid
+            // lists: words also participate in external grouping task bytes.
+            let reliable = times.as_ref().is_ok_and(|&(start, end)| {
+                start < end && start >= previous_ms && start >= start_ms && end <= end_ms
+            }) && word.probability.is_finite()
+                && (0.0..=1.0).contains(&word.probability);
+            if !reliable {
+                // Preserve the cue and exact raw response. As on Android, a
+                // partly unreliable list supplies no word timing for this cue.
+                words.clear();
+                break;
             }
+            let (start_ms, end_ms) = times?;
             words.push(WordSpan {
-                start_ms: milliseconds(word.start)?,
-                end_ms: milliseconds(word.end)?,
+                start_ms,
+                end_ms,
                 text: word.word,
                 confidence: word.probability,
             });
+            previous_ms = end_ms;
         }
         cues.push(SubtitleCue {
             id: index as u64,
-            start_ms: milliseconds(segment.start)?,
-            end_ms: milliseconds(segment.end)?,
+            start_ms,
+            end_ms,
             end_estimated: false,
             text: segment.text,
             words,

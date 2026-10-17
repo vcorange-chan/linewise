@@ -1,0 +1,122 @@
+{
+  "validation_id": "windows-4h-asr-20261018-first-attempt",
+  "scope": "real installed model/public persistent queue; short failed prefix of prepared 4h input",
+  "status": "stopped_with_raw_preserved_requires_parser_fix",
+  "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+  "source": {
+    "path": "target/course-test-media-20261018/math2302-repeated-4h.wav",
+    "sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+    "frames": 230398396,
+    "sample_rate": 16000,
+    "seconds": 14399.89975,
+    "windows": 480,
+    "repeated_natural_recording": true
+  },
+  "model": {
+    "path": "small.pt",
+    "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+    "cpu_threads": 1,
+    "downloaded": false,
+    "changed": false
+  },
+  "headless": {
+    "path": "target/windows-native-current-03/linewise-headless.exe",
+    "sha256": "759923d728be0d3a3692355f5f90e91976b9b94ff355a39761868a959119e366",
+    "source_matches_candidate_d724b222": "target/windows-candidate-01/headless-source-proof.json"
+  },
+  "elapsed_seconds": 204.109,
+  "accepted_chunks": 1,
+  "raw_chunks_persisted": 2,
+  "job_state": "needs_manual",
+  "failure_code": "local_processing_requires_review",
+  "exact_numeric_diagnosis": {
+    "chunk": 1,
+    "segments": 8,
+    "words": 66,
+    "zero_width_words": [
+      {
+        "segment": 1,
+        "word": 0,
+        "start_ms": 1700,
+        "end_ms": 1700
+      },
+      {
+        "segment": 4,
+        "word": 7,
+        "start_ms": 16100,
+        "end_ms": 16100
+      }
+    ],
+    "cue_bounds_valid_and_within_exact_30s": true
+  },
+  "memory": {
+    "headless": {
+      "sampled_working_set_max_bytes": 14458880,
+      "sampled_private_bytes_max": 2789376,
+      "OS_peak_working_set_seen_bytes": 14520320,
+      "last_live_sample_cpu_seconds": 121.9375
+    },
+    "python": {
+      "sampled_working_set_max_bytes": 1893220352,
+      "sampled_private_bytes_max": 3532791808,
+      "OS_peak_working_set_seen_bytes": 2455998464,
+      "last_live_sample_cpu_seconds": 71.78125
+    }
+  },
+  "actors": {
+    "monitor_pid": 33460,
+    "monitor_tool_exit_code": 0,
+    "headless_pid": 42072,
+    "headless_exit_code": 0,
+    "headless_same_handle_signalled": true,
+    "headless_reader_joined": true,
+    "python_pid": 39560,
+    "python_same_handle_signalled": true,
+    "native_stage": "stopped"
+  },
+  "immutable_evidence": [
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\status.json",
+      "bytes": 1629,
+      "sha256": "f639a97a3ba5f7230364312fa312484ec90fe2510af6fefa362ded967e265ba2"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\observations.jsonl",
+      "bytes": 39218,
+      "sha256": "4c34fe99ea7cf623d79ca44df5c73316b3e7845d14c97dea97dafec4cb316a63"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\final-database-metadata.json",
+      "bytes": 3706,
+      "sha256": "439c5dc0013a8a696b3e654218ad2370db4ef181ea0ac751084a17010372a0b7"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\raw-validation-diagnosis.json",
+      "bytes": 738,
+      "sha256": "b741d8e8bba744d47e2c5a5bd15a52904862f77bc901d8ed32ee3079876a89c6"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\state.sqlite",
+      "bytes": 311296,
+      "sha256": "922e56010831b954ec096fa3342e9fa1b3cf1281d00256992fbaa1c75da507d7"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\submission.json",
+      "bytes": 863,
+      "sha256": "57553e1da1bc51ef3a3528ccad27ad15214205d993e7df111ccfbe2c7390bedb"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\first-attempt\\original-monitor-source.py",
+      "bytes": 15256,
+      "sha256": "03017ec3709523cdb71fb6ab388f64065f90ff66f7a70e2b209650a153c4db4d"
+    }
+  ],
+  "not_claimed": [
+    "4h inference completed",
+    "long-term memory stability",
+    "kill/restart prefix recovery (two-accepted-chunk trigger never reached)",
+    "full GUI memory",
+    "full course creation",
+    "external semantic model quality"
+  ]
+}

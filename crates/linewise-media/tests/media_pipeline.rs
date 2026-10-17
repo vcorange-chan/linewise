@@ -205,7 +205,7 @@ fn invalid_plan_and_cancel_leave_no_artifact() {
 }
 
 #[test]
-fn whisper_parsing_requires_valid_word_evidence_and_retains_raw_bytes() {
+fn whisper_parsing_drops_unreliable_word_lists_and_retains_valid_cues() {
     let raw = br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":" hi","words":[{"word":" hi","start":0.1,"end":0.7,"probability":0.9}]}]}"#;
     let transcript = parse_whisper_response(raw).unwrap();
     assert_eq!(transcript.cues[0].words[0].start_ms, 100);
@@ -213,8 +213,91 @@ fn whisper_parsing_requires_valid_word_evidence_and_retains_raw_bytes() {
     let corrupt = String::from_utf8(raw.to_vec())
         .unwrap()
         .replace("0.7", "2.0");
-    assert!(parse_whisper_response(corrupt.as_bytes()).is_err());
-    assert!(parse_whisper_response(br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"hi","words":[{"word":"hi","start":0.1,"end":0.7,"probability":2.0}]}]}"#).is_err());
+    let degraded = parse_whisper_response(corrupt.as_bytes()).unwrap();
+    assert!(degraded.cues[0].words.is_empty());
+    assert_eq!(degraded.cues[0].text, " hi");
+    assert_eq!(degraded.cues[0].end_ms, 1000);
+    assert!(parse_whisper_response(br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"hi","words":[{"word":"hi","start":0.1,"end":0.7,"probability":2.0}]}]}"#).unwrap().cues[0].words.is_empty());
+}
+
+#[test]
+fn zero_duration_words_only_remove_their_entire_cue_word_list() {
+    let raw = serde_json::to_vec(&serde_json::json!({"language":"en","segments":[
+        {"start":0.0,"end":1.0,"text":"a","words":[{"word":"a","start":0.1,"end":0.7,"probability":0.9}]},
+        {"start":1.0,"end":2.0,"text":"b","words":[{"word":"b","start":1.7,"end":1.7,"probability":0.9}]},
+        {"start":16.0,"end":17.0,"text":"c d","words":[{"word":"c","start":16.01,"end":16.05,"probability":0.9},{"word":" d","start":16.1,"end":16.1,"probability":0.9}]},
+        {"start":18.0,"end":19.0,"text":"e","words":[{"word":"e","start":18.1,"end":18.7,"probability":0.9}]}
+    ]})).unwrap();
+    let unchanged = raw.clone();
+    let subtitle = parse_whisper_response(&raw).unwrap();
+    assert_eq!(raw, unchanged);
+    assert_eq!(subtitle.cues.len(), 4);
+    assert_eq!(subtitle.cues[0].words.len(), 1);
+    assert!(subtitle.cues[1].words.is_empty());
+    assert!(subtitle.cues[2].words.is_empty());
+    assert_eq!(subtitle.cues[3].words.len(), 1);
+    assert_eq!(subtitle.cues[2].text, "c d");
+    assert_eq!(subtitle.cues[2].start_ms, 16_000);
+    assert_eq!(subtitle.cues[2].end_ms, 17_000);
+}
+
+#[test]
+fn rounded_word_times_cannot_invent_evidence_or_hide_invalid_cues() {
+    let base = serde_json::json!({"language":"en","segments":[{"start":0.0,"end":1.0,"text":"a b","words":[
+        {"word":"a","start":0.1,"end":0.5,"probability":0.9},
+        {"word":" b","start":0.6,"end":0.9,"probability":0.9}
+    ]}]});
+    for (start, end) in [(0.600_001, 0.600_002), (-0.000_001, 0.9)] {
+        let mut value = base.clone();
+        value["segments"][0]["words"][1]["start"] = start.into();
+        value["segments"][0]["words"][1]["end"] = end.into();
+        assert!(parse_whisper_response(&serde_json::to_vec(&value).unwrap())
+            .unwrap()
+            .cues[0]
+            .words
+            .is_empty());
+    }
+    for end in [0.0, -0.1] {
+        let mut value = base.clone();
+        value["segments"][0]["end"] = end.into();
+        assert!(parse_whisper_response(&serde_json::to_vec(&value).unwrap()).is_err());
+    }
+}
+
+#[test]
+fn legacy_successful_projection_bytes_remain_identical() {
+    // These exact seconds already passed the millisecond-based legacy parser.
+    // Do not silently tighten them and change an existing group request task.
+    let raw = br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"a b","words":[{"word":"a","start":0.1,"end":0.5,"probability":0.9},{"word":" b","start":0.499999,"end":1.000001,"probability":0.9}]}]}"#;
+    let subtitle = parse_whisper_response(raw).unwrap();
+    let expected = linewise_core::subtitle::Subtitle {
+        lang: "en".into(),
+        cues: vec![linewise_core::subtitle::SubtitleCue {
+            id: 0,
+            start_ms: 0,
+            end_ms: 1000,
+            end_estimated: false,
+            text: "a b".into(),
+            words: vec![
+                linewise_core::timing::WordSpan {
+                    start_ms: 100,
+                    end_ms: 500,
+                    text: "a".into(),
+                    confidence: 0.9,
+                },
+                linewise_core::timing::WordSpan {
+                    start_ms: 500,
+                    end_ms: 1000,
+                    text: " b".into(),
+                    confidence: 0.9,
+                },
+            ],
+        }],
+    };
+    assert_eq!(
+        serde_json::to_vec(&subtitle).unwrap(),
+        serde_json::to_vec(&expected).unwrap()
+    );
 }
 
 #[test]
