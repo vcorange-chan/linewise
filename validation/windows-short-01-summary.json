@@ -1,0 +1,125 @@
+{
+  "build_id": "windows-short-build-01",
+  "run_id": "windows-short-proof-01",
+  "native_source_head": "0019ed178395ff439b4f87c32eb33f17b6c9caa5",
+  "source_map_sha256": "a582ccc08c7da5d0a50281b3902c5947277046039e3db444ffe83ea2008b3552",
+  "diagnostic_tool_was_dirty_for_elapsed_fields": true,
+  "source_after_sha256": "103a998e0d6fe28ad95a72b339132872f0f5c3b32c014e9d61ad31a028bff69d",
+  "compilation_inputs_unchanged": true,
+  "artifacts": {
+    "linewise_app.exe": "9935ce4bde8e7fb78ddf653c085cc721631e7fa33f91a393ac2e770dccb9bda1",
+    "linewise_ffi.dll": "843a862601b9a7cc913b2b2b1c4626e3eb80b267a5cedcb7eccda3db3a4f84bd",
+    "data/flutter_assets/kernel_blob.bin": "7336f800499277a109fed63e1c18799d34e0b3f1c4bfe68bfa99c97c1609758e"
+  },
+  "build": {
+    "exit_code": 0,
+    "elapsed_ms": 174315
+  },
+  "run": {
+    "exit_code": 1,
+    "pid": 40804,
+    "elapsed_ms": 155600
+  },
+  "original_report": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-01\\short_flow.json",
+  "original_report_sha256": "b5a38ac20bf2238677cfc20b2055b6709002bf19cecc94c770e7f5c082f4f4b2",
+  "overall_status": "failed_cleanup_not_full_acceptance",
+  "errors": [
+    "Player: Native pause could not be confirmed (command, 8ms)"
+  ],
+  "stderr_sha256": "3c69f26a87e8256fa5ce1910e1ed208b0bc8c8464199076a3c3cc06d6cd5305a",
+  "diagnostic_error_attribution": {
+    "observed": "Player pause command unconfirmed plus disposed-player assertion in cleanup",
+    "source_review": "Diagnostic target awaited device.dispose then controller.dispose called it again unawaited; same actual player disposed twice",
+    "product_pause_bug_established": false,
+    "raw_evidence_preserved": true,
+    "fixed_tool_not_yet_native_revalidated": true
+  },
+  "confirmed_actions": {
+    "real_local_asr": true,
+    "asr_stage_ui": true,
+    "queued_cancel_actual_button": true,
+    "prepare_original_uuid_resume_actual_button": true,
+    "result_open_actual_buttons": true,
+    "real_player_clock_advanced": true,
+    "dictation_actual_field_and_button": true,
+    "review_actual_good_button": true,
+    "fresh_native_session_course_and_original_task": true
+  },
+  "asr": {
+    "request_id": "01a14a68-d99c-7e15-9865-0c5235e23f22",
+    "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+    "words": 15,
+    "complete_chunk": true,
+    "chunk_sha256": "26b9d1bb39c5f214dcbf5ff02c820a4badfe7b90c4d2bf8a6b5569596ee05eb7",
+    "recipe_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-01\\speech\\recipe-aa5bcd452f824630f6541c41bcaffdac603e57743c05efd7b11e0df2446c5ca7.json",
+    "recipe_sha256": "aa5bcd452f824630f6541c41bcaffdac603e57743c05efd7b11e0df2446c5ca7",
+    "engine_recipe_hash": "854bf9c62ce828eb4f917c228a92f69b654ce21300314457a1ccfcc5636d031f",
+    "preflight_elapsed_ms": 12349,
+    "preflight_elapsed_is_not_recipe_identity": true,
+    "ack_elapsed_ms": 416,
+    "stage_to_first_group_observation_ms": 131723,
+    "elapsed_scope": "Observed ASR stage to first group HTTP request; includes preflight, model work, persistence and observation, not isolated inference benchmark"
+  },
+  "queued_cancel": {
+    "request_id": "01a14a68-dbee-70f0-84fd-441557573a9d",
+    "state": "cancelled",
+    "resume_of_cancelled_claimed": false
+  },
+  "prepare_resume": {
+    "request_id": "01a14a6a-e298-71f8-ab58-e2893c34cd0f",
+    "failure": {
+      "code": "provider_not_sent",
+      "kind": "retryable",
+      "task_id": null
+    },
+    "completed_generation": 2,
+    "each_received_input_once": true,
+    "http_operations": [
+      "group_fragments",
+      "rewrite_sentence",
+      "translate"
+    ]
+  },
+  "persisted_readonly_counts": {
+    "processing_jobs": 3,
+    "processing_commands": 2,
+    "asr_chunks": 1,
+    "practice_events": 2,
+    "srs_records": 1
+  },
+  "persisted_jobs": [
+    {
+      "request_id": "01a14a68-d99c-7e15-9865-0c5235e23f22",
+      "state": "completed",
+      "stage": "resegment"
+    },
+    {
+      "request_id": "01a14a68-dbee-70f0-84fd-441557573a9d",
+      "state": "cancelled",
+      "stage": null
+    },
+    {
+      "request_id": "01a14a6a-e298-71f8-ab58-e2893c34cd0f",
+      "state": "completed",
+      "stage": "translate"
+    }
+  ],
+  "course_material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+  "source_unchanged": true,
+  "screenshots": {
+    "01-real-asr-stage.png": "01e1cde14b882cd57b09b928a84483180643dbb28fd781c94a3d6b7eab039102",
+    "02-queued-cancelled.png": "ba918914d19e0dc337ed71a2f8372d4f74baf5efc4f148b757a806b8f5d5808f",
+    "03-real-asr-review.png": "fc54186e5d21e1d07983f8ff4d6bce5bb3674eaec37a786199938a3274a247ca",
+    "04-prepare-not-sent.png": "b558038b6ec0b55fdc188085b28e960a76301d9d759eb64fe25402195d906d02",
+    "05-prepared-review.png": "f1380f4b48dd891f63208f8480fa518aa1fa5f4c4a9e49943b208b84e1dfbcb5",
+    "06-review-queue.png": "69b222245672450f61a2efbcf8d26551b8f95562ec34275e5d8efdf5a19b60bb"
+  },
+  "scope_limits": [
+    "HTTP grouping/rewrite/translation are explicit local fixtures, no external service quality proof",
+    "Public controller import entry, no file picker validation",
+    "Only queued cancellation; active ASR cancel/kill recovery not claimed",
+    "nativeRanges off; no sentence pause functional acceptance or five-material human listening",
+    "No new millisecond measurements; historical reports unchanged",
+    "No video rendering proof in audio-only capture presentation"
+  ]
+}

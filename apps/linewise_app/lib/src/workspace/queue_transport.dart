@@ -11,12 +11,14 @@ bool isQueueSubmission(String route) =>
 
 Future<dynamic> submitProcessing(
   PendingWrite request,
-  Future<dynamic> Function(Map<String, dynamic>) query,
-) async {
+  Future<dynamic> Function(Map<String, dynamic>) query, {
+  Future<void> Function()? beforeSubmit,
+}) async {
   final accepted = await query({
     'queue_get': {'request_id': request.id},
   });
   if (accepted != null) return accepted;
+  await beforeSubmit?.call();
   return query({
     'queue_submit': {
       'command': await processingCommand(request),
@@ -62,13 +64,15 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
       };
     case 'queue_audio':
       return {
-        'audio_source': {
+        payload['native_config'] == null
+            ? 'audio_source'
+            : 'native_audio_source': {
           'request': {
             'idempotency_key': request.id,
             'source_path': payload['source_path'],
             'language': payload['language'],
           },
-          'config': payload['whisper_config'],
+          'config': payload['native_config'] ?? payload['whisper_config'],
         },
       };
     default:

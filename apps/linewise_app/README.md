@@ -1,21 +1,30 @@
-# linewise_app · 极客壳骨架（v0）
+# linewise_app · OMP 极客客户端
 
-Flutter 壳工程。壳零业务（06 §4.1）：只渲染与转发——判分、工序状态机、
-文本润色等业务规则一律在 Rust 核心；本包页面为静态骨架 + 演示 mock 数据。
+Flutter Windows/Android 客户端。页面读取共享 Rust app/SQLite 的实际资料、
+课程、学习记录与持久任务；判分、工序状态机、文本清洗和播放边界规则只在 Rust。
+当前平台验收与未完成项分别见 `UI_HANDOFF.md` 和仓库根 `PROGRESS.md`，
+代码已接线、受控测试通过与实际设备验收不能互相替代。
 
 ## 结构
 
 - `lib/src/shell/` — 左轨六页导航（导入/进度/审查/学习/复习/设置），
   栈深 ≤ 2（跨页跳转至多一层，Android 返回键 / Esc 同效一次回上级）、
   命令面板（Ctrl+K / ⌘K，纯导航）、深色高密度主题（中性色，品牌色后续接入）。
-- `lib/src/bridge/` — FFI 对接层（三通道）：
-  - 命令：`CommandGateway`（探针 `ping` 已接线，业务命令占位待接）；
-  - 事件：`BridgeController.publish` 折叠（FFI 回声事件 + 演示驱动的
-    `TaskStageChanged`）；
+- `lib/src/workspace/` — 共享状态、持久 outbox、原生传输与媒体执行薄层；
+  所有页面共用一个 controller，不自行推断切句、ASR 游标、播放轨道或 FSRS 间隔。
+- `lib/src/bridge/` — 引擎健康和生命周期：
+  - `CommandGateway` 保留 `ping` 健康探针；业务通过 workspace 转发；
+  - `BridgeController` 接收 FFI 回声事件；真实处理工序从 Rust 每个任务的持久投影读取；
   - 握手：`init(api_version)` 各报各号；失败降级为「仅浏览」横幅，
     不阻塞界面（无配置可进应用浏览导入）。
-- `lib/src/pages/` — 六页占位骨架（语义文案，无技术术语）。
-- `lib/src/mock/demo_data.dart` — 演示数据（正式数据经查询通道下发）。
+- `lib/src/pages/` — 导入、进度、审查、学习、复习和设置；主路径不再使用演示课程。
+- `lib/src/rust/` — 生成的桥接代码，由共享接口生成，不在客户端重复业务实现。
+
+Windows 本地音视频识别、字幕/TXT 导入和整理文稿走持久队列：命令发送前保存 UUID，
+受理后释放页面；处理完成后由用户打开结果。确认丢失时先查询原编号，不能换编号重派。
+Android 新音视频入口通过 `prepareNativeRuntime` 在可见界面取得前台服务许可，再把
+`native_audio_source` 交给同一 Rust 队列；Dart 不先执行一遍解码或识别。
+普通查询和打开资料库不启动前台服务。旧待确认命令保留其原语义，不批量改写收条。
 
 ## 冒烟
 
@@ -27,9 +36,13 @@ cargo test   # workspace 根，FFI 侧不因壳改动回退
 
 运行日志以 `SMOKE|` 前缀输出握手 / 事件 / 探针结果。
 
-## 2026-10-17 接续状态
+## 原生与实际流程验证
 
-核心已增加 app/bootstrap/headless 与 SQLite；本壳已修复空搜索、延迟握手销毁、系统返回和启动降级。真实业务会话绑定在 `src/rust/api/session.dart`（DTO 单源 app）；六页 mock 和 R2–R5 尚未切到真实 ViewState/事件，不能将骨架视为可用的完整制课软件。
+真实业务会话绑定在 `src/rust/api/session.dart`，两个本地入口共用 bootstrap 装配。
+设备文件选择、安全凭据、播放器、Android 前台服务仍须实际平台验证。
+句末暂停现按 ADR-CODEX-05 / `functional_v3`：不截词不串句、状态一致、至少五段
+真机试听；旧毫秒报告保留历史，不能自动改记通过。原生范围实验默认关闭，启用前
+必须通过独立竞态回归及功能运行，不因局部探针通过就称产品已验收。
 
 原生桥接测试使用本机调试 DLL 和 headless 构建产物：
 
@@ -42,3 +55,8 @@ flutter test test/native_bridge_test.dart --no-pub
 ```
 
 该测试实际加载 DLL，验证 Unicode/RTL 与 endEstimated 往返，以及 headless 写入的真实 SQLite 材料通过 FFI 查询/命令重放。没有设置环境变量时明确跳过原生测试，普通组件测试仍运行；跳过不能记作原生通过。
+
+`tool/windows_short_flow.dart` 是独立实际短语音验证入口，运行时需要全新 proof 目录、
+已有 Whisper 程序/模型和真实口语 WAV；它使用明确标注的本机 HTTP 语义夹具，
+不证明外部语义服务质量或文件选择器操作。首次实际运行及退出缺陷原件见
+`validation/windows-short-01-summary.json`（仓库根），不把工具的流程完成字段当整包通过。

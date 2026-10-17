@@ -2,6 +2,12 @@
 
 > 2026-10-18 现行口径：ADR-CODEX-05 / `functional_v3`，以不截词不串句、播放状态一致和至少五段真机试听验收；下文 80/50/30ms、冷热统计与环回均为历史记录，不再作为发布门。不继续测量专项。后续按 Windows 短素材闭环、取消恢复、Android 真机流程接线；未完成项不因口径调整自动通过。
 
+## 2026-10-18 Android 持久音频入口（接线，设备待验）
+
+Android 新音视频命令经 outbox 原 UUID 保存受理确认，再交 `queue_submit.native_audio_source`：request 仅含 idempotency_key/source_path/language，config 复用现有设置的 model_path 与自持 job_root。Dart 不先运行解码/识别，阶段许可、分块原件、游标、取消和恢复均由 Rust 决定。旧 pending 的 import_audio 仍保留原含义，不把业务完成收条改成队列确认。
+
+NativeWorkspaceApi 先查询原 ACK；只有不存在时才通过 MethodChannel.prepareNativeRuntime 等待可见前台服务和 JNI 注册，然后 submit。实际 Resume 前读取 Rust job/allowed_actions，再准备服务，原 UUID 与 expected_revision 不变；普通 query/open 不启动服务。前台许可失败不派发，原 outbox 请求保留。5 项新边界测试与现有 queue/workspace 合计 21 项通过；Android 完整包、Activity 重建、后台及真实分块取消仍待设备验收。
+
 ## 2026-10-18 Windows 本地识别入队与工序展示
 
 Windows `importAudio` 通过既有 `queue_submit(audio_source)` 保存受理确认，发送前 outbox 保存 UUID，确认丢失先按原 UUID 查询任务，原输入不因恢复确认而重新读取。受理后立即释放页面，当前课程不切走；完成后由实际“打开结果”按钮选择课程。Android 仍保留原生识别串接路径，不能把本批 Windows 入队等同 Android 全流程持久队列。
@@ -9,6 +15,10 @@ Windows `importAudio` 通过既有 `queue_submit(audio_source)` 保存受理确�
 进度页在队列模式下只读取每个 job 的持久 `stage`，无工序则显示“尚无工序记录”；不再拼入其他任务的全局事件百分比。工序文本仅为展示标签，许可动作仍读取 Rust `allowed_actions`，客户端不新增调度、ASR 或恢复规则。
 
 本批 11 项 queue/widget 测试、既有 workspace 5 项回归通过，五文件定向 analyze 无问题。首次新增测试错误地赋值只读 events 集合，编译失败后改为 addAll 并全批重跑通过。真实本地模型/完整短素材流程另用 `tool/windows_short_flow.dart` 独立运行，当前工具待原生构建实测；不据这些受控测试计入平台闭环。原生范围开关仍默认关闭，不新增毫秒测量、不宣称 functional_v3 试听验收通过。
+
+首轮实际短流程现已固定：build/windows-short-build-01，HEAD0019ed1 加诊断耗时字段，461 编译输入前后 SHA 不变；完整 Windows debug 构建 170.4s，实际 run 155.6s，exit1 保留。small 本机模型产生完整 15 词/一块真实原件；ACK416ms，预检12349ms；观察到 ASR 工序至首个分组 HTTP 请求约131.7s，该区间含预检、模型、落盘和观察，不是隔离的推理基准。实际工序页、queued 停止、Prepare 已知 NotSent 原 UUID 继续、打开结果、播放时钟推进、实际听写输入/保存、良好评级和 Native 重开均执行；HTTP 分组/重写/译文明确夹具，各收到一次。SQLite 只读确认3任务、1 ASR块、2练习事件、1句卡。
+
+exit1 的错误保留在 `validation/windows-short-01-summary.json`：诊断工具先手动 dispose 设备、随后 controller.dispose 又调用一次，造成第二次 pause 命令失败和 disposed-player 异常；不能据此先判产品暂停失败，也不能把整包标为通过。后续诊断 wrapper 改为共享同一个退出 Future，由 controller 发起后显式等候；真实 controller 生命周期定向回归验证底层仅释放一次、等待实际退出，不重跑已完成 ASR。该修正仍需实际原生清理复验。只计 queued 取消及已知 NotSent 恢复，不扩称 active ASR 取消或 kill 后恢复已验收；无文件选择器、外部语义质量、可见视频或五段人工试听证据。
 
 2026-10-17：六页主路径已移除静态演示素材和模拟进度，读取同一 Rust app/SQLite。账号、支付和云同步未进入客户端。
 

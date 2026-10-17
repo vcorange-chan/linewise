@@ -371,18 +371,26 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> importAudio(String path, String language) async {
     await run(() async {
-      final queued = queueProcessing && Platform.isWindows;
+      final queued =
+          queueProcessing && (Platform.isWindows || Platform.isAndroid);
       final result = await _write(queued ? 'queue_audio' : 'import_audio', {
         'source_path': path,
         'language': language,
-        'android_model_path': preferences['android_whisper_model_path'],
-        'whisper_config': {
-          'executable': preferences['whisper_executable'] ?? '',
-          'ffmpeg': preferences['ffmpeg_path'] ?? '',
-          'model_dir': preferences['whisper_model_dir'] ?? '',
-          'model': preferences['whisper_model'] ?? 'base',
-          'job_root': '${root.path}/speech',
-          'ffprobe_path': preferences['ffprobe_path'],
+        if (queued && Platform.isAndroid)
+          'native_config': {
+            'model_path': preferences['android_whisper_model_path'] ?? '',
+            'job_root': '${root.path}/speech',
+          }
+        else ...{
+          'android_model_path': preferences['android_whisper_model_path'],
+          'whisper_config': {
+            'executable': preferences['whisper_executable'] ?? '',
+            'ffmpeg': preferences['ffmpeg_path'] ?? '',
+            'model_dir': preferences['whisper_model_dir'] ?? '',
+            'model': preferences['whisper_model'] ?? 'base',
+            'job_root': '${root.path}/speech',
+            'ffprobe_path': preferences['ffprobe_path'],
+          },
         },
       });
       if (queued) {

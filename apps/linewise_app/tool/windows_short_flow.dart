@@ -29,13 +29,14 @@ const source = String.fromEnvironment('LINEWISE_SPEECH_SOURCE');
 
 /// Audio-only screenshot presentation: real player stays active, no Texture is
 /// submitted to RepaintBoundary. This cannot prove visible-video rendering.
-class _AudioPresentation implements PlaybackDevice {
-  _AudioPresentation(this.player);
-  final MediaKitDevice player;
+class AudioDiagnosticDevice implements PlaybackDevice {
+  AudioDiagnosticDevice(this.player);
+  final PlaybackDevice player;
+  Future<void>? _disposal;
   @override
   Future<void> apply(Map<String, dynamic> view) => player.apply(view);
   @override
-  Future<void> dispose() => player.dispose();
+  Future<void> dispose() => _disposal ??= player.dispose();
   @override
   Widget buildVideo() => const Center(child: Icon(Icons.headphones, size: 48));
 }
@@ -60,6 +61,7 @@ Future<void> main() async {
           'nativeRanges remains off; five-material human listening absent',
     },
     'native_ranges': false,
+    'phase': 'startup',
     'external_semantic_service': false,
     'import_trigger':
         'public WorkspaceController.importAudio, no file-picker proof',
@@ -93,6 +95,7 @@ Future<void> main() async {
   final groupGate = Completer<void>();
   final groupEntered = Completer<void>();
   final histories = <String, String>{};
+  final flowClock = Stopwatch()..start();
   try {
     final speech = File(
       source.isEmpty ? '$repo/target/media-proof/hello.fixture.wav' : source,
@@ -113,6 +116,7 @@ Future<void> main() async {
           final operation = input['operation'] as String;
           (report['received_http'] as List).add({
             'operation': operation,
+            'observed_elapsed_ms': flowClock.elapsedMilliseconds,
             'ordinal': (report['received_http'] as List).length + 1,
             'fixture_input': input,
           });
@@ -176,7 +180,9 @@ Future<void> main() async {
     final player = MediaKitDevice(
       onEvent: (event) => controller.playbackEvent(event),
       onInvalidate: () => controller.invalidateDevicePlayback(),
-      onError: (error) => (report['errors'] as List).add('Player: $error'),
+      onError: (error) => (report['errors'] as List).add(
+        'Player during ${report['phase']}: $error',
+      ),
     );
     controller = WorkspaceController(
       api: NativeWorkspaceApi(),
@@ -186,7 +192,7 @@ Future<void> main() async {
         Directory('${root.path}/outbox'),
         newId: const Uuid().v7,
       ),
-      device: _AudioPresentation(player),
+      device: AudioDiagnosticDevice(player),
     );
     workspace = controller;
     await controller.start();
@@ -265,6 +271,8 @@ Future<void> main() async {
         if (histories[id] != signature) {
           histories[id] = signature;
           (report['job_observations'] as List).add(job);
+          (report['job_observations'] as List).last['observed_elapsed_ms'] =
+              flowClock.elapsedMilliseconds;
           save();
         }
         if (done(job)) {
@@ -286,7 +294,12 @@ Future<void> main() async {
     }
 
     nav.selectRoot(ShellPageId.progress);
+    final admissionClock = Stopwatch()..start();
+    report['phase'] = 'asr';
+    report['audio_submit_observed_ms'] = flowClock.elapsedMilliseconds;
     await controller.importAudio(speech.path, 'en');
+    report['audio_admission_ack_elapsed_ms'] =
+        admissionClock.elapsedMilliseconds;
     require(
       !controller.busy && controller.lastSubmittedJobId != null,
       'ASR admission did not free UI',
@@ -294,6 +307,7 @@ Future<void> main() async {
     final audioId = controller.lastSubmittedJobId!;
     report['audio_request_id'] = audioId;
     await waitJob(audioId, (job) => job['stage'] == 'asr');
+    report['asr_stage_observed_ms'] = flowClock.elapsedMilliseconds;
     await screenshot('01-real-asr-stage');
     await controller.importAudio(speech.path, 'en');
     final cancelledId = controller.lastSubmittedJobId!;
@@ -310,6 +324,7 @@ Future<void> main() async {
     );
     await screenshot('02-queued-cancelled');
     await groupEntered.future.timeout(const Duration(minutes: 3));
+    report['asr_group_request_observed_ms'] = flowClock.elapsedMilliseconds;
     groupGate.complete();
     report['audio_completed'] = await waitJob(
       audioId,
@@ -336,6 +351,7 @@ Future<void> main() async {
     // it supplies no new dispatch permission: only Rust handles the same UUID.
     await server.close(force: true);
     server = null;
+    report['phase'] = 'prepare';
     nav.selectRoot(ShellPageId.review);
     await frame();
     await invokeActualButton(capture, const ValueKey('prepare-course'));
@@ -389,6 +405,7 @@ Future<void> main() async {
       'Shared audio asset missing',
     );
     nav.selectRoot(ShellPageId.study);
+    report['phase'] = 'playback';
     await frame();
     await invokeActualButton(capture, const ValueKey('play-pause'));
     await waitIdle(controller);
@@ -402,6 +419,7 @@ Future<void> main() async {
       await waitIdle(controller);
     }
     report['playback_after_pause'] = controller.playback;
+    report['phase'] = 'dictation';
     await frame();
     TextField? input;
     void findInput(Element element) {
@@ -423,6 +441,7 @@ Future<void> main() async {
     );
     report['dictation'] = controller.score;
     nav.selectRoot(ShellPageId.recall);
+    report['phase'] = 'review';
     await screenshot('06-review-queue');
     await invokeActualButton(capture, const ValueKey('rate-good'));
     await waitIdle(controller);
@@ -443,12 +462,14 @@ Future<void> main() async {
       'Unresolved outbox intents remain',
     );
     final materialId = controller.materialId;
-    await controller.device!.dispose();
+    report['phase'] = 'dispose_before_reopen';
     controller.dispose();
+    await controller.device!.dispose();
     workspace = null;
     await native.closeSession();
     nativeOpen = false;
     final reopened = NativeWorkspaceApi();
+    report['phase'] = 'reopen';
     await reopened.open('${root.path}/linewise.sqlite');
     nativeOpen = true;
     await reopened.configure(config, {
@@ -468,17 +489,18 @@ Future<void> main() async {
     report['fresh_session_course'] = persisted;
     report['fresh_session_original_job'] = original;
     report['scope_completed'] = true;
+    report['phase'] = 'complete';
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');
   } finally {
     if (!groupGate.isCompleted) groupGate.complete();
     watchdog.cancel();
+    workspace?.dispose();
     try {
       await workspace?.device?.dispose();
     } catch (error) {
       (report['errors'] as List).add('Device cleanup: $error');
     }
-    workspace?.dispose();
     if (nativeOpen) {
       try {
         await native.closeSession();

@@ -22,7 +22,32 @@ const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
 const _mediaChannel = MethodChannel('dev.linewise/media');
 
+Future<dynamic> _readNativeCommand(Map<String, dynamic> command) async =>
+    jsonDecode(await native.workspaceCommand(commandJson: jsonEncode(command)));
+
+Future<void> _prepareNativeRuntime() async {
+  final prepared = await _mediaChannel.invokeMethod<bool>(
+    'prepareNativeRuntime',
+  );
+  if (prepared != true) {
+    throw PlatformException(
+      code: 'native_runtime_unavailable',
+      message: '本地处理服务暂时无法启动，请保持应用在前台后重试。',
+    );
+  }
+}
+
 class NativeWorkspaceApi implements WorkspaceApi {
+  NativeWorkspaceApi({
+    this.readCommand = _readNativeCommand,
+    this.prepareNativeRuntime = _prepareNativeRuntime,
+    this.platformIsAndroid,
+  });
+
+  final Future<dynamic> Function(Map<String, dynamic>) readCommand;
+  final Future<void> Function() prepareNativeRuntime;
+  final bool? platformIsAndroid;
+  bool get _androidRuntime => platformIsAndroid ?? Platform.isAndroid;
   String? _activeJob;
   bool _cancelRequested = false;
 
@@ -69,9 +94,21 @@ class NativeWorkspaceApi implements WorkspaceApi {
   @override
   Future<void> open(String path) => native.openSession(dbPath: path);
   @override
-  Future<dynamic> query(Map<String, dynamic> command) async => jsonDecode(
-    await native.workspaceCommand(commandJson: jsonEncode(command)),
-  );
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    final resume = command['queue_resume'];
+    if (_androidRuntime && resume is Map) {
+      final job = await readCommand({
+        'queue_get': {'request_id': resume['request_id']},
+      });
+      if (job is Map &&
+          job['operation'] == 'audio_source' &&
+          (job['allowed_actions'] as List? ?? []).contains('resume')) {
+        await prepareNativeRuntime();
+      }
+    }
+    return readCommand(command);
+  }
+
   @override
   Future<void> configure(
     Map<String, dynamic> config,
@@ -86,7 +123,13 @@ class NativeWorkspaceApi implements WorkspaceApi {
     if (isQueueSubmission(request.route)) {
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
-      return submitProcessing(request, query);
+      return submitProcessing(
+        request,
+        query,
+        beforeSubmit: _androidRuntime && request.payload['native_config'] is Map
+            ? prepareNativeRuntime
+            : null,
+      );
     }
     if (request.route != 'save_playback') {
       _cancelRequested = false;
@@ -252,7 +295,7 @@ Future<WorkspaceController> createLocalWorkspace() async {
   );
   controller = WorkspaceController(
     api: api,
-    queueProcessing: Platform.isWindows,
+    queueProcessing: Platform.isWindows || Platform.isAndroid,
     cancelCurrent: api.cancel,
     root: root,
     device: output,
