@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "scope": "pinned_source_extracted_controlled_AO_harness_and_stock_client_hooks_no_real_device_audio",
+  "recorded_at": "2026-10-17T14:06:11.131613+00:00",
+  "commit": "652a1dd907",
+  "dll_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+  "mpv_version": "mpv v0.36.0-403-g652a1dd907",
+  "mpv_configuration": "-Dc_link_args=-Wl,--gc-sections -Dcpp_link_args=-Wl,--gc-sections -Dgpl=false -Db_lto=true -Db_ndebug=true -Dlibmpv=true -Dpdf-build=enabled -Dlua=disabled -Djavascript=enabled -Duchardet=enabled -Dlcms2=enabled -Dopenal=disabled -Dspirv-cross=enabled -Dvulkan=disabled -Dlibplacebo=disabled -Degl-angle=enabled -Dprefix=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw -Dlibdir=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw/lib -Dbuildtype=release -Ddefault_library=shared -Dprefer_static=True --cross-file=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/meson_cross.txt",
+  "source_provenance": {
+    "scope": "source_extracted_controlled_AO_ports_no_real_audio",
+    "created_at": "2026-10-17T14:01:22.913698+00:00",
+    "commit": "652a1dd907",
+    "sources": [
+      {
+        "path": "player/audio.c",
+        "sha256": "2d19e99b4577f9a09cc2663e45c5b60fe5d987b1d2f94b5af16fae2105a544c1",
+        "bytes": 31377,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/player/audio.c"
+      },
+      {
+        "path": "player/command.c",
+        "sha256": "b6bf28c872507a16fc9f203c224fea4d75dc9277b5487b9eb090fad5fb617883",
+        "bytes": 237849,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/player/command.c"
+      },
+      {
+        "path": "audio/out/buffer.c",
+        "sha256": "fbbebbba661e6f9f6d7bd4264972a1e0ddb2f173fbb38e20dd326a05b4de1595",
+        "bytes": 20694,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/audio/out/buffer.c"
+      },
+      {
+        "path": "audio/out/ao_wasapi.c",
+        "sha256": "4024990cf5325e1dead6942ad0b2accc39b9c230ce11b68b30c720b533f9e467",
+        "bytes": 16020,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/audio/out/ao_wasapi.c"
+      },
+      {
+        "path": "libmpv/client.h",
+        "sha256": "881b4efe23976d5e9bd7ed21ef990cdee40353ecc705ee8d77ec5e3c470e184a",
+        "bytes": 85779,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/libmpv/client.h"
+      },
+      {
+        "path": "DOCS/man/input.rst",
+        "sha256": "ad9aa4aa5a0ca9343c000c4e45de6149c88070bdb4e51c47ac029a75e27c26d3",
+        "bytes": 157293,
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd907/DOCS/man/input.rst"
+      }
+    ],
+    "harness_sha256": "94ebb20ce3401177cc5bbaa2f424ef1151eb76c701d1f4f0e73a4cb80ca97757",
+    "patch_sha256": "41b4ed9c67d2fdde3ee652e22293ada4867e07523fc66f2f15981207ae883260",
+    "full_mpv_patch_built": false,
+    "product_modified": false,
+    "note": "Patch is diagnostic-only draft. AO pointer lacks material/generation identity; no terminal API or v2 acceptance is provided."
+  },
+  "harness_compile_exit_code": 0,
+  "harness_run_exit_code": 0,
+  "harness_warnings": [
+    "MSVC C4100: unused prop parameter in extracted upstream property function"
+  ],
+  "counterexample_result": {
+    "upstream_counterexamples_passed": 5,
+    "partial_block_buffer_playing": false,
+    "before_reset_audio_pts": 0.32,
+    "after_reset_helper_audio_pts": 0.4,
+    "eof_property_unavailable": true,
+    "driver_stop_only_requested": true,
+    "actual_audio_or_hardware_measured": false
+  },
+  "harness_adaptations": [
+    "C compound-literal bool out-param storage replaced by a named bool for C++",
+    "C void-pointer conversion to MPContext made explicit for C++",
+    "Dependencies clock/queue/driver supplied as controlled ports; no real device or speaker"
+  ],
+  "patch_apply_check_exit_code": 0,
+  "full_mpv_patch_built": false,
+  "actual_native_stop_measured": false,
+  "engine_boundary_nfr_passed": false,
+  "stock_hook_probe": {
+    "scope": "stock_client_API_capability_ao_null_no_physical_audio",
+    "libmpv_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "audio_sha256": "3df0025cdeb1aff937e40cceff4cf9ff8195bb07ffb73b4613a66728d60a750b",
+    "tool_sha256": "35c476ab5960179238158475c79ab0ad0be9cbb0238c128c45250f0577adf07f",
+    "scenarios": [
+      {
+        "keep_open": true,
+        "events": [
+          {
+            "event_id": 11,
+            "received_qpc_100ns": 758155351579
+          },
+          {
+            "event_id": 6,
+            "received_qpc_100ns": 758155351712
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155353033,
+            "name": "audio-pts",
+            "format": 0
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155354629,
+            "name": "eof-reached",
+            "format": 0
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155483782
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155485690
+          },
+          {
+            "event_id": 8,
+            "received_qpc_100ns": 758155485851
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155485901,
+            "name": "eof-reached",
+            "format": 3,
+            "flag": false
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155488262
+          },
+          {
+            "event_id": 21,
+            "received_qpc_100ns": 758155489229
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155490675,
+            "name": "eof-reached",
+            "format": 3,
+            "flag": true
+          },
+          {
+            "event_id": 25,
+            "received_qpc_100ns": 758155492092,
+            "hook": "on_unload",
+            "audio_pts": null,
+            "pause": "no",
+            "query_returned_qpc_100ns": 758155492749
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155493493
+          },
+          {
+            "event_id": 7,
+            "received_qpc_100ns": 758155495000
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155495058,
+            "name": "eof-reached",
+            "format": 0
+          },
+          {
+            "event_id": 25,
+            "received_qpc_100ns": 758155495170,
+            "hook": "on_after_end_file",
+            "audio_pts": null,
+            "pause": "no",
+            "query_returned_qpc_100ns": 758155495420
+          }
+        ],
+        "eof_snapshot": {
+          "audio_pts": null,
+          "pause": "no",
+          "actual_ao": "null",
+          "query_returned_qpc_100ns": 758155491208
+        },
+        "stop_after_observed_eof": true
+      },
+      {
+        "keep_open": false,
+        "events": [
+          {
+            "event_id": 11,
+            "received_qpc_100ns": 758155545884
+          },
+          {
+            "event_id": 6,
+            "received_qpc_100ns": 758155545996
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155547336,
+            "name": "audio-pts",
+            "format": 0
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155547650,
+            "name": "eof-reached",
+            "format": 0
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155646384
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155648164
+          },
+          {
+            "event_id": 8,
+            "received_qpc_100ns": 758155648338
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155648387,
+            "name": "eof-reached",
+            "format": 3,
+            "flag": false
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155649593
+          },
+          {
+            "event_id": 21,
+            "received_qpc_100ns": 758155649850
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155651913,
+            "name": "eof-reached",
+            "format": 3,
+            "flag": true
+          },
+          {
+            "event_id": 25,
+            "received_qpc_100ns": 758155652493,
+            "hook": "on_unload",
+            "audio_pts": null,
+            "pause": "no",
+            "query_returned_qpc_100ns": 758155652723
+          },
+          {
+            "event_id": 18,
+            "received_qpc_100ns": 758155653528
+          },
+          {
+            "event_id": 7,
+            "received_qpc_100ns": 758155655468
+          },
+          {
+            "event_id": 22,
+            "received_qpc_100ns": 758155655569,
+            "name": "eof-reached",
+            "format": 0
+          },
+          {
+            "event_id": 25,
+            "received_qpc_100ns": 758155655666,
+            "hook": "on_after_end_file",
+            "audio_pts": null,
+            "pause": "no",
+            "query_returned_qpc_100ns": 758155655856
+          }
+        ],
+        "eof_snapshot": {
+          "audio_pts": null,
+          "pause": "no",
+          "actual_ao": "null",
+          "query_returned_qpc_100ns": 758155652408
+        }
+      }
+    ],
+    "errors": [],
+    "actual_engine_stop_qpc_observed": false,
+    "nfr_measured": false,
+    "event_timestamps": "client_receive_QPC_not_native_transition_QPC",
+    "qpc_frequency": 10000000,
+    "mpv_version": "mpv v0.36.0-403-g652a1dd907",
+    "mpv_configuration": "-Dc_link_args=-Wl,--gc-sections -Dcpp_link_args=-Wl,--gc-sections -Dgpl=false -Db_lto=true -Db_ndebug=true -Dlibmpv=true -Dpdf-build=enabled -Dlua=disabled -Djavascript=enabled -Duchardet=enabled -Dlcms2=enabled -Dopenal=disabled -Dspirv-cross=enabled -Dvulkan=disabled -Dlibplacebo=disabled -Degl-angle=enabled -Dprefix=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw -Dlibdir=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw/lib -Dbuildtype=release -Ddefault_library=shared -Dprefer_static=True --cross-file=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/meson_cross.txt",
+    "completed_at": "2026-10-17T14:04:05.755904+00:00"
+  },
+  "stock_probe_interpretation": "With ao=null, both keep-open range and natural unload produce unavailable audio-pts in EOF snapshot and both legal unload hooks; confirms public lifecycle/API behavior, not WASAPI hardware timing",
+  "stock_api_limit": "No suitable public atomic terminal-audio-pts plus native-QPC hook/property was found; wakeup callback forbids client API reentry",
+  "minimal_patch_scope": "Only diagnostic before-AO-reset formula/QPC and WASAPI Stop/GetPosition-before-Reset logging. AO pointer alone has no material/generation identity, so patch is not a terminal contract",
+  "preserved_failed_attempts": [
+    {
+      "path": "target/mpv-terminal-spike-02/build.log",
+      "cause": "Harness MPMAX std::max could not deduce mixed int/double; changed to upstream-equivalent ternary"
+    },
+    {
+      "path": "target/mpv-terminal-spike-03/terminal-observation-diagnostic.patch",
+      "cause": "Windows text-write CRLF prevented patch applying to LF upstream; fresh04 uses LF"
+    }
+  ],
+  "evidence_files": {
+    "target\\mpv-terminal-spike-04\\source-provenance.json": "591816451577ff6c0b53c56c0ba327b7f02de907209e05f74959b6aae10de43e",
+    "target\\mpv-terminal-spike-04\\source_counterexample.cpp": "94ebb20ce3401177cc5bbaa2f424ef1151eb76c701d1f4f0e73a4cb80ca97757",
+    "target\\mpv-terminal-spike-04\\source_counterexample.exe": "470405e2eea449a2ce17e1d3ff0eaf0cb9a0a9d986249cdce586e5f10a72acb2",
+    "target\\mpv-terminal-spike-04\\build.log": "e1a52f6e5ba72517ad5d39a5fd5dbacf6dc594afc78eb5ce995d40fe5a79bd59",
+    "target\\mpv-terminal-spike-04\\run.log": "04fc1220ee29ce48a47398199276cbeef2cb0c8f60930302579d41db2fe0fd83",
+    "target\\mpv-terminal-spike-04\\stock-hooks-02.json": "23bdc365a77aad17d74e528b13455b3d69425c9cc91461f250dd8520bfde37e2",
+    "target\\mpv-terminal-spike-04\\terminal-observation-diagnostic.patch": "41b4ed9c67d2fdde3ee652e22293ada4867e07523fc66f2f15981207ae883260",
+    "apps\\linewise_app\\tool\\mpv_terminal_spike.py": "fef540d3499c6aa8b9fd230cd96f4c49ef72559df5115decc931a59734eb01df",
+    "apps\\linewise_app\\tool\\mpv_stock_terminal_probe.py": "35c476ab5960179238158475c79ab0ad0be9cbb0238c128c45250f0577adf07f"
+  }
+}

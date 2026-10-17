@@ -1,5 +1,7 @@
 # 真实客户端接线交接
 
+> 2026-10-18 现行口径：ADR-CODEX-05 / `functional_v3`，以不截词不串句、播放状态一致和至少五段真机试听验收；下文 80/50/30ms、冷热统计与环回均为历史记录，不再作为发布门。不继续测量专项。后续按 Windows 短素材闭环、取消恢复、Android 真机流程接线；未完成项不因口径调整自动通过。
+
 2026-10-17：六页主路径已移除静态演示素材和模拟进度，读取同一 Rust app/SQLite。账号、支付和云同步未进入客户端。
 
 ## 模块边界
@@ -222,3 +224,12 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 串行一次WASAPI捕获run20261017T134911Z-4901a8be1a8c，8/8数字样本/暂停确认代理分析成功、errors=[]，原件及包QPC/原始样本SHA见validation/windows-loopback-01-summary.json。未取得actual_engine_stop_QPC，精确drain定义仍未验收；数字tap未知硬件或enginecopy，也不是扬声器。factor1代理(last_nonzero−pause_confirmation)108.527–267.1823ms，阈值factor0.5/1/2中位数240.0421/196.5708/134.4925ms，敏感性大，不据单值推断固定物理排空或解释旧70–90ms全部原因。pause调用确认往返0.1066–0.2247ms不保证实际render-stop界限。未改audio-buffer或产品默认行为。
 
 原始schema1 report的engine_stop_uncertainty_interval_ms命名过强，摘要单独纠正其仅为pause调用窗口，原件不回写；measurement_completed仅指捕获/代理分析8次成功。未来工具schema2改调用窗口字段、显式actual_engine_stop=false，并记录mpv configuration；4离线oracle复跑通过0.244s，无音频重跑。实际原报告/旧NFR报告全部不变，PROGRESS由根统一，不因上述诊断增加性能验收。
+
+
+### 原生终态可观测性：固定源与受控原型
+
+未改产品、未重编完整mpv。新tool/mpv_terminal_spike.py从实际652a1dd907固定SHA源提取函数，MSVC受控AO/时钟harness编译运行exit0，保留上游未使用prop参数C4100 warning；5反例说明短尾块playing=false时仍可有AO延迟，EOF公开属性不可用，reset清delay后helper可从0.32变0.4而真正驱动Stop还未执行，不能直接删guard伪装达标。该0.32是受控状态值，不是硬件实测。
+
+stock DLL合法hook探针实际2场景通过（ao=null，不开设备音频）：范围keep-open EOF以及自然卸载的audio-pts和on_unload/on_after_end_file均null；事件接收QPC不等于native transition。诊断patch仅before-reset实际公式/QPC与WASAPI Stop后Reset前IAudioClock/QPC两点日志，对原字节git apply --check通过，仍未完整编译/硬件运行；AO指针尚未绑定课程代次，不是可消费终态收条。
+
+原型与最小扩展/构建路径见TERMINAL_AUDIO_OBSERVABILITY.md，不可变摘要validation/windows-terminal-observability-01-summary.json。后续能力需要原生Stop完成+冻结设备位置/真实AO提交frame→PTS映射+同nonce原子收条；不回填边界、不用last-valid/time-pos，不改变Rust AB/选句规则。此前网页解析器压缩行号，PAUSE文档固定源锚点已纠正到command.c L798–807，旧摘要不回写。5反例/stock API原型不能计入30ms NFR或真实drain验收。

@@ -1,0 +1,50 @@
+--- a/player/audio.c
++++ b/player/audio.c
+@@ -933,6 +933,20 @@
+                        mp_status_str(mpctx->audio_status));
+             mpctx->audio_status = STATUS_EOF;
+             mp_wakeup_core(mpctx);
++            // OMP DIAGNOSTIC ONLY: actual stock formula before AO reset.
++            // This is not a replacement clock or a hardware-stop receipt.
++            uint64_t omp_q0 = mp_raw_time_us();
++            double omp_written = written_audio_pts(mpctx);
++            double omp_delay = ao_get_delay(ao_c->ao);
++            double omp_pts = omp_written == MP_NOPTS_VALUE ? MP_NOPTS_VALUE :
++                             omp_written - mpctx->audio_speed * omp_delay;
++            uint64_t omp_q1 = mp_raw_time_us();
++            MP_WARN(mpctx, "OMP_TERMINAL phase=before_eof_reset ao=%p "
++                    "pts=%.12f written=%.12f speed=%.9f delay=%.12f "
++                    "raw_qpc_us_before=%llu raw_qpc_us_after=%llu\n",
++                    (void *)ao_c->ao, omp_pts, omp_written, mpctx->audio_speed,
++                    omp_delay, (unsigned long long)omp_q0,
++                    (unsigned long long)omp_q1);
+             // stops untimed AOs, stops pull AOs from streaming silence
+             ao_reset(ao_c->ao);
+         } else {
+--- a/audio/out/ao_wasapi.c
++++ b/audio/out/ao_wasapi.c
+@@ -154,7 +154,24 @@
+     struct wasapi_state *state = ao->priv;
+     HRESULT hr;
+     MP_DBG(state, "Thread Reset\n");
++    uint64_t omp_before = mp_raw_time_us();
+     hr = IAudioClient_Stop(state->pAudioClient);
++    uint64_t omp_after = mp_raw_time_us();
++    UINT64 omp_position = 0, omp_stamp = 0;
++    HRESULT omp_clock_hr = IAudioClock_GetPosition(state->pAudioClock,
++                                                  &omp_position, &omp_stamp);
++    uint64_t omp_clock_after = mp_raw_time_us();
++    // Stop freezes device position. Capture BEFORE Reset zeroes that position.
++    // Reset also occurs on load/restart: this does not imply range completion.
++    MP_WARN(ao, "OMP_TERMINAL phase=driver_stop ao=%p stop_hr=%ld "
++            "clock_hr=%ld position=%llu clock_frequency=%llu "
++            "clock_qpc_100ns=%llu stop_qpc_us_before=%llu "
++            "stop_qpc_us_after=%llu clock_read_qpc_us_after=%llu\n",
++            (void *)ao, (long)hr, (long)omp_clock_hr,
++            (unsigned long long)omp_position,
++            (unsigned long long)state->clock_frequency,
++            (unsigned long long)omp_stamp, (unsigned long long)omp_before,
++            (unsigned long long)omp_after, (unsigned long long)omp_clock_after);
+     if (FAILED(hr))
+         MP_ERR(state, "IAudioClient_Stop returned: %s\n", mp_HRESULT_to_str(hr));
+ 

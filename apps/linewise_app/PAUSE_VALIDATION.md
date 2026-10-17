@@ -1,5 +1,7 @@
 # 句末暂停测量：新旧证据与输出诊断
 
+> 2026-10-18：本文以下为历史测量方案和证据，已被 ADR-CODEX-05 / `functional_v3` 替代，不再要求 30ms、冷热 N≥30、环回或引擎锚点。现行验收为有界播放不截词不串句、状态一致及不少于五段真机人工试听；停止追加测量专项，既有数据不回改。
+
 2026-10-17，依据 ADR-CODEX-03 / 09 NFR-T1。本文是测量执行边界，不是性能通过报告。
 
 ## 引擎边界 probe
@@ -39,10 +41,12 @@
 
 实际组合为06l固定EXE/DLL/engine复制件加单独编译的diagnostic Dart资源，不是新完整包或发布验收；原06l资源与二进制未改。初次资源编译因PowerShell未quoted dotted TargetFile失败，第二次quoted参数exit0且生成资源SHA与复制件相符；成功时无stdout，故独立结果元数据代替不存在的成功日志。源/资源/原生SHA在同摘要及target/windows-boundary-v2-proof-01/runtime-manifest.json。
 
-实际libmpv为`mpv v0.36.0-403-g652a1dd907`，DLL SHA256=`d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc`，FFmpeg n6.0，完整configuration保存在摘要。对应[官方commit的audio-pts实现](https://github.com/mpv-player/mpv/blob/652a1dd907/player/command.c#L740-L749)在audio_status达到EOF后直接返回UNAVAILABLE；这与本轮EOF后即时空属性相吻合。它解释当前后端的终态可观测缺口，不提供30ms数值，也不构成换时钟或修改冻结口径的授权。
+实际libmpv为`mpv v0.36.0-403-g652a1dd907`，DLL SHA256=`d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc`，FFmpeg n6.0，完整configuration保存在摘要。对应[官方commit的audio-pts实现](https://github.com/mpv-player/mpv/blob/652a1dd907/player/command.c#L798-L807)在audio_status达到EOF后直接返回UNAVAILABLE；这与本轮EOF后即时空属性相吻合。它解释当前后端的终态可观测缺口，不提供30ms数值，也不构成换时钟或修改冻结口径的授权。
 
 一次WASAPI数字环回run `20261017T134911Z-4901a8be1a8c`，采样器与分析exit0，8/8捕获/暂停确认代理分析完成，errors为空；**真正actual_engine_stop_QPC未取得，用户定义的精确drain仍未完成**。同一QPC频率10MHz，48kHz stereo float32，包首帧QPC加实际帧偏移对齐；暂停调用往返0.1066–0.2247ms只描述调用窗口。既未证明硬件tap，也不是扬声器/空气测量。
 
 摘要`validation/windows-loopback-01-summary.json`保留阈值敏感性：基线峰值0、非零阈值2.384185791015625e-7；0.5/1/2倍阈值的代理最大值分别375.564/267.1823/265.6823ms，中位数240.0421/196.5708/134.4925ms。阈值敏感性很强，不能选单一分布称固定物理drain，也不能证明旧70–90ms全部来自排空。未改变播放器audio-buffer（只读报告0.2s），没有产品参数或分级。
 
 原始schema1报告及raw/packet数据保持不可变。其中`engine_stop_uncertainty_interval_ms`字段原命名过强：它实际仅由pause命令/确认QPC计算，摘要明确纠正为调用窗口代理；原`measurement_completed=true`仅表示8次捕获/代理分析成功。后续工具schema2使用`pause_call_window_delta_interval_ms`并显式actual_engine_stop_qpc_observed=false，不追改本次原件。旧80ms证据继续保持原结论。
+
+后续原生终态可观测性调查/受控原型见TERMINAL_AUDIO_OBSERVABILITY.md。此处源码锚点已按直接下载固定原字节纠正（网页解析器会压缩行号）；旧已提交摘要保持不可变。
