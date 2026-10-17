@@ -91,7 +91,8 @@ impl MediaRuntime for FfmpegRuntime {
         target: &Path,
         control: &ProcessControl,
     ) -> Result<wav::WavInfo> {
-        self.probe(source, control)?;
+        let info = self.probe(source, control)?;
+        let timeline_seconds = format!("{:.3}", info.duration_ms as f64 / 1000.0);
         // Reserve an unused output. Originals and completed artifacts are never replaced.
         let reservation = OpenOptions::new()
             .write(true)
@@ -116,6 +117,10 @@ impl MediaRuntime for FfmpegRuntime {
                     "-vn",
                     "-sn",
                     "-dn",
+                    "-af",
+                    "aresample=async=1:first_pts=0,apad",
+                    "-t",
+                    &timeline_seconds,
                     "-ac",
                     "1",
                     "-ar",

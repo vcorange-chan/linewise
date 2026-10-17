@@ -46,7 +46,10 @@ object LocalMediaDecoder {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
             } ?: error("Source has no supported audio track")
             val format = extractor.getTrackFormat(track)
-            val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
+            // Timeline belongs to the container, including initial/trailing audio gaps.
+            val durationUs = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+                .filter { it.containsKey(MediaFormat.KEY_DURATION) }
+                .maxOfOrNull { it.getLong(MediaFormat.KEY_DURATION) } ?: 0L
             require(durationUs in 1..14_400_000_000L) { "Media duration must be known and at most four hours" }
             val mime = format.getString(MediaFormat.KEY_MIME) ?: error("Audio format missing")
             extractor.selectTrack(track)
@@ -56,7 +59,7 @@ object LocalMediaDecoder {
             var encoding = AudioFormat.ENCODING_PCM_16BIT
             RandomAccessFile(target, "rw").use { output ->
                 output.write(ByteArray(44))
-                val writer = PcmWriter(output, sampleRate, channels)
+                val writer = PcmWriter(output, sampleRate, channels, cancelled)
                 if (mime == "audio/raw") {
                     if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) encoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING)
                     val input = ByteBuffer.allocateDirect(65536)
@@ -66,7 +69,7 @@ object LocalMediaDecoder {
                         val size = extractor.readSampleData(input, 0)
                         if (size < 0) break
                         input.position(0); input.limit(size)
-                        writer.write(input, encoding)
+                        writer.write(input, encoding, extractor.sampleTime)
                         extractor.advance()
                     }
                 } else {
@@ -113,7 +116,7 @@ object LocalMediaDecoder {
                                     if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                         val buffer = decoder.getOutputBuffer(index) ?: error("Decoder output unavailable")
                                         buffer.position(info.offset); buffer.limit(info.offset + info.size)
-                                        writer.write(buffer, encoding)
+                                        writer.write(buffer, encoding, info.presentationTimeUs)
                                     }
                                     outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                                     lastProgress = SystemClock.elapsedRealtime()
@@ -123,7 +126,7 @@ object LocalMediaDecoder {
                     }
                 }
                 require(writer.frames > 0) { "Decoded audio is empty" }
-                writer.finish()
+                writer.finish(durationUs)
                 checkCancelled(cancelled)
                 val digest = MessageDigest.getInstance("SHA-256")
                 target.inputStream().buffered(65536).use { input ->
@@ -152,7 +155,7 @@ object LocalMediaDecoder {
         if (cancelled.get() || Thread.currentThread().isInterrupted) throw CancellationException("Media decoding cancelled")
     }
 
-    private class PcmWriter(private val output: RandomAccessFile, private var rate: Int, private var channels: Int) {
+    private class PcmWriter(private val output: RandomAccessFile, private var rate: Int, private var channels: Int, private val cancelled: AtomicBoolean) {
         var frames: Long = 0; private set
         private val scratch = ByteArray(65536)
         fun setFormat(newRate: Int, newChannels: Int) {
@@ -160,13 +163,18 @@ object LocalMediaDecoder {
             check(frames == 0L || (newRate == rate && newChannels == channels)) { "Audio format changed mid-stream" }
             rate = newRate; channels = newChannels
         }
-        fun write(buffer: ByteBuffer, encoding: Int) {
+        fun write(buffer: ByteBuffer, encoding: Int, presentationUs: Long) {
+            require(presentationUs in -1_000_000L..14_400_000_000L) { "Decoded timestamp exceeds timeline limit" }
             val width = when (encoding) {
                 AudioFormat.ENCODING_PCM_16BIT -> 2
                 AudioFormat.ENCODING_PCM_FLOAT -> 4
                 else -> error("Unsupported decoded PCM encoding")
             }
             require(buffer.remaining() % (width * channels) == 0) { "Partial decoded PCM frame" }
+            val clockFrame = (presentationUs.coerceAtLeast(0) * rate + 500_000) / 1_000_000
+            val tolerance = maxOf(1, rate / 1000)
+            if (clockFrame > frames + tolerance) writeZeros(clockFrame - frames)
+            check(clockFrame >= frames - tolerance) { "Decoded audio timestamps overlap" }
             val count = buffer.remaining() / (width * channels)
             require((frames + count) * channels * 2 <= 0xffff_ffffL - 36) { "Decoded WAV exceeds RIFF capacity" }
             require(frames + count <= rate.toLong() * 14400) { "Decoded audio exceeds four hours" }
@@ -189,7 +197,27 @@ object LocalMediaDecoder {
             }
             frames += count
         }
-        fun finish() {
+        private fun writeZeros(count: Long) {
+            require(count >= 0 && frames + count <= rate.toLong() * 14400) { "Audio gap exceeds timeline limit" }
+            require((frames + count) * channels * 2 <= 0xffff_ffffL - 36) { "Decoded WAV exceeds RIFF capacity" }
+            scratch.fill(0)
+            var remaining = count * channels * 2
+            while (remaining > 0) {
+                checkCancelled(cancelled)
+                val length = minOf(scratch.size.toLong(), remaining).toInt()
+                output.write(scratch, 0, length); remaining -= length
+            }
+            frames += count
+        }
+        fun finish(durationUs: Long) {
+            val timelineFrames = (durationUs * rate + 999_999) / 1_000_000
+            if (frames < timelineFrames) writeZeros(timelineFrames - frames)
+            else if (frames > timelineFrames) {
+                // Remove decoder padding beyond the container duration, never speech
+                // inside its timeline. AAC often decodes one partial padded frame.
+                frames = timelineFrames
+                output.setLength(44 + frames * channels * 2)
+            }
             val size = frames * channels * 2
             val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
             header.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt((size + 36).toInt())

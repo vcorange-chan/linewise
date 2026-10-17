@@ -288,6 +288,45 @@ fn actual_ffmpeg_extracts_local_audio_and_rendered_output_decodes() {
         .unwrap();
     assert_eq!(video_audio.frames, 16000);
     assert_eq!(fs::read(video).unwrap(), original_video);
+    let offset_video = dir.path("offset-video.mp4");
+    let status = std::process::Command::new(&runtime.ffmpeg)
+        .args([
+            "-nostdin",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=32x32:r=2:duration=2",
+            "-itsoffset",
+            "0.5",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000:duration=1",
+            "-t",
+            "2",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "64k",
+        ])
+        .arg(&offset_video)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let offset_audio = dir.path("offset-audio.wav");
+    let clock = runtime
+        .extract_pcm(&offset_video, &offset_audio, &ProcessControl::default())
+        .unwrap();
+    assert_eq!(clock.frames, 32000); // Entire two-second video timeline.
+    let bytes = fs::read(offset_audio).unwrap();
+    let samples = &bytes[clock.data_offset as usize..];
+    assert!(samples[..12800].iter().all(|sample| *sample == 0)); // first 400 ms
+    assert!(samples[51200..64000].iter().all(|sample| *sample == 0)); // final 400 ms
+    assert!(samples[22400..35200].iter().any(|sample| *sample != 0));
 }
 
 #[test]

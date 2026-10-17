@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
 import java.io.File
+import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,6 +33,20 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 LocalMediaDecoder.decode(source.path, cancelled.path, AtomicBoolean(true))
                 error("Cancellation was ignored")
             } catch (_: CancellationException) { check(!cancelled.exists()) }
+            val offsetSource = File(directory, "offset-video.mp4")
+            context.assets.open("media-offset-video.mp4").use { input -> offsetSource.outputStream().use { input.copyTo(it) } }
+            val offsetTarget = File(directory, "offset-decoded.wav").apply { delete() }
+            val offset = LocalMediaDecoder.decode(offsetSource.path, offsetTarget.path)
+            check(offset.frames == 96000L && offset.durationMs == 2000L) { "Video audio offset changed container duration: $offset" }
+            RandomAccessFile(offsetTarget, "r").use { file ->
+                val silence = ByteArray(48000 * 2 * 400 / 1000)
+                file.seek(44); file.readFully(silence)
+                check(silence.all { it == 0.toByte() }) { "Initial audio offset was removed" }
+                file.seek(44 + 48000 * 2 * 1600 / 1000); file.readFully(silence)
+                check(silence.all { it == 0.toByte() }) { "Trailing video silence was removed" }
+                file.seek(44 + 48000 * 2 * 700 / 1000); file.readFully(silence)
+                check(silence.any { it != 0.toByte() }) { "Audio was replaced with silence" }
+            }
             result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
