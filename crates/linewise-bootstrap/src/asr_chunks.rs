@@ -1,0 +1,300 @@
+//! Shared bounded-memory local-ASR journal coordination. Platform sessions own
+//! model/process IO and real exit evidence; this module never grants liveness,
+//! opens native work, or retries an external provider.
+use linewise_core::{
+    asr_chunks::{
+        AsrChunkCursor, AsrChunkManifest, AsrChunkPlan, AsrChunkRawReceipt, AsrChunkWindow,
+        CompleteChainProof, ValidatedChunkProof, MAX_CHUNK_RAW_BYTES,
+    },
+    native_stage::NativeStageKey,
+    ports::{AsrChunkRepo, StorageError},
+    Subtitle,
+};
+use linewise_media::speech::parse_whisper_response;
+use serde::Deserialize;
+use std::sync::Arc;
+
+#[derive(Debug)]
+pub enum ChunkError {
+    Storage(StorageError),
+    Invalid(&'static str),
+}
+impl From<StorageError> for ChunkError {
+    fn from(value: StorageError) -> Self {
+        Self::Storage(value)
+    }
+}
+
+/// Exact new-session wire, distinct from legacy whole-task Whisper JSON.
+/// Metadata is strict and cannot be substituted with a final whole-task prefix.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChunkEnvelope {
+    version: u32,
+    plan_id: String,
+    window: AsrChunkWindow,
+    complete: bool,
+    response: Box<serde_json::value::RawValue>,
+}
+
+/// Verified in-memory prefix. No Deserialize: restoration checks each accepted
+/// receipt in order without accumulating full-course raw or transcript text.
+pub struct ChunkState {
+    plan: AsrChunkPlan,
+    cursor: AsrChunkCursor,
+}
+impl ChunkState {
+    pub fn plan(&self) -> &AsrChunkPlan {
+        &self.plan
+    }
+    pub fn cursor(&self) -> &AsrChunkCursor {
+        &self.cursor
+    }
+    pub fn next_window(&self) -> Result<Option<AsrChunkWindow>, ChunkError> {
+        if self.cursor.next_index == self.plan.chunk_count().map_err(ChunkError::Invalid)? {
+            return Ok(None);
+        }
+        self.plan
+            .window(self.cursor.next_index)
+            .map(Some)
+            .map_err(ChunkError::Invalid)
+    }
+}
+
+pub struct ChunkCoordinator {
+    journal: Arc<dyn AsrChunkRepo>,
+}
+impl ChunkCoordinator {
+    pub fn new(journal: Arc<dyn AsrChunkRepo>) -> Self {
+        Self { journal }
+    }
+
+    /// Call once per session, before any remaining inference. The caller must
+    /// separately verify source/model/recipe and prior execution exit. Neither
+    /// a valid prefix nor this value is permission to revive a native process.
+    pub fn restore(&self, plan_id: &str) -> Result<ChunkState, ChunkError> {
+        let saved = self
+            .journal
+            .journal(plan_id)?
+            .ok_or(ChunkError::Invalid("missing ASR plan"))?;
+        let mut verified = saved.plan.initial_cursor().map_err(ChunkError::Invalid)?;
+        for index in 0..saved.cursor.next_index {
+            let (receipt, raw) = self
+                .journal
+                .raw_chunk(plan_id, index)?
+                .ok_or(ChunkError::Invalid("accepted ASR prefix has a hole"))?;
+            validate_link(&saved.plan, &verified, &receipt, &raw)?;
+            // Parse only an already-durable chunk and release its text here.
+            validate_wire(&saved.plan, &receipt.window, &raw)?;
+            verified = advanced(&verified, &receipt)?;
+        }
+        if verified != saved.cursor {
+            return Err(ChunkError::Invalid("ASR prefix differs from cursor"));
+        }
+        Ok(ChunkState {
+            plan: saved.plan,
+            cursor: verified,
+        })
+    }
+
+    /// Resolve a raw-saved / cursor-ACK gap before allowing native next(). It
+    /// returns the accepted transcript when raw exists; callers MUST NOT infer
+    /// that chunk again. Malformed raw stays durable and returns an error.
+    pub fn accept_pending(
+        &self,
+        key: &NativeStageKey,
+        state: &mut ChunkState,
+    ) -> Result<Option<Subtitle>, ChunkError> {
+        let Some(window) = state.next_window()? else {
+            return Ok(None);
+        };
+        let Some((receipt, raw)) = self
+            .journal
+            .raw_chunk(&state.plan.id().map_err(ChunkError::Invalid)?, window.index)?
+        else {
+            return Ok(None);
+        };
+        self.accept_saved(key, state, receipt, &raw).map(Some)
+    }
+
+    /// Save exact raw FIRST. A later schema/timing failure cannot erase it or
+    /// advance the cursor. No next-chunk dispatch is performed by this method.
+    pub fn preserve_and_accept(
+        &self,
+        key: &NativeStageKey,
+        state: &mut ChunkState,
+        window: &AsrChunkWindow,
+        raw: &[u8],
+    ) -> Result<Subtitle, ChunkError> {
+        if state.next_window()?.as_ref() != Some(window) {
+            return Err(ChunkError::Invalid("unexpected ASR chunk window"));
+        }
+        let receipt = self.journal.preserve_raw(
+            key,
+            &state.plan.id().map_err(ChunkError::Invalid)?,
+            state.cursor.revision,
+            window,
+            raw,
+        )?;
+        self.accept_saved(key, state, receipt, raw)
+    }
+
+    fn accept_saved(
+        &self,
+        key: &NativeStageKey,
+        state: &mut ChunkState,
+        receipt: AsrChunkRawReceipt,
+        raw: &[u8],
+    ) -> Result<Subtitle, ChunkError> {
+        validate_link(&state.plan, &state.cursor, &receipt, raw)?;
+        let subtitle = validate_wire(&state.plan, &receipt.window, raw)?;
+        let expected = advanced(&state.cursor, &receipt)?;
+        let cursor = self.journal.accept_chunk(
+            key,
+            state.cursor.revision,
+            &ValidatedChunkProof::after_validating_persisted_raw(receipt),
+        )?;
+        if cursor != expected {
+            return Err(ChunkError::Invalid("ASR cursor acknowledgement differs"));
+        }
+        state.cursor = cursor;
+        Ok(subtitle)
+    }
+
+    pub fn finish(
+        &self,
+        key: &NativeStageKey,
+        state: &ChunkState,
+    ) -> Result<AsrChunkManifest, ChunkError> {
+        if state.next_window()?.is_some() {
+            return Err(ChunkError::Invalid("incomplete ASR prefix"));
+        }
+        self.journal
+            .finish_manifest(
+                key,
+                state.cursor.revision,
+                &CompleteChainProof::after_verifying_contiguous_prefix(
+                    state.plan.id().map_err(ChunkError::Invalid)?,
+                    state.cursor.clone(),
+                ),
+            )
+            .map_err(ChunkError::Storage)
+    }
+}
+
+fn validate_link(
+    plan: &AsrChunkPlan,
+    cursor: &AsrChunkCursor,
+    receipt: &AsrChunkRawReceipt,
+    raw: &[u8],
+) -> Result<(), ChunkError> {
+    receipt.validate(plan, raw).map_err(ChunkError::Invalid)?;
+    if receipt.window
+        != plan
+            .window(cursor.next_index)
+            .map_err(ChunkError::Invalid)?
+        || receipt.previous_chain_hash != cursor.chain_hash
+    {
+        return Err(ChunkError::Invalid(
+            "ASR chunk is not the next contiguous link",
+        ));
+    }
+    Ok(())
+}
+fn advanced(
+    cursor: &AsrChunkCursor,
+    receipt: &AsrChunkRawReceipt,
+) -> Result<AsrChunkCursor, ChunkError> {
+    Ok(AsrChunkCursor {
+        next_index: cursor
+            .next_index
+            .checked_add(1)
+            .ok_or(ChunkError::Invalid("ASR cursor overflow"))?,
+        next_frame: receipt.window.end_frame,
+        chain_hash: receipt.chain_hash.clone(),
+        revision: cursor
+            .revision
+            .checked_add(1)
+            .ok_or(ChunkError::Invalid("ASR revision overflow"))?,
+    })
+}
+
+/// Convert one bounded response using the EXISTING Whisper evidence validator.
+/// Original seconds must fit the exact frame window before millisecond rounding.
+/// Empty silence chunks are valid; incomplete chunks or whole-task partials are
+/// not. IDs encode chunk/index, keeping cues unique without a full-course count.
+fn validate_wire(
+    plan: &AsrChunkPlan,
+    window: &AsrChunkWindow,
+    raw: &[u8],
+) -> Result<Subtitle, ChunkError> {
+    if raw.len() > MAX_CHUNK_RAW_BYTES {
+        return Err(ChunkError::Invalid("ASR chunk exceeds raw limit"));
+    }
+    let wire: ChunkEnvelope = serde_json::from_slice(raw)
+        .map_err(|_| ChunkError::Invalid("invalid ASR chunk envelope"))?;
+    if wire.version != 1
+        || !wire.complete
+        || wire.plan_id != plan.id().map_err(ChunkError::Invalid)?
+        || &wire.window != window
+    {
+        return Err(ChunkError::Invalid(
+            "ASR chunk completion or identity mismatch",
+        ));
+    }
+    let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
+        .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
+    if subtitle.lang != plan.language {
+        return Err(ChunkError::Invalid("ASR chunk language mismatch"));
+    }
+    let value: serde_json::Value = serde_json::from_str(wire.response.get())
+        .map_err(|_| ChunkError::Invalid("invalid Whisper JSON"))?;
+    if value
+        .get("runtime")
+        .and_then(|runtime| runtime.get("complete"))
+        .is_some_and(|complete| complete != &serde_json::Value::Bool(true))
+    {
+        return Err(ChunkError::Invalid(
+            "Whisper chunk reports an incomplete result",
+        ));
+    }
+    let seconds = (window.end_frame - window.start_frame) as f64 / f64::from(plan.sample_rate);
+    for segment in value["segments"]
+        .as_array()
+        .ok_or(ChunkError::Invalid("missing ASR segments"))?
+    {
+        for item in std::iter::once(segment).chain(
+            segment
+                .get("words")
+                .and_then(|words| words.as_array())
+                .into_iter()
+                .flatten(),
+        ) {
+            for field in ["start", "end"] {
+                let stamp = item[field]
+                    .as_f64()
+                    .ok_or(ChunkError::Invalid("invalid ASR timestamp"))?;
+                if !stamp.is_finite() || stamp < 0.0 || stamp > seconds {
+                    return Err(ChunkError::Invalid(
+                        "ASR evidence exceeds exact chunk frames",
+                    ));
+                }
+            }
+        }
+    }
+    let offset = ((u128::from(window.start_frame) * 1000 + u128::from(plan.sample_rate / 2))
+        / u128::from(plan.sample_rate)) as u64;
+    for cue in &mut subtitle.cues {
+        if cue.id > u32::MAX as u64 || window.index > u32::MAX as u64 {
+            return Err(ChunkError::Invalid("ASR cue identity overflow"));
+        }
+        cue.id |= window.index << 32;
+        cue.start_ms += offset;
+        cue.end_ms += offset;
+        for word in &mut cue.words {
+            word.start_ms += offset;
+            word.end_ms += offset;
+        }
+    }
+    Ok(subtitle)
+}

@@ -18,7 +18,7 @@ linewise-storage = { workspace = true, optional = true }
 linewise-media = { workspace = true, optional = true }
 async-trait.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 futures-channel = { version="0.3",optional=true }
 futures = { version="0.3",optional=true }
 

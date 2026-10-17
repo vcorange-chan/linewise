@@ -3,6 +3,8 @@
 #[cfg(feature = "factory-media")]
 pub mod alignment;
 #[cfg(feature = "factory-media")]
+pub mod asr_chunks;
+#[cfg(feature = "factory-media")]
 pub mod file_commands;
 #[cfg(feature = "factory-media")]
 pub mod local_transcript;
