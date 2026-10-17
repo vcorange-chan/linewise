@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-17 当前 **31 / 60 = 52%**（四舍五入）。用户要求每次关心进度均报告百分比。
+2026-10-17 当前 **32 / 60 = 53%**（四舍五入）。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -10,7 +10,7 @@
 | 2 真实制课链 | 7/10 | 70% |
 | 3 媒体与播放 | 6/10 | 60% |
 | 4 Windows 学习闭环 | 3/10 | 30% |
-| 5 Android 产品化 | 3/10 | 30% |
+| 5 Android 产品化 | 4/10 | 40% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -68,7 +68,7 @@
 - [ ] 最新完整 APK 安装启动
 - [ ] SAF 文件导入与授权回收
 - [ ] 系统安全凭据存储实际读写
-- [ ] Android 本机 ASR 实际运行
+- [x] Android 本机 ASR 实际运行（模拟器 JNI small 模型：1 段/15 词、37.218 秒；内存仍超 400MB 门，性能项未通过）
 - [ ] Android 学习/听写/复习/播放完整流程
 - [ ] 生命周期、前后台与返回恢复
 - [ ] 小屏布局和设备性能验收
@@ -86,3 +86,5 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+本次新增依据：`target/media-android-proof/asr-response.json` 与 `asr-verification.json` 的实际 JNI 推理输出。max_rss_kb=741484，不能据此宣布手机性能、完整 App 流程或阶段 5 已完成；量化和端到端联调继续。
