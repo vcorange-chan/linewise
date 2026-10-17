@@ -1,0 +1,221 @@
+{
+  "validation_id": "geek-candidate-e503f615-windows-build",
+  "recorded_at": "2026-10-17T19:57:51.537278+00:00",
+  "status": "windows_single_platform_release_artifact_fixed_and_runtime_gate_passed",
+  "candidate_commit": "e503f615819c9e3cba2629b4727086431904b9a0",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_dart_target": false,
+  "build": {
+    "target": "Windows",
+    "checks_skipped": true,
+    "exit_code": 0,
+    "flutter_reported_seconds": 184.7,
+    "worktree": "target/geek-release-source-01",
+    "temporary_short_drive": "W:",
+    "no_Both_invocation": true,
+    "log": {
+      "path": "target/geek-rebuild-e503-01/windows-build-01.log",
+      "sha256": "ea12ea33c049712e9778f5811f46bcb88d89a00b877f4224c0e86b2bcd2cd05f"
+    },
+    "manifest": {
+      "path": "target/geek-release-source-01/target/geek-release/manifest-e503f615-Windows.json",
+      "sha256": "fc4d7570636b5dcdb015a617d29ebd6954493b6f62f9882933ccb2b556c0e896"
+    },
+    "artifact": {
+      "name": "OMP-geek-windows-x64-e503f615.zip",
+      "bytes": 37615311,
+      "sha256": "bee682246f937cf7bd963a33f9e57592f208a943b7b26e3954f46fd460ae26b3",
+      "path": "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-e503f615.zip"
+    }
+  },
+  "source_guard": {
+    "tracked_files": 765,
+    "clean_detached_before_and_after": true,
+    "exact_bytes_unchanged": true,
+    "before": {
+      "path": "target/geek-rebuild-e503-01/source-before.json",
+      "sha256": "a2de16f29f989b93b3c61529dacb14ba0699f461e45a46ebe47e8cb02537f362"
+    },
+    "after": {
+      "path": "target/geek-rebuild-e503-01/source-after-windows.json",
+      "sha256": "21af1e30b422ca6ae7309c229c98156262901013e1d25e448163d9db29b96ffa"
+    },
+    "embedded_python_and_six_adapter_inputs": {
+      "path": "target/geek-rebuild-e503-01/embedded-inputs.json",
+      "sha256": "af5a1d0105a6fd8a71f27000f76802fe23d9415fe4eab830eb8efee95f9e3932"
+    },
+    "all_eight_in_tracked_guard": true,
+    "preserved_old_artifact_count": 13,
+    "prior_artifacts": {
+      "path": "target/geek-rebuild-e503-01/prior-artifacts.json",
+      "sha256": "a63eef8001c2790978e8850a1fe15548674c9f2a19a544591538ef748855cc0d"
+    },
+    "JNI_two_ABI_recipe_and_library_bytes_unchanged": true
+  },
+  "actual_extracted_package": {
+    "directory": "target/geek-windows-unpacked-e503f615-01",
+    "files": 26,
+    "complete_entry_hashes": [
+      {
+        "path": "data/app.so",
+        "bytes": 6767496,
+        "sha256": "d2aa29cfa6bbc51d410347ab353646fcac54bcc6a39a12933cbe6a2dce987634"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 864880,
+        "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 313,
+        "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 208,
+        "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 45,
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 112771,
+        "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 3632,
+        "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9"
+      },
+      {
+        "path": "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf",
+        "bytes": 257628,
+        "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+      },
+      {
+        "path": "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js",
+        "bytes": 374690,
+        "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+      },
+      {
+        "path": "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js",
+        "bytes": 13669,
+        "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17616,
+        "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+      },
+      {
+        "path": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+        "bytes": 1078,
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      {
+        "path": "d3dcompiler_47.dll",
+        "bytes": 4891080,
+        "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+      },
+      {
+        "path": "flutter_secure_storage_windows_plugin.dll",
+        "bytes": 159744,
+        "sha256": "f2a76619be329b2701776d50e1a21a97064909af2679313a88b4ded181b4fc37"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21274112,
+        "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3"
+      },
+      {
+        "path": "libEGL.dll",
+        "bytes": 472904,
+        "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+      },
+      {
+        "path": "libGLESv2.dll",
+        "bytes": 7414088,
+        "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+      },
+      {
+        "path": "libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      },
+      {
+        "path": "linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "fa9b89dc96d2b97268b9cae512877f5409d476e132c4d69e653a6fee4c47ec41"
+      },
+      {
+        "path": "linewise_ffi.dll",
+        "bytes": 10275328,
+        "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b"
+      },
+      {
+        "path": "media_kit_libs_windows_video_plugin.dll",
+        "bytes": 12800,
+        "sha256": "95fce2429f015d5b21bc3dba91d03b1fb8587d9455914b88de55a8c5bf86a641"
+      },
+      {
+        "path": "media_kit_video_plugin.dll",
+        "bytes": 151040,
+        "sha256": "92c6bf541a7a3eff978101a7f6111da037356f5e2bc5c42516f0eb091342b0e6"
+      },
+      {
+        "path": "native_assets.json",
+        "bytes": 45,
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+      },
+      {
+        "path": "vk_swiftshader.dll",
+        "bytes": 4808008,
+        "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+      },
+      {
+        "path": "vulkan-1.dll",
+        "bytes": 872776,
+        "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+      }
+    ],
+    "runtime_gate": {
+      "path": "target/geek-rebuild-e503-01/windows-runtime-pe-gate.json",
+      "sha256": "ac2905afe6ae39af3fd1484a2e2402559e13ce2c3339db652306d5c0bc3dda79"
+    },
+    "core_files": 10,
+    "install_manifest_entries": 24,
+    "install_manifest": {
+      "path": "target/geek-rebuild-e503-01/windows-install-manifest.txt",
+      "sha256": "62f07a1464212a9ba4d1357ad2e208ba93bf76cde372f8c08a1749a544bb95d9"
+    },
+    "pe_images": 12,
+    "no_Debug_CRT_normal_or_delay_imports": true,
+    "no_zlib": true,
+    "five_ANGLE_libraries_match_previous_actual_offscreen_probe": {
+      "path": "target/geek-rebuild-e503-01/angle-identity.json",
+      "sha256": "b218ed083fbf6a442c96cfc7124eb1e96f867233ae01e19d334f3455b5b5f2f8"
+    },
+    "ANGLE_probes_not_reexecuted_on_this_bundle": true
+  },
+  "new_FFI": {
+    "path": "target/geek-windows-unpacked-e503f615-01/linewise_ffi.dll",
+    "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+    "api_version": 3
+  },
+  "limitations": [
+    "SkipChecks is explicit: full regression is independently recorded by root; this script invocation does not claim to rerun it.",
+    "Static normal/delay PE import coverage and manifest checks do not prove dynamic dependencies or a clean Windows machine. Microsoft v14 x64 runtime remains an external prerequisite.",
+    "Existing five offscreen EGL probes are referenced only through exact matching library hashes; this is not a new GUI/video texture/player run.",
+    "No GUI, picker, installer, signing/distribution identity, device installation, model inference or real external semantic service is accepted by this build receipt.",
+    "Old candidates and all thirteen previously guarded artifacts remain unchanged. No binary reproducibility claim."
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "validation_id": "windows-native-contract-e503f615-20261018-01",
+  "recorded_at": "2026-10-17T19:57:51.537278+00:00",
+  "status": "passed",
+  "scope": "Twenty-three actual native tests in one invocation against the new clean fixed e503 Release DLL and independently fresh-built clean e503 headless; local loopback semantic fixtures and declared business clock inputs.",
+  "candidate_commit": "e503f615819c9e3cba2629b4727086431904b9a0",
+  "actual_run": {
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "reported_seconds": 34,
+    "concurrency": 1,
+    "command": "flutter test --no-pub --concurrency=1 --reporter expanded test/native_bridge_test.dart test/native_transport_contract_test.dart test/native_workspace_events_test.dart test/native_import_test.dart test/native_entry_contract_test.dart test/native_processing_contract_test.dart test/native_playback_contract_test.dart test/native_subtitle_format_contract_test.dart",
+    "log": {
+      "path": "target/geek-rebuild-e503-01/native-tests-01.log",
+      "sha256": "8e57ec9f38c3801c3f6b3061d37e5749a2c2c46d22ca871b3375a897e456af08"
+    },
+    "test_sources": [
+      {
+        "path": "apps/linewise_app/test/native_bridge_test.dart",
+        "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_transport_contract_test.dart",
+        "sha256": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142",
+        "cases": 3,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_workspace_events_test.dart",
+        "sha256": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf",
+        "cases": 2,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_import_test.dart",
+        "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+        "sha256": "4ea92e6429e4d7bcf0607c296d60375acc7d2ccabd81cd4c8c0ac40522055b57",
+        "cases": 6,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+        "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+        "cases": 6,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+        "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f",
+        "cases": 1,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      },
+      {
+        "path": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+        "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2",
+        "cases": 3,
+        "before_after_identical": true,
+        "source_commit": "e503f615819c9e3cba2629b4727086431904b9a0"
+      }
+    ],
+    "before_source_hashes": {
+      "path": "target/geek-rebuild-e503-01/test-source-before.json",
+      "sha256": "574ad0eaddf69c5a110090a05e1a328aa305d1df2947c4b25393a5c2f4960d0c"
+    },
+    "after_source_hashes": {
+      "path": "target/geek-rebuild-e503-01/test-source-after.json",
+      "sha256": "e1f6e5af18f5d614bb4f6ba6e1f8a77c9a9b78daf49143f76b0c5a585b536817"
+    },
+    "test_expectations_modified_for_this_run": false,
+    "diagnostics_retained": {
+      "fail_to_post_message_to_Dart": 3,
+      "context": "Typed-stream receiver/session-close scenario emitted these diagnostics; all original messages remain in the log and its two lifecycle assertions passed."
+    }
+  },
+  "native_pair": {
+    "FFI": {
+      "path": "target/geek-windows-unpacked-e503f615-01/linewise_ffi.dll",
+      "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b",
+      "origin": "actual new Windows ZIP entry, never replaced with an older DLL",
+      "api_version": 3
+    },
+    "headless": {
+      "path": "target/geek-headless-e503-01/linewise-headless.exe",
+      "bytes": 9640448,
+      "sha256": "e7760cc34497995b44d504a9868c3db7f09a91fc0ce39120bbf84bc1b39f42ed"
+    },
+    "fresh_headless_build": {
+      "path": "target/geek-headless-e503-01/artifacts.json",
+      "sha256": "05c08b57189c407fd1723198e0b9be38b737040a03759760291d86fab48e27a0"
+    },
+    "full_source_guard_files": 765,
+    "independent_before_after_guard": true,
+    "same_clean_fixed_source_including_embedded_python_and_six_adapter_files": true,
+    "not_reused_after_only_dev_headless": true,
+    "binary_reproducibility_claimed": false
+  },
+  "independent_oracle": {
+    "core_processing": {
+      "path": "target/geek-rebuild-e503-01/independent-native-oracle.json",
+      "sha256": "6ecf60699c3e1558ff9062b5b38fb81506f083262c2536c3bbb8fa201a1d560d"
+    },
+    "formats_playback": {
+      "path": "target/geek-rebuild-e503-01/independent-extra-oracle.json",
+      "sha256": "eeab1c586038aae0c5fb04c2bfb1ef5e62822909244f1b813357d439472633d0"
+    },
+    "transport_events_bridge": {
+      "path": "target/geek-rebuild-e503-01/independent_transport_events_bridge_oracle.json",
+      "sha256": "9f2d0d70fafdc1d2633b1b008b1eec3dde60a765b273844d11d8800c560a891e"
+    },
+    "retained_SQLite_databases": 39,
+    "all_integrity_ok_and_raw_response_SHA_verified": true,
+    "full_typed_Material_matches_each_independent_DB": [
+      {
+        "path": "target/geek-rebuild-e503-01/transport_contract_proof-evidence/aliases/ffi.sqlite",
+        "sha256": "6eeb052a5d2bca6b659f9625def75252dad3c31aae5d8c39231b3637161b7f1d"
+      },
+      {
+        "path": "target/geek-rebuild-e503-01/transport_contract_proof-evidence/aliases/rpc.sqlite",
+        "sha256": "526d963f9d6e26ae51b15c13655dc0cbaf9196f65a99d0a2660f77c58f92c6ca"
+      }
+    ],
+    "typed_business_events_6_canonical_sequences_and_both_RPC_aliases_exact": true,
+    "core_six_independent_pairs": 6,
+    "processing_twelve_databases": 12,
+    "all_stable_queue_result_fields_exact": [
+      "request_id",
+      "operation",
+      "state",
+      "stage",
+      "revision",
+      "generation",
+      "cancel_requested",
+      "result",
+      "failure",
+      "enqueue_seq"
+    ],
+    "processing_full_stable_Assets_equal": true,
+    "actual_WAV_file_correspondence": [
+      {
+        "field": "raw_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      },
+      {
+        "field": "clean_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      }
+    ],
+    "formats_three_independent_pairs": 3,
+    "positive_media_playback_independent_databases": 2,
+    "extracted_package_26_file_SHA_unchanged_after_tests": true
+  },
+  "saved_real_ASR": {
+    "raw": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.json",
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5"
+    },
+    "pcm": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.wav",
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70"
+    },
+    "model_identity_path": "C:/Users/1/.cache/whisper/small.pt",
+    "model_loaded_or_inference_run": false,
+    "body_not_in_public_receipt": true
+  },
+  "comparison_boundaries": [
+    "Fourteen WorkspaceCommand and five queue tags are compared through observed successful outcomes, original-UUID replay/conflict and real rejection branches. Test count is not branch count or checkpoint acceptance.",
+    "Processing Subtitle/Text/TextFile/LocalTranscript/Prepare successes and direct PCM attach compare independent FFI/RPC workspaces. AudioSource/Pcm missing-runtime and NativeAudioSource-on-Windows refusals are genuine refusal paths, not successful live ASR parity.",
+    "Actual saved ASR raw import hashes the existing PCM/model identities without loading model weights. Semantic grouping/rewrite/verification/translation use explicit loopback fixtures, not external provider quality evidence.",
+    "Original error messages/codes and complete opaque generations remain in private evidence. Only declared process owner/lease, legacy RPC wall-clock, opaque generation domain and allocated physical asset paths have explicit comparison rules.",
+    "Media-backed Play/Clock/Ended/AB/mode/rate tests operate shared business state on real generated WAV assets; clock/EOF values are supplied commands, not actual player/audio/output observations.",
+    "Full typed Material fixture currently has empty words arrays; nonempty floating-point word-span codec comparison is not claimed.",
+    "No Android bridge/device equivalence, fresh model first-dispatch parity, live real API quality, GUI/picker, physical player, clean-machine, installer or final distribution acceptance is inferred.",
+    "Source e503 is fixed for these binaries. Later primary-only work is not part of this candidate and no old failed receipt is rewritten."
+  ],
+  "short_drive_mapping": {
+    "temporary": "W:",
+    "original_paths_retained_in_private_evidence": true,
+    "canonical_source": "target/geek-release-source-01",
+    "private_evidence_copied_outside_worktree": true
+  },
+  "diagnostic_archival_issue": {
+    "initial_long_C_path_copy_hit_WinError3": true,
+    "resolved_with_Windows_extended_length_read_paths": true,
+    "no_test_or_production_change_or_rerun_required": true
+  }
+}
