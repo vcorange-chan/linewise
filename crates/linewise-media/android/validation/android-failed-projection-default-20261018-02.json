@@ -1,0 +1,375 @@
+{
+  "run_id": "android-failed-projection-default-20261018-02",
+  "scope": "Actual default optimized Android Release: old Task7 retained then explicitly cancelled; one independent bad-window engine result durably preserved and strictly refused. Not successful course preparation or old-prefix recovery.",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "target_source_commit": "96e59923e5fa1f97d9800f2bf631ac282d01e318",
+  "test_tool_commit": "7ff1972d3ebafb4cebdc42cc269dab59a0fdbe12",
+  "target_apk_sha256": "f5197594c4cb45482d7576c2a66ca01a2c9e05d25d395aba92bc15744261ad2c",
+  "test_apk_sha256": "c6ea36c9e64724f88e93c7f7bc036c914ed870758a2695f977df5d57f3ec8178",
+  "test_runner_sha256": "a8d582f31b9c64643b794378066350b8d4c6ad2875a24262cc60b56327a4d1b6",
+  "test_build_tracked_sources": 802,
+  "test_build_sources_unchanged": true,
+  "test_package_preflight_passed": true,
+  "public_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "target_debuggable": false,
+  "update": {
+    "install_r_passed": true,
+    "base_apk_matches_archive": true,
+    "uid_retained": 10316,
+    "data_cleared": false,
+    "uninstall_called": false
+  },
+  "default_launch": {
+    "route": "Default MainActivity/main.launch; no diagnostic route or external-library override",
+    "ready_label_observed": true,
+    "media_import_button_enabled": true,
+    "existing_library_loaded": true,
+    "old_reading_material_prefix": "4305f849ae98",
+    "old_reading_original_utf8_bytes": 253,
+    "old_reading_original_sha256": "4305f849ae980401b0a3773b5be9d6ed21f2769f113fa8dec688f56bee83ea4a",
+    "old_reading_content_opened": true,
+    "new_getMaterial_DTO_not_exercised": true
+  },
+  "old_task": {
+    "request_id": "01a14b24-9429-7b36-9938-7d51d077fd41",
+    "before_job": {
+      "state": "needs_manual",
+      "stage": "asr",
+      "revision": 3,
+      "generation": 1,
+      "failure_kind": "manual",
+      "failure_code": "local_processing_requires_review",
+      "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+    },
+    "after_UI_cancel_job": {
+      "state": "cancelled",
+      "stage": "asr",
+      "revision": 4,
+      "generation": 1,
+      "failure_kind": "manual",
+      "failure_code": "local_processing_requires_review",
+      "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+    },
+    "final_job": {
+      "state": "cancelled",
+      "stage": "asr",
+      "revision": 4,
+      "generation": 1,
+      "failure_kind": "manual",
+      "failure_code": "local_processing_requires_review",
+      "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+    },
+    "plan_unchanged": {
+      "plan_id": "f3527784ed9fa947f74338000c587f981d0b5276d5509ea31ed722eb08d73604",
+      "next_index": 94,
+      "next_frame": 45120000,
+      "revision": 94,
+      "manifest_present": false,
+      "chain_hash": "f2f2c2168e39ce899b0bff6625055fbdfcb35e3db554fb0421ef6b2aea0b9e05",
+      "engine_recipe_hash": "62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e"
+    },
+    "accepted_raw_count": 94,
+    "all94_raw_file_hashes_equal_before_update": true,
+    "native_stage_records_unchanged_across_cancel": true,
+    "native_stages": [
+      {
+        "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+        "attempt": 1,
+        "state": "stopped",
+        "record_hash": "9b3454270ccf129898ce430ef71afb3ce2e6fdedd5abb71b064a75a60fc5b073",
+        "stop_present": true
+      },
+      {
+        "stage_id": "707428846e71268fbd9694d01829c5fc726635daca8ce5445eaf995b0d7640b7",
+        "attempt": 1,
+        "state": "stopped",
+        "record_hash": "66183b5e455c7b73d8217ea0de8bf2e4b9723386403c0c4d625ca07899bf7611",
+        "stop_present": true
+      }
+    ],
+    "actual_stop_button_clicked_once": true,
+    "Resume_or_prefix_migration_called": false,
+    "old_numeric_next_start_log_unchanged": true,
+    "historic_old_trace_count": 95
+  },
+  "new_task": {
+    "request_id": "01a14ba6-881c-7791-8cd1-08906d4a625b",
+    "actual_submit_button_clicked_once": true,
+    "source_original_frame_mapping": {
+      "old_index": 94,
+      "old_start_frame": 45120000,
+      "old_end_frame": 45600000,
+      "new_start_frame": 0,
+      "new_end_frame": 480000
+    },
+    "input_binding": {
+      "sample_rate": 16000,
+      "channels": 1,
+      "bits": 16,
+      "start_frame": 0,
+      "end_frame": 480000,
+      "total_frames": 480000,
+      "payload_bytes": 960000,
+      "payload_sha256": "040efdd1579cea1bc72034e84e775b6dfed88c5823f276ac993f908f14d5ed01",
+      "model_file_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+      "pcm_file_sha256": "36aa3e9ecc7a28a4eab92b489513a49f1fbcc102a3180f6f515c97cbe57b39ea",
+      "model_and_pcm_content_unchanged": true
+    },
+    "actual_next_start": [
+      {
+        "event": "next_start",
+        "key": {
+          "request_id": "01a14ba6-881c-7791-8cd1-08906d4a625b",
+          "worker": {
+            "owner_id": "ffi-3851-0",
+            "term": 9
+          },
+          "generation": 1,
+          "stage_id": "8f55fa54d0b5f85c04a8da1e9a6a3c0cccc7963ff8f21fcd247e7a2d9276a0c0",
+          "attempt": 1,
+          "request_hash": "2e961e42bf80f5630b7072711d31401d96930eb6939920f42c3a5ea451771026",
+          "broker_session": "native-audio-v1:dddb6dca2fd22064b8a575b0339324c350669ea28aa45614377448aeaa69366a"
+        },
+        "index": 0,
+        "start_frame": 0,
+        "end_frame": 480000
+      }
+    ],
+    "job": {
+      "state": "needs_manual",
+      "stage": "asr",
+      "revision": 3,
+      "generation": 1,
+      "failure_kind": "manual",
+      "failure_code": "local_processing_requires_review",
+      "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+    },
+    "plan": {
+      "plan_id": "d82f1c09e90664304f70b316ab884f7a677726b0832311f73329f0c6debebbf2",
+      "next_index": 0,
+      "next_frame": 0,
+      "revision": 0,
+      "manifest_present": false,
+      "chain_hash": "d82f1c09e90664304f70b316ab884f7a677726b0832311f73329f0c6debebbf2",
+      "engine_recipe_hash": "9c98c2af3ee7041f4c12903e7f79b7380edfd3d572dbc4608985f3286810ea27"
+    },
+    "raw_count": 1,
+    "accepted_count": 0,
+    "chunks": [
+      {
+        "index": 0,
+        "accepted": false,
+        "raw_bytes": 1299,
+        "raw_sha256": "7736bf1be9bf64fa2aec3f6c165050f30b22790b823f171ca09f446029a34835",
+        "receipt_sha256": "e693643e6f59139bb0d1f33ff8cc02eae6dacd07583577b7299edbd0e284b813",
+        "failed_projection_statistics": {
+          "response_sha256_verified": true,
+          "failed_projection_version": 1,
+          "nonempty_zero_width_segments": 1,
+          "segments": [
+            {
+              "index": 0,
+              "t0_10ms": 0,
+              "t1_10ms": 700,
+              "text_bytes": 39,
+              "text_sha256": "a60ab819d91ef7153d99a4eccb5b1ce94efb5c748f1154a17dcc44c148cb7799"
+            },
+            {
+              "index": 1,
+              "t0_10ms": 700,
+              "t1_10ms": 700,
+              "text_bytes": 10,
+              "text_sha256": "0ff0445f5f711782862321d5c0d35dd43151dbe870bacae35bc0b2a5a18c6adb"
+            },
+            {
+              "index": 2,
+              "t0_10ms": 700,
+              "t1_10ms": 1500,
+              "text_bytes": 34,
+              "text_sha256": "8c18a1545494383c8c6149b4a3df7b6a8463dde0d3fff7cb9e62fda060521ced"
+            },
+            {
+              "index": 3,
+              "t0_10ms": 1500,
+              "t1_10ms": 3000,
+              "text_bytes": 34,
+              "text_sha256": "8c18a1545494383c8c6149b4a3df7b6a8463dde0d3fff7cb9e62fda060521ced"
+            }
+          ]
+        }
+      }
+    ],
+    "published_raw": {
+      "chunk-000000.json": "7736bf1be9bf64fa2aec3f6c165050f30b22790b823f171ca09f446029a34835"
+    },
+    "native_stages": [
+      {
+        "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+        "attempt": 1,
+        "state": "stopped",
+        "record_hash": "371e03d16a6b00935b6095502953815463b0aa8c6e15b8ce9c799125330354b4",
+        "stop_present": true
+      },
+      {
+        "stage_id": "8f55fa54d0b5f85c04a8da1e9a6a3c0cccc7963ff8f21fcd247e7a2d9276a0c0",
+        "attempt": 1,
+        "state": "stopped",
+        "record_hash": "3febc863b6cc0bdde8bf6b4da475e069c61efd73b16552aabb41a40e7c7763fc",
+        "stop_present": true
+      }
+    ],
+    "foreground_service_observed_while_processing": true,
+    "foreground_service_automatically_absent_before_instrumentation": true,
+    "explicit_stop_or_finally_cleanup_called_by_test": false,
+    "model_inference_tasks": 1,
+    "Resume_called": false,
+    "strict_refusal_passed": true
+  },
+  "standard_read_boundaries": [
+    {
+      "name": "old-after-update",
+      "instrumentation_pid": 3006,
+      "db_and_WAL_unchanged_during_this_read": true,
+      "SHM_unchanged_during_this_read": false
+    },
+    {
+      "name": "old-after-cancel",
+      "instrumentation_pid": 3751,
+      "db_and_WAL_unchanged_during_this_read": true,
+      "SHM_unchanged_during_this_read": false
+    },
+    {
+      "name": "new-bad-window-read",
+      "instrumentation_pid": 5291,
+      "db_and_WAL_unchanged_during_this_read": true,
+      "SHM_unchanged_during_this_read": false
+    }
+  ],
+  "limits": [
+    "Cancellation changes business state and database bytes; DB/WAL invariance applies only within each separate read-only test.",
+    "Standard Instrumentation may restart the App process; these reads do not prove same-PID lifecycle continuity.",
+    "New result remains NeedsManual/asr with zero accepted cursor; no successful course or LLM completion claim.",
+    "Old94 prefix is bound to its original recipe; it was not resumed, copied or migrated.",
+    "This independent fresh session does not establish the original cumulative-context failure cause.",
+    "No release run-as/proc-maps bypass or product diagnostics endpoint was added.",
+    "Development signing certificate is not a confirmed production distribution identity."
+  ],
+  "artifacts": {
+    "target/failed-projection-device-20261018-02/install-summary.json": {
+      "sha256": "466637d24aea1aa0585be3fe2c72cdb4145f12bb28744718ddcd57c3cfa95246",
+      "bytes": 1466
+    },
+    "target/failed-projection-device-20261018-02/ui-default-start.xml": {
+      "sha256": "84a9ee9c65a73bdfed69131801dad6cf3ff073423a60cf16db14485097d6abc6",
+      "bytes": 15704
+    },
+    "target/failed-projection-device-20261018-02/ui-old-course.xml": {
+      "sha256": "6395d169b48dd4c922633db7ffdaa7f4911f8502a767554a580dbf65cd27fbbf",
+      "bytes": 13371
+    },
+    "target/failed-projection-device-20261018-02/ui-progress-task7.xml": {
+      "sha256": "6ad583739ae881a1cd7f626fc28c7a7e7986f514d9356b970d0444aa2b4f2432",
+      "bytes": 15295
+    },
+    "target/failed-projection-device-20261018-02/old-task7-ui-cancel-action.json": {
+      "sha256": "c9ffe828907083b7d7d71f2cd13504a443896bbdfc0e3c3aa743774862288ef1",
+      "bytes": 471
+    },
+    "target/failed-projection-device-20261018-02/ui-task7-after-cancel.xml": {
+      "sha256": "8643c611ac955a02f3e0fa2fbc8913a46b25887672500d9b5a95e3e1048cde71",
+      "bytes": 15054
+    },
+    "target/failed-projection-device-20261018-02/ui-saf-downloads.xml": {
+      "sha256": "5377e1aeb51b3396340ee8676c54ac53ea7ae30224393159867e4359c03441e7",
+      "bytes": 127666
+    },
+    "target/failed-projection-device-20261018-02/ui-test-file-selected.xml": {
+      "sha256": "c8c42a1612d9cd32b9ca7de494efc15a4d98a24bbe179b79f206f5a04c8f0b46",
+      "bytes": 18857
+    },
+    "target/failed-projection-device-20261018-02/new-task-submit-action.json": {
+      "sha256": "0e526bd5b3bf2939c1631f9afbf6e702c7b0aa60edcb617ba9ae0c35da75dadb",
+      "bytes": 584
+    },
+    "target/failed-projection-device-20261018-02/services-after-submit.txt": {
+      "sha256": "04889c5e8d6e060f6f25c522c87b6dc746690b8be376d9a6c997369c5497e90d",
+      "bytes": 2264
+    },
+    "target/failed-projection-device-20261018-02/ui-after-submit.xml": {
+      "sha256": "93f5c03b6748c1665da9baf2a70a0eb18e9b05b7f354b17a1d2971e3a5c03696",
+      "bytes": 15331
+    },
+    "target/failed-projection-device-20261018-02/ui-new-terminal.xml": {
+      "sha256": "4259d8e3bacc9dfeab4d78392f13a08d2fa12ff8a12a37d2302a2d9d616a822f",
+      "bytes": 15347
+    },
+    "target/failed-projection-device-20261018-02/services-after-new-task.txt": {
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c",
+      "bytes": 68
+    },
+    "target/failed-projection-device-20261018-02/numeric-chunks-before-submit.log": {
+      "sha256": "436b16870ee52ea0329dbe58611147075f6b69b19adbcb31aabd245051565138",
+      "bytes": 55034
+    },
+    "target/failed-projection-device-20261018-02/numeric-chunks-terminal.log": {
+      "sha256": "0d9704ac8af88b38e37831ac3f7d569f8a2bbb0bb884aeb47908cd76c60f98ca",
+      "bytes": 55553
+    },
+    "target/projection-receipt-package-20261018-02/summary.json": {
+      "sha256": "d9150174d42fca042c5293a4c33a92df5a4ca3f4fe4a45d1d69d4622bc69eff2",
+      "bytes": 1404
+    },
+    "target/native-projection-source-01/target/projection-receipt-test/20261017T204935Z/summary.json": {
+      "sha256": "4e8f06738fd650c129afa14dbefbbae04353505178d7d21bc3af2cba3659083f",
+      "bytes": 213940
+    },
+    "target/native-projection-source-01/target/geek-release/manifest-96e59923-Android.json": {
+      "sha256": "09ee0fec3a3197d95a51c83318f22ecd27a28832abb4201980e8bc2cab5b51a1",
+      "bytes": 4319
+    },
+    "target/failed-projection-device-20261018-02/old-after-update/summary.json": {
+      "sha256": "d7e2b0bc2ff04bcb61d0884bed5e729d37743f4797b67fdf8f812f1f6305dc7f",
+      "bytes": 1427
+    },
+    "target/failed-projection-device-20261018-02/old-after-update/read-only-receipt.json": {
+      "sha256": "d2781c3491fdf73f24f1c79f46f1c31d284d30fe63c71c0d6c9d0335ec2a7166",
+      "bytes": 38138
+    },
+    "target/failed-projection-device-20261018-02/old-after-update/instrumentation.txt": {
+      "sha256": "c86a7ff32028a4fc87e2ac3d44c45c2ab9590759dd62203c038ab1ceb4b52ab7",
+      "bytes": 30090
+    },
+    "target/failed-projection-device-20261018-02/old-after-cancel/summary.json": {
+      "sha256": "5540a32f45cdae9a9222f3aad33037e105a5c4bc8759cd9423c08bd1a54a7623",
+      "bytes": 1424
+    },
+    "target/failed-projection-device-20261018-02/old-after-cancel/read-only-receipt.json": {
+      "sha256": "e34b7753a59e7d32426878900ce1659b12468fcace784911fed93d440f6a883e",
+      "bytes": 38135
+    },
+    "target/failed-projection-device-20261018-02/old-after-cancel/instrumentation.txt": {
+      "sha256": "8b872ba54d2380d47d5d1f8a6e7410b3f27d5457095a13847d792fe8b6c452b2",
+      "bytes": 30087
+    },
+    "target/failed-projection-device-20261018-02/new-bad-window-read/summary.json": {
+      "sha256": "2de696b0b898f57b9b5d7928356983500b7421f7da59187c91f55469b476c239",
+      "bytes": 1458
+    },
+    "target/failed-projection-device-20261018-02/new-bad-window-read/read-only-receipt.json": {
+      "sha256": "c8cc01222c883b95b3cc04904092d04816d4cd0d3ebd227b23cb96f031d9da70",
+      "bytes": 41821
+    },
+    "target/failed-projection-device-20261018-02/new-bad-window-read/instrumentation.txt": {
+      "sha256": "dcd784e1048fba8160b41adcd9b1227587e271c9a9bdfe0f7f117d28f1c0095f",
+      "bytes": 32674
+    }
+  }
+}
