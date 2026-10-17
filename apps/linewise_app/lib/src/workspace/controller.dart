@@ -22,6 +22,12 @@ abstract interface class WorkspaceApi {
   );
 }
 
+/// Optional transport capability. Each batch contains the original shared-log
+/// events; an empty batch is a connection check, never simulated progress.
+abstract interface class WorkspaceEventSource {
+  Stream<List<Map<String, dynamic>>> subscribeEvents(int afterSequence);
+}
+
 class WorkspaceCancelled implements Exception {
   const WorkspaceCancelled();
 }
@@ -68,6 +74,7 @@ class WorkspaceController extends ChangeNotifier {
   String? lastSubmittedJobId;
   final Set<String> queueActionsInFlight = {};
   int _queueEpoch = 0;
+  int _queueReadsInFlight = 0;
   String? _queueProjection;
   Map<String, dynamic>? course;
   Map<String, dynamic>? playback;
@@ -86,6 +93,10 @@ class WorkspaceController extends ChangeNotifier {
   final List<Map<String, dynamic>> events = [];
   int _sequence = 0;
   Timer? _eventPoll;
+  StreamSubscription<List<Map<String, dynamic>>>? _eventStream;
+  Timer? _eventReconnect;
+  int _eventStreamEpoch = 0;
+  bool _eventStreamConnected = false;
   bool _polling = false;
   Future<void> _progressWrites = Future.value();
   bool _serviceConfigurationUncertain = false;
@@ -159,10 +170,68 @@ class WorkspaceController extends ChangeNotifier {
 
   void _startEventPolling() {
     if (_disposed) return;
-    _eventPoll ??= Timer.periodic(
-      const Duration(milliseconds: 250),
-      (_) => pollEvents(),
-    );
+    if (api is WorkspaceEventSource && _eventStream == null) {
+      _connectEventStream();
+    }
+    _eventPoll ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (_eventStreamConnected) {
+        // Queue cancellation/exit is a durable per-job projection. The
+        // session-wide stage log cannot replace that separate observation.
+        if (queueProcessing) unawaited(_observeProcessing());
+      } else {
+        unawaited(pollEvents());
+      }
+    });
+  }
+
+  void _connectEventStream() {
+    if (_disposed || api is! WorkspaceEventSource) return;
+    final epoch = ++_eventStreamEpoch;
+    _eventStreamConnected = false;
+    try {
+      _eventStream = (api as WorkspaceEventSource)
+          .subscribeEvents(_sequence)
+          .listen(
+            (batch) {
+              if (_disposed || epoch != _eventStreamEpoch) return;
+              _eventStreamConnected = true;
+              _foldEvents(batch);
+              if (queueProcessing && batch.isNotEmpty) {
+                unawaited(_observeProcessing());
+              }
+            },
+            onError: (Object _) => _eventStreamDisconnected(epoch),
+            onDone: () => _eventStreamDisconnected(epoch),
+            cancelOnError: true,
+          );
+    } catch (_) {
+      _eventStreamDisconnected(epoch);
+    }
+  }
+
+  void _eventStreamDisconnected(int epoch) {
+    if (_disposed || epoch != _eventStreamEpoch) return;
+    _eventStreamConnected = false;
+    _eventReconnect ??= Timer(const Duration(seconds: 1), () {
+      _eventReconnect = null;
+      if (_disposed || epoch != _eventStreamEpoch) return;
+      unawaited(_eventStream?.cancel());
+      _eventStream = null;
+      _connectEventStream();
+    });
+  }
+
+  void _foldEvents(Iterable<Map<String, dynamic>> values) {
+    var changed = false;
+    for (final value in values) {
+      final seq = value['seq'] as int;
+      if (seq <= _sequence) continue;
+      _sequence = seq;
+      events.add(value);
+      changed = true;
+    }
+    if (events.length > 300) events.removeRange(0, events.length - 300);
+    if (changed) _notify();
   }
 
   Future<void> _refreshLocalInitially() async {
@@ -176,8 +245,14 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  Future<void> _observeProcessing() async {
+    if (_queueReadsInFlight != 0) return;
+    await refreshProcessing();
+  }
+
   Future<void> refreshProcessing() async {
     if (!queueProcessing || _disposed) return;
+    _queueReadsInFlight++;
     final epoch = ++_queueEpoch;
     try {
       final value =
@@ -192,6 +267,8 @@ class WorkspaceController extends ChangeNotifier {
     } catch (_) {
       if (_disposed || epoch != _queueEpoch) return;
       queueNotice = '处理进度暂时无法读取，原任务保留。请刷新查看。';
+    } finally {
+      _queueReadsInFlight--;
     }
     _notify();
   }
@@ -807,19 +884,13 @@ class WorkspaceController extends ChangeNotifier {
       final values = await api.query({
         'events_since': {'seq': _sequence},
       }) as List;
-      for (final value in values.cast<Map<String, dynamic>>()) {
-        final seq = value['seq'] as int;
-        if (seq <= _sequence) continue;
-        _sequence = seq;
-        events.add(value);
-      }
-      if (events.length > 300) events.removeRange(0, events.length - 300);
-      if (values.isNotEmpty) _notify();
+      if (_disposed) return;
+      _foldEvents(values.cast<Map<String, dynamic>>());
     } catch (_) {
       // The command result remains authoritative; a transient event read cannot
       // turn an unfinished operation into success or synthesize percentages.
     } finally {
-      if (queueProcessing) await refreshProcessing();
+      if (queueProcessing) await _observeProcessing();
       _polling = false;
     }
   }
@@ -882,7 +953,10 @@ class WorkspaceController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _eventStreamEpoch++;
     _eventPoll?.cancel();
+    _eventReconnect?.cancel();
+    unawaited(_eventStream?.cancel());
     unawaited(device?.dispose());
     super.dispose();
   }

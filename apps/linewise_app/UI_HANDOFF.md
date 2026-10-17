@@ -4,9 +4,9 @@
 
 ## 当前客户端交接（2026-10-18）
 
-总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。业务源仍与 14e011d 一致，Rust 完整回归 590 passed/20 ignored/0 failed；加入新处理测试后默认 Flutter 100 passed/14 个环境 skips、全项目 analyze 通过，见 `validation/current-client-regression-20261018-10.json`。新 Windows **0c1f0b3** ZIP 的实际 DLL/headless **14 项全部通过、0 skip**，独立 DB/raw/完整 Assets 与物理 WAV 对照通过，见 `validation/windows-native-contract-0c1f0b3f-20261018-01.json`。音频入口的缺环境/平台拒绝不算模型成功路径，Android 最新桥接和完整业务另验，完整多入口检查点仍未勾。新包 26 文件/12 PE 守门通过、无 Debug CRT，摘要见 `validation/releases/geek-candidate-0c1f0b3f.md`；默认 GUI 与干净机尚待验。
+总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。当前源码补共享 EventLog 的 typed 业务推送/增量补拉，并修 `get_material` 与 RPC 不一致为完整共享 Material，桥接双方分别升 **API 3**。Rust 完整回归 **594 passed/20 ignored/0 failed**、严格 Clippy、默认 Flutter **105 passed/23 个环境 skips**、全项目 analyze NoIssues，见 `validation/current-regression-20261018-06.json`。新 dev pair 的真实适配面 4 项、事件 2 项另通过，余项另验；不把默认 skip 当通过。慢队列查询先以反例复现，已避免后台 tick/push 持续抢占在途读取。现存 0c1f0b3 是旧 API 候选，其 14 原生测试、26 文件/12 PE 无 Debug CRT 事实保留，见 `validation/releases/geek-candidate-0c1f0b3f.md`；不能混新 Dart 或冒充新源码已打包。完整多入口、Android 新包、默认 GUI 与干净机仍待验。
 
-实体 Android 当前安装的是 ecd5bc5 Release：同进程 Activity 销毁/重建保留原任务与 Dart 进度页、后台完成服务自动退出、新 SAF 重绑已通过；默认 TXT 阅读稿原文/无播放听写也通过。14e Android 候选尚未安装，历史摘要在 `validation/releases/geek-candidate-14e011d5.md`。Android 四小时失败任务已由标准同签名 Release 只读测试确认 **94 段 accepted 且原件完整，游标 94，第 94 段尚无 raw/发布文件**，两项 native stage 均 stopped，见 `crates/linewise-media/android/validation/release-readonly-receipt-20261018-01.json`。测试未装主包或修改 debuggable，但会重启目标进程；原失败任务不 Resume。接下来核模型/PCM 身份并单窗组件定位，根因尚未确认。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间不要求其操作，API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+实体 Android 当前安装的是 ecd5bc5 Release：生命周期/后台收尾/SAF 与 TXT 阅读稿证据保留。四小时失败任务 **94 段 accepted 且原件完整，游标 94，第 94 段无 raw**；相同模型与窗口 payload 的一次独立组件重现非空零宽句段，引擎成功但严格校验拒收。见 `crates/linewise-media/android/validation/release-window-component-20261018-01.json`，不外推原进程累计 context 根因。只规划坏投影原件保全，JNI/recipe 与原任务均未改、不 Resume；新 recipe 不可直接续推旧94段。14e APK 尚未安装，当前源码 API3 须另构建新包。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间 API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 

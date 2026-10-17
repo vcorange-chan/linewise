@@ -1,6 +1,36 @@
 //! 真实会话转发面，DTO 宿主在 app；无业务判断、无平行契约。
+use crate::api::echo::{Subtitle, WordSpan};
 pub use linewise_app::contract::{CommandResult, ProcessSubtitleRequest};
-pub use linewise_core::SubtitleFormat;
+pub use linewise_core::execution::Material;
+pub use linewise_core::{Sentence, SplitFidelity, SubtitleFormat};
+
+/// The complete shared material, matching headless get_material. CommandResult
+/// is an import receipt and must not stand in for this query projection.
+#[flutter_rust_bridge::frb(mirror(Material))]
+pub struct _MaterialMirror {
+    pub material_id: String,
+    pub source_hash: String,
+    pub processing_fingerprint: String,
+    pub raw: Subtitle,
+    pub linear: Subtitle,
+    pub sentences: Vec<Sentence>,
+}
+#[flutter_rust_bridge::frb(mirror(Sentence))]
+pub struct _SentenceMirror {
+    pub id: u64,
+    pub first_cue_index: u32,
+    pub last_cue_index: u32,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub raw_text: String,
+    pub words: Vec<WordSpan>,
+    pub fidelity: SplitFidelity,
+}
+#[flutter_rust_bridge::frb(mirror(SplitFidelity))]
+pub enum _SplitFidelityMirror {
+    Evidenced,
+    Degraded,
+}
 
 #[flutter_rust_bridge::frb(mirror(ProcessSubtitleRequest))]
 pub struct _ProcessSubtitleRequestMirror {
@@ -44,7 +74,7 @@ pub async fn process_subtitle(
 ) -> anyhow::Result<CommandResult> {
     crate::bootstrap::process(request, now_ms).await
 }
-pub async fn get_material(material_id: String) -> anyhow::Result<Option<CommandResult>> {
+pub async fn get_material(material_id: String) -> anyhow::Result<Option<Material>> {
     crate::bootstrap::material(material_id).await
 }
 

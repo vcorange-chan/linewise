@@ -7,3 +7,4 @@ pub mod echo;
 pub mod events;
 pub mod handshake;
 pub mod session;
+pub mod workspace_events;

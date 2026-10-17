@@ -4,7 +4,8 @@
 //!
 //! 最小面（06 §3.1/§4.1 三通道骨架 + Q9 初始化红线）：
 //! - 命令/握手：[`api::handshake::init`]（api_version 握手）、[`api::handshake::ping`]
-//! - 事件：[`api::events::subscribe_events`]（Stream + 单调序号；轮询兜底为增量拉取留位）
+//! - 业务事件：[`api::workspace_events::subscribe_workspace_events`]（共享 EventLog，增量补拉同源）
+//! - 健康诊断：[`api::events::subscribe_events`]（Echo，不代表业务进度）
 //! - DTO 复用：[`api::echo`] 直接携带 core serde 类型，frb 原生映射
 //!
 //! 铁律：本 crate 只传输零业务——判分/护栏/状态机等规则一律不入；

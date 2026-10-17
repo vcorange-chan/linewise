@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../rust/api/session.dart' as native;
+import '../rust/api/workspace_events.dart' as native_events;
 import 'controller.dart';
 import 'outbox.dart';
 import 'native_commands.dart';
@@ -43,7 +44,37 @@ Future<void> _prepareNativeRuntime() async {
 Future<bool> _stopNativeRuntime() async =>
     await _mediaChannel.invokeMethod<bool>('stopNativeRuntime') == true;
 
-class NativeWorkspaceApi implements WorkspaceApi {
+Map<String, dynamic> _workspaceEvent(native_events.WorkspaceEvent value) {
+  String stage(native_events.ProcessingStage value) => switch (value) {
+    native_events.ProcessingStage.asr => 'asr',
+    native_events.ProcessingStage.segment => 'segment',
+    native_events.ProcessingStage.refill => 'refill',
+    native_events.ProcessingStage.resegment => 'resegment',
+    native_events.ProcessingStage.rewrite => 'rewrite',
+    native_events.ProcessingStage.mute => 'mute',
+    native_events.ProcessingStage.translate => 'translate',
+    native_events.ProcessingStage.export_ => 'export',
+  };
+  final event = switch (value.event) {
+    native_events.WorkspaceEventKind_ImportStarted() => <String, dynamic>{
+      'kind': 'import_started',
+    },
+    native_events.WorkspaceEventKind_TaskStageChanged(
+      stage: final progressStage,
+      :final percent,
+    ) =>
+      <String, dynamic>{
+        'kind': 'task_stage_changed',
+        'stage': stage(progressStage),
+        'percent': percent,
+      },
+    native_events.WorkspaceEventKind_MaterialReady(:final materialId) =>
+      <String, dynamic>{'kind': 'material_ready', 'material_id': materialId},
+  };
+  return {'seq': value.seq.toInt(), 'event': event};
+}
+
+class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
     this.prepareNativeRuntime = _prepareNativeRuntime,
@@ -62,6 +93,12 @@ class NativeWorkspaceApi implements WorkspaceApi {
   );
   String? _activeJob;
   bool _cancelRequested = false;
+
+  @override
+  Stream<List<Map<String, dynamic>>> subscribeEvents(int afterSequence) =>
+      native_events
+          .subscribeWorkspaceEvents(afterSeq: BigInt.from(afterSequence))
+          .map((batch) => batch.map(_workspaceEvent).toList());
 
   void _continueOperation() {
     if (_cancelRequested) throw const WorkspaceCancelled();

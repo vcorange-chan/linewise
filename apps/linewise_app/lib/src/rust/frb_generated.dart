@@ -7,6 +7,7 @@ import 'api/echo.dart';
 import 'api/events.dart';
 import 'api/handshake.dart';
 import 'api/session.dart';
+import 'api/workspace_events.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -72,11 +73,11 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 707730235;
+  int get rustContentHash => -2064594816;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
-        stem: 'linewise_ffi',
+        stem: 'UNKNOWN',
         ioDirectory: '../../crates/linewise-ffi/target/release/',
         webPrefix: 'pkg/',
         wasmBindgenName: 'wasm_bindgen',
@@ -102,9 +103,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<Subtitle> crateApiEchoEchoSubtitle({required EchoSubtitleRequest req});
 
-  Future<CommandResult?> crateApiSessionGetMaterial({
-    required String materialId,
-  });
+  Future<Material?> crateApiSessionGetMaterial({required String materialId});
 
   Future<CommandResult> crateApiSessionImportLocalTranscript({
     required String requestJson,
@@ -142,6 +141,10 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Stream<AppEvent> crateApiEventsSubscribeEvents();
+
+  Stream<List<WorkspaceEvent>> crateApiWorkspaceEventsSubscribeWorkspaceEvents({
+    required BigInt afterSeq,
+  });
 
   Future<String> crateApiSessionWorkspaceCommand({required String commandJson});
 }
@@ -339,9 +342,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "echo_subtitle", argNames: ["req"]);
 
   @override
-  Future<CommandResult?> crateApiSessionGetMaterial({
-    required String materialId,
-  }) {
+  Future<Material?> crateApiSessionGetMaterial({required String materialId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -355,7 +356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_box_autoadd_command_result,
+          decodeSuccessData: sse_decode_opt_box_autoadd_material,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiSessionGetMaterialConstMeta,
@@ -689,6 +690,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "subscribe_events", argNames: ["sink"]);
 
   @override
+  Stream<List<WorkspaceEvent>> crateApiWorkspaceEventsSubscribeWorkspaceEvents({
+    required BigInt afterSeq,
+  }) {
+    final sink = RustStreamSink<List<WorkspaceEvent>>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_u_64(afterSeq, serializer);
+            sse_encode_StreamSink_list_workspace_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 18,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiWorkspaceEventsSubscribeWorkspaceEventsConstMeta,
+          argValues: [afterSeq, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceEventsSubscribeWorkspaceEventsConstMeta =>
+      const TaskConstMeta(
+        debugName: "subscribe_workspace_events",
+        argNames: ["afterSeq", "sink"],
+      );
+
+  @override
   Future<String> crateApiSessionWorkspaceCommand({
     required String commandJson,
   }) {
@@ -700,7 +739,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -734,6 +773,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<List<WorkspaceEvent>>
+  dco_decode_StreamSink_list_workspace_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
@@ -760,12 +806,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CommandResult dco_decode_box_autoadd_command_result(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_command_result(raw);
-  }
-
-  @protected
   EchoSubtitleRequest dco_decode_box_autoadd_echo_subtitle_request(
     dynamic raw,
   ) {
@@ -777,6 +817,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InitRequest dco_decode_box_autoadd_init_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_init_request(raw);
+  }
+
+  @protected
+  Material dco_decode_box_autoadd_material(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_material(raw);
   }
 
   @protected
@@ -867,6 +913,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Sentence> dco_decode_list_sentence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_sentence).toList();
+  }
+
+  @protected
   List<SubtitleCue> dco_decode_list_subtitle_cue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_subtitle_cue).toList();
@@ -879,15 +931,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<WorkspaceEvent> dco_decode_list_workspace_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_workspace_event).toList();
+  }
+
+  @protected
+  Material dco_decode_material(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return Material(
+      materialId: dco_decode_String(arr[0]),
+      sourceHash: dco_decode_String(arr[1]),
+      processingFingerprint: dco_decode_String(arr[2]),
+      raw: dco_decode_subtitle(arr[3]),
+      linear: dco_decode_subtitle(arr[4]),
+      sentences: dco_decode_list_sentence(arr[5]),
+    );
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
   }
 
   @protected
-  CommandResult? dco_decode_opt_box_autoadd_command_result(dynamic raw) {
+  Material? dco_decode_opt_box_autoadd_material(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_command_result(raw);
+    return raw == null ? null : dco_decode_box_autoadd_material(raw);
   }
 
   @protected
@@ -918,6 +992,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       language: dco_decode_String(arr[3]),
       mediaDurationMs: dco_decode_opt_box_autoadd_u_64(arr[4]),
     );
+  }
+
+  @protected
+  ProcessingStage dco_decode_processing_stage(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ProcessingStage.values[raw as int];
+  }
+
+  @protected
+  Sentence dco_decode_sentence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return Sentence(
+      id: dco_decode_u_64(arr[0]),
+      firstCueIndex: dco_decode_u_32(arr[1]),
+      lastCueIndex: dco_decode_u_32(arr[2]),
+      startMs: dco_decode_u_64(arr[3]),
+      endMs: dco_decode_u_64(arr[4]),
+      rawText: dco_decode_String(arr[5]),
+      words: dco_decode_list_word_span(arr[6]),
+      fidelity: dco_decode_split_fidelity(arr[7]),
+    );
+  }
+
+  @protected
+  SplitFidelity dco_decode_split_fidelity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SplitFidelity.values[raw as int];
   }
 
   @protected
@@ -999,6 +1103,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WorkspaceEvent dco_decode_workspace_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return WorkspaceEvent(
+      seq: dco_decode_u_64(arr[0]),
+      event: dco_decode_workspace_event_kind(arr[1]),
+    );
+  }
+
+  @protected
+  WorkspaceEventKind dco_decode_workspace_event_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return WorkspaceEventKind_ImportStarted();
+      case 1:
+        return WorkspaceEventKind_TaskStageChanged(
+          stage: dco_decode_processing_stage(raw[1]),
+          percent: dco_decode_u_8(raw[2]),
+        );
+      case 2:
+        return WorkspaceEventKind_MaterialReady(
+          materialId: dco_decode_String(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
@@ -1009,6 +1145,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustStreamSink<AppEvent> sse_decode_StreamSink_app_event_Sse(
     SseDeserializer deserializer,
   ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<List<WorkspaceEvent>>
+  sse_decode_StreamSink_list_workspace_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -1042,14 +1185,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CommandResult sse_decode_box_autoadd_command_result(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_command_result(deserializer));
-  }
-
-  @protected
   EchoSubtitleRequest sse_decode_box_autoadd_echo_subtitle_request(
     SseDeserializer deserializer,
   ) {
@@ -1063,6 +1198,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_init_request(deserializer));
+  }
+
+  @protected
+  Material sse_decode_box_autoadd_material(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_material(deserializer));
   }
 
   @protected
@@ -1157,6 +1298,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Sentence> sse_decode_list_sentence(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Sentence>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_sentence(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<SubtitleCue> sse_decode_list_subtitle_cue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1181,6 +1334,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<WorkspaceEvent> sse_decode_list_workspace_event(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WorkspaceEvent>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_workspace_event(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Material sse_decode_material(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_materialId = sse_decode_String(deserializer);
+    var var_sourceHash = sse_decode_String(deserializer);
+    var var_processingFingerprint = sse_decode_String(deserializer);
+    var var_raw = sse_decode_subtitle(deserializer);
+    var var_linear = sse_decode_subtitle(deserializer);
+    var var_sentences = sse_decode_list_sentence(deserializer);
+    return Material(
+      materialId: var_materialId,
+      sourceHash: var_sourceHash,
+      processingFingerprint: var_processingFingerprint,
+      raw: var_raw,
+      linear: var_linear,
+      sentences: var_sentences,
+    );
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1192,13 +1378,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CommandResult? sse_decode_opt_box_autoadd_command_result(
-    SseDeserializer deserializer,
-  ) {
+  Material? sse_decode_opt_box_autoadd_material(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_command_result(deserializer));
+      return (sse_decode_box_autoadd_material(deserializer));
     } else {
       return null;
     }
@@ -1239,6 +1423,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       language: var_language,
       mediaDurationMs: var_mediaDurationMs,
     );
+  }
+
+  @protected
+  ProcessingStage sse_decode_processing_stage(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ProcessingStage.values[inner];
+  }
+
+  @protected
+  Sentence sse_decode_sentence(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_64(deserializer);
+    var var_firstCueIndex = sse_decode_u_32(deserializer);
+    var var_lastCueIndex = sse_decode_u_32(deserializer);
+    var var_startMs = sse_decode_u_64(deserializer);
+    var var_endMs = sse_decode_u_64(deserializer);
+    var var_rawText = sse_decode_String(deserializer);
+    var var_words = sse_decode_list_word_span(deserializer);
+    var var_fidelity = sse_decode_split_fidelity(deserializer);
+    return Sentence(
+      id: var_id,
+      firstCueIndex: var_firstCueIndex,
+      lastCueIndex: var_lastCueIndex,
+      startMs: var_startMs,
+      endMs: var_endMs,
+      rawText: var_rawText,
+      words: var_words,
+      fidelity: var_fidelity,
+    );
+  }
+
+  @protected
+  SplitFidelity sse_decode_split_fidelity(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SplitFidelity.values[inner];
   }
 
   @protected
@@ -1320,6 +1541,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WorkspaceEvent sse_decode_workspace_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seq = sse_decode_u_64(deserializer);
+    var var_event = sse_decode_workspace_event_kind(deserializer);
+    return WorkspaceEvent(seq: var_seq, event: var_event);
+  }
+
+  @protected
+  WorkspaceEventKind sse_decode_workspace_event_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return WorkspaceEventKind_ImportStarted();
+      case 1:
+        var var_stage = sse_decode_processing_stage(deserializer);
+        var var_percent = sse_decode_u_8(deserializer);
+        return WorkspaceEventKind_TaskStageChanged(
+          stage: var_stage,
+          percent: var_percent,
+        );
+      case 2:
+        var var_materialId = sse_decode_String(deserializer);
+        return WorkspaceEventKind_MaterialReady(materialId: var_materialId);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -1338,6 +1592,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_app_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_list_workspace_event_Sse(
+    RustStreamSink<List<WorkspaceEvent>> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_workspace_event,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -1369,15 +1640,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_command_result(
-    CommandResult self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_command_result(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_echo_subtitle_request(
     EchoSubtitleRequest self,
     SseSerializer serializer,
@@ -1393,6 +1655,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_init_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_material(
+    Material self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_material(self, serializer);
   }
 
   @protected
@@ -1478,6 +1749,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_sentence(List<Sentence> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_sentence(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_subtitle_cue(
     List<SubtitleCue> self,
     SseSerializer serializer,
@@ -1502,6 +1782,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_workspace_event(
+    List<WorkspaceEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_workspace_event(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_material(Material self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.materialId, serializer);
+    sse_encode_String(self.sourceHash, serializer);
+    sse_encode_String(self.processingFingerprint, serializer);
+    sse_encode_subtitle(self.raw, serializer);
+    sse_encode_subtitle(self.linear, serializer);
+    sse_encode_list_sentence(self.sentences, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1512,15 +1815,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_command_result(
-    CommandResult? self,
+  void sse_encode_opt_box_autoadd_material(
+    Material? self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
-      sse_encode_box_autoadd_command_result(self, serializer);
+      sse_encode_box_autoadd_material(self, serializer);
     }
   }
 
@@ -1551,6 +1854,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_subtitle_format(self.format, serializer);
     sse_encode_String(self.language, serializer);
     sse_encode_opt_box_autoadd_u_64(self.mediaDurationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_processing_stage(
+    ProcessingStage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_sentence(Sentence self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.id, serializer);
+    sse_encode_u_32(self.firstCueIndex, serializer);
+    sse_encode_u_32(self.lastCueIndex, serializer);
+    sse_encode_u_64(self.startMs, serializer);
+    sse_encode_u_64(self.endMs, serializer);
+    sse_encode_String(self.rawText, serializer);
+    sse_encode_list_word_span(self.words, serializer);
+    sse_encode_split_fidelity(self.fidelity, serializer);
+  }
+
+  @protected
+  void sse_encode_split_fidelity(SplitFidelity self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1616,5 +1947,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.endMs, serializer);
     sse_encode_String(self.text, serializer);
     sse_encode_f_32(self.confidence, serializer);
+  }
+
+  @protected
+  void sse_encode_workspace_event(
+    WorkspaceEvent self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.seq, serializer);
+    sse_encode_workspace_event_kind(self.event, serializer);
+  }
+
+  @protected
+  void sse_encode_workspace_event_kind(
+    WorkspaceEventKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case WorkspaceEventKind_ImportStarted():
+        sse_encode_i_32(0, serializer);
+      case WorkspaceEventKind_TaskStageChanged(
+        stage: final stage,
+        percent: final percent,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_processing_stage(stage, serializer);
+        sse_encode_u_8(percent, serializer);
+      case WorkspaceEventKind_MaterialReady(materialId: final materialId):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(materialId, serializer);
+    }
   }
 }

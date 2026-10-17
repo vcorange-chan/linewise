@@ -15,10 +15,12 @@ Windows 外部工具设置、服务配置及取消恢复步骤集中在该文档
   命令面板（Ctrl+K / ⌘K，纯导航）、深色高密度主题（中性色，品牌色后续接入）。
 - `lib/src/workspace/` — 共享状态、持久 outbox、原生传输与媒体执行薄层；
   所有页面共用一个 controller，不自行推断切句、ASR 游标、播放轨道或 FSRS 间隔。
+  业务事件用 typed Stream 订阅共享 Rust EventLog，断流按原 seq 增量补拉并重连；
+  空连接批次不算事件。任务取消/退出仍读取各自持久投影，不从会话级事件猜终态。
 - `lib/src/bridge/` — 引擎健康和生命周期：
   - `CommandGateway` 保留 `ping` 健康探针；业务通过 workspace 转发；
   - `BridgeController` 接收 FFI 回声事件；真实处理工序从 Rust 每个任务的持久投影读取；
-  - 握手：`init(api_version)` 各报各号；失败降级为「仅浏览」横幅，
+  - 握手：`init(api_version)` 各报各号；当前为 API 3，`get_material` 返回共享完整 Material；失败降级为「仅浏览」横幅，
     不阻塞界面（无配置可进应用浏览导入）。
 - `lib/src/pages/` — 导入、进度、审查、学习、复习和设置；主路径不再使用演示课程。
 - `lib/src/rust/` — 生成的桥接代码，由共享接口生成，不在客户端重复业务实现。

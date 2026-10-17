@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'echo.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -29,10 +30,10 @@ Future<CommandResult> processSubtitle({
   nowMs: nowMs,
 );
 
-Future<CommandResult?> getMaterial({required String materialId}) =>
+Future<Material?> getMaterial({required String materialId}) =>
     RustLib.instance.api.crateApiSessionGetMaterial(materialId: materialId);
 
-/// JSON 仅为传输编码，命令/结果 schema 单源在 app::workspace。
+/// JSON 仅为传输编码；业务 schema 在 app::workspace，队列 schema 在 bootstrap。
 Future<String> workspaceCommand({required String commandJson}) => RustLib
     .instance
     .api
@@ -110,6 +111,47 @@ class CommandResult {
           sentenceCount == other.sentenceCount;
 }
 
+/// The complete shared material, matching headless get_material. CommandResult
+/// is an import receipt and must not stand in for this query projection.
+class Material {
+  final String materialId;
+  final String sourceHash;
+  final String processingFingerprint;
+  final Subtitle raw;
+  final Subtitle linear;
+  final List<Sentence> sentences;
+
+  const Material({
+    required this.materialId,
+    required this.sourceHash,
+    required this.processingFingerprint,
+    required this.raw,
+    required this.linear,
+    required this.sentences,
+  });
+
+  @override
+  int get hashCode =>
+      materialId.hashCode ^
+      sourceHash.hashCode ^
+      processingFingerprint.hashCode ^
+      raw.hashCode ^
+      linear.hashCode ^
+      sentences.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Material &&
+          runtimeType == other.runtimeType &&
+          materialId == other.materialId &&
+          sourceHash == other.sourceHash &&
+          processingFingerprint == other.processingFingerprint &&
+          raw == other.raw &&
+          linear == other.linear &&
+          sentences == other.sentences;
+}
+
 class ProcessSubtitleRequest {
   final String idempotencyKey;
   final Uint8List source;
@@ -144,5 +186,54 @@ class ProcessSubtitleRequest {
           language == other.language &&
           mediaDurationMs == other.mediaDurationMs;
 }
+
+class Sentence {
+  final BigInt id;
+  final int firstCueIndex;
+  final int lastCueIndex;
+  final BigInt startMs;
+  final BigInt endMs;
+  final String rawText;
+  final List<WordSpan> words;
+  final SplitFidelity fidelity;
+
+  const Sentence({
+    required this.id,
+    required this.firstCueIndex,
+    required this.lastCueIndex,
+    required this.startMs,
+    required this.endMs,
+    required this.rawText,
+    required this.words,
+    required this.fidelity,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      firstCueIndex.hashCode ^
+      lastCueIndex.hashCode ^
+      startMs.hashCode ^
+      endMs.hashCode ^
+      rawText.hashCode ^
+      words.hashCode ^
+      fidelity.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Sentence &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          firstCueIndex == other.firstCueIndex &&
+          lastCueIndex == other.lastCueIndex &&
+          startMs == other.startMs &&
+          endMs == other.endMs &&
+          rawText == other.rawText &&
+          words == other.words &&
+          fidelity == other.fidelity;
+}
+
+enum SplitFidelity { evidenced, degraded }
 
 enum SubtitleFormat { srt, vtt, ass, lrc, txt }

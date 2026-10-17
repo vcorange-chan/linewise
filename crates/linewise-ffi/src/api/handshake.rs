@@ -8,7 +8,7 @@ use anyhow::bail;
 use super::events::next_seq;
 
 /// 本 crate FFI 传输面的 api_version（与 domain_schema_version 正交）。
-const API_VERSION: u32 = 2;
+const API_VERSION: u32 = 3;
 
 /// init 请求：壳侧上报其 api_version。
 pub struct InitRequest {

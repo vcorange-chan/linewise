@@ -1,0 +1,216 @@
+{
+  "validation_id": "current-regression-20261018-06",
+  "date": "2026-10-18",
+  "status": "passed_full_rust_and_default_flutter_separate_native_evidence",
+  "source": "Uncommitted API3 production batch on committed EventLog 99b7ac5; exact hashes below, not an already built Release candidate",
+  "head_before_production_commit": "94b39f5b415b1f5e55ed84c68aeb439ee5da9852",
+  "checks": {
+    "rust": {
+      "command": "cargo test --workspace --all-features --offline",
+      "exit_code": 0,
+      "suites": 98,
+      "passed": 594,
+      "failed": 0,
+      "ignored": 20,
+      "log": {
+        "path": "target/current-rust-tests-06.log",
+        "sha256": "33f486dc305955f6efce495cb9d0a86e99e6a527f778f7212ac6dd7a572b582e",
+        "bytes": 70673
+      }
+    },
+    "clippy": {
+      "command": "cargo clippy --workspace --all-features --all-targets --offline -- -D warnings",
+      "exit_code": 0,
+      "log": {
+        "path": "target/current-clippy-06.log",
+        "sha256": "b8e5168da254d640f781317e925ffa74c5cbe01e894fd19a6cc4a71fd45ea025",
+        "bytes": 464
+      }
+    },
+    "flutter": {
+      "command": "flutter test --reporter expanded",
+      "exit_code": 0,
+      "passed": 105,
+      "failed": 0,
+      "skipped": 23,
+      "log": {
+        "path": "apps/linewise_app/build/current-flutter-tests-13.log",
+        "sha256": "26e92dd11946a695ebf302c5c2b383fcb70f18c61a2314c6ed748631110834ba",
+        "bytes": 28414
+      },
+      "skips": "Actual-native-artifact tests require explicit environment; not marked passed by this command."
+    },
+    "dart_analyze": {
+      "exit_code": 0,
+      "result": "No issues found!",
+      "log": {
+        "path": "apps/linewise_app/build/current-dart-analyze-13.log",
+        "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53",
+        "bytes": 45
+      }
+    }
+  },
+  "generation": {
+    "clean_second_run": {
+      "path": "apps/linewise_app/build/workspace-event-codegen-02.log",
+      "sha256": "fcd1ec381404eff9d884d9faf12edb3bea687d080064115421121ce5e00cd9fe",
+      "bytes": 7
+    },
+    "first_run_preserved": {
+      "path": "apps/linewise_app/build/workspace-event-codegen-01.log",
+      "sha256": "1f797bd53ca8b57db72af506665e62dbd9c5c0f210433ed5d3417e92be1d7eee",
+      "bytes": 138589
+    },
+    "correction": "First generator returned zero despite cargo-expand errors from a wrong Material re-export path; corrected to execution::Material and regenerated cleanly. First run is not the compile-success evidence."
+  },
+  "slow_queue_regression": {
+    "red": {
+      "path": "apps/linewise_app/build/workspace-events-queue-red-01.log",
+      "sha256": "7e440b7d50f4b214d04a2ba6766afe18fbba9e035cc577cf0fac8deee539c7a9",
+      "bytes": 719
+    },
+    "red_failed": 1,
+    "reason": "600ms pending queue read was preempted by 250ms background ticks, expected total2 queries observed4.",
+    "green": "Included among five workspace_events component cases in final full Flutter; background read count gate, explicit reads retain epoch semantics.",
+    "first_analysis_with_infos_preserved": {
+      "path": "apps/linewise_app/build/current-dart-analyze-12.log",
+      "sha256": "2e51fef0be8f716f40b2998042ff22c84c5a6be5dc979a7dabc00b031c8240e5",
+      "bytes": 594
+    },
+    "final_analysis_has_no_infos": true
+  },
+  "native_separate": [
+    "validation/windows-transport-contract-api3-dev-20261018-01.json",
+    "validation/workspace-events-native-20261018-01.json"
+  ],
+  "remaining_native_tests": "17 further real API3 native cases reported passed separately and independently archived by android agent; their forthcoming receipt is separate from the default Flutter command.",
+  "native_build": {
+    "path": "target/workspace-events-native-01/build-source.json",
+    "sha256": "5c2864c9d0db78939f7efdd4e00e49f5b58c1f1916cab4a2265e7ebb96a5cfb0",
+    "bytes": 34123
+  },
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/bridge/bridge.dart",
+      "sha256": "2910bf732fc48d6b7ec0340394ffbf74ba2c5cf4893dad2b527b53b1e80e0020",
+      "bytes": 4499
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/echo.dart",
+      "sha256": "5f493f5a154e60fee894ae6c9c7dcca97daffd6f4bc3e77acea1906fecce85fd",
+      "bytes": 3224
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/events.dart",
+      "sha256": "3d37ea6d2f7828817224394c92107b63edf5602eb8e4a868cbdff2d33a8f858b",
+      "bytes": 967
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/events.freezed.dart",
+      "sha256": "cde7265a2716b0470e87fde3d2ff4f1da308f23731ceb7ca4c51e6004c7c3c6c",
+      "bytes": 7325
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/handshake.dart",
+      "sha256": "24f6f1caf37cc2bc1d99c62906cdec1d2c60034428e8c3a2dad987485aee57da",
+      "bytes": 2348
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/session.dart",
+      "sha256": "a0dc798e1781966b7f16f7ad1441476653920311c89d826583809a2c902d112c",
+      "bytes": 6964
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/workspace_events.dart",
+      "sha256": "b29fd6af87fce2072f8b4515f09e0d322064eee65a4f514e7bea757364e4a0e2",
+      "bytes": 1942
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/workspace_events.freezed.dart",
+      "sha256": "886f415b17cefbb00a63346e9cc757298577e55463ffc812be05ae936d92601e",
+      "bytes": 11385
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.dart",
+      "sha256": "34ac79c14d002ff06b2d5a3675cb0f86c71e4e4fc72bc71f741b19728c6d9f23",
+      "bytes": 61770
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.io.dart",
+      "sha256": "d1fa7c4f44ca31cea0a0f5d3ff29b6c23dd48fc1a23dcafe65b46a1559125bb3",
+      "bytes": 12539
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.web.dart",
+      "sha256": "09efaac5a235d33e2fed8ffca1bed4a7e3ddbf26e2c2b294265b9244c84ddf87",
+      "bytes": 12459
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "21457a6919625c31a914f175b4a04e77f1b47cc4c984dc97f3495416cb0210ac",
+      "bytes": 31670
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "5f31eaf6150a54b60e9edd55e924179c2111265f4e8fb759777ed1d93845dcbb",
+      "bytes": 30580
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_events_test.dart",
+      "sha256": "5a9062eba90fcb831378dcaeafe7fddef1c6bb67ff39e41d8aa77eafdf102eff",
+      "bytes": 7838
+    },
+    {
+      "path": "crates/linewise-app/src/contract.rs",
+      "sha256": "fb7b8ea4efd048bfc4d31f5a47225601a822fd9aeac7880359f9cc71179e83b9",
+      "bytes": 8711
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/events.rs",
+      "sha256": "4397a7be0356d76b954dbaeb36ddf913be3571d2087d6bec399afa0795ee5c73",
+      "bytes": 1228
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/handshake.rs",
+      "sha256": "769f6eb952505ee28d4a2a4b49c42e6df54288d9d7811e5e5763913d98b69dd1",
+      "bytes": 2556
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/mod.rs",
+      "sha256": "bc3674cb377218d9e0a834f698baf9b42d6df642501511b6dd477e144ca3fb9e",
+      "bytes": 381
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/session.rs",
+      "sha256": "4fe78e86a7f170ba0a1f051f494adcaeb5e99af0c9c018a8eac6425f78d7a63b",
+      "bytes": 4119
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/workspace_events.rs",
+      "sha256": "bea5c4d0d2f7a4af7ea6b0aa200a66e71e310e8808d2959d8412626094d8b548",
+      "bytes": 1862
+    },
+    {
+      "path": "crates/linewise-ffi/src/bootstrap.rs",
+      "sha256": "a535956935d0e3684ab83f3758678f51b05d02c267855332fad885e07dc5efab",
+      "bytes": 27339
+    },
+    {
+      "path": "crates/linewise-ffi/src/frb_generated.rs",
+      "sha256": "4351238c6d2a7863b48e4b5d8c0fd7e755c22cdc5532733ef13f3a688d6c1f1c",
+      "bytes": 89237
+    },
+    {
+      "path": "crates/linewise-ffi/src/lib.rs",
+      "sha256": "81a4befcd90dd621c6701df56ebb0edeabceaebacdd22c062512cc7571cb0bf1",
+      "bytes": 1327
+    }
+  ],
+  "boundaries": [
+    "Native pair is dev profile and source hash collection is after-build only; no independent before-build guard is claimed.",
+    "No API3 Windows Release ZIP or Android APK build/installation is asserted by this record.",
+    "No new ASR inference, paid semantic API, GUI picker, human listening or clean-machine verification performed in this batch.",
+    "Current fixed checklist remains 41/60. Full multi-entry model success, latest Android and final delivery are separate.",
+    "Existing long-run fixed processes, original request UUIDs and original Android 94 accepted chunks were not modified."
+  ]
+}

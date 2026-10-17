@@ -9,7 +9,7 @@ import 'events.dart';
 
 /// 壳侧自持的传输面版本号（06 §3.4「握手各报各号」；不 import Rust
 /// 生成常量，保证握手互验不是同义反复）。
-const int kClientApiVersion = 2;
+const int kClientApiVersion = 3;
 
 /// 引擎（Rust 核心）连接状态。
 enum EngineStatus { connecting, ready, degraded }

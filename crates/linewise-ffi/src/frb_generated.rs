@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 707730235;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2064594816;
 
 // Section: executor
 
@@ -684,6 +684,48 @@ fn wire__crate__api__events__subscribe_events_impl(
         },
     )
 }
+fn wire__crate__api__workspace_events__subscribe_workspace_events_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "subscribe_workspace_events",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_after_seq = <u64>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                Vec<crate::api::workspace_events::WorkspaceEvent>,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::workspace_events::subscribe_workspace_events(
+                            api_after_seq,
+                            api_sink,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__session__workspace_command_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -732,12 +774,32 @@ const _: fn() = || {
         let _: usize = CommandResult.sentence_count;
     }
     {
+        let Material = None::<crate::api::session::Material>.unwrap();
+        let _: String = Material.material_id;
+        let _: String = Material.source_hash;
+        let _: String = Material.processing_fingerprint;
+        let _: crate::api::echo::Subtitle = Material.raw;
+        let _: crate::api::echo::Subtitle = Material.linear;
+        let _: Vec<crate::api::session::Sentence> = Material.sentences;
+    }
+    {
         let ProcessSubtitleRequest = None::<crate::api::session::ProcessSubtitleRequest>.unwrap();
         let _: String = ProcessSubtitleRequest.idempotency_key;
         let _: Vec<u8> = ProcessSubtitleRequest.source;
         let _: crate::api::session::SubtitleFormat = ProcessSubtitleRequest.format;
         let _: String = ProcessSubtitleRequest.language;
         let _: Option<u64> = ProcessSubtitleRequest.media_duration_ms;
+    }
+    {
+        let Sentence = None::<crate::api::session::Sentence>.unwrap();
+        let _: u64 = Sentence.id;
+        let _: u32 = Sentence.first_cue_index;
+        let _: u32 = Sentence.last_cue_index;
+        let _: u64 = Sentence.start_ms;
+        let _: u64 = Sentence.end_ms;
+        let _: String = Sentence.raw_text;
+        let _: Vec<crate::api::echo::WordSpan> = Sentence.words;
+        let _: crate::api::session::SplitFidelity = Sentence.fidelity;
     }
     {
         let Subtitle = None::<crate::api::echo::Subtitle>.unwrap();
@@ -760,6 +822,21 @@ const _: fn() = || {
         let _: String = WordSpan.text;
         let _: f32 = WordSpan.confidence;
     }
+    {
+        let WorkspaceEvent = None::<crate::api::workspace_events::WorkspaceEvent>.unwrap();
+        let _: u64 = WorkspaceEvent.seq;
+        let _: crate::api::workspace_events::WorkspaceEventKind = WorkspaceEvent.event;
+    }
+    match None::<crate::api::workspace_events::WorkspaceEventKind>.unwrap() {
+        crate::api::workspace_events::WorkspaceEventKind::ImportStarted => {}
+        crate::api::workspace_events::WorkspaceEventKind::TaskStageChanged { stage, percent } => {
+            let _: crate::api::workspace_events::ProcessingStage = stage;
+            let _: u8 = percent;
+        }
+        crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
+            let _: String = material_id;
+        }
+    }
 };
 
 // Section: dart2rust
@@ -774,6 +851,19 @@ impl SseDecode for flutter_rust_bridge::for_generated::anyhow::Error {
 
 impl SseDecode
     for StreamSink<crate::api::events::AppEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<
+        Vec<crate::api::workspace_events::WorkspaceEvent>,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -908,6 +998,18 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::session::Sentence> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::session::Sentence>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::echo::SubtitleCue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -932,6 +1034,40 @@ impl SseDecode for Vec<crate::api::echo::WordSpan> {
     }
 }
 
+impl SseDecode for Vec<crate::api::workspace_events::WorkspaceEvent> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::workspace_events::WorkspaceEvent>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for crate::api::session::Material {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_materialId = <String>::sse_decode(deserializer);
+        let mut var_sourceHash = <String>::sse_decode(deserializer);
+        let mut var_processingFingerprint = <String>::sse_decode(deserializer);
+        let mut var_raw = <crate::api::echo::Subtitle>::sse_decode(deserializer);
+        let mut var_linear = <crate::api::echo::Subtitle>::sse_decode(deserializer);
+        let mut var_sentences = <Vec<crate::api::session::Sentence>>::sse_decode(deserializer);
+        return crate::api::session::Material {
+            material_id: var_materialId,
+            source_hash: var_sourceHash,
+            processing_fingerprint: var_processingFingerprint,
+            raw: var_raw,
+            linear: var_linear,
+            sentences: var_sentences,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -943,13 +1079,11 @@ impl SseDecode for Option<String> {
     }
 }
 
-impl SseDecode for Option<crate::api::session::CommandResult> {
+impl SseDecode for Option<crate::api::session::Material> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::session::CommandResult>::sse_decode(
-                deserializer,
-            ));
+            return Some(<crate::api::session::Material>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -989,6 +1123,60 @@ impl SseDecode for crate::api::session::ProcessSubtitleRequest {
             format: var_format,
             language: var_language,
             media_duration_ms: var_mediaDurationMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::workspace_events::ProcessingStage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::workspace_events::ProcessingStage::Asr,
+            1 => crate::api::workspace_events::ProcessingStage::Segment,
+            2 => crate::api::workspace_events::ProcessingStage::Refill,
+            3 => crate::api::workspace_events::ProcessingStage::Resegment,
+            4 => crate::api::workspace_events::ProcessingStage::Rewrite,
+            5 => crate::api::workspace_events::ProcessingStage::Mute,
+            6 => crate::api::workspace_events::ProcessingStage::Translate,
+            7 => crate::api::workspace_events::ProcessingStage::Export,
+            _ => unreachable!("Invalid variant for ProcessingStage: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::session::Sentence {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u64>::sse_decode(deserializer);
+        let mut var_firstCueIndex = <u32>::sse_decode(deserializer);
+        let mut var_lastCueIndex = <u32>::sse_decode(deserializer);
+        let mut var_startMs = <u64>::sse_decode(deserializer);
+        let mut var_endMs = <u64>::sse_decode(deserializer);
+        let mut var_rawText = <String>::sse_decode(deserializer);
+        let mut var_words = <Vec<crate::api::echo::WordSpan>>::sse_decode(deserializer);
+        let mut var_fidelity = <crate::api::session::SplitFidelity>::sse_decode(deserializer);
+        return crate::api::session::Sentence {
+            id: var_id,
+            first_cue_index: var_firstCueIndex,
+            last_cue_index: var_lastCueIndex,
+            start_ms: var_startMs,
+            end_ms: var_endMs,
+            raw_text: var_rawText,
+            words: var_words,
+            fidelity: var_fidelity,
+        };
+    }
+}
+
+impl SseDecode for crate::api::session::SplitFidelity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::session::SplitFidelity::Evidenced,
+            1 => crate::api::session::SplitFidelity::Degraded,
+            _ => unreachable!("Invalid variant for SplitFidelity: {}", inner),
         };
     }
 }
@@ -1089,6 +1277,49 @@ impl SseDecode for crate::api::echo::WordSpan {
     }
 }
 
+impl SseDecode for crate::api::workspace_events::WorkspaceEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_seq = <u64>::sse_decode(deserializer);
+        let mut var_event =
+            <crate::api::workspace_events::WorkspaceEventKind>::sse_decode(deserializer);
+        return crate::api::workspace_events::WorkspaceEvent {
+            seq: var_seq,
+            event: var_event,
+        };
+    }
+}
+
+impl SseDecode for crate::api::workspace_events::WorkspaceEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::workspace_events::WorkspaceEventKind::ImportStarted;
+            }
+            1 => {
+                let mut var_stage =
+                    <crate::api::workspace_events::ProcessingStage>::sse_decode(deserializer);
+                let mut var_percent = <u8>::sse_decode(deserializer);
+                return crate::api::workspace_events::WorkspaceEventKind::TaskStageChanged {
+                    stage: var_stage,
+                    percent: var_percent,
+                };
+            }
+            2 => {
+                let mut var_materialId = <String>::sse_decode(deserializer);
+                return crate::api::workspace_events::WorkspaceEventKind::MaterialReady {
+                    material_id: var_materialId,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1120,7 +1351,13 @@ fn pde_ffi_dispatcher_primary_impl(
         15 => wire__crate__api__session__process_subtitle_impl(port, ptr, rust_vec_len, data_len),
         16 => wire__crate__api__session__process_text_impl(port, ptr, rust_vec_len, data_len),
         17 => wire__crate__api__events__subscribe_events_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__session__workspace_command_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__workspace_events__subscribe_workspace_events_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        19 => wire__crate__api__session__workspace_command_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1241,6 +1478,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::handshake::InitResponse>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::Material> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.material_id.into_into_dart().into_dart(),
+            self.0.source_hash.into_into_dart().into_dart(),
+            self.0.processing_fingerprint.into_into_dart().into_dart(),
+            self.0.raw.into_into_dart().into_dart(),
+            self.0.linear.into_into_dart().into_dart(),
+            self.0.sentences.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::Material>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::Material>>
+    for crate::api::session::Material
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::Material> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::handshake::Pong {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [self.seq.into_into_dart().into_dart()].into_dart()
@@ -1275,6 +1537,81 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::ProcessSu
     for crate::api::session::ProcessSubtitleRequest
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::session::ProcessSubtitleRequest> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::workspace_events::ProcessingStage> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::workspace_events::ProcessingStage::Asr => 0.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Segment => 1.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Refill => 2.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Resegment => 3.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Rewrite => 4.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Mute => 5.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Translate => 6.into_dart(),
+            crate::api::workspace_events::ProcessingStage::Export => 7.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::ProcessingStage>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::workspace_events::ProcessingStage>>
+    for crate::api::workspace_events::ProcessingStage
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::ProcessingStage> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::Sentence> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.id.into_into_dart().into_dart(),
+            self.0.first_cue_index.into_into_dart().into_dart(),
+            self.0.last_cue_index.into_into_dart().into_dart(),
+            self.0.start_ms.into_into_dart().into_dart(),
+            self.0.end_ms.into_into_dart().into_dart(),
+            self.0.raw_text.into_into_dart().into_dart(),
+            self.0.words.into_into_dart().into_dart(),
+            self.0.fidelity.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::Sentence>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::Sentence>>
+    for crate::api::session::Sentence
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::Sentence> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::SplitFidelity> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::session::SplitFidelity::Evidenced => 0.into_dart(),
+            crate::api::session::SplitFidelity::Degraded => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::SplitFidelity>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::SplitFidelity>>
+    for crate::api::session::SplitFidelity
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::SplitFidelity> {
         self.into()
     }
 }
@@ -1371,6 +1708,65 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::echo::WordSpan>>
         self.into()
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::workspace_events::WorkspaceEvent> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.seq.into_into_dart().into_dart(),
+            self.0.event.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::WorkspaceEvent>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::workspace_events::WorkspaceEvent>>
+    for crate::api::workspace_events::WorkspaceEvent
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::WorkspaceEvent> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for FrbWrapper<crate::api::workspace_events::WorkspaceEventKind>
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::workspace_events::WorkspaceEventKind::ImportStarted => {
+                [0.into_dart()].into_dart()
+            }
+            crate::api::workspace_events::WorkspaceEventKind::TaskStageChanged {
+                stage,
+                percent,
+            } => [
+                1.into_dart(),
+                stage.into_into_dart().into_dart(),
+                percent.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
+                [2.into_dart(), material_id.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::WorkspaceEventKind>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::workspace_events::WorkspaceEventKind>>
+    for crate::api::workspace_events::WorkspaceEventKind
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::WorkspaceEventKind> {
+        self.into()
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1381,6 +1777,18 @@ impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
 
 impl SseEncode
     for StreamSink<crate::api::events::AppEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<
+        Vec<crate::api::workspace_events::WorkspaceEvent>,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1490,6 +1898,16 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::session::Sentence> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::session::Sentence>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::echo::SubtitleCue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1510,6 +1928,28 @@ impl SseEncode for Vec<crate::api::echo::WordSpan> {
     }
 }
 
+impl SseEncode for Vec<crate::api::workspace_events::WorkspaceEvent> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::workspace_events::WorkspaceEvent>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::session::Material {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.material_id, serializer);
+        <String>::sse_encode(self.source_hash, serializer);
+        <String>::sse_encode(self.processing_fingerprint, serializer);
+        <crate::api::echo::Subtitle>::sse_encode(self.raw, serializer);
+        <crate::api::echo::Subtitle>::sse_encode(self.linear, serializer);
+        <Vec<crate::api::session::Sentence>>::sse_encode(self.sentences, serializer);
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1520,12 +1960,12 @@ impl SseEncode for Option<String> {
     }
 }
 
-impl SseEncode for Option<crate::api::session::CommandResult> {
+impl SseEncode for Option<crate::api::session::Material> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::api::session::CommandResult>::sse_encode(value, serializer);
+            <crate::api::session::Material>::sse_encode(value, serializer);
         }
     }
 }
@@ -1555,6 +1995,58 @@ impl SseEncode for crate::api::session::ProcessSubtitleRequest {
         <crate::api::session::SubtitleFormat>::sse_encode(self.format, serializer);
         <String>::sse_encode(self.language, serializer);
         <Option<u64>>::sse_encode(self.media_duration_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::workspace_events::ProcessingStage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::workspace_events::ProcessingStage::Asr => 0,
+                crate::api::workspace_events::ProcessingStage::Segment => 1,
+                crate::api::workspace_events::ProcessingStage::Refill => 2,
+                crate::api::workspace_events::ProcessingStage::Resegment => 3,
+                crate::api::workspace_events::ProcessingStage::Rewrite => 4,
+                crate::api::workspace_events::ProcessingStage::Mute => 5,
+                crate::api::workspace_events::ProcessingStage::Translate => 6,
+                crate::api::workspace_events::ProcessingStage::Export => 7,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::session::Sentence {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.id, serializer);
+        <u32>::sse_encode(self.first_cue_index, serializer);
+        <u32>::sse_encode(self.last_cue_index, serializer);
+        <u64>::sse_encode(self.start_ms, serializer);
+        <u64>::sse_encode(self.end_ms, serializer);
+        <String>::sse_encode(self.raw_text, serializer);
+        <Vec<crate::api::echo::WordSpan>>::sse_encode(self.words, serializer);
+        <crate::api::session::SplitFidelity>::sse_encode(self.fidelity, serializer);
+    }
+}
+
+impl SseEncode for crate::api::session::SplitFidelity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::session::SplitFidelity::Evidenced => 0,
+                crate::api::session::SplitFidelity::Degraded => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -1640,6 +2132,40 @@ impl SseEncode for crate::api::echo::WordSpan {
         <u64>::sse_encode(self.end_ms, serializer);
         <String>::sse_encode(self.text, serializer);
         <f32>::sse_encode(self.confidence, serializer);
+    }
+}
+
+impl SseEncode for crate::api::workspace_events::WorkspaceEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.seq, serializer);
+        <crate::api::workspace_events::WorkspaceEventKind>::sse_encode(self.event, serializer);
+    }
+}
+
+impl SseEncode for crate::api::workspace_events::WorkspaceEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::workspace_events::WorkspaceEventKind::ImportStarted => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::workspace_events::WorkspaceEventKind::TaskStageChanged {
+                stage,
+                percent,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <crate::api::workspace_events::ProcessingStage>::sse_encode(stage, serializer);
+                <u8>::sse_encode(percent, serializer);
+            }
+            crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(material_id, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 

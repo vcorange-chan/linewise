@@ -110,6 +110,25 @@ fn event_reader() -> &'static std::sync::Mutex<Option<Arc<linewise_app::contract
         OnceLock::new();
     READER.get_or_init(|| std::sync::Mutex::new(None))
 }
+pub(crate) fn workspace_event_log() -> anyhow::Result<Arc<linewise_app::contract::EventLog>> {
+    event_reader()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("event reader unavailable"))?
+        .clone()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))
+}
+/// Hold the short reader lock while publishing so close cannot detach the log
+/// between the identity check and the send. Never holds the App/worker lock.
+pub(crate) fn with_current_event_log<T>(
+    expected: &Arc<linewise_app::contract::EventLog>,
+    publish: impl FnOnce() -> T,
+) -> Option<T> {
+    let current = event_reader().lock().ok()?;
+    current
+        .as_ref()
+        .filter(|log| Arc::ptr_eq(log, expected))
+        .map(|_| publish())
+}
 fn cancel_reader(
 ) -> &'static std::sync::Mutex<Option<linewise_app::cancellation::CancellationToken>> {
     static CANCEL: OnceLock<
@@ -372,13 +391,10 @@ pub async fn process(
         &queued(ProcessingCommand::Subtitle { request }, now_ms).await?,
     )?)
 }
-pub async fn material(id: String) -> anyhow::Result<Option<CommandResult>> {
+pub async fn material(id: String) -> anyhow::Result<Option<linewise_core::execution::Material>> {
     let app = processing_handle()?.app();
     let app = app.lock().await;
-    Ok(app.material(&id)?.map(|m| CommandResult {
-        material_id: m.material_id,
-        sentence_count: m.sentences.len(),
-    }))
+    Ok(app.material(&id)?)
 }
 
 #[cfg(test)]
