@@ -1,0 +1,42 @@
+{
+  "validation_id": "current-client-regression-20261018-07",
+  "source_head": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+  "changes": [
+    "long model selection is constrained to available settings width",
+    "two populated viewport tests at 1.3x text scale"
+  ],
+  "flutter": {
+    "passed": 100,
+    "skipped": 4,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "analyze": {
+    "exit_code": 0,
+    "result": "No issues found"
+  },
+  "logs": [
+    {
+      "path": "apps/linewise_app/build/current-flutter-tests-07.log",
+      "sha256": "ff491c9bf6d14ef33efeed0f050221327d01ad739ffacd1cb52ccb8f4123de90"
+    },
+    {
+      "path": "apps/linewise_app/build/current-dart-analyze-07.log",
+      "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+    }
+  ],
+  "skips": "Four native-environment tests; prior actual fixed-DLL tests remain separate records. New candidate native run pending.",
+  "rust": {
+    "production_changed": false,
+    "prior_summary": "validation/current-regression-20261018-03.json"
+  },
+  "progress": {
+    "completed": 40,
+    "total": 60,
+    "percent": 66.7
+  },
+  "limits": [
+    "not an actual default GUI, physical layout, long-model or human listening acceptance",
+    "candidate source is fixed separately; no package accepted by this test record"
+  ]
+}
