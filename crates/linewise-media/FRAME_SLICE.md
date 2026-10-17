@@ -24,4 +24,25 @@ Python 标准库 `wave` 独立创建/读取合成音频，再使用原有 render
 
 随后给 oracle 加入禁用断言时拒绝启动的保护，第二次运行 [20261017T120042Z-6370317f4590](validation/frame-slice-20261017T120042Z-6370317f4590.json) 同样 **42/42、7 类负例、errors=[]**；首轮文件不覆盖。实际 `python -O` 负例已确认在文件操作前失败，避免优化模式悄悄跳过样本断言。
 
-文件验收与播放验收分开：整数帧和 payload 相等只证明文件切点；没有调用播放器，也没有录制扬声器/回环音频，不证明句末自动暂停 ≤80ms、P95、听感或设备缓冲排空。下一步可先用派生 WAV 单独测 native EOF，再对照长视频附加短音轨；短音轨结束不等于长视频 EOF。默认 range 仍保持关闭。
+文件验收与播放验收分开：前述整数帧和 payload oracle 只证明文件切点，没有调用播放器。后续独立 native 对照见下；两类实验都没有录制扬声器/回环音频，不证明句末自动暂停 ≤80ms、P95、听感或设备缓冲排空。短音轨结束不等于长视频 EOF。默认 range 仍保持关闭。
+
+## 独立 native EOF 对照（2026-10-17）
+
+`tools/probe_slice_eof.py` 使用现有 Windows Debug `libmpv-2.dll` 与随包 `client.h`，每个 case 创建全新 handle，`keep-open=yes`，不设置 end/range、不 seek、不修改 UI。独立 handle 为避免合成噪声设 `mute=yes`，实际观察到的音频输出驱动是 WASAPI；不是无设备 `ao=null` 或 PCM 文件输出。这是静音的播放器逻辑实测，没有录制实际声音。
+
+输入为已验的双声道 44.1kHz 切片 **17,729 帧**（精确时长 `17729/44100` 秒）及 1.021333s 彩色视频。切片的源区间为 `[13186,30915)`，原轨偏移 `13186/44100` 秒。两个 case 都从本地切片零点播放；外轨未施加原轨偏移/生产视频同步，报告明确区分该位置元数据与实际播放偏移。原始/派生输入 SHA 前后不变。
+
+| 第二轮观察 | 单独播放短 WAV | 长视频 + 同一短 WAV 外轨 |
+|---|---|---|
+| `eof-reached` 首次 yes | 141ms，pause=no | 828ms，pause=yes |
+| 首次同时 EOF 与 pause=yes | 359ms | 828ms |
+| 观察窗末 | 703ms，EOF=yes/pause=yes | 1328ms，EOF=yes/pause=yes |
+| 末尾 `audio-pts` | null | null |
+| 短 clip 标称时长之后 | 不适用 | time-pos=0.5s 时 pause=no/EOF=no，视频仍继续 |
+| 窗内 `END_FILE` 事件 | 未观察到 | 未观察到 |
+
+表内毫秒是独立 probe 发出 play 后的单调时钟观察值，**不是句末误差**。`eof-reached` 会先于 pause=yes 出现；属性为空不填 0ms。末尾 time-pos 在本次分别为 0.326427s/0.916667s，也不当作源文件样本数量或扬声器停止位置。keep-open 窗内未出现 END_FILE，不能仅依赖该事件识别句片播放状态。
+
+首轮 [20261017T121036Z-4f16596d5b58](validation/slice-eof-20261017T121036Z-4f16596d5b58.json) 在初次 EOF 标志后仅观察 200ms，audio-only 343ms 窗末 pause 仍 no，不能称为已暂停。保留此结果后，脚本延长到主素材标称时长后至少 300ms、初次 EOF 后至少 500ms；第二轮 [20261017T121228Z-4d0753ce5140](validation/slice-eof-20261017T121228Z-4d0753ce5140.json) 两 case 都完成观察，`errors=[]`。完整采样及当轮脚本源分别保存在 `target/slice-eof-proof/<run_id>/`，摘要固定运行时/头文件/输入/脚本 SHA。
+
+对照证明单句文件的自然 EOF、暂停属性、长视频结束需要分别处理；短外轨结束不会让长视频立即暂停。未接产品播放 generation 或默认范围控制，不计 NFR-T1、物理停止精度、视频同步或跨平台播放验收通过。
