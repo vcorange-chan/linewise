@@ -1,0 +1,410 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import '../rust/api/session.dart' as native;
+import 'controller.dart';
+import 'outbox.dart';
+
+const _uuid = Uuid();
+const _secure = FlutterSecureStorage();
+const _mediaChannel = MethodChannel('dev.linewise/media');
+
+class NativeWorkspaceApi implements WorkspaceApi {
+  String? _activeJob;
+  bool _cancelRequested = false;
+
+  void _continueOperation() {
+    if (_cancelRequested) throw const WorkspaceCancelled();
+  }
+
+  Future<void> cancel() async {
+    _cancelRequested = true;
+    await native.cancelCurrent();
+    final job = _activeJob;
+    if (job != null) {
+      await _mediaChannel.invokeMethod<bool>('cancel', {'jobId': job});
+    }
+  }
+
+  Future<String> _decodePcm(
+    PendingWrite request,
+    String source,
+    String folder,
+  ) async {
+    final directory = await Directory(folder).create(recursive: true);
+    final output = File('${directory.path}/${request.id}.wav');
+    if (await output.exists()) return output.path;
+    final partial = File('${directory.path}/${request.id}.part.wav');
+    if (await partial.exists()) await partial.delete();
+    final job = '${request.id}-decode';
+    _activeJob = job;
+    try {
+      _continueOperation();
+      await _mediaChannel.invokeMapMethod<String, dynamic>('decode', {
+        'jobId': job,
+        'sourcePath': source,
+        'targetPath': partial.path,
+      });
+      await partial.rename(output.path);
+      _continueOperation();
+      return output.path;
+    } finally {
+      _activeJob = null;
+    }
+  }
+
+  @override
+  Future<void> open(String path) => native.openSession(dbPath: path);
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) async => jsonDecode(
+    await native.workspaceCommand(commandJson: jsonEncode(command)),
+  );
+  @override
+  Future<void> configure(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) => native.configureServices(
+    configJson: jsonEncode(config),
+    secretsJson: jsonEncode(secrets),
+  );
+
+  @override
+  Future<dynamic> write(PendingWrite request) async {
+    _cancelRequested = false;
+    await native.beginOperation(requestId: request.id);
+    _continueOperation();
+    final payload = request.payload;
+    switch (request.route) {
+      case 'import_audio':
+        if (Platform.isAndroid) {
+          final config = payload['whisper_config'] as Map;
+          final source = payload['source_path'] as String;
+          final pcm = await _decodePcm(
+            request,
+            source,
+            '${config['job_root']}/decoded',
+          );
+          final rawDirectory = await Directory('${config['job_root']}/raw')
+              .create(recursive: true);
+          final raw = File('${rawDirectory.path}/${request.id}.json');
+          if (!await raw.exists()) {
+            _continueOperation();
+            _activeJob = '${request.id}-speech';
+            try {
+              await _mediaChannel.invokeMapMethod<String, dynamic>(
+                'transcribe',
+                {
+                  'jobId': _activeJob,
+                  'modelPath': payload['android_model_path'],
+                  'audioPath': pcm,
+                  'language': payload['language'],
+                  'rawResponsePath': raw.path,
+                },
+              );
+            } finally {
+              _activeJob = null;
+            }
+          }
+          _continueOperation();
+          final result = await native.importLocalTranscript(
+            requestJson: jsonEncode({
+              'idempotency_key': request.id,
+              'pcm_path': pcm,
+              'source_path': source,
+              'language': payload['language'],
+              'raw_response_path': raw.path,
+              'model_path': payload['android_model_path'],
+            }),
+            nowMs: request.createdAt,
+          );
+          return {
+            'material_id': result.materialId,
+            'sentence_count': result.sentenceCount.toInt(),
+          };
+        }
+        final response = await native.processAudio(
+          requestJson: jsonEncode({
+            'idempotency_key': request.id,
+            'source_path': payload['source_path'],
+            'language': payload['language'],
+          }),
+          whisperConfigJson: jsonEncode(payload['whisper_config']),
+          nowMs: request.createdAt,
+        );
+        return {
+          'material_id': response.materialId,
+          'sentence_count': response.sentenceCount.toInt(),
+        };
+      case 'import':
+        final format = native.SubtitleFormat.values.byName(
+          payload['format'] as String,
+        );
+        final response = await native.processSubtitle(
+          request: native.ProcessSubtitleRequest(
+            idempotencyKey: request.id,
+            source: await File(payload['source_path'] as String).readAsBytes(),
+            format: format,
+            language: payload['language'] as String,
+          ),
+          nowMs: request.createdAt,
+        );
+        return {
+          'material_id': response.materialId,
+          'sentence_count': response.sentenceCount.toInt(),
+        };
+      case 'prepare':
+        return jsonDecode(
+          await native.prepareCourse(
+            requestJson: jsonEncode({...payload, 'request_id': request.id}),
+            nowMs: request.createdAt,
+          ),
+        );
+      case 'attach':
+        var source = payload['source_path'] as String?;
+        final original = source;
+        if (Platform.isAndroid && source != null) {
+          source = await _decodePcm(
+            request,
+            original!,
+            '${payload['workspace_dir']}/decoded',
+          );
+        }
+        _continueOperation();
+        return jsonDecode(
+          await native.attachAudio(
+            requestJson: jsonEncode({
+              ...payload,
+              'request_id': request.id,
+              'source_path': source,
+              'source_media_path': original,
+            }),
+            nowMs: request.createdAt,
+          ),
+        );
+      case 'dictation':
+      case 'rate':
+      case 'review':
+        return query({
+          request.route: {
+            ...payload,
+            'request_id': request.id,
+            'now_ms': request.createdAt,
+          },
+        });
+      default:
+        throw UnsupportedError('Unknown persisted command');
+    }
+  }
+}
+
+Future<WorkspaceController> createLocalWorkspace() async {
+  final support = await getApplicationSupportDirectory();
+  final root = await Directory('${support.path}/workspace')
+      .create(recursive: true);
+  late WorkspaceController controller;
+  final api = NativeWorkspaceApi();
+  final output = MediaKitDevice(
+    onPosition: (position) async {
+      if (controller.playback?['playing'] == true) {
+        await controller.playbackIntent({
+          'tick': {'position_ms': position},
+        });
+      }
+    },
+  );
+  controller = WorkspaceController(
+    api: api,
+    cancelCurrent: api.cancel,
+    root: root,
+    device: output,
+    outbox: RequestOutbox(Directory('${root.path}/outbox'), newId: _uuid.v7),
+    loadSecrets: () async {
+      final value = await _secure.read(key: 'linewise_provider_keys');
+      return value == null
+          ? {}
+          : Map<String, String>.from(jsonDecode(value) as Map);
+    },
+    saveSecrets: (values) =>
+        _secure.write(key: 'linewise_provider_keys', value: jsonEncode(values)),
+  );
+  return controller;
+}
+
+/// SAF/desktop picker grants are consumed once. The app owns a streamed private
+/// copy and never depends on keeping a content URI alive after import.
+Future<String?> pickPrivateFile(
+  WorkspaceController workspace, {
+  required bool subtitle,
+}) async {
+  final selected = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: subtitle
+        ? ['srt', 'vtt', 'ass', 'lrc', 'txt']
+        : [
+            'mp4',
+            'mkv',
+            'mov',
+            'webm',
+            'avi',
+            'mp3',
+            'wav',
+            'm4a',
+            'aac',
+            'flac',
+            'ogg',
+          ],
+  );
+  if (selected == null) return null;
+  return _copyPicked(workspace, selected, 'imports');
+}
+
+Future<String?> pickPrivateModel(WorkspaceController workspace) async {
+  final selected = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: ['bin'],
+  );
+  if (selected == null) return null;
+  return _copyPicked(workspace, selected, 'models');
+}
+
+Future<String> _copyPicked(
+  WorkspaceController workspace,
+  PlatformFile selected,
+  String folderName,
+) async {
+  final folder = await Directory('${workspace.root.path}/$folderName')
+      .create(recursive: true);
+  final name = selected.name.replaceAll(RegExp(r'[\\/]'), '_');
+  final target = File('${folder.path}/${_uuid.v7()}-$name');
+  final sink = target.openWrite();
+  try {
+    final source = selected.readAsByteStream();
+    await sink.addStream(source);
+    await sink.flush();
+  } finally {
+    await sink.close();
+  }
+  return target.path;
+}
+
+Future<String?> pickExecutable() async {
+  final result = await FilePicker.pickFile();
+  return result?.path;
+}
+
+class MediaKitDevice implements PlaybackDevice {
+  MediaKitDevice({required this.onPosition});
+  final Future<void> Function(int) onPosition;
+  Player? _player;
+  VideoController? _video;
+  Timer? _clock;
+  bool _ticking = false;
+  bool _disposed = false;
+  bool _applying = false;
+  String? _source;
+  String? _audio;
+  Map<String, dynamic> _last = {};
+  Future<void> _serial = Future.value();
+
+  @override
+  Future<void> apply(Map<String, dynamic> view) {
+    _serial = _serial.catchError((Object _) {}).then((_) => _apply(view));
+    return _serial;
+  }
+
+  Future<void> _apply(Map<String, dynamic> view) async {
+    if (_disposed) return;
+    _last = view;
+    final audio = view['audio_path'] as String?;
+    if (audio == null) return;
+    _applying = true;
+    try {
+      if (_player == null) {
+        MediaKit.ensureInitialized();
+        _player = Player();
+        _clock = Timer.periodic(
+          const Duration(milliseconds: 20),
+          (_) => _tick(),
+        );
+      }
+      final player = _player!;
+      final source = view['source_path'] as String? ?? audio;
+      final changed = _source != source;
+      final trackChanged = _audio != audio;
+      if (changed) {
+        await player.open(Media(source), play: false);
+        _source = source;
+        _audio = null;
+      }
+      if (_audio != audio) {
+        if (source != audio) {
+          await player.setAudioTrack(
+            AudioTrack.uri(Uri.file(audio).toString()),
+          );
+        }
+        _audio = audio;
+      }
+      final seek = view['seek_ms'] as int?;
+      if (seek != null || changed || trackChanged) {
+        await player.seek(
+          Duration(milliseconds: seek ?? view['position_ms'] as int),
+        );
+      }
+      final rate = (view['rate'] as num).toDouble();
+      if (player.state.rate != rate) await player.setRate(rate);
+      if (view['playing'] == true) {
+        if (!player.state.playing) await player.play();
+      } else if (player.state.playing) {
+        await player.pause();
+      }
+    } finally {
+      _applying = false;
+    }
+  }
+
+  Future<void> _tick() async {
+    if (_ticking || _disposed || _applying || _last['playing'] != true) return;
+    final platform = _player?.platform;
+    if (platform is! NativePlayer) return;
+    _ticking = true;
+    try {
+      final seconds = double.tryParse(await platform.getProperty('time-pos'));
+      if (seconds != null && seconds.isFinite && seconds >= 0) {
+        await onPosition((seconds * 1000).round());
+      }
+    } catch (_) {
+      // Native load/play errors surface on the originating command. No guessed
+      // wall-clock position is ever substituted for the player's audio clock.
+    } finally {
+      _ticking = false;
+    }
+  }
+
+  @override
+  Widget buildVideo() {
+    final player = _player;
+    if (player == null) {
+      return const Center(child: Icon(Icons.headphones, size: 44));
+    }
+    _video ??= VideoController(player);
+    return Video(controller: _video!, controls: NoVideoControls);
+  }
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    _clock?.cancel();
+    await _serial.catchError((Object _) {});
+    await _player?.dispose();
+  }
+}

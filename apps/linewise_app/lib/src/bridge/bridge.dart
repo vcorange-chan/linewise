@@ -43,12 +43,6 @@ class BridgeController extends ChangeNotifier {
   /// 降级提示文案（语义化，无技术术语——红线 3）。
   String degradeNotice = '';
 
-  /// 工序阶段状态（stageId → 最新事件）。
-  final Map<String, TaskStageChanged> stageById = {};
-
-  /// 阶段事件尾部日志（最近 12 条，最新在前）。
-  final List<String> stageLog = [];
-
   /// 命令发送出口（壳内组件经此发命令，不直连生成代码）。
   final CommandGateway commands = CommandGateway();
 
@@ -120,28 +114,13 @@ class BridgeController extends ChangeNotifier {
     }
   }
 
-  /// 事件折叠入口：FFI 事件与演示驱动共用同一通道（壳只渲染与转发）。
+  /// Native health events only. Processing state comes from WorkspaceApi.
   void publish(ShellEvent event) {
     if (_disposed) return;
     switch (event) {
       // 心跳无 UI 状态：仅诊断日志，不驱动任何帧。
       case EchoHeartbeat(:final seq, :final payload):
         debugPrint('SMOKE|event|seq=$seq|payload=$payload');
-      case TaskStageChanged():
-        stageById[event.stageId] = event;
-        stageLog.insert(
-          0,
-          '${stageName(event.stageId)} · ${switch (event.status) {
-            StageStatus.waiting => '等待',
-            StageStatus.running => '进行中',
-            StageStatus.done => '完成',
-          }} · ${event.percent}%',
-        );
-        if (stageLog.length > 12) stageLog.removeLast();
-        debugPrint(
-          'SMOKE|stage|${event.stageId}|${event.status.name}|${event.percent}',
-        );
-        notifyListeners();
     }
   }
 

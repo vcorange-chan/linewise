@@ -10,6 +10,9 @@ import '../pages/review_page.dart';
 import '../pages/settings_page.dart';
 import '../pages/study_page.dart';
 import '../theme.dart';
+import '../workspace/controller.dart';
+import '../workspace/platform.dart';
+import '../workspace/ui.dart';
 import 'command_palette.dart';
 import 'nav_model.dart';
 import 'widgets.dart';
@@ -19,18 +22,20 @@ import 'widgets.dart';
 /// 导航红线 2：栈深 ≤ 2——一级页互为平级，跨页跳转（演示路径）只入
 /// 一层；Android 返回键（PopScope）与 Esc 同效，至多一次回到上级。
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key, this.bridge, this.nav});
+  const ShellPage({super.key, this.bridge, this.nav, this.workspace});
   final BridgeController? bridge;
   final ShellNav? nav;
+  final WorkspaceController? workspace;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
 }
 
-class _ShellPageState extends State<ShellPage> {
+class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   late final BridgeController _bridge;
   late final ShellNav _nav;
   bool _paletteOpen = false;
+  WorkspaceController? _workspace;
 
   @override
   void initState() {
@@ -38,12 +43,46 @@ class _ShellPageState extends State<ShellPage> {
     _bridge = widget.bridge ?? BridgeController();
     _nav = widget.nav ?? ShellNav();
     _bridge.start();
+    WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addListener(_focusChanged);
+    _openWorkspace();
+  }
+
+  void _focusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openWorkspace() async {
+    try {
+      final workspace = widget.workspace ?? await createLocalWorkspace();
+      if (!mounted) {
+        if (widget.workspace == null) workspace.dispose();
+        return;
+      }
+      setState(() => _workspace = workspace);
+      await workspace.start();
+    } catch (_) {
+      /* The shell remains browsable if native storage is unavailable. */
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused &&
+        _workspace?.playback?['playing'] == true) {
+      _workspace!.run(
+        () => _workspace!.playbackIntent({'pause': <String, dynamic>{}}),
+      );
+    }
   }
 
   @override
   void dispose() {
     if (widget.bridge == null) _bridge.dispose();
     if (widget.nav == null) _nav.dispose();
+    if (widget.workspace == null) _workspace?.dispose();
+    FocusManager.instance.removeListener(_focusChanged);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -77,6 +116,22 @@ class _ShellPageState extends State<ShellPage> {
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
           setState(() => _paletteOpen = !_paletteOpen),
     };
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused?.widget is EditableText ||
+        focused?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      bindings.removeWhere(
+        (key, _) =>
+            key is SingleActivator &&
+            {
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+              LogicalKeyboardKey.digit4,
+              LogicalKeyboardKey.digit5,
+              LogicalKeyboardKey.digit6,
+            }.contains(key.trigger),
+      );
+    }
 
     return PopScope(
       canPop: !_paletteOpen && _nav.depth == 1,
@@ -88,43 +143,50 @@ class _ShellPageState extends State<ShellPage> {
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            body: Stack(
-              children: [
-                Row(
-                  children: [
-                    _Rail(
-                      nav: _nav,
-                      onPalette: () => setState(() => _paletteOpen = true),
-                    ),
-                    const VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: ShellColors.line,
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _TopBar(
-                            bridge: _bridge,
-                            nav: _nav,
-                            onPalette: () =>
-                                setState(() => _paletteOpen = true),
-                          ),
-                          if (_bridge.engine == EngineStatus.degraded)
-                            _DegradedBanner(notice: _bridge.degradeNotice),
-                          Expanded(child: _buildPage()),
-                          _StatusBar(nav: _nav),
-                        ],
+            body: SafeArea(
+              child: Stack(
+                children: [
+                  Row(
+                    children: [
+                      _Rail(
+                        nav: _nav,
+                        onPalette: () => setState(() => _paletteOpen = true),
                       ),
-                    ),
-                  ],
-                ),
-                if (_paletteOpen)
-                  CommandPalette(
-                    nav: _nav,
-                    onClose: () => setState(() => _paletteOpen = false),
+                      const VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        color: ShellColors.line,
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _TopBar(
+                              bridge: _bridge,
+                              nav: _nav,
+                              onPalette: () =>
+                                  setState(() => _paletteOpen = true),
+                            ),
+                            if (_bridge.engine == EngineStatus.degraded)
+                              _DegradedBanner(notice: _bridge.degradeNotice),
+                            Expanded(
+                              child: WorkspaceScope(
+                                notifier: _workspace,
+                                child: _buildPage(),
+                              ),
+                            ),
+                            _StatusBar(nav: _nav),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-              ],
+                  if (_paletteOpen)
+                    CommandPalette(
+                      nav: _nav,
+                      onClose: () => setState(() => _paletteOpen = false),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -140,9 +202,7 @@ class _ShellPageState extends State<ShellPage> {
     }
   }
 
-  // TODO(R5)：六页注入方式现状不统一（六种接法）；ViewState 接入时
-  // 统一注入方式（单一 InheritedWidget/Provider 或统一切面参数），
-  // 避免接法扩散。
+  // Every page consumes the same WorkspaceScope; navigation stays in the shell.
   Widget _buildPage() => switch (_nav.current) {
     ShellPageId.import => ImportPage(nav: _nav),
     ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
@@ -165,45 +225,52 @@ class _Rail extends StatelessWidget {
     return Container(
       width: 56,
       color: ShellColors.bg1,
-      child: Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: ShellColors.bg3,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: ShellColors.line2),
-            ),
-            child: const Text(
-              '逐',
-              style: TextStyle(
-                fontFamily: 'Consolas',
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: ShellColors.accent,
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: SizedBox(
+            height: constraints.maxHeight < 430 ? 430 : constraints.maxHeight,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ShellColors.bg3,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: ShellColors.line2),
+                  ),
+                  child: const Text(
+                    '逐',
+                    style: TextStyle(
+                      fontFamily: 'Consolas',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: ShellColors.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final page in ShellPageId.values)
+                  _RailButton(
+                    page: page,
+                    selected: nav.current == page,
+                    onTap: () => nav.selectRoot(page),
+                  ),
+                const Spacer(),
+                _RailButton(
+                  glyph: '⌘',
+                  label: '命令',
+                  hint: 'K',
+                  selected: false,
+                  onTap: onPalette,
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          for (final page in ShellPageId.values)
-            _RailButton(
-              page: page,
-              selected: nav.current == page,
-              onTap: () => nav.selectRoot(page),
-            ),
-          const Spacer(),
-          _RailButton(
-            glyph: '⌘',
-            label: '命令',
-            hint: 'K',
-            selected: false,
-            onTap: onPalette,
-          ),
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
     );
   }
@@ -307,29 +374,30 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text.rich(
-            TextSpan(
-              text: '逐句',
-              style: const TextStyle(fontSize: 12, color: ShellColors.fg2),
-              children: [
-                const TextSpan(text: '  /  '),
-                TextSpan(
-                  text: nav.current.label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: ShellColors.fg,
-                  ),
-                ),
-                if (nav.isPushed)
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: '逐句',
+                style: const TextStyle(fontSize: 12, color: ShellColors.fg2),
+                children: [
+                  const TextSpan(text: '  /  '),
                   TextSpan(
-                    text: '  ·  来自${nav.root.label}',
-                    style: mono(11.5, ShellColors.fg2),
+                    text: nav.current.label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: ShellColors.fg,
+                    ),
                   ),
-              ],
+                  if (nav.isPushed)
+                    TextSpan(
+                      text: '  ·  来自${nav.root.label}',
+                      style: mono(11.5, ShellColors.fg2),
+                    ),
+                ],
+              ),
             ),
           ),
-          const Spacer(),
           AppChip(
             '$dot $label',
             color: color,
@@ -348,7 +416,8 @@ class _TopBar extends StatelessWidget {
                 : null,
           ),
           const SizedBox(width: 8),
-          AppChip('⌘K 命令', onTap: onPalette),
+          if (MediaQuery.sizeOf(context).width >= 620)
+            AppChip('⌘K 命令', onTap: onPalette),
         ],
       ),
     );
@@ -397,7 +466,15 @@ class _StatusBar extends StatelessWidget {
         children: [
           Text(nav.current.label, style: mono(11)),
           const Spacer(),
-          Text('数据仅存本机 · 无需账号 · 视频不出设备', style: mono(11)),
+          Flexible(
+            child: Text(
+              MediaQuery.sizeOf(context).width < 520
+                  ? '数据仅存本机'
+                  : '数据仅存本机 · 无需账号 · 视频不出设备',
+              style: mono(11),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

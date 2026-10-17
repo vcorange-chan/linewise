@@ -1,113 +1,159 @@
 import 'package:flutter/material.dart';
 
-import '../mock/demo_data.dart';
 import '../shell/nav_model.dart';
-import '../shell/widgets.dart';
+import '../workspace/platform.dart';
+import '../workspace/ui.dart';
 import '../theme.dart';
 
-/// 审查页骨架：句列表占位（只读展示，编辑能力随正式版接入）。
-class ReviewPage extends StatelessWidget {
+class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key, required this.nav});
-
   final ShellNav nav;
-
   @override
-  Widget build(BuildContext context) {
-    final changedCount =
-        demoSentences.where((s) => s.changed || s.suggest).length;
-    final suggestCount = demoSentences.where((s) => s.suggest).length;
-
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        Row(
-          children: [
-            const Text('文稿审查',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text('查看润色后的学习稿；正式版提供逐句对照、还原与采纳建议。',
-                  style: TextStyle(fontSize: 12, color: ShellColors.fg1)),
-            ),
-            FilledButton(
-              onPressed: () => nav.push(ShellPageId.study),
-              child: const Text('确认，进入学习 →'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            AppChip('全部 ${demoSentences.length}'),
-            AppChip('有删改 $changedCount', color: ShellColors.warn),
-            AppChip('建议修改 $suggestCount', color: ShellColors.fg1),
-            const AppChip('已还原 0'),
-          ],
-        ),
-        const SizedBox(height: 12),
-        for (final (i, s) in demoSentences.indexed.take(8))
-          _ReviewRow(index: i + 1, sentence: s),
-        const SizedBox(height: 8),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            '演示节选 · 共 14 句 · 原始版永久保留，正式版支持逐句还原与采纳建议',
-            style: TextStyle(fontSize: 11.5, color: ShellColors.fg2),
-          ),
-        ),
-      ],
-    );
-  }
+  State<ReviewPage> createState() => _ReviewPageState();
 }
 
-class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.index, required this.sentence});
-
-  final int index;
-  final DemoSentence sentence;
-
+class _ReviewPageState extends State<ReviewPage> {
+  String _target = 'zh';
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: ShellColors.bg1,
-        border: Border.all(color: ShellColors.line),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text('#$index', style: mono(11)),
+    final workspace = WorkspaceScope.of(context);
+    final available = workspace?.ready == true && workspace?.busy == false;
+    return WorkspacePage(
+      title: '文稿审查',
+      children: [
+        if (workspace?.course == null)
+          NoCourse(nav: widget.nav)
+        else ...[
+          const Text('原始文稿始终保留。只有通过核对的修改会进入学习文稿和音频。'),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _target,
+            decoration: const InputDecoration(labelText: '译文语言'),
+            items: const [
+              DropdownMenuItem(value: 'zh', child: Text('中文')),
+              DropdownMenuItem(value: 'en', child: Text('英语')),
+            ],
+            onChanged: available
+                ? (value) => setState(() => _target = value!)
+                : null,
           ),
-          SizedBox(
-            width: 70,
-            child: Text(fmtSec(sentence.start), style: mono(11)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton(
+                key: const ValueKey('prepare-course'),
+                onPressed: available ? () => workspace!.prepare(_target) : null,
+                child: const Text('整理文稿并翻译'),
+              ),
+              OutlinedButton(
+                onPressed: !available
+                    ? null
+                    : () => workspace!.attachMedia(null),
+                child: const Text('重新准备音频'),
+              ),
+              OutlinedButton(
+                onPressed: !available
+                    ? null
+                    : () => showActionError(context, () async {
+                        final path = await pickPrivateFile(
+                          workspace!,
+                          subtitle: false,
+                        );
+                        if (path != null) await workspace.attachMedia(path);
+                      }),
+                child: const Text('准备对应音视频'),
+              ),
+              OutlinedButton(
+                onPressed: !available
+                    ? null
+                    : () => showActionError(context, () async {
+                        final file = await workspace!.exportCourse();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('课程已导出：${file.path}')),
+                          );
+                        }
+                      }),
+                child: const Text('导出课程'),
+              ),
+              OutlinedButton(
+                onPressed: () => widget.nav.push(ShellPageId.study),
+                child: const Text('去学习'),
+              ),
+            ],
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 16),
+          for (final sentence in workspace!.sentences) ...[
+            SentenceText(sentence: sentence, showRaw: true),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Text(sentence.clean,
-                    style: const TextStyle(fontSize: 13.5, height: 1.5, color: ShellColors.fg)),
-                const SizedBox(height: 2),
-                Text(sentence.zh,
-                    style: const TextStyle(fontSize: 11.5, color: ShellColors.fg2)),
+                for (final change in sentence['diff'] as List? ?? [])
+                  Chip(
+                    label: Text(
+                      switch (change['kind']) {
+                        'removed' => '删：${change['word']}',
+                        'replaced' =>
+                          '改：${change['original']} → ${change['replacement']}',
+                        'inserted' => '增：${change['word']}',
+                        _ => '文字建议',
+                      },
+                      style: TextStyle(
+                        color: change['kind'] == 'removed'
+                            ? ShellColors.err
+                            : change['kind'] == 'inserted'
+                            ? ShellColors.ok
+                            : ShellColors.warn,
+                      ),
+                    ),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          if (sentence.changed) const AppChip('有删改', color: ShellColors.warn),
-          if (sentence.suggest) const AppChip('建议修改', color: ShellColors.fg1),
-          if (!sentence.changed && !sentence.suggest)
-            const AppChip('保持原文'),
+            if (sentence['fallback_reason'] != null)
+              const Text('这句保留原文，请结合原音复查。'),
+            if (sentence['has_ungrounded'] == true)
+              const Text('这句含尚未核对到原音的文字建议；采纳不会改变音频证据。'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: !available
+                      ? null
+                      : () => workspace.reviewSentence(
+                          sentence['sentence_id'] as String,
+                          'restore',
+                        ),
+                  child: const Text('还原本句'),
+                ),
+                OutlinedButton(
+                  onPressed: !available
+                      ? null
+                      : () => workspace.reviewSentence(
+                          sentence['sentence_id'] as String,
+                          'use_clean',
+                        ),
+                  child: const Text('使用整理稿'),
+                ),
+                if (sentence['has_ungrounded'] == true)
+                  OutlinedButton(
+                    onPressed: !available
+                        ? null
+                        : () => workspace.reviewSentence(
+                            sentence['sentence_id'] as String,
+                            'adopt_ungrounded',
+                          ),
+                    child: const Text('采纳文字建议'),
+                  ),
+              ],
+            ),
+            const Divider(),
+          ],
         ],
-      ),
+      ],
     );
   }
 }

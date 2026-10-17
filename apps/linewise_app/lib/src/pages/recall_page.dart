@@ -1,117 +1,80 @@
 import 'package:flutter/material.dart';
 
-import '../mock/demo_data.dart';
 import '../shell/nav_model.dart';
-import '../shell/widgets.dart';
-import '../theme.dart';
+import '../workspace/ui.dart';
 
-/// 复习页骨架：队列统计占位（练习能力随正式版接入）。
 class RecallPage extends StatelessWidget {
   const RecallPage({super.key, required this.nav});
-
   final ShellNav nav;
-
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
+    final workspace = WorkspaceScope.of(context);
+    final available = workspace?.ready == true && workspace?.busy == false;
+    return WorkspacePage(
+      title: '复习队列',
       children: [
         Row(
           children: [
-            const Text('复习', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 10),
-            const Text('写错的句子自动进入队列 · 进度只存本机',
-                style: TextStyle(fontSize: 12, color: ShellColors.fg1)),
+            const Expanded(child: Text('错句会进入本机复习，复习时间由学习记录安排。')),
+            IconButton(
+              tooltip: '刷新复习队列',
+              onPressed: available ? workspace!.refresh : null,
+              icon: const Icon(Icons.refresh),
+            ),
           ],
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(child: StatCard('$demoDueCount', '待复习')),
-            const SizedBox(width: 12),
-            Expanded(
-              child: StatCard('$demoWrongCount', '错题', color: ShellColors.err),
+        if (workspace?.reviews.isEmpty != false)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Text('当前没有到期的复习。'),
+          ),
+        for (final entry in workspace?.reviews ?? <Map<String, dynamic>>[])
+          ListTile(
+            key: ValueKey('review-${entry['sentence_id']}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(entry['is_new'] == true ? '新错句' : '到期复习'),
+            subtitle: Text(
+              DateTime.fromMillisecondsSinceEpoch(entry['due_at'] as int)
+                  .toLocal()
+                  .toString(),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: StatCard('$demoMasteredCount', '已掌握', color: ShellColors.ok),
+            trailing: OutlinedButton(
+              onPressed: !available
+                  ? null
+                  : () async {
+                      await workspace!.openCourse(
+                        entry['material_id'] as String,
+                        sentenceId: entry['sentence_id'] as String,
+                      );
+                      nav.push(ShellPageId.study);
+                    },
+              child: const Text('打开听写'),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: StatCard('$demoDictationCount', '听写次数')),
-          ],
-        ),
-        const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+        if (workspace?.currentSentence case final sentence?) ...[
+          const Divider(),
+          const Text('当前句自评', style: TextStyle(fontSize: 17)),
+          SentenceText(sentence: sentence),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Panel(
-                title: '复习队列',
-                trailing: const Text('演示数据', style: TextStyle(fontSize: 11, color: ShellColors.fg2)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('队列 $demoDueCount 句 · 来自 $demoMaterialName',
-                        style: const TextStyle(fontSize: 13, color: ShellColors.fg)),
-                    const SizedBox(height: 6),
-                    const Text(
-                      '错句用处理后的声音重播，听写后自评，间隔自动拉长。',
-                      style: TextStyle(fontSize: 12, color: ShellColors.fg1),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        FilledButton(
-                          onPressed: null,
-                          child: const Text('开始复习（正式版开放）'),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton(
-                          onPressed: () => nav.selectRoot(ShellPageId.study),
-                          child: const Text('去学习页听写 →'),
-                        ),
-                      ],
-                    ),
-                  ],
+              for (final rating in const {
+                'again': '忘了',
+                'hard': '困难',
+                'good': '良好',
+                'easy': '简单',
+              }.entries)
+                OutlinedButton(
+                  key: ValueKey('rate-${rating.key}'),
+                  onPressed: available
+                      ? () => workspace!.rate(rating.key)
+                      : null,
+                  child: Text(rating.value),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Panel(
-                title: '错题本',
-                trailing: Text('$demoWrongCount 句 · 演示', style: mono(11)),
-                child: demoWrongWords.isEmpty
-                    ? const Text('没有错题。', style: TextStyle(color: ShellColors.fg2))
-                    : Column(
-                        children: [
-                          for (final (idx, wrong) in demoWrongWords)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 32,
-                                    child: Text('#$idx', style: mono(11)),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      demoSentences[idx - 1].clean,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontSize: 12.5, color: ShellColors.fg1),
-                                    ),
-                                  ),
-                                  AppChip(wrong, color: ShellColors.err),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
             ],
           ),
-        ),
+        ],
       ],
     );
   }

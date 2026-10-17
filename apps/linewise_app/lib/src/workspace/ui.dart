@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../shell/nav_model.dart';
+import '../theme.dart';
+import 'controller.dart';
+
+class WorkspaceScope extends InheritedNotifier<WorkspaceController> {
+  const WorkspaceScope({
+    super.key,
+    required super.notifier,
+    required super.child,
+  });
+  static WorkspaceController? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<WorkspaceScope>()?.notifier;
+}
+
+class WorkspacePage extends StatelessWidget {
+  const WorkspacePage({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final workspace = WorkspaceScope.of(context);
+    return ListView(
+      key: const ValueKey('workspace-scroll'),
+      padding: const EdgeInsets.all(18),
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 16),
+        if (workspace?.busy == true) const LinearProgressIndicator(),
+        if (workspace?.notice case final notice?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(notice),
+          ),
+        ...children,
+      ],
+    );
+  }
+}
+
+class NoCourse extends StatelessWidget {
+  const NoCourse({super.key, this.nav});
+  final ShellNav? nav;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 30),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('先从导入页选择本地课程。'),
+        if (nav != null)
+          TextButton(
+            onPressed: () => nav!.selectRoot(ShellPageId.import),
+            child: const Text('去导入'),
+          ),
+      ],
+    ),
+  );
+}
+
+class SentenceText extends StatelessWidget {
+  const SentenceText({
+    super.key,
+    required this.sentence,
+    this.showRaw = false,
+    this.displayText,
+    this.showTranslation = true,
+  });
+  final Map<String, dynamic> sentence;
+  final bool showRaw;
+  final String? displayText;
+  final bool showTranslation;
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: ValueKey('sentence-${sentence['sentence_id']}'),
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showRaw) ...[
+          const Text('原文', style: TextStyle(color: ShellColors.fg1)),
+          SelectableText(sentence['raw_text'] as String),
+          const SizedBox(height: 8),
+          const Text('学习文稿', style: TextStyle(color: ShellColors.fg1)),
+        ],
+        SelectableText(
+          displayText ?? sentence['clean_text'] as String,
+          style: const TextStyle(fontSize: 17),
+        ),
+        if (showTranslation && sentence['translation'] is String)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SelectableText(
+              sentence['translation'] as String,
+              style: const TextStyle(color: ShellColors.fg1),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Future<void> showActionError(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('文件无法读取或保存，请重新选择。')));
+    }
+  }
+}

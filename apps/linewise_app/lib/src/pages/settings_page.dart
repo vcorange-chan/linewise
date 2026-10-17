@@ -1,77 +1,271 @@
 import 'package:flutter/material.dart';
 
-import '../shell/widgets.dart';
-import '../theme.dart';
+import '../workspace/controller.dart';
+import '../workspace/platform.dart';
+import '../workspace/ui.dart';
 
-/// 设置页骨架：分组列表占位（可编辑设置随正式版接入）。
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _Profile {
+  _Profile(
+    this.id,
+    this.credential, {
+    String endpoint = '',
+    String model = '',
+    String key = '',
+  }) : endpoint = TextEditingController(text: endpoint),
+       model = TextEditingController(text: model),
+       key = TextEditingController(text: key);
+  final String id;
+  final String credential;
+  final TextEditingController endpoint;
+  final TextEditingController model;
+  final TextEditingController key;
+  void dispose() {
+    endpoint.dispose();
+    model.dispose();
+    key.dispose();
+  }
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _loaded = false;
+  final _profiles = <_Profile>[];
+  final _routes = <String, String?>{};
+  final _paths = <String, TextEditingController>{};
+  static const _operations = {
+    'group_fragments': '整理句子',
+    'rewrite_sentence': '文稿整理',
+    'verify_equivalence': '独立核对',
+    'translate': '翻译',
+  };
+  static const _pathNames = {
+    'ffmpeg_path': 'FFmpeg 程序',
+    'ffprobe_path': 'FFprobe 程序',
+    'whisper_executable': 'Whisper 程序',
+    'whisper_model_dir': 'Whisper 模型目录',
+    'whisper_model': 'Whisper 模型名称',
+    'android_whisper_model_path': 'Android Whisper 模型文件',
+  };
+  void _load(WorkspaceController workspace) {
+    _loaded = true;
+    for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
+      _profiles.add(
+        _Profile(
+          value['id'] as String,
+          value['credential_ref'] as String,
+          endpoint: value['endpoint'] as String,
+          model: value['model'] as String,
+        ),
+      );
+    }
+    for (final operation in _operations.keys) {
+      _routes[operation] =
+          (workspace.serviceConfig['routes'] as Map?)?[operation] as String?;
+    }
+    for (final path in _pathNames.keys) {
+      _paths[path] = TextEditingController(
+        text: workspace.preferences[path] as String? ?? '',
+      );
+    }
+    Future<void>(() async {
+      try {
+        final secrets = await workspace.loadSecrets?.call() ?? {};
+        if (!mounted) return;
+        for (final profile in _profiles) {
+          profile.key.text = secrets[profile.credential] ?? '';
+        }
+        setState(() {});
+      } catch (_) {
+        /* Secure storage failure never falls back to plaintext. */
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final profile in _profiles) {
+      profile.dispose();
+    }
+    for (final path in _paths.values) {
+      path.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
+    final workspace = WorkspaceScope.of(context);
+    if (!_loaded && workspace?.ready == true) _load(workspace!);
+    final available = workspace?.ready == true && workspace?.busy == false;
+    return WorkspacePage(
+      title: '设置',
       children: [
-        Row(
-          children: [
-            const Text('设置', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 10),
-            const Text('本版仅展示分组与说明，编辑能力随正式版接入',
-                style: TextStyle(fontSize: 12, color: ShellColors.fg1)),
-          ],
-        ),
+        const Text('服务配置', style: TextStyle(fontSize: 17)),
+        const Text('使用你自己的兼容服务和密钥。密钥保存在系统安全存储，视频不会发往这些服务。'),
         const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: const [
-              Panel(
-                title: '语音识别',
-                child: Column(children: [
-                  SettingRow('识别方式', '本机识别（推荐）'),
-                  SettingRow('识别密钥', '未配置'),
-                ]),
+        for (final (index, profile) in _profiles.indexed)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('服务 ${index + 1}')),
+                      IconButton(
+                        tooltip: '移除服务',
+                        onPressed: !available
+                            ? null
+                            : () => setState(() {
+                                _profiles.remove(profile);
+                                for (final key in _routes.keys.toList()) {
+                                  if (_routes[key] == profile.id) {
+                                    _routes[key] = null;
+                                  }
+                                }
+                                profile.dispose();
+                              }),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
+                  ),
+                  TextField(
+                    controller: profile.endpoint,
+                    decoration: const InputDecoration(
+                      labelText: '完整 chat/completions 地址',
+                    ),
+                  ),
+                  TextField(
+                    controller: profile.model,
+                    decoration: const InputDecoration(labelText: '模型名称'),
+                  ),
+                  TextField(
+                    controller: profile.key,
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'API 密钥'),
+                  ),
+                ],
               ),
-              SizedBox(height: 12),
-              Panel(
-                title: '文稿润色',
-                child: Column(children: [
-                  SettingRow('润色服务', '未配置'),
-                  SettingRow('润色密钥', '未配置'),
-                  SettingRow('双重校对', '开启（用另一家服务复核改动）'),
-                ]),
-              ),
-              SizedBox(height: 12),
-              Panel(
-                title: '翻译',
-                child: Column(children: [
-                  SettingRow('译文语言', '中文'),
-                  SettingRow('重复句子自动复用译文', '开启'),
-                ]),
-              ),
-              SizedBox(height: 12),
-              Panel(
-                title: '播放',
-                child: Column(children: [
-                  SettingRow('默认倍速', '1.0'),
-                  SettingRow('句末自动暂停', '开（精听模式）'),
-                  SettingRow('译文显示', '双语'),
-                ]),
-              ),
-              SizedBox(height: 12),
-              Panel(
-                title: '数据与隐私',
-                child: Column(children: [
-                  SettingRow('学习记录', '仅存本机'),
-                  SettingRow('账号', '无需注册'),
-                  SettingRow('导出学习记录', '正式版开放'),
-                  SettingRow('清空本地记录', '正式版开放'),
-                ]),
-              ),
-            ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            onPressed: !available
+                ? null
+                : () => setState(() {
+                    final id =
+                        'service-${DateTime.now().microsecondsSinceEpoch}';
+                    _profiles.add(_Profile(id, id));
+                  }),
+            child: const Text('添加服务'),
           ),
         ),
+        for (final operation in _operations.entries)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('${operation.key}-${_routes[operation.key]}'),
+              initialValue: _routes[operation.key],
+              decoration: InputDecoration(labelText: operation.value),
+              items: [
+                const DropdownMenuItem<String>(
+                  value: null,
+                  child: Text('暂不配置'),
+                ),
+                for (final (index, profile) in _profiles.indexed)
+                  DropdownMenuItem(
+                    value: profile.id,
+                    child: Text(
+                      '服务 ${index + 1} · ${profile.model.text.isEmpty ? '未命名模型' : profile.model.text}',
+                    ),
+                  ),
+              ],
+              onChanged: !available
+                  ? null
+                  : (value) => setState(() => _routes[operation.key] = value),
+            ),
+          ),
+        const SizedBox(height: 10),
+        const Text('独立核对请选择与文稿整理不同的模型。'),
+        const SizedBox(height: 24),
+        const Text('本地工具', style: TextStyle(fontSize: 17)),
+        const Text('仅在处理时使用已安装的工具；启动不会下载或加载模型。'),
+        for (final path in _paths.entries)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: path.value,
+                    decoration: InputDecoration(
+                      labelText: _pathNames[path.key],
+                    ),
+                  ),
+                ),
+                if (path.key.endsWith('_path') ||
+                    path.key == 'whisper_executable')
+                  IconButton(
+                    tooltip: '选择程序',
+                    onPressed: !available
+                        ? null
+                        : () => showActionError(context, () async {
+                            final selected =
+                                path.key == 'android_whisper_model_path'
+                                ? await pickPrivateModel(workspace!)
+                                : await pickExecutable();
+                            if (selected != null) path.value.text = selected;
+                          }),
+                    icon: const Icon(Icons.folder_open),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 20),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+            key: const ValueKey('save-settings'),
+            onPressed: !available
+                ? null
+                : () => workspace!.saveSettings(
+                    {
+                      'profiles': [
+                        for (final profile in _profiles)
+                          {
+                            'id': profile.id,
+                            'endpoint': profile.endpoint.text.trim(),
+                            'model': profile.model.text.trim(),
+                            'credential_ref': profile.credential,
+                            'timeout_ms': 120000,
+                          },
+                      ],
+                      'routes': _routes,
+                    },
+                    {
+                      for (final profile in _profiles)
+                        profile.credential: profile.key.text.trim(),
+                    },
+                    {
+                      for (final path in _paths.entries)
+                        path.key: path.value.text.trim(),
+                    },
+                  ),
+            child: const Text('保存设置'),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text('数据与隐私', style: TextStyle(fontSize: 17)),
+        const Text('无账号、无云同步。导入文件、课程、听写和复习记录仅保存在这台设备。'),
       ],
     );
   }

@@ -1,0 +1,408 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+
+import 'outbox.dart';
+
+/// One transport façade for every page. It forwards Rust projections and never
+/// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
+abstract interface class WorkspaceApi {
+  Future<void> open(String databasePath);
+  Future<dynamic> query(Map<String, dynamic> command);
+  Future<dynamic> write(PendingWrite request);
+  Future<void> configure(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  );
+}
+
+class WorkspaceCancelled implements Exception {
+  const WorkspaceCancelled();
+}
+
+abstract interface class PlaybackDevice {
+  Future<void> apply(Map<String, dynamic> view);
+  Widget buildVideo();
+  Future<void> dispose();
+}
+
+class WorkspaceController extends ChangeNotifier {
+  WorkspaceController({
+    required this.api,
+    required this.root,
+    required this.outbox,
+    this.onPlayback,
+    this.device,
+    this.loadSecrets,
+    this.saveSecrets,
+    this.cancelCurrent,
+  });
+  final WorkspaceApi api;
+  final Directory root;
+  final RequestOutbox outbox;
+  final Future<void> Function(Map<String, dynamic>)? onPlayback;
+  final PlaybackDevice? device;
+  final Future<Map<String, String>> Function()? loadSecrets;
+  final Future<void> Function(Map<String, String>)? saveSecrets;
+  final Future<void> Function()? cancelCurrent;
+  bool ready = false;
+  bool busy = false;
+  bool _disposed = false;
+  bool _started = false;
+  String? notice;
+  List<Map<String, dynamic>> library = [];
+  List<Map<String, dynamic>> reviews = [];
+  List<PendingWrite> pending = [];
+  Map<String, dynamic>? course;
+  Map<String, dynamic>? playback;
+  Map<String, dynamic>? score;
+  Map<String, dynamic> serviceConfig = {
+    'profiles': <dynamic>[],
+    'routes': <String, dynamic>{},
+  };
+  Map<String, dynamic> preferences = {};
+  final List<Map<String, dynamic>> events = [];
+  int _sequence = 0;
+  Timer? _eventPoll;
+  bool _polling = false;
+
+  List<Map<String, dynamic>> get sentences =>
+      (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
+  String? get materialId => course?['material_id'] as String?;
+  Map<String, dynamic>? get currentSentence {
+    final id = playback?['sentence_id'];
+    for (final sentence in sentences) {
+      if (sentence['sentence_id'] == id) return sentence;
+    }
+    return sentences.firstOrNull;
+  }
+
+  Future<void> start() async {
+    if (_started || _disposed) return;
+    _started = true;
+    try {
+      await root.create(recursive: true);
+      await api.open('${root.path}/linewise.sqlite');
+      if (_disposed) return;
+      ready = true;
+      try {
+        final settings = File('${root.path}/settings.json');
+        if (await settings.exists()) {
+          final value =
+              jsonDecode(await settings.readAsString()) as Map<String, dynamic>;
+          serviceConfig = Map<String, dynamic>.from(value['services'] as Map);
+          preferences = Map<String, dynamic>.from(
+            value['preferences'] as Map? ?? {},
+          );
+          await api.configure(serviceConfig, await loadSecrets?.call() ?? {});
+        }
+      } catch (_) {
+        notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
+      }
+      await refresh();
+      if (!_disposed) {
+        _eventPoll = Timer.periodic(
+          const Duration(milliseconds: 250),
+          (_) => pollEvents(),
+        );
+      }
+    } catch (_) {
+      notice = '本地资料暂时无法打开，请重新启动应用。';
+    }
+    _notify();
+  }
+
+  Future<void> refresh() async {
+    library = (await api.query({'library': <String, dynamic>{}}) as List)
+        .cast<Map<String, dynamic>>();
+    reviews = (await api.query({
+      'review_queue': {'now_ms': DateTime.now().millisecondsSinceEpoch},
+    }) as List).cast<Map<String, dynamic>>();
+    pending = await outbox.pending();
+    _notify();
+  }
+
+  Future<void> openCourse(String id, {String? sentenceId}) async {
+    await run(() async {
+      course = Map<String, dynamic>.from(
+        await api.query({
+          'course': {'material_id': id},
+        }) as Map,
+      );
+      score = null;
+      await playbackIntent(
+        sentenceId == null
+            ? {'snapshot': <String, dynamic>{}}
+            : {
+                'select': {'sentence_id': sentenceId},
+              },
+      );
+    });
+  }
+
+  Future<void> submit(String input, bool composing) async {
+    if (composing || currentSentence == null) return;
+    await run(() async {
+      score = Map<String, dynamic>.from(
+        await _write('dictation', {
+          'material_id': materialId,
+          'sentence_id': currentSentence!['sentence_id'],
+          'input': input,
+          'composition_active': composing,
+        }) as Map,
+      );
+      await refresh();
+    });
+  }
+
+  Future<void> rate(String rating) async {
+    if (currentSentence == null) return;
+    await run(() async {
+      await _write('rate', {
+        'material_id': materialId,
+        'sentence_id': currentSentence!['sentence_id'],
+        'rating': rating,
+      });
+      await refresh();
+      notice = '复习记录已保存。';
+    });
+  }
+
+  Future<void> importSubtitle(String path, String language) async {
+    await run(() async {
+      final result = await _write('import', {
+        'source_path': path,
+        'language': language,
+        'format': path.split('.').last.toLowerCase(),
+      });
+      final id = (result as Map)['material_id'] as String;
+      await refresh();
+      course = Map<String, dynamic>.from(
+        await api.query({
+          'course': {'material_id': id},
+        }) as Map,
+      );
+      await playbackIntent({'snapshot': <String, dynamic>{}});
+      notice = '字幕已导入，可审查原文或继续整理文稿。';
+    });
+  }
+
+  Future<void> importAudio(String path, String language) async {
+    await run(() async {
+      final result = await _write('import_audio', {
+        'source_path': path,
+        'language': language,
+        'android_model_path': preferences['android_whisper_model_path'],
+        'whisper_config': {
+          'executable': preferences['whisper_executable'] ?? '',
+          'ffmpeg': preferences['ffmpeg_path'] ?? '',
+          'model_dir': preferences['whisper_model_dir'] ?? '',
+          'model': preferences['whisper_model'] ?? 'base',
+          'job_root': '${root.path}/speech',
+          'ffprobe_path': preferences['ffprobe_path'],
+        },
+      });
+      final id = (result as Map)['material_id'] as String;
+      course = Map<String, dynamic>.from(
+        await api.query({
+          'course': {'material_id': id},
+        }) as Map,
+      );
+      await refresh();
+      await playbackIntent({'snapshot': <String, dynamic>{}});
+      notice = '语音文稿已导入，可继续整理与翻译。';
+    });
+  }
+
+  Future<void> prepare(String targetLanguage) async {
+    if (materialId == null) return;
+    await run(() async {
+      course = Map<String, dynamic>.from(
+        await _write('prepare', {
+          'material_id': materialId,
+          'target_language': targetLanguage,
+        }) as Map,
+      );
+      notice = '文稿与译文已保存。';
+      await refresh();
+    });
+  }
+
+  Future<void> attachMedia(String? path) async {
+    if (materialId == null) return;
+    await run(() async {
+      await _write('attach', {
+        'material_id': materialId,
+        'source_path': path,
+        'workspace_dir': '${root.path}/media',
+        'ffmpeg_path': preferences['ffmpeg_path'],
+        'ffprobe_path': preferences['ffprobe_path'],
+      });
+      await playbackIntent({'snapshot': <String, dynamic>{}});
+      notice = '音频已准备好，可以开始学习。';
+    });
+  }
+
+  Future<void> reviewSentence(String sentenceId, String action) async {
+    if (materialId == null) return;
+    await run(() async {
+      if (playback != null) {
+        await playbackIntent({'pause': <String, dynamic>{}});
+      }
+      course = Map<String, dynamic>.from(
+        await _write('review', {
+          'material_id': materialId,
+          'sentence_id': sentenceId,
+          'action': action,
+        }) as Map,
+      );
+      playback = null;
+      score = null;
+      notice = '文稿已更新。请重新准备音频后播放；已有练习的句子保持原学习文稿。';
+    });
+  }
+
+  Future<void> saveSettings(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+    Map<String, dynamic> prefs,
+  ) async {
+    await run(() async {
+      await api.configure(config, secrets);
+      await saveSecrets?.call(secrets);
+      await File('${root.path}/settings.json').writeAsString(
+        jsonEncode({'services': config, 'preferences': prefs}),
+        flush: true,
+      );
+      serviceConfig = config;
+      preferences = prefs;
+      notice = '设置已保存在这台设备。';
+    });
+  }
+
+  Future<void> retry(PendingWrite request) async {
+    await run(() async {
+      final result = await api.write(request);
+      await outbox.finish(request);
+      await refresh();
+      if (request.route == 'import' || request.route == 'import_audio') {
+        course = Map<String, dynamic>.from(
+          await api.query({
+            'course': {'material_id': (result as Map)['material_id']},
+          }) as Map,
+        );
+      }
+      if (materialId != null) {
+        course = Map<String, dynamic>.from(
+          await api.query({
+            'course': {'material_id': materialId},
+          }) as Map,
+        );
+      }
+      notice = '已使用原请求恢复。';
+    });
+  }
+
+  Future<dynamic> _write(String route, Map<String, dynamic> payload) async {
+    final request = await outbox.begin(route, payload);
+    final result = await api.write(request);
+    await outbox.finish(request);
+    return result;
+  }
+
+  Future<void> playbackIntent(Map<String, dynamic> intent) async {
+    if (materialId == null) return;
+    final value = Map<String, dynamic>.from(
+      await api.query({
+        'playback': {'material_id': materialId, 'intent': intent},
+      }) as Map,
+    );
+    if (_disposed) return;
+    final previous = playback;
+    final changed =
+        previous == null ||
+        const [
+          'material_id',
+          'sentence_id',
+          'mode',
+          'pending_mode',
+          'playing',
+          'rate',
+          'audio_path',
+          'source_path',
+        ].any((key) => previous[key] != value[key]);
+    if (previous?['sentence_id'] != value['sentence_id']) score = null;
+    playback = value;
+    await device?.apply(value);
+    await onPlayback?.call(value);
+    if (changed) _notify();
+  }
+
+  Future<void> pollEvents() async {
+    if (_disposed || _polling || !ready) return;
+    _polling = true;
+    try {
+      final values = await api.query({
+        'events_since': {'seq': _sequence},
+      }) as List;
+      for (final value in values.cast<Map<String, dynamic>>()) {
+        final seq = value['seq'] as int;
+        if (seq <= _sequence) continue;
+        _sequence = seq;
+        events.add(value);
+      }
+      if (events.length > 300) events.removeRange(0, events.length - 300);
+      if (values.isNotEmpty) _notify();
+    } catch (_) {
+      // The command result remains authoritative; a transient event read cannot
+      // turn an unfinished operation into success or synthesize percentages.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> run(Future<void> Function() operation) async {
+    if (busy || _disposed) return;
+    busy = true;
+    notice = null;
+    _notify();
+    try {
+      await operation();
+    } catch (error) {
+      notice = error is WorkspaceCancelled
+          ? '已停止当前处理；记录保留，可稍后继续。'
+          : '操作未完成。请检查服务设置或连接；未确认的请求保留原编号，可在进度页重试。';
+      try {
+        pending = await outbox.pending();
+      } catch (_) {}
+    } finally {
+      busy = false;
+      _notify();
+    }
+  }
+
+  Future<File> exportCourse() async {
+    final data = await api.query({
+      'export': {'material_id': materialId},
+    });
+    final file = File('${root.path}/course-$materialId.json');
+    return file.writeAsString(
+      const JsonEncoder.withIndent('  ').convert(data),
+      flush: true,
+    );
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _eventPoll?.cancel();
+    unawaited(device?.dispose());
+    super.dispose();
+  }
+}

@@ -48,6 +48,7 @@ android {
 
     sourceSets {
         getByName("main").java.srcDir("../../../../crates/linewise-media/android/src/main/kotlin")
+        getByName("main").jniLibs.srcDir("../../../../target/media-android-jniLibs")
         getByName("androidTest").java.srcDir("../../../../crates/linewise-media/android/src/androidTest/kotlin")
         getByName("androidTest").assets.srcDir("../../../../crates/linewise-media/android/src/androidTest/assets")
     }

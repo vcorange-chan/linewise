@@ -41,8 +41,7 @@ class CommandGateway {
   Future<Object?> send(ShellCommand cmd) {
     return switch (cmd) {
       PingCommand() => ping(),
-      ImportMaterialCommand() =>
-        throw UnsupportedError('命令未接线: ${cmd.name}'),
+      ImportMaterialCommand() => throw UnsupportedError('命令未接线: ${cmd.name}'),
     };
   }
 }
