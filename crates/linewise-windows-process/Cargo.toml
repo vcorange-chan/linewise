@@ -1,0 +1,24 @@
+[package]
+name = "linewise-windows-process"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Small isolated Windows process/job ownership and incarnation boundary"
+
+[features]
+test-fixture = ["dep:serde_json"]
+
+[dependencies]
+linewise-core = { path = "../linewise-core" }
+serde_json = { version = "1.0", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Pipes", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp"] }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "linewise-process-fixture"
+path = "tests/fixtures/child.rs"
+required-features = ["test-fixture"]

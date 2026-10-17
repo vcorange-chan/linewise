@@ -9,6 +9,7 @@ members = [
     "crates/linewise-app",
     "crates/linewise-bootstrap",
     "crates/linewise-headless",
+    "crates/linewise-windows-process",
 ]
 
 [workspace.package]
@@ -38,6 +39,7 @@ linewise-app = { path = "crates/linewise-app" }
 linewise-bootstrap = { path = "crates/linewise-bootstrap", default-features = false }
 linewise-storage = { path = "crates/linewise-storage" }
 linewise-media = { path = "crates/linewise-media" }
+linewise-windows-process = { path = "crates/linewise-windows-process" }
 
 [profile.release]
 lto = "thin"

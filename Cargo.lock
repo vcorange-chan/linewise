@@ -964,6 +964,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "linewise-windows-process"
+version = "0.1.0"
+dependencies = [
+ "linewise-core",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "linewise_ffi"
 version = "0.1.0"
 dependencies = [
