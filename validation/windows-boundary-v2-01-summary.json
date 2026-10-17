@@ -1,0 +1,2799 @@
+{
+  "schema_version": 1,
+  "scope": "independent_diagnostic_assets_with_fixed_06l_native_not_full_package_acceptance",
+  "run_id": "windows-boundary-v2-proof-01",
+  "overall_status": "unmeasurable_after_native_range_eof_not_accepted",
+  "runtime_exit_code": 1,
+  "metric_version": "engine_boundary_v2",
+  "threshold_ms": 30,
+  "clock_property": "audio-pts",
+  "native_ranges": true,
+  "completed_at": "2026-10-17T13:49:00.036570Z",
+  "summary": {
+    "cold": {
+      "attempted": 30,
+      "measurable": 0,
+      "unmeasurable": 30,
+      "maximum_absolute_error_ms": null,
+      "passed": false
+    },
+    "hot": {
+      "attempted": 30,
+      "measurable": 0,
+      "unmeasurable": 30,
+      "maximum_absolute_error_ms": null,
+      "passed": false
+    }
+  },
+  "errors": [],
+  "backend": {
+    "scope": "metadata_only_fresh_idle_handle_no_media_loaded",
+    "captured_at": "2026-10-17T13:49:49.941244+00:00",
+    "dll_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "mpv-version": "mpv v0.36.0-403-g652a1dd907",
+    "mpv-configuration": "-Dc_link_args=-Wl,--gc-sections -Dcpp_link_args=-Wl,--gc-sections -Dgpl=false -Db_lto=true -Db_ndebug=true -Dlibmpv=true -Dpdf-build=enabled -Dlua=disabled -Djavascript=enabled -Duchardet=enabled -Dlcms2=enabled -Dopenal=disabled -Dspirv-cross=enabled -Dvulkan=disabled -Dlibplacebo=disabled -Degl-angle=enabled -Dprefix=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw -Dlibdir=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw/lib -Dbuildtype=release -Ddefault_library=shared -Dprefer_static=True --cross-file=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/meson_cross.txt",
+    "ffmpeg-version": "n6.0",
+    "libavutil-version": null
+  },
+  "runtime_combination": {
+    "scope": "06l_fixed_native_plus_separately_assembled_diagnostic_dart_not_full_package_acceptance",
+    "created_at": "2026-10-17T13:46:45.186510+00:00",
+    "base_source_snapshot": "target/windows-native-source-06l.json",
+    "native_files": {
+      "linewise_app.exe": "9935ce4bde8e7fb78ddf653c085cc721631e7fa33f91a393ac2e770dccb9bda1",
+      "linewise_ffi.dll": "b2327edf7b38a643f9d1ef93986e573f5fd41b186e15ecc8c0aba9c4517cb0c8",
+      "flutter_windows.dll": "b60f6940fdabeca7ea9688448852c705e76dbe6513902651dfb1e92bc1db9fd2",
+      "libmpv-2.dll": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    "original_kernel_sha256": "dc45592eae892034f31b6126c0ff41139d0d98e572cff0d9fbc98029aa4e6718",
+    "diagnostic_kernel_sha256": "43b32ce38586b851b93be5968e71a69dce0e0d862c83db55ca219ffdf4f8aeca",
+    "diagnostic_source_hashes": {
+      "apps/linewise_app/tool/pause_boundary_validation.dart": "77dcaf275d39ae0b92e0031048dcba88c98b9410345f4cb3dbb055b8dc7566bf",
+      "apps/linewise_app/lib/src/rust/frb_generated.dart": "29c57effbdd866b92acbb540fa581a4cf2bcda707abbd808367e24a6055cd250",
+      "apps/linewise_app/lib/src/rust/frb_generated.io.dart": "49eb728ad804f8fb3f2c66019b89b3adb7507bed84f03b56a9a86741cfd1f2cf",
+      "apps/linewise_app/lib/src/rust/frb_generated.web.dart": "b93de7511f5a2dac102730b90aafe52c869a294aba5a9bcc7d9ad29751fa2afe",
+      "apps/linewise_app/lib/src/rust/api/echo.dart": "5f493f5a154e60fee894ae6c9c7dcca97daffd6f4bc3e77acea1906fecce85fd",
+      "apps/linewise_app/lib/src/rust/api/events.dart": "3d37ea6d2f7828817224394c92107b63edf5602eb8e4a868cbdff2d33a8f858b",
+      "apps/linewise_app/lib/src/rust/api/events.freezed.dart": "cde7265a2716b0470e87fde3d2ff4f1da308f23731ceb7ca4c51e6004c7c3c6c",
+      "apps/linewise_app/lib/src/rust/api/handshake.dart": "24f6f1caf37cc2bc1d99c62906cdec1d2c60034428e8c3a2dad987485aee57da",
+      "apps/linewise_app/lib/src/rust/api/session.dart": "8426f69239454aa4bc5e9cb2d43824280b17d1256da7420f5351bdd029fa00e3",
+      "apps/linewise_app/lib/src/workspace/platform.dart": "9f434ff09fd4678754e0178c281ec452004cd996d0eeab6ae28c27551c311bbf",
+      "apps/linewise_app/lib/src/workspace/controller.dart": "c33a2b1b5c0ea4888334d61b51442046b05b5c86ecce61e962a34f5ddfbe0d82",
+      "apps/linewise_app/lib/src/workspace/playback_events.dart": "6ef3b60527d8bb680e57405714418e2a3b61acdb5eec571cf678a48495adeea8",
+      "apps/linewise_app/lib/src/workspace/outbox.dart": "05c0a768b6c8022a3aebd99f1dde9b95351a5906935e0e2c992fdd30bb1970c8"
+    },
+    "original_runtime_unchanged": true,
+    "assemble_attempt_1": "failed_powershell_unquoted_dotted_TargetFile_no_runtime_started",
+    "assemble_attempt_2_exit": 0
+  },
+  "confirmation_observations": {
+    "all_60_native_pause_yes": true,
+    "all_60_immediate_audio_pts_empty": true,
+    "all_60_later_300_480ms_audio_pts_empty": true,
+    "confirmation_to_read_delay_us": {
+      "minimum": 1,
+      "maximum": 8
+    },
+    "read_elapsed_us": {
+      "minimum": 9,
+      "maximum": 149
+    }
+  },
+  "sample_evidence": [
+    {
+      "temperature": "cold",
+      "trial": 1,
+      "target_ms": 400,
+      "issued_generation": 8,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 8,
+        "ended": {
+          "generation": 8,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:05.148863Z",
+        "confirmation_read_started_monotonic_us": 7,
+        "confirmation_returned_monotonic_us": 747,
+        "audio_pts_read_started_monotonic_us": 755,
+        "audio_pts_read_completed_monotonic_us": 860,
+        "confirmation_to_read_delay_us": 8,
+        "audio_pts_read_elapsed_us": 105,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 9,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 304501,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 485850,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 2,
+      "target_ms": 400,
+      "issued_generation": 12,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 12,
+        "ended": {
+          "generation": 12,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:08.001508Z",
+        "confirmation_read_started_monotonic_us": 2852438,
+        "confirmation_returned_monotonic_us": 2852505,
+        "audio_pts_read_started_monotonic_us": 2852507,
+        "audio_pts_read_completed_monotonic_us": 2852546,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 39,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 13,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301070,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483381,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 3,
+      "target_ms": 400,
+      "issued_generation": 16,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 16,
+        "ended": {
+          "generation": 16,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:10.779447Z",
+        "confirmation_read_started_monotonic_us": 5630889,
+        "confirmation_returned_monotonic_us": 5630934,
+        "audio_pts_read_started_monotonic_us": 5630936,
+        "audio_pts_read_completed_monotonic_us": 5630963,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 27,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 17,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300547,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482133,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 4,
+      "target_ms": 400,
+      "issued_generation": 20,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 20,
+        "ended": {
+          "generation": 20,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:13.895275Z",
+        "confirmation_read_started_monotonic_us": 8746609,
+        "confirmation_returned_monotonic_us": 8746758,
+        "audio_pts_read_started_monotonic_us": 8746762,
+        "audio_pts_read_completed_monotonic_us": 8746829,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 67,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 21,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302437,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 485081,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 5,
+      "target_ms": 400,
+      "issued_generation": 24,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 24,
+        "ended": {
+          "generation": 24,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:16.684169Z",
+        "confirmation_read_started_monotonic_us": 11535364,
+        "confirmation_returned_monotonic_us": 11535517,
+        "audio_pts_read_started_monotonic_us": 11535521,
+        "audio_pts_read_completed_monotonic_us": 11535580,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 59,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 25,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301103,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482051,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 6,
+      "target_ms": 400,
+      "issued_generation": 28,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 28,
+        "ended": {
+          "generation": 28,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:19.704878Z",
+        "confirmation_read_started_monotonic_us": 14555634,
+        "confirmation_returned_monotonic_us": 14555784,
+        "audio_pts_read_started_monotonic_us": 14555788,
+        "audio_pts_read_completed_monotonic_us": 14555847,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 59,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 29,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301469,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483652,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 7,
+      "target_ms": 400,
+      "issued_generation": 32,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 32,
+        "ended": {
+          "generation": 32,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:22.489090Z",
+        "confirmation_read_started_monotonic_us": 17340494,
+        "confirmation_returned_monotonic_us": 17340523,
+        "audio_pts_read_started_monotonic_us": 17340524,
+        "audio_pts_read_completed_monotonic_us": 17340544,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 20,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 33,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301287,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484379,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 8,
+      "target_ms": 400,
+      "issued_generation": 36,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 36,
+        "ended": {
+          "generation": 36,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:25.490464Z",
+        "confirmation_read_started_monotonic_us": 20341315,
+        "confirmation_returned_monotonic_us": 20341342,
+        "audio_pts_read_started_monotonic_us": 20341343,
+        "audio_pts_read_completed_monotonic_us": 20341355,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 12,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 37,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301700,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483938,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 9,
+      "target_ms": 400,
+      "issued_generation": 40,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 40,
+        "ended": {
+          "generation": 40,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:28.107234Z",
+        "confirmation_read_started_monotonic_us": 22958544,
+        "confirmation_returned_monotonic_us": 22958628,
+        "audio_pts_read_started_monotonic_us": 22958632,
+        "audio_pts_read_completed_monotonic_us": 22958679,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 47,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 41,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301489,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483139,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 10,
+      "target_ms": 400,
+      "issued_generation": 44,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 44,
+        "ended": {
+          "generation": 44,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:31.199466Z",
+        "confirmation_read_started_monotonic_us": 26051236,
+        "confirmation_returned_monotonic_us": 26051259,
+        "audio_pts_read_started_monotonic_us": 26051261,
+        "audio_pts_read_completed_monotonic_us": 26051273,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 12,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 45,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300993,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483135,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 11,
+      "target_ms": 400,
+      "issued_generation": 48,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 48,
+        "ended": {
+          "generation": 48,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:34.175174Z",
+        "confirmation_read_started_monotonic_us": 29026868,
+        "confirmation_returned_monotonic_us": 29026928,
+        "audio_pts_read_started_monotonic_us": 29026931,
+        "audio_pts_read_completed_monotonic_us": 29026968,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 37,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 49,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300715,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482965,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 12,
+      "target_ms": 400,
+      "issued_generation": 52,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 52,
+        "ended": {
+          "generation": 52,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:37.089978Z",
+        "confirmation_read_started_monotonic_us": 31941709,
+        "confirmation_returned_monotonic_us": 31941776,
+        "audio_pts_read_started_monotonic_us": 31941779,
+        "audio_pts_read_completed_monotonic_us": 31941839,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 60,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 53,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301426,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483391,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 13,
+      "target_ms": 400,
+      "issued_generation": 56,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 56,
+        "ended": {
+          "generation": 56,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:39.926997Z",
+        "confirmation_read_started_monotonic_us": 34777929,
+        "confirmation_returned_monotonic_us": 34778045,
+        "audio_pts_read_started_monotonic_us": 34778048,
+        "audio_pts_read_completed_monotonic_us": 34778072,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 24,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 57,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301141,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483938,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 14,
+      "target_ms": 400,
+      "issued_generation": 60,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 60,
+        "ended": {
+          "generation": 60,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:42.656411Z",
+        "confirmation_read_started_monotonic_us": 37507422,
+        "confirmation_returned_monotonic_us": 37507488,
+        "audio_pts_read_started_monotonic_us": 37507491,
+        "audio_pts_read_completed_monotonic_us": 37507525,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 34,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 61,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301787,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484906,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 15,
+      "target_ms": 400,
+      "issued_generation": 64,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 64,
+        "ended": {
+          "generation": 64,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:45.491695Z",
+        "confirmation_read_started_monotonic_us": 40343175,
+        "confirmation_returned_monotonic_us": 40343257,
+        "audio_pts_read_started_monotonic_us": 40343260,
+        "audio_pts_read_completed_monotonic_us": 40343303,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 43,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 65,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302107,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 486157,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 16,
+      "target_ms": 400,
+      "issued_generation": 68,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 68,
+        "ended": {
+          "generation": 68,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:48.431013Z",
+        "confirmation_read_started_monotonic_us": 43281932,
+        "confirmation_returned_monotonic_us": 43281964,
+        "audio_pts_read_started_monotonic_us": 43281968,
+        "audio_pts_read_completed_monotonic_us": 43281985,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 17,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 69,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300506,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482681,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 17,
+      "target_ms": 400,
+      "issued_generation": 72,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 72,
+        "ended": {
+          "generation": 72,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:51.297397Z",
+        "confirmation_read_started_monotonic_us": 46148247,
+        "confirmation_returned_monotonic_us": 46148310,
+        "audio_pts_read_started_monotonic_us": 46148312,
+        "audio_pts_read_completed_monotonic_us": 46148334,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 22,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 73,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302224,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484420,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 18,
+      "target_ms": 400,
+      "issued_generation": 76,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 76,
+        "ended": {
+          "generation": 76,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:54.144947Z",
+        "confirmation_read_started_monotonic_us": 48996389,
+        "confirmation_returned_monotonic_us": 48996419,
+        "audio_pts_read_started_monotonic_us": 48996420,
+        "audio_pts_read_completed_monotonic_us": 48996435,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 15,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 77,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301795,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483938,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 19,
+      "target_ms": 400,
+      "issued_generation": 80,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 80,
+        "ended": {
+          "generation": 80,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:57.160633Z",
+        "confirmation_read_started_monotonic_us": 52011651,
+        "confirmation_returned_monotonic_us": 52011751,
+        "audio_pts_read_started_monotonic_us": 52011753,
+        "audio_pts_read_completed_monotonic_us": 52011784,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 31,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 81,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300973,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482011,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 20,
+      "target_ms": 400,
+      "issued_generation": 84,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 84,
+        "ended": {
+          "generation": 84,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:47:59.949810Z",
+        "confirmation_read_started_monotonic_us": 54800701,
+        "confirmation_returned_monotonic_us": 54800774,
+        "audio_pts_read_started_monotonic_us": 54800777,
+        "audio_pts_read_completed_monotonic_us": 54800816,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 39,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 85,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301153,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483057,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 21,
+      "target_ms": 400,
+      "issued_generation": 88,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 88,
+        "ended": {
+          "generation": 88,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:02.638218Z",
+        "confirmation_read_started_monotonic_us": 57489318,
+        "confirmation_returned_monotonic_us": 57489369,
+        "audio_pts_read_started_monotonic_us": 57489372,
+        "audio_pts_read_completed_monotonic_us": 57489396,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 24,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 89,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302131,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484403,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 22,
+      "target_ms": 400,
+      "issued_generation": 92,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 92,
+        "ended": {
+          "generation": 92,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:05.557693Z",
+        "confirmation_read_started_monotonic_us": 60409211,
+        "confirmation_returned_monotonic_us": 60409286,
+        "audio_pts_read_started_monotonic_us": 60409289,
+        "audio_pts_read_completed_monotonic_us": 60409313,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 24,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 93,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301262,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483722,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 23,
+      "target_ms": 400,
+      "issued_generation": 96,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 96,
+        "ended": {
+          "generation": 96,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:08.568191Z",
+        "confirmation_read_started_monotonic_us": 63419961,
+        "confirmation_returned_monotonic_us": 63420027,
+        "audio_pts_read_started_monotonic_us": 63420031,
+        "audio_pts_read_completed_monotonic_us": 63420058,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 27,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 97,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300443,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483967,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 24,
+      "target_ms": 400,
+      "issued_generation": 100,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 100,
+        "ended": {
+          "generation": 100,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:11.722247Z",
+        "confirmation_read_started_monotonic_us": 66573959,
+        "confirmation_returned_monotonic_us": 66574018,
+        "audio_pts_read_started_monotonic_us": 66574021,
+        "audio_pts_read_completed_monotonic_us": 66574052,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 31,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 101,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302242,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484771,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 25,
+      "target_ms": 400,
+      "issued_generation": 104,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 104,
+        "ended": {
+          "generation": 104,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:14.713288Z",
+        "confirmation_read_started_monotonic_us": 69564646,
+        "confirmation_returned_monotonic_us": 69564683,
+        "audio_pts_read_started_monotonic_us": 69564685,
+        "audio_pts_read_completed_monotonic_us": 69564702,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 17,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 105,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301576,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484277,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 26,
+      "target_ms": 400,
+      "issued_generation": 108,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 108,
+        "ended": {
+          "generation": 108,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:17.611161Z",
+        "confirmation_read_started_monotonic_us": 72462742,
+        "confirmation_returned_monotonic_us": 72462827,
+        "audio_pts_read_started_monotonic_us": 72462830,
+        "audio_pts_read_completed_monotonic_us": 72462863,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 33,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 109,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301347,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483521,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 27,
+      "target_ms": 400,
+      "issued_generation": 112,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 112,
+        "ended": {
+          "generation": 112,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:20.613493Z",
+        "confirmation_read_started_monotonic_us": 75464685,
+        "confirmation_returned_monotonic_us": 75464710,
+        "audio_pts_read_started_monotonic_us": 75464711,
+        "audio_pts_read_completed_monotonic_us": 75464727,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 16,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 113,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301305,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482255,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 28,
+      "target_ms": 400,
+      "issued_generation": 116,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 116,
+        "ended": {
+          "generation": 116,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:23.521518Z",
+        "confirmation_read_started_monotonic_us": 78372665,
+        "confirmation_returned_monotonic_us": 78372705,
+        "audio_pts_read_started_monotonic_us": 78372707,
+        "audio_pts_read_completed_monotonic_us": 78372727,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 20,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 117,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301013,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483188,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 29,
+      "target_ms": 400,
+      "issued_generation": 120,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 120,
+        "ended": {
+          "generation": 120,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:26.203344Z",
+        "confirmation_read_started_monotonic_us": 81054093,
+        "confirmation_returned_monotonic_us": 81054371,
+        "audio_pts_read_started_monotonic_us": 81054375,
+        "audio_pts_read_completed_monotonic_us": 81054417,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 42,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 121,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301868,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484423,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "cold",
+      "trial": 30,
+      "target_ms": 400,
+      "issued_generation": 124,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 124,
+        "ended": {
+          "generation": 124,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:29.156694Z",
+        "confirmation_read_started_monotonic_us": 84008413,
+        "confirmation_returned_monotonic_us": 84008482,
+        "audio_pts_read_started_monotonic_us": 84008483,
+        "audio_pts_read_completed_monotonic_us": 84008499,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 16,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 125,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301268,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482317,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 1,
+      "target_ms": 400,
+      "issued_generation": 128,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 128,
+        "ended": {
+          "generation": 128,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:32.155855Z",
+        "confirmation_read_started_monotonic_us": 87007142,
+        "confirmation_returned_monotonic_us": 87007222,
+        "audio_pts_read_started_monotonic_us": 87007226,
+        "audio_pts_read_completed_monotonic_us": 87007269,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 43,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 129,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301360,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482832,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 2,
+      "target_ms": 400,
+      "issued_generation": 131,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 131,
+        "ended": {
+          "generation": 131,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:33.101999Z",
+        "confirmation_read_started_monotonic_us": 87953346,
+        "confirmation_returned_monotonic_us": 87953392,
+        "audio_pts_read_started_monotonic_us": 87953394,
+        "audio_pts_read_completed_monotonic_us": 87953528,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 134,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 132,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301898,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484139,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 3,
+      "target_ms": 400,
+      "issued_generation": 134,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 134,
+        "ended": {
+          "generation": 134,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:34.049081Z",
+        "confirmation_read_started_monotonic_us": 88900005,
+        "confirmation_returned_monotonic_us": 88900051,
+        "audio_pts_read_started_monotonic_us": 88900053,
+        "audio_pts_read_completed_monotonic_us": 88900074,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 21,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 135,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301194,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482452,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 4,
+      "target_ms": 400,
+      "issued_generation": 137,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 137,
+        "ended": {
+          "generation": 137,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:34.985825Z",
+        "confirmation_read_started_monotonic_us": 89836658,
+        "confirmation_returned_monotonic_us": 89836726,
+        "audio_pts_read_started_monotonic_us": 89836728,
+        "audio_pts_read_completed_monotonic_us": 89836746,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 18,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 138,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302109,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484246,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 5,
+      "target_ms": 400,
+      "issued_generation": 140,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 140,
+        "ended": {
+          "generation": 140,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:35.914341Z",
+        "confirmation_read_started_monotonic_us": 90765981,
+        "confirmation_returned_monotonic_us": 90766018,
+        "audio_pts_read_started_monotonic_us": 90766020,
+        "audio_pts_read_completed_monotonic_us": 90766037,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 17,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 141,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301136,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482006,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 6,
+      "target_ms": 400,
+      "issued_generation": 143,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 143,
+        "ended": {
+          "generation": 143,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:36.864313Z",
+        "confirmation_read_started_monotonic_us": 91715386,
+        "confirmation_returned_monotonic_us": 91715419,
+        "audio_pts_read_started_monotonic_us": 91715420,
+        "audio_pts_read_completed_monotonic_us": 91715435,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 15,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 144,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301252,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483199,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 7,
+      "target_ms": 400,
+      "issued_generation": 146,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 146,
+        "ended": {
+          "generation": 146,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:37.813267Z",
+        "confirmation_read_started_monotonic_us": 92664586,
+        "confirmation_returned_monotonic_us": 92664649,
+        "audio_pts_read_started_monotonic_us": 92664652,
+        "audio_pts_read_completed_monotonic_us": 92664682,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 30,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 147,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300999,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482319,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 8,
+      "target_ms": 400,
+      "issued_generation": 149,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 149,
+        "ended": {
+          "generation": 149,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:38.754286Z",
+        "confirmation_read_started_monotonic_us": 93605977,
+        "confirmation_returned_monotonic_us": 93606031,
+        "audio_pts_read_started_monotonic_us": 93606034,
+        "audio_pts_read_completed_monotonic_us": 93606059,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 25,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 150,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300946,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483005,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 9,
+      "target_ms": 400,
+      "issued_generation": 152,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 152,
+        "ended": {
+          "generation": 152,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:39.705365Z",
+        "confirmation_read_started_monotonic_us": 94556452,
+        "confirmation_returned_monotonic_us": 94556518,
+        "audio_pts_read_started_monotonic_us": 94556521,
+        "audio_pts_read_completed_monotonic_us": 94556558,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 37,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 153,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301923,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483557,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 10,
+      "target_ms": 400,
+      "issued_generation": 155,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 155,
+        "ended": {
+          "generation": 155,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:40.647644Z",
+        "confirmation_read_started_monotonic_us": 95499229,
+        "confirmation_returned_monotonic_us": 95499257,
+        "audio_pts_read_started_monotonic_us": 95499258,
+        "audio_pts_read_completed_monotonic_us": 95499268,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 10,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 156,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300601,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482490,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 11,
+      "target_ms": 400,
+      "issued_generation": 158,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 158,
+        "ended": {
+          "generation": 158,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:41.597768Z",
+        "confirmation_read_started_monotonic_us": 96449049,
+        "confirmation_returned_monotonic_us": 96449178,
+        "audio_pts_read_started_monotonic_us": 96449181,
+        "audio_pts_read_completed_monotonic_us": 96449213,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 32,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 159,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300618,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482155,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 12,
+      "target_ms": 400,
+      "issued_generation": 161,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 161,
+        "ended": {
+          "generation": 161,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:42.546478Z",
+        "confirmation_read_started_monotonic_us": 97397387,
+        "confirmation_returned_monotonic_us": 97397477,
+        "audio_pts_read_started_monotonic_us": 97397480,
+        "audio_pts_read_completed_monotonic_us": 97397506,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 26,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 162,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301928,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483193,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 13,
+      "target_ms": 400,
+      "issued_generation": 164,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 164,
+        "ended": {
+          "generation": 164,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:43.487175Z",
+        "confirmation_read_started_monotonic_us": 98338053,
+        "confirmation_returned_monotonic_us": 98338073,
+        "audio_pts_read_started_monotonic_us": 98338074,
+        "audio_pts_read_completed_monotonic_us": 98338083,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 9,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 165,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301399,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482837,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 14,
+      "target_ms": 400,
+      "issued_generation": 167,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 167,
+        "ended": {
+          "generation": 167,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:44.421249Z",
+        "confirmation_read_started_monotonic_us": 99272723,
+        "confirmation_returned_monotonic_us": 99272783,
+        "audio_pts_read_started_monotonic_us": 99272786,
+        "audio_pts_read_completed_monotonic_us": 99272935,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 149,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 168,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301690,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483915,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 15,
+      "target_ms": 400,
+      "issued_generation": 170,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 170,
+        "ended": {
+          "generation": 170,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:45.365269Z",
+        "confirmation_read_started_monotonic_us": 100216925,
+        "confirmation_returned_monotonic_us": 100216974,
+        "audio_pts_read_started_monotonic_us": 100216976,
+        "audio_pts_read_completed_monotonic_us": 100217000,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 24,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 171,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300564,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482341,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 16,
+      "target_ms": 400,
+      "issued_generation": 173,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 173,
+        "ended": {
+          "generation": 173,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:46.302166Z",
+        "confirmation_read_started_monotonic_us": 101153980,
+        "confirmation_returned_monotonic_us": 101154046,
+        "audio_pts_read_started_monotonic_us": 101154049,
+        "audio_pts_read_completed_monotonic_us": 101154079,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 30,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 174,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301731,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482382,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 17,
+      "target_ms": 400,
+      "issued_generation": 176,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 176,
+        "ended": {
+          "generation": 176,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:47.242116Z",
+        "confirmation_read_started_monotonic_us": 102093758,
+        "confirmation_returned_monotonic_us": 102093802,
+        "audio_pts_read_started_monotonic_us": 102093804,
+        "audio_pts_read_completed_monotonic_us": 102093819,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 15,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 177,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301228,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483225,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 18,
+      "target_ms": 400,
+      "issued_generation": 179,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 179,
+        "ended": {
+          "generation": 179,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:48.175356Z",
+        "confirmation_read_started_monotonic_us": 103026187,
+        "confirmation_returned_monotonic_us": 103026212,
+        "audio_pts_read_started_monotonic_us": 103026213,
+        "audio_pts_read_completed_monotonic_us": 103026222,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 9,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 180,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301586,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484472,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 19,
+      "target_ms": 400,
+      "issued_generation": 182,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 182,
+        "ended": {
+          "generation": 182,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:49.104075Z",
+        "confirmation_read_started_monotonic_us": 103955642,
+        "confirmation_returned_monotonic_us": 103955676,
+        "audio_pts_read_started_monotonic_us": 103955678,
+        "audio_pts_read_completed_monotonic_us": 103955693,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 15,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 183,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301137,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482656,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 20,
+      "target_ms": 400,
+      "issued_generation": 185,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 185,
+        "ended": {
+          "generation": 185,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:50.046589Z",
+        "confirmation_read_started_monotonic_us": 104898312,
+        "confirmation_returned_monotonic_us": 104898378,
+        "audio_pts_read_started_monotonic_us": 104898381,
+        "audio_pts_read_completed_monotonic_us": 104898471,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 90,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 186,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302884,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 485612,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 21,
+      "target_ms": 400,
+      "issued_generation": 188,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 188,
+        "ended": {
+          "generation": 188,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:50.995174Z",
+        "confirmation_read_started_monotonic_us": 105846169,
+        "confirmation_returned_monotonic_us": 105846247,
+        "audio_pts_read_started_monotonic_us": 105846250,
+        "audio_pts_read_completed_monotonic_us": 105846310,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 60,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 189,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302034,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483955,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 22,
+      "target_ms": 400,
+      "issued_generation": 191,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 191,
+        "ended": {
+          "generation": 191,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:51.940596Z",
+        "confirmation_read_started_monotonic_us": 106791982,
+        "confirmation_returned_monotonic_us": 106792053,
+        "audio_pts_read_started_monotonic_us": 106792056,
+        "audio_pts_read_completed_monotonic_us": 106792093,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 37,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 192,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 300794,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482742,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 23,
+      "target_ms": 400,
+      "issued_generation": 194,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 194,
+        "ended": {
+          "generation": 194,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:52.878690Z",
+        "confirmation_read_started_monotonic_us": 107730305,
+        "confirmation_returned_monotonic_us": 107730353,
+        "audio_pts_read_started_monotonic_us": 107730355,
+        "audio_pts_read_completed_monotonic_us": 107730373,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 18,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 195,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301361,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483195,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 24,
+      "target_ms": 400,
+      "issued_generation": 197,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 197,
+        "ended": {
+          "generation": 197,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:53.828284Z",
+        "confirmation_read_started_monotonic_us": 108679423,
+        "confirmation_returned_monotonic_us": 108679491,
+        "audio_pts_read_started_monotonic_us": 108679495,
+        "audio_pts_read_completed_monotonic_us": 108679527,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 32,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 198,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302708,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484870,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 25,
+      "target_ms": 400,
+      "issued_generation": 200,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 200,
+        "ended": {
+          "generation": 200,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:54.769164Z",
+        "confirmation_read_started_monotonic_us": 109620817,
+        "confirmation_returned_monotonic_us": 109620887,
+        "audio_pts_read_started_monotonic_us": 109620890,
+        "audio_pts_read_completed_monotonic_us": 109620920,
+        "confirmation_to_read_delay_us": 3,
+        "audio_pts_read_elapsed_us": 30,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 201,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301668,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483829,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 26,
+      "target_ms": 400,
+      "issued_generation": 203,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 203,
+        "ended": {
+          "generation": 203,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:55.713959Z",
+        "confirmation_read_started_monotonic_us": 110565122,
+        "confirmation_returned_monotonic_us": 110565145,
+        "audio_pts_read_started_monotonic_us": 110565146,
+        "audio_pts_read_completed_monotonic_us": 110565157,
+        "confirmation_to_read_delay_us": 1,
+        "audio_pts_read_elapsed_us": 11,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 204,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301221,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482535,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 27,
+      "target_ms": 400,
+      "issued_generation": 206,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 206,
+        "ended": {
+          "generation": 206,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:56.649606Z",
+        "confirmation_read_started_monotonic_us": 111500743,
+        "confirmation_returned_monotonic_us": 111500782,
+        "audio_pts_read_started_monotonic_us": 111500784,
+        "audio_pts_read_completed_monotonic_us": 111500856,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 72,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 207,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 303040,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 483669,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 28,
+      "target_ms": 400,
+      "issued_generation": 209,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 209,
+        "ended": {
+          "generation": 209,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:57.587431Z",
+        "confirmation_read_started_monotonic_us": 112438796,
+        "confirmation_returned_monotonic_us": 112438845,
+        "audio_pts_read_started_monotonic_us": 112438847,
+        "audio_pts_read_completed_monotonic_us": 112438871,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 24,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 210,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 302566,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 484639,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 29,
+      "target_ms": 400,
+      "issued_generation": 212,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 212,
+        "ended": {
+          "generation": 212,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:58.539053Z",
+        "confirmation_read_started_monotonic_us": 113390550,
+        "confirmation_returned_monotonic_us": 113390778,
+        "audio_pts_read_started_monotonic_us": 113390782,
+        "audio_pts_read_completed_monotonic_us": 113390816,
+        "confirmation_to_read_delay_us": 4,
+        "audio_pts_read_elapsed_us": 34,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 213,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301251,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482545,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    },
+    {
+      "temperature": "hot",
+      "trial": 30,
+      "target_ms": 400,
+      "issued_generation": 215,
+      "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+      "causal_device_event": {
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5",
+        "issued_generation": 215,
+        "ended": {
+          "generation": 215,
+          "play_until_ms": 400
+        }
+      },
+      "snapshot": {
+        "pause": "yes",
+        "pause_confirmed_at_utc": "2026-10-17T13:48:59.493500Z",
+        "confirmation_read_started_monotonic_us": 114344526,
+        "confirmation_returned_monotonic_us": 114344586,
+        "audio_pts_read_started_monotonic_us": 114344588,
+        "audio_pts_read_completed_monotonic_us": 114344608,
+        "confirmation_to_read_delay_us": 2,
+        "audio_pts_read_elapsed_us": 20,
+        "clock_property": "audio-pts",
+        "raw_audio_pts_seconds": "",
+        "audio_pts_ms": null,
+        "target_ms": 400,
+        "absolute_error_ms": null,
+        "paused_generation": 216,
+        "material_id": "2104a4db3e83b542a51954c46b530bac6d3c5cd1800edb778def758f0f6df3c5"
+      },
+      "later_clock_diagnostics": [
+        {
+          "elapsed_since_confirmation_us": 301732,
+          "raw_audio_pts_seconds": ""
+        },
+        {
+          "elapsed_since_confirmation_us": 482934,
+          "raw_audio_pts_seconds": ""
+        }
+      ],
+      "measurable": false,
+      "passed": false,
+      "unmeasurable_reason": "Missing pause/audio-pts or same-generation target evidence"
+    }
+  ],
+  "source_explanation": {
+    "source": "https://github.com/mpv-player/mpv/blob/652a1dd907/player/command.c#L740-L749",
+    "fact": "Actual backend commit returns M_PROPERTY_UNAVAILABLE for audio-pts when audio_status >= STATUS_EOF",
+    "interpretation": "Matches observed empty property after native range EOF; no polling reduction, clock substitution or buffer change was attempted",
+    "not_claimed": "No 30ms value or actual render-stop QPC can be inferred from EOF/target/last-valid property"
+  },
+  "physical_loopback": "separate proxy-only capture in validation/windows-loopback-01-summary.json; no acoustic/actual-engine-stop measurement",
+  "evidence_files": {
+    "target\\windows-boundary-v2-proof-01\\workspace\\engine_boundary_v2.json": "786d0b6bf4284e12e55bf2cbedf353f5c8e2db15cbff6884274df0aaaee41aa0",
+    "target\\windows-boundary-v2-proof-01\\runtime-manifest.json": "6afd9556af40d023e9e2ddbbe79ecb97c9d663f53a4e0e805da1a8c7ed9b7671",
+    "target\\windows-boundary-v2-proof-01\\backend-metadata.json": "0c072662e0611e853ce19ae34192ea66f48f7a586b4d06ace87d44f0a667ead0",
+    "target\\windows-boundary-v2-proof-01\\runtime.log": "ee7d6af3b0ce9baa3393de6ca0449a227a03a152fc1eb68f6f11ac0e2b7eb054",
+    "target\\windows-boundary-v2-proof-01\\assemble.log": "2e1f478c6eeccf04540245040a169476c2c2eb2eb147899d82979603671d3ffa",
+    "target\\windows-boundary-v2-proof-01\\assemble-attempt-02-result.json": "263e0da4b0b931e1624b5bea0c10ff937abc46d8b5446ff5768374ac66e520ab"
+  }
+}

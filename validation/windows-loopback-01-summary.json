@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "run_id": "20261017T134911Z-4901a8be1a8c",
+  "overall_status": "capture_and_pause_confirmation_proxy_completed_actual_engine_stop_drain_not_measured",
+  "completed_at": "2026-10-17T13:49:23.656179+00:00",
+  "capture_and_analysis_exit_code": 0,
+  "capture_completed_trials": 8,
+  "actual_engine_stop_qpc_observed": false,
+  "requested_actual_engine_stop_drain_measurement_completed": false,
+  "physical_speaker_measurement": false,
+  "hard_gate": false,
+  "metric": "last_nonzero_endpoint_sample_qpc_minus_pause_confirmation_qpc_proxy",
+  "backend": {
+    "scope": "metadata_only_fresh_idle_handle_no_media_loaded",
+    "captured_at": "2026-10-17T13:49:49.941244+00:00",
+    "dll_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "mpv-version": "mpv v0.36.0-403-g652a1dd907",
+    "mpv-configuration": "-Dc_link_args=-Wl,--gc-sections -Dcpp_link_args=-Wl,--gc-sections -Dgpl=false -Db_lto=true -Db_ndebug=true -Dlibmpv=true -Dpdf-build=enabled -Dlua=disabled -Djavascript=enabled -Duchardet=enabled -Dlcms2=enabled -Dopenal=disabled -Dspirv-cross=enabled -Dvulkan=disabled -Dlibplacebo=disabled -Degl-angle=enabled -Dprefix=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw -Dlibdir=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/install/mingw/lib -Dbuildtype=release -Ddefault_library=shared -Dprefer_static=True --cross-file=/__w/libmpv-win32-video-build/libmpv-win32-video-build/mpv-winbuild-cmake/build64/meson_cross.txt",
+    "ffmpeg-version": "n6.0",
+    "libavutil-version": null
+  },
+  "capture_format": {
+    "type": "format",
+    "capture_tap": "wasapi_endpoint_loopback_unknown_hardware_or_engine_copy",
+    "endpoint_id": "{0.0.0.00000000}.{25be2054-7e6b-46fc-b21e-ab37909c51b8}",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 32,
+    "valid_bits": 32,
+    "subformat_tag": 3,
+    "block_align": 8,
+    "qpc_frequency": 10000000
+  },
+  "actual_audio_output": "wasapi",
+  "native_audio_buffer_seconds": "0.200000",
+  "product_buffer_changed": false,
+  "synthetic_source": {
+    "frequency_hz": 997,
+    "sample_rate": 48000,
+    "amplitude": 0.15,
+    "duration_ms": 1200
+  },
+  "capture_analysis_parameters": {
+    "scope": "known_997Hz_synthetic_signal_only",
+    "threshold_rule": "max(2 * observed silent-baseline peak, 2 * storage quantization step)",
+    "baseline_frames": 12014,
+    "baseline_peak": 0.0,
+    "storage_quantization_step": 1.1920928955078125e-07,
+    "float32_step_note": "For float32 this is the ULP at full scale, not constant spacing at every amplitude",
+    "nonzero_threshold": 2.384185791015625e-07,
+    "threshold_sensitivity_factors": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "frame_time_resolution_ms": 0.020833333333333332,
+    "timestamp_uncertainty": "Packet QPC is endpoint timestamp; hardware tap is unknown; pause engine-stop instant is bounded by command-start and pause-confirm-return, not observed directly",
+    "attribution_limit": "System mix may contain other processes; quiet baseline does not prove no later unrelated audio. Inspect retained synthetic capture; do not generalize this threshold to other material."
+  },
+  "proxy_distribution_at_factor_1": {
+    "measurable_trials": 8,
+    "attempted_trials": 8,
+    "delta_from_pause_confirmation_ms": [
+      135.86423333740234,
+      108.527,
+      152.3899,
+      231.6722,
+      254.25153333740235,
+      255.6346,
+      267.1823,
+      161.46933333740233
+    ],
+    "minimum_ms": 108.527,
+    "maximum_ms": 267.1823,
+    "median_ms": 196.57076666870117,
+    "p95_ms": 263.140605,
+    "hard_gate": false
+  },
+  "proxy_sensitivity_factors": {
+    "0.5": {
+      "values_ms": [
+        206.1208,
+        200.754,
+        154.18156666259765,
+        235.35203333740233,
+        290.0908,
+        286.0963,
+        375.564,
+        244.73213333740233
+      ],
+      "min_ms": 154.18156666259765,
+      "max_ms": 375.564,
+      "median_ms": 240.04208333740235
+    },
+    "1.0": {
+      "values_ms": [
+        135.86423333740234,
+        108.527,
+        152.3899,
+        231.6722,
+        254.25153333740235,
+        255.6346,
+        267.1823,
+        161.46933333740233
+      ],
+      "min_ms": 108.527,
+      "max_ms": 267.1823,
+      "median_ms": 196.57076666870117
+    },
+    "2.0": {
+      "values_ms": [
+        122.74086666259765,
+        107.5895,
+        150.84823333740235,
+        108.75513333740234,
+        146.24406666259765,
+        94.98593333740234,
+        265.6823,
+        150.82946666259767
+      ],
+      "min_ms": 94.98593333740234,
+      "max_ms": 265.6823,
+      "median_ms": 134.49246666259765
+    }
+  },
+  "pause_call_duration_ms": [
+    0.1066,
+    0.2247,
+    0.1869,
+    0.2163,
+    0.1793,
+    0.2061,
+    0.1077,
+    0.1767
+  ],
+  "trials": [
+    {
+      "trial": 1,
+      "play_qpc_100ns": 749253021969,
+      "pause_command_started_qpc_100ns": 749257250781,
+      "pause_confirmed_qpc_100ns": 749257251847,
+      "pause_command_and_confirmation_elapsed_ms": 0.1066,
+      "audio_pts_at_confirmation": "0.402189",
+      "observation_end_qpc_100ns": 749262756877,
+      "analysis": {
+        "peak": 0.3935171365737915,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749259313055.0,
+            "delta_from_pause_confirmation_ms": 206.1208,
+            "engine_stop_uncertainty_interval_ms": [
+              206.1208,
+              206.2274
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749258610489.3334,
+            "delta_from_pause_confirmation_ms": 135.86423333740234,
+            "engine_stop_uncertainty_interval_ms": [
+              135.86423333740234,
+              135.97083333740235
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749258479255.6666,
+            "delta_from_pause_confirmation_ms": 122.74086666259765,
+            "engine_stop_uncertainty_interval_ms": [
+              122.74086666259765,
+              122.84746666259765
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 2,
+      "play_qpc_100ns": 749263263720,
+      "pause_command_started_qpc_100ns": 749267473569,
+      "pause_confirmed_qpc_100ns": 749267475816,
+      "pause_command_and_confirmation_elapsed_ms": 0.2247,
+      "audio_pts_at_confirmation": "0.401604",
+      "observation_end_qpc_100ns": 749272980092,
+      "analysis": {
+        "peak": 0.3627297878265381,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749269483356.0,
+            "delta_from_pause_confirmation_ms": 200.754,
+            "engine_stop_uncertainty_interval_ms": [
+              200.754,
+              200.9787
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749268561086.0,
+            "delta_from_pause_confirmation_ms": 108.527,
+            "engine_stop_uncertainty_interval_ms": [
+              108.527,
+              108.7517
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749268551711.0,
+            "delta_from_pause_confirmation_ms": 107.5895,
+            "engine_stop_uncertainty_interval_ms": [
+              107.5895,
+              107.8142
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 3,
+      "play_qpc_100ns": 749273487177,
+      "pause_command_started_qpc_100ns": 749277702007,
+      "pause_confirmed_qpc_100ns": 749277703876,
+      "pause_command_and_confirmation_elapsed_ms": 0.1869,
+      "audio_pts_at_confirmation": "0.401422",
+      "observation_end_qpc_100ns": 749283209896,
+      "analysis": {
+        "peak": 0.3939899206161499,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749279245691.6666,
+            "delta_from_pause_confirmation_ms": 154.18156666259765,
+            "engine_stop_uncertainty_interval_ms": [
+              154.18156666259765,
+              154.36846666259765
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749279227775.0,
+            "delta_from_pause_confirmation_ms": 152.3899,
+            "engine_stop_uncertainty_interval_ms": [
+              152.3899,
+              152.5768
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749279212358.3334,
+            "delta_from_pause_confirmation_ms": 150.84823333740235,
+            "engine_stop_uncertainty_interval_ms": [
+              150.84823333740235,
+              151.03513333740236
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 4,
+      "play_qpc_100ns": 749283718300,
+      "pause_command_started_qpc_100ns": 749287954488,
+      "pause_confirmed_qpc_100ns": 749287956651,
+      "pause_command_and_confirmation_elapsed_ms": 0.2163,
+      "audio_pts_at_confirmation": "0.400634",
+      "observation_end_qpc_100ns": 749293461546,
+      "analysis": {
+        "peak": 0.3939912021160126,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749290310171.3334,
+            "delta_from_pause_confirmation_ms": 235.35203333740233,
+            "engine_stop_uncertainty_interval_ms": [
+              235.35203333740233,
+              235.56833333740235
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749290273373.0,
+            "delta_from_pause_confirmation_ms": 231.6722,
+            "engine_stop_uncertainty_interval_ms": [
+              231.6722,
+              231.8885
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749289044202.3334,
+            "delta_from_pause_confirmation_ms": 108.75513333740234,
+            "engine_stop_uncertainty_interval_ms": [
+              108.75513333740234,
+              108.97143333740235
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 5,
+      "play_qpc_100ns": 749293973730,
+      "pause_command_started_qpc_100ns": 749298233606,
+      "pause_confirmed_qpc_100ns": 749298235399,
+      "pause_command_and_confirmation_elapsed_ms": 0.1793,
+      "audio_pts_at_confirmation": "0.402726",
+      "observation_end_qpc_100ns": 749303740804,
+      "analysis": {
+        "peak": 0.39399126172065735,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749301136307.0,
+            "delta_from_pause_confirmation_ms": 290.0908,
+            "engine_stop_uncertainty_interval_ms": [
+              290.0908,
+              290.2701
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749300777914.3334,
+            "delta_from_pause_confirmation_ms": 254.25153333740235,
+            "engine_stop_uncertainty_interval_ms": [
+              254.25153333740235,
+              254.43083333740233
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749299697839.6666,
+            "delta_from_pause_confirmation_ms": 146.24406666259765,
+            "engine_stop_uncertainty_interval_ms": [
+              146.24406666259765,
+              146.42336666259766
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 6,
+      "play_qpc_100ns": 749304251519,
+      "pause_command_started_qpc_100ns": 749308501788,
+      "pause_confirmed_qpc_100ns": 749308503849,
+      "pause_command_and_confirmation_elapsed_ms": 0.2061,
+      "audio_pts_at_confirmation": "0.402426",
+      "observation_end_qpc_100ns": 749314010779,
+      "analysis": {
+        "peak": 0.39399129152297974,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749311364812.0,
+            "delta_from_pause_confirmation_ms": 286.0963,
+            "engine_stop_uncertainty_interval_ms": [
+              286.0963,
+              286.3024
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749311060195.0,
+            "delta_from_pause_confirmation_ms": 255.6346,
+            "engine_stop_uncertainty_interval_ms": [
+              255.6346,
+              255.8407
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749309453708.3334,
+            "delta_from_pause_confirmation_ms": 94.98593333740234,
+            "engine_stop_uncertainty_interval_ms": [
+              94.98593333740234,
+              95.19203333740235
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 7,
+      "play_qpc_100ns": 749314520227,
+      "pause_command_started_qpc_100ns": 749318743421,
+      "pause_confirmed_qpc_100ns": 749318744498,
+      "pause_command_and_confirmation_elapsed_ms": 0.1077,
+      "audio_pts_at_confirmation": "0.402470",
+      "observation_end_qpc_100ns": 749324247624,
+      "analysis": {
+        "peak": 0.3619407117366791,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749322500138.0,
+            "delta_from_pause_confirmation_ms": 375.564,
+            "engine_stop_uncertainty_interval_ms": [
+              375.564,
+              375.6717
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749321416321.0,
+            "delta_from_pause_confirmation_ms": 267.1823,
+            "engine_stop_uncertainty_interval_ms": [
+              267.1823,
+              267.29
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749321401321.0,
+            "delta_from_pause_confirmation_ms": 265.6823,
+            "engine_stop_uncertainty_interval_ms": [
+              265.6823,
+              265.79
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "trial": 8,
+      "play_qpc_100ns": 749324759952,
+      "pause_command_started_qpc_100ns": 749329003588,
+      "pause_confirmed_qpc_100ns": 749329005355,
+      "pause_command_and_confirmation_elapsed_ms": 0.1767,
+      "audio_pts_at_confirmation": "0.401570",
+      "observation_end_qpc_100ns": 749334509000,
+      "analysis": {
+        "peak": 0.3935169577598572,
+        "bad_packet_flags": [],
+        "measurable": true,
+        "sensitivity": [
+          {
+            "threshold_factor": 0.5,
+            "last_nonzero_qpc_100ns": 749331452676.3334,
+            "delta_from_pause_confirmation_ms": 244.73213333740233,
+            "engine_stop_uncertainty_interval_ms": [
+              244.73213333740233,
+              244.90883333740234
+            ]
+          },
+          {
+            "threshold_factor": 1.0,
+            "last_nonzero_qpc_100ns": 749330620048.3334,
+            "delta_from_pause_confirmation_ms": 161.46933333740233,
+            "engine_stop_uncertainty_interval_ms": [
+              161.46933333740233,
+              161.64603333740234
+            ]
+          },
+          {
+            "threshold_factor": 2.0,
+            "last_nonzero_qpc_100ns": 749330513649.6666,
+            "delta_from_pause_confirmation_ms": 150.82946666259767,
+            "engine_stop_uncertainty_interval_ms": [
+              150.82946666259767,
+              151.00616666259765
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "interpretation_corrections": [
+    "Original diagnostic schema1 field engine_stop_uncertainty_interval_ms is retained verbatim in original evidence, but it only spans the pause command/confirmation call, not a measured or bounded actual engine-stop instant",
+    "Original measurement_completed=true means eight valid digital capture/proxy analyses; it does not meet last_nonzero minus actual_engine_stop definition",
+    "Threshold factor changes substantially shift measured proxy tails; no universal physical drain is inferred",
+    "WASAPI tap may be hardware endpoint or engine copy, system mix may contain unrelated processes, silence baseline cannot exclude later interference",
+    "No claim that prior 70–90ms errors are entirely physical drain; no historical NFR report is changed"
+  ],
+  "evidence_files": {
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\diagnostic.json": "b066009868af17ec09735e3a31dbeb4595da302c4b07c75f51f34274db402b5b",
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\packets.jsonl": "24a7e0461712caf74989c9fb99a780382dac59d323203546f299413f420f25f0",
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\capture.raw": "731c29f5cee8727ffbb25eaac002533f45e1ce985152cd79f1e7a57b9a4db232",
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\capture.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\known-signal.wav": "3df0025cdeb1aff937e40cceff4cf9ff8195bb07ffb73b4613a66728d60a750b",
+    "target\\windows-loopback-proof\\20261017T134911Z-4901a8be1a8c\\known-silence.wav": "0a8f76d89c709043814cb74f331a4578d17ff61256303bd0019a263d053f86e8"
+  }
+}

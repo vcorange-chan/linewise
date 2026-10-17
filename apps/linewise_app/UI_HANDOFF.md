@@ -213,3 +213,12 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 既有排队项真实停止、首任务完成后零第二派发、显式打开结果、Prepare/TXT均通过。此轮仍没有持久每job stage投影（stage=null），不能把单项Resume通过扩写为整个进度页事件/取消恢复检查点。8次旧终态audio-pts为90/80/80/90/80/70/80/80ms，仅legacy_terminal_audio_pts_v1诊断；engine_boundary_v2新30ms明确not_measured。旧06k分类失败和06j旧80ms失败均不改。
 
 随后独立v2采用06l固定EXE/DLL/engine复制件+另编diagnostic Dart assets，原06l目录/资产不改，组合SHA另存runtime-manifest；此组合不计新完整包或发布验收。首assets assemble因PowerShell未quoted dotted TargetFile截断而失败，未启动运行/创建DB；quoted第二次exit0，失败日志保留。v2结果与一次数字环回均待单独收证，不从本业务run推断精度或物理drain已过。
+
+
+### 新暂停口径首轮：EOF后不可计量；环回仅暂停确认代理
+
+独立v2使用06l固定原生复制件+单独diagnostic Dart资源，实际FRB握手成功、原06l包不改，范围实验打开。cold30/hot30完整运行后exit1：全部同代Ended目标400ms及pause=yes，但即时audio-pts原始空，300/480ms仍空，两条路径均0条可计量，最大误差=null。不可变逐次摘要validation/windows-boundary-v2-01-summary.json，不能把它写成0ms通过或旧90ms失败。实际mpv v0.36.0-403-g652a1dd907，DLL d5f0694b…3a5fc；同commit官方audio-pts实现在EOF直接UNAVAILABLE，与观察吻合，后续需要终态可观测能力而非换time-pos/last-valid。
+
+串行一次WASAPI捕获run20261017T134911Z-4901a8be1a8c，8/8数字样本/暂停确认代理分析成功、errors=[]，原件及包QPC/原始样本SHA见validation/windows-loopback-01-summary.json。未取得actual_engine_stop_QPC，精确drain定义仍未验收；数字tap未知硬件或enginecopy，也不是扬声器。factor1代理(last_nonzero−pause_confirmation)108.527–267.1823ms，阈值factor0.5/1/2中位数240.0421/196.5708/134.4925ms，敏感性大，不据单值推断固定物理排空或解释旧70–90ms全部原因。pause调用确认往返0.1066–0.2247ms不保证实际render-stop界限。未改audio-buffer或产品默认行为。
+
+原始schema1 report的engine_stop_uncertainty_interval_ms命名过强，摘要单独纠正其仅为pause调用窗口，原件不回写；measurement_completed仅指捕获/代理分析8次成功。未来工具schema2改调用窗口字段、显式actual_engine_stop=false，并记录mpv configuration；4离线oracle复跑通过0.244s，无音频重跑。实际原报告/旧NFR报告全部不变，PROGRESS由根统一，不因上述诊断增加性能验收。
