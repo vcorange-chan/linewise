@@ -1,6 +1,6 @@
 # 新版坏投影原件的标准只读取证
 
-这是独立测试源集 `projectionReceiptTest`，不是产品入口。旧 `releaseReceiptTest`、其构建器、校验器及已归档收条保持原字节。本批仅完成宿主控制验证；未构建测试 APK，未操作手机，未运行模型。
+这是独立测试源集 `projectionReceiptTest`，不是产品入口。旧 `releaseReceiptTest`、其构建器、校验器及已归档收条保持原字节。第一批完成宿主控制验证；后续标准测试 APK 与旧任务保全核验已完成，默认产品入口出现加载失败，见文末独立设备结果。未运行模型。
 
 新测试使用标准同签名 release Instrumentation，目标保持不可调试。构建源码固定为干净提交 `2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53`，但只有取得该候选 APK 的精确 SHA 后才允许构建测试 APK。测试和目标均核开发证书，不能据此称正式发行签名已验收。
 
@@ -28,3 +28,13 @@
 不可变记录：`target/projection-receipt-controls/20261017T201754Z-339c1958fff2/summary.json`。实际新 Java runner 对 API 36 编译成功，其纯静态输入/信封控制 21 项、Python 参数控制 3 项通过。校验原响应 SHA、错 key/plan/window、非法 hex、存在 `segments`、非零宽结果、错误实际模型、错误 plan 模型 SHA、PCM 整文件不匹配及整文件身份匹配但原 payload 被改动等拒收边界。原归档 3 个工具源哈希保持不变。
 
 这些宿主控制没有执行 Android SQLite、标准 Instrumentation 或私有数据读取，不能代替新版 APK 的实际设备验证。新版六源 recipe 已改变，测试不能使旧 Task7 的 94 个前缀在新 recipe 下续推。
+
+## 首轮新版包与设备结果（2026-10-18）
+
+后续实际标准 release test APK 已成功构建（Gradle 54 秒），775 个 tracked 源前后不变，测试源码未变。测试 APK SHA `c6ea36c9e64724f88e93c7f7bc036c914ed870758a2695f977df5d57f3ec8178`；签名、targetPackage 与只含新 runner/test R/编译器 outline 的类门均通过。
+
+新版目标 APK SHA `594b29c59693adc4dbd4c3af36d3b34f023d286a93f14f75a076d9e40fb2323c` 已实际 `install -r`，安装后 base APK 字节匹配，UID 10316 保留，不清数据。随后标准只读 Instrumentation 实际通过：旧 Task7 保持 NeedsManual/asr/gen1，94 个 accepted 原件与前收条逐个 SHA 相同，游标及链不变，读取期间 DB/WAL/SHM 都未变。本次标准测试自身可以重启进程，不是 same-PID 生命周期验收。
+
+之后默认页面启动失败，显示未就绪及仅浏览；一次不清数据的冷启动仍失败。实际 logcat 为加载 `libUNKNOWN.so` 失败，同一固定源码的生成 loader stem 为 `UNKNOWN`，默认 `main.dart` 调用无显式库覆盖的 `RustLib.init()`。本轮没有取消旧任务、创建新任务或运行模型，也没有用组件测试替代默认页面结果。
+
+完整不可变证据见 `validation/android-failed-projection-startup-20261018-01.json`。旧任务及原件保持现场，等待默认加载配置修复后的新包复验；新 JNI 只完成打包身份验证，尚无本轮坏窗口实际 App 推理通过证据。

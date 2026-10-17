@@ -1,0 +1,141 @@
+{
+  "run_id": "android-failed-projection-startup-20261018-01",
+  "scope": "New source-bound JNI packaged; actual default optimized Release startup failed before native worker/ASR. Standard release read-only test independently verifies original Task7 retained.",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "target_source_commit": "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53",
+  "test_tools_commit": "b7045d8a70e35f1c2229515a8b18615295dcb068",
+  "target_apk_sha256": "594b29c59693adc4dbd4c3af36d3b34f023d286a93f14f75a076d9e40fb2323c",
+  "test_apk_sha256": "c6ea36c9e64724f88e93c7f7bc036c914ed870758a2695f977df5d57f3ec8178",
+  "test_apk_bytes": 14464,
+  "test_runner_sha256": "a8d582f31b9c64643b794378066350b8d4c6ad2875a24262cc60b56327a4d1b6",
+  "test_build": {
+    "exit_code": 0,
+    "tracked_source_count": 775,
+    "tracked_sources_unchanged": true,
+    "test_runner_unchanged": true,
+    "package_preflight_passed": true
+  },
+  "signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "target_debuggable": false,
+  "target_update": {
+    "install_r_passed": true,
+    "app_uid": 10316,
+    "installed_base_matches_archive": true,
+    "data_cleared": false,
+    "uninstall_called": false
+  },
+  "old_task_after_update": {
+    "request_id": "01a14b24-9429-7b36-9938-7d51d077fd41",
+    "job": {
+      "state": "needs_manual",
+      "stage": "asr",
+      "revision": 3,
+      "generation": 1,
+      "failure_kind": "manual",
+      "failure_code": "local_processing_requires_review",
+      "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+    },
+    "plan": {
+      "plan_id": "f3527784ed9fa947f74338000c587f981d0b5276d5509ea31ed722eb08d73604",
+      "next_index": 94,
+      "next_frame": 45120000,
+      "revision": 94,
+      "manifest_present": false,
+      "chain_hash": "f2f2c2168e39ce899b0bff6625055fbdfcb35e3db554fb0421ef6b2aea0b9e05",
+      "engine_recipe_hash": "62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e"
+    },
+    "accepted_count": 94,
+    "raw_count": 94,
+    "all94_file_hashes_equal_before": true,
+    "db_and_WAL_unchanged_during_read": true,
+    "SHM_unchanged_during_this_read": true,
+    "instrumentation_pid": 31792,
+    "standard_instrumentation_may_restart_process": true
+  },
+  "default_entry": {
+    "passed": false,
+    "error_code": "default_frb_loader_unknown_stem",
+    "initial_failure_pid": 31873,
+    "one_cold_start_failure_pid": 32306,
+    "cold_restart_attempts": 1,
+    "raw_error": "Failed to load dynamic library 'libUNKNOWN.so': dlopen failed: library \"libUNKNOWN.so\" not found",
+    "generated_source_relative_path": "apps/linewise_app/lib/src/rust/frb_generated.dart",
+    "generated_source_sha256": "34ac79c14d002ff06b2d5a3675cb0f86c71e4e4fc72bc71f741b19728c6d9f23",
+    "generated_stem": "UNKNOWN",
+    "main_uses_default_RustLib_init": true,
+    "UI": "Not ready; browsing only; local workspace cannot open",
+    "native_service_instances_after_cold": 0
+  },
+  "actions": {
+    "old_task_cancelled": false,
+    "Resume_called": false,
+    "new_task_created": false,
+    "models_run": 0,
+    "new_JNI_inference_exercised": false,
+    "product_test_backdoor_added": false
+  },
+  "limits": [
+    "Package SHA and source-bound JNI archive gates do not prove actual new JNI inference execution.",
+    "The default App did not reach the shared workspace/queue; no bad-window preservation-through-App result yet.",
+    "Old94 raw readback confirms preservation under the stored old recipe; no prefix migration or continuation claim.",
+    "Development signing certificate is not a confirmed production distribution identity."
+  ],
+  "artifacts": {
+    "target/failed-projection-device-20261018-01/install-summary.json": {
+      "sha256": "a29c8ad8f82a47496e470f526cea670b41a2aeec6c4803d512303bb20935a259",
+      "bytes": 1465
+    },
+    "target/failed-projection-device-20261018-01/old-after-update/summary.json": {
+      "sha256": "08610b7d27bba0bde494d1c733586fc05353b6c28b64d7794c261bc1bdfc2f55",
+      "bytes": 1424
+    },
+    "target/failed-projection-device-20261018-01/old-after-update/read-only-receipt.json": {
+      "sha256": "8062dbba98453e1e051a2455de895bf08372caabecf8717377f73928b91dcac4",
+      "bytes": 38138
+    },
+    "target/failed-projection-device-20261018-01/old-after-update/instrumentation.txt": {
+      "sha256": "1381df3cd00512621c75513643612d87d6ef91c09ed8f53544d8978823f23ad5",
+      "bytes": 30090
+    },
+    "target/failed-projection-device-20261018-01/ui-before-cancel.xml": {
+      "sha256": "0fba2e659a7fb568bc44a713ad4ba8f7908ad41937cab39ce6eac7305f8c42de",
+      "bytes": 15887
+    },
+    "target/failed-projection-device-20261018-01/ui-after-cold.xml": {
+      "sha256": "0fba2e659a7fb568bc44a713ad4ba8f7908ad41937cab39ce6eac7305f8c42de",
+      "bytes": 15887
+    },
+    "target/failed-projection-device-20261018-01/startup-before-cold-logcat.txt": {
+      "sha256": "0f9b2de8c11f55f10209f0ab9e45fa0fdd6b4172f36067b760ce47a62da9d78f",
+      "bytes": 30704
+    },
+    "target/failed-projection-device-20261018-01/startup-after-cold-logcat.txt": {
+      "sha256": "b362bfd4f9e79b9e053f273c0de5d9acf2918fe0c81c2d36946aa47cba64cf7c",
+      "bytes": 30735
+    },
+    "target/failed-projection-device-20261018-01/services-after-cold.txt": {
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c",
+      "bytes": 68
+    },
+    "target/failed-projection-device-20261018-01/startup-failure.png": {
+      "sha256": "713c897f46a73cf67853bd0ee0a135ccb6ddbbbd875ba21884e78323ca3ab615",
+      "bytes": 165951
+    },
+    "target/projection-receipt-package-20261018-01/summary.json": {
+      "sha256": "57c5529af48007c8ab5d85775e5fe4f6b2a440c1c91ccae2f5bbb88d6dcd5d64",
+      "bytes": 1404
+    },
+    "target/native-projection-source-01/target/projection-receipt-test/20261017T202423Z/summary.json": {
+      "sha256": "04881a4a8ef87409c06bc961c0142bfe8bfd6d3b77f21e835127715d45491638",
+      "bytes": 206232
+    }
+  }
+}
