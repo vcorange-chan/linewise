@@ -6,16 +6,18 @@ use linewise_core::{
 use linewise_storage::SqliteStores;
 
 fn database() -> std::path::PathBuf {
+    static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let root =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/file-receipt-tests");
     std::fs::create_dir_all(&root).unwrap();
     root.join(format!(
-        "{}-{}.sqlite",
+        "{}-{}-{}.sqlite",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ))
 }
 const KEY: &str = "019a0000-0000-7000-8000-000000000120";

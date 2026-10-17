@@ -15,6 +15,8 @@ mod dispatch_audit;
 mod file_commands;
 #[path = "learning.rs"]
 mod learning;
+#[path = "processing_commands.rs"]
+mod processing_commands;
 #[path = "review.rs"]
 mod review;
 
@@ -48,7 +50,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 12 {
+        if version > 13 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -133,6 +135,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0012.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 12).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 13 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0013.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 13).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -510,6 +519,16 @@ impl MaterialRepo for SqliteStores {
     }
 }
 impl IdempotencyStore for SqliteStores {
+    fn begin_processing(
+        &self,
+        key: &str,
+        fingerprint: &str,
+        service_identity: &str,
+        file_envelope: Option<&str>,
+        now: i64,
+    ) -> Result<IdemBegin, StorageError> {
+        self.begin_command(key, fingerprint, now, file_envelope, Some(service_identity))
+    }
     fn begin_file_command(
         &self,
         key: &str,
@@ -534,10 +553,10 @@ impl IdempotencyStore for SqliteStores {
         fingerprint: &str,
         now: i64,
     ) -> Result<IdemBegin, StorageError> {
-        self.begin_command(key, fingerprint, now, Some(envelope))
+        self.begin_command(key, fingerprint, now, Some(envelope), None)
     }
     fn begin(&self, key: &str, fingerprint: &str, now: i64) -> Result<IdemBegin, StorageError> {
-        self.begin_command(key, fingerprint, now, None)
+        self.begin_command(key, fingerprint, now, None, None)
     }
     fn finish(&self, key: &str, fingerprint: &str, result: &[u8]) -> Result<(), StorageError> {
         self.finish_command(key, fingerprint, result)

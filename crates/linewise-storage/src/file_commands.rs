@@ -34,9 +34,12 @@ impl SqliteStores {
         fingerprint: &str,
         now: i64,
         envelope: Option<&str>,
+        processing_context: Option<&str>,
     ) -> Result<IdemBegin, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        let processing =
+            super::processing_commands::read_processing(&tx, key, fingerprint, processing_context)?;
         let binding:Option<Binding>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional().map_err(io)?;
         if let Some((accepted, inner, legacy, result)) = &binding {
             if envelope.is_some_and(|hash| hash != accepted)
@@ -51,6 +54,15 @@ impl SqliteStores {
             }
             if let (Some(_), Some(bytes)) = (inner, result) {
                 let result = IdemBegin::Replayed(bytes.clone());
+                if processing_context.is_some() {
+                    super::processing_commands::remember_processing(
+                        &tx,
+                        key,
+                        fingerprint,
+                        None,
+                        &result,
+                    )?;
+                }
                 tx.commit().map_err(io)?;
                 return Ok(result);
             }
@@ -80,6 +92,17 @@ impl SqliteStores {
                 "file command was not accepted".into(),
             ));
         }
+        if let Some(bytes) = processing
+            .as_ref()
+            .and_then(|receipt| receipt.result.as_ref())
+        {
+            if envelope.is_some() {
+                tx.execute("UPDATE file_commands SET inner_fingerprint=?2,result=COALESCE(result,?3) WHERE request_id=?1",params![key,fingerprint,bytes]).map_err(io)?;
+            }
+            let result = IdemBegin::Replayed(bytes.clone());
+            tx.commit().map_err(io)?;
+            return Ok(result);
+        }
         if envelope.is_some() {
             if let Some((_, None, Some(_), _)) = &binding {
                 let completed: Option<Vec<u8>> = tx
@@ -93,10 +116,47 @@ impl SqliteStores {
                     .flatten();
                 if let Some(bytes) = completed {
                     tx.execute("UPDATE file_commands SET inner_fingerprint=?2,result=?3 WHERE request_id=?1",params![key,fingerprint,bytes]).map_err(io)?;
+                    if processing_context.is_some() {
+                        super::processing_commands::remember_processing(
+                            &tx,
+                            key,
+                            fingerprint,
+                            None,
+                            &IdemBegin::Replayed(bytes.clone()),
+                        )?;
+                    }
                     tx.commit().map_err(io)?;
                     return Ok(IdemBegin::Replayed(bytes));
                 }
                 return Err(StorageError::Conflict("legacy file command is incomplete; restore its original execution evidence before retrying".into()));
+            }
+        }
+        if processing_context.is_some() && processing.is_none() {
+            let legacy: Option<(String, Option<Vec<u8>>)> = tx
+                .query_row(
+                    "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+                    [key],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+                .map_err(io)?;
+            let proven_file_context = envelope.is_some()
+                && binding
+                    .as_ref()
+                    .is_some_and(|(_, inner, _, _)| inner.as_deref() == Some(fingerprint));
+            match legacy {
+                Some((hash,_)) if hash != fingerprint => return Err(StorageError::Conflict("UUID reused for different legacy processing input".into())),
+                Some((_,Some(bytes))) => {
+                    let result = IdemBegin::Replayed(bytes);
+                    super::processing_commands::remember_processing(
+                        &tx,key,fingerprint,
+                        None,&result,
+                    )?;
+                    tx.commit().map_err(io)?;
+                    return Ok(result);
+                }
+                Some((_,None)) if !proven_file_context => return Err(StorageError::Conflict("legacy processing command has no proven service identity; restore its original execution evidence".into())),
+                _ => {}
             }
         }
         tx.execute(
@@ -142,6 +202,15 @@ impl SqliteStores {
             };
             tx.execute("UPDATE file_commands SET inner_fingerprint=?2,result=COALESCE(result,?3) WHERE request_id=?1",params![key,fingerprint,replay]).map_err(io)?;
         }
+        if processing_context.is_some() {
+            super::processing_commands::remember_processing(
+                &tx,
+                key,
+                fingerprint,
+                processing_context,
+                &result,
+            )?;
+        }
         tx.commit().map_err(io)?;
         Ok(result)
     }
@@ -178,6 +247,7 @@ impl SqliteStores {
                 ));
             }
         }
+        super::processing_commands::finish_processing(&tx, key, fingerprint, result)?;
         tx.commit().map_err(io)?;
         Ok(())
     }

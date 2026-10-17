@@ -145,6 +145,17 @@ pub enum IdemBegin {
 
 /// UUID 防抖与 fingerprint 冲突检测，业务内容去重另由 MaterialRepo 承担。
 pub trait IdempotencyStore: Send + Sync {
+    /// Atomically bind a processing UUID to a non-secret service identity and
+    /// the unchanged business fingerprint. An optional file envelope still
+    /// requires its existing sealed-input proof; this cannot bypass that gate.
+    fn begin_processing(
+        &self,
+        key: &str,
+        fingerprint: &str,
+        service_identity: &str,
+        file_envelope: Option<&str>,
+        now_ms: i64,
+    ) -> Result<IdemBegin, StorageError>;
     fn begin_file_command(
         &self,
         key: &str,

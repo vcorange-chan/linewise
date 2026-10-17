@@ -53,11 +53,13 @@ impl App {
             ));
         }
         let fingerprint=content_hash(serde_json::json!({"operation":"prepare_course","material_id":request.material_id,"target_language":request.target_language,"provider":self.provider.identity(),"version":1}).to_string().as_bytes());
-        if let IdemBegin::Replayed(bytes) =
-            self.stores
-                .idempotency
-                .begin(&request.request_id, &fingerprint, now_ms)?
-        {
+        if let IdemBegin::Replayed(bytes) = self.stores.idempotency.begin_processing(
+            &request.request_id,
+            &fingerprint,
+            self.provider.identity(),
+            None,
+            now_ms,
+        )? {
             return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
         }
         let course = self.course(&request.material_id)?;

@@ -102,10 +102,11 @@ impl App {
             .map_err(|_| AppError::Invalid("file command context unavailable".into()))?
             .clone();
         Ok(match context {
-            Some(context) if context.key == key => self.stores.idempotency.begin_file_business(
+            Some(context) if context.key == key => self.stores.idempotency.begin_processing(
                 key,
-                &context.envelope,
                 fingerprint,
+                self.provider.identity(),
+                Some(&context.envelope),
                 now,
             )?,
             Some(_) => {
@@ -113,7 +114,13 @@ impl App {
                     "file command UUID does not match its active envelope".into(),
                 ))
             }
-            None => self.stores.idempotency.begin(key, fingerprint, now)?,
+            None => self.stores.idempotency.begin_processing(
+                key,
+                fingerprint,
+                self.provider.identity(),
+                None,
+                now,
+            )?,
         })
     }
     pub fn file_command_reader(&self) -> FileCommandReader {
