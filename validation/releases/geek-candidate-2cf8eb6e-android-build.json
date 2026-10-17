@@ -1,0 +1,220 @@
+{
+  "validation_id": "geek-candidate-2cf8eb6e-android-build",
+  "recorded_at": "2026-10-17T20:23:54.365870+00:00",
+  "status": "new_android_single_platform_release_artifact_fixed",
+  "candidate_commit": "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_dart_target": false,
+  "change_scope": "Fixed source contains 5ea failed-projection raw-byte preservation, local-ASR progress wording and explicit builder jobs control. This receipt is packaging evidence, not installed-device validation.",
+  "build": {
+    "target": "Android",
+    "canonical_original_drive": true,
+    "worktree": "target/native-projection-source-01",
+    "checks_skipped": true,
+    "exit_code": 0,
+    "flutter_Gradle_reported_seconds": 1116.2,
+    "command": "scripts/build-geek-release.ps1 -Target Android -SkipChecks -Flutter <installedFlutter> -Python <installedPython> -AndroidSdk <installedSdk> -JavaHome <installedJbr>",
+    "child_resource_limits": {
+      "CARGO_BUILD_JOBS": 1,
+      "gradle_workers_max": 1
+    },
+    "build_log": {
+      "path": "target/geek-android-rebuild-2cf8-01/android-build-01.log",
+      "sha256": "a3b5e0270c1952d2abf6f1a2c68acf9570f234efd9e42c16316a6e7ae8a9b261"
+    },
+    "complete_single_platform_manifest": {
+      "path": "target/native-projection-source-01/target/geek-release/manifest-2cf8eb6e-Android.json",
+      "sha256": "b7fafe683f5e3662cf947f7e8511ad1e9990cbe64d727bc0245b29525a2354d6"
+    },
+    "artifact": {
+      "name": "OMP-geek-android-2cf8eb6e.apk",
+      "bytes": 88432521,
+      "sha256": "594b29c59693adc4dbd4c3af36d3b34f023d286a93f14f75a076d9e40fb2323c",
+      "path": "target/native-projection-source-01/target/geek-release/OMP-geek-android-2cf8eb6e.apk"
+    },
+    "no_Both_invocation": true
+  },
+  "source_guard": {
+    "tracked_files": 775,
+    "clean_detached_before_after": true,
+    "exact_bytes_unchanged": true,
+    "before": {
+      "path": "target/geek-android-rebuild-2cf8-01/source-before.json",
+      "sha256": "b4fb9096ad98814a43e414674790f98b7744d2606bb65c6a72fde234409bccf1"
+    },
+    "after": {
+      "path": "target/geek-android-rebuild-2cf8-01/source-after-and-apk.json",
+      "sha256": "061f7a9cd41449cc4af37313f95cf81197b37ad6759cfa9fe22088a0cda55d6a"
+    },
+    "embedded_workers_and_adapter_build_inputs": {
+      "path": "target/geek-android-rebuild-2cf8-01/embedded-inputs.json",
+      "sha256": "821b1f9f08a0c3286a522273c8677fc324c54803d776037cdd5d27e49af63ea7"
+    },
+    "all_eight_in_full_tracked_guard": true,
+    "prior_artifacts": {
+      "path": "target/geek-android-rebuild-2cf8-01/prior-artifacts.json",
+      "sha256": "bfd0cf7102c3ea4b51ff5e1e39839542ac761ca61a05f50b4e92f0951a199847"
+    },
+    "prior_artifact_count": 17,
+    "old_e503_ecd5_and_previous_candidates_unchanged": true
+  },
+  "fresh_JNI": {
+    "before_inputs": {
+      "path": "target/geek-android-rebuild-2cf8-01/jni-inputs-before.json",
+      "sha256": "3583cccb1878a1ec13a34b599015292b28f6a99698456b355646f9bb2ffd7226"
+    },
+    "two_ABIs_source_bound": true,
+    "six_adapter_build_inputs_exactly_match_fixed_source": true,
+    "packaged_library_bytes_match_new_metadata": true,
+    "required_FFI_and_Whisper_both_ABIs_16KiB_LOAD_alignment_gate_passed": true,
+    "seven_expected_exports_gate_passed_by_builder_handoff": true,
+    "overlay": null,
+    "model_bundled": false,
+    "new_vs_e503": [
+      {
+        "abi": "arm64-v8a",
+        "fresh_library_sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+        "old_e503_library_sha256": "8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79",
+        "different_six_source_inputs": [
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+          "crates/linewise-media/android/build_whisper.py"
+        ],
+        "metadata": {
+          "path": "target/native-projection-source-01/target/media-android-jniLibs/arm64-v8a/liblinewise_whisper.json",
+          "sha256": "0dee64cec4d54c931cd4bbea97ede780e1b3dc0eebeab70dc2de08b853b63868"
+        },
+        "source_bound_metadata_sha256": "0dee64cec4d54c931cd4bbea97ede780e1b3dc0eebeab70dc2de08b853b63868",
+        "old_e503_not_overwritten": true
+      },
+      {
+        "abi": "x86_64",
+        "fresh_library_sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402",
+        "old_e503_library_sha256": "4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52",
+        "different_six_source_inputs": [
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+          "crates/linewise-media/android/build_whisper.py"
+        ],
+        "metadata": {
+          "path": "target/native-projection-source-01/target/media-android-jniLibs/x86_64/liblinewise_whisper.json",
+          "sha256": "add0851d3ee04447f3603e7a6434358580d0230f83127f2f21a4dbc930a9339e"
+        },
+        "source_bound_metadata_sha256": "add0851d3ee04447f3603e7a6434358580d0230f83127f2f21a4dbc930a9339e",
+        "old_e503_not_overwritten": true
+      }
+    ],
+    "independent_fresh_build_handoff": {
+      "path": "target/native-projection-build-20261018-01/summary.json",
+      "sha256": "5b55c2917ef5cf1c78b82c976ba5180aa74a2a07265e8f631e82742ba323fd23"
+    },
+    "recipe_hash": "9c98c2af3ee7041f4c12903e7f79b7380edfd3d572dbc4608985f3286810ea27",
+    "previous_e503_recipe_hash": "62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e"
+  },
+  "APK_native_and_notice_entries": [
+    {
+      "path": "lib/arm64-v8a/libapp.so",
+      "bytes": 5768072,
+      "sha256": "ebd0509997d44e11e0ec12351d3417077f01031f8839364bf8652e5b6697a8b9"
+    },
+    {
+      "path": "lib/arm64-v8a/libdartjni.so",
+      "bytes": 131400,
+      "sha256": "1350466ce274eff9f245aa3a1e6e3f29e3744874110d785fefb9fe545e4c4143"
+    },
+    {
+      "path": "lib/arm64-v8a/libflutter.so",
+      "bytes": 11747864,
+      "sha256": "34f4113ae93b2c7069030f0bcfede18e7c83ed548b71a75c9ebb749403d3a060"
+    },
+    {
+      "path": "lib/arm64-v8a/liblinewise_ffi.so",
+      "bytes": 8524536,
+      "sha256": "720e0ac0e5955459b36e27f6e8de34340bad88c9e85359c72a76f26a5377dc8e"
+    },
+    {
+      "path": "lib/arm64-v8a/liblinewise_whisper.so",
+      "bytes": 1786448,
+      "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18"
+    },
+    {
+      "path": "lib/arm64-v8a/libmediakitandroidhelper.so",
+      "bytes": 386696,
+      "sha256": "ab55b1d34665dba8fa7a451e82c466ee71b9698e7da6c9a3cb68a7c0ee7610d4"
+    },
+    {
+      "path": "lib/arm64-v8a/libmpv.so",
+      "bytes": 12369680,
+      "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1"
+    },
+    {
+      "path": "lib/x86_64/libapp.so",
+      "bytes": 5964680,
+      "sha256": "8076a3a0a393e64851efeb184afda462d188a0758cc262d8b9eaa14ac9e533ec"
+    },
+    {
+      "path": "lib/x86_64/libdartjni.so",
+      "bytes": 116792,
+      "sha256": "1aff3e220e5d52933c9824af9a91813cb1e2ec08e572e3b0ea452e7b4599fd2e"
+    },
+    {
+      "path": "lib/x86_64/libflutter.so",
+      "bytes": 13051424,
+      "sha256": "207ff0aa7a5f6926cae6403a6f63c0b6ede457ae430546cbef8550845471abfc"
+    },
+    {
+      "path": "lib/x86_64/liblinewise_ffi.so",
+      "bytes": 9447368,
+      "sha256": "d79d539a3b86b90121b7281336d7621ccc72701ab348561cfc652813faae74bf"
+    },
+    {
+      "path": "lib/x86_64/liblinewise_whisper.so",
+      "bytes": 2080520,
+      "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402"
+    },
+    {
+      "path": "lib/x86_64/libmediakitandroidhelper.so",
+      "bytes": 367528,
+      "sha256": "6ca2d827a892b8ddd60df64fab81456ad6fd05180dd6c4a0974549858025abc9"
+    },
+    {
+      "path": "lib/x86_64/libmpv.so",
+      "bytes": 15816336,
+      "sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5"
+    },
+    {
+      "path": "assets/whisper.cpp-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    }
+  ],
+  "public_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "media_notices": [
+    {
+      "entry": "assets/whisper.cpp-LICENSE.txt",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "bytes": 1078
+    }
+  ],
+  "limitations": [
+    "Not installed, launched or tested on any emulator/physical device. No device task or data was changed.",
+    "Fixed e503 Windows API3/23native evidence remains separate; it is not proof of this new Android runtime or new failed-projection behavior on a device.",
+    "The old four-hour failed task is retained; the new JNI recipe is different and this package does not authorize rewriting old recipe identities or resuming incompatible prefixes.",
+    "No model inference, paid/external semantic provider, audio/player output, GUI, quality, four-hour completion or checkpoint acceptance is claimed.",
+    "SkipChecks is explicit; root maintains independent regression logs. This build invocation does not repeat the full suite.",
+    "APK signature verifies only the public development certificate; formal distribution identity and complete licensing/issuer acceptance remain separate.",
+    "No binary reproducibility claim. All seventeen prior guarded packages/manifests and the previous e503 JNI pair remain unchanged."
+  ],
+  "diagnostic_messages_retained": {
+    "system_cannot_find_path_or_file_lines": 4,
+    "original_log_unmodified": true,
+    "subsequent_actual_package_gates_passed": true
+  }
+}
