@@ -1,0 +1,13 @@
+{
+  "run_id": "20261017T152443Z-8bf003e53bee",
+  "scope": "offline_dart_entrypoint_guard_no_build",
+  "sources": {
+    "crates/linewise-media/android/tests/verify_build_entrypoint.py": "5ab1762542e8721a8beefe2836563d15ac829a1f6545f32129a9ccfa9c533084",
+    "crates/linewise-media/android/build_profile_proof.py": "c04d7be63d2fd0c077a255058185dc3d30caec1718c6c4922d52254b9c4c485c",
+    "crates/linewise-media/android/release_support.py": "eebdb07caf6f7180daf2932cf60cf4ae0a1c9958d9e9badd3c73d9b641fd11ef"
+  },
+  "cases": 6,
+  "passed": true,
+  "gradle_run": false,
+  "device_or_model_run": false
+}

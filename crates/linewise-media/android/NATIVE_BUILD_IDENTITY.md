@@ -147,3 +147,20 @@ and ARM 1,780,672 bytes / SHA
 Both postflight receipts check all **seven** required JNI exports, not only the
 legacy three, and retain 16 KiB LOAD alignment/source-map/archive checks. There
 were no model runs. See `NATIVE_ASR_SESSION.md` for the separate fixture scope.
+
+## Explicit diagnostic Dart entrypoint
+
+`build_profile_proof.py --target <application-relative .dart>` supports a single
+complete profile main/test build containing an explicit diagnostic wrapper and
+the actual production pages/ports. Its default remains `lib/main.dart`.
+The receipt records the resolved relative target, its SHA-256, and whether it
+is the default product entrypoint; the hash is checked again after packaging.
+Absolute/outside/missing/non-Dart targets are rejected. Release mode accepts
+only the default product entrypoint, so a diagnostic package cannot silently be
+labelled as the formal default-main release.
+
+The six offline guards passed in
+`validation/build-entrypoint-20261017T152443Z-8bf003e53bee.json`. They do not run
+Gradle, R8, a model, or a device. A diagnostic APK remains development evidence
+even when its complete Flutter/Rust/JNI packaging and real-page flow pass. The
+formal geek release package must still be built with the default entrypoint.

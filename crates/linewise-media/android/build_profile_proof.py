@@ -15,12 +15,28 @@ import zipfile
 from release_support import digest, local_speech_inputs, public_signature, verify_apk_media, APK_NOTICE
 
 
+def resolve_entrypoint(application, target, mode):
+    """Explicit app-relative source only; diagnostic targets never ship as release."""
+    target = Path(target)
+    if target.is_absolute():
+        raise ValueError("Dart target must be application-relative")
+    resolved = (application / target).resolve()
+    if not resolved.is_relative_to(application.resolve()) or not resolved.is_file() or resolved.suffix != ".dart":
+        raise ValueError("Dart target must be an existing application-owned .dart file")
+    relative = resolved.relative_to(application.resolve()).as_posix()
+    if mode == "release" and relative != "lib/main.dart":
+        raise ValueError("Release packaging requires the default production entrypoint")
+    return {"path": relative, "sha256": digest(resolved),
+            "default_product_entrypoint": relative == "lib/main.dart"}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--java-home", type=Path, required=True)
     parser.add_argument("--flutter-root", type=Path, required=True)
     parser.add_argument("--mode", choices=["profile", "release"], default="profile")
+    parser.add_argument("--target", default="lib/main.dart", help="Explicit application-relative Dart entrypoint; diagnostic profile builds only")
     parser.add_argument("--abi", choices=["x86_64", "arm64-v8a"], action="append", help="Repeat to build both; default x86_64")
     parser.add_argument("--with-tests", action="store_true", help="Include debug instrumentation APK (always included in profile mode)")
     parser.add_argument("--expected-certificate-sha256", help="Optional expected public signer fingerprint; no private key is accessed")
@@ -31,6 +47,7 @@ def main():
     application = workspace / "apps/linewise_app"
     if not all(path.is_dir() for path in (args.sdk, args.java_home, args.flutter_root)):
         raise ValueError("Explicit installed SDK, Java and Flutter directories required")
+    entrypoint = resolve_entrypoint(application, args.target, args.mode)
     abis = list(dict.fromkeys(args.abi or ["x86_64"]))
     native_inputs = local_speech_inputs(abis, allow_experiment=args.mode == "profile")
     build_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
@@ -41,8 +58,12 @@ def main():
     command = [str(application / "android/gradlew.bat"), ":app:assemble" + args.mode.title()]
     if with_tests:
         command.append(":app:assembleDebugAndroidTest")
-    command.extend(["-Ptarget-platform=" + ",".join(targets[abi] for abi in abis), "-Ptarget=lib/main.dart", "--console=plain"])
+    command.extend(["-Ptarget-platform=" + ",".join(targets[abi] for abi in abis),
+                    "-Ptarget=" + entrypoint["path"], "--console=plain"])
     record = {"build_id": build_id, "build_mode": args.mode, "scope": "complete AOT Android app" + (" plus debug instrumentation" if with_tests else "") + "; no excluded tasks", "requested_abis": abis, "local_speech_inputs": native_inputs, "git_head_at_start": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=workspace, text=True).strip(), "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=workspace)), "command": command, "started_utc": datetime.now(timezone.utc).isoformat()}
+    record["dart_entrypoint"] = entrypoint
+    if not entrypoint["default_product_entrypoint"]:
+        record["scope"] += "; explicit diagnostic entrypoint, not the default production main package"
     (archive / "build-start.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     (workspace / "target/media-android-proof/current-profile-build-path.txt").write_text(str(archive), encoding="utf-8")
     changed = subprocess.check_output(["git", "diff", "--name-only", "-z"], cwd=workspace).decode("utf-8").split("\0")
@@ -64,6 +85,8 @@ def main():
         artifacts.append({"name": destination.name, "bytes": destination.stat().st_size, "sha256": digest(destination)})
     (archive / "artifacts.json").write_text(json.dumps(artifacts, indent=2), encoding="utf-8")
     record.update(apk_bytes=artifacts[0]["bytes"], apk_sha256=artifacts[0]["sha256"], finished_utc=datetime.now(timezone.utc).isoformat())
+    if resolve_entrypoint(application, args.target, args.mode) != entrypoint:
+        raise RuntimeError("Dart entrypoint changed during build; retain artifact and rebuild fixed source")
     with zipfile.ZipFile(archive / artifacts[0]["name"]) as apk:
         names = set(apk.namelist())
         record["aot_layout"] = all("lib/" + abi + "/libapp.so" in names for abi in abis) and "assets/flutter_assets/kernel_blob.bin" not in names
