@@ -18,6 +18,7 @@ import 'native_commands.dart';
 import 'playback_events.dart';
 import 'queue_transport.dart';
 import 'local_model_import.dart';
+import 'native_range_events.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -425,7 +426,7 @@ class MediaKitDevice implements PlaybackDevice {
   int get _requestedEpoch => _commands.epoch;
   double? _nativeRate;
   int? _rangeEnd;
-  PlaybackBinding? _armed;
+  final _ranges = NativeRangeEventGate();
   PlaybackBinding? _blocked;
   bool _ending = false;
   String? _source;
@@ -436,7 +437,7 @@ class MediaKitDevice implements PlaybackDevice {
   @override
   Future<void> apply(Map<String, dynamic> view) {
     final epoch = _commands.invalidate();
-    _armed = null;
+    _ranges.disarm();
     if (view['audio_path'] == null) {
       onInvalidate?.call();
       _blocked = PlaybackBinding.fromView(_last);
@@ -559,6 +560,23 @@ class MediaKitDevice implements PlaybackDevice {
           });
         }
       }
+      final native = player.platform;
+      // An Ended reply can be lost after Rust has already advanced an AB
+      // generation. Its retried snapshot has no seek command. Preserve native
+      // EOF before changing `end`, then reconcile to that snapshot's position.
+      final resumeAtEof =
+          nativeRanges &&
+          native is NativePlayer &&
+          rearm &&
+          !changed &&
+          !trackChanged &&
+          view['playing'] == true &&
+          view['seek_ms'] == null &&
+          await _commands.observe(
+                epoch,
+                () => native.getProperty('eof-reached'),
+              ) ==
+              'yes';
       if (changed) {
         await _commands.run(
           epoch,
@@ -569,7 +587,6 @@ class MediaKitDevice implements PlaybackDevice {
         _nativeRate = null;
       }
       if (_disposed || epoch != _requestedEpoch) return;
-      final native = player.platform;
       if (nativeRanges &&
           native is NativePlayer &&
           (changed || _rangeEnd != binding.playUntilMs)) {
@@ -600,7 +617,7 @@ class MediaKitDevice implements PlaybackDevice {
         _audio = audio;
       }
       final seek = view['seek_ms'] as int?;
-      if (seek != null || changed || trackChanged) {
+      if (seek != null || changed || trackChanged || resumeAtEof) {
         await _commands.run(
           epoch,
           () => player.seek(
@@ -615,7 +632,7 @@ class MediaKitDevice implements PlaybackDevice {
       }
       if (_disposed || epoch != _requestedEpoch) return;
       if (view['playing'] == true) {
-        _armed = binding;
+        _ranges.arm(binding);
         if (rearm || !player.state.playing) {
           if (onNativeLog != null) {
             final eof = await _commands.observe(
@@ -645,16 +662,19 @@ class MediaKitDevice implements PlaybackDevice {
     if (platform is! NativePlayer) return;
     _ticking = true;
     final epoch = _requestedEpoch;
-    final binding = PlaybackBinding.fromView(_last);
+    final binding = _ranges.armed;
     try {
       await _checkEnded(epoch);
-      if (_disposed || epoch != _requestedEpoch || _armed == null) return;
+      if (_disposed || epoch != _requestedEpoch || _ranges.armed == null) {
+        return;
+      }
       final position = await readAudioClockMs();
       if (position != null &&
           binding != null &&
           !_disposed &&
           epoch == _requestedEpoch &&
-          binding.sameGeneration(_armed)) {
+          binding.sameGeneration(_ranges.armed) &&
+          (!nativeRanges || _ranges.canEmitClock(binding, position))) {
         await onEvent(PlaybackDeviceEvent.clock(binding, position));
       }
     } catch (_) {
@@ -666,7 +686,7 @@ class MediaKitDevice implements PlaybackDevice {
   }
 
   Future<void> _checkEnded(int epoch) async {
-    final binding = _armed;
+    final binding = _ranges.armed;
     final platform = _player?.platform;
     if (!nativeRanges ||
         _ending ||
@@ -692,17 +712,19 @@ class MediaKitDevice implements PlaybackDevice {
       );
       if (_disposed ||
           epoch != _requestedEpoch ||
-          !identical(binding, _armed) ||
+          !identical(binding, _ranges.armed) ||
           eof != 'yes' ||
           seeking != 'no' ||
           end == null ||
           (end * 1000).round() != binding!.playUntilMs) {
         return;
       }
-      _armed = null;
-      await _commands.observe(
-        epoch,
-        () => onEvent(PlaybackDeviceEvent.ended(binding)),
+      await _ranges.deliver(
+        binding,
+        () => _commands.observe(
+          epoch,
+          () => onEvent(PlaybackDeviceEvent.ended(binding)),
+        ),
       );
     } on NativeCommandSuperseded {
       // A new projection owns the device; this observation cannot advance it.

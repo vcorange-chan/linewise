@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+范围播放接线补正（默认开关仍关闭，等待新包功能验收）：原生范围末边界只交 EOF，Clock 只报界内进度，避免 Clock(B)/Ended 乱序丢 AB 回跳。tick 与 completed 共享 `NativeRangeEventGate`；结束回执成功后才消费，失败保留同范围，旧回执不能清新代。若 Rust 已执行 AB 但回执丢失，重读取得的新投影可能没有 seek；播放器在修改 end 前保存真实 EOF，按共享 position 显式定位后再播，不猜时钟/补提前量。范围门、代次和命令队列共24项回归及定向 analyze通过；新增真机诊断将明确注入一次已处理 Ended 的回执丢失、验证循环/暂停/取消循环/倍速，不开展毫秒统计，也不代替五段人工试听。
+
+自然课程04已沿03同包通过33.8秒完整流程，独立核对16000Hz/540800原帧、两块[0,480000)/[480000,540800)、两份精确原件与SQLite accepted/cursor/manifest，第二块时间只加一次30秒，九句覆盖原时轴。部分词戳仍降级，真实语义及人工识别质量未验；该批补充跨块证据，不再次增加检查点。见 `crates/linewise-media/android/validation/android-public-native-20261017-04.json`。
+
 Android 03 新包 `20261017T160942Z-54088f5d4633`（237 编译输入无变化）已将修复后的短流程完整跑通：实际 SAF、本机识别/队列制课、queued 取消、03 原 Prepare UUID NotSent→Resume→Completed、播放/听写/复习/关闭重开，errors=[]。独立 SQLite 证明同 Prepare 行 gen1/rev3→gen2/rev7、同 task attempt1 NotSent/attempt2 response；native stages 已停止，App/服务退出。只增加 Android 学习闭环一项，当前38/60=63.3%。词戳降级、真实语义服务、模型设置、授权回收、生命周期、范围/人工试听及 active ASR 取消/kill 仍各自待验；02 原任务未恢复，不回改失败事实。
 
 本地模型导入补足基础校验：SAF 流保持背压，先写私有 `.part`，核对已知选中文件长度、Whisper GGML magic/48B hparams 后才发布独立版本路径；复制中断/错误文件清理本次临时文件，旧模型和已保存设置不变。设置页明确失败提示和模型入口文案。此为基础格式/复制完整性检查，不能证明全量权重兼容，实际 native 加载仍是运行时验证；15 项模型导入/设置发布回归及定向 analyze 通过，真实模型 SAF 保存/重启待下一包验证。
