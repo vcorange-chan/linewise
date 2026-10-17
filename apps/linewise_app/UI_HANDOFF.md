@@ -130,3 +130,15 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 下一Android队列接线批待处理：NativeWorkspaceApi.cancel目前若Rust cancelCurrent在已关闭session抛错，会跳过Kotlin job取消；须确保两端都尝试取消并保留真实错误，不能因Rust先失败漏停JNI。本broker批未改该入口，不能称此风险已修。
 
 启动恢复接缝：FFI组合根先suspended打开持久worker，controller.start在无settings.json时明确configure空profiles/routes与空secrets（不读取无引用密钥）；有文件仅configure其原值。JSON/配置加载失败不以默认值覆盖，保持本地浏览并阻新制课/旧请求重试，待设置成功修复后activate。新工作区/保存配置/坏JSON三场景启动回归通过；实际最新FFI/runtime联调仍待06e。
+
+### Windows06e：正常AB与失效暂停通过，复查响应待定位
+
+完整Windows debug构建67.7s，未跳过原生构建；DLL SHA256为`526112bcb7a59331984fd2748fd1647ac12d793a6cdcf0df1c4a5b3f27faba9d`，归档`target/windows-native-proof-06e`。本轮默认关闭nativeRanges，冷启动broker未报暂停确认失败；实际1.25x、AB两次回跳/最大205ms、句边界外部clean音轨、书签重启、听写/四档及安全存储/设置重启已执行。失效空音轨原生pause=yes，audio-pts在300ms和480ms均60ms，后段增量0；此为软件状态/时钟证据，不是扬声器已静默的物理证明。
+
+句末最终audio-pts误差`90/80/80/80/80/80/80/80ms`，其中90ms超过80ms硬门，50ms目标未达。即时误差`21/7/7/9/11/7/4/8ms`不代替终态。300→480ms位置差均0。报告保留精度失败，不能称整轮通过。
+
+随后“练习后还原产生修订”的客户端断言失败，completed_at未写，后续文稿采纳/导出/阅读稿场景未跑。只读核查SQLite发现原UUID`01a149ad-ae3c-7445-be59-f7dbc89a86f1`的730字节CourseView响应及新修订`018d920cbe239c26e93290f0fa482f45d532df0805c769038d43b93c7e658741`已经保存，旧课程7条练习仍在；客户端仍停旧id且该请求留在outbox。**不能将此断言等同后端未提交，也不能把fixtureCalls=0当未派发证明。** 原工作区/UUID/结果均保留，没有自动重试或清journal。
+
+工具单独增加api_write与outbox_finish的started/returned/error/stack观测及复查后notice/pending IDs，仅记合成夹具请求的route/UUID，不保存凭据或原始请求正文；不修改业务处理或重试行为。定向Flutter analyze终态无问题，下一全新工作区运行才可定位真实异常层。原06e证据不覆盖。
+
+队列界面下一批顺序已由根代理确认：先完成06f定位，再同步接Windows字幕/TXT/Prepare的持久入队ACK与完成分离、快照/查询、按原request_id与expected_revision取消/明确恢复。持久ACK只表示已接收，不表示课程完成；新出站队列意图与旧“等待业务结果”的日志必须区分，旧记录保留原语义，不能统一在ACK时finish。页面展示Rust任务投影，不从错误文本猜重试许可，不把晚完成结果自动覆盖当前所选课程。Android JNI仍按当前路径运行并明确待NativeStage整链许可，不能把最后import入队当全流程单active完成；本诊断批没有实现上述队列UI。

@@ -46,6 +46,53 @@ void require(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+/// Tool-only transport observation. A post-commit error must retain its UUID;
+/// observing it never retries, edits, or acknowledges the original request.
+Future<T> _observeWrite<T>(
+  String phase,
+  PendingWrite request,
+  Future<T> Function() action,
+) async {
+  final events =
+      report.putIfAbsent('write_transport_events', () => <dynamic>[]) as List;
+  final event = <String, dynamic>{
+    'phase': phase,
+    'request_id': request.id,
+    'route': request.route,
+    'started_at': DateTime.now().toUtc().toIso8601String(),
+  };
+  events.add(event);
+  try {
+    final result = await action();
+    event['outcome'] = 'returned';
+    if (result is Map && result['material_id'] is String) {
+      event['material_id'] = result['material_id'];
+    }
+    return result;
+  } catch (error, stack) {
+    event['outcome'] = 'error';
+    event['error'] = '$error';
+    event['stack'] = '$stack';
+    rethrow;
+  } finally {
+    event['finished_at'] = DateTime.now().toUtc().toIso8601String();
+  }
+}
+
+class _ObservedApi extends NativeWorkspaceApi {
+  @override
+  Future<dynamic> write(PendingWrite request) =>
+      _observeWrite('api_write', request, () => super.write(request));
+}
+
+class _ObservedOutbox extends RequestOutbox {
+  _ObservedOutbox(super.directory, {required super.newId});
+
+  @override
+  Future<void> finish(PendingWrite request) =>
+      _observeWrite('outbox_finish', request, () => super.finish(request));
+}
+
 /// Flutter's Windows Texture readback can wait indefinitely. Page evidence
 /// explicitly masks only the Texture; the actual mpv frame is captured apart.
 class _CaptureDevice implements PlaybackDevice {
@@ -202,9 +249,9 @@ Future<void> main() async {
     );
     final captureDevice = _CaptureDevice(device);
     controller = WorkspaceController(
-      api: NativeWorkspaceApi(),
+      api: _ObservedApi(),
       root: root,
-      outbox: RequestOutbox(
+      outbox: _ObservedOutbox(
         Directory('${root.path}/outbox'),
         newId: const Uuid().v7,
       ),
@@ -712,6 +759,14 @@ Future<void> main() async {
     await controller.playbackIntent({'pause': <String, dynamic>{}});
     await controller.reviewSentence(first, 'restore');
     final revision = controller.materialId;
+    report['practiced_review_response'] = {
+      'original_id': material,
+      'current_id': revision,
+      'notice': controller.notice,
+      'pending_request_ids': (await controller.outbox.pending())
+          .map((entry) => entry.id)
+          .toList(),
+    };
     require(
       revision != null && revision != material,
       'Practiced review did not create a revision',
