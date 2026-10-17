@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+含后端会话隔离及Windows系统关窗修复的bea00ce3 ZIP已实际构建，独立静态核验通过（852源身份、25成员/23实际清单/core10/12个x64 PE，见 `validation/windows-session-exit-candidate-static-20261018-01.json`）。同源headless正在单job构建，新包实际接口与默认launch待验；Android同源包尚未开始，GUI/模型/手机验收不提前勾选，总数仍41/60。
+
 本轮后端关闭隔离的27项定向测试、三crate严格Clippy及生成错误通道核对通过，见 `validation/session-close-scope-20261018-01.json`；系统关窗客户端另已通过19项控制、最终全客户端129 passed/27环境skips和完整分析，见 `validation/windows-ui-close-20261018-01.json`；未完成新二进制/实际界面验收，不增加检查点。
 
 随后 `8d5fb5b` 后端完整Rust回归599 passed/20 ignored/0 failed、全workspace严格Clippy通过，424个物理输入不变，见 `validation/session-close-full-rust-20261018-01.json`；总数仍41/60。

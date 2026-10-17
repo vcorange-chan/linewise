@@ -1,0 +1,230 @@
+{
+  "validation_id": "windows-session-exit-candidate-static-20261018-01",
+  "recorded_at_utc": "2026-10-17T23:51:07.420173+00:00",
+  "status": "passed_static_candidate_not_runtime_acceptance",
+  "source_commit": "bea00ce3174707baea0dab34f878fdc24237c348",
+  "source_root": "target/session-exit-release-source-01",
+  "source_inputs": {
+    "count": 852,
+    "prebuild_and_before_after_equal": true,
+    "prebuild": {
+      "path": "target/session-exit-release-preparation-20261018-01/tracked-inputs.json",
+      "bytes": 157381,
+      "sha256": "f4720964f98d2c799c69805ad6f0563be4bb3af4d53eec7adadc84c1f4469652"
+    },
+    "after_static": {
+      "path": "target/windows-session-exit-candidate-static-20261018-01/tracked-after-static.json",
+      "bytes": 147002,
+      "sha256": "3b016469a040edb1a617219b3b25bce2315ef4bffae722804e04a877f61b785d"
+    }
+  },
+  "owner_build_result": {
+    "path": "target/session-exit-release-preparation-20261018-01/windows-build-result-01.json",
+    "bytes": 1613,
+    "sha256": "329155995baba458ab7ed02fdae279b298d5e45930699cbe2367ff6f4b82a0ee"
+  },
+  "archive": {
+    "path": "target/session-exit-release-source-01/target/geek-release/OMP-geek-windows-x64-bea00ce3.zip",
+    "bytes": 37631714,
+    "sha256": "a89ea3bb7d8ccb3edb5d4a70b012b4ee6b321f172474eba6f822c4666ff6ef5b"
+  },
+  "release_manifest": {
+    "path": "target/session-exit-release-source-01/target/geek-release/manifest-bea00ce3-Windows.json",
+    "bytes": 1452,
+    "sha256": "15b6ffe1288fd3e90b26ddcd477522d68e5d70a572a17993c4f00c78165672a2"
+  },
+  "ZIP_members": [
+    {
+      "entry": "data/app.so",
+      "bytes": 6783880,
+      "sha256": "86c90c552bd894774412524d5bef59374c40527c41a6fadfba43fee8de501438"
+    },
+    {
+      "entry": "data/icudtl.dat",
+      "bytes": 864880,
+      "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+    },
+    {
+      "entry": "data/flutter_assets/AssetManifest.bin",
+      "bytes": 313,
+      "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+    },
+    {
+      "entry": "data/flutter_assets/FontManifest.json",
+      "bytes": 208,
+      "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+    },
+    {
+      "entry": "data/flutter_assets/NativeAssetsManifest.json",
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    {
+      "entry": "data/flutter_assets/NOTICES.Z",
+      "bytes": 112771,
+      "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+    },
+    {
+      "entry": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+      "bytes": 3632,
+      "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9"
+    },
+    {
+      "entry": "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf",
+      "bytes": 257628,
+      "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+    },
+    {
+      "entry": "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js",
+      "bytes": 374690,
+      "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+    },
+    {
+      "entry": "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js",
+      "bytes": 13669,
+      "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+    },
+    {
+      "entry": "data/flutter_assets/shaders/ink_sparkle.frag",
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    {
+      "entry": "data/flutter_assets/shaders/stretch_effect.frag",
+      "bytes": 17616,
+      "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+    },
+    {
+      "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "entry": "d3dcompiler_47.dll",
+      "bytes": 4891080,
+      "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+    },
+    {
+      "entry": "flutter_secure_storage_windows_plugin.dll",
+      "bytes": 159744,
+      "sha256": "be2d21b11527b2c57a5844e10d95a470b950c26282345a23d2844fcd8ca5edc3"
+    },
+    {
+      "entry": "flutter_windows.dll",
+      "bytes": 21274112,
+      "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3"
+    },
+    {
+      "entry": "libEGL.dll",
+      "bytes": 472904,
+      "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+    },
+    {
+      "entry": "libGLESv2.dll",
+      "bytes": 7414088,
+      "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+    },
+    {
+      "entry": "libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    {
+      "entry": "linewise_app.exe",
+      "bytes": 92160,
+      "sha256": "f2e42025d63929b55dcb22f464d25a90e174160ece81d16887b911eaee31d402"
+    },
+    {
+      "entry": "linewise_ffi.dll",
+      "bytes": 10285568,
+      "sha256": "41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc"
+    },
+    {
+      "entry": "media_kit_libs_windows_video_plugin.dll",
+      "bytes": 12800,
+      "sha256": "8ff4b74d3847f6897717833aec4eacd5be41a493a87e3833fefa05d2b32774e5"
+    },
+    {
+      "entry": "media_kit_video_plugin.dll",
+      "bytes": 151040,
+      "sha256": "94e13d720a508935a2f32b24de62b5c4da6510ec23f4ce5db12b54c26f2ea560"
+    },
+    {
+      "entry": "vk_swiftshader.dll",
+      "bytes": 4808008,
+      "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+    },
+    {
+      "entry": "vulkan-1.dll",
+      "bytes": 872776,
+      "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+    }
+  ],
+  "ZIP_member_count": 25,
+  "new_FFI": {
+    "ZIP_member": "linewise_ffi.dll",
+    "bytes": 10285568,
+    "sha256": "41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc",
+    "matches_actual_build_DLL": true,
+    "differs_from_55": true,
+    "old_55_ZIP": {
+      "path": "target/shutdown-release-source-01/target/geek-release/OMP-geek-windows-x64-55a73355.zip",
+      "bytes": 37615255,
+      "sha256": "e7ca2ba0641327ece81411c09c68ef8bd4530d711803f5fbc974af03c999bfd2"
+    },
+    "old_55_DLL_sha256": "7c51352de0941061dd891cc9367a32d42471f05b76ca4cbca7c6377fe0d04cf6"
+  },
+  "contents": {
+    "core_runtime_entries": 10,
+    "actual_install_manifest_entries": 23,
+    "all_manifest_files_byte_equal_to_actual_build": true,
+    "x64_PE_images": 12,
+    "debug_CRT_dependencies": [],
+    "full_proof": {
+      "path": "target/windows-session-exit-candidate-static-20261018-01/windows-content-proof.json",
+      "bytes": 11836,
+      "sha256": "ad0e4eb6bff9e4f96d5cfbf9f9521229e44899aa0ad28ac5beb52c3feaf84e56"
+    },
+    "install_manifest": {
+      "path": "target/session-exit-release-source-01/apps/linewise_app/build/windows/x64/install_manifest.txt",
+      "bytes": 2019,
+      "sha256": "0a834e642c47c8d3d754d2d4a3d1cfb3c46c3eb439d159c6c1946ec6a3a1a9fb"
+    }
+  },
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "native_assets_manifest_if_packaged": {
+    "path": "target/windows-session-exit-candidate-static-20261018-01/zip-members/data/flutter_assets/NativeAssetsManifest.json",
+    "bytes": 45,
+    "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+    "content": {
+      "format-version": [
+        1,
+        0,
+        0
+      ],
+      "native-assets": {}
+    }
+  },
+  "extraction": "target/windows-session-exit-candidate-static-20261018-01/zip-members",
+  "scope_limits": [
+    "Reads the actual new ZIP and its actual install manifest; no inherited ZIP/member/manifest count or new artifact SHA.",
+    "Normal and delay imports only; not clean-machine, computed dynamic loading, GUI WM_CLOSE, shutdown or model proof.",
+    "852 tracked source inputs are guarded; ignored SDK, compiler, pub and toolchain caches are not independently immutable.",
+    "No Cargo, Flutter, native app, DLL load, GUI, model, device or user-data operation invoked.",
+    "No distribution license completeness conclusion. Previous 55 artifact and all fixed sources preserved."
+  ]
+}

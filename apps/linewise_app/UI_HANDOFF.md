@@ -6,6 +6,8 @@
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
+新bea00ce3 Windows ZIP现已实际构建并通过独立静态核验：852源输入前后相同、25成员、实际清单23/core10/12个x64 PE；实际包内DLL SHA `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，不复用旧55结论，见 `validation/windows-session-exit-candidate-static-20261018-01.json`。同源headless构建中，实际接口/默认launch和可见窗口均尚待；Android同源包待Windows阶段结束并移除W:后构建，尚未安装。新候选索引 `validation/releases/geek-candidate-bea00ce3.md`；下文55与96均保留历史来源。
+
 后端现补 direct App 调用受理/关闭隔离、OS文件占用延后释放及旧legacy同会话捕获；close错误经重新生成的桥接返回。27项定向回归和三crate严格Clippy通过，见 `validation/session-close-scope-20261018-01.json`。Windows系统×入口的客户端19项控制、最终全客户端129 passed/27环境skips和完整分析另已通过，见 `validation/windows-ui-close-20261018-01.json`，仍不能从控制消息推断新安装包实际WM_CLOSE/GUI通过；55候选和当前旧四小时binary均不含本批后端改动。
 
 新增55a73355 Windows ZIP已实际构建并含2ff关闭恢复修复，833源身份、core10/实际manifest23/12PE静态通过，详见 `validation/windows-shutdown-candidate-static-20261018-01.json`；旧空顶层native_assets清单差异已独立说明。随后实际新ZIP DLL/同源headless24项接口和生产launch默认加载1项均通过、0 skip，见 `validation/windows-shutdown-native-contract-20261018-01.json`；GUI仍待验，Android55新APK已构建并独立静态通过、尚未部署（833源、双ABI/16KiB/JNI/原开发证书，见 `validation/android-shutdown-candidate-static-20261018-01.json`），下文96/e503均为旧包。e515a7b另补未上机媒体诊断已进入事件回调与书签写排空；针对分析及peer通过，不将旧回归或设备结果移记到修改后的诊断。
