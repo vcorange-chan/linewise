@@ -105,6 +105,7 @@ pub struct RenderReport {
     pub contract: ProcessedAudioContract,
     pub channels: u16,
     pub verified_zero_frames: u64,
+    pub file_sha256: String,
 }
 
 pub struct PcmWavRenderer;
@@ -140,15 +141,20 @@ impl PcmWavRenderer {
             .open(target)?;
         let result = Self::render_inner(&mut input, &mut output, &info, spans, fade_ms, control);
         drop(output);
-        let result = result.and_then(|_| verify_rendered(target, &contract, control));
+        let result = result.and_then(|_| {
+            let zeros = verify_rendered(target, &contract, control)?;
+            let checksum = crate::checksum::file_sha256(target, control)?;
+            Ok((zeros, checksum))
+        });
         if result.is_err() {
             let _ = std::fs::remove_file(target);
         }
-        let verified_zero_frames = result?;
+        let (verified_zero_frames, file_sha256) = result?;
         Ok(RenderReport {
             contract,
             channels: info.channels,
             verified_zero_frames,
+            file_sha256,
         })
     }
 

@@ -6,6 +6,8 @@
 
 `RenderReport` 样本数按每声道 PCM 帧计数，另列 channels，与 core 的 samples/rate 时长定义一致。当前输出是无损 WAV；Opus/MKA 封装体积及编码 priming 仍需独立验收。
 
+产物完成后另以 64KB 缓冲计算完整文件 SHA-256，返回 `RenderReport.file_sha256`。`checksum::file_sha256` 可用于重新校验存档；core 的整片字节哈希不用于读取长音频。回读发现非零静音样本或损坏时间轴时失败并清理本次产物。
+
 `WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。`ForcedAlignmentRuntime` 是独立端口，尚无具体 forced-alignment 实现，不能用 ASR 冒充外部字幕对齐。
 
 进程统一支持超时、取消及 kill/wait。构造零副作用；stderr 不记录（运行库可能打印正文）。这些接口是阻塞 IO，组合根须在工作线程调用。

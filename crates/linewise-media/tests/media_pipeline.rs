@@ -95,6 +95,10 @@ fn streaming_render_preserves_stereo_timeline_and_exact_zero_samples() {
     assert_eq!(report.verified_zero_frames, 19200);
     assert_eq!(report.channels, 2);
     let rendered = fs::read(&target).unwrap();
+    assert_eq!(
+        report.file_sha256,
+        linewise_core::cachekey::content_hash(&rendered)
+    );
     assert_eq!(rendered.len(), original.len());
     assert_eq!(fs::read(&source).unwrap(), original);
     let info = inspect(&target).unwrap();
@@ -114,6 +118,28 @@ fn streaming_render_preserves_stereo_timeline_and_exact_zero_samples() {
             .unwrap(),
     );
     assert!(edge.abs() < 20);
+}
+
+#[test]
+fn persisted_artifact_tampering_fails_zero_verification_and_changes_checksum() {
+    use std::io::{Seek, SeekFrom, Write};
+    let dir = Sandbox::new();
+    let source = dir.path("source.wav");
+    let target = dir.path("target.wav");
+    fs::write(&source, fixture(16000, 1, 16000)).unwrap();
+    let control = ProcessControl::default();
+    let report = PcmWavRenderer::render(&source, &target, &spans(300, 700), 30, &control).unwrap();
+    let info = inspect(&target).unwrap();
+    let mut file = fs::OpenOptions::new().write(true).open(&target).unwrap();
+    file.seek(SeekFrom::Start(info.data_offset + 8000 * 2))
+        .unwrap();
+    file.write_all(&1_i16.to_le_bytes()).unwrap();
+    drop(file);
+    assert!(linewise_media::wav::verify_rendered(&target, &report.contract, &control).is_err());
+    assert_ne!(
+        linewise_media::checksum::file_sha256(&target, &control).unwrap(),
+        report.file_sha256
+    );
 }
 
 #[test]

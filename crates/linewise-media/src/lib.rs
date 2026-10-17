@@ -2,6 +2,7 @@
 //! Constructors never start processes, download models, or access the network.
 #![forbid(unsafe_code)]
 
+pub mod checksum;
 pub mod process;
 pub mod runtime;
 pub mod speech;

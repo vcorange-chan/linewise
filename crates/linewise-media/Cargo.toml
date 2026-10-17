@@ -9,3 +9,4 @@ description = "本地媒体探测、抽轨、流式 PCM 静音及可注入语音
 linewise-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.10"
