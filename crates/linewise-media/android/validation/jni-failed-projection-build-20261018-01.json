@@ -1,0 +1,169 @@
+{
+  "run_id": "jni-failed-projection-build-20261018-01",
+  "scope": "Fresh real two-ABI default JNI build/postflight in isolated canonical clean source; no APK/phone/model test",
+  "fixed_source_ref": "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53",
+  "canonical_source_directory": "target/native-projection-source-01",
+  "source_clean_before_and_after": true,
+  "compile_jobs": 1,
+  "abis_sequential": true,
+  "wall_seconds": 215.812,
+  "models_run": 0,
+  "device_used": false,
+  "overlay": null,
+  "six_source_hashes": {
+    "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+    "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+    "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+    "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+    "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+    "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+  },
+  "new_recipe_hash": "9c98c2af3ee7041f4c12903e7f79b7380edfd3d572dbc4608985f3286810ea27",
+  "old_e503_recipe_hash": "62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e",
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1786448,
+      "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T200003Z-663d9af8f969"
+    },
+    {
+      "abi": "x86_64",
+      "bytes": 2080520,
+      "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T200003Z-663d9af8f969"
+    }
+  ],
+  "ELF_postflight": [
+    {
+      "abi": "arm64-v8a",
+      "so_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\target\\media-android-jniLibs\\arm64-v8a\\liblinewise_whisper.so",
+      "so_sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+      "bytes": 1786448,
+      "metadata_sha256": "0dee64cec4d54c931cd4bbea97ede780e1b3dc0eebeab70dc2de08b853b63868",
+      "LOAD_alignments": [
+        "0x4000",
+        "0x4000",
+        "0x4000"
+      ],
+      "JNI_exports": [
+        "Java_dev_linewise_media_LocalWhisperSession_cancelNative",
+        "Java_dev_linewise_media_LocalWhisperSession_closeNative",
+        "Java_dev_linewise_media_LocalWhisperSession_nextNative",
+        "Java_dev_linewise_media_LocalWhisperSession_openNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative",
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_NativeStageRunner_publishNative"
+      ]
+    },
+    {
+      "abi": "x86_64",
+      "so_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\target\\media-android-jniLibs\\x86_64\\liblinewise_whisper.so",
+      "so_sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402",
+      "bytes": 2080520,
+      "metadata_sha256": "add0851d3ee04447f3603e7a6434358580d0230f83127f2f21a4dbc930a9339e",
+      "LOAD_alignments": [
+        "0x4000",
+        "0x4000",
+        "0x4000"
+      ],
+      "JNI_exports": [
+        "Java_dev_linewise_media_LocalWhisperSession_cancelNative",
+        "Java_dev_linewise_media_LocalWhisperSession_closeNative",
+        "Java_dev_linewise_media_LocalWhisperSession_nextNative",
+        "Java_dev_linewise_media_LocalWhisperSession_openNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative",
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_NativeStageRunner_publishNative"
+      ]
+    }
+  ],
+  "old_files_count": 25,
+  "old_file_hashes_before": {
+    "target/media-android-jniLibs/arm64-v8a/liblinewise_whisper.so": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+    "target/media-android-jniLibs/arm64-v8a/liblinewise_whisper.json": "7974cad8eed0828ffb24df7a1f33032e1625739bb6d33438eff35ab7d9cf0e42",
+    "target/media-android-jniLibs/x86_64/liblinewise_whisper.so": "b84cc9463d884a6815f095657b24515126312e2f93063af387d07df158f45a73",
+    "target/media-android-jniLibs/x86_64/liblinewise_whisper.json": "e79a5352f5f4441b1cd5931283c0be890a892f463827147bbfc3e809874e3516",
+    "target/geek-release-source-01/target/media-android-jniLibs/arm64-v8a/liblinewise_whisper.so": "8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79",
+    "target/geek-release-source-01/target/media-android-jniLibs/arm64-v8a/liblinewise_whisper.json": "0fa5a8cc8f06e9a974fae8cef0c83693cded986ccdd2c326d6b0ebf4a4ccf920",
+    "target/geek-release-source-01/target/media-android-jniLibs/x86_64/liblinewise_whisper.so": "4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52",
+    "target/geek-release-source-01/target/media-android-jniLibs/x86_64/liblinewise_whisper.json": "669e8ea3a05711b714752ad02d51e0ad4ee5e7142741a3a03d918f1c3662272f",
+    "target/geek-release-source-01/target/geek-release/manifest-0c1f0b3f-Windows.json": "6416589c05a8e20ba29c9443a352e17acff61df862e6fbae5cb98949b74975fa",
+    "target/geek-release-source-01/target/geek-release/manifest-14e011d5-Android.json": "e3fbeb85917a1ccdeba9783d385a1f7408b5ac53eace93df3d7c23c4abf77edb",
+    "target/geek-release-source-01/target/geek-release/manifest-14e011d5-Windows.json": "f18e1c5ac3c301c75b63a876bc775fdec258c6567fd8323d4c835b4882516402",
+    "target/geek-release-source-01/target/geek-release/manifest-d724b222-Android.json": "263b2198cfaac0b1cfe5ad26c5c6cccfd3d7fbd0c63678bfc22ae33c1bbc239c",
+    "target/geek-release-source-01/target/geek-release/manifest-e503f615-Android.json": "3ef226ac3bfcfade51d9a38388984d54cb12c7ed173d81b483e1bda8166e8439",
+    "target/geek-release-source-01/target/geek-release/manifest-e503f615-Windows.json": "fc4d7570636b5dcdb015a617d29ebd6954493b6f62f9882933ccb2b556c0e896",
+    "target/geek-release-source-01/target/geek-release/manifest-ecd5bc5e-Android.json": "30ffaa30cdd17b9077ceb6cb8b5de8f8f9478d2431025f75797a73134df78df1",
+    "target/geek-release-source-01/target/geek-release/manifest-ecd5bc5e-Windows.json": "380176e5937bc65e9cb76455d10adb3fa1b766758e78726d2c1f3f85f1827520",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-android-14e011d5.apk": "8941220b3a0fdab6f6b7e621def8ffd49d0f6bd71358c8fa8e716c3e3751eecd",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-android-d724b222.apk": "4a2e41b7421295676100a9b72f42db73c42330c8c3dd903db48f5bf3e8bbed72",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-android-e503f615.apk": "79ce89e5c98152d383a9583d03538898da1c2453a9f10bd08a1199fdab009dbe",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-android-ecd5bc5e.apk": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-0c1f0b3f.zip": "a270962fba50dc76abbe06f34e17f7409469f667cd922c7af99d18dc4c426c87",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-14e011d5.zip": "ddc23235dc13abd22d002985914b2dc9f89a8adeec871c7b15431626793a387c",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-d724b222.zip": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-e503f615.zip": "bee682246f937cf7bd963a33f9e57592f208a943b7b26e3954f46fd460ae26b3",
+    "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-ecd5bc5e.zip": "2fb690695a24569fb759c81ad61e6e28ad43edca144d1ddbb43356ad568565e6"
+  },
+  "all_old_file_hashes_unchanged": true,
+  "concurrency_tests": {
+    "passed": 4,
+    "scope": "Actual CLI parsing and subprocess argument forwarding, no native build in unit tests"
+  },
+  "temporary_identity_tests": {
+    "passed": 11,
+    "proof": "target/native-identity-tests/20261017T195810Z-82809d5c4e6d/summary.json",
+    "sha256": "e4dfb945213ab31b0a7ae9800d294ae1ca037bf84325000851d2ec17a096ca3a"
+  },
+  "vendor_pin": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+  "vendor_clean_after": true,
+  "limits": [
+    "No new APK or device behavior is proved; the Android packager received these exact source-bound pairs for a separate build.",
+    "Old e503/ecd5/main-repo libraries and fixed packages remain untouched, not relabeled with new proof.",
+    "Recipe includes six actual file byte hashes at Android Rust compile time. New recipe cannot continue the original Task7 plan; no Resume, migration, cancel, deletion or rewrite in this build-only batch.",
+    "No quantization, model change, model load, transcript or physical memory acceptance test."
+  ],
+  "evidence": {
+    "target/native-projection-build-20261018-01/arm64-v8a-ELF.txt": "da0ca3e12f06c6750fa59e2070cdad8e78b9759eb91ad0414c97f52a0dc5d00d",
+    "target/native-projection-build-20261018-01/build.log": "13b638762204c601743d826d881bdec6f710651a0c59c248b3be5d0e6c11d1cc",
+    "target/native-projection-build-20261018-01/summary.json": "5b55c2917ef5cf1c78b82c976ba5180aa74a2a07265e8f631e82742ba323fd23",
+    "target/native-projection-build-20261018-01/x86_64-ELF.txt": "bd1f5ca156c71b831e9ebab329da8d7b61f27bb6657ccc5a40934936985f1313"
+  },
+  "builder_receipt": {
+    "path": "target/native-projection-source-01/target/media-jni-builds/20261017T200003Z-663d9af8f969/summary.json",
+    "sha256": "338d366df9dd9d1e36beee84332d0137ad5dd17bbaba82b96d7a3c5f177836af"
+  },
+  "orchestrator": {
+    "path": "target/run_native_projection_build.py",
+    "sha256": "d1082d57c8b36883d93f3025c0b9cda7ecf22bb651828bb56a4f1af7765e6098"
+  }
+}

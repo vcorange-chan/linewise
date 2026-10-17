@@ -317,3 +317,48 @@ Release private raw/DB hashes and transcript quality remain unverified. The
 four-hour run was not yet started when this receipt was frozen; it will use a
 separate task/evidence record. See
 `validation/android-release-lifecycle-20261018-02.json`.
+
+### Failed-projection repair: independent fresh two-ABI JNI build
+
+The production repair `5ea945e` and explicit bounded builder `2cf8eb6` were
+rebuilt from clean canonical source ref
+`2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53` in the new actual C-path worktree
+`target/native-projection-source-01`. Its vendor was cloned locally from the
+already verified pinned official source. No prior binary/cache was copied into
+the new build directories. The two ABIs built sequentially with explicit
+`--jobs 1`, default upstream initialization, no overlay, quantizer or model.
+Both new library/proof pairs passed the source-bound admission check.
+
+| ABI | New SO bytes | SHA-256 |
+| --- | ---: | --- |
+| arm64-v8a | 1786448 | `bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18` |
+| x86_64 | 2080520 | `cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402` |
+
+Each ELF has all seven required JNI exports, including the four session methods;
+all three LOAD segments in each library have 0x4000 alignment. The new source
+and six bound source bytes remained unchanged through build/postflight. The
+old main-repo/e503 JNI pairs and 17 existing package/manifest files (25 files in
+total) retained their before-build hashes. Old pairs were not relabeled as new
+source-compatible binaries. The new pairs are only under the new worktree's
+`target/media-android-jniLibs`; e503/ecd5 artifacts remain separate.
+
+The recipe computed using the existing Rust tuple/order is now
+`9c98c2af3ee7041f4c12903e7f79b7380edfd3d572dbc4608985f3286810ea27`,
+versus old e503 `62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e`.
+The two changed headers and builder option are part of the existing six-source
+byte binding. In Android Rust, these inputs are embedded at compile time by
+`include_bytes!`, not read from a source checkout at runtime. New recipe/provider
+identity cannot continue the original Task7 plan or automatically reuse its 94
+accepted chunks under a new plan. Those raw records stay readable under their
+saved identity; no Resume, migration, cancellation, deletion or rewrite happened
+in this build-only batch.
+
+The actual build took 215.812 seconds. Four concurrency CLI/subprocess-boundary
+tests and eleven temporary identity admission tests passed before the clean
+ref was created. This is a real new two-ABI library build, not new APK packaging,
+installation, recognition, raw-publication device validation or a successful
+four-hour task. The source and output directory were handed to the Android
+packager after all postflight checks. A future installed-package test must bind
+the APK entries to these exact new pairs and use a separate new task; no phone
+or model was used here. Receipt:
+`validation/jni-failed-projection-build-20261018-01.json`.
