@@ -135,6 +135,52 @@ pub struct ProcessingJobSummary {
     pub cancel_requested: bool,
     pub created_at_ms: i64,
     pub failure: Option<JobFailure>,
+    /// Advisory only: the repository's current revision/CAS remains decisive.
+    pub allowed_actions: Vec<ProcessingAction>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProcessingAction {
+    Cancel,
+    Resume,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessingJobActions {
+    pub request_id: String,
+    pub revision: u64,
+    pub allowed_actions: Vec<ProcessingAction>,
+}
+/// Facts come from small metadata in a single database read. No caller payload,
+/// failure code or reported stopped boolean is dispatch/retry evidence.
+pub struct QueueActionFacts {
+    pub state: TaskLifecycle,
+    pub cancel_requested: bool,
+    pub is_fifo_head: bool,
+    pub native_busy: bool,
+    pub own_native_busy: bool,
+    pub business_completed: bool,
+}
+pub fn queue_allowed_actions(facts: QueueActionFacts) -> Vec<ProcessingAction> {
+    let mut actions = Vec::new();
+    // Cancelling a live job may record intent without freeing its slot. Other
+    // states, and a committed result reconciliation, would release the slot.
+    let cancellation_releases = !matches!(
+        facts.state,
+        TaskLifecycle::Active | TaskLifecycle::Restoring
+    ) || facts.business_completed;
+    if !facts.cancel_requested
+        && transition(facts.state, QueueTransition::RequestCancel).is_ok()
+        && !(facts.own_native_busy && cancellation_releases)
+    {
+        actions.push(ProcessingAction::Cancel);
+    }
+    if facts.is_fifo_head
+        && !facts.native_busy
+        && transition(facts.state, QueueTransition::Resume).is_ok()
+    {
+        actions.push(ProcessingAction::Resume);
+    }
+    actions
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -196,6 +242,72 @@ pub const fn stage_rank(stage: Stage) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn action_projection_uses_transitions_and_never_grants_native_retry_authority() {
+        use ProcessingAction as A;
+        use TaskLifecycle as S;
+        for state in [
+            S::Queued,
+            S::Active,
+            S::Restoring,
+            S::Cancelling,
+            S::AwaitingRetry,
+            S::NeedsManual,
+            S::Interrupted,
+            S::Completed,
+            S::Cancelled,
+        ] {
+            for is_fifo_head in [false, true] {
+                let actions = queue_allowed_actions(QueueActionFacts {
+                    state,
+                    cancel_requested: false,
+                    is_fifo_head,
+                    native_busy: false,
+                    own_native_busy: false,
+                    business_completed: false,
+                });
+                assert_eq!(
+                    actions.contains(&A::Cancel),
+                    transition(state, QueueTransition::RequestCancel).is_ok()
+                );
+                assert_eq!(
+                    actions.contains(&A::Resume),
+                    is_fifo_head && transition(state, QueueTransition::Resume).is_ok()
+                );
+            }
+        }
+        for state in [S::Interrupted, S::AwaitingRetry, S::NeedsManual] {
+            assert!(queue_allowed_actions(QueueActionFacts {
+                state,
+                cancel_requested: false,
+                is_fifo_head: true,
+                native_busy: true,
+                own_native_busy: true,
+                business_completed: false
+            })
+            .is_empty());
+        }
+        assert_eq!(
+            queue_allowed_actions(QueueActionFacts {
+                state: S::Active,
+                cancel_requested: false,
+                is_fifo_head: true,
+                native_busy: true,
+                own_native_busy: true,
+                business_completed: false
+            }),
+            vec![A::Cancel]
+        );
+        assert!(queue_allowed_actions(QueueActionFacts {
+            state: S::Active,
+            cancel_requested: false,
+            is_fifo_head: true,
+            native_busy: true,
+            own_native_busy: true,
+            business_completed: true
+        })
+        .is_empty());
+    }
     #[test]
     fn lifecycle_matrix_has_no_terminal_reentry_or_unrequested_retry() {
         use TaskLifecycle as S;

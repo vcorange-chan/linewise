@@ -4,9 +4,9 @@ use super::*;
 use linewise_core::{
     ports::ProcessingQueueRepo,
     processing_queue::{
-        stage_rank, transition, ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob,
-        ProcessingJob, ProcessingJobSummary, QueueOverview, QueueSnapshot, QueueTransition,
-        WorkerLease,
+        queue_allowed_actions, stage_rank, transition, ExclusiveWorkerProof, FailureKind,
+        JobFailure, NewProcessingJob, ProcessingJob, ProcessingJobActions, ProcessingJobSummary,
+        QueueActionFacts, QueueOverview, QueueSnapshot, QueueTransition, WorkerLease,
     },
     Stage, TaskLifecycle,
 };
@@ -44,6 +44,31 @@ struct Stored {
     failure: Option<Vec<u8>>,
 }
 const COLUMNS: &str = "command,enqueue_seq,state,stage,revision,generation,owner_id,owner_term,cancel_requested,result,failure,request_id";
+// Both public projections use the same metadata facts; none selects command,
+// result bytes or native raw. CTEs calculate the global frontier/slot once.
+const ACTION_CTES: &str = "WITH frontier AS (SELECT MIN(enqueue_seq) AS seq FROM processing_jobs WHERE state NOT IN ('completed','cancelled')),
+ native_busy AS (SELECT EXISTS(SELECT 1 FROM native_stages WHERE state!='stopped') AS busy)";
+const ACTION_FACTS: &str = "p.enqueue_seq=(SELECT seq FROM frontier), (SELECT busy FROM native_busy),
+ EXISTS(SELECT 1 FROM native_stages n WHERE n.request_id=p.request_id AND n.state!='stopped'),
+ EXISTS(SELECT 1 FROM processing_commands c WHERE c.request_id=p.request_id AND c.result IS NOT NULL)";
+fn projected_actions(
+    row: &rusqlite::Row<'_>,
+    offset: usize,
+    state: TaskLifecycle,
+    cancel_requested: bool,
+) -> Result<Vec<linewise_core::processing_queue::ProcessingAction>, StorageError> {
+    Ok(queue_allowed_actions(QueueActionFacts {
+        state,
+        cancel_requested,
+        is_fifo_head: row
+            .get::<_, Option<bool>>(offset)
+            .map_err(io)?
+            .unwrap_or(false),
+        native_busy: row.get(offset + 1).map_err(io)?,
+        own_native_busy: row.get(offset + 2).map_err(io)?,
+        business_completed: row.get(offset + 3).map_err(io)?,
+    }))
+}
 fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Stored> {
     Ok(Stored {
         key: r.get(11)?,
@@ -384,7 +409,7 @@ impl ProcessingQueueRepo for SqliteStores {
     fn overview(&self) -> Result<QueueOverview, StorageError> {
         let connection = self.lock()?;
         // Do not SELECT command/result or invoke the full job decoder here.
-        let mut statement = connection.prepare("SELECT request_id,operation,enqueue_seq,state,stage,revision,generation,cancel_requested,created_at_ms,failure FROM processing_jobs ORDER BY enqueue_seq").map_err(io)?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,{ACTION_FACTS} FROM processing_jobs p ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -418,12 +443,28 @@ impl ProcessingQueueRepo for SqliteStores {
                 cancel_requested: row.get(7).map_err(io)?,
                 created_at_ms: row.get(8).map_err(io)?,
                 failure,
+                allowed_actions: projected_actions(row, 10, state, row.get(7).map_err(io)?)?,
             });
         }
         Ok(QueueOverview {
             jobs: summaries,
             queue_depth,
         })
+    }
+    fn actions(&self, key: &str) -> Result<Option<ProcessingJobActions>, StorageError> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.revision,p.state,p.cancel_requested,{ACTION_FACTS} FROM processing_jobs p WHERE p.request_id=?1")).map_err(io)?;
+        let mut rows = statement.query([key]).map_err(io)?;
+        let Some(row) = rows.next().map_err(io)? else {
+            return Ok(None);
+        };
+        let state: String = row.get(2).map_err(io)?;
+        let state = serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+        Ok(Some(ProcessingJobActions {
+            request_id: row.get(0).map_err(io)?,
+            revision: row.get(1).map_err(io)?,
+            allowed_actions: projected_actions(row, 4, state, row.get(3).map_err(io)?)?,
+        }))
     }
     fn snapshot(&self) -> Result<QueueSnapshot, StorageError> {
         let connection = self.lock()?;

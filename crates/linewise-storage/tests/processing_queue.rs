@@ -77,6 +77,154 @@ fn failure(kind: FailureKind) -> JobFailure {
 }
 
 #[test]
+fn action_metadata_is_fifo_and_transition_based_not_error_code_or_payload() {
+    use linewise_core::processing_queue::ProcessingAction as A;
+    for kind in [
+        FailureKind::Ambiguous,
+        FailureKind::Manual,
+        FailureKind::Retryable,
+    ] {
+        let path = database();
+        let stores = SqliteStores::open(&path).unwrap();
+        let lease = worker(&stores, "one");
+        let first = command(100);
+        let second = command(101);
+        stores.queue.enqueue(&first, None).unwrap();
+        stores.queue.enqueue(&second, None).unwrap();
+        assert_eq!(
+            stores
+                .queue
+                .actions(&first.request_id)
+                .unwrap()
+                .unwrap()
+                .allowed_actions,
+            vec![A::Cancel]
+        );
+        assert!(stores.queue.actions("missing").unwrap().is_none());
+        let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+        let paused = stores
+            .queue
+            .fail(
+                &lease,
+                &first.request_id,
+                active.generation,
+                active.revision,
+                &failure(kind),
+            )
+            .unwrap();
+        let actions = stores.queue.actions(&first.request_id).unwrap().unwrap();
+        assert_eq!(actions.revision, paused.revision);
+        assert_eq!(actions.allowed_actions, vec![A::Cancel, A::Resume]);
+        let sql = rusqlite::Connection::open(&path).unwrap();
+        // Only metadata is read: a corrupted command cannot be executed/get,
+        // but UI capabilities remain cheap and do not parse/echo its bytes.
+        sql.execute(
+            "UPDATE processing_jobs SET command=?1 WHERE request_id=?2",
+            rusqlite::params![b"not-a-command".as_slice(), first.request_id],
+        )
+        .unwrap();
+        assert!(stores.queue.get(&first.request_id).is_err());
+        assert_eq!(
+            stores.queue.actions(&first.request_id).unwrap().unwrap(),
+            actions
+        );
+        let overview = stores.queue.overview().unwrap();
+        assert_eq!(overview.jobs[0].allowed_actions, vec![A::Cancel, A::Resume]);
+        assert_eq!(overview.jobs[1].allowed_actions, vec![A::Cancel]);
+        assert_eq!(overview.jobs[0].failure.as_ref().unwrap().kind, kind);
+        // Even a paused non-head job can only be cancelled, never resumed.
+        sql.execute(
+            "UPDATE processing_jobs SET state='interrupted' WHERE request_id=?1",
+            [&second.request_id],
+        )
+        .unwrap();
+        assert_eq!(
+            stores
+                .queue
+                .actions(&second.request_id)
+                .unwrap()
+                .unwrap()
+                .allowed_actions,
+            vec![A::Cancel]
+        );
+    }
+}
+
+#[test]
+fn native_unknown_removes_release_actions_but_active_cancel_intent_is_available() {
+    use linewise_core::{
+        native_stage::{NativeFileRef, NativeStageOperation, NativeStageRequest},
+        processing_queue::ProcessingAction as A,
+    };
+    let stores = SqliteStores::memory().unwrap();
+    let lease = worker(&stores, "one");
+    let command = command(102);
+    stores.queue.enqueue(&command, None).unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    let request = NativeStageRequest::new(
+        content_hash(b"decode"),
+        NativeStageOperation::Decode {
+            source: NativeFileRef {
+                path: "owned/source".into(),
+                sha256: content_hash(b"source"),
+                byte_len: 6,
+            },
+        },
+    )
+    .unwrap();
+    stores
+        .native_stages
+        .permit(
+            &lease,
+            &command.request_id,
+            active.generation,
+            &request,
+            "broker",
+            "attempt/output",
+        )
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .actions(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .allowed_actions,
+        vec![A::Cancel]
+    );
+    finish_business(&stores, &command, b"{}");
+    assert!(stores
+        .queue
+        .actions(&command.request_id)
+        .unwrap()
+        .unwrap()
+        .allowed_actions
+        .is_empty());
+    let next = worker(&stores, "two");
+    let interrupted = stores.queue.recover(&next).unwrap();
+    stores.native_stages.recover(&next).unwrap();
+    assert_eq!(interrupted[0].state, TaskLifecycle::Interrupted);
+    assert!(stores
+        .queue
+        .actions(&command.request_id)
+        .unwrap()
+        .unwrap()
+        .allowed_actions
+        .is_empty());
+    assert!(stores.queue.overview().unwrap().jobs[0]
+        .allowed_actions
+        .is_empty());
+    assert!(stores
+        .queue
+        .cancel(&command.request_id, interrupted[0].revision)
+        .is_err());
+    assert!(stores
+        .queue
+        .resume(&next, &command.request_id, interrupted[0].revision)
+        .is_err());
+}
+
+#[test]
 fn stable_fifo_single_active_depth_capacity_and_completed_replay() {
     let stores = SqliteStores::memory().unwrap();
     let lease = worker(&stores, "one");

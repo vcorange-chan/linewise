@@ -125,3 +125,50 @@ fn queue_cancellation_and_queries_do_not_wait_for_app_lock() {
     drop(held);
     runtime.shutdown().unwrap();
 }
+
+#[test]
+fn every_queue_response_projects_shared_allowed_actions_and_resume_keeps_original_job() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let key = "019a0000-0000-7000-8000-000000000903";
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let receipt = invoke(
+        json!({"queue_submit":{"command":{"subtitle":{"request":{"idempotency_key":key,"source":b"1\n00:00:00,000 --> 00:00:01,000\nUnconfigured fixture.\n".to_vec(),"format":"srt","language":"en","media_duration_ms":null}}},"now_ms":100}}),
+    );
+    assert_eq!(receipt["allowed_actions"], json!(["cancel"]));
+    let get = invoke(json!({"queue_get":{"request_id":key}}));
+    assert_eq!(get["allowed_actions"], json!(["cancel"]));
+    let snapshot = invoke(json!({"queue_snapshot":{}}));
+    assert_eq!(snapshot["jobs"][0]["allowed_actions"], json!(["cancel"]));
+    drop(held);
+    let paused = futures::executor::block_on(handle.wait(key)).unwrap();
+    assert!(matches!(
+        paused.state,
+        linewise_core::TaskLifecycle::NeedsManual | linewise_core::TaskLifecycle::AwaitingRetry
+    ));
+    let get = invoke(json!({"queue_get":{"request_id":key}}));
+    assert_eq!(get["allowed_actions"], json!(["cancel", "resume"]));
+    let held = futures::executor::block_on(app.lock());
+    let resumed =
+        invoke(json!({"queue_resume":{"request_id":key,"expected_revision":paused.revision}}));
+    assert_eq!(resumed["request_id"], key);
+    assert_eq!(resumed["allowed_actions"], json!(["cancel"]));
+    let cancelled =
+        invoke(json!({"queue_cancel":{"request_id":key,"expected_revision":resumed["revision"]}}));
+    assert_eq!(cancelled["allowed_actions"], json!([]));
+    drop(held);
+    assert_eq!(
+        futures::executor::block_on(handle.wait(key)).unwrap().state,
+        linewise_core::TaskLifecycle::Cancelled
+    );
+    runtime.shutdown().unwrap();
+}

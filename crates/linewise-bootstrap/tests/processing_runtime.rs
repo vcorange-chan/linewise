@@ -687,6 +687,13 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
     });
     assert!(read.recv_timeout(Duration::from_secs(10)).unwrap().is_err());
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    assert!(handle
+        .overview()
+        .unwrap()
+        .jobs
+        .iter()
+        .all(|job| job.allowed_actions.is_empty()));
+    assert!(handle.actions_for(&second).unwrap().is_empty());
     assert_eq!(
         handle
             .get(&second.command.request_id)
@@ -714,4 +721,74 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
     );
     assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
     next.shutdown().unwrap();
+}
+
+#[test]
+fn action_projection_respects_ready_shutdown_and_stale_revision_without_failure_code_guessing() {
+    use linewise_core::processing_queue::ProcessingAction as A;
+    let path = root().join("state.sqlite");
+    let fixture = Arc::new(Provider {
+        id: "actions-fixture",
+        calls: AtomicUsize::new(0),
+        entered: None,
+        release: Mutex::new(None),
+        fail_once: true,
+    });
+    let mut runtime = ProcessingRuntime::start(app(&path, fixture.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 938);
+    let paused = wait(&handle, &first.command.request_id);
+    assert!(matches!(
+        paused.state,
+        TaskLifecycle::AwaitingRetry | TaskLifecycle::NeedsManual
+    ));
+    assert_eq!(
+        handle.actions_for(&paused).unwrap(),
+        vec![A::Cancel, A::Resume]
+    );
+    let queued = enqueue(&handle, 939);
+    assert_eq!(handle.actions_for(&queued).unwrap(), vec![A::Cancel]);
+    runtime.shutdown().unwrap();
+    assert!(handle.actions_for(&paused).unwrap().is_empty());
+    assert!(handle
+        .overview()
+        .unwrap()
+        .jobs
+        .iter()
+        .all(|job| job.allowed_actions.is_empty()));
+    let mut runtime =
+        ProcessingRuntime::start_suspended(app(&path, fixture.clone()), "two".into()).unwrap();
+    let handle = runtime.handle();
+    assert_eq!(handle.actions_for(&paused).unwrap(), vec![A::Cancel]);
+    assert_eq!(
+        handle.overview().unwrap().jobs[0].allowed_actions,
+        vec![A::Cancel]
+    );
+    futures::executor::block_on(handle.replace_provider(fixture.clone())).unwrap();
+    assert_eq!(
+        handle.actions_for(&paused).unwrap(),
+        vec![A::Cancel, A::Resume]
+    );
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    let resumed = handle
+        .resume(&paused.command.request_id, paused.revision)
+        .unwrap();
+    assert_eq!(handle.actions_for(&resumed).unwrap(), vec![A::Cancel]);
+    assert!(handle.actions_for(&paused).unwrap().is_empty());
+    let cancelled = handle
+        .cancel(&resumed.command.request_id, resumed.revision)
+        .unwrap();
+    assert_eq!(cancelled.state, TaskLifecycle::Cancelling);
+    assert!(handle.actions_for(&cancelled).unwrap().is_empty());
+    handle
+        .cancel(&queued.command.request_id, queued.revision)
+        .unwrap();
+    drop(held);
+    assert_eq!(
+        wait(&handle, &paused.command.request_id).state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(fixture.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
 }

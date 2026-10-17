@@ -10,7 +10,9 @@ use futures::{
 use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
 use linewise_core::{
     ports::ProcessingQueueRepo,
-    processing_queue::{ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease},
+    processing_queue::{
+        ProcessingAction, ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease,
+    },
     TaskLifecycle,
 };
 use linewise_media::process::ProcessControl;
@@ -62,6 +64,13 @@ fn initialized(control: &Control) -> Result<(), String> {
         return Err("service initialization incomplete; check service settings".into());
     }
     Ok(())
+}
+fn filter_actions(control: &Control, actions: &mut Vec<ProcessingAction>) {
+    if control.stopping || control.error.is_some() {
+        actions.clear();
+    } else if !control.ready {
+        actions.retain(|action| *action != ProcessingAction::Resume);
+    }
 }
 fn serial(control: &mut Control) -> Result<u64, String> {
     control.serial = control
@@ -314,10 +323,38 @@ impl ProcessingHandle {
             .map_err(|_| "queue snapshot unavailable".into())
     }
     pub fn overview(&self) -> Result<QueueOverview, String> {
-        self.shared
+        let control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let mut overview = self
+            .shared
             .repo
             .overview()
-            .map_err(|_| "queue overview unavailable".into())
+            .map_err(|_| "queue overview unavailable")?;
+        for job in &mut overview.jobs {
+            filter_actions(&control, &mut job.allowed_actions);
+        }
+        Ok(overview)
+    }
+    /// A stale result receipt must not advertise capabilities from a newer
+    /// revision. Projection is advisory; every mutation still performs its CAS.
+    pub fn actions_for(&self, job: &ProcessingJob) -> Result<Vec<ProcessingAction>, String> {
+        let control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let mut actions = self
+            .shared
+            .repo
+            .actions(&job.command.request_id)
+            .map_err(|_| "queue actions unavailable")?
+            .filter(|actions| actions.revision == job.revision)
+            .map_or_else(Vec::new, |actions| actions.allowed_actions);
+        filter_actions(&control, &mut actions);
+        Ok(actions)
     }
     pub fn get(&self, key: &str) -> Result<Option<ProcessingJob>, String> {
         self.shared

@@ -36,7 +36,8 @@ struct JobView {
     summary: ProcessingJobSummary,
     result: Option<serde_json::Value>,
 }
-fn view(job: ProcessingJob) -> Result<JobView, String> {
+fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String> {
+    let allowed_actions = handle.actions_for(&job)?;
     let result = job
         .result
         .as_deref()
@@ -55,6 +56,7 @@ fn view(job: ProcessingJob) -> Result<JobView, String> {
             cancel_requested: job.cancel_requested,
             created_at_ms: job.command.created_at_ms,
             failure: job.failure,
+            allowed_actions,
         },
         result,
     })
@@ -72,25 +74,34 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
     }
     let request: QueueCommand =
         serde_json::from_value(value).map_err(|_| "invalid processing queue command")?;
-    let result =
-        match request {
-            QueueCommand::Submit { command, now_ms } => serde_json::to_value(view(
-                handle.enqueue(*command, now_ms, &ProcessControl::default())?,
-            )?),
-            QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
-            QueueCommand::Get { request_id } => {
-                serde_json::to_value(handle.get(&request_id)?.map(view).transpose()?)
-            }
-            QueueCommand::Cancel {
-                request_id,
-                expected_revision,
-            } => serde_json::to_value(view(handle.cancel(&request_id, expected_revision)?)?),
-            QueueCommand::Resume {
-                request_id,
-                expected_revision,
-            } => serde_json::to_value(view(handle.resume(&request_id, expected_revision)?)?),
-        }
-        .map_err(|_| "queue response cannot be encoded")?;
+    let result = match request {
+        QueueCommand::Submit { command, now_ms } => serde_json::to_value(view(
+            handle,
+            handle.enqueue(*command, now_ms, &ProcessControl::default())?,
+        )?),
+        QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
+        QueueCommand::Get { request_id } => serde_json::to_value(
+            handle
+                .get(&request_id)?
+                .map(|job| view(handle, job))
+                .transpose()?,
+        ),
+        QueueCommand::Cancel {
+            request_id,
+            expected_revision,
+        } => serde_json::to_value(view(
+            handle,
+            handle.cancel(&request_id, expected_revision)?,
+        )?),
+        QueueCommand::Resume {
+            request_id,
+            expected_revision,
+        } => serde_json::to_value(view(
+            handle,
+            handle.resume(&request_id, expected_revision)?,
+        )?),
+    }
+    .map_err(|_| "queue response cannot be encoded")?;
     serde_json::to_string(&result)
         .map(Some)
         .map_err(|_| "queue response cannot be encoded".into())

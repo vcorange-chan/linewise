@@ -43,3 +43,11 @@ FFI 初始化可使用 `start_suspended`：尚未发布设置时不消费历史�
 最新工作区 all-features 离线回归、all-targets 严格 Clippy、21 对文档守门终态通过。FFI 的 3 项单元回归含真实 provider 等待期间第二任务 ACK/取消/事件读取、同 UUID 接收取消及 close/open 竞争；共享 JSON API 3 项、运行时 13 项通过。实际 Windows 06e DLL 与新 headless 的 Flutter 桥接测试通过 Unicode/整数精度/同配置跨入口持久重放；HTTP 夹具仅收到一次调用。该 DLL 不含之后新增的 FFI 接收控制收口，后者目前只有上述最新源码回归，后续安装包仍需重验。
 
 `attach_audio` 仍为直接媒体操作；Android 解码/JNI 仍发生于 Rust 原件导入前，完整原生阶段接线见 `NATIVE_STAGE_PLAN.md`（设计，尚未实现）。Flutter 全局 busy 及队列展示也仍需改接，不能据本批声称两端任务闭环完成。容量仍 None；不新增产品限制。
+
+## 队列操作能力投影
+
+所有共享 `queue_snapshot/get/submit/cancel/resume` 响应中的任务摘要现在包含 `allowed_actions`（`cancel`、`resume` 的合法子集）。core 复用既有生命周期 transition 计算；SQLite 只读取小元数据，以单条 overview SQL 同时计算 FIFO 队首与未停止 Native 槽，不读取 command/result/raw 大字段，不逐任务回查。单任务 actions 查询附带 revision；响应已过时则保守返回空动作。
+
+非队首不能恢复，未停止 Native 的 Interrupted 既不能取消释放槽也不能恢复。Active/Restoring 可以记录取消意图，但完整 raw 或业务结果不代替真实停止。运行时服务未初始化时不提供 resume；关闭或错误后不提供任何变更动作。界面只按该数组显示按钮，仍需提交原 UUID/revision，数据库 CAS 和阶段守卫最终裁决。
+
+`resume` 表示继续原任务，包括重新核对其原派发账本，不等于允许重发。能力投影不读取或猜测 failure.code，不以 Ambiguous 名称放宽外部未知结果守卫，也不会创建新任务、替换 provider 或改 processing fingerprint。此项仍需各客户端实际消费字段，不能从 Rust 模块回归推断队列界面或原生执行已经接通。

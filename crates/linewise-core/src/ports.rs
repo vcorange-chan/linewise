@@ -269,6 +269,12 @@ pub trait ProcessingQueueRepo: Send + Sync {
     /// Only the FIFO head may be scheduled; never load historical payloads.
     fn front(&self) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
     fn overview(&self) -> Result<crate::processing_queue::QueueOverview, StorageError>;
+    /// Small metadata only; does not load command or native raw BLOBs. These
+    /// capabilities do not authorize a mutation without its revision/CAS check.
+    fn actions(
+        &self,
+        key: &str,
+    ) -> Result<Option<crate::processing_queue::ProcessingJobActions>, StorageError>;
     fn start_worker(
         &self,
         proof: &crate::processing_queue::ExclusiveWorkerProof,
