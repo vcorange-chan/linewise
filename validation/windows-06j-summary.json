@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "run_id": "windows-native-proof-06j",
+  "scope": "full_windows_debug_explicit_loopback_fixture",
+  "overall_status": "failed_audio_stop_precision",
+  "completed_at": "2026-10-17T12:52:17.32083Z",
+  "build_seconds": 101.4,
+  "build_head": "cb50074eab53f4fd0448ea1bbc2a4aef92446a4f",
+  "dll_sha256": "b7d2972bf6a158a7224bcc2a5a214b431ef92d1255dff294ec57d8fbc087e320",
+  "checks": {
+    "source_video_unchanged": true,
+    "native_rate": 1.25,
+    "native_ab_loop": {
+      "wraps": 2,
+      "maximum_position_ms": 218,
+      "passed": true
+    },
+    "boundary_scenario_passed": true,
+    "mode_request_inside_sentence": true,
+    "mode_request_audio_pts_ms": 8,
+    "mode_response_pending_mode": "intensive",
+    "playback_bookmark_restart": true,
+    "native_dictation_and_review": true,
+    "native_rating_choices": [
+      "again",
+      "hard",
+      "good",
+      "easy"
+    ],
+    "secure_storage_roundtrip": true,
+    "settings_restart_and_secret_separation": true,
+    "invalidated_audio_pause": {
+      "native_pause": "yes",
+      "at_pause_ms": 9,
+      "after_300_ms": 70,
+      "after_480_ms": 70
+    },
+    "invalidated_audio_stopped": true,
+    "actual_review_restore_button_invoked": true,
+    "practiced_review_transport": [
+      {
+        "phase": "api_write",
+        "request_id": "01a149eb-7d7e-7912-9798-96d41e998711",
+        "route": "review",
+        "started_at": "2026-10-17T12:52:12.354555Z",
+        "outcome": "returned",
+        "material_id": "fe855375376f8b08ff0b3d45ba0537619c00aec809f4237e86891530fb8855ab",
+        "finished_at": "2026-10-17T12:52:12.369251Z"
+      },
+      {
+        "phase": "outbox_finish",
+        "request_id": "01a149eb-7d7e-7912-9798-96d41e998711",
+        "route": "review",
+        "started_at": "2026-10-17T12:52:12.370252Z",
+        "outcome": "returned",
+        "finished_at": "2026-10-17T12:52:12.392052Z"
+      },
+      {
+        "phase": "api_write",
+        "request_id": "01a149eb-81bc-7d13-9720-919e422b7d7a",
+        "route": "review",
+        "started_at": "2026-10-17T12:52:13.406334Z",
+        "outcome": "returned",
+        "material_id": "21238aad5b97aeb9071cbd4048325b11d20d27f176d8e546a60cd0d86666ba0d",
+        "finished_at": "2026-10-17T12:52:13.410859Z"
+      },
+      {
+        "phase": "outbox_finish",
+        "request_id": "01a149eb-81bc-7d13-9720-919e422b7d7a",
+        "route": "review",
+        "started_at": "2026-10-17T12:52:13.410859Z",
+        "outcome": "returned",
+        "finished_at": "2026-10-17T12:52:13.417857Z"
+      }
+    ],
+    "practiced_revision": {
+      "original_id": "045c5ae543edb88aad9fa55f72dcf74d007adc37558f74b50d65f57d9ae4ebdd",
+      "revision_id": "fe855375376f8b08ff0b3d45ba0537619c00aec809f4237e86891530fb8855ab",
+      "original_retained": true
+    },
+    "attach_null_rebuild_projection_passed": true,
+    "review_fixture_operations": {
+      "group_fragments": 3,
+      "rewrite_sentence": 4,
+      "verify_equivalence": 1,
+      "translate": 4
+    },
+    "actual_review_adoption_button": true,
+    "review_export_completed": true,
+    "adopted_export_first_sentence": {
+      "adopted_ungrounded": true,
+      "clean_text": "hello world welcome to this local practice",
+      "diff": [
+        {
+          "kind": "removed",
+          "src_span": {
+            "end": 2,
+            "start": 0
+          },
+          "word": "um"
+        }
+      ],
+      "end_ms": 400,
+      "fallback_reason": null,
+      "has_ungrounded": true,
+      "raw_text": "um hello world welcome to this local practice",
+      "restored": false,
+      "sentence_id": "21238aad5b97aeb9071cbd4048325b11d20d27f176d8e546a60cd0d86666ba0d:0-0:0",
+      "start_ms": 0,
+      "translation": null
+    },
+    "reading_only_native": true,
+    "final_outbox_file_count": 0,
+    "actual_use_clean_button_invoked": false,
+    "final_queue_outbox_file_count": 0,
+    "flutter_errors": []
+  },
+  "clock_property": "audio-pts",
+  "pause_samples_ms": [
+    70,
+    90,
+    80,
+    80,
+    70,
+    90,
+    90,
+    80
+  ],
+  "errors": [
+    "Sentence pause exceeded 80ms: [70, 90, 80, 80, 70, 90, 90, 80]"
+  ],
+  "limitations": [
+    "Explicit synthetic loopback providers; no external-provider semantic-quality conclusion",
+    "Windows debug runner; no Android or release-package conclusion",
+    "Texture masked in page images; independent actual native frame captured",
+    "Mode transient failure in 06g remains unclassified and is not erased by this passing sample",
+    "Audio clock and native pause confirmation do not prove physical speaker silence",
+    "Native range experiment disabled; no ultrashort or EOF acceptance",
+    "Actual restore and adoption widget callbacks invoked; use-clean widget not invoked",
+    "Export uses shared controller JSON write; system save chooser not exercised",
+    "Queue active resume and cross-process UI recovery not exercised",
+    "Earlier 06i invalid-session failure evidence retained",
+    "Queue screenshot says pending count but Rust queue_depth is queued-only; label correction tracked separately"
+  ],
+  "evidence_files": {
+    "native_validation_sha256": "388a173714539e940261ce1261f4b711a5fce44de55f068d7388764b6b934a01",
+    "exported_course_sha256": "4008d1533b06f03ae43796fae252f13ebe2133164644ea5d2f2069a1b2700fa2",
+    "queue_png_sha256": "baa0e2585670380f4617aa45c77750de242d6742a14f04f608e4f2b099489104",
+    "review_diff_png_sha256": "8b026a6ce4dd87248cedfc0eed323c90eb6d393fcd2ed0e3e4b04cf2db3b7a9a",
+    "native_video_frame_sha256": "07c0977361dcd9de077cef61f6747685325f5dc740f6e78e615803a6c50dc18d"
+  },
+  "progress_credit": "Pending root checkpoint review; do not credit stage 3 precision or full platform completion",
+  "dirty_source_hashes": [
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "31780ce3d64148c4896bd99dce9db3c27760ea3b1a0542e67f9aa55543bf0a4a"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_stage.rs",
+      "sha256": "85d58d71677cab3caff412adce31a547968b3ca4fe9d5a08e2800ccdbd35ce09"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/native_stage_driver.rs",
+      "sha256": "23867bb707257546a3f4a89505fe00a1f2b163fd3215fc8b2697f58321292a42"
+    },
+    {
+      "path": "crates/linewise-media/android/CPP_RESPONSE.md",
+      "sha256": "8e01a31a30e3231aaded012001f4cde73b12498c84b63bf7dc1dced80687cfa5"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/local_whisper.cpp",
+      "sha256": "514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "sha256": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_chunk_response.cpp",
+      "sha256": "19bea7912e9808cbc1067c3c141312027294998cfdb61a9fe6a91bb58765e9da"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T124539Z-a2fb7b5ff2ca.json",
+      "sha256": "8c247d0fc224948208463ba7581bbfa7afe46184944f7a5987455e9aa0ff2c96"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_chunk_response.py",
+      "sha256": "4a35839aba31c8b96400f9967b83efa0ad55a31fddd610cb88e9bdedd293b402"
+    }
+  ],
+  "source_note": "Root changed only uncompiled test drafts during build; participating production source remained frozen.",
+  "source_snapshot_sha256": "345039a77a829aa830e312eebdba49bb7f3155ebb2bd7bdbb22a9d47a5cebb48",
+  "queue": {
+    "scope": "explicit_loopback_fixture",
+    "startup": {
+      "ready": true,
+      "notice": null,
+      "database_exists": true
+    },
+    "first_ack_ms": 27,
+    "first_request_id": "01a149eb-857f-71ec-89c4-2adc46feed2c",
+    "before_cancel": {
+      "first": {
+        "allowed_actions": [
+          "cancel"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792241534336,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "01a149eb-857f-71ec-89c4-2adc46feed2c",
+        "revision": 1,
+        "stage": null,
+        "state": "active"
+      },
+      "second": {
+        "allowed_actions": [
+          "cancel"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792241534363,
+        "enqueue_seq": 2,
+        "failure": null,
+        "generation": 0,
+        "operation": "subtitle",
+        "request_id": "01a149eb-859b-71f6-b8a6-96acd815c191",
+        "revision": 0,
+        "stage": null,
+        "state": "queued"
+      }
+    },
+    "cancelled_second": {
+      "allowed_actions": [],
+      "cancel_requested": true,
+      "created_at_ms": 1792241534363,
+      "enqueue_seq": 2,
+      "failure": null,
+      "generation": 0,
+      "operation": "subtitle",
+      "request_id": "01a149eb-859b-71f6-b8a6-96acd815c191",
+      "result": null,
+      "revision": 1,
+      "stage": null,
+      "state": "cancelled"
+    },
+    "actual_cancel_button": true,
+    "group_dispatches_while_first_held": 1,
+    "completed_first": {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792241534336,
+      "enqueue_seq": 1,
+      "failure": null,
+      "generation": 1,
+      "operation": "subtitle",
+      "request_id": "01a149eb-857f-71ec-89c4-2adc46feed2c",
+      "result": {
+        "material_id": "9bf63df30ca7f8ee5cc8f1321cf08c2accc2199e9af65eace3b43e909f486b5d",
+        "sentence_count": 2
+      },
+      "revision": 2,
+      "stage": null,
+      "state": "completed"
+    },
+    "second_after_first_completed": {
+      "allowed_actions": [],
+      "cancel_requested": true,
+      "created_at_ms": 1792241534363,
+      "enqueue_seq": 2,
+      "failure": null,
+      "generation": 0,
+      "operation": "subtitle",
+      "request_id": "01a149eb-859b-71f6-b8a6-96acd815c191",
+      "result": null,
+      "revision": 1,
+      "stage": null,
+      "state": "cancelled"
+    },
+    "group_dispatches_after_first_completed": 1,
+    "actual_open_result_button": true,
+    "completed_prepare": {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792241535916,
+      "enqueue_seq": 3,
+      "failure": null,
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a149eb-8bac-706e-acc5-8c0e5fd73681",
+      "result": {
+        "language": "en",
+        "material_id": "9bf63df30ca7f8ee5cc8f1321cf08c2accc2199e9af65eace3b43e909f486b5d",
+        "reading_notice": null,
+        "reading_only": false,
+        "sentences": [
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "queue alpha first local sentence",
+            "diff": [],
+            "end_ms": 400,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "queue alpha first local sentence",
+            "restored": false,
+            "sentence_id": "9bf63df30ca7f8ee5cc8f1321cf08c2accc2199e9af65eace3b43e909f486b5d:0-0:0",
+            "start_ms": 0,
+            "translation": "明确夹具译文"
+          },
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "queue alpha second local sentence",
+            "diff": [],
+            "end_ms": 800,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "queue alpha second local sentence",
+            "restored": false,
+            "sentence_id": "9bf63df30ca7f8ee5cc8f1321cf08c2accc2199e9af65eace3b43e909f486b5d:1-1:0",
+            "start_ms": 400,
+            "translation": "明确夹具译文"
+          }
+        ]
+      },
+      "revision": 2,
+      "stage": null,
+      "state": "completed"
+    },
+    "completed_text": {
+      "allowed_actions": [],
+      "cancel_requested": false,
+      "created_at_ms": 1792241536632,
+      "enqueue_seq": 4,
+      "failure": null,
+      "generation": 1,
+      "operation": "text_file",
+      "request_id": "01a149eb-8e78-77e2-b863-36ed24ec68e5",
+      "result": {
+        "material_id": "d2594795bc90de214ed9718b10ea02cec2ff3d81bd148e92985df8cdc33cb32a",
+        "sentence_count": 1
+      },
+      "revision": 2,
+      "stage": null,
+      "state": "completed"
+    },
+    "subtitle_prepare_text_and_cancel_passed": true,
+    "active_resume_native_verified": false
+  },
+  "fixture_counter_note": "review_fixture_operations is the shared mutable fixture counter at end of the whole run, including later queue preparation; it is not a per-review-only dispatch count."
+}

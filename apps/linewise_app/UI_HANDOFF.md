@@ -172,3 +172,13 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 06i完整116.1s构建（HEAD020e018，tracked source干净，root未挂native_stage草稿不参与）后实际run到completed_at，但仍失败，归档`target/windows-native-proof-06i`。真实还原widget key绑定原第一句并执行，修订`24c82de7…2707d`/旧课保留/音轨重建、真实采纳callback/diff/导出均到；8次终态80/90/90/80/80/80/80/70ms仍未达音频硬门。
 
 新queue场景错误地在旧FFI session未close时请求打开另一DB；FFI正确拒绝，controller ready=false，工具未先校验ready仍继续调用，因此不能称fresh queue workspace通过。该旧session下确有first ACK20ms、首Active/第二Queued、真实取消按钮、首完成后第二仍Cancelled且HTTP分组总1、显式打开结果；后续prepare按钮因ready=false被禁用，工具严格拒收。另有widget树替换时deactivated ancestor错误，旧记录保留。下一工具修正先销毁旧树并显式close旧session，再开独立DB并断言ready/DB实际存在；FlutterError保留完整stack/context，不只异常文字。此修正尚待06j，不用它将06i改为通过，进度仍由根代理按固定检查点评估。
+
+### Windows06j：新工作区队列与真实复查按钮
+
+会话隔离工具修正cb50074后完整构建101.4s，DLL SHA256=`b7d2972bf6a158a7224bcc2a5a214b431ef92d1255dff294ec57d8fbc087e320`；归档`target/windows-native-proof-06j`，脱敏不可变摘要`validation/windows-06j-summary.json`。root已挂载但未提交的bootstrap native_stage.rs/lib.rs按实际SHA记录在源快照；freeze内产品编译源未变，仅未编译测试草稿有后续修改。实际run到completed_at，无FlutterError，唯一errors为终态audio-pts `70/90/80/80/70/90/90/80ms`，最大90ms仍超过80ms，不计整体验收或扬声器证明。
+
+独立queue工作区ready=true且SQLite文件实际存在，任务序号从1开始。首字幕27ms收到入队确认，HTTP分组响应被闸住时第二字幕仍可入队；实际停止按钮取消第二项，首任务完成后第二项仍Cancelled，分组总调用保持1。ACK不打开课程，完成后实际“打开结果”按钮才打开2句课程；实际Prepare按钮触发独立任务，保存2条明确夹具译文，完成后再打开；TXT任务保存阅读稿，接收时不覆盖所选课程。两工作区最终outbox均0文件。实际resume/跨进程队列界面恢复仍未验证，Android NativeStage全链未接，不能据Windows队列通过推断。
+
+实际还原widget回调在已有练习的原第一句执行，新修订`fe855375…855ab`返回，旧课仍在且library同时列出两版，attach(null)按新id复用raw媒体。独立真实采纳widget回调、可见diff、原文/无据标记保留、共享JSON写盘和TXT阅读稿均完成；use_clean按钮未调用，导出未经过系统另存选择器。queue/review-diff截图已亲读，页面Texture仍遮蔽并另存真实原生彩色视频帧。旧06i/06g失败证据保留。
+
+截图另发现Rust queue_depth只计排队项，旧“项待完成”在Active且无Queued时易误导。本批仅将标签改为“项排队中”，不在Dart另算业务计数；该文字调整不属于06j固定二进制，后续构建再显示。

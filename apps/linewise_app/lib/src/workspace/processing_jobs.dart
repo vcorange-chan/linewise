@@ -38,7 +38,7 @@ class ProcessingJobsPanel extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '本机任务 · ${workspace.queueDepth} 项待完成',
+              '本机任务 · ${workspace.queueDepth} 项排队中',
               style: const TextStyle(fontSize: 17),
             ),
           ),
