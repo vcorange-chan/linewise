@@ -50,6 +50,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--adb", default="C:/Users/1/AppData/Local/Android/Sdk/platform-tools/adb.exe")
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--expected-device-sha", default="d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f")
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--expected-sha", required=True)
     parser.add_argument("--model-sha", default="422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898")
@@ -57,6 +58,8 @@ def main() -> int:
     parser.add_argument("--source-kind", choices=["synthetic_tts", "natural_course_excerpt"], default="synthetic_tts")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if hashlib.sha256(args.serial.encode()).hexdigest() != args.expected_device_sha:
+        parser.error("Explicit serial does not match the intended physical-device identity")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", args.run_id):
         parser.error("Invalid run ID")
     if args.output.exists():
@@ -164,6 +167,11 @@ def main() -> int:
         raise RuntimeError("Test copy not located in observed SAF UI; no coordinate guesses were used")
 
     try:
+        report["device_model"] = shell("getprop", "ro.product.model").decode().strip()
+        report["android_api"] = shell("getprop", "ro.build.version.sdk").decode().strip()
+        report["primary_abi"] = shell("getprop", "ro.product.cpu.abi").decode().strip()
+        if shell("getprop", "ro.kernel.qemu").decode().strip() == "1" or report["primary_abi"] != "arm64-v8a":
+            raise RuntimeError("Target is not the intended physical ARM64 device")
         if shell("run-as", PACKAGE, "ls", "-d", relative, check=False).strip():
             raise RuntimeError("App-private proof directory already exists; use a fresh run ID")
         report["model_private_sha256"] = shell("run-as", PACKAGE, "sha256sum", "files/media-proof/ggml-model.bin").decode().split()[0]
