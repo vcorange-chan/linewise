@@ -371,7 +371,8 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> importAudio(String path, String language) async {
     await run(() async {
-      final result = await _write('import_audio', {
+      final queued = queueProcessing && Platform.isWindows;
+      final result = await _write(queued ? 'queue_audio' : 'import_audio', {
         'source_path': path,
         'language': language,
         'android_model_path': preferences['android_whisper_model_path'],
@@ -384,6 +385,10 @@ class WorkspaceController extends ChangeNotifier {
           'ffprobe_path': preferences['ffprobe_path'],
         },
       });
+      if (queued) {
+        await _accepted(result as Map);
+        return;
+      }
       final id = (result as Map)['material_id'] as String;
       course = Map<String, dynamic>.from(
         await api.query({
@@ -641,6 +646,7 @@ class WorkspaceController extends ChangeNotifier {
           'prepare',
           'queue_import',
           'queue_prepare',
+          'queue_audio',
         }.contains(route)) {
       throw const SettingsPublicationFailure(runtimeUncertain: true);
     }

@@ -5,7 +5,9 @@ import 'outbox.dart';
 /// Typed JSON transport only. Lifecycle, FIFO, cancellation, provider identity
 /// and permission to resume are decided by shared Rust.
 bool isQueueSubmission(String route) =>
-    route == 'queue_import' || route == 'queue_prepare';
+    route == 'queue_import' ||
+    route == 'queue_prepare' ||
+    route == 'queue_audio';
 
 Future<dynamic> submitProcessing(
   PendingWrite request,
@@ -56,6 +58,17 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
       return {
         'prepare': {
           'request': {...payload, 'request_id': request.id},
+        },
+      };
+    case 'queue_audio':
+      return {
+        'audio_source': {
+          'request': {
+            'idempotency_key': request.id,
+            'source_path': payload['source_path'],
+            'language': payload['language'],
+          },
+          'config': payload['whisper_config'],
         },
       };
     default:

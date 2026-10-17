@@ -6,17 +6,6 @@ import '../workspace/ui.dart';
 import '../workspace/outbox.dart';
 import '../workspace/processing_jobs.dart';
 
-const _stageNames = {
-  'asr': '识别语音',
-  'segment': '整理句子',
-  'refill': '核对词语时间',
-  'resegment': '拆分长句',
-  'rewrite': '整理文稿',
-  'mute': '准备学习音频',
-  'translate': '翻译',
-  'export': '导出课程',
-};
-
 class ProgressPage extends StatelessWidget {
   const ProgressPage({super.key, required this.bridge, this.nav});
   final BridgeController bridge;
@@ -37,37 +26,39 @@ class ProgressPage extends StatelessWidget {
       children: [
         if (workspace?.queueProcessing == true)
           ProcessingJobsPanel(workspace: workspace!, nav: nav),
-        const Text('工序阶段', style: TextStyle(fontSize: 17)),
-        if (workspace?.queueProcessing != true &&
-            workspace?.busy == true &&
-            workspace?.cancelCurrent != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: workspace!.cancelCurrent,
-              child: const Text('停止当前处理'),
+        if (workspace?.queueProcessing != true) ...[
+          const Text('工序阶段', style: TextStyle(fontSize: 17)),
+          if (workspace?.queueProcessing != true &&
+              workspace?.busy == true &&
+              workspace?.cancelCurrent != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: workspace!.cancelCurrent,
+                child: const Text('停止当前处理'),
+              ),
             ),
-          ),
-        if (stages.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('暂无处理事件。选择素材后，这里显示实际进度。'),
-          ),
-        for (final stage in stages.entries)
-          Padding(
-            key: ValueKey('stage-${stage.key}'),
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${_stageNames[stage.key] ?? stage.key} · ${stage.value}%',
-                ),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(value: stage.value / 100),
-              ],
+          if (stages.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('暂无处理事件。选择素材后，这里显示实际进度。'),
             ),
-          ),
+          for (final stage in stages.entries)
+            Padding(
+              key: ValueKey('stage-${stage.key}'),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${processingStageNames[stage.key] ?? stage.key} · ${stage.value}%',
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: stage.value / 100),
+                ],
+              ),
+            ),
+        ],
         if (workspace?.completedWrites.isNotEmpty == true) ...[
           const SizedBox(height: 20),
           const Text('确认记录待整理', style: TextStyle(fontSize: 17)),
@@ -105,6 +96,7 @@ class ProgressPage extends StatelessWidget {
                 'import' => '字幕导入',
                 'queue_import' => '字幕或文稿 · 入队确认待核对',
                 'queue_prepare' => '整理文稿 · 入队确认待核对',
+                'queue_audio' => '本地识别 · 入队确认待核对',
                 'import_audio' => '语音识别',
                 'prepare' => '文稿整理',
                 'attach' => '音频准备',

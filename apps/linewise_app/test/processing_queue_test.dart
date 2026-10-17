@@ -4,10 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linewise_app/src/bridge/bridge.dart';
+import 'package:linewise_app/src/pages/progress_page.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/processing_jobs.dart';
 import 'package:linewise_app/src/workspace/queue_transport.dart';
+import 'package:linewise_app/src/workspace/ui.dart';
 
 Map<String, dynamic> job(
   String id, {
@@ -132,6 +135,74 @@ void main() {
     expect(controller.materialId, 'selected');
     expect(api.queries.where((value) => value.containsKey('course')), isEmpty);
   });
+
+  test('Windows audio admission preserves the selected course and durable identity', () async {
+    controller.course = {'material_id': 'selected', 'sentences': <dynamic>[]};
+    controller.preferences = {
+      'whisper_executable': 'installed/whisper.exe',
+      'whisper_model_dir': 'installed/models',
+      'whisper_model': 'small',
+      'ffmpeg_path': 'installed/ffmpeg.exe',
+      'ffprobe_path': 'installed/ffprobe.exe',
+    };
+    await controller.importAudio('private/speech.mp4', 'en');
+    final intent = api.writes.single;
+    expect(intent.route, 'queue_audio');
+    expect(intent.receiptKind, WriteReceiptKind.queueAdmission);
+    expect(controller.lastSubmittedJobId, intent.id);
+    expect(controller.materialId, 'selected');
+    expect(controller.busy, false);
+    expect(controller.pending, isEmpty);
+    expect(api.queries.where((value) => value.containsKey('course')), isEmpty);
+    final command = await processingCommand(intent);
+    expect(command, {
+      'audio_source': {
+        'request': {
+          'idempotency_key': intent.id,
+          'source_path': 'private/speech.mp4',
+          'language': 'en',
+        },
+        'config': {
+          'executable': 'installed/whisper.exe',
+          'ffmpeg': 'installed/ffmpeg.exe',
+          'model_dir': 'installed/models',
+          'model': 'small',
+          'job_root': '${root.path}/speech',
+          'ffprobe_path': 'installed/ffprobe.exe',
+        },
+      },
+    });
+  }, skip: !Platform.isWindows);
+
+  test(
+    'lost audio ACK reads the original task before touching removed input',
+    () async {
+      final intent = PendingWrite(
+        'same-audio-id',
+        'queue_audio',
+        {
+          'source_path': '${root.path}/removed.mp4',
+          'language': 'en',
+          'whisper_config': {'model': 'small'},
+        },
+        42,
+        receiptKind: WriteReceiptKind.queueAdmission,
+      );
+      final commands = <Map<String, dynamic>>[];
+      final saved = job(intent.id, state: 'active');
+      final reply = await submitProcessing(intent, (command) async {
+        commands.add(command);
+        return saved;
+      });
+      expect(identical(reply, saved), true);
+      expect(commands, [
+        {
+          'queue_get': {'request_id': 'same-audio-id'},
+        },
+      ]);
+      expect(await File('${root.path}/removed.mp4').exists(), false);
+    },
+  );
 
   test(
     'lost ACK queries the original ID before opening a removed source',
@@ -310,4 +381,45 @@ void main() {
     );
     controller.busy = false;
   });
+
+  testWidgets(
+    'queue page shows each persisted job stage without unrelated session percentages',
+    (tester) async {
+      final bridge = BridgeController();
+      controller.processingJobs = [
+        {
+          ...job('audio', state: 'active'),
+          'stage': 'asr',
+          'operation': 'audio_source',
+        },
+        {...job('prepare', state: 'interrupted'), 'stage': 'rewrite'},
+        job('not-started'),
+      ];
+      controller.events.addAll([
+        {
+          'seq': 1,
+          'event': {
+            'kind': 'task_stage_changed',
+            'stage': 'translate',
+            'percent': 99,
+          },
+        },
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkspaceScope(
+            notifier: controller,
+            child: ProgressPage(bridge: bridge),
+          ),
+        ),
+      );
+      expect(find.text('工序：识别语音'), findsOneWidget);
+      expect(find.text('工序：整理文稿'), findsOneWidget);
+      expect(find.text('尚无工序记录'), findsOneWidget);
+      expect(find.text('翻译 · 99%'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      bridge.dispose();
+    },
+  );
 }

@@ -3,6 +3,18 @@ import 'package:flutter/material.dart';
 import '../shell/nav_model.dart';
 import 'controller.dart';
 
+/// Presentation labels only. Actual per-job stage is persisted by Rust.
+const processingStageNames = {
+  'asr': '识别语音',
+  'segment': '整理句子',
+  'refill': '核对词语时间',
+  'resegment': '拆分长句',
+  'rewrite': '整理文稿',
+  'mute': '准备学习音频',
+  'translate': '翻译',
+  'export': '导出课程',
+};
+
 const _names = {
   'subtitle': '字幕导入',
   'text_memory': '文稿导入',
@@ -63,6 +75,12 @@ class ProcessingJobsPanel extends StatelessWidget {
                   '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
                 ),
                 Text(_states[job['state']] ?? '状态待确认'),
+                Text(
+                  job['stage'] == null
+                      ? '尚无工序记录'
+                      : '工序：${processingStageNames[job['stage']] ?? '其他处理工序'}',
+                  key: ValueKey('job-stage-${job['request_id']}'),
+                ),
                 if (job['cancel_requested'] == true &&
                     job['state'] != 'cancelled')
                   const Text('停止请求已保存，等待实际处理结束。'),
