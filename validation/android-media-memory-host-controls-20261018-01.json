@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-18",
+  "scope": "Offline host controls for a future isolated Profile media/concurrency/cancel observation; no physical acceptance claimed",
+  "tests": {
+    "new_host_controls": 30,
+    "reused_SAF_controls": 5,
+    "total": 35,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": "target/media-memory-host-controls-01/tests-09.log"
+  },
+  "earlier_invocation": {
+    "result": "failed",
+    "tests_at_that_version": 21,
+    "reported_errors": 13,
+    "cause": "Restricted Windows system TEMP denied child file creation and cleanup. Same source then passed with TEMP/TMP set to an independently owned repository target directory. This note preserves the actual failure, not a reconstructed full log."
+  },
+  "protocol": {
+    "schema_version": 1,
+    "private_root": "files/android-media-memory/<fresh-run-id>",
+    "source_bindings": [
+      "APK SHA from completed Profile build proof",
+      "entry SHA",
+      "natural 95s PCM SHA",
+      "model SHA separately verified from private file",
+      "1s H264 SHA",
+      "1s MPEG4 SHA",
+      "long H264 SHA",
+      "explicit declared-word fixture SHA"
+    ],
+    "request": "milestone-request.json, atomic publisher",
+    "ack": "milestone-ack-<seq>-<nonce>.json, noclobber. Captured means observation only; unavailable is a negative ACK that aborts the diagnostic and allows its own finally to settle the original task.",
+    "ack_scope": "Capture completion only; no business permission or native-exit assertion",
+    "stale_guard": [
+      "fresh root",
+      "random run_nonce",
+      "consecutive sequence",
+      "one-use nonce/phase",
+      "exact original request SHA"
+    ]
+  },
+  "observations": {
+    "memory_samples": "baseline / asr_active_playing / native_idle_before_cleanup / post_cancel_idle only",
+    "units": "Android dumpsys kB, raw PSS/RSS; no threshold/high-water claim",
+    "active_time_scope": "No exit-info/viewport dumps while ASR active; Stop ACK samples PID/service only",
+    "pid": "PID plus Linux starttime token. Missing token remains null. OS exit-info permission failure is unavailable, not a new gate.",
+    "images": "Actual ADB screen capture, never a RepaintBoundary Texture stand-in",
+    "restoration": "Default no global changes. Optional wm-size saves existing override; finally restores exact override or reset. Density/font remain read only.",
+    "native_entrance": "Only original UUID/current PID/device-launch epoch/index0/start0/end480000 LinewiseNativeChunk next_start, bounded 20s read-only filtered logcat; raw matching row and full native key retained and bound to archived stopped stage. No log buffer clear."
+  },
+  "archive_oracle": [
+    "reject traversal, links and overwrites",
+    "only files under the new isolated diagnostic root",
+    "actual PCM16 raw/clean frame counts and sample rate",
+    "nonempty Rust-produced mute spans; all covered samples zero",
+    "all samples outside 30ms renderer fade bands unchanged",
+    "raw/clean must actually differ",
+    "whole-file SHA and per-mute-clip payload SHA",
+    "owned source video/original natural WAV/declared input hashes unchanged"
+  ],
+  "forbidden_host_actions": [
+    "no build/install",
+    "no model request",
+    "no task Stop",
+    "no force-stop",
+    "no explicit stopNativeRuntime",
+    "no logcat clear",
+    "no user workspace/credentials read or write"
+  ],
+  "limits": [
+    "No ADB/device/SDK/ffprobe/model invocation in this controls batch. Device command transport and Android permissions remain untested until the coordinated real run.",
+    "Profile diagnostics are not the default Release memory ceiling or actual small-phone acceptance.",
+    "Declared timing/semantic fixtures test rendering and track selection, not natural ASR or independent semantic quality.",
+    "Global 400MB optimization target and functional_v3 remain unchanged; no millisecond probe added.",
+    "Dart companion and final fixture hashes must be bound by a future completed build before any host run. No checkpoint increment.",
+    "Current code is a preparation artifact. Phone Play Protect requires the user; no device, package install, or model execution is authorized by this controls receipt."
+  ],
+  "artifacts": {
+    "apps/linewise_app/tool/android_media_memory_host.py": {
+      "bytes": 44179,
+      "sha256": "485b4ec7be49f0e90ffb8e7cbc529584e52efc4525d16240d1fbc7a5b246aa85"
+    },
+    "apps/linewise_app/tool/test_android_media_memory_host.py": {
+      "bytes": 24097,
+      "sha256": "336eaf18f67e63b3eccb158495d02cf766608bbfb1d762c2bfacba7860119429"
+    },
+    "apps/linewise_app/tool/android_short_flow_host.py": {
+      "bytes": 13954,
+      "sha256": "e291bbc2a9485b5098429ab8ea446a6ae22edfb4ba782e6f8f0d87e99dc3ee7b"
+    },
+    "apps/linewise_app/tool/test_android_short_flow_host.py": {
+      "bytes": 1600,
+      "sha256": "6ec0f61b11262c9955cf75abd817667c25cafd25fac030892b3e39e6514c9e77"
+    },
+    "target/media-memory-host-controls-01/tests-06.log": {
+      "bytes": 10567,
+      "sha256": "9bf214be3c8cc773a8e4ec72e68340c97e6a21168181ec47e9ec3723a44b7a10"
+    },
+    "target/media-memory-host-controls-01/tests-09.log": {
+      "bytes": 6582,
+      "sha256": "9d81a122cb78387538fb59a41437e73f5bc6b7ee3400036f6326d8b60e75d8f2"
+    }
+  },
+  "additional_failed_control_run": {
+    "log": "target/media-memory-host-controls-01/tests-06.log",
+    "result": "4 DB-oracle controls failed because sqlite URI was initially opened without uri=True. Corrected to a real read-only URI; original failure log retained; all 35 final controls pass."
+  },
+  "aggregate_policy": {
+    "failed": [
+      "App PID/start-token changed",
+      "App process absent",
+      "NativeMediaService still present at native_idle_before_cleanup/post_cancel_idle/terminal_before_cleanup",
+      "archive integrity/receipt mismatch"
+    ],
+    "partial": [
+      "process start token unavailable",
+      "required service state unavailable",
+      "required PSS/RSS sample unavailable",
+      "bound next_start unavailable or unreadable",
+      "actual active Stop not reached or required phase missing"
+    ],
+    "not_a_gate": [
+      "400MB optimization",
+      "returning to baseline memory",
+      "OS exit-info permission"
+    ],
+    "scope": "Host observation constraints only; no automatic product checkpoint decision. Native stop remains the shared durable receipt authority."
+  },
+  "closed_archive_oracle": [
+    "Only after terminal report confirms session_closed=true, otherwise preserve archive and skip DB read",
+    "Read-only SQLite including saved WAL; DB/WAL before/after hashes unchanged",
+    "original asr_request_id Cancelled/cancel_requested and exactly one real-ASR admission",
+    "native stopped record SHA and matching stop.key for original stage; exactly one transcribe session and real model SHA422f",
+    "ASR plan hash/original UUID/model binding; no complete manifest on this ASR cancellation scope",
+    "every DB raw and receipt SHA, published complete chunk file SHA, accepted contiguous prefix/frame cursor",
+    "zero completed chunks explicitly remains an empty prefix, not proof of nonempty prefix preservation"
+  ]
+}
