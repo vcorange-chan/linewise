@@ -291,6 +291,17 @@ fn parse_srt(text: &str) -> Vec<SubtitleCue> {
 /// 行尾 cue 设置忽略（[`find_arrow_line`] 已处理）。已知 WebVTT cue
 /// 组件/字符引用投影为可见正文；原文件字节由调用方保留，不改 source hash。
 fn parse_vtt(text: &str) -> Vec<SubtitleCue> {
+    parse_vtt_version(text, false)
+}
+
+/// Exact pre-visible-text projection, only for resuming an already accepted
+/// processing-v1 command. New imports must use parse_cues instead.
+#[doc(hidden)]
+pub fn parse_vtt_legacy_v1(text: &str) -> Vec<SubtitleCue> {
+    parse_vtt_version(text, true)
+}
+
+fn parse_vtt_version(text: &str, legacy: bool) -> Vec<SubtitleCue> {
     let mut lines = text.lines();
     let header_ok = lines
         .next()
@@ -302,15 +313,24 @@ fn parse_vtt(text: &str) -> Vec<SubtitleCue> {
     let body: String = lines.collect::<Vec<&str>>().join("\n");
     for block in blocks(&body) {
         let first = block.first().map(String::as_str).unwrap_or_default();
-        if first == "NOTE"
-            || first.starts_with("NOTE ")
-            || first.starts_with("NOTE\t")
-            || matches!(first, "STYLE" | "REGION")
-        {
+        let ignore = if legacy {
+            first.starts_with("NOTE") || first.starts_with("STYLE") || first.starts_with("REGION")
+        } else {
+            first == "NOTE"
+                || first.starts_with("NOTE ")
+                || first.starts_with("NOTE\t")
+                || matches!(first, "STYLE" | "REGION")
+        };
+        if ignore {
             continue;
         }
         if let Some((arrow_idx, start, end)) = find_arrow_line(&block) {
-            let cue_text = vtt_visible_text(&block[arrow_idx + 1..].join("\n"));
+            let payload = block[arrow_idx + 1..].join("\n");
+            let cue_text = if legacy {
+                payload
+            } else {
+                vtt_visible_text(&payload)
+            };
             if !cue_text.trim().is_empty() {
                 items.push((start, end, cue_text));
             }

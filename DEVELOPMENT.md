@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+VTT 可见正文升级以 processing_version=2 纳入新任务身份；旧 UUID 仅在 v2 存储冲突后尝试相同输入/服务的原 v1 指纹，沿精确 legacy 解析重建原 payload/task。旧未知 Intent 不会改成新付费任务；旧 raw 与完成结果继续原样重放，v2 重试保持新解析。四项真实 SQLite 升级回归及 core/app/test 严格 Clippy 通过。原件 source hash 不变，已完成旧课程不静默改正文；新 UUID 遇旧处理版本按既有规则要求显式重建。
+
+用户 ADR-CODEX-06 已登记 02/06/09/16 正文与相应 HTML：当前极客版先完成本地模型文件导入/必要校验/私有保存/重启，完整 OTA 留到后续。现有 `pickPrivateModel` 与设置页文件夹入口已实现，下一步是最新真机验证，不重复建设。下载目录一小时与两小时课程的只读清单及自然 33.8 秒派生音频身份见 `validation/course-test-materials-20261018.json`；原视频/MP3/VTT 未修改、个人课件不入 Git。上述源码/夹具工作不提高 37/60，真机流程和正式包仍分别验收。
+
 恢复补录批：`NativeStageDriver` 对已经证明停止且已绑定执行进程的旧代，只核对该代固定 final 文件并将原件登记回 SQLite；旧 key/stop 不变，未绑定、坏文件或拒绝收条不会借此重发。Android source 装配改为惰性 decode/ASR：原 decode 文件与已保存 chunk manifest/raw 可在模型移除、JNI 未注册时继续后续制课；只有新派发或缺块续推才访问模型和平台。新增真实 SQLite 回归覆盖识别后分组失败→删模型并禁用桥→同 UUID Resume，decode/load 均维持一次。19 项 bootstrap 定向回归与 bootstrap/FFI all-targets 严格 Clippy 通过；Windows 硬链接发布回归需正常本机权限，受限环境失败的首轮未记为通过。平台 JNI recipe 同时绑定已冻结六个 adapter/build 输入及完整 upstream pin；此批不改 JNI 二进制。
 
 追加真实 Windows 子进程断点：子进程持有实际 worker 文件锁，写完并同步原件，通过不可覆盖 final 发布后、尚未保存原件收条时，被父进程 kill 并 wait。新 worker 重新取得锁，按已保存进程出生身份确认死亡、登记旧代停止，再同 UUID/新 generation 接回原 final；原件字节一致且 Native 入口设为 panic、未被再次调用。该进程回归及其定向严格 Clippy 通过。它证明发布/登记间隙恢复，不宣称真实模型任意 chunk kill 或 Android 生命周期已经通过。
