@@ -36,6 +36,26 @@ pub struct Subtitle {
     pub lang: String,
 }
 
+/// 文本轨的文本-音频对齐状态（三态；04-业务逻辑 §0、07 验收 #22、
+/// 数据流图 ②）。
+///
+/// 对齐执行（forced alignment）与失败降级提示归装配层工序（执行归属
+/// 质疑清单 Q28 待裁）；core 落类型供状态贯通——[`crate::parse`] 的
+/// TXT 路径即 [`TrackAlignment::None`]（此前 parse 注释引用无类型承载
+/// 的「alignment none」修辞，2026-10-17 落型）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackAlignment {
+    /// 无时间轴（TXT 素材解析产物：start=end、无词级戳）——待 forced
+    /// alignment 反填时间轴后升级为 [`TrackAlignment::Word`]。
+    None,
+    /// 词级时间戳就绪（词级 cue 直接映射或对齐反填成功）——可逐句精听。
+    Word,
+    /// 对齐失败降级阅读稿——不可逐句播放，须明确提示、不静默失败
+    /// （07 验收 #22）。
+    Degraded,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,5 +91,18 @@ mod tests {
         let legacy = r#"{"id":1,"start_ms":0,"end_ms":9,"text":"hi"}"#;
         let cue: SubtitleCue = serde_json::from_str(legacy).expect("legacy cue");
         assert!(cue.words.is_empty());
+    }
+
+    #[test]
+    fn track_alignment_serde_literals() {
+        // 线上字面量契约：none/word/degraded（07 #22 三态）
+        assert_eq!(serde_json::to_string(&TrackAlignment::None).unwrap(), r#""none""#);
+        assert_eq!(serde_json::to_string(&TrackAlignment::Word).unwrap(), r#""word""#);
+        assert_eq!(
+            serde_json::to_string(&TrackAlignment::Degraded).unwrap(),
+            r#""degraded""#
+        );
+        let parsed: TrackAlignment = serde_json::from_str(r#""degraded""#).unwrap();
+        assert_eq!(parsed, TrackAlignment::Degraded);
     }
 }

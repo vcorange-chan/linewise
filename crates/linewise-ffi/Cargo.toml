@@ -1,8 +1,26 @@
 [package]
-name = "linewise-ffi"
+# 包名用下划线：cargokit 按 cargo「package 名」定位产物（.dll/.lib），而 cargo
+# 产物名按 lib target 名（连字符→下划线）；连字符包名会致 linewise-ffi.lib vs
+# 实际 linewise_ffi.lib 永不匹配。目录名保持 crates/linewise-ffi（workspace
+# members 按路径引用，不受影响）。
+name = "linewise_ffi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "linewise FFI 边界：flutter_rust_bridge 生成代码宿主（占位）"
+description = "linewise FFI 边界：flutter_rust_bridge 类型化 DTO 三通道（命令/查询/事件）最小面，只传输零业务"
+
+[lib]
+crate-type = ["staticlib", "cdylib"]
 
 [dependencies]
+# frb 运行时与 codegen 版本严格一致（=2.13.0）
+flutter_rust_bridge = "=2.13.0"
+
+# 命令 DTO 复用 core serde 类型（frb 原生类型映射，不另造平行类型）
+linewise-core = { workspace = true }
+
+# FFI 面错误兜底（握手版本不符等传输层错误）
+anyhow = { workspace = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

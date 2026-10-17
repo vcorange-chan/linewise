@@ -8,8 +8,9 @@
 //! [`mod@fold`]）、LWW 合并＋三策略路由（[`lww`]）、缓存键与句规范化哈希
 //! （[`cache`]、[`cachekey`]）、同意状态与静音契约的纯数据结构，
 //! 以及 LLM 输出/时间轴的边界校验器（[`validate`]）、三层护栏与听写
-//! 判分引擎（[`guard`]、[`scoring`]）、脏字幕线性化（[`linearize()`]）
-//! 与无损切句/二次切分算法（[`segmentation`]、[`resegment()`]），
+//! 判分引擎（[`guard`]、[`scoring`]）、字幕解析与编码探测（[`parse`]）、
+//! 脏字幕线性化（[`linearize()`]）与无损切句/二次切分算法
+//! （[`segmentation`]、[`resegment()`]），
 //! 作为 Apache/MIT 双许可的开源基础层被各端复用。
 //!
 //! 契约依据：《契约变更单 U0》v2（ADR-U0-01…08，2026-10-17）。
@@ -27,6 +28,7 @@ pub mod learning;
 pub mod linearize;
 pub mod lww;
 pub mod mute;
+pub mod parse;
 pub mod practice;
 pub mod resegment;
 pub mod scoring;
@@ -58,6 +60,10 @@ pub use lww::{
     PreferenceRecord, SyncRecord,
 };
 pub use mute::{MuteReason, MuteSpan, MuteSpans, ProcessedAudioContract};
+pub use parse::{
+    decode_bytes, decode_bytes_with, parse_cues, LegacyCharset, SubtitleFormat,
+    ENC_UTF_16BE, ENC_UTF_16LE, ENC_UTF_8, LRC_LAST_CUE_TAIL_MS,
+};
 pub use practice::{
     sort_for_fold, sort_for_fold_checked, FoldDuplicateKey, FoldInput, FoldPartitionKey,
     FoldSortKey, PracticeEvent,
@@ -72,7 +78,7 @@ pub use scoring::{
 pub use segmentation::{
     segment_cues, SegmentationCheck, SegmentationError, Sentence, SentenceId, SplitFidelity,
 };
-pub use subtitle::{Subtitle, SubtitleCue};
+pub use subtitle::{Subtitle, SubtitleCue, TrackAlignment};
 pub use task::{
     validate_dispatch_order, CancelSettlement, DispatchOrderError, DispatchStep, Stage,
     TaskLifecycle,
