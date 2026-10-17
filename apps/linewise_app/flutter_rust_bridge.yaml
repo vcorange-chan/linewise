@@ -1,0 +1,7 @@
+# flutter_rust_bridge v2 官方配置（官方模板同形）：
+# - rust_root 指向 workspace 成员 crates/linewise-ffi（frb_generated.rs 生成于其 src/）
+# - rust_input 用模块路径写法 crate::api，只扫描 src/api/ 三通道骨架
+# - dart_output 生成到本 Flutter 工程 lib/src/rust/
+rust_input: crate::api
+rust_root: ../../crates/linewise-ffi/
+dart_output: lib/src/rust
