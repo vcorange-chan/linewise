@@ -1,0 +1,54 @@
+{
+  "source": "existing local dependency archive; no downloads/updates",
+  "files": [
+    {
+      "path": "C:\\Users\\1\\AppData\\Local\\Pub\\Cache\\hosted\\pub.dev\\media_kit_libs_windows_video-1.0.11\\windows\\CMakeLists.txt",
+      "bytes": 5505,
+      "sha256": "66b855114b842c7d0641013370c735404131b99b396bb90f153f2f84d9f046da",
+      "md5": "1e76c248a2677c4be4c618a015217cf1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\mpv-dev-x86_64-20230924-git-652a1dd.7z",
+      "bytes": 8785710,
+      "sha256": "dce982222d7a23e4a1c6f0fb6cc39f6e899a6714624b95ea49cff6558ee97572",
+      "md5": "a832ef24b3a6ff97cd2560b5b9d04cd8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\libmpv\\libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+      "md5": "3a6bd0dc9ab32d7b450f06bca2359274"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+      "md5": "3a6bd0dc9ab32d7b450f06bca2359274"
+    }
+  ],
+  "archive_md5_matches_plugin_pin": true,
+  "build_extract_equals_release_dll": true,
+  "flutter_notices": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\data\\flutter_assets\\NOTICES.Z",
+    "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70",
+    "uncompressed_bytes": 1374298,
+    "mpv_hits": 0,
+    "ffmpeg_hits": 0,
+    "libmpv_hits": 0,
+    "matching_lines": [],
+    "legal_conclusion": null
+  },
+  "direct_archive_dll": {
+    "path": "target/windows-candidate-mpv-archive-01/libmpv-2.dll",
+    "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "bytes": 29764622,
+    "equals_release": true
+  },
+  "validation_id": "windows-candidate-mpv-source-01",
+  "dependency_version": "media_kit_libs_windows_video 1.0.11",
+  "archive_url_from_local_cmake": "https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/mpv-dev-x86_64-20230924-git-652a1dd.7z",
+  "candidate_zip_sha256": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0",
+  "candidate_extracted_mpv_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+  "candidate_matches_direct_archive_dll": true,
+  "scope": "Existing local archive/source identity and notice text search only. No legal conclusion, dependency upgrade, browser lookup or download."
+}

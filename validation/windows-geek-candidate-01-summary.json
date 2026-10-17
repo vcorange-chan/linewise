@@ -1,0 +1,315 @@
+{
+  "validation_id": "windows-geek-candidate-01",
+  "status": "package_and_four_native_regressions_passed_ui_not_verified",
+  "candidate_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+  "target": "default lib/main.dart Windows Release ZIP",
+  "zip": {
+    "path": "target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-d724b222.zip",
+    "sha256": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0",
+    "bytes": 37680753
+  },
+  "extraction": {
+    "directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-windows-unpacked-01",
+    "files": 26,
+    "entry_hashes_verified": true,
+    "path_traversal_symlink_and_case_collision_checks": true
+  },
+  "candidate_exe_sha256": "fa9b89dc96d2b97268b9cae512877f5409d476e132c4d69e653a6fee4c47ec41",
+  "candidate_ffi_sha256": "d665c195fcf35d45b28fca8eb49150327c47bcd737b02fa750ee4368fc0e2af0",
+  "candidate_aot_sha256": "e6603e3ca24f1e26b9b9c3b9ee61b27df63368e4363b5afd3ff95f9b733b6232",
+  "content_gate": {
+    "exit_code": 0,
+    "core_files": 10,
+    "install_manifest_entries": 24,
+    "manifest": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\install_manifest.txt",
+      "sha256": "c31c0d4ffc211e08e5a16b807c7e24f12a8e5af7e738ed98e0521be8ca260097",
+      "bytes": 2083
+    },
+    "proof": "target/windows-candidate-01/runtime-contents.json"
+  },
+  "whisper_notice": {
+    "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+    "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "bytes": 1078
+  },
+  "native_tests": {
+    "exit_code": 0,
+    "passed": 4,
+    "skipped": 0,
+    "finished_utc": "2026-10-17T17:52:00.2780885Z",
+    "working_directory": "target/geek-release-source-01/apps/linewise_app",
+    "ffi_loaded_from": "target/geek-windows-unpacked-01/linewise_ffi.dll",
+    "old_03_dll_not_substituted": true,
+    "headless": "target/windows-native-current-03/linewise-headless.exe",
+    "headless_sha256": "759923d728be0d3a3692355f5f90e91976b9b94ff355a39761868a959119e366",
+    "test_source_sha256": {
+      "native_bridge_test.dart": "8f7699d5eddc9b4478108d370f223c41c73622e3ca0a4b9548676ea690f02110",
+      "native_import_test.dart": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+      "native_entry_contract_test.dart": "65004febc8199e8e7f71f3617818dc559fe2e84d90e365ae833d004696e8be5f"
+    },
+    "cases": [
+      "Actual candidate FFI Unicode/precision echo and persisted headless-seeded original UUID replay with only one received HTTP grouping request.",
+      "Actual candidate FFI imports SRT through the configured loopback HTTP grouping route and exports two expected sentences.",
+      "Independent candidate FFI/headless workspaces: same source/UUID import, replay, original conflict messages/codes, export, wrong dictation, four ratings, original learning-result replay and reopen.",
+      "Independent candidate FFI/headless workspaces: gated active job, queued cancellation without dispatch, stable complete queue field comparisons, completion replay and reopen."
+    ],
+    "services": "Explicit loopback HTTP fixtures with synthetic credentials only; no model/ASR/player or external semantic service"
+  },
+  "headless_source_proof": {
+    "path": "target/windows-candidate-01/headless-source-proof.json",
+    "checked": 203,
+    "all_match": true,
+    "failures": [],
+    "headless_build_commit": "f22f3c8e612c357ca6413bf51fd95ff4b325fca8",
+    "candidate_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+    "match_counts": {
+      "git_blob": 184,
+      "CRLF_checkout": 19
+    },
+    "method": "Recorded compiled SHA256 matches candidate Git source under exact LF/CRLF-only variants. Git blob/source hashes retained for all 203 Rust/Cargo inputs. This is source identity, not reproducible-binary proof."
+  },
+  "independent_read_only_sqlite": {
+    "all_four_workspaces_closed": true,
+    "business": {
+      "facts_equal": true,
+      "row_counts_per_entry": {
+        "materials": 1,
+        "sentences": 2,
+        "processing_jobs": 1,
+        "practice_events": 5,
+        "srs_records": 1,
+        "wrong_words": 1,
+        "learning_results": 5
+      },
+      "http_received": {
+        "ffi": 1,
+        "headless": 1
+      }
+    },
+    "queue": {
+      "facts_equal": true,
+      "row_counts_per_entry": {
+        "materials": 1,
+        "sentences": 1,
+        "processing_jobs": 2,
+        "practice_events": 0,
+        "srs_records": 0,
+        "wrong_words": 0,
+        "learning_results": 0
+      },
+      "http_received": {
+        "ffi": 1,
+        "headless": 1
+      }
+    },
+    "full_learning_scalar_and_result_blob_facts_compared": true,
+    "proof": "target/windows-candidate-01/sqlite-oracle.json"
+  },
+  "after_tests": {
+    "zip_sha256": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0",
+    "checked_extracted_files": 26,
+    "changed_files": []
+  },
+  "mpv_static_evidence": {
+    "path": "validation/windows-candidate-mpv-source-01.json",
+    "sha256": "5a5f09694d82e3dd89585bfda3eea8d859901acc59fcf26b6eb2c07eb7cb11c0",
+    "archive_md5_pin_matches": true,
+    "direct_archive_dll_matches_candidate": true,
+    "flutter_notices_mpv_ffmpeg_hits": 0,
+    "legal_audit": false
+  },
+  "boundaries": [
+    "Default UI rendered contents and Windows picker remain unverified; no Computer Use retry.",
+    "No ASR/model quality, playback/human listening or complete functional_v3 acceptance is claimed.",
+    "Windows ZIP is verified independently; this is not a completed Both-platform manifest or distribution approval.",
+    "No production source, original package contents, default workspace, credentials or old validation artifacts were changed."
+  ],
+  "proof_files": [
+    {
+      "path": "target/windows-candidate-01/candidate-after.json",
+      "bytes": 148,
+      "sha256": "7e4f99c9c6b8fce62025ea335d014782879d8ee132f970dd2c86532a661d87ae"
+    },
+    {
+      "path": "target/windows-candidate-01/extraction.json",
+      "bytes": 5477,
+      "sha256": "4036d174e10bca91a0409d3b09a84704bcb4c12252062650dbb7cabdf145833c"
+    },
+    {
+      "path": "target/windows-candidate-01/headless-source-proof.json",
+      "bytes": 87980,
+      "sha256": "b05d887eb0651cb5b09f8a633fc2320a21782248059e281e7fc53ae3bf12790d"
+    },
+    {
+      "path": "target/windows-candidate-01/media-notice.json",
+      "bytes": 166,
+      "sha256": "744cb3940dffbfc5255bffd63f82ce4d01d71c2cdb3d8068d8925075c1dbd5b6"
+    },
+    {
+      "path": "target/windows-candidate-01/native-tests-result.json",
+      "bytes": 282,
+      "sha256": "14c99b1ae91c19f82b668197cab4f752c0549cd1575ff2dc27c286208961d0be"
+    },
+    {
+      "path": "target/windows-candidate-01/native-tests.log",
+      "bytes": 1600,
+      "sha256": "ff4a0544796a46704796cc42c0fb5a86b8a7f453ed35fb248878f21d3e6cd421"
+    },
+    {
+      "path": "target/windows-candidate-01/runtime-contents.json",
+      "bytes": 3605,
+      "sha256": "d230c5ef176a488d62d3c85ba550ce2bcda1fc1cb85b1cb96b346c735996ba53"
+    },
+    {
+      "path": "target/windows-candidate-01/sqlite-oracle.json",
+      "bytes": 9794,
+      "sha256": "4133d9a8964edd815830a9d3e8b16925c1e4c33d5d24b33100710e57c835955a"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/bridge/ops.jsonl",
+      "bytes": 327,
+      "sha256": "dfa0dfc8c3596eb2a8a5fc919df535a6580a7c06affcb54c24b3940b11188cfa"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/bridge/services.json",
+      "bytes": 233,
+      "sha256": "6a68698ee8dff3f3a2f259e728e030f3bebd5b896c0cc102031921030e6b3a11"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/bridge/state.sqlite.closed",
+      "bytes": 299008,
+      "sha256": "aac76b3a518f0c9e7dc10cab92c570524db770a25bb51eeca5d124c3b226cb38"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/bridge/state.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/evidence.json",
+      "bytes": 16835,
+      "sha256": "3f6555e8765fe0becebc6ce6562ff5d7c771d51b07d87610cfd6f9136791dee7"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/ffi.sqlite",
+      "bytes": 307200,
+      "sha256": "0343c61cc1bec250efa963d2e163393daaa3b75c9243d09bb9a466821fdc6a76"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/ffi.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/ffi.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/ffi.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/headless.sqlite",
+      "bytes": 307200,
+      "sha256": "4a0ad3607cc2195dbdc3d83a05d20140e61a54645d228d73dd26c52e811efd66"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/headless.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/headless.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/headless.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/business/services.json",
+      "bytes": 259,
+      "sha256": "414c999fde809d7680c6774dce8243358239db2830faacbb410480262067f6ff"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/evidence.json",
+      "bytes": 10899,
+      "sha256": "62e82b79e2f07590df44463a3652708a3e4bc21db2ec43a1f3b0a066577e01b9"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/ffi.sqlite",
+      "bytes": 299008,
+      "sha256": "c5d1902c5818d2ccb4b275cd30aeb93b5aaea38cef25680595e4e22b75424c57"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/ffi.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/ffi.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/ffi.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/headless.sqlite",
+      "bytes": 299008,
+      "sha256": "a982268b27a226539ccfc7f09c9db539ea706e162b20982eff014c7ac0b88a25"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/headless.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/headless.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/headless.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-candidate-01/native-evidence/queue/services.json",
+      "bytes": 259,
+      "sha256": "02c4d079d3e9deb78204edb2f7305a541fb8be857db7e0a54f362f7000a34fca"
+    },
+    {
+      "path": "target/windows-native-current-03/artifacts.json",
+      "bytes": 284,
+      "sha256": "bf2a8bbc720d52671cbdd4ec5665ab3662f75bfc2f2f6f40a0852fbbf1602a9d"
+    },
+    {
+      "path": "target/windows-native-current-03/source-before.json",
+      "bytes": 24316,
+      "sha256": "53781e02244081618d031542808d937a82a95600a881a815897aa56d1ce6c543"
+    },
+    {
+      "path": "target/windows-native-current-03/source-after.json",
+      "bytes": 24279,
+      "sha256": "c4ce4efdfc19e08dd4906d27bb2bd9b0b1fa36b3ca6eed0ae3b88ad857ecbcb2"
+    },
+    {
+      "path": "target/windows-candidate-mpv-static-01.json",
+      "bytes": 2195,
+      "sha256": "de0d86b7817adf0226b3d661cf184181b86ef429351757c918a7f1679ed94f21"
+    },
+    {
+      "path": "validation/windows-candidate-mpv-source-01.json",
+      "bytes": 2875,
+      "sha256": "5a5f09694d82e3dd89585bfda3eea8d859901acc59fcf26b6eb2c07eb7cb11c0"
+    }
+  ]
+}
