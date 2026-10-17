@@ -320,6 +320,80 @@ trusted Rust permit, and never loads its placeholder model reference.
 There is no performance-threshold or model-selection experiment in this batch.
 400 MB remains an optimization target, and millisecond probes stay stopped.
 
+## Actual default-route cancellation and process-death recovery
+
+Physical run `android-default-lifecycle-20261017-07` used the identified complete
+ARM profile APK from `20261017T170217Z-6212c80cf7d7`. This APK has an explicit
+diagnostic Dart wrapper, but this run launched ordinary `/`, which delegates to
+the product: real ImportPage SAF selection, local-recognition button, progress
+stop/resume buttons and normal workspace. It did not run the short-flow route or
+an instrumentation substitute. It remains distinct from a formal default-main
+release package.
+
+Two separate 95-second natural course excerpts have different content hashes;
+the original Downloads recording was read only. Both are mono PCM16 at 16 kHz,
+1,520,000 frames. Source A starts at 8.489 s, SHA
+`c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a`;
+source B starts at 103.489 s, SHA
+`1c8c87fcd097530458b359ac0d691c82acda972ff76b749fa11d4f9c62ddd860`.
+New shared test copies were selected through live SAF controls. Different names
+alone were not used to claim independent content identity.
+
+Task A `01a14ad9-7b2c-7731-8496-674b17909092` was genuinely active in ASR.
+At actual next-start index 1, SIGSTOP briefly froze the entire app while SQLite,
+WAL and native files were copied. The snapshot proves accepted chunk 0 and cursor
+`(1,480000)`, not merely a raw file. After continuing the app, the real stop button
+was clicked while it still displayed ASR. Final state is Cancelled revision 4,
+generation 1; both native stages are Stopped. Three complete chunks had been
+accepted by then, cursor `(3,1440000)`; no complete manifest exists. Its completed
+prefix was retained unchanged. A was never resumed, and its task ID was not
+reused as the kill/recovery case. The actual foreground service was also absent
+after cancellation.
+
+Task B `01a14adb-6d31-7ca7-9f69-eaa7c4918c09` was independently started and,
+at actual next-start index 1, frozen for an equivalent consistent snapshot. Its
+first chunk was already accepted, cursor `(1,480000)`, while the ASR stage was
+Running. Only then was this application force-stopped, without clearing data or
+uninstalling. Cold product launch retained the same UUID as Interrupted revision
+3, generation 1. Before pressing Resume, a second frozen snapshot proves the old
+ASR stage Stopped, a durable process-death receipt, and worker term 3 -> 4 / PID
+13185 -> 16018. No recovery was inferred from an exception or an unverified PID.
+
+Actual Resume produced next-start indices **1, 2, 3** under the same request,
+generation 2, new term 4 and attempt 2; index 0 was not inferred again. All four
+chunks are accepted, final cursor `(4,1520000)` and the manifest hash is durable.
+Original chunk-0 bytes/hash survive kill, cold start and completion unchanged.
+An independent oracle verifies each v2 envelope, original frame window, exact
+embedded response-byte SHA, execution receipt, SQLite/file raw equality, and
+decoded/source PCM samples. While resumed ASR ran, Home was actually pressed;
+index 2 started while the app was not resumed and its foreground service was
+alive. Returning through the launcher retained PID 16018 and the original task.
+
+Before Resume, the system URI-permission table contained no bucket for this
+application's actual UID. Restoration therefore did not depend on a surviving
+SAF grant. The test did not invoke an explicit revoke API, substitute READ_MEDIA
+app-ops, delete personal media or claim those as grant evidence. Both task native
+stages ultimately stopped and the foreground service was absent.
+
+The **local ASR recovery passed**, but the whole B course did not complete. The
+default workspace has no semantic profile or group-fragments route value; the
+following segmentation dispatch records `not_sent/invalid_input`, and the job
+honestly remains NeedsManual revision 7 at Segment with stable code
+`local_processing_requires_review`. Its ASR task already records raw manifest,
+Parsed and StateAdvanced. No external semantic call, synthetic successful reply,
+new UUID or replay of accepted inference was introduced to hide this boundary.
+Human transcript/listening quality and word-timestamp acceptance are separate.
+The original B task remains bound to its initial service-registry identity.
+Adding an API/profile later does not authorize that UUID to switch identities;
+the shared guard may correctly reject it. A future full-course test must use an
+explicit new task under the chosen configuration. This receipt promises neither
+free reuse of B's ASR in that new task nor implicit rebinding of its old command.
+
+Immutable proof: `validation/android-default-cancel-kill-20261017-07.json`.
+The frozen archives, actual UI trees/screenshots, numeric-only next-start traces,
+own-UID permission summary and service dumps are hash-bound there. Previous
+run-02 unfinished workspace and existing settings/learning data were untouched.
+
 Immutable controlled receipt:
 `validation/native-stage-coordination-20261017T145840Z-334f3bbc4efc.json`
 records 27 unchanged inputs, the actual API/Flutter/compiler artifact hashes,

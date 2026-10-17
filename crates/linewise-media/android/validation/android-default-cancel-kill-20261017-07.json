@@ -1,0 +1,580 @@
+{
+  "run_id": "android-default-lifecycle-20261017-07",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T170217Z-6212c80cf7d7",
+  "apk_sha256": "8b344614978f800dc1ba96a93f77cdc28e9387278c9783b08f6aa138f23a82dc",
+  "route": "/",
+  "real_production_pages_and_ports": true,
+  "formal_default_main_release": false,
+  "data_cleared_or_app_uninstalled": false,
+  "old_run02_recovered": false,
+  "task_A": {
+    "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+    "active_ASR_cancel_passed": true,
+    "trigger": "actual_processing_page_stop_button",
+    "prefix_frozen_before_cancel": {
+      "pid": "13185",
+      "jobs": [
+        {
+          "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+          "state": "active",
+          "revision": 2,
+          "generation": 1,
+          "stage": "asr",
+          "cancel_requested": 0
+        }
+      ],
+      "plans": [
+        {
+          "plan_id": "0fb621cc61301ceba261f5347f578a1cbdd1103fcdf5443a03c717adbdf48e2a",
+          "next_index": 1,
+          "next_frame": 480000
+        }
+      ],
+      "chunks": [
+        {
+          "plan_id": "0fb621cc61301ceba261f5347f578a1cbdd1103fcdf5443a03c717adbdf48e2a",
+          "chunk_index": 0,
+          "accepted": 1,
+          "raw_hash": "1a8d8e3fc6344cb4e3733fc455d33b51452f7d0087c83d45ed121027ca116c83"
+        }
+      ],
+      "stages": [
+        {
+          "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+          "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+          "attempt": 1,
+          "state": "stopped",
+          "revision": 4,
+          "generation": 1,
+          "owner_id": "ffi-13185-0",
+          "owner_term": 3
+        },
+        {
+          "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+          "stage_id": "25fc273f697882c5e2846ef458a016f74f4b446055fe512f44d7f46e41ede5f8",
+          "attempt": 1,
+          "state": "running",
+          "revision": 2,
+          "generation": 1,
+          "owner_id": "ffi-13185-0",
+          "owner_term": 3
+        }
+      ],
+      "workers": [
+        {
+          "owner_id": "ffi-13185-0",
+          "term": 3
+        }
+      ],
+      "death_receipts": [],
+      "archive_sha256": "088a104e9be6dce2e85df5c71df8f6b210739972eebe372618877fea4e43c3c0",
+      "frozen_with_sigstop": true,
+      "target_request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+      "accepted_prefix_confirmed": true
+    },
+    "final_state": {
+      "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+      "state": "cancelled",
+      "stage": "asr",
+      "revision": 4,
+      "generation": 1,
+      "cancel_requested": 1,
+      "owner_id": "ffi-13185-0",
+      "owner_term": 3
+    },
+    "all_native_stages_stopped": true,
+    "automatic_service_absent": true,
+    "resume_not_attempted": true,
+    "native_evidence": {
+      "source_sha256": "c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a",
+      "source_frame_payload_equals_decoded": true,
+      "plan_id": "0fb621cc61301ceba261f5347f578a1cbdd1103fcdf5443a03c717adbdf48e2a",
+      "engine_recipe_hash": "fc8803106acc2db145880fc467312aa1312ae35846277532fb8d2d702e656af6",
+      "next_index": 3,
+      "next_frame": 1440000,
+      "manifest_sha256": null,
+      "accepted_chunks": [
+        {
+          "window": {
+            "index": 0,
+            "start_frame": 0,
+            "end_frame": 480000
+          },
+          "raw_hash": "1a8d8e3fc6344cb4e3733fc455d33b51452f7d0087c83d45ed121027ca116c83",
+          "raw_bytes": 2649,
+          "response_sha256": "1a4719ed6a036a912555e9fb18ab674dd531e7b72598ef337de8ca1827ee3ccd",
+          "execution": {
+            "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+            "worker": {
+              "owner_id": "ffi-13185-0",
+              "term": 3
+            },
+            "generation": 1,
+            "stage_id": "25fc273f697882c5e2846ef458a016f74f4b446055fe512f44d7f46e41ede5f8",
+            "attempt": 1,
+            "request_hash": "37ae462ac0c100056f95e80636273a6824e466a1dfba40c8cebb3d050b335b6f",
+            "broker_session": "native-audio-v1:c4838a567b2ecb89b6bea91a90dd6ef2a6c9a717c8f4f95a28fa9962abdaa170"
+          },
+          "word_count": 10
+        },
+        {
+          "window": {
+            "index": 1,
+            "start_frame": 480000,
+            "end_frame": 960000
+          },
+          "raw_hash": "75e5e4df6c54b31b5743eefaae32371315b32c37a43ef4ed4afb5d442e0a08a8",
+          "raw_bytes": 4865,
+          "response_sha256": "d506379a8a6824786d1503e1d7fe4d942aa2e2ab34fd8831174a93a88556f4c9",
+          "execution": {
+            "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+            "worker": {
+              "owner_id": "ffi-13185-0",
+              "term": 3
+            },
+            "generation": 1,
+            "stage_id": "25fc273f697882c5e2846ef458a016f74f4b446055fe512f44d7f46e41ede5f8",
+            "attempt": 1,
+            "request_hash": "37ae462ac0c100056f95e80636273a6824e466a1dfba40c8cebb3d050b335b6f",
+            "broker_session": "native-audio-v1:c4838a567b2ecb89b6bea91a90dd6ef2a6c9a717c8f4f95a28fa9962abdaa170"
+          },
+          "word_count": 44
+        },
+        {
+          "window": {
+            "index": 2,
+            "start_frame": 960000,
+            "end_frame": 1440000
+          },
+          "raw_hash": "6da37fc75f6e275ec5256bfa18708e65ca4890c2fa8002f1ded97bac3cf3eade",
+          "raw_bytes": 6993,
+          "response_sha256": "1b757e56e17b5731f630f1dc1278e95d3d9bc6060daa30e713eddee925ccc25f",
+          "execution": {
+            "request_id": "01a14ad9-7b2c-7731-8496-674b17909092",
+            "worker": {
+              "owner_id": "ffi-13185-0",
+              "term": 3
+            },
+            "generation": 1,
+            "stage_id": "25fc273f697882c5e2846ef458a016f74f4b446055fe512f44d7f46e41ede5f8",
+            "attempt": 1,
+            "request_hash": "37ae462ac0c100056f95e80636273a6824e466a1dfba40c8cebb3d050b335b6f",
+            "broker_session": "native-audio-v1:c4838a567b2ecb89b6bea91a90dd6ef2a6c9a717c8f4f95a28fa9962abdaa170"
+          },
+          "word_count": 73
+        }
+      ],
+      "original_accepted_prefix_bytes_unchanged": true
+    }
+  },
+  "task_B": {
+    "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+    "different_source_content_from_A": true,
+    "kill_during_running_ASR": true,
+    "kill_method": "am force-stop after SIGSTOP consistent prefix snapshot",
+    "cold_worker": {
+      "singleton": 1,
+      "owner_id": "ffi-16018-0",
+      "term": 4
+    },
+    "old_worker": {
+      "singleton": 1,
+      "owner_id": "ffi-13185-0",
+      "term": 3
+    },
+    "stopped_and_death_receipt_before_resume": true,
+    "death_receipt": {
+      "key": {
+        "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+        "worker": {
+          "owner_id": "ffi-13185-0",
+          "term": 3
+        },
+        "generation": 1,
+        "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+        "attempt": 1,
+        "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+        "broker_session": "native-audio-v1:44047bad2cd60c04ed34e9997271923e39805ec1b7cbd39bceabec259d667a3c"
+      },
+      "processes": {
+        "coordinator": {
+          "platform": "android",
+          "boot_identity": "11b6fd8e-729d-4dca-816a-e1e9f5227909",
+          "pid": 13185,
+          "start_token": "83221732"
+        },
+        "runner": {
+          "platform": "android",
+          "boot_identity": "11b6fd8e-729d-4dca-816a-e1e9f5227909",
+          "pid": 13185,
+          "start_token": "83221732"
+        }
+      },
+      "verified_by": {
+        "owner_id": "ffi-16018-0",
+        "term": 4
+      }
+    },
+    "death_receipt_sha256": "170221119ac7c93b21407dd28a6f3fdeafc692a25c4df74a068497e8398b4feb",
+    "same_UUID_resume_local_ASR_passed": true,
+    "resumed_next_indices": [
+      1,
+      2,
+      3
+    ],
+    "accepted_index0_not_reinferred": true,
+    "native_evidence": {
+      "source_sha256": "1c8c87fcd097530458b359ac0d691c82acda972ff76b749fa11d4f9c62ddd860",
+      "source_frame_payload_equals_decoded": true,
+      "plan_id": "5538149b17ccb196e0ea1de3efa20dec65c77d15ff2f14acceb6c766238c3c67",
+      "engine_recipe_hash": "fc8803106acc2db145880fc467312aa1312ae35846277532fb8d2d702e656af6",
+      "next_index": 4,
+      "next_frame": 1520000,
+      "manifest_sha256": "70c69597f7efefd20b0b8f1d3c9d3aa86904c51af574213313b2da2a2ad72b10",
+      "accepted_chunks": [
+        {
+          "window": {
+            "index": 0,
+            "start_frame": 0,
+            "end_frame": 480000
+          },
+          "raw_hash": "a1bcbd4163889cbd446a51ab5efb59c4bfdfa88907d4899427908108a9fce1c1",
+          "raw_bytes": 2401,
+          "response_sha256": "c9383e04010801e92e514b3e77d38177a75e70fdfd346d6bf8fc997b91ee7c7f",
+          "execution": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-13185-0",
+              "term": 3
+            },
+            "generation": 1,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 1,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:44047bad2cd60c04ed34e9997271923e39805ec1b7cbd39bceabec259d667a3c"
+          },
+          "word_count": 13
+        },
+        {
+          "window": {
+            "index": 1,
+            "start_frame": 480000,
+            "end_frame": 960000
+          },
+          "raw_hash": "90b8e6f6a0650da6cc5c9ebea88b9009fbae0f85544cd2484ec3a8911509d4fa",
+          "raw_bytes": 6676,
+          "response_sha256": "32b9d766d3d090920737fae3524a15e4a53d58cb4db86def182716550da032ca",
+          "execution": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "word_count": 71
+        },
+        {
+          "window": {
+            "index": 2,
+            "start_frame": 960000,
+            "end_frame": 1440000
+          },
+          "raw_hash": "9a7f0f71908660532dee1a38c246c2cccff42b7a845ec45dc652106977b7a4a8",
+          "raw_bytes": 6489,
+          "response_sha256": "6ea6b07db63e250ee6ba4c2e9c528e3eee4f1189e3299112eb3dbf20714d36b8",
+          "execution": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "word_count": 68
+        },
+        {
+          "window": {
+            "index": 3,
+            "start_frame": 1440000,
+            "end_frame": 1520000
+          },
+          "raw_hash": "6ed1b730e7230454c601459f0546ab2912aa4f6c55be98d81735c0784c526e7b",
+          "raw_bytes": 1395,
+          "response_sha256": "2d0245689ff7c2807cf8e0dea2ebe16fb265dcbbd8f939fb80ff20273b4c92c5",
+          "execution": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "word_count": 1
+        }
+      ],
+      "original_accepted_prefix_bytes_unchanged": true
+    },
+    "background_then_same_process_return": {
+      "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+      "source": "actual_application_numeric_next_start_log",
+      "events": [
+        {
+          "event": "next_start",
+          "key": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "index": 1,
+          "start_frame": 480000,
+          "end_frame": 960000
+        },
+        {
+          "event": "next_start",
+          "key": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "index": 2,
+          "start_frame": 960000,
+          "end_frame": 1440000
+        },
+        {
+          "event": "next_start",
+          "key": {
+            "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+            "worker": {
+              "owner_id": "ffi-16018-0",
+              "term": 4
+            },
+            "generation": 2,
+            "stage_id": "e656ee868fae84881cb937f1d1b210ab90e13eb0e42cf0faed4fae85545dc894",
+            "attempt": 2,
+            "request_hash": "0b491bf274c6f1e564e07f6de79b0565caf98255b1c2a67da2f768026688c65c",
+            "broker_session": "native-audio-v1:b152151daca21fc5bbb5a4ee113517588a7fedf04501d30c4d6ace4f54c3827c"
+          },
+          "index": 3,
+          "start_frame": 1440000,
+          "end_frame": 1520000
+        }
+      ],
+      "home_sent": true,
+      "returned_to_existing_activity": true,
+      "pid_before_home": "16018",
+      "foreground_service_present_while_background": true,
+      "application_is_not_resumed_while_next_chunk_starts": true,
+      "pid_after_return": "16018"
+    },
+    "resume_without_existing_app_URI_grants": {
+      "scope": "system_uri_grant_table_target_app_UID_only",
+      "device_alias": "physical-arm64-01",
+      "package": "dev.linewise.linewise_app",
+      "app_uid": 10316,
+      "complete_system_table_header_recognized": true,
+      "matched_app_UID_buckets": 0,
+      "before_original_task_resume": true,
+      "output_sha256": "11b02a13d12c8a7cacdb74dfc4fc62be88996c115586231d8870587bc7ce25ec",
+      "other_app_grant_content_retained": false,
+      "READ_MEDIA_not_used_as_proxy": true
+    },
+    "explicit_URI_revoke_API_not_invoked": true,
+    "final_state": {
+      "request_id": "01a14adb-6d31-7ca7-9f69-eaa7c4918c09",
+      "state": "needs_manual",
+      "stage": "segment",
+      "revision": 7,
+      "generation": 2,
+      "cancel_requested": 0,
+      "owner_id": "ffi-16018-0",
+      "owner_term": 4
+    },
+    "final_failure": {
+      "kind": "manual",
+      "code": "local_processing_requires_review",
+      "task_id": null
+    },
+    "whole_course_completed": false,
+    "following_semantic_segmentation_profile_missing": {
+      "semantic_profile_count": 0,
+      "semantic_route_count": 4,
+      "group_fragments_route_present": false,
+      "model_path_present": true
+    },
+    "audit": [
+      {
+        "task_id": "00e08799d333b76ad3e40d47fa6bb1c9132d4d2c5cc94fd295535e026d34ceb4",
+        "request_hash": "602af2df2e5c5ea9d79b4eeee36996fb328e49da9abb6bc4c92eb8e3179194ac",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "00e08799d333b76ad3e40d47fa6bb1c9132d4d2c5cc94fd295535e026d34ceb4",
+        "request_hash": "602af2df2e5c5ea9d79b4eeee36996fb328e49da9abb6bc4c92eb8e3179194ac",
+        "attempt": 1,
+        "event": {
+          "kind": "response_persisted",
+          "response_hash": "c6e4fadbedecdafd17ecbdce6a5b9728b7e334aa8d21305313f57cfe702e0bed"
+        }
+      },
+      {
+        "task_id": "3ef7ec26d6a1c197e59a1a2084365979c02ad132e8bfc8bb891cdbab37de4443",
+        "request_hash": "e473b8188b4a7e3b56569e192d0582363d12755864a6f140e796f152bbaf78f3",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "3ef7ec26d6a1c197e59a1a2084365979c02ad132e8bfc8bb891cdbab37de4443",
+        "request_hash": "e473b8188b4a7e3b56569e192d0582363d12755864a6f140e796f152bbaf78f3",
+        "attempt": 1,
+        "event": {
+          "kind": "local_cancelled"
+        }
+      },
+      {
+        "task_id": "5e0f2a1a089f8ef817d92678dbba387b45fb349f33890c7ac555688de9c9bb33",
+        "request_hash": "6056d918835363bfab5b67cdaea185bfcae62da8f4be6493a2858c0e91d17eca",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "5e0f2a1a089f8ef817d92678dbba387b45fb349f33890c7ac555688de9c9bb33",
+        "request_hash": "6056d918835363bfab5b67cdaea185bfcae62da8f4be6493a2858c0e91d17eca",
+        "attempt": 1,
+        "event": {
+          "kind": "not_sent",
+          "proof": "invalid_input"
+        }
+      }
+    ],
+    "all_native_stages_stopped": true,
+    "automatic_service_absent": true
+  },
+  "human_transcript_or_listening_quality_accepted": false,
+  "timing_precision_claimed": false,
+  "memory_threshold_experiment": false,
+  "snapshots_use_frozen_SQLite_and_WAL": true,
+  "raw_file_existence_not_substituted_for_accepted_receipt": true,
+  "evidence_sha256": {
+    "target\\android-default-lifecycle\\20261017-07\\a-after-cancel-services.txt": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c",
+    "target\\android-default-lifecycle\\20261017-07\\a-prefix-next-start.log": "b452cd9588b4221425f26afb533b7cbb8705614eec453770885f35b2fc580504",
+    "target\\android-default-lifecycle\\20261017-07\\a-prefix-trace.json": "51297b138196442e82eed044c6d4bc2b333495b5281405700bc3526a514a9fde",
+    "target\\android-default-lifecycle\\20261017-07\\all-default-next-start.log": "f37f28f54969a72cefc8fe0526d16f2a741a72e743122ff657b5e347ec798493",
+    "target\\android-default-lifecycle\\20261017-07\\b-after-kill-own-uri.txt": "901c90e863af70daa0e3d4ee72e754882d210c2c5b36d863778f6647cdde3f49",
+    "target\\android-default-lifecycle\\20261017-07\\b-after-resume-services.txt": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c",
+    "target\\android-default-lifecycle\\20261017-07\\b-background-resumed-activity.txt": "c6a029b5f91394a45a0f892b83c20221d2759a7896a9b3aa691a9006fe08df54",
+    "target\\android-default-lifecycle\\20261017-07\\b-background-services.txt": "6c902f75ff207e241e1be94a9ad759e2819d80b0470b97b6d19bb90e18b21bb3",
+    "target\\android-default-lifecycle\\20261017-07\\b-before-resume-uri.json": "c4f9e83b0e0a3789a21e534e7deab104bde32461f3b3a35277f2f788c0d51243",
+    "target\\android-default-lifecycle\\20261017-07\\b-prefix-next-start.log": "a0524a3c4beed2579b8c9b0f316b9ab18dde07f33665da94e9e55344e549cf91",
+    "target\\android-default-lifecycle\\20261017-07\\b-prefix-trace.json": "ab84317ea19e6e26abe5e07431f465a19e18bffbe2476f1df40220da53cabc9e",
+    "target\\android-default-lifecycle\\20261017-07\\b-resume-next-start.log": "7a6a4bda276ebacd0680f20395c569c714906e360a1dc0d77a5c57311e4760c4",
+    "target\\android-default-lifecycle\\20261017-07\\b-resume-observation.json": "5ded389d6597975732dc430616bf930da8ffa70789362d53d5d34bb02ecb6846",
+    "target\\android-default-lifecycle\\20261017-07\\b-return-launch.txt": "4a5fd92486d4d60d193d5dac455ff6948602c392d55521814409afe051ef137c",
+    "target\\android-default-lifecycle\\20261017-07\\default-config-shape.json": "3e7fd09a494826d71540904beb6ee87bcb0285fe0fba5cf80d05115edcc1a700",
+    "target\\android-default-lifecycle\\20261017-07\\ui-000.png": "4f15a520d30d225b642718fba96d3b132a777c545ce0d251c481e200e35e57ea",
+    "target\\android-default-lifecycle\\20261017-07\\ui-000.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "target\\android-default-lifecycle\\20261017-07\\ui-001.png": "b060ede3f561d884342fc94d1a64b468d20988f68b86f835ce4d19a3add280aa",
+    "target\\android-default-lifecycle\\20261017-07\\ui-001.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "target\\android-default-lifecycle\\20261017-07\\ui-002.png": "26a17f488699a2ab6327177fec6a3ea21dddf81cd153fa4f200d41344dad9496",
+    "target\\android-default-lifecycle\\20261017-07\\ui-002.xml": "7de3e74f6d206bcd3cdc3312854064ede7f5e140a9573d8c02c8007387c984df",
+    "target\\android-default-lifecycle\\20261017-07\\ui-003.png": "7d0c2d988f3a3c8a59f378360f51f55f7a9338222cd6a1ded7a5ad79383997b6",
+    "target\\android-default-lifecycle\\20261017-07\\ui-003.xml": "7de3e74f6d206bcd3cdc3312854064ede7f5e140a9573d8c02c8007387c984df",
+    "target\\android-default-lifecycle\\20261017-07\\ui-004.png": "22439f852d402678d27c82bc4992f37f81afd0d29434c1320160fe69d310756e",
+    "target\\android-default-lifecycle\\20261017-07\\ui-004.xml": "e1645927c5183d27dcd13a180faa1e07a03c577c0a9d1ec5628720cd61d6301d",
+    "target\\android-default-lifecycle\\20261017-07\\ui-005.png": "0062ea0e4646173a4b38cbcad3107c38adc83bc5ec7ed92b649a532eaf2996c8",
+    "target\\android-default-lifecycle\\20261017-07\\ui-005.xml": "5484b793d19678b2c6c51351c62f1194a1e75b1493a51ae834ff6fd0249e0adb",
+    "target\\android-default-lifecycle\\20261017-07\\ui-006.png": "b74ed367f05bf3201923e4dc424ba48d8cb97bc2845db279a1a5b2ba3224a95a",
+    "target\\android-default-lifecycle\\20261017-07\\ui-006.xml": "62cc9050f91be7a6023d309cb5cf33e5657b78ed2a841bb40ee8875e0491e25b",
+    "target\\android-default-lifecycle\\20261017-07\\ui-007.png": "5f25028bb8a5f8e6548d7b7896f1372e4931493cc93a36d17ea7aa6da259c0af",
+    "target\\android-default-lifecycle\\20261017-07\\ui-007.xml": "62cc9050f91be7a6023d309cb5cf33e5657b78ed2a841bb40ee8875e0491e25b",
+    "target\\android-default-lifecycle\\20261017-07\\ui-008.png": "5f25028bb8a5f8e6548d7b7896f1372e4931493cc93a36d17ea7aa6da259c0af",
+    "target\\android-default-lifecycle\\20261017-07\\ui-008.xml": "62cc9050f91be7a6023d309cb5cf33e5657b78ed2a841bb40ee8875e0491e25b",
+    "target\\android-default-lifecycle\\20261017-07\\ui-009.png": "2a1e5132cfd64904d0ca453551ba5cac61a02f2e8928ed993ed79aee3e0a06f9",
+    "target\\android-default-lifecycle\\20261017-07\\ui-009.xml": "7eb5fae00faf07bcd15af10ea9e94b58ca1b0207858d43926ab0d270ce5d2d7e",
+    "target\\android-default-lifecycle\\20261017-07\\ui-010.png": "2a1e5132cfd64904d0ca453551ba5cac61a02f2e8928ed993ed79aee3e0a06f9",
+    "target\\android-default-lifecycle\\20261017-07\\ui-010.xml": "7eb5fae00faf07bcd15af10ea9e94b58ca1b0207858d43926ab0d270ce5d2d7e",
+    "target\\android-default-lifecycle\\20261017-07\\ui-011.png": "2a1e5132cfd64904d0ca453551ba5cac61a02f2e8928ed993ed79aee3e0a06f9",
+    "target\\android-default-lifecycle\\20261017-07\\ui-011.xml": "7eb5fae00faf07bcd15af10ea9e94b58ca1b0207858d43926ab0d270ce5d2d7e",
+    "target\\android-default-lifecycle\\20261017-07\\ui-012.png": "2a1e5132cfd64904d0ca453551ba5cac61a02f2e8928ed993ed79aee3e0a06f9",
+    "target\\android-default-lifecycle\\20261017-07\\ui-012.xml": "7eb5fae00faf07bcd15af10ea9e94b58ca1b0207858d43926ab0d270ce5d2d7e",
+    "target\\android-default-lifecycle\\20261017-07\\ui-013.png": "760e7d21b85792ecc0087ce6fc11a9ed2aa2e7db72a6fbb5bba6dfc97b1b0af1",
+    "target\\android-default-lifecycle\\20261017-07\\ui-013.xml": "94591da6eee9b9cc401a1e0ed009a14b14c5c6e888cf5acfe88a680ec84581ca",
+    "target\\android-default-lifecycle\\20261017-07\\ui-014.png": "12fc124501f3821ccd610d5a65781869bef9b85fddd1dc300bdb469b3409d67c",
+    "target\\android-default-lifecycle\\20261017-07\\ui-014.xml": "94591da6eee9b9cc401a1e0ed009a14b14c5c6e888cf5acfe88a680ec84581ca",
+    "target\\android-default-lifecycle\\20261017-07\\ui-015.png": "f56d2b7f7832a4eaa60e88fa37b36b53668da5c81ca4f10e4a20676f49e99955",
+    "target\\android-default-lifecycle\\20261017-07\\ui-015.xml": "15fef0f2dc5ad5a9d0186d74e3adac0908005628bb9008dd089941ef065b8ce6",
+    "target\\android-default-lifecycle\\20261017-07\\ui-016.png": "e40332372c83da3960fa1f4fef91ff12875594e653b94178c28f7b36ecfdc805",
+    "target\\android-default-lifecycle\\20261017-07\\ui-016.xml": "7e2a3ba054e6d6439a5a6b92142d14981d7981fc09b236ade5719f8305795aa0",
+    "target\\android-default-lifecycle\\20261017-07\\ui-017.png": "63fcebee6d5d6ad60a5379e4a92982704a8128bf6a443a91d4beefbb80e22916",
+    "target\\android-default-lifecycle\\20261017-07\\ui-017.xml": "9a86ac8ce48f1e40c02425342185e7a267e64a292be2cf6b4706cf623fa99554",
+    "target\\android-default-lifecycle\\20261017-07\\ui-018.png": "01a6eaa528766658614326253146f3729999e8bdca79558c6891299cdebd4fdc",
+    "target\\android-default-lifecycle\\20261017-07\\ui-018.xml": "9a86ac8ce48f1e40c02425342185e7a267e64a292be2cf6b4706cf623fa99554",
+    "target\\android-default-lifecycle\\20261017-07\\ui-019.png": "90801428e481c9635242ce948017f13aef402d065c30b3994ca2d112d14dca14",
+    "target\\android-default-lifecycle\\20261017-07\\ui-019.xml": "5ce3be5a6d744deea3c25c142e8f62e6b7efc50abaaa6726051f3918b02206c4",
+    "target\\android-default-lifecycle\\20261017-07\\ui-020.png": "65d36bca8da6c3d86db085498c6f0f838dfecfa7afcd0c573ca61cdaf7d8e613",
+    "target\\android-default-lifecycle\\20261017-07\\ui-020.xml": "7de3e74f6d206bcd3cdc3312854064ede7f5e140a9573d8c02c8007387c984df",
+    "target\\android-default-lifecycle\\20261017-07\\ui-021.png": "65d36bca8da6c3d86db085498c6f0f838dfecfa7afcd0c573ca61cdaf7d8e613",
+    "target\\android-default-lifecycle\\20261017-07\\ui-021.xml": "7de3e74f6d206bcd3cdc3312854064ede7f5e140a9573d8c02c8007387c984df",
+    "target\\android-default-lifecycle\\20261017-07\\ui-022.png": "f3f9547e0654271668633c2d5a7d27e6052b24bcbee859294417bfa9a2a13f10",
+    "target\\android-default-lifecycle\\20261017-07\\ui-022.xml": "3c75996bc0111afd0dcf6d354327bdad5c0f13a2b20ec0de20f6a67e925a367c",
+    "target\\android-default-lifecycle\\20261017-07\\ui-023.png": "f3f9547e0654271668633c2d5a7d27e6052b24bcbee859294417bfa9a2a13f10",
+    "target\\android-default-lifecycle\\20261017-07\\ui-023.xml": "3c75996bc0111afd0dcf6d354327bdad5c0f13a2b20ec0de20f6a67e925a367c",
+    "target\\android-default-lifecycle\\20261017-07\\ui-024.png": "cfd75d1fc9077b136a05d5d8ca3db6c7a1a291d1f01ace99a801a6163c761fd9",
+    "target\\android-default-lifecycle\\20261017-07\\ui-024.xml": "53759aa1a2e0a0e0122a010bd63a4f31701903eed58094e7544456290b885008",
+    "target\\android-default-lifecycle\\20261017-07\\ui-025.png": "50c4efc7ffc0abe3630c3e9cf59f3f2f167a33bd3dea4dd078086d1161c0d293",
+    "target\\android-default-lifecycle\\20261017-07\\ui-025.xml": "b31c503ce5dc4339a27722154ced31b871cf8f669ef45ff61791cdc7af0791ff",
+    "target\\android-default-lifecycle\\20261017-07\\ui-026.png": "781b74c72e5a02f5c6d046918622eabea35586911bab8ff3f76c99293af013a2",
+    "target\\android-default-lifecycle\\20261017-07\\ui-026.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "target\\android-default-lifecycle\\20261017-07\\ui-027.png": "5cdef00e5f87c2b60d0a3a5df856bf6efb0e24c889953a3d4ed99d90c518677d",
+    "target\\android-default-lifecycle\\20261017-07\\ui-027.xml": "0b51b67fe419d0229604167f5a758df906fdd73991aae09fcbf02ba6aba99efb",
+    "target\\android-default-lifecycle\\20261017-07\\ui-028.png": "537cdb15ec87ea60d8b7a095614ea74e94949b776e74ea06bb5efe8acebbe272",
+    "target\\android-default-lifecycle\\20261017-07\\ui-028.xml": "ebeb6d11bdf08c62a990650de6698e85590b0d8a1addca5c9da8311f593e3aed",
+    "target\\android-default-lifecycle\\20261017-07\\ui-029.png": "30448b1dfe9a3baabeed43c5a29fea3db79f443786c38a3b76af61683bc0a561",
+    "target\\android-default-lifecycle\\20261017-07\\ui-029.xml": "d3f2d11dfa7b4a2936dfcd1cbe37a2538dc6bcd28201abf7a8ad4fd57a0bde5d",
+    "target\\android-default-lifecycle\\20261017-07\\a-after-cancel\\frozen.tar": "5cd503b36495f4ebc33d867bb62869f76d68d644f731891f2dabf7b4382d7b83",
+    "target\\android-default-lifecycle\\20261017-07\\a-after-cancel\\summary.json": "4279f457234b8f1ec2bd72b3b29f0774ab9f00a352e6e5ea1601a0c4b8356e16",
+    "target\\android-default-lifecycle\\20261017-07\\a-prefix\\frozen.tar": "088a104e9be6dce2e85df5c71df8f6b210739972eebe372618877fea4e43c3c0",
+    "target\\android-default-lifecycle\\20261017-07\\a-prefix\\summary.json": "f6003fab979736d45d14c442f7d2318b2c79106b1c727f22ec06dfc6706bd11c",
+    "target\\android-default-lifecycle\\20261017-07\\b-after-resume\\frozen.tar": "5652bb14754ba59be51c52a7fb0be608a4dee9749c267aa50bd1620c4d5fdb68",
+    "target\\android-default-lifecycle\\20261017-07\\b-after-resume\\summary.json": "eb30b9b062b5f720966b6c66fedca882bc3a5afb2f1b2d80ff1b338a9906b728",
+    "target\\android-default-lifecycle\\20261017-07\\b-cold-before-resume\\frozen.tar": "02e7b7db8e4e5c2b6dbe1f20bc52319ca51add0582be950c03ab92ee89977288",
+    "target\\android-default-lifecycle\\20261017-07\\b-cold-before-resume\\summary.json": "0958d69fe94c474101beab76aa35069c82f5215a31e64008cc19ded9be2f601c",
+    "target\\android-default-lifecycle\\20261017-07\\b-prefix\\frozen.tar": "0b8be432de17df31e6e0b18c74664d65b0d116a502e75f64d3294ed30efbd226",
+    "target\\android-default-lifecycle\\20261017-07\\b-prefix\\summary.json": "98a9b975f12f156bffd2a5c670e644d1e558d78cfee6c4bac32e7ff039da327b"
+  }
+}
