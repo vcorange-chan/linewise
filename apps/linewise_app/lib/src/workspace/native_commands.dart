@@ -10,9 +10,12 @@ class NativeCommandSuperseded implements Exception {
 }
 
 class NativePauseUnconfirmed implements Exception {
-  const NativePauseUnconfirmed();
+  const NativePauseUnconfirmed({this.phase = 'unknown', this.elapsedMs = 0});
+  final String phase;
+  final int elapsedMs;
   @override
-  String toString() => 'Native pause could not be confirmed';
+  String toString() =>
+      'Native pause could not be confirmed ($phase, ${elapsedMs}ms)';
 }
 
 /// One native command executor. A stale command may already have taken effect;
@@ -30,7 +33,7 @@ class NativePlaybackCommandBroker {
   Future<void> _tail = Future.value();
   final Set<Future<dynamic>> _pendingNative = {};
   int _epoch = 0;
-  bool _pauseUncertain = false;
+  NativePauseUnconfirmed? _pauseFailure;
   int get epoch => _epoch;
   int invalidate() => ++_epoch;
   bool isCurrent(int epoch) => epoch == _epoch;
@@ -48,7 +51,7 @@ class NativePlaybackCommandBroker {
   Future<T> run<T>(int epoch, Future<T> Function() command) {
     final task = _tail.then<T>((_) async {
       check(epoch);
-      if (_pauseUncertain) throw const NativePauseUnconfirmed();
+      if (_pauseFailure != null) throw _pauseFailure!;
       final T value;
       try {
         value = await command();
@@ -101,10 +104,13 @@ class NativePlaybackCommandBroker {
   }
 
   Future<void> _pauseConfirmed() async {
+    final elapsed = Stopwatch()..start();
+    var phase = 'command';
     try {
       // media_kit waits for player/video-controller cold initialization before
       // issuing pause. The confirmation deadline starts after command response.
       await _track(port.pause()).timeout(commandTimeout);
+      phase = 'confirmation';
       final deadline = Stopwatch()..start();
       while (deadline.elapsed < pauseTimeout) {
         final remaining = pauseTimeout - deadline.elapsed;
@@ -118,10 +124,16 @@ class NativePlaybackCommandBroker {
         );
       }
     } catch (_) {
-      _pauseUncertain = true;
-      throw const NativePauseUnconfirmed();
+      _pauseFailure ??= NativePauseUnconfirmed(
+        phase: phase,
+        elapsedMs: elapsed.elapsedMilliseconds,
+      );
+      throw _pauseFailure!;
     }
-    _pauseUncertain = true;
-    throw const NativePauseUnconfirmed();
+    _pauseFailure ??= NativePauseUnconfirmed(
+      phase: phase,
+      elapsedMs: elapsed.elapsedMilliseconds,
+    );
+    throw _pauseFailure!;
   }
 }

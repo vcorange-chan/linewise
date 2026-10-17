@@ -123,4 +123,8 @@ Windows06首次完整构建因并行storage新模块尚未落文件失败（日�
 
 scope仅为应用适配层发出的命令；media_kit_video自身Surface回调内部的vo/vid/seek仍由依赖管理，本批没有fork其内部实现，不能说全播放器所有命令已经纳入本队列。nativeRanges继续默认关闭，AB规则只在Core，未新增clip缓存或模型。
 
-06d完整构建59.4s成功，但首次pause等待视频控制器冷初始化超过原先合并的400ms，被正确阻止后续播放；原报告 `target/windows-native-proof-06d`保留。该轮没有pause=no实际证据，也未进入正常学习链，不能称平台停不住。上述命令/确认分时与23项回归为后续修正，实际06e仍待运行。
+06d完整构建59.4s成功，但原合并400ms窗口内未确认pause，被阻止后续播放；原报告 `target/windows-native-proof-06d`保留。media_kit源码证实pause先等待视频控制器初始化，日志仍在初始GL/Surface，冷初始化是当前判断；旧报告未保留首次phase，不能确证发生在command还是confirmation。该轮没有pause=no实际证据，也未进入正常学习链，不能称平台停不住。上述命令/确认分时与23项回归为后续修正，实际06e仍待运行。
+
+暂停失败诊断另保留首次phase（command/confirmation）与总耗时；后续被阻的play复用同一失败对象，不用“已锁住”遮蔽最初原因。耗时仅为应用命令/确认诊断，非音频停止精度。对应command超时/confirmation拒绝/同一原因复用回归已加，超时和执行控制流未改变。
+
+下一Android队列接线批待处理：NativeWorkspaceApi.cancel目前若Rust cancelCurrent在已关闭session抛错，会跳过Kotlin job取消；须确保两端都尝试取消并保留真实错误，不能因Rust先失败漏停JNI。本broker批未改该入口，不能称此风险已修。

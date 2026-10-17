@@ -70,15 +70,18 @@ void main() {
       port,
       commandTimeout: const Duration(milliseconds: 20),
     );
-    await expectLater(
-      broker.pause(broker.invalidate()),
-      throwsA(isA<NativePauseUnconfirmed>()),
-    );
+    NativePauseUnconfirmed? original;
+    try {
+      await broker.pause(broker.invalidate());
+    } on NativePauseUnconfirmed catch (error) {
+      original = error;
+    }
+    expect(original?.phase, 'command');
     await expectLater(
       broker.run(broker.invalidate(), () async {
         port.calls.add('unsafe-play');
       }),
-      throwsA(isA<NativePauseUnconfirmed>()),
+      throwsA(same(original)),
     );
     port.pauseGate!.complete();
     expect(port.calls, isNot(contains('unsafe-play')));
@@ -275,7 +278,13 @@ void main() {
       final epoch = broker.invalidate();
       await expectLater(
         broker.pause(epoch),
-        throwsA(isA<NativePauseUnconfirmed>()),
+        throwsA(
+          isA<NativePauseUnconfirmed>().having(
+            (error) => error.phase,
+            'phase',
+            'confirmation',
+          ),
+        ),
       );
       await expectLater(
         broker.run(broker.invalidate(), () async {
