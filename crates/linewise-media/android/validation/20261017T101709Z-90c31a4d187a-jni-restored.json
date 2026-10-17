@@ -1,0 +1,21 @@
+{
+  "scope": "compiled default JNI restoration, not a new device ASR run",
+  "default_decoder_init_overlay": null,
+  "vendor_tracked_clean": true,
+  "abi": [
+    {
+      "abi": "x86_64",
+      "bytes": 2043192,
+      "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1755592,
+      "sha256": "6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null
+    }
+  ]
+}

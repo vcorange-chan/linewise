@@ -18,7 +18,9 @@ CPU 运行库固定官方 whisper.cpp v1.9.5 commit `d1be6fde11ac6e0407606b4e42f
 
 ## 2026-10-17 实证及未通过门
 
-- 两个 ABI NDK 编译及 strip 成功。增加数值分配测量后的 x86_64 2,042,680 bytes，arm64-v8a 1,755,160 bytes，不含模型，也不依赖额外 FFmpeg `.so`。JNI SHA256 为 x86_64 `9ba78b4867e6425d518f461190878f29877a5ae2d84d1c2b7be6bbb7d45732ce`、arm64-v8a `0536bdb63907008f2cf819e52772a9f377cb4dbe648b4ef885939d253102f15b`；只有 x86_64 已在模拟器运行，arm64 仍缺真机运行证据。
+用户已明确当前优先级：400MB数值继续保留为项目优化目标，记录所有超标事实；x86_64模拟器profile结果不代表ARM正式包，也不据此阻塞六阶段后续开发。本轮无收益实验归档后，停止连续模型/内存实验，先推进完整学习链与可复现release构建、目标设备稳定性验收。这里不修改冻结设计中的400MB数值，也不把超标改写为达标。
+
+- 两个 ABI NDK 编译及 strip 成功。恢复默认上游初始化后 x86_64 2,043,192 bytes，arm64-v8a 1,755,592 bytes，不含模型，也不依赖额外 FFmpeg `.so`。JNI SHA256 为 x86_64 `eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38`、arm64-v8a `6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5`；增加的常量元数据标识 `decoder_init_overlay=none`。该默认构建本轮只验证编译恢复，设备实测如下分别记录；arm64仍缺真机运行证据。
 - API36.1 x86_64 模拟器实际推理：现有 small.pt 经官方转换得到 487,601,967 bytes GGML；22.05kHz、6.76 秒 Windows 本地 TTS 英文，经 JNI 内重采样后返回 1 段 15 词，37.218 秒。emoji 文件名路径正常。
 - 原始 JSON 文件保存在 `target/media-android-proof/asr-response.json`；真实共享 Rust 重解析和词戳验证测试通过。
 - 真实 JNI 取消：250ms 后设置同一取消标记，模型加载/推理停止且上下文释放，4,821ms 返回 CancellationException；设备 runner 通过。复跑正常推理39.884秒、15词、峰值746,168KB。
@@ -36,6 +38,7 @@ CPU 运行库固定官方 whisper.cpp v1.9.5 commit `d1be6fde11ac6e0407606b4e42f
 | base Q5_1 + 完整 Flutter 调试界面 | 59707625 | 8141 | 561 | 593336 | 20261017T091922Z-acb7190857b3 |
 | base Q5_1 + 完整 AOT/profile 界面 | 59707625 | 8207 | 6651 | 499384 | 20261017T093238Z-6df2575dd44a |
 | base Q5_1 + 完整 profile + 分配测量 | 59707625 | 8186 | 6788 | 500456 | 20261017T095919Z-d9e55c0b17bb |
+| base Q5_1 + profile + 显式初始化实验 | 59707625 | 8181 | 6794 | 502604 | 20261017T101709Z-90c31a4d187a |
 
 Flash Attention 本夹具仅减约 1MB 且更慢，已回退关闭。base Q5_1 是显式取得的官方开发实测资源，不更改产品默认模型，不引入启动下载；SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`。该次 JNI 组件峰值为 394,256,384 bytes，距十进制 400MB 仅约 6MB；测试未启动 Flutter。后续完整调试包首帧/真实 Rust 映射后，ASR 峰值为 **607,576,064 bytes，未过 400MB**。正式发布包/真机仍未测，不能将调试峰值直接当正式包结果，也不能用组件值代替整 App 门。短英文合成夹具正确不代表真实语料/多语言质量。
 
@@ -52,6 +55,16 @@ AOT/profile 包另由无排除任务完整构建，build_id `20261017T092658Z-2f
 数值采集版以完整无排除任务构建，build_id `20261017T095503Z-687823ca1526`（3分23秒），主包57,730,744 bytes，SHA256 `c27d95c5810ad6897856026482f9edf92ff14f9cbffea44f8efc94a013b85126`。AOT布局、所有ABI配套、FFI16KiB及Whisper检查通过；源码起点 `ef6a382`、未提交源码及其hash在构建目录保留，后续文件命令模块不属于此固定包。run `20261017T095919Z-d9e55c0b17bb` 完整15词与原文一致、8186ms，取消6788ms；ASR前RSS252,376KB，最终进程峰500,456KB（512,466,944 bytes），**仍未通过400MB**。原始字节保存后，共享Rust词戳重解析测试通过，其测试二进制及raw hash单独归档。
 
 `runtime.initial_allocated_mb` 只接受固定源码的8类初始化分配行：model59.12、kv_self6.29、kv_cross18.87、kv_pad3.15、conv16.28、encode85.88、cross4.66、decode96.37，单位十进制MB。这些是初始逻辑容量而非RSS，不能直接相加当作实际进程峰值；此版只测量，没有更改图容量、模型、窗口或推理参数。日志回调按精确白名单读取数值，其余消息丢弃，响应不携带正文日志或文件路径。`verify_asr.py --require-allocation-metrics` 要求8个有限正数齐全；`--build-record` 在推理前与完成后均核对安装包身份。
+
+## 默认关闭的初始化实验与负结果
+
+`build_whisper.py --decoder-init-overlay` 只在构建目录生成替代翻译单元，固定 [patches/decoder-init-batch32-v1.patch](patches/decoder-init-batch32-v1.patch) 将初始化占位decoder图的token批从模型文本context改为最多32；不改变KV、模型、实际推理参数或音频窗口。实际图不足时仍由现有GGML allocator扩容。生成器要求规范化上游源码SHA `891168a838301bd2baa5e8b87422a854dafeeb7da914d40a2e4c6bf33ff448ed`、补丁SHA `33b6b3d22b7a63819c97bcf576c35bd05f319c2842f4ada2c880f2c3c84cdecf`、生成源码SHA `a085e66c9b80db4899327484d47a42a718cfe3c9948617c419de3ae31258f075`，CMake再次核对生成源码。改源、向vendor写输出的负例均被拒绝，vendor保持固定commit干净状态。另一AI只读复审确认原目标编译、链接、包含路径设置保留。两ABI均实际编译成功；不带flag时显式清除CMake overlay缓存，默认采用上游原始初始化。
+
+实验完整profile build `20261017T101227Z-ccb74ba36d17` 使用无排除任务构建3分38秒，APK57,731,368 bytes，SHA `f01c77eb2d582174a9eef53fef67adbe687e5ed091e672a1fa26df6e01787d85`；AOT、全ABI配套、FFI16KiB、Whisper检查通过。源码起点 `6f9ddb0` + dirty，构建目录记录改动源码hash；不能据此验收之后的业务接口。
+
+run `20261017T101709Z-90c31a4d187a` 的15词全文、每词起止时间和概率与归档基线逐字段完全一致，8181ms、取消6794ms，原始响应先归档再通过共享Rust重解析。decode初始逻辑容量确实96.37→8.36MB，但最终进程峰502,604KB（514,666,496 bytes），**没有观察到RSS收益，仍超过400MB目标**。两包间其他业务源码亦有变动，约2MB峰值差不能单独归因于补丁；本轮不宣称性能改善。实验默认关闭，已恢复两ABI无overlay产物；设备当时安装的实验包只作为不可变验证工件，后续产品包使用恢复后的默认库。
+
+`build_profile_proof.py --sdk <SDK> --java-home <JDK> --flutter-root <Flutter>` 保留完整profile主包/测试包、构建日志、Git起点、dirty源码hash及APK SHA；不排除Rust/Flutter任务，不自动安装、不下载模型。验证实验可加 `--expect-decoder-overlay decoder-init-batch32-v1 --reference-response <已保存基线JSON>`，要求安装包返回的实验标记正确，并逐字段保持识别证据一致；不能把该脚本的构建成功当作release、目标机或质量验收。
 
 显式量化：先 `build_whisper.py --sdk <SDK> --abi x86_64 --quantizer`，再 `quantize_model.py --adb <adb> --model <本地GGML> --output <新文件> --type q4_0`，运行固定官方离线工具且拒绝覆盖。
 

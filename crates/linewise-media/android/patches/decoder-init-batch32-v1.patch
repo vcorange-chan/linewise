@@ -1,0 +1,13 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -3630,8 +3630,8 @@
+                 [&]() {
+                     const auto & hparams = ctx->model.hparams;
+ 
+-                    // TODO: make sure this is the worst-case scenario
+-                    const int n_tokens = hparams.n_text_ctx;
++                    // Initial reservation only; GGML grows the graph for larger real batches.
++                    const int n_tokens = std::min(32, hparams.n_text_ctx);
+                     const int n_past   = 0;
+ 
+                     whisper_batch_prep_legacy(state->batch, nullptr, n_tokens, n_past, 0);

@@ -20,6 +20,8 @@ def main():
     parser.add_argument("--with-ui", action="store_true", help="Start installed full Flutter app and require its first frame before ASR")
     parser.add_argument("--build-record", type=Path, help="Immutable build.json with build_mode/build_id/apk_sha256; must match installed APK")
     parser.add_argument("--require-allocation-metrics", action="store_true", help="Require all eight numeric-only initialization allocation counters")
+    parser.add_argument("--expect-decoder-overlay", choices=["none", "decoder-init-batch32-v1"], help="Reject a run using a different experimental initializer")
+    parser.add_argument("--reference-response", type=Path, help="Require exactly unchanged language, text, word timings and probabilities against an archived raw response")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_.]+", args.package):
         raise ValueError("Invalid application package")
@@ -74,12 +76,21 @@ def main():
     raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response.json")
     response = json.loads(raw)
     (run / "response.json").write_bytes(raw)
+    if args.expect_decoder_overlay and response.get("runtime", {}).get("decoder_init_overlay") != args.expect_decoder_overlay:
+        raise RuntimeError("Installed decoder initializer does not match requested experiment; raw retained: " + str(run))
     if args.require_allocation_metrics:
         allocations = response.get("runtime", {}).get("initial_allocated_mb", {})
         expected_keys = {"model", "kv_self", "kv_cross", "kv_pad", "conv", "encode", "cross", "decode"}
         if set(allocations) != expected_keys or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0 for value in allocations.values()):
             raise RuntimeError("Initialization allocation metrics incomplete or non-numeric; raw retained: " + str(run))
     proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+    if args.reference_response:
+        reference_bytes = args.reference_response.read_bytes()
+        reference = json.loads(reference_bytes)
+        if response.get("language") != reference.get("language") or response.get("segments") != reference.get("segments"):
+            raise RuntimeError("Recognition evidence changed against archived reference; raw retained: " + str(run))
+        proof["reference_response_sha256"] = hashlib.sha256(reference_bytes).hexdigest()
+        proof["matches_reference_segments"] = True
     apk_paths = adb("shell", "pm", "path", args.package).decode("utf-8").splitlines()
     proof["installed_apk_sha256"] = {
         path.removeprefix("package:"): adb("shell", "sha256sum", path.removeprefix("package:")).split()[0].decode("ascii")

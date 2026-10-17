@@ -1,0 +1,19 @@
+{
+  "build_id": "20261017T101227Z-ccb74ba36d17",
+  "build_mode": "profile",
+  "scope": "x64 AOT/profile full app and instrumentation; no excluded tasks",
+  "git_head_at_start": "6f9ddb01434c6c6dd6e29e93e48e37b4b87a9ec0",
+  "source_dirty": true,
+  "command": [
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\android\\gradlew.bat",
+    ":app:assembleProfile",
+    ":app:assembleDebugAndroidTest",
+    "-Ptarget-platform=android-x64",
+    "-Ptarget=lib/main.dart",
+    "--console=plain"
+  ],
+  "started_utc": "2026-10-17T10:12:27.464498+00:00",
+  "apk_bytes": 57731368,
+  "apk_sha256": "f01c77eb2d582174a9eef53fef67adbe687e5ed091e672a1fa26df6e01787d85",
+  "finished_utc": "2026-10-17T10:16:05.713246+00:00"
+}

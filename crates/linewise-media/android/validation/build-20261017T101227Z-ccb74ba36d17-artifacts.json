@@ -1,0 +1,12 @@
+[
+  {
+    "name": "app-profile.apk",
+    "bytes": 57731368,
+    "sha256": "f01c77eb2d582174a9eef53fef67adbe687e5ed091e672a1fa26df6e01787d85"
+  },
+  {
+    "name": "app-debug-androidTest.apk",
+    "bytes": 359729,
+    "sha256": "853ec25c631ed2bd781d34a0143e432002daee123e69b58ea4c9fd3f2f003c9c"
+  }
+]

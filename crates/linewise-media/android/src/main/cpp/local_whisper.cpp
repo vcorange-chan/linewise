@@ -25,6 +25,11 @@ namespace {
 std::mutex jobs_mutex;
 std::map<jlong, std::shared_ptr<std::atomic_bool>> jobs;
 std::once_flag logger_once;
+#ifdef LINEWISE_DECODER_INIT_OVERLAY
+constexpr const char *decoder_init_overlay = "decoder-init-batch32-v1";
+#else
+constexpr const char *decoder_init_overlay = "none";
+#endif
 
 struct AllocationMetric { const char *name; const char *prefix; };
 constexpr AllocationMetric allocation_metrics[] = {
@@ -292,7 +297,7 @@ std::string transcribe(const std::string &model, const std::string &audio, const
         consumed += chunk_frames;
     }
     struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
-    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"initial_allocated_mb\":" + allocations.json() + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
+    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"initial_allocated_mb\":" + allocations.json() + ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
 }
 }  // namespace
 
