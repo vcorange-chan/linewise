@@ -25,6 +25,36 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def adapter_inputs(abi, overlay_metadata=None):
+    """Exact local translation/build inputs, never inferred from an old binary."""
+    if abi not in {"x86_64", "arm64-v8a"}:
+        raise ValueError("Unsupported local speech ABI")
+    paths = [MODULE / name for name in (
+        "src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp",
+        "CMakeLists.txt", "build_whisper.py",
+    )]
+    if overlay_metadata is not None:
+        if not isinstance(overlay_metadata, dict) or overlay_metadata.get("id") != "decoder-init-batch32-v1":
+            raise ValueError("Unknown explicit decoder overlay identity")
+        build = WORKSPACE / "target" / ("whisper-android-" + ("x64" if abi == "x86_64" else abi))
+        generated = build / "linewise-overlay/whisper.cpp"
+        companion = generated.with_suffix(".json")
+        if json.loads(companion.read_text(encoding="utf-8")) != overlay_metadata:
+            raise ValueError("Decoder overlay proof differs from the build input")
+        paths += [MODULE / "prepare_decoder_overlay.py", MODULE / "patches/decoder-init-batch32-v1.patch", generated, companion]
+    sources = {}
+    for path in paths:
+        if not path.is_file() or not path.resolve().is_relative_to(WORKSPACE.resolve()):
+            raise ValueError("Required adapter source is missing or outside the workspace")
+        sources[path.relative_to(WORKSPACE).as_posix()] = digest(path)
+    return {"version": 1, "sources": sources, "decoder_init_overlay": overlay_metadata}
+
+
+def confirm_adapter_inputs(expected, abi, overlay_metadata=None):
+    if not isinstance(expected, dict) or type(expected.get("version")) is not int or expected.get("version") != 1 or expected != adapter_inputs(abi, overlay_metadata):
+        raise ValueError("Local speech adapter inputs changed during build; refusing publication")
+
+
 def notice_bytes():
     content = NOTICE.read_bytes()
     if hashlib.sha256(content).hexdigest() != NOTICE_SHA256:
@@ -45,6 +75,9 @@ def local_speech_inputs(abis, allow_experiment=False):
             raise ValueError("Local speech library does not match the pinned build identity: " + abi)
         if not allow_experiment and metadata.get("decoder_init_overlay") is not None:
             raise ValueError("Release must not silently include an experimental initializer")
+        if "decoder_init_overlay" not in metadata or "adapter_inputs" not in metadata:
+            raise ValueError("Local speech adapter source identity is missing or stale; explicitly rebuild: " + abi)
+        confirm_adapter_inputs(metadata["adapter_inputs"], abi, metadata["decoder_init_overlay"])
         inputs.append(metadata)
     return inputs
 

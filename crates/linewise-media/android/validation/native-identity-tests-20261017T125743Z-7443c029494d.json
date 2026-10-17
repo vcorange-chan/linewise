@@ -1,0 +1,16 @@
+{
+  "run_id": "20261017T125743Z-7443c029494d",
+  "scope": "temporary_synthetic_native_build_identity_guards",
+  "passed": true,
+  "tests": 11,
+  "failures": 0,
+  "errors": 0,
+  "sources": {
+    "crates\\linewise-media\\android\\build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a",
+    "crates\\linewise-media\\android\\release_support.py": "65cdc0834674092832a27114d95c6fc26813c27cf1b937fc5395e7477e33b1b7",
+    "crates\\linewise-media\\android\\tests\\verify_native_identity.py": "2e27a137188221b19a44a5224563b87d9aec5463a2524d43dbdab281dc445805"
+  },
+  "actual_native_build": false,
+  "models_run": 0,
+  "elf_or_apk_runtime_validation": false
+}

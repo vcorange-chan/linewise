@@ -1,0 +1,26 @@
+{
+  "run_id": "20261017T125818Z-aac0fb80346b",
+  "scope": "actual_legacy_default_jni_missing_adapter_identity_rejected",
+  "passed": true,
+  "inputs": [
+    {
+      "abi": "x86_64",
+      "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38",
+      "metadata_sha256": "111f76e8e9156dba5643626ac773bba0cdd6cc637580506c0c6e75a47f8b7c79",
+      "bytes": 2043192,
+      "rejected": true,
+      "reason": "Local speech adapter source identity is missing or stale; explicitly rebuild: x86_64"
+    },
+    {
+      "abi": "arm64-v8a",
+      "sha256": "6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5",
+      "metadata_sha256": "fbe6d36a7a33bb1128a5ec107345826b80d48a8665188f711feb204e9cb8b91b",
+      "bytes": 1755592,
+      "rejected": true,
+      "reason": "Local speech adapter source identity is missing or stale; explicitly rebuild: arm64-v8a"
+    }
+  ],
+  "old_files_unchanged": true,
+  "models_run": 0,
+  "new_native_build": false
+}
