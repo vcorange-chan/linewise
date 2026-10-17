@@ -11,6 +11,8 @@ Only these scripts run here: no build, no model, no device, no network.
 Run: py scripts/test_release_checks.py
 """
 
+import hashlib
+import importlib.util
 import struct
 import subprocess
 import sys
@@ -18,10 +20,16 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parent.parent
 SUPPORT = REPO / "scripts" / "release_support.py"
 PS1 = REPO / "scripts" / "verify-android-apk.ps1"
+MEDIA_SUPPORT = REPO / "crates/linewise-media/android/release_support.py"
+NOTICE_PATH = "crates/linewise-media/android/licenses/whisper.cpp-LICENSE.txt"
+MEDIA_SPEC = importlib.util.spec_from_file_location("media_release_gate", MEDIA_SUPPORT)
+MEDIA = importlib.util.module_from_spec(MEDIA_SPEC)
+MEDIA_SPEC.loader.exec_module(MEDIA)
 
 MACHINE_ARM64 = 183
 MACHINE_X64 = 62
@@ -127,6 +135,69 @@ def run_ps1(apk_path, abis=("arm64-v8a",), require_whisper=True):
         command.append("-RequireWhisper")
     return subprocess.run(command, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
+
+
+class CanonicalMediaNoticeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Reproduce a clean checkout independently of the developer's working
+        # tree newline settings; do not normalize the package under test.
+        cls.blob = subprocess.check_output(
+            ["git", "show", "HEAD:" + NOTICE_PATH], cwd=REPO)
+
+    def test_clean_git_blob_passes_both_archive_gates(self):
+        self.assertNotIn(b"\r", self.blob)
+        self.assertEqual(len(self.blob), 1078)
+        self.assertEqual(hashlib.sha256(self.blob).hexdigest(), MEDIA.NOTICE_SHA256)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            notice = root / "source-notice.txt"
+            notice.write_bytes(self.blob)
+            release = root / "Release"
+            release.mkdir()
+            with patch.object(MEDIA, "NOTICE", notice):
+                self.assertEqual(MEDIA.notice_bytes(), self.blob)
+                MEDIA.copy_windows_notice(release)
+                copied = release / MEDIA.WINDOWS_NOTICE
+                self.assertEqual(copied.read_bytes(), self.blob)
+                for entry in (MEDIA.WINDOWS_NOTICE, MEDIA.APK_NOTICE):
+                    archive = root / ("windows.zip" if entry == MEDIA.WINDOWS_NOTICE else "android.apk")
+                    with zipfile.ZipFile(archive, "w") as package:
+                        package.writestr(entry, self.blob)
+                    proof = MEDIA.verify_notice_archive(archive, entry)
+                    self.assertEqual(proof["sha256"], MEDIA.NOTICE_SHA256)
+
+    def test_archive_newline_substitution_and_changes_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            notice = root / "source-notice.txt"
+            notice.write_bytes(self.blob)
+            with patch.object(MEDIA, "NOTICE", notice):
+                for entry in (MEDIA.WINDOWS_NOTICE, MEDIA.APK_NOTICE):
+                    for changed in (self.blob.replace(b"\n", b"\r\n"), self.blob + b" "):
+                        with self.subTest(entry=entry, length=len(changed)):
+                            archive = root / "changed.zip"
+                            with zipfile.ZipFile(archive, "w") as package:
+                                package.writestr(entry, changed)
+                            with self.assertRaises(ValueError):
+                                MEDIA.verify_notice_archive(archive, entry)
+
+    def test_source_crlf_is_rejected_and_existing_notice_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            notice = root / "source-notice.txt"
+            notice.write_bytes(self.blob.replace(b"\n", b"\r\n"))
+            with patch.object(MEDIA, "NOTICE", notice):
+                with self.assertRaises(ValueError):
+                    MEDIA.notice_bytes()
+                notice.write_bytes(self.blob)
+                destination = root / "Release" / MEDIA.WINDOWS_NOTICE
+                destination.parent.mkdir(parents=True)
+                prior = self.blob.replace(b"\n", b"\r\n")
+                destination.write_bytes(prior)
+                with self.assertRaises(ValueError):
+                    MEDIA.copy_windows_notice(root / "Release")
+                self.assertEqual(destination.read_bytes(), prior)
 
 
 class WindowsContentsTests(unittest.TestCase):

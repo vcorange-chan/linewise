@@ -17,7 +17,9 @@ WORKSPACE = MODULE.parents[2]
 NOTICE = MODULE / "licenses/whisper.cpp-LICENSE.txt"
 WINDOWS_NOTICE = "notices/linewise-media/whisper.cpp-LICENSE.txt"
 APK_NOTICE = "assets/whisper.cpp-LICENSE.txt"
-NOTICE_SHA256 = "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285"
+# Exact canonical LF bytes committed to Git (.gitattributes); packages must
+# contain these same bytes, without accepting newline-normalized substitutes.
+NOTICE_SHA256 = "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
 
 
 def digest(path):

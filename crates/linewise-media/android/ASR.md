@@ -97,7 +97,7 @@ JVM run `20261017T120237Z-859284173945` 实际编译 LocalWhisper/LocalSpeechCal
 - `verify-apk-notice --apk <apk>` 核验实际 `assets/whisper.cpp-LICENSE.txt`；`verify-apk-media --apk <apk> --abi x86_64` 另核验APK中JNI唯一条目、大小和SHA与本地默认输入完全相同。根发行脚本还比较打包前后输入身份，拒绝构建途中被更换的ignored产物。
 - `check-apk-signature --apk <apk> --sdk <SDK> --java-home <JDK>` 只调用SDK的 `apksigner verify --print-certs`，输出公开证书指纹和debug签名标记。可给 `--expected-certificate-sha256 <公开指纹>` 核对预期身份；未指定正式身份时不把开发签名标成正式发行。
 
-许可文件固定1099 bytes，SHA256 `bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285`。Android由main.assets接入媒体licenses目录，不夹带模型；Windows由发行脚本显式复制到打包目录。这只是此媒体运行库notice的检查，其他发行依赖仍以各自打包证据为准。
+许可文件使用Git固定的LF原始字节，共1078 bytes，SHA256 `94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d`；Windows和Android归档均要求完全相同的字节，不接受仅换行不同的替代品。Android由main.assets接入媒体licenses目录，不夹带模型；Windows由发行脚本显式复制到打包目录。这只是此媒体运行库notice的检查，其他发行依赖仍以各自打包证据为准。
 
 工具实证 `20261017T102850Z-134f3b3eff7a`：实际PowerShell `Compress-Archive` 产物内notice校验通过；媒体条目ZIP传输正例、同大小JNI字节变造负例、旧真实APK缺notice负例、公开证书不匹配负例均按预期通过。条目ZIP是工具夹具，不能充当可安装APK或完整release证明。
 
