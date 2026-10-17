@@ -20,7 +20,7 @@
 
 - Flutter 组件/真实磁盘日志回归：13 项通过。包含真实 launch 加载失败、延迟握手后销毁、系统返回/命令面板、无配置六页、IME 组词、数字输入不导航、Rust 投影展示、UUID/时间重启复用和输入改变另起请求、reading 投影不触发音频/听写写入，以及 320px 窄屏/横屏六页无溢出。
 - 最新 Windows DLL 原生专项另设实际 DLL/Headless 路径执行，Unicode/整数精度、SQLite 重放与关闭释放 1 项通过。
-- `flutter analyze --no-pub` 无问题。完整 Windows debug runner 构建通过；真实插件加载、视频原件与独立音轨、本地 FFmpeg 准备、Rust 听写保存/复习入队/自评、安全存储实际写读删除均通过。`target/windows-native-proof-02/native_validation.json` errors 为空，8 次句末暂停在实际 mpv 暂停后、seek 前读取 time-pos 媒体位置（随视频帧更新，不能证明真实音频时钟），误差为 23/11/22/20/11/21/19/9 ms，最大 23ms（目标 50ms、上限 80ms）。六页 PNG 已逐张查看；学习页随后限制视频高度，避免控制和正文被挤出首屏。
+- `flutter analyze --no-pub` 无问题。完整 Windows debug runner 构建通过；真实插件加载、视频原件与独立音轨、本地 FFmpeg 准备、Rust 听写保存/复习入队/自评、安全存储实际写读删除均通过。`target/windows-native-proof-02/native_validation.json` errors 为空，8 次句末暂停在实际 mpv 暂停后、seek 前读取 time-pos 媒体位置（随视频帧更新，不能证明真实音频时钟），媒体位置差值为 23/11/22/20/11/21/19/9 ms，最大 23ms；这组值不作音频 NFR 判门。六页 PNG 已逐张查看；学习页随后限制视频高度，避免控制和正文被挤出首屏。
 - runner 分组输入明确采用离线 replay 夹具，只证明真实客户端/共享学习/媒体接线，不能充作真实服务商、完整素材、全部复习档位或发行包验收。Android 本地解码/JNI 专项证据另见仓库 `ANDROID_VALIDATION.md` 及媒体模块记录，不能代替全应用验收。
 
 ## 复现
@@ -37,11 +37,11 @@ flutter run -d windows -t tool/native_validation.dart --no-pub --dart-define=LIN
 
 runner 使用全新验证目录，不覆盖已有学习库；仅建立独立的安全存储临时键，验证后删除。失败写入 `native_validation.json`；不能以 Flutter 工具的退出码或“Lost connection”单独认定通过。学习稿修订可能返回新 material_id，界面直接使用返回课程，并刷新列表，旧课程/练习由 Rust 保留。
 
-第三轮 `target/windows-native-proof-03`：实际视频纹理已从 0x0 变为 32x32，8 次暂停误差 23/15/12/53/38/16/15/38ms，最大 53ms 在 80ms 上限内、一次超过 50ms 目标。Rust 听写/复习继续通过，但 Flutter 在学习页对活跃原生 Texture 执行 `RepaintBoundary.toImage` 的 Future 没有返回，3 分钟验收 watchdog 退出；这轮不能记为全通过，也不属于业务进程自行崩溃。第二轮的黑色视频截图也不能证明可见视频。验收工具改为分别读取实际 mpv 解码帧，并在整页截图中明确遮蔽 Texture，后续仍需实际运行验证这一截图路径。
+第三轮 `target/windows-native-proof-03`：实际视频纹理已从 0x0 变为 32x32，8 次 time-pos 媒体位置差值 23/15/12/53/38/16/15/38ms，最大 53ms；这组值不作音频 NFR 判门。Rust 听写/复习继续通过，但 Flutter 在学习页对活跃原生 Texture 执行 `RepaintBoundary.toImage` 的 Future 没有返回，3 分钟验收 watchdog 退出；这轮不能记为全通过，也不属于业务进程自行崩溃。第二轮的黑色视频截图也不能证明可见视频。验收工具改为分别读取实际 mpv 解码帧，并在整页截图中明确遮蔽 Texture，后续仍需实际运行验证这一截图路径。
 
 工具/模型路径由用户设置；不自动下载模型。Android `target/media-android-jniLibs` 的本地 Whisper 库由媒体模块构建脚本生成，不把模型放进安装包。正式签名和发行验收以发布阶段结果为准。
 
-第四轮 `target/windows-native-proof-04/native_validation.json`：完整 runner 构建 121.6s，`errors=[]`。独立 mpv 解码帧 PNG 32x32，六页截图明确标注 Texture 遮罩，另有阅读稿截图；均已查看。黑帧本身不能证明肉眼可辨的视频内容正确。四档 again/hard/good/easy、设置保存后新 controller 重开与密钥分离、空音轨实际暂停（180ms 后时钟增量 0ms）、已练习还原生成新 id 且旧课程保留、按新 id 复用已有 raw 音频，以及真实 TXT 阅读降级均通过。原课程 `045c5ae5…`、修订 `b2326409…`。8 次暂停误差 15/51/47/50/54/13/50/46ms，最大 54ms，硬门 80ms 全部通过，50ms 目标两次超出；不得只报告早先 23ms 最好轮次。
+第四轮 `target/windows-native-proof-04/native_validation.json`：完整 runner 构建 121.6s，`errors=[]`。独立 mpv 解码帧 PNG 32x32，六页截图明确标注 Texture 遮罩，另有阅读稿截图；均已查看。黑帧本身不能证明肉眼可辨的视频内容正确。四档 again/hard/good/easy、设置保存后新 controller 重开与密钥分离、空音轨实际暂停（180ms 后 time-pos 媒体位置增量 0ms）、已练习还原生成新 id 且旧课程保留、按新 id 复用已有 raw 音频，以及真实 TXT 阅读降级均通过。原课程 `045c5ae5…`、修订 `b2326409…`。8 次 time-pos 媒体位置差值 15/51/47/50/54/13/50/46ms，最大 54ms；不能判断音频终态，也不能只报告早先 23ms 最好轮次。
 
 ## 保持率、每日安排与播放位置接线
 
@@ -74,3 +74,21 @@ progress_dirty 是 Rust 的单次保存提示；设备 apply 后异步串行写 
 `scripts/probe-mpv-range.py` 直接加载现有 Windows libmpv，不改业务句界、缓冲值或独占模式。`target/mpv-range-proof/20261017T100526Z-2cdfcefe545f/probe.json`：真实 WASAPI、彩色视频和外部 raw.wav，运行时依次设置 end=0.4/0.8/0.4 并精确 seek=0/0.4/0，每次都得到 eof-reached=yes、pause=yes，errors为空。300ms后time-pos为0.400000/0.799979/0.400000；EOF后audio-pts不可用，final_error_ms为null，**不能以这三个time-pos值宣称音频暂停NFR通过**。首个探针因精简libmpv未编译ytdl可选开关被拒，已独立保留失败记录，后续移除该无关开关。
 
 按 [官方mpv手册](https://mpv.io/manual/stable/#playback-control)，end为停止终点，keep-open使EOF暂停；运行时写options是否对动态换句生效必须实测，本探针只确认这个能力。若后续采用，唯一边界仍由Rust投影，adapter只执行明确stop_at_ms；EOF后的目标反馈不能由Dart自行按mode/loop推断。物理停止精度仍需要音频环回或进一步输出样本验证。
+
+### 范围探针追加：切点/decodedDuration 与物理停止分开
+
+以下均用本仓库原件，full video/raw.wav前后SHA相同；没有读取或复制旧项目源码。独立PCM输出是探针产物，不改产品全长raw/clean轨。`hr-seek=yes, hr-seek-framedrop=no`与现media_kit寻址设置保持一致：
+
+| 探针场景 | 实际/目标帧数（16kHz） | 结论与证据run后缀 |
+|---|---|---|
+| 视频+外轨，0→0.4s | 6400/6400 | decodedDuration差0ms，0d099ba5ad05 |
+| 视频+外轨，0.4→0.8s | 6134/6400 | 短16.625ms，未过2ms，f0ed8ec9e97e |
+| 同范围仅在探针关闭initial-audio-sync | 6656/6400 | 长16ms，未过2ms，a00100220303 |
+| 音频单player，0.4→0.8s | 6400/6400 | decodedDuration差0ms，da3175bcad7f |
+| 视频+外轨，0→1ms（探针关闭initial sync） | 16/16 | 采样数正确，非WASAPI物理停止，b5d379c8a715 |
+
+官方 `initial-audio-sync` 文档明确会在开始/seek时补静音或裁首样本；这些对照提示音视频同步/seek会影响实际输出起点，不能把责任归给core切点，也不能仅凭首片通过概括所有位置。上述decodedDuration阈值≤2ms仅校验输出样本范围，绝不等同扬声器停止精度。
+
+WASAPI 1ms探针在play前即出现eof-reached=yes、pause=yes、time-pos=0（视频和audio-only均复现，89a304af219b、1bb092bd2928），新代必须先观察EOF清除的严格arming策略因此拒收。这轮5/20ms后续case尚未执行；不能宣称超短流程全部验证。后续应在任何open/play前订阅完成通知，保留启动期间的完成，携Rust generation+play_until_ms回报；旧代/重复不能推进当前播放。自然单句文件EOF、真实设备/loopback、视频内置音频是否泄漏下一句仍需独立证据，当前external-track元数据不证明声音不泄漏。最大误差门不能由P95或旧项目39句数据替代。
+
+Android05c实际截图已取得（归档目录见ANDROID_VALIDATION），视频区仍黑，不能把平台截图握手当可见视频通过；后续工具补原生renderer/codec属性。新增prepare夹具在设置测试刻意清空profiles后未重新配置，故晚期导入失败；已显式恢复隔离fixture再导入，并记录导入/prepare notice及raw_text校验，尚待05d实跑。05c四档/设置重启/密钥/日安排/修订保留等分项通过，完整新增链未通过。

@@ -32,6 +32,7 @@ final report = <String, dynamic>{
   'screenshots': <String>[],
   'pause_samples_ms': <int>[],
   'clock_property': 'audio-pts',
+  'pause_settle_wait_ms': 480,
 };
 
 Future<void> frame() async {
@@ -85,16 +86,69 @@ Future<void> main() async {
   try {
     fixture = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var fixtureCalls = 0;
+    final fixtureOperations = <String, int>{};
     fixture.listen((request) async {
-      await utf8.decoder.bind(request).join();
+      final envelope =
+          jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+      final input = jsonDecode(
+        (envelope['messages'] as List).last['content'] as String,
+      ) as Map;
+      final operation = input['operation'] as String;
+      fixtureOperations.update(
+        operation,
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
       fixtureCalls++;
+      final dynamic content;
+      if (operation == 'rewrite_sentence') {
+        final raw = input['sentence']['raw_text'] as String;
+        final trimmed = raw.startsWith('um ');
+        content = {
+          'schema_version': 2,
+          'ops': [
+            if (trimmed)
+              {
+                'op': 'delete',
+                'src_span': {'start': 0, 'end': 3},
+                'new_text': null,
+                'ts': null,
+                'grounded': raw == 'um hello world' ? false : null,
+                'reason': 'filler',
+              },
+            {
+              'op': 'keep',
+              'src_span': {'start': trimmed ? 3 : 0, 'end': raw.runes.length},
+              'new_text': null,
+              'ts': null,
+              'grounded': null,
+              'reason': null,
+            },
+          ],
+        };
+      } else if (operation == 'verify_equivalence') {
+        content = {'verdict': 'pass'};
+      } else if (operation == 'translate') {
+        content = {'translation': '明确夹具译文'};
+      } else if (input['mode'] == 'untimed_text') {
+        content = {
+          'sentences': [input['text']],
+        };
+      } else {
+        content = {
+          'groups': [
+            [0],
+            [1],
+          ],
+        };
+      }
       request.response.headers.contentType = ContentType.json;
       request.response.write(
         jsonEncode({
           'choices': [
             {
               'finish_reason': 'stop',
-              'message': {'content': '{"groups":[[0],[1]]}'},
+              'message': {'content': jsonEncode(content)},
             },
           ],
         }),
@@ -104,6 +158,7 @@ Future<void> main() async {
     await RustLib.init();
     final pauses = <int>[];
     final immediatePauses = <int>[];
+    final stabilityDeltas = <int>[];
     late WorkspaceController controller;
     late final MediaKitDevice device;
     device = MediaKitDevice(
@@ -116,8 +171,13 @@ Future<void> main() async {
           // Keep seek behind this acceptance hook so it cannot disguise queued
           // output draining. Production does not install a pause hook.
           await Future<void>.delayed(const Duration(milliseconds: 300));
+          final beforeStable = await device.readAudioClockMs();
+          await Future<void>.delayed(const Duration(milliseconds: 180));
           final settled = await device.readAudioClockMs();
-          if (settled != null) pauses.add(settled - 400);
+          if (settled != null && beforeStable != null) {
+            pauses.add(settled - 400);
+            stabilityDeltas.add(settled - beforeStable);
+          }
         }
       },
     );
@@ -143,8 +203,20 @@ Future<void> main() async {
           'credential_ref': 'fixture-key',
           'timeout_ms': 10000,
         },
+        {
+          'id': 'fixture-verify',
+          'endpoint': 'http://127.0.0.1:${fixture.port}/chat/completions',
+          'model': 'independent-verifier-fixture',
+          'credential_ref': 'fixture-key',
+          'timeout_ms': 10000,
+        },
       ],
-      'routes': {'group_fragments': 'fixture-group'},
+      'routes': {
+        'group_fragments': 'fixture-group',
+        'rewrite_sentence': 'fixture-group',
+        'verify_equivalence': 'fixture-verify',
+        'translate': 'fixture-group',
+      },
     };
     await controller.api.configure(fixtureConfig, {
       'fixture-key': 'synthetic-fixture-credential',
@@ -228,7 +300,13 @@ Future<void> main() async {
     }
     report['pause_samples_ms'] = List<int>.of(pauses);
     report['pause_immediate_samples_ms'] = List<int>.of(immediatePauses);
+    report['pause_driver_stability_delta_ms'] = List<int>.of(stabilityDeltas);
     require(pauses.length >= 8, 'Missing actual frozen audio-clock samples');
+    if (stabilityDeltas.any((delta) => delta.abs() > 1)) {
+      (report['errors'] as List).add(
+        'Audio clock did not settle: $stabilityDeltas',
+      );
+    }
     report['sentence_pause_within_80_ms'] = pauses.every(
       (delta) => delta <= 80 && delta >= -50,
     );
@@ -348,35 +426,78 @@ Future<void> main() async {
       'Native review queue was not persisted',
     );
     report['native_dictation_and_review'] = true;
+    final videoProperties = <String, dynamic>{};
+    for (final property in [
+      'vid',
+      'video-codec',
+      'video-params',
+      'current-vo',
+      'vo-configured',
+      'hwdec-current',
+      'path',
+      'pause',
+    ]) {
+      try {
+        videoProperties[property] = await device.readPlaybackProperty(property);
+      } catch (error) {
+        videoProperties[property] = 'unavailable: $error';
+      }
+    }
+    report['native_video_properties'] = videoProperties;
     final decodedFrame = await device.captureVideoFrame().timeout(
       const Duration(seconds: 5),
     );
-    require(
-      decodedFrame != null && decodedFrame.length > 32,
-      'Native decoded video frame unavailable',
-    );
-    await File('${root.path}/native-video-frame.png')
-        .writeAsBytes(decodedFrame!, flush: true);
-    report['native_video_frame'] = '${root.path}/native-video-frame.png';
-    final codec = await ui.instantiateImageCodec(decodedFrame);
-    final videoFrame = (await codec.getNextFrame()).image;
-    final pixels = (await videoFrame.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    ))!.buffer.asUint8List();
-    final colors = <int>{};
-    for (var pixel = 0; pixel + 3 < pixels.length; pixel += 16) {
-      colors.add(
-        (pixels[pixel] << 16) | (pixels[pixel + 1] << 8) | pixels[pixel + 2],
+    if (Platform.isAndroid) {
+      nav.selectRoot(ShellPageId.study);
+      await frame();
+      await File('${root.path}/capture-request.json')
+          .writeAsString(jsonEncode({'name': 'study-video'}), flush: true);
+      final captureAck = File('${root.path}/capture-study-video.done');
+      final captureWait = Stopwatch()..start();
+      while (!await captureAck.exists() &&
+          captureWait.elapsedMilliseconds < 5000) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+      report['android_screencap_acknowledged'] = await captureAck.exists();
+      report['native_frame_api_available'] = decodedFrame != null;
+      if (!await captureAck.exists()) {
+        (report['errors'] as List).add(
+          'Actual Android video screencap was not collected',
+        );
+      }
+    } else {
+      require(
+        decodedFrame != null && decodedFrame.length > 32,
+        'Native decoded video frame unavailable',
       );
     }
-    require(colors.length > 8, 'Video frame has no recognizable color pattern');
-    report['video_frame_pixels'] = {
-      'width': videoFrame.width,
-      'height': videoFrame.height,
-      'sample_colors': colors.length,
-    };
-    videoFrame.dispose();
-    codec.dispose();
+    if (decodedFrame != null && decodedFrame.length > 32) {
+      await File('${root.path}/native-video-frame.png')
+          .writeAsBytes(decodedFrame, flush: true);
+      report['native_video_frame'] = '${root.path}/native-video-frame.png';
+      final codec = await ui.instantiateImageCodec(decodedFrame);
+      final videoFrame = (await codec.getNextFrame()).image;
+      final pixels = (await videoFrame.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!.buffer.asUint8List();
+      final colors = <int>{};
+      for (var pixel = 0; pixel + 3 < pixels.length; pixel += 16) {
+        colors.add(
+          (pixels[pixel] << 16) | (pixels[pixel + 1] << 8) | pixels[pixel + 2],
+        );
+      }
+      require(
+        colors.length > 8,
+        'Video frame has no recognizable color pattern',
+      );
+      report['video_frame_pixels'] = {
+        'width': videoFrame.width,
+        'height': videoFrame.height,
+        'sample_colors': colors.length,
+      };
+      videoFrame.dispose();
+      codec.dispose();
+    }
     captureDevice.maskTexture = true;
     report['study_texture_masked'] = true;
     for (final page in ShellPageId.values) {
@@ -563,6 +684,84 @@ Future<void> main() async {
       'revision_id': revision,
       'original_retained': true,
     };
+    // Explicit synthetic provider replies exercise all preparation dispatches
+    // and the real review button; they are not semantic-quality evidence.
+    // The settings test intentionally reopened an empty provider configuration.
+    // Restore this isolated fixture before making any new provider requests.
+    await controller.api.configure(fixtureConfig, {
+      'fixture-key': 'synthetic-fixture-credential',
+    });
+    final reviewSubtitle = File('${root.path}/review-fixture.srt');
+    await reviewSubtitle.writeAsString(
+      '1\n00:00:00,000 --> 00:00:00,400\num hello world\n\n2\n00:00:00,400 --> 00:00:00,800\num good morning\n',
+    );
+    await controller.importSubtitle(reviewSubtitle.path, 'en');
+    report['review_fixture_import_notice'] = controller.notice;
+    require(
+      controller.sentences.first['raw_text'] == 'um hello world',
+      'Review fixture import failed: ${controller.notice}',
+    );
+    await controller.prepare('zh');
+    report['review_fixture_prepare_notice'] = controller.notice;
+    final suggestion = controller.sentences.first;
+    require(
+      suggestion['has_ungrounded'] == true &&
+          suggestion['translation'] == '明确夹具译文' &&
+          (suggestion['diff'] as List).isNotEmpty &&
+          (fixtureOperations['verify_equivalence'] ?? 0) > 0,
+      'Prepared review lost ungrounded diff or translation: $suggestion',
+    );
+    nav.selectRoot(ShellPageId.review);
+    await frame();
+    OutlinedButton? adoptButton;
+    void findAdopt(Element element) {
+      final widget = element.widget;
+      if (widget is OutlinedButton &&
+          widget.child is Text &&
+          (widget.child as Text).data == '采纳文字建议') {
+        adoptButton = widget;
+      }
+      element.visitChildren(findAdopt);
+    }
+
+    findAdopt(capture.currentContext! as Element);
+    require(
+      adoptButton?.onPressed != null,
+      'Actual review adoption button missing',
+    );
+    adoptButton!.onPressed!();
+    final adoption = Stopwatch()..start();
+    while (controller.busy && adoption.elapsedMilliseconds < 3000) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    require(
+      controller.sentences.first['adopted_ungrounded'] == true &&
+          controller.sentences.first['raw_text'] == 'um hello world' &&
+          controller.sentences.first['clean_text'] == 'hello world',
+      'Review adoption did not preserve raw evidence and select suggested text',
+    );
+    await frame();
+    final reviewImage =
+        await (capture.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
+    final reviewBytes = await reviewImage.toByteData(
+      format: ui.ImageByteFormat.png,
+    );
+    await File('${root.path}/review-diff.png')
+        .writeAsBytes(reviewBytes!.buffer.asUint8List());
+    reviewImage.dispose();
+    report['review_fixture_operations'] = fixtureOperations;
+    report['actual_review_adoption_button'] = true;
+    final exported = await controller.exportCourse();
+    final exportedCourse = jsonDecode(await exported.readAsString()) as Map;
+    require(
+      exportedCourse['material_id'] == controller.materialId &&
+          (exportedCourse['sentences'] as List).first['raw_text'] ==
+              'um hello world',
+      'Shared export lost selected course or original text',
+    );
+    report['actual_course_json_file'] = exported.path;
     // The TXT entry must use the real Rust reading fallback, without a provider.
     final text = File('${root.path}/reading.txt');
     await text.writeAsString(

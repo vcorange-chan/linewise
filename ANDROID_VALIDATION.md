@@ -58,3 +58,33 @@
 修复后完整 x64 debug main/test 已重新构建并安装：111653302 bytes，SHA-256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`。增强校验 `-RequiredAbis x86_64 -RequireWhisper` 通过（所有 native ABI 均有 Flutter/Rust 配套，FFI LOAD 16 KiB，Whisper JNI 存在）；首帧和实际 Rust 映射通过。它仍不是 ARM 真机或正式 release 证明。媒体代理的全 App ASR 内存另有未达 400MB 的记录，以其证据为准。
 
 Cargokit debug 之前无条件追加 i686/x64，显式单 ABI 构建也会做无关编译。后续脚本已改为仅无显式 target-platform 时添加模拟器 ABI，并去重；具体单 ABI debug 构建仍需下一次构建日志确认，不根据 profile 构建提前认定这条 debug 分支验证通过。
+
+## 完整 Android 学习流的可复用验收入口（待实跑）
+
+`tool/native_validation.dart` 已去除 Windows headless 进程依赖，Android 使用应用内明确 loopback 分组夹具、实际 FFI/SQLite/系统解码/MediaKit/安全存储。`scripts/verify-android-workspace.py` 安装显式工具 APK、把彩色夹具校验后复制进 app 私有目录、启动 Activity，等待本轮独立 proof root；即使失败也保存报告、logcat、完整私有 proof tar 和可用 PNG，旧库/旧 outbox 不清除。该脚本当前仅语法检查通过，不能提前记运行通过。
+
+构建目标为 `tool/native_validation.dart`，显式 `--target-platform android-x64`，并传 `--dart-define=LINEWISE_SMOKE_MEDIA=/data/user/0/dev.linewise.linewise_app/files/workspace-video-clock.mp4`。先运行 APK ABI 校验，再向脚本提供 `--adb <SDK adb.exe> --apk <该工具APK>`。工具使用本地分组夹具，不调用外部服务、不替代 SAF/保存对话框点击、ARM 真机、400MB 内存或正式发行签名验收。
+
+### Android05 首轮实际运行（失败已保留）
+
+2026-10-17 完整 debug 工具APK构建58.8s，未排除Flutter/Cargokit/插件。构建日志 `target/android-workspace-build-05.log` 只出现 x86_64-linux-android，显式单ABI不再额外编i686已实际确认。增强APK校验通过，FFI为17,405,504字节、ELF LOAD≥16KiB，所有native ABI均有对应Flutter/Rust且Whisper JNI存在。APK 137,721,917字节，SHA-256 `cfdecf397388490822e6db573e7282f1fc77afb0bf278514fa840e2e6704ef4f`；脚本核对已安装base.apk为同一SHA，API36/x64/4KiB页模拟器实际进入FFI。
+
+本轮 `target/android-workspace-proof/20261017T100229Z-905b69b333ec` 在配置阶段被正确的独立模型守卫拒绝：`semantic verification requires an independent model`。是验收夹具误将rewrite/verify路由到同一模型，**不是产品守卫缺陷**；未进入完整学习流程。原APK、失败JSON、303KB私有proof tar及logcat均已归档，不覆盖、不重派原请求。工具现改为独立fixture-verify模型，并补明确rewrite/verify/translation及审查采纳按钮场景，仍需下一轮实际运行；不能把修夹具等同流程通过。
+
+此APK不包含当时尚未挂载的0012文件接收协议；后端后续批次与本轮二进制范围分开。媒体代理随后target JNI为overlay实验，未将实验二进制当产品默认；下一次完整APK必须等媒体恢复默认JNI与后端稳定窗口。物理音频/内存/ARM真机的原有门未因这轮启动通过而改变。
+
+用户本轮补充：400MB继续保留为优化目标，当前不作为六阶段继续推进的阻断条件；未达到的实测不能写成达标。完整学习链、正式包实测与稳定性优先，overlay/tiny等实验不得未经验证替换产品默认。
+
+### Android05b：实际学习已进入，截图方式需平台适配
+
+固定ad93c41与恢复默认JNI的完整debugAPK35.7s构建、校验及安装成功。SHA-256 `eb0cd248c17d90619e437ac7434a54f5a5535f3703af84dc60a2c1e514ada019`，137,722,686字节，FFI17,752,488字节且LOAD≥16KiB。`target/android-workspace-proof/20261017T102158Z-7ee4633ebd91` 已通过实际字幕HTTP夹具导入、系统媒体准备、原件不变、1.25x、AB三次回跳（最大266ms）、句边界clean真实外轨、SQLite关闭重开书签及听写入复习。最终audio-pts八次均100ms，300→480ms稳定增量均0，80ms音频目标未达。
+
+随后Android Player.screenshot返回null，工具原先将其作为必需解码帧而中止，尚未跑到四档/设置/审查采纳。该失败不是业务进程自行崩溃；原包/本地proof tar/JSON/logcat均保留。后续工具加入ADB真实display screencap握手：保持可见Texture拍屏，原生PNG API是否可用单独记录；截图方式限制不再阻断后续学习项。修复仍待下一完整包实跑，不使用排除Cargokit的方法冒充最新整包验证。
+
+### Android05c检查点：功能已分项通过，黑屏与新增夹具未收口
+
+完整构建66.9s，固定b4ef1f1后端和默认JNI；APK137,723,690字节、SHA-256 `b390ed2c106b4ab08cd95897c887e6a55ff47a9bb0b8939c9e2ef62e668b7f70`，强ABI/FFI16KiB检查通过。归档 `target/android-workspace-proof/20261017T102809Z-485b89135e77`。ADB真实拍屏握手已经执行，但 `study-video-device.png` **视频区域实际为黑色**；彩条源已在Windows独立帧验证，不能把黑区或握手成功算Android可见视频通过。logcat有EGL_BAD_ATTRIBUTE，后续需结合原生vid/vo/codec等属性定位Surface/渲染。
+
+本轮四档评分、保持率93%/日安排0/0及普通设置新controller重启、密钥安全存储/分离、零安排仍可手练、空音轨暂停、已练习课程修订并存/旧课保留/原PCM复用均通过。最终音频位置仍八次100ms，精度目标未达。新增prepare审查夹具被设置测试刻意保存的空profiles影响，导入未切换新课，故后续断言拒收；工具已在新provider请求前恢复明确fixture配置并补导入notice/raw_text检查，修复待05d完整运行，不能记完整链通过。
+
+媒体代理轻量复核同一APK：许可证assets字节1099/hash匹配，Whisper x64库与恢复默认产物相同且overlay=null；公开签名验证成功、debug=true。此为完整调试包证据，不是正式发行签名或ARM真机证明。
