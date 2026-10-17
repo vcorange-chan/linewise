@@ -1,0 +1,7 @@
+{
+  "raw_response_sha256": "c461ebebde2ff76f834c2bfb6e8a97fb91abe6ddb8ecfe8983992e2d1cf426cf",
+  "test_binary_sha256": "ced9a8b44f7be7c292a7f0f4fdd37f7711fd152fb65924410b73281083c111f7",
+  "run_id": "20261017T091922Z-acb7190857b3",
+  "result": "passed",
+  "test": "actual_android_asr_response_passes_shared_rust_validation"
+}

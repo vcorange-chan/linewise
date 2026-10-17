@@ -33,9 +33,16 @@ CPU 运行库固定官方 whisper.cpp v1.9.5 commit `d1be6fde11ac6e0407606b4e42f
 | small Q4_0 | 145458015 | 5968 | 5623 | 444588 | 20261017T083410Z-179ee1db08fb |
 | small Q4_0 + Flash Attention | 145458015 | 8763 | 5733 | 443492 | 20261017T083854Z-29de4e1e677f |
 | base Q5_1 | 59707625 | 8835 | 6834 | 385016 | 20261017T084257Z-e539bafff7b8 |
+| base Q5_1 + 完整 Flutter 调试界面 | 59707625 | 8141 | 561 | 593336 | 20261017T091922Z-acb7190857b3 |
 
-Flash Attention 本夹具仅减约 1MB 且更慢，已回退关闭。base Q5_1 是显式取得的官方开发实测资源，不更改产品默认模型，不引入启动下载；SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`。该次 JNI 组件峰值为 394,256,384 bytes，距十进制 400MB 仅约 6MB；测试未启动 Flutter，因此**整 App 同时运行模型的内存门仍未通过验收**。短英文合成夹具正确不代表真实语料/多语言质量。
+Flash Attention 本夹具仅减约 1MB 且更慢，已回退关闭。base Q5_1 是显式取得的官方开发实测资源，不更改产品默认模型，不引入启动下载；SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`。该次 JNI 组件峰值为 394,256,384 bytes，距十进制 400MB 仅约 6MB；测试未启动 Flutter。后续完整调试包首帧/真实 Rust 映射后，ASR 峰值为 **607,576,064 bytes，未过 400MB**。正式发布包/真机仍未测，不能将调试峰值直接当正式包结果，也不能用组件值代替整 App 门。短英文合成夹具正确不代表真实语料/多语言质量。
+
+完整 x86_64 主包与测试包由一次无排除任务 Gradle 构建取得，build_id `20261017T091559Z-17d21ee0cc32`，日志/源码起点/两个 APK 归档在 `target/media-android-proof/build-runs/<build_id>/`。主包 111,653,302 bytes，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`，全部 `.so` 的 ABI 与 Flutter/Rust 配套、FFI 16KiB LOAD 对齐、Whisper 存在检查通过。随后新增业务不属于此固定安装包的验收范围。APK/模型不入 Git，Git 保存 run 摘要及固定合成夹具。
 
 显式量化：先 `build_whisper.py --sdk <SDK> --abi x86_64 --quantizer`，再 `quantize_model.py --adb <adb> --model <本地GGML> --output <新文件> --type q4_0`，运行固定官方离线工具且拒绝覆盖。
 
-设备重跑：主包/测试包安装后，运行 `verify_asr.py --adb <adb> --model <显式模型> --audio <固定英文PCM夹具>`。Windows 的 `adb shell` 标准输入会在 0x1a 处截断；脚本使用二进制 adb push 后复制入测试应用私有目录，并逐文件 SHA256 核对，避免把截断文件误判成推理问题。
+设备重跑：主包/测试包安装后，运行 `verify_asr.py --adb <adb> --model <显式模型>`，默认使用 Git 内固定合成测试资产 `src/androidTest/assets/hello.fixture.wav`，SHA256 `19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0`；它只进测试包，不进主包。可用 `--audio` 明确覆盖，但须符合固定原文 oracle。Windows 的 `adb shell` 标准输入会在 0x1a 处截断；脚本使用二进制 adb push 后复制入测试应用私有目录，并逐文件 SHA256 核对，避免把截断文件误判成推理问题。
+
+`--with-ui` 将实际启动主 Activity，等 Flutter 首帧，检查当前首选 ABI 对应共享 Rust 库已映射，再保留整个界面与插件进程进行推理和取消。Android 直接从 APK 映射 `.so` 时，检查 ZIP 中该库的真实字节范围与 `/proc/self/maps` 可执行段，不能只搜库文件名，也不能误取另一个 ABI 的同名库。输出明确区分 `native_component` / `full_app`，记录安装 APK 的 hash/大小和 debuggable 状态；调试包结果不代替正式包或真机门。
+
+此项以 Instrumentation 直接调用 JNI 测量界面与模型同时存在的进程峰值；界面导入 → 共用业务命令 → SQLite 原件持久化的完整用户流程另行验收。

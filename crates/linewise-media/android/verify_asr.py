@@ -15,7 +15,8 @@ def main():
     parser.add_argument("--device", default="emulator-5554")
     parser.add_argument("--package", default="dev.linewise.linewise_app")
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--audio", type=Path, required=True)
+    parser.add_argument("--audio", type=Path, default=Path(__file__).resolve().parent / "src/androidTest/assets/hello.fixture.wav", help="Fixed synthetic English PCM fixture; optional explicit override must match the test oracle")
+    parser.add_argument("--with-ui", action="store_true", help="Start installed full Flutter app and require its first frame before ASR")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_.]+", args.package):
         raise ValueError("Invalid application package")
@@ -46,22 +47,35 @@ def main():
                 raise RuntimeError("Model/audio binary transfer failed checksum verification")
             checksums[target] = local_hash
     root = "/data/user/0/" + args.package + "/"
-    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
-                 args.package + ".test/dev.linewise.media.MediaDecoderInstrumentation", timeout=900).decode("utf-8", "replace")
-    print(result.strip())
-    if "LOCAL_WHISPER_ASR_OK" not in result:
-        raise RuntimeError("Android local ASR device check failed")
-    raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response.json")
-    response = json.loads(raw)
     workspace = Path(__file__).resolve().parents[3]
     output = workspace / "target/media-android-proof"
-    output.mkdir(parents=True, exist_ok=True)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     run = output / "asr-runs" / run_id
     run.mkdir(parents=True, exist_ok=False)
-    (run / "response.json").write_bytes(raw)
+    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "withUi", str(args.with_ui).lower(), "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
+                 args.package + ".test/dev.linewise.media.MediaDecoderInstrumentation", timeout=900).decode("utf-8", "replace")
     (run / "instrumentation.txt").write_text(result, encoding="utf-8")
-    proof = {"run_id": run_id, "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+    print(result.strip())
+    if "LOCAL_WHISPER_ASR_OK" not in result or (args.with_ui and "FULL_APP_FLUTTER_FIRST_FRAME_OK" not in result):
+        (run / "failure.json").write_text(json.dumps({"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "status": "failed", "model_sha256": checksums[remote_model], "audio_sha256": checksums[remote_audio]}, indent=2), encoding="utf-8")
+        raise RuntimeError("Android local ASR device check failed; evidence: " + str(run))
+    raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response.json")
+    response = json.loads(raw)
+    (run / "response.json").write_bytes(raw)
+    proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+    apk_paths = adb("shell", "pm", "path", args.package).decode("utf-8").splitlines()
+    proof["installed_apk_sha256"] = {
+        path.removeprefix("package:"): adb("shell", "sha256sum", path.removeprefix("package:")).split()[0].decode("ascii")
+        for path in apk_paths if path.startswith("package:")
+    }
+    proof["installed_apk_bytes"] = {
+        path.removeprefix("package:"): int(adb("shell", "stat", "-c", "%s", path.removeprefix("package:")))
+        for path in apk_paths if path.startswith("package:")
+    }
+    if args.with_ui:
+        proof["flutter_first_frame"] = True
+        proof["rust_library_loaded"] = True
+        proof["debuggable"] = "debuggable=true" in result
     for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_OK elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_OK elapsedMs=(\d+)")]:
         match = re.search(pattern, result)
         if match:

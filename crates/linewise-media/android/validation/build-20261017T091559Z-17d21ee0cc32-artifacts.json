@@ -1,0 +1,18 @@
+{
+  "build_id": "20261017T091559Z-17d21ee0cc32",
+  "scope": "x86_64 debug full app; no excluded build tasks",
+  "asr_run_id": "20261017T091922Z-acb7190857b3",
+  "abi_verification": "all packaged native ABIs have matching Flutter and Rust; x86_64 FFI 16KiB LOAD alignment and Whisper present",
+  "artifacts": [
+    {
+      "bytes": 111653302,
+      "sha256": "2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b",
+      "file": "app-debug.apk"
+    },
+    {
+      "bytes": 341815,
+      "sha256": "0f9992e32231c7870587ee221adbf2150dc465114cbf68563b2a02a7b931501a",
+      "file": "app-debug-androidTest.apk"
+    }
+  ]
+}

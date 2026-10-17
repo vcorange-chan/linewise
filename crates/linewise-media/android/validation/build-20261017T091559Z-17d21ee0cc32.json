@@ -1,0 +1,8 @@
+{
+  "started_utc": "2026-10-17T09:15:59.1400308Z",
+  "git_head_at_start": "14f9ce6adb25c351ce64b3bac475054d34c337cc",
+  "command": "gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Ptarget-platform=android-x64 --offline --console=plain",
+  "build_id": "20261017T091559Z-17d21ee0cc32",
+  "source_dirty": true,
+  "scope": "current x64 debug app plus framework media instrumentation; no excluded build tasks"
+}
