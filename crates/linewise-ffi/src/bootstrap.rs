@@ -17,6 +17,37 @@ fn event_reader() -> &'static std::sync::Mutex<Option<Arc<linewise_app::contract
         OnceLock::new();
     READER.get_or_init(|| std::sync::Mutex::new(None))
 }
+fn cancel_reader(
+) -> &'static std::sync::Mutex<Option<linewise_app::cancellation::CancellationToken>> {
+    static CANCEL: OnceLock<
+        std::sync::Mutex<Option<linewise_app::cancellation::CancellationToken>>,
+    > = OnceLock::new();
+    CANCEL.get_or_init(|| std::sync::Mutex::new(None))
+}
+pub fn cancel_current() -> anyhow::Result<()> {
+    let reader = cancel_reader()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?;
+    reader
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?
+        .cancel();
+    Ok(())
+}
+pub fn begin_operation(request_id: String) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        linewise_core::execution::valid_request_id(&request_id),
+        "request UUID v7 required"
+    );
+    let reader = cancel_reader()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?;
+    reader
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?
+        .reset();
+    Ok(())
+}
 fn session() -> &'static Mutex<Option<Session>> {
     static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
     SESSION.get_or_init(|| Mutex::new(None))
@@ -32,6 +63,9 @@ pub async fn open(path: String) -> anyhow::Result<()> {
     }
     let spec = defaults::sqlite(&path, Arc::new(UnconfiguredProvider))?;
     let app = assemble(spec);
+    *cancel_reader()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("cancellation unavailable"))? = Some(app.cancellation_token());
     *event_reader()
         .lock()
         .map_err(|_| anyhow::anyhow!("event reader unavailable"))? = Some(app.event_log());
@@ -41,6 +75,7 @@ pub async fn open(path: String) -> anyhow::Result<()> {
 pub async fn close() {
     *session().lock().await = None;
     *event_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
+    *cancel_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
 }
 pub async fn process_audio(
     json: String,
@@ -51,13 +86,23 @@ pub async fn process_audio(
         serde_json::from_str(&json).map_err(|_| anyhow::anyhow!("invalid audio import request"))?;
     let config = serde_json::from_str(&config)
         .map_err(|_| anyhow::anyhow!("invalid local speech configuration"))?;
-    let provider =
-        linewise_bootstrap::speech::whisper_provider(config).map_err(anyhow::Error::msg)?;
     let mut lock = session().lock().await;
     let state = lock
         .as_mut()
         .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
-    linewise_bootstrap::speech::process_audio(&mut state.app, request, provider, now)
+    state.app.reset_cancellation();
+    linewise_bootstrap::speech::process_source_file(&mut state.app, request, config, now)
+        .await
+        .map_err(anyhow::Error::msg)
+}
+pub async fn import_local_transcript(json: String, now: i64) -> anyhow::Result<CommandResult> {
+    let request = serde_json::from_str(&json)
+        .map_err(|_| anyhow::anyhow!("invalid local speech response import"))?;
+    let mut lock = session().lock().await;
+    let state = lock
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    linewise_bootstrap::local_transcript::import_local_transcript(&mut state.app, request, now)
         .await
         .map_err(anyhow::Error::msg)
 }
@@ -68,6 +113,7 @@ pub async fn attach_audio(json: String, now: i64) -> anyhow::Result<String> {
         .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
     let request = serde_json::from_str(&json)
         .map_err(|_| anyhow::anyhow!("invalid media attachment request"))?;
+    state.app.reset_cancellation();
     let assets = linewise_bootstrap::media::attach_audio_request(&state.app, request, now)
         .map_err(anyhow::Error::msg)?;
     Ok(serde_json::to_string(&assets)?)
@@ -116,6 +162,7 @@ pub async fn prepare_course(json: String, now: i64) -> anyhow::Result<String> {
     let state = lock
         .as_mut()
         .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    state.app.reset_cancellation();
     Ok(serde_json::to_string(
         &state.app.prepare_course(request, now).await?,
     )?)
@@ -128,6 +175,7 @@ pub async fn process(
     let state = lock
         .as_mut()
         .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    state.app.reset_cancellation();
     Ok(state.app.process_subtitle(request, now_ms).await?)
 }
 pub async fn material(id: String) -> anyhow::Result<Option<CommandResult>> {
@@ -164,8 +212,13 @@ mod tests {
             open(path.clone()).await.unwrap();
             open(path.clone()).await.unwrap();
             {
-                let _held=session().lock().await;
-                assert_eq!(workspace_command(r#"{"events_since":{"seq":0}}"#.into()).await.unwrap(),"[]");
+                let _held = session().lock().await;
+                assert_eq!(
+                    workspace_command(r#"{"events_since":{"seq":0}}"#.into())
+                        .await
+                        .unwrap(),
+                    "[]"
+                );
             }
             assert!(material("missing".into()).await.unwrap().is_none());
             assert!(open(format!("{path}.other")).await.is_err());

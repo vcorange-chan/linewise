@@ -26,23 +26,27 @@ impl App {
         &self,
         request: serde_json::Value,
     ) -> Result<T, AppError> {
+        self.check_cancelled()?;
         let bytes = serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?;
         let task = content_hash(
             format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
         );
-        crate::executor::execute(
+        let result = crate::executor::execute(
             self.stores.checkpoints.as_ref(),
             self.provider.as_ref(),
             &task,
             &bytes,
         )
-        .await
+        .await?;
+        self.check_cancelled()?;
+        Ok(result)
     }
     pub async fn prepare_course(
         &mut self,
         request: PrepareCourseRequest,
         now_ms: i64,
     ) -> Result<crate::workspace::CourseView, AppError> {
+        self.check_cancelled()?;
         if !valid_request_id(&request.request_id) || request.target_language.trim().is_empty() {
             return Err(AppError::Invalid(
                 "request UUID v7 and target language required".into(),
@@ -63,10 +67,26 @@ impl App {
         let mut prepared = Vec::new();
         for (index, sentence) in material.sentences.iter().enumerate() {
             let id = &course.sentences[index].sentence_id;
+            let choice = self.sentence_choice(id)?;
             if let Some(existing) = self.stores.materials.analysis(id)? {
-                if existing.target_language == request.target_language {
+                let cleaned = crate::review::selected_text(
+                    &sentence.raw_text,
+                    existing.script.as_ref(),
+                    &choice,
+                );
+                if existing.target_language == request.target_language
+                    && existing.translation_source_hash.as_deref()
+                        == Some(content_hash(cleaned.as_bytes()).as_str())
+                {
                     continue;
                 }
+                prepared.push((
+                    id.clone(),
+                    existing.script,
+                    existing.fallback_reason,
+                    cleaned,
+                ));
+                continue;
             }
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Rewrite,
@@ -104,10 +124,8 @@ impl App {
                     }
                 },
             };
-            let cleaned = accepted
-                .as_ref()
-                .map(|s| apply_edit_script(&sentence.raw_text, s))
-                .unwrap_or_else(|| sentence.raw_text.clone());
+            let cleaned =
+                crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
             prepared.push((id.clone(), accepted, fallback, cleaned));
         }
         self.emit(Event::TaskStageChanged {
@@ -120,7 +138,16 @@ impl App {
                 stage: Stage::Translate,
                 percent: (index * 100 / total) as u8,
             });
-            let translation = if material.raw.lang == request.target_language {
+            let cache_key = linewise_core::cache::TranslationCacheKey {
+                normalize_algo_version: linewise_core::cachekey::NORMALIZE_ALGO_VERSION,
+                src_lang: material.raw.lang.clone(),
+                tgt_lang: request.target_language.clone(),
+                sentence_hash: linewise_core::cachekey::sentence_hash(&cleaned),
+                context: Some("local-private".into()),
+            };
+            let translation = if let Some(cached) = self.stores.materials.translation(&cache_key)? {
+                cached
+            } else if material.raw.lang == request.target_language {
                 cleaned.clone()
             } else {
                 self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await?.translation
@@ -128,7 +155,12 @@ impl App {
             if translation.trim().is_empty() || translation.len() > 64 * 1024 {
                 return Err(AppError::Invalid("empty or oversized translation".into()));
             }
+            let translation = self
+                .stores
+                .materials
+                .save_translation(&cache_key, &translation)?;
             self.stores.materials.save_analysis(&SentenceAnalysis {
+                translation_source_hash: Some(content_hash(cleaned.as_bytes())),
                 sentence_id: id,
                 script: accepted,
                 target_language: request.target_language.clone(),
@@ -140,6 +172,8 @@ impl App {
             stage: Stage::Translate,
             percent: 100,
         });
+        self.invalidate_playback(&request.material_id)?;
+        self.check_cancelled()?;
         let result = self.course(&request.material_id)?;
         self.stores.idempotency.finish(
             &request.request_id,

@@ -41,6 +41,11 @@ pub struct CourseSummary {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceView {
+    pub restored: bool,
+    pub adopted_ungrounded: bool,
+    pub has_ungrounded: bool,
+    pub fallback_reason: Option<String>,
+    pub diff: Vec<linewise_core::guard::TokenDiff>,
     pub sentence_id: String,
     pub start_ms: u64,
     pub end_ms: u64,
@@ -67,6 +72,7 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    Review(crate::review::ReviewRequest),
     EventsSince {
         seq: u64,
     },
@@ -136,18 +142,38 @@ impl App {
                 let sentence_id = s.stable_id(id, *ordinal).0;
                 *ordinal += 1;
                 let analysis = self.stores.materials.analysis(&sentence_id)?;
-                let clean_text = analysis
+                let choice = self.sentence_choice(&sentence_id)?;
+                let clean_text = crate::review::selected_text(
+                    &s.raw_text,
+                    analysis.as_ref().and_then(|a| a.script.as_ref()),
+                    &choice,
+                );
+                let translation = analysis
                     .as_ref()
-                    .and_then(|a| a.script.as_ref())
-                    .map(|script| linewise_core::guard::apply_edit_script(&s.raw_text, script))
-                    .unwrap_or_else(|| s.raw_text.clone());
+                    .filter(|a| {
+                        a.translation_source_hash.as_deref()
+                            == Some(content_hash(clean_text.as_bytes()).as_str())
+                    })
+                    .map(|a| a.translation.clone());
                 Ok(SentenceView {
+                    restored: choice.restored,
+                    adopted_ungrounded: choice.adopted_ungrounded,
+                    has_ungrounded: analysis
+                        .as_ref()
+                        .and_then(|a| a.script.as_ref())
+                        .is_some_and(|s| s.ops.iter().any(|op| op.grounded == Some(false))),
+                    fallback_reason: analysis.as_ref().and_then(|a| a.fallback_reason.clone()),
+                    diff: analysis
+                        .as_ref()
+                        .and_then(|a| a.script.as_ref())
+                        .map(|script| linewise_core::guard::token_diff(&s.raw_text, script))
+                        .unwrap_or_default(),
                     sentence_id,
                     start_ms: s.start_ms,
                     end_ms: s.end_ms,
                     raw_text: s.raw_text.clone(),
                     clean_text,
-                    translation: analysis.map(|a| a.translation),
+                    translation,
                 })
             })
             .collect::<Result<Vec<_>, AppError>>()?;
@@ -208,13 +234,23 @@ impl App {
             .into_iter()
             .find(|s| s.sentence_id == request.sentence_id)
             .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
-        let exempt = self
-            .stores
-            .materials
-            .analysis(&request.sentence_id)?
-            .and_then(|a| a.script)
-            .map(|script| scoring::exempt_words(&original.raw_text, &script))
-            .unwrap_or_default();
+        let choice = self.sentence_choice(&request.sentence_id)?;
+        let exempt = if choice.restored {
+            vec![]
+        } else {
+            self.stores
+                .materials
+                .analysis(&request.sentence_id)?
+                .and_then(|a| a.script)
+                .map(|script| {
+                    scoring::exempt_words_selected(
+                        &original.raw_text,
+                        &script,
+                        choice.adopted_ungrounded,
+                    )
+                })
+                .unwrap_or_default()
+        };
         let outcome = scoring::score(
             &SentenceId(request.sentence_id.clone()),
             &sentence,
@@ -360,6 +396,9 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::Review(request) => {
+                serde_json::to_value(self.review_sentence(request)?)
+            }
             WorkspaceCommand::EventsSince { seq } => serde_json::to_value(self.events_since(seq)),
             WorkspaceCommand::Playback {
                 material_id,

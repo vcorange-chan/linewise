@@ -338,10 +338,14 @@ impl NormalizeRule for ZhNormalize {
 /// 被豁免的用户词无责丢弃（不计 Extra、不触发复查、不占判定槽位）；
 /// 免责角标呈现是渲染层从原始轨取词，不在此。
 pub fn exempt_words(source: &str, script: &EditScript) -> Vec<String> {
+    exempt_words_selected(source,script,false)
+}
+/// 用户明确采纳时采用已应用 Delete；选择不改变脚本 grounded 证据。
+pub fn exempt_words_selected(source:&str,script:&EditScript,adopted:bool)->Vec<String> {
     script
         .ops
         .iter()
-        .filter(|op| op.op == EditOpKind::Delete && op.grounded != Some(false))
+        .filter(|op| op.op == EditOpKind::Delete && (adopted || op.grounded != Some(false)))
         .flat_map(|op| word_segments(&slice_span(source, op.src_span)))
         .map(|word| word.text)
         .collect()

@@ -27,7 +27,7 @@ fn directory(root: &Path, id: &str) -> Result<PathBuf, String> {
 pub struct AttachAudioRequest {
     pub request_id: String,
     pub material_id: String,
-    pub source_path: String,
+    pub source_path: Option<String>,
     pub workspace_dir: String,
     #[serde(default)]
     pub ffmpeg_path: Option<String>,
@@ -42,20 +42,36 @@ pub fn attach_audio_request(
     now: i64,
 ) -> Result<MediaAssets, String> {
     let key = std::mem::take(&mut request.request_id);
-    let fingerprint = content_hash(&serde_json::to_vec(&request).map_err(message)?);
+    let plan = app.audio_plan(&request.material_id).map_err(message)?;
+    let fingerprint = content_hash(&serde_json::to_vec(&(&request, &plan)).map_err(message)?);
     if let Some(assets) = app
         .begin_media_command(&key, &fingerprint, now)
         .map_err(message)?
     {
         return Ok(assets);
     }
+    let previous = app.media_assets(&request.material_id).map_err(message)?;
+    let source = request
+        .source_path
+        .as_deref()
+        .or_else(|| previous.as_ref().map(|a| a.raw_audio_path.as_str()))
+        .ok_or("choose a media file first")?;
+    let rebuilding = request.source_path.is_none();
     let mut assets = attach_audio(
         app,
         &request.material_id,
-        Path::new(&request.source_path),
+        Path::new(source),
         Path::new(&request.workspace_dir),
-        request.ffmpeg_path.map(Into::into),
-        request.ffprobe_path.map(Into::into),
+        if rebuilding {
+            None
+        } else {
+            request.ffmpeg_path.map(Into::into)
+        },
+        if rebuilding {
+            None
+        } else {
+            request.ffprobe_path.map(Into::into)
+        },
     )?;
     if let Some(source) = request.source_media_path {
         assets = attach_video_source(
@@ -64,6 +80,10 @@ pub fn attach_audio_request(
             Path::new(&source),
             Path::new(&request.workspace_dir),
         )?;
+    }
+    if rebuilding && assets.source_media_path.is_none() {
+        assets.source_media_path = previous.and_then(|a| a.source_media_path);
+        app.register_media(&assets).map_err(message)?;
     }
     app.finish_media_command(&key, &fingerprint, &assets)
         .map_err(message)?;
@@ -77,7 +97,7 @@ pub fn attach_audio(
     ffmpeg: Option<PathBuf>,
     ffprobe: Option<PathBuf>,
 ) -> Result<MediaAssets, String> {
-    let control = ProcessControl::default();
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     match (ffmpeg, ffprobe) {
         (Some(ffmpeg), Some(ffprobe)) => attach_media(
             app,

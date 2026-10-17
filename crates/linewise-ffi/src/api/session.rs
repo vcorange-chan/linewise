@@ -31,6 +31,13 @@ pub async fn open_session(db_path: String) -> anyhow::Result<()> {
 pub async fn close_session() {
     crate::bootstrap::close().await;
 }
+pub async fn cancel_current() -> anyhow::Result<()> {
+    crate::bootstrap::cancel_current()
+}
+/// 一次用户动作开始时调用一次；Native→Rust连续工序之间不能重置取消。
+pub async fn begin_operation(request_id: String) -> anyhow::Result<()> {
+    crate::bootstrap::begin_operation(request_id)
+}
 pub async fn process_subtitle(
     request: ProcessSubtitleRequest,
     now_ms: i64,
@@ -62,4 +69,10 @@ pub async fn process_audio(
     now_ms: i64,
 ) -> anyhow::Result<CommandResult> {
     crate::bootstrap::process_audio(request_json, whisper_config_json, now_ms).await
+}
+pub async fn import_local_transcript(
+    request_json: String,
+    now_ms: i64,
+) -> anyhow::Result<CommandResult> {
+    crate::bootstrap::import_local_transcript(request_json, now_ms).await
 }

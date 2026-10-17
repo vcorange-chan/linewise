@@ -18,17 +18,26 @@ pub struct Material {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceAnalysis {
+    #[serde(default)]
+    pub translation_source_hash: Option<String>,
     pub sentence_id: String,
     pub script: Option<crate::edit_script::EditScript>,
     pub target_language: String,
     pub translation: String,
     pub fallback_reason: Option<String>,
 }
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentenceChoice {
+    pub sentence_id: String,
+    pub restored: bool,
+    pub adopted_ungrounded: bool,
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaAssets {
     #[serde(default)]
-    pub source_media_path:Option<String>,
+    pub source_media_path: Option<String>,
     pub material_id: String,
     pub raw_audio_path: String,
     pub clean_audio_path: String,

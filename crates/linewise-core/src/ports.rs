@@ -39,6 +39,23 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn sentence_choice(
+        &self,
+        id: &str,
+    ) -> Result<Option<crate::execution::SentenceChoice>, StorageError>;
+    fn save_sentence_choice(
+        &self,
+        choice: &crate::execution::SentenceChoice,
+    ) -> Result<(), StorageError>;
+    fn translation(
+        &self,
+        key: &crate::cache::TranslationCacheKey,
+    ) -> Result<Option<String>, StorageError>;
+    fn save_translation(
+        &self,
+        key: &crate::cache::TranslationCacheKey,
+        text: &str,
+    ) -> Result<String, StorageError>;
     fn media_assets(
         &self,
         material_id: &str,

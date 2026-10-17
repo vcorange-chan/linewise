@@ -4,6 +4,8 @@
 pub mod media;
 #[cfg(feature="factory-media")]
 pub mod speech;
+#[cfg(feature="factory-media")]
+pub mod local_transcript;
 use linewise_app::App;
 use linewise_core::ports::StoreBundle;
 use linewise_providers::transport::RawProvider;

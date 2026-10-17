@@ -14,6 +14,13 @@ Future<void> openSession({required String dbPath}) =>
 Future<void> closeSession() =>
     RustLib.instance.api.crateApiSessionCloseSession();
 
+Future<void> cancelCurrent() =>
+    RustLib.instance.api.crateApiSessionCancelCurrent();
+
+/// 一次用户动作开始时调用一次；Native→Rust连续工序之间不能重置取消。
+Future<void> beginOperation({required String requestId}) =>
+    RustLib.instance.api.crateApiSessionBeginOperation(requestId: requestId);
+
 Future<CommandResult> processSubtitle({
   required ProcessSubtitleRequest request,
   required PlatformInt64 nowMs,
@@ -64,6 +71,14 @@ Future<CommandResult> processAudio({
 }) => RustLib.instance.api.crateApiSessionProcessAudio(
   requestJson: requestJson,
   whisperConfigJson: whisperConfigJson,
+  nowMs: nowMs,
+);
+
+Future<CommandResult> importLocalTranscript({
+  required String requestJson,
+  required PlatformInt64 nowMs,
+}) => RustLib.instance.api.crateApiSessionImportLocalTranscript(
+  requestJson: requestJson,
   nowMs: nowMs,
 );
 

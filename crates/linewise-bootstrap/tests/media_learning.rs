@@ -70,12 +70,23 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         stores,
         provider: Arc::new(UnconfiguredProvider),
     });
-    let request=||media::AttachAudioRequest {request_id:"019a0000-0000-7000-8000-000000000021".into(),material_id:"c".into(),source_path:source.to_string_lossy().into_owned(),workspace_dir:root.to_string_lossy().into_owned(),ffmpeg_path:None,ffprobe_path:None,source_media_path:None};
-    let assets = media::attach_audio_request(&app,request(),100).unwrap();
+    let request = || media::AttachAudioRequest {
+        request_id: "019a0000-0000-7000-8000-000000000021".into(),
+        material_id: "c".into(),
+        source_path: Some(source.to_string_lossy().into_owned()),
+        workspace_dir: root.to_string_lossy().into_owned(),
+        ffmpeg_path: None,
+        ffprobe_path: None,
+        source_media_path: None,
+    };
+    let assets = media::attach_audio_request(&app, request(), 100).unwrap();
     assert_eq!(assets.contract.source_pcm_samples, 32000);
     assert!(assets.contract.verify_length_unchanged());
     std::fs::remove_file(&source).unwrap();
-    assert_eq!(media::attach_audio_request(&app,request(),101).unwrap(),assets);
+    assert_eq!(
+        media::attach_audio_request(&app, request(), 101).unwrap(),
+        assets
+    );
     assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
     let play = app.playback("c", PlaybackIntent::Play {}).unwrap();
     assert!(play.playing);

@@ -218,6 +218,11 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
+        self.store_grouped(source_hash,fingerprint,raw,linear,grouping)
+    }
+    /// 已确认分组的共用落地路径；TXT对齐后不再次付费分组。
+    fn store_grouped(&mut self,source_hash:&str,fingerprint:&str,raw:Subtitle,linear:Subtitle,grouping:SentenceGrouping)->Result<CommandResult,AppError> {
+        linewise_core::validate::validate_subtitle(&linear).map_err(|e|AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
         self.emit(Event::TaskStageChanged {

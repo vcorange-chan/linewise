@@ -5,6 +5,13 @@ use linewise_core::{
     playback::{AudioTrack, PlaybackMode},
 };
 use serde::{Deserialize, Serialize};
+pub(crate) struct PlaybackSession {
+    state: linewise_core::playback::PlaybackState,
+    course: crate::workspace::CourseView,
+    assets: Option<MediaAssets>,
+    bounds: Vec<(u64, u64)>,
+    clean_ready: bool,
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum PlaybackIntent {
@@ -83,6 +90,9 @@ impl App {
         let course = self.course(id)?;
         let mut spans = vec![];
         for (sentence, view) in material.sentences.iter().zip(&course.sentences) {
+            if view.restored {
+                continue;
+            }
             if let Some(analysis) = self.stores.materials.analysis(&view.sentence_id)? {
                 if let Some(script) = analysis.script {
                     spans.extend(
@@ -104,7 +114,15 @@ impl App {
         Ok(MuteSpans { spans })
     }
     pub fn register_media(&self, assets: &MediaAssets) -> Result<(), AppError> {
-        Ok(self.stores.materials.save_media_assets(assets)?)
+        self.stores.materials.save_media_assets(assets)?;
+        self.invalidate_playback(&assets.material_id)
+    }
+    pub fn invalidate_playback(&self, id: &str) -> Result<(), AppError> {
+        self.playback
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?
+            .remove(id);
+        Ok(())
     }
     pub fn media_assets(&self, id: &str) -> Result<Option<MediaAssets>, AppError> {
         Ok(self.stores.materials.media_assets(id)?)
@@ -114,20 +132,44 @@ impl App {
         material_id: &str,
         intent: PlaybackIntent,
     ) -> Result<PlaybackView, AppError> {
-        let course = self.course(material_id)?;
-        if course.sentences.is_empty() {
-            return Err(AppError::Invalid("course has no sentences".into()));
-        }
-        let assets = self.stores.materials.media_assets(material_id)?;
         let mut sessions = self
             .playback
             .lock()
             .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
-        let state = sessions.entry(material_id.into()).or_insert_with(|| {
-            let mut s = linewise_core::playback::PlaybackState::new();
-            s.position_ms = course.sentences[0].start_ms;
-            s
-        });
+        if !sessions.contains_key(material_id) {
+            let course = self.course(material_id)?;
+            if course.sentences.is_empty() {
+                return Err(AppError::Invalid("course has no sentences".into()));
+            }
+            let assets = self.stores.materials.media_assets(material_id)?;
+            let mut state = linewise_core::playback::PlaybackState::new();
+            state.position_ms = course.sentences[0].start_ms;
+            let bounds = course
+                .sentences
+                .iter()
+                .map(|s| (s.start_ms, s.end_ms))
+                .collect();
+            let clean_ready = assets.as_ref().is_some_and(|a| {
+                self.audio_plan(material_id)
+                    .is_ok_and(|plan| plan == a.contract.mute_spans)
+            });
+            sessions.insert(
+                material_id.into(),
+                PlaybackSession {
+                    state,
+                    course,
+                    assets,
+                    bounds,
+                    clean_ready,
+                },
+            );
+        }
+        let session = sessions
+            .get_mut(material_id)
+            .ok_or_else(|| AppError::Invalid("playback session missing".into()))?;
+        let state = &mut session.state;
+        let course = &session.course;
+        let assets = &session.assets;
         let current = &course.sentences[state.sentence_index.min(course.sentences.len() - 1)];
         let mut seek = None;
         match intent {
@@ -154,12 +196,7 @@ impl App {
             }
             PlaybackIntent::Pause {} => state.playing = false,
             PlaybackIntent::Tick { position_ms } => {
-                let bounds: Vec<_> = course
-                    .sentences
-                    .iter()
-                    .map(|s| (s.start_ms, s.end_ms))
-                    .collect();
-                seek = state.tick(position_ms, &bounds);
+                seek = state.tick(position_ms, &session.bounds);
             }
             PlaybackIntent::Rate { rate } => state
                 .set_rate(rate)
@@ -178,10 +215,16 @@ impl App {
         let sentence = &course.sentences[state.sentence_index];
         let track = state.track();
         let source_path = assets.as_ref().and_then(|a| a.source_media_path.clone());
-        let path = assets.map(|a| match track {
-            AudioTrack::Raw => a.raw_audio_path,
-            AudioTrack::Clean => a.clean_audio_path,
-        });
+        let path = assets
+            .as_ref()
+            .filter(|_| track == AudioTrack::Raw || session.clean_ready)
+            .map(|a| match track {
+                AudioTrack::Raw => a.raw_audio_path.clone(),
+                AudioTrack::Clean => a.clean_audio_path.clone(),
+            });
+        if path.is_none() {
+            state.playing = false;
+        }
         let text = match track {
             AudioTrack::Raw => sentence.raw_text.clone(),
             AudioTrack::Clean => sentence.clean_text.clone(),

@@ -13,6 +13,8 @@ use std::{
 mod dispatch_audit;
 #[path = "learning.rs"]
 mod learning;
+#[path = "review.rs"]
+mod review;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
@@ -43,7 +45,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 5 {
+        if version > 6 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -79,6 +81,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0005.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 5).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 6 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0006.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 6).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {
@@ -218,6 +227,31 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn sentence_choice(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::SentenceChoice>, StorageError> {
+        review::choice(&*self.lock()?, id)
+    }
+    fn save_sentence_choice(
+        &self,
+        choice: &linewise_core::execution::SentenceChoice,
+    ) -> Result<(), StorageError> {
+        review::save_choice(&mut *self.lock()?, choice)
+    }
+    fn translation(
+        &self,
+        key: &linewise_core::cache::TranslationCacheKey,
+    ) -> Result<Option<String>, StorageError> {
+        review::translation(&*self.lock()?, key)
+    }
+    fn save_translation(
+        &self,
+        key: &linewise_core::cache::TranslationCacheKey,
+        text: &str,
+    ) -> Result<String, StorageError> {
+        review::save_translation(&mut *self.lock()?, key, text)
+    }
     fn media_assets(
         &self,
         id: &str,
