@@ -105,6 +105,25 @@ pub struct AppEvent {
     pub seq: u64,
     pub event: Event,
 }
+/// 会话查询可克隆读取端，不必等待长处理命令释放 app 会话锁。
+#[derive(Default)]
+pub struct EventLog(std::sync::Mutex<Vec<AppEvent>>);
+impl EventLog {
+    pub fn emit(&self, event: Event) {
+        let mut events = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let seq = events.len() as u64 + 1;
+        events.push(AppEvent { seq, event });
+    }
+    pub fn since(&self, seq: u64) -> Vec<AppEvent> {
+        self.0
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .iter()
+            .filter(|e| e.seq > seq)
+            .cloned()
+            .collect()
+    }
+}
 
 /// LLM 仅能提供碎片索引，不携带替代文本或自造时间。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

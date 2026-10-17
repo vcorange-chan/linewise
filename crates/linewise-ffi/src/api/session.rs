@@ -52,3 +52,14 @@ pub async fn configure_services(config_json: String, secrets_json: String) -> an
 pub async fn prepare_course(request_json: String, now_ms: i64) -> anyhow::Result<String> {
     crate::bootstrap::prepare_course(request_json, now_ms).await
 }
+/// Android 传系统解码后的 PCM WAV；Windows 可传配置的本地 FFmpeg 路径。
+pub async fn attach_audio(request_json: String, now_ms: i64) -> anyhow::Result<String> {
+    crate::bootstrap::attach_audio(request_json, now_ms).await
+}
+pub async fn process_audio(
+    request_json: String,
+    whisper_config_json: String,
+    now_ms: i64,
+) -> anyhow::Result<CommandResult> {
+    crate::bootstrap::process_audio(request_json, whisper_config_json, now_ms).await
+}

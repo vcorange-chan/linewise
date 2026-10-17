@@ -37,6 +37,7 @@ linewise-providers = { path = "crates/linewise-providers" }
 linewise-app = { path = "crates/linewise-app" }
 linewise-bootstrap = { path = "crates/linewise-bootstrap", default-features = false }
 linewise-storage = { path = "crates/linewise-storage" }
+linewise-media = { path = "crates/linewise-media" }
 
 [profile.release]
 lto = "thin"

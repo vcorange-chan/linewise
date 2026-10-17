@@ -94,6 +94,8 @@ fn semantic_guard_and_translation_share_recorded_driver_and_survive_replay() {
             );
             app.prepare_course(request, 101).await.unwrap();
             assert_eq!(provider.calls.load(Ordering::SeqCst), 3);
+            let scored=app.submit_dictation(linewise_app::workspace::DictationRequest {request_id:"019a0000-0000-7000-8000-000000000011".into(),material_id:"c".into(),sentence_id:result.sentences[0].sentence_id.clone(),input:original.into(),composition_active:false,now_ms:102}).unwrap();
+            assert!(matches!(scored,linewise_core::scoring::ScoreOutcome::Scored(s) if !s.has_wrong() && !s.needs_review()));
         }
     });
 }

@@ -43,7 +43,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 4 {
+        if version > 5 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -72,6 +72,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0004.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 4).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 5 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0005.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 5).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {
@@ -211,6 +218,40 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn media_assets(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::MediaAssets>, StorageError> {
+        let connection = self.lock()?;
+        let json: Option<String> = connection
+            .query_row(
+                "SELECT json FROM material_media WHERE material_id=?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        json.map(|s| serde_json::from_str(&s).map_err(corrupt))
+            .transpose()
+    }
+    fn save_media_assets(
+        &self,
+        assets: &linewise_core::execution::MediaAssets,
+    ) -> Result<(), StorageError> {
+        if !assets.contract.verify_length_unchanged()
+            || !assets.contract.verify_mute_spans()
+            || assets.contract.sample_rate_hz == 0
+            || assets.rendered_sha256.len() != 64
+            || !assets
+                .rendered_sha256
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(corrupt("invalid rendered media proof"));
+        }
+        self.lock()?.execute("INSERT INTO material_media(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![assets.material_id,serde_json::to_string(assets).map_err(corrupt)?]).map_err(io)?;
+        Ok(())
+    }
     fn analysis(
         &self,
         id: &str,

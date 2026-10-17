@@ -24,20 +24,38 @@ pub trait CheckpointRepo: Send + Sync {
     fn raw_response(&self, task_id: &str) -> Result<Option<Vec<u8>>, StorageError>;
     fn trace(&self, task_id: &str) -> Result<Vec<Checkpoint>, StorageError>;
     /// 旧测试/外部包装可不支持；Unsupported 时执行器禁止凭空恢复重发。
-    fn dispatch_audit(&self, _task_id: &str) -> Result<Vec<crate::dispatch_audit::DispatchAuditEntry>, StorageError> {
+    fn dispatch_audit(
+        &self,
+        _task_id: &str,
+    ) -> Result<Vec<crate::dispatch_audit::DispatchAuditEntry>, StorageError> {
         Err(StorageError::Unsupported)
     }
-    fn append_dispatch_audit(&self, _entry: &crate::dispatch_audit::DispatchAuditEntry) -> Result<(), StorageError> {
+    fn append_dispatch_audit(
+        &self,
+        _entry: &crate::dispatch_audit::DispatchAuditEntry,
+    ) -> Result<(), StorageError> {
         Err(StorageError::Unsupported)
     }
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn media_assets(
+        &self,
+        material_id: &str,
+    ) -> Result<Option<crate::execution::MediaAssets>, StorageError>;
+    fn save_media_assets(&self, assets: &crate::execution::MediaAssets)
+        -> Result<(), StorageError>;
     fn put(&self, material: &Material) -> Result<String, StorageError>;
     fn get(&self, id: &str) -> Result<Option<Material>, StorageError>;
     fn list(&self) -> Result<Vec<Material>, StorageError>;
-    fn analysis(&self, sentence_id: &str) -> Result<Option<crate::execution::SentenceAnalysis>, StorageError>;
-    fn save_analysis(&self, analysis: &crate::execution::SentenceAnalysis) -> Result<(), StorageError>;
+    fn analysis(
+        &self,
+        sentence_id: &str,
+    ) -> Result<Option<crate::execution::SentenceAnalysis>, StorageError>;
+    fn save_analysis(
+        &self,
+        analysis: &crate::execution::SentenceAnalysis,
+    ) -> Result<(), StorageError>;
 }
 
 /// 一个学习动作的原子提交：事件、结果、卡片与错词不可只写一半。

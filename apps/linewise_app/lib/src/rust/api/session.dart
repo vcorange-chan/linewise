@@ -25,6 +25,48 @@ Future<CommandResult> processSubtitle({
 Future<CommandResult?> getMaterial({required String materialId}) =>
     RustLib.instance.api.crateApiSessionGetMaterial(materialId: materialId);
 
+/// JSON 仅为传输编码，命令/结果 schema 单源在 app::workspace。
+Future<String> workspaceCommand({required String commandJson}) => RustLib
+    .instance
+    .api
+    .crateApiSessionWorkspaceCommand(commandJson: commandJson);
+
+/// 凭据由原生安全存储读取注入；不写入 SQLite、不返回凭据。
+Future<void> configureServices({
+  required String configJson,
+  required String secretsJson,
+}) => RustLib.instance.api.crateApiSessionConfigureServices(
+  configJson: configJson,
+  secretsJson: secretsJson,
+);
+
+Future<String> prepareCourse({
+  required String requestJson,
+  required PlatformInt64 nowMs,
+}) => RustLib.instance.api.crateApiSessionPrepareCourse(
+  requestJson: requestJson,
+  nowMs: nowMs,
+);
+
+/// Android 传系统解码后的 PCM WAV；Windows 可传配置的本地 FFmpeg 路径。
+Future<String> attachAudio({
+  required String requestJson,
+  required PlatformInt64 nowMs,
+}) => RustLib.instance.api.crateApiSessionAttachAudio(
+  requestJson: requestJson,
+  nowMs: nowMs,
+);
+
+Future<CommandResult> processAudio({
+  required String requestJson,
+  required String whisperConfigJson,
+  required PlatformInt64 nowMs,
+}) => RustLib.instance.api.crateApiSessionProcessAudio(
+  requestJson: requestJson,
+  whisperConfigJson: whisperConfigJson,
+  nowMs: nowMs,
+);
+
 class CommandResult {
   final String materialId;
   final BigInt sentenceCount;

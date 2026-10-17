@@ -12,6 +12,11 @@ struct Session {
     path: String,
     app: App,
 }
+fn event_reader() -> &'static std::sync::Mutex<Option<Arc<linewise_app::contract::EventLog>>> {
+    static READER: OnceLock<std::sync::Mutex<Option<Arc<linewise_app::contract::EventLog>>>> =
+        OnceLock::new();
+    READER.get_or_init(|| std::sync::Mutex::new(None))
+}
 fn session() -> &'static Mutex<Option<Session>> {
     static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
     SESSION.get_or_init(|| Mutex::new(None))
@@ -26,16 +31,59 @@ pub async fn open(path: String) -> anyhow::Result<()> {
         return Ok(());
     }
     let spec = defaults::sqlite(&path, Arc::new(UnconfiguredProvider))?;
-    *lock = Some(Session {
-        path,
-        app: assemble(spec),
-    });
+    let app = assemble(spec);
+    *event_reader()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("event reader unavailable"))? = Some(app.event_log());
+    *lock = Some(Session { path, app });
     Ok(())
 }
 pub async fn close() {
     *session().lock().await = None;
+    *event_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
+}
+pub async fn process_audio(
+    json: String,
+    config: String,
+    now: i64,
+) -> anyhow::Result<CommandResult> {
+    let request =
+        serde_json::from_str(&json).map_err(|_| anyhow::anyhow!("invalid audio import request"))?;
+    let config = serde_json::from_str(&config)
+        .map_err(|_| anyhow::anyhow!("invalid local speech configuration"))?;
+    let provider =
+        linewise_bootstrap::speech::whisper_provider(config).map_err(anyhow::Error::msg)?;
+    let mut lock = session().lock().await;
+    let state = lock
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    linewise_bootstrap::speech::process_audio(&mut state.app, request, provider, now)
+        .await
+        .map_err(anyhow::Error::msg)
+}
+pub async fn attach_audio(json: String, now: i64) -> anyhow::Result<String> {
+    let lock = session().lock().await;
+    let state = lock
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    let request = serde_json::from_str(&json)
+        .map_err(|_| anyhow::anyhow!("invalid media attachment request"))?;
+    let assets = linewise_bootstrap::media::attach_audio_request(&state.app, request, now)
+        .map_err(anyhow::Error::msg)?;
+    Ok(serde_json::to_string(&assets)?)
 }
 pub async fn workspace_command(json: String) -> anyhow::Result<String> {
+    if let Ok(linewise_app::workspace::WorkspaceCommand::EventsSince { seq }) =
+        serde_json::from_str(&json)
+    {
+        let reader = event_reader()
+            .lock()
+            .map_err(|_| anyhow::anyhow!("event reader unavailable"))?;
+        let log = reader
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+        return Ok(serde_json::to_string(&log.since(seq))?);
+    }
     let lock = session().lock().await;
     let state = lock
         .as_ref()
@@ -115,6 +163,10 @@ mod tests {
                 .into_owned();
             open(path.clone()).await.unwrap();
             open(path.clone()).await.unwrap();
+            {
+                let _held=session().lock().await;
+                assert_eq!(workspace_command(r#"{"events_since":{"seq":0}}"#.into()).await.unwrap(),"[]");
+            }
             assert!(material("missing".into()).await.unwrap().is_none());
             assert!(open(format!("{path}.other")).await.is_err());
             close().await;

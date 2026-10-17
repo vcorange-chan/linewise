@@ -67,12 +67,25 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    EventsSince {
+        seq: u64,
+    },
+    Playback {
+        material_id: String,
+        intent: crate::playback::PlaybackIntent,
+    },
     Library {},
-    Course { material_id: String },
+    Course {
+        material_id: String,
+    },
     Dictation(DictationRequest),
     Rate(RatingRequest),
-    ReviewQueue { now_ms: i64 },
-    Export { material_id: String },
+    ReviewQueue {
+        now_ms: i64,
+    },
+    Export {
+        material_id: String,
+    },
 }
 fn seed_card(id: &str, now: i64) -> SentenceCard {
     SentenceCard {
@@ -189,12 +202,25 @@ impl App {
                     ))
                 }
             };
+        let original = self
+            .course(&request.material_id)?
+            .sentences
+            .into_iter()
+            .find(|s| s.sentence_id == request.sentence_id)
+            .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
+        let exempt = self
+            .stores
+            .materials
+            .analysis(&request.sentence_id)?
+            .and_then(|a| a.script)
+            .map(|script| scoring::exempt_words(&original.raw_text, &script))
+            .unwrap_or_default();
         let outcome = scoring::score(
             &SentenceId(request.sentence_id.clone()),
             &sentence,
             &request.input,
             normalization,
-            &[],
+            &exempt,
             request.composition_active,
         );
         let ScoreOutcome::Scored(scored) = &outcome else {
@@ -334,6 +360,11 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::EventsSince { seq } => serde_json::to_value(self.events_since(seq)),
+            WorkspaceCommand::Playback {
+                material_id,
+                intent,
+            } => serde_json::to_value(self.playback(&material_id, intent)?),
             WorkspaceCommand::Library {} => serde_json::to_value(self.library()?),
             WorkspaceCommand::Course { material_id } => {
                 serde_json::to_value(self.course(&material_id)?)

@@ -24,6 +24,17 @@ pub struct SentenceAnalysis {
     pub translation: String,
     pub fallback_reason: Option<String>,
 }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MediaAssets {
+    #[serde(default)]
+    pub source_media_path:Option<String>,
+    pub material_id: String,
+    pub raw_audio_path: String,
+    pub clean_audio_path: String,
+    pub rendered_sha256: String,
+    pub contract: crate::mute::ProcessedAudioContract,
+}
 
 /// 一次请求身份内的最后持久步骤，响应引用必须由真实字节验证。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
