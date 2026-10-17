@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "recorded_at": "2026-10-17T19:01:38.654181+00:00",
+  "status": "passed",
+  "supplements": "validation/windows-processing-contract-14e011d5-20261018-01.json",
+  "original_receipt_unchanged": true,
+  "candidate_source": "14e011d5",
+  "test_source_base": "44a40ff",
+  "test_source_sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "analyze": "No issues found",
+    "test_log_sha256": "ecfe1e9b3b02a3643464e49ddac7b9c89025030fff581d789667fd3d9c7343da",
+    "analyze_log_sha256": "00728bbf0533b1800427f37dfe9767462b5b4c5599ad8ad9bc7575714258fc2f"
+  },
+  "artifacts": {
+    "ffi": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-windows-unpacked-14e011d5-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "headless": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    }
+  },
+  "actual_evidence": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\evidence.json",
+    "sha256": "a0ca296a375a0fa53dbaef1800c810d541a5573ca347fe279f4bbe03af7f206c"
+  },
+  "ffi_original_assets": {
+    "source_media_path": null,
+    "material_id": "7d3c0183effc32176c911d15b23474fb4cdfe19792107eff058379fd983e8281",
+    "raw_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-processing-contract\\actual-38455b2e/subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645450893800\\raw.wav",
+    "clean_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-processing-contract\\actual-38455b2e/subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645450893800\\clean.wav",
+    "rendered_sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+    "contract": {
+      "source_pcm_samples": 32000,
+      "rendered_pcm_samples": 32000,
+      "sample_rate_hz": 16000,
+      "mute_spans": {
+        "spans": []
+      }
+    }
+  },
+  "headless_original_assets": {
+    "clean_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-processing-contract\\actual-38455b2e/subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645782139800\\clean.wav",
+    "contract": {
+      "mute_spans": {
+        "spans": []
+      },
+      "rendered_pcm_samples": 32000,
+      "sample_rate_hz": 16000,
+      "source_pcm_samples": 32000
+    },
+    "material_id": "7d3c0183effc32176c911d15b23474fb4cdfe19792107eff058379fd983e8281",
+    "raw_audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build/native-processing-contract\\actual-38455b2e/subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645782139800\\raw.wav",
+    "rendered_sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+    "source_media_path": null
+  },
+  "physical_file_correspondence": {
+    "ffi_files": {
+      "raw_audio_path": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645450893800\\raw.wav",
+        "file_identity": "a20e6f290e6ef627:70000002c5f54",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      },
+      "clean_audio_path": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645450893800\\clean.wav",
+        "file_identity": "a20e6f290e6ef627:70000002c5f55",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      }
+    },
+    "rpc_files": {
+      "raw_audio_path": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645782139800\\raw.wav",
+        "file_identity": "a20e6f290e6ef627:30000002c5f6f",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      },
+      "clean_audio_path": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\subtitle-prepare-attach\\90e49c22fb4a7978c17635b90b530cdf3846a059734d08f9f6a6e9891a4a4fd3-1792263645782139800\\clean.wav",
+        "file_identity": "a20e6f290e6ef627:20000002c5f71",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      }
+    },
+    "full_structure_with_file_correspondence": {
+      "source_media_path": null,
+      "material_id": "7d3c0183effc32176c911d15b23474fb4cdfe19792107eff058379fd983e8281",
+      "raw_audio_path": {
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      },
+      "clean_audio_path": {
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "byte_length": 64044,
+        "wav": {
+          "frames": 32000,
+          "sample_rate_hz": 16000,
+          "channels": 1,
+          "sample_width_bytes": 2
+        }
+      },
+      "rendered_sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+      "contract": {
+        "source_pcm_samples": 32000,
+        "rendered_pcm_samples": 32000,
+        "sample_rate_hz": 16000,
+        "mute_spans": {
+          "spans": []
+        }
+      }
+    }
+  },
+  "assertions": [
+    "Both complete Assets structures have exactly equal key sets and every non-path field compares exactly.",
+    "Only raw_audio_path and clean_audio_path are matched by corresponding real file bytes (SHA-256 and length) and actual WAV frames/rate/channels/sample width; path and actual OS device/inode identity remain in evidence.",
+    "The corresponding FFI/RPC outputs are distinct allocated physical file objects with equal content and independently inspected PCM contracts.",
+    "Same-DB original UUID replay still compares the complete original Assets JSON including its original paths without replacement."
+  ],
+  "limits": [
+    "This is independent entry first-result/file contract parity; it does not claim two independent renders (the shared implementation may reuse immutable cache).",
+    "No production change, model load, outside API or candidate rebuild was performed.",
+    "Real loopback semantics remain explicit protocol fixtures; no media end-to-end or semantic quality acceptance is inferred."
+  ]
+}

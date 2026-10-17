@@ -317,6 +317,59 @@ c.close(); print(json.dumps(out))
     return jsonDecode(result.stdout as String);
   }
 
+  Future<dynamic> compareAssets(dynamic ffiAssets, dynamic rpcAssets) async {
+    final inspected = await Process.run(python!, [
+      '-c',
+      r'''
+import json,sys,pathlib,hashlib,wave
+out=[]
+for assets in json.loads(sys.argv[1]):
+ files={}
+ for field,count in [('raw_audio_path','source_pcm_samples'),('clean_audio_path','rendered_pcm_samples')]:
+  p=pathlib.Path(assets[field]); s=p.stat()
+  with wave.open(str(p),'rb') as w:
+   wav={'frames':w.getnframes(),'sample_rate_hz':w.getframerate(),'channels':w.getnchannels(),'sample_width_bytes':w.getsampwidth()}
+  assert wav['frames']==assets['contract'][count]
+  assert wav['sample_rate_hz']==assets['contract']['sample_rate_hz']
+  assert wav['channels']==1 and wav['sample_width_bytes']==2
+  digest=hashlib.sha256(p.read_bytes()).hexdigest()
+  if field=='clean_audio_path': assert digest==assets['rendered_sha256']
+  files[field]={'path':str(p),'file_identity':f'{s.st_dev:x}:{s.st_ino:x}','sha256':digest,'byte_length':s.st_size,'wav':wav}
+ out.append(files)
+print(json.dumps(out))
+''',
+      jsonEncode([ffiAssets, rpcAssets]),
+    ]);
+    expect(inspected.exitCode, 0, reason: '${inspected.stderr}');
+    final files = jsonDecode(inspected.stdout as String) as List;
+    final left = _map(ffiAssets);
+    final right = _map(rpcAssets);
+    for (final field in ['raw_audio_path', 'clean_audio_path']) {
+      // Preserve actual paths and distinct allocated objects in evidence;
+      // compare their complete bytes and independently inspected WAV contract.
+      expect(
+        files[0][field]['file_identity'],
+        isNot(files[1][field]['file_identity']),
+      );
+      left[field] = _map(files[0][field])
+        ..remove('path')
+        ..remove('file_identity');
+      right[field] = _map(files[1][field])
+        ..remove('path')
+        ..remove('file_identity');
+    }
+    expect(
+      left,
+      right,
+      reason: 'Every Assets field must match; only physical output file allocations differ.',
+    );
+    return {
+      'ffi_files': files[0],
+      'rpc_files': files[1],
+      'full_structure_with_file_correspondence': left,
+    };
+  }
+
   Map<String, dynamic> submit(Map<String, dynamic> command) => {
     'queue_submit': {'command': command, 'now_ms': _time},
   };
@@ -428,6 +481,7 @@ c.close(); print(json.dumps(out))
       late dynamic independentPrepare;
       late dynamic independentAssets;
       late dynamic independentJob;
+      late dynamic fileCorrespondence;
       try {
         independentImport = await independent.call('process_subtitle', request);
         independentPrepare = await independent.call(
@@ -440,8 +494,7 @@ c.close(); print(json.dumps(out))
         });
         expect(independentImport, imported);
         expect(independentPrepare, prepared);
-        expect(independentAssets['contract'], assets['contract']);
-        expect(independentAssets['rendered_sha256'], assets['rendered_sha256']);
+        fileCorrespondence = await compareAssets(assets, independentAssets);
         // Legacy RPC supplies its own clock. Preserve the original value.
         expect(independentJob['created_at_ms'], greaterThan(_time));
       } finally {
@@ -460,6 +513,7 @@ c.close(); print(json.dumps(out))
         'original_prepared_job': originalPrepared,
         'assets': assets,
         'http_before_replay': count,
+        'independent_assets_file_correspondence': fileCorrespondence,
         'independent_rpc': {
           'import': independentImport,
           'prepared': independentPrepare,
