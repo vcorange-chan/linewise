@@ -275,7 +275,7 @@ void main() {
   );
 
   test(
-    'start failure owns nothing and admission finally releases pending',
+    'rejected start retains cleanup responsibility until idle stop ACK',
     () async {
       var attempts = 0;
       var stops = 0;
@@ -293,15 +293,16 @@ void main() {
         lifetime.protectSubmission(lifetime.prepare),
         throwsStateError,
       );
-      expect(lifetime.owned, isFalse);
+      expect(lifetime.owned, isTrue);
       expect(
         await lifetime.stopIfIdle(
           queueIdle: true,
           observedEpoch: lifetime.epoch,
         ),
-        isFalse,
+        isTrue,
       );
-      expect(stops, 0);
+      expect(lifetime.owned, isFalse);
+      expect(stops, 1);
       await lifetime.protectSubmission(lifetime.prepare);
       expect(lifetime.owned, isTrue);
       expect(
@@ -311,9 +312,69 @@ void main() {
         ),
         isTrue,
       );
-      expect(stops, 1);
+      expect(stops, 2);
     },
   );
+
+  test('service started before registration failure is stopped before a later admission', () async {
+    var serviceActive = false;
+    var registrationFails = true;
+    var businessSends = 0;
+    final events = <String>[];
+    final stopEntered = Completer<void>();
+    final stopAck = Completer<bool>();
+    final lifetime = NativeRuntimeLifetime(
+      start: () async {
+        serviceActive = true;
+        events.add('service_started');
+        if (registrationFails) throw StateError('JNI registration failed');
+        events.add('registered');
+      },
+      stop: () async {
+        expect(serviceActive, isTrue);
+        events.add('stop_requested');
+        stopEntered.complete();
+        final stopped = await stopAck.future;
+        if (stopped) serviceActive = false;
+        return stopped;
+      },
+    );
+    Future<void> submit() => lifetime.protectSubmission(() async {
+      await lifetime.prepare();
+      businessSends++;
+    });
+    final oldIdleTicket = lifetime.epoch;
+    await expectLater(submit(), throwsStateError);
+    expect(serviceActive, isTrue);
+    expect(lifetime.owned, isTrue);
+    expect(businessSends, 0);
+    expect(
+      await lifetime.stopIfIdle(queueIdle: true, observedEpoch: oldIdleTicket),
+      isFalse,
+    );
+    final cleanup = lifetime.stopIfIdle(
+      queueIdle: true,
+      observedEpoch: lifetime.epoch,
+    );
+    await stopEntered.future;
+    registrationFails = false;
+    final later = submit();
+    await Future<void>.delayed(Duration.zero);
+    expect(events, ['service_started', 'stop_requested']);
+    expect(businessSends, 0);
+    stopAck.complete(true);
+    expect(await cleanup, isTrue);
+    await later;
+    expect(events, [
+      'service_started',
+      'stop_requested',
+      'service_started',
+      'registered',
+    ]);
+    expect(serviceActive, isTrue);
+    expect(lifetime.owned, isTrue);
+    expect(businessSends, 1);
+  });
 
   test(
     'business submissions overlap rather than queue behind another ACK',

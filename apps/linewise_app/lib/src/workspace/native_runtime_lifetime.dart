@@ -17,6 +17,9 @@ class NativeRuntimeLifetime {
 
   /// Capture immediately before reading the durable queue projection.
   int get epoch => _epoch;
+
+  /// Cleanup responsibility, including a failed start/registration attempt.
+  /// This does not assert that foreground admission is currently valid.
   bool get owned => _owned;
 
   /// Protect the whole admission, including lookup and its final durable ACK.
@@ -36,8 +39,11 @@ class NativeRuntimeLifetime {
   Future<void> prepare() => _serialize(() async {
     // Cleanup ownership does not prove that OS foreground admission is still
     // valid. Every visible admission rechecks the actual platform service.
-    await _start();
+    // The platform can start its service and then fail bridge registration.
+    // Retain cleanup responsibility before invoking it, even on exceptions.
     _owned = true;
+    _epoch++;
+    await _start();
     _epoch++;
   });
 
