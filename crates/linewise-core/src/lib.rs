@@ -20,6 +20,7 @@
 pub mod cache;
 pub mod cachekey;
 pub mod consent;
+pub mod dispatch_audit;
 pub mod edit_script;
 pub mod execution;
 pub mod fold;
