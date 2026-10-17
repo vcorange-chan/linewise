@@ -6,7 +6,7 @@
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
-新增55a73355 Windows ZIP已实际构建并含2ff关闭恢复修复，833源身份、core10/实际manifest23/12PE静态通过，详见 `validation/windows-shutdown-candidate-static-20261018-01.json`；旧空顶层native_assets清单差异已独立说明。随后实际新ZIP DLL/同源headless24项接口和生产launch默认加载1项均通过、0 skip，见 `validation/windows-shutdown-native-contract-20261018-01.json`；GUI仍待验，Android新包正在实际C盘路径构建且不操作设备，下文96/e503均为旧包。e515a7b另补未上机媒体诊断已进入事件回调与书签写排空；针对分析及peer通过，不将旧回归或设备结果移记到修改后的诊断。
+新增55a73355 Windows ZIP已实际构建并含2ff关闭恢复修复，833源身份、core10/实际manifest23/12PE静态通过，详见 `validation/windows-shutdown-candidate-static-20261018-01.json`；旧空顶层native_assets清单差异已独立说明。随后实际新ZIP DLL/同源headless24项接口和生产launch默认加载1项均通过、0 skip，见 `validation/windows-shutdown-native-contract-20261018-01.json`；GUI仍待验，Android55新APK已构建并独立静态通过、尚未部署（833源、双ABI/16KiB/JNI/原开发证书，见 `validation/android-shutdown-candidate-static-20261018-01.json`），下文96/e503均为旧包。e515a7b另补未上机媒体诊断已进入事件回调与书签写排空；针对分析及peer通过，不将旧回归或设备结果移记到修改后的诊断。
 
 **源码新增普通关闭恢复修复2ff068c，现有96/e503包尚未包含。** 通用shutdown停止原native尝试，不再写用户取消意图；重开后未完成任务按原UUID继续，已保存块不重推。明确Stop仍为Cancelled终态。50项受控native/runtime/SQLite回归、对应5target严格Clippy及只读peer通过，见 `validation/native-runtime-shutdown-recovery-20261018-01.json`。固定55a73355新源随后全量Rust597 passed/20 ignored、严格Clippy、客户端110 passed/27 skips、完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`；Flutter analyze初始化无结果已结束，未当作通过。新Windows包已构建并静态核验，已通过新包接口和默认加载，真实模型/GUI/实机关闭恢复仍待验收，不把旧headless四小时结果移记到新修复；用户资料/旧Cancelled行保持原样。
 

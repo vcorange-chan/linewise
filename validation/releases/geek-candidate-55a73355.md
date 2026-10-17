@@ -5,7 +5,9 @@
 | 平台 | 本轮状态 | 文件 |
 |---|---|---|
 | Windows x64 | ZIP 已构建；静态、实际接口和生产默认加载通过；可见 GUI/干净机待验 | [ZIP](../../target/shutdown-release-source-01/target/geek-release/OMP-geek-windows-x64-55a73355.zip) |
-| Android arm64 + x86_64 | 正在实际 C 盘路径构建；未安装，不替代旧96实机证据 | 尚无本轮已验 APK |
+| Android arm64 + x86_64 | APK已构建及独立静态核验；未安装，不替代旧96实机证据 | [APK](../../target/shutdown-release-source-01/target/geek-release/OMP-geek-android-55a73355.apk) |
+
+Android APK：88,432,521 字节，SHA256 `6f9f4544c64a36231bc1c2c5bbe0c7b1db33b0960065de6cc2478cb1c747afc0`。833源输入前后相同；两种ABI的FFI/whisper共四库ELF/16KiB及ZIP成员对齐、JNI六源metadata、AOT布局均通过独立静态核验。manifest中debuggable/testOnly均未设（有效false）；签名校验通过，仍为原开发证书 `90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c`，发行身份未确认。构建单worker/2GB JVM参数有实际进程记录；未安装、未启动应用或模型。详见[Android静态核验](../android-shutdown-candidate-static-20261018-01.json)。
 
 Windows ZIP：37,615,255 字节，SHA256 `e7ca2ba0641327ece81411c09c68ef8bd4530d711803f5fbc974af03c999bfd2`。
 
