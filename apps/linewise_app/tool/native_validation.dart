@@ -95,8 +95,10 @@ Future<void> verifyQueueResume({
   var ambiguousResponse = false;
   final transitions = <Map<String, dynamic>>[];
   proof['transitions'] = transitions;
+  final received = <Map<String, dynamic>>[];
+  proof['received_http_requests'] = received;
 
-  Future<Map> state(String id, String expected) async {
+  Future<Map> state(String id, String? expected, {String? failureKind}) async {
     final clock = Stopwatch()..start();
     String? last;
     while (clock.elapsedMilliseconds < 10000) {
@@ -115,7 +117,15 @@ Future<void> verifyQueueResume({
         });
         last = observed;
       }
-      if (value['state'] == expected) return value;
+      final stopped = const [
+        'awaiting_retry',
+        'needs_manual',
+        'interrupted',
+      ].contains(value['state']);
+      if ((expected == null ? stopped : value['state'] == expected) &&
+          (failureKind == null || value['failure']?['kind'] == failureKind)) {
+        return value;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     throw StateError('Original queue task did not reach $expected: $id');
@@ -212,6 +222,13 @@ Future<void> verifyQueueResume({
           'Unexpected HTTP call',
         );
         requests++;
+        received.add({
+          'ordinal': requests,
+          'received_at': DateTime.now().toUtc().toIso8601String(),
+          'operation': input['operation'],
+          'fixture_response_status': ambiguousResponse ? 503 : 200,
+          'phase': ambiguousResponse ? 'unknown_dispatch' : 'not_sent_recovery',
+        });
         if (ambiguousResponse) {
           request.response.statusCode = HttpStatus.serviceUnavailable;
           request.response.write('Explicit received-request gateway fixture');
@@ -289,10 +306,11 @@ Future<void> verifyQueueResume({
     proof['ambiguous'] = negative;
     final id = await enqueue('resume-unknown-result');
     negative['request_id'] = id;
-    final failed = await state(id, 'needs_manual');
+    final failed = await state(id, null, failureKind: 'ambiguous');
     negative['failure'] = failed;
     require(
-      failed['failure']['kind'] == 'ambiguous' &&
+      failed['state'] == 'needs_manual' &&
+          failed['failure']['kind'] == 'ambiguous' &&
           failed['failure']['code'] == 'dispatch_ambiguous' &&
           requests - callsBefore == 1,
       'Received 503 did not retain the unknown dispatch: $failed',
@@ -316,12 +334,13 @@ Future<void> verifyQueueResume({
       !workspace.queueActionsInFlight.contains(id),
       'Original ambiguous task reconciliation was not acknowledged',
     );
-    final retained = await state(id, 'needs_manual');
+    final retained = await state(id, null, failureKind: 'ambiguous');
     await Future<void>.delayed(const Duration(milliseconds: 300));
     negative['after_resume'] = retained;
     negative['http_requests_for_original_task'] = requests - callsBefore;
     require(
       retained['request_id'] == id &&
+          retained['state'] == 'needs_manual' &&
           retained['revision'] > failed['revision'] &&
           retained['failure']['kind'] == 'ambiguous' &&
           requests - callsBefore == 1,

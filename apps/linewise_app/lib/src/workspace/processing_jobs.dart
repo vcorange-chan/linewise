@@ -67,7 +67,11 @@ class ProcessingJobsPanel extends StatelessWidget {
                     job['state'] != 'cancelled')
                   const Text('停止请求已保存，等待实际处理结束。'),
                 if (job['failure'] is Map)
-                  const Text('原任务记录保留，请核对服务设置或继续原任务查看结果。'),
+                  Text(
+                    job['failure']['kind'] == 'ambiguous'
+                        ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
+                        : '原任务记录保留，请核对服务设置或继续原任务查看结果。',
+                  ),
                 Wrap(
                   spacing: 10,
                   runSpacing: 8,
