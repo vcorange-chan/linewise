@@ -1,0 +1,408 @@
+{
+  "validation_id": "windows-transport-contract-api3-dev-20261018-01",
+  "recorded_at": "2026-10-17T19:32:54.608527+00:00",
+  "status": "passed",
+  "scope": "API3 development native pair, not a fixed commit/Release candidate",
+  "previous_real_failure": "validation/windows-transport-contract-0c1f0b3f-20261018-01.json",
+  "old_0c_API2_failure_unchanged": true,
+  "source_identity": {
+    "parent_build_source": {
+      "path": "target/workspace-events-native-01/build-source.json",
+      "sha256": "5c2864c9d0db78939f7efdd4e00e49f5b58c1f1916cab4a2265e7ebb96a5cfb0"
+    },
+    "native_inputs": 204,
+    "source_snapshot_taken_after_build_only": true,
+    "independent_before_build_hash_guard": false,
+    "uncommitted_production_changes_in_build": true,
+    "head_at_parent_postbuild_record_is_not_candidate_commit": "aff0ab5a463b5f86ece77a16842184360ba1a590",
+    "post_test_changes_against_parent_after_build_snapshot": [],
+    "binary_identity": [
+      {
+        "path": "target/workspace-events-native-01/linewise_ffi.dll",
+        "sha256": "33d125c78045dd019997db42f368d2bdb913362023e1aa91038a91e4bc6ecf94",
+        "bytes": 18897920
+      },
+      {
+        "path": "target/workspace-events-native-01/linewise-headless.exe",
+        "sha256": "0928f997e807a5a801877e519546bd47bd77eb86c1471954aed65ae6236b7af2",
+        "bytes": 17672192
+      }
+    ],
+    "build_logs": [
+      {
+        "path": "target/workspace-events-native-build-01.log",
+        "sha256": "dfbd21ed935f46c1ae6bf542ad2022b6ec449e1a7272c9bdeb19885431863437"
+      },
+      {
+        "path": "target/workspace-events-native-build-02.log",
+        "sha256": "b9135dab413bafb7e38cd72e3df535098de15e28da20cca93da8ee7c6503c4d8"
+      }
+    ],
+    "clean_codegen": {
+      "path": "apps/linewise_app/build/workspace-event-codegen-02.log",
+      "sha256": "fcd1ec381404eff9d884d9faf12edb3bea687d080064115421121ce5e00cd9fe"
+    },
+    "not_using_old203_source_proof": true
+  },
+  "actual_tests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "reported_seconds": 1,
+    "command": "flutter test --no-pub test/native_bridge_test.dart test/native_transport_contract_test.dart --reporter expanded",
+    "log": {
+      "path": "target/native-transport-contract-api3-01/actual-test-01.log",
+      "sha256": "5d74b6739441fffc0197bb024aae6406ca478f80bef2e24081355aa8bce5a08a"
+    },
+    "sources": [
+      {
+        "path": "apps/linewise_app/test/native_bridge_test.dart",
+        "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c",
+        "cases": 1,
+        "before": {
+          "path": "target/native-transport-contract-api3-01/native_bridge_test.before.dart",
+          "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c"
+        },
+        "before_after_identical": true
+      },
+      {
+        "path": "apps/linewise_app/test/native_transport_contract_test.dart",
+        "sha256": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142",
+        "cases": 3,
+        "before": {
+          "path": "target/native-transport-contract-api3-01/native_transport_contract_test.before.dart",
+          "sha256": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142"
+        },
+        "before_after_identical": true
+      }
+    ],
+    "targeted_analyze_exit_code": 0,
+    "targeted_analyze_result": "No issues found!"
+  },
+  "full_material_contract": {
+    "shared_DTO": "core::execution::Material through the typed FFI mirror; complete original RPC Material retained",
+    "all_top_level_fields": [
+      "linear",
+      "material_id",
+      "processing_fingerprint",
+      "raw",
+      "sentences",
+      "source_hash"
+    ],
+    "nested_fields": "raw/linear lang and every cue field/words; every Sentence id/cue indexes/timestamps/raw_text/words/fidelity; words include timestamp/text/confidence mapping. This actual source is one timed SRT cue with empty word arrays.",
+    "comparison": "Exact full canonical Material JSON across independent FFI/RPC first executions AND each persisted materials.json BLOB, no summary projection or dropping business fields. False end_estimated is omitted exactly as its core serde skip rule.",
+    "material": {
+      "material_id": "b1e158d34258508fef4c0d976bb501c6538693eb16912f196608866041c0cf5b",
+      "source_hash": "b1e158d34258508fef4c0d976bb501c6538693eb16912f196608866041c0cf5b",
+      "processing_fingerprint": "d01b822616bdeb108f1c774395583fd0fafa1a5950f9f53dc235554821b28f2e",
+      "sentences": 1
+    },
+    "missing_query_both_entries": null,
+    "source_text_kind": "Explicit synthetic protocol fixture; no user lecture text included."
+  },
+  "business_event_aliases": {
+    "RPC_named_events_since_matches_workspace_alias": true,
+    "FFI_workspace_matches_RPC_complete_and_incremental_events": true,
+    "events": [
+      {
+        "seq": 1,
+        "event": {
+          "kind": "import_started"
+        }
+      },
+      {
+        "seq": 2,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "segment",
+          "percent": 0
+        }
+      },
+      {
+        "seq": 3,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "segment",
+          "percent": 100
+        }
+      },
+      {
+        "seq": 4,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "resegment",
+          "percent": 0
+        }
+      },
+      {
+        "seq": 5,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "resegment",
+          "percent": 100
+        }
+      },
+      {
+        "seq": 6,
+        "event": {
+          "kind": "material_ready",
+          "material_id": "b1e158d34258508fef4c0d976bb501c6538693eb16912f196608866041c0cf5b"
+        }
+      }
+    ],
+    "stream_subscribed": false,
+    "stream_scope": "Only actual EventLog polling aliases, not Echo or the newly added stream. Stream validation is separate."
+  },
+  "FFI_controls": {
+    "actual_init": {
+      "api_version": 3,
+      "server_version": "0.1.0",
+      "capabilities": [
+        "command",
+        "query",
+        "event"
+      ]
+    },
+    "mismatched_version_original_error": "api_version mismatch: client=999 server=3",
+    "ping_sequences": [
+      "1",
+      "2"
+    ],
+    "closed_business_errors": {
+      "begin": "session is not open",
+      "cancel": "session is not open",
+      "get_material": "session is not open",
+      "workspace": "session is not open",
+      "invalid_begin": "request UUID v7 required"
+    },
+    "scoped_cancel": "A starts actual HTTP and blocks; cancel_current A then begin/admit B cannot erase A cancellation. Actual final A cancelled/B completed; original B replay adds zero HTTP.",
+    "pre_admission_same_uuid": "Cancelled C produces no job/no HTTP. Explicit begin same original UUID C then completes; no unknown request was resent.",
+    "actual_HTTP_requests_in_cancellation_case": 3,
+    "actual_states": {
+      "A": "cancelled",
+      "B": "completed",
+      "C": "completed"
+    }
+  },
+  "independent_oracle": {
+    "receipt": {
+      "path": "target/native-transport-contract-api3-01/independent-oracle.json",
+      "sha256": "3cf106cf7c3b2354ebca0e0d1465da1c4e3efdd4e9520dccf324f027563daef3"
+    },
+    "transport_DBs": [
+      {
+        "path": "target/native-transport-contract-api3-01/actual-evidence/aliases/ffi.sqlite",
+        "sha256": "116566a7e6573fffd30212f27bb3274f9ae66c8b0338bd069df6b9ab5113437e",
+        "integrity": "ok",
+        "counts": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 1,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 1,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000005011",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "cancel_requested": 0
+          }
+        ],
+        "raw_hashes_verified": [
+          {
+            "task_id": "08a61d323292fb14cbb34da43e5070b80dd15705a8dc58054eb1c58463e3ff40",
+            "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+            "bytes": 81
+          }
+        ]
+      },
+      {
+        "path": "target/native-transport-contract-api3-01/actual-evidence/aliases/rpc.sqlite",
+        "sha256": "75d2ca637c5d5729a8e556332df5f5dd3595e5a68c6e46f6caa991368e51de4f",
+        "integrity": "ok",
+        "counts": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 5,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 2,
+          "file_commands": 0,
+          "idempotency_keys": 1,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 1,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 1,
+          "processing_jobs": 1,
+          "processing_worker": 1,
+          "raw_responses": 1,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 1,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 1,
+          "tasks": 1,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000005011",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "cancel_requested": 0
+          }
+        ],
+        "raw_hashes_verified": [
+          {
+            "task_id": "08a61d323292fb14cbb34da43e5070b80dd15705a8dc58054eb1c58463e3ff40",
+            "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+            "bytes": 81
+          }
+        ]
+      },
+      {
+        "path": "target/native-transport-contract-api3-01/actual-evidence/cancellation/state.sqlite",
+        "sha256": "b2c2d983044478fa5ecdd3e956640e94f67d801eb073aa5dcd19824ac050859d",
+        "integrity": "ok",
+        "counts": {
+          "asr_chunks": 0,
+          "asr_plans": 0,
+          "checkpoints": 15,
+          "course_revisions": 0,
+          "dispatch_attempt_audit": 6,
+          "file_commands": 0,
+          "idempotency_keys": 3,
+          "learning_results": 0,
+          "learning_settings": 0,
+          "ledger": 0,
+          "material_media": 0,
+          "materials": 2,
+          "native_execution_processes": 0,
+          "native_process_deaths": 0,
+          "native_stages": 0,
+          "playback_bookmarks": 0,
+          "practice_events": 0,
+          "processing_commands": 3,
+          "processing_jobs": 3,
+          "processing_worker": 1,
+          "raw_responses": 3,
+          "reading_drafts": 0,
+          "sentence_analysis": 0,
+          "sentence_choices": 0,
+          "sentences": 2,
+          "srs_records": 0,
+          "study_daily_usage": 0,
+          "task_dispatch": 3,
+          "tasks": 3,
+          "translation_cache_local": 0,
+          "wrong_words": 0
+        },
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000005021",
+            "state": "cancelled",
+            "revision": 4,
+            "generation": 1,
+            "cancel_requested": 1
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000005022",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "cancel_requested": 0
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000005023",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "cancel_requested": 0
+          }
+        ],
+        "raw_hashes_verified": [
+          {
+            "task_id": "1fee094acb66f9e12feb15a582fad85b682c685af294b87cf74e995646a6e72a",
+            "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+            "bytes": 81
+          },
+          {
+            "task_id": "501898938a83f22cef70ecb393739cd11698d035245a5723c605560c31f01ca0",
+            "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+            "bytes": 81
+          },
+          {
+            "task_id": "435e02a18adfa64d826cad9273937eb5b90bdd5b497434c73191ef00106619c3",
+            "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+            "bytes": 81
+          }
+        ]
+      }
+    ],
+    "bridge_closed_DB": {
+      "path": "target/native-transport-contract-api3-01/bridge-evidence/state.sqlite.closed",
+      "sha256": "d6efa1725d8be0ebe2c92425abb84179d4058bf605e3428cd6be60ba6641677a",
+      "counts": {
+        "materials": 1,
+        "sentences": 1,
+        "tasks": 1,
+        "raw_responses": 1,
+        "dispatch_attempt_audit": 2
+      }
+    },
+    "full_Material_equal_actual_persisted_JSON": true,
+    "required_table_integrity_and_raw_hashes": "passed",
+    "aliases_HTTP_requests": 2,
+    "cancellation_HTTP_requests": 3
+  },
+  "private_original_evidence": {
+    "path": "target/native-transport-contract-api3-01/actual-evidence/evidence.json",
+    "sha256": "a0b98616a18af0adab0add4178eb37719255a5970a456a685c3ea0f3d7d88743"
+  },
+  "limits": [
+    "The old0c API2 failure remains failed; this result uses the different API3 development pair, not a repaired old ZIP or a new Release bundle.",
+    "Parent source identity is after-build only, not an independent before/after reproducibility guard. Artifact SHA and exact two test snapshots are independently checked.",
+    "No model, extraction, player, physical audio, GUI, Android device, external semantic provider or new installation.",
+    "Handshake/begin/cancel are FFI-specific lifecycle controls; no invented same-name RPC methods were introduced.",
+    "No claim that all business branches or positive model first-dispatch/platform parity are complete. No automatic checkpoint change."
+  ]
+}

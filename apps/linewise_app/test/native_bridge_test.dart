@@ -127,7 +127,7 @@ void main() {
         final material = await session.getMaterial(
           materialId: seededResult['material_id'] as String,
         );
-        expect(material!.sentenceCount, BigInt.one);
+        expect(material!.sentences, hasLength(1));
         final replayed = await session.processSubtitle(
           request: session.ProcessSubtitleRequest(
             idempotencyKey: key,
