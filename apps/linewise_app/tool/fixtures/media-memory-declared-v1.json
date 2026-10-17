@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "scope": "declared_word_times_and_loopback_semantics_not_model_inference",
+  "sample_rate_hz": 16000,
+  "channels": 1,
+  "bits_per_sample": 16,
+  "frequency_hz": 880,
+  "amplitude": 12000,
+  "short_duration_ms": 1000,
+  "long_duration_ms": 61000,
+  "first_text": "um we can go home now",
+  "first_word_edges_ms": [0, 300, 440, 580, 720, 860, 1000],
+  "tail_text": "we can go home again now",
+  "delete_scalar_range": [0, 3],
+  "declared_deleted_words": [0, 1],
+  "protection_ms": 50,
+  "fade_ms": 30
+}

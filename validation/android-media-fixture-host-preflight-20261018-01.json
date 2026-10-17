@@ -1,0 +1,125 @@
+{
+  "validation_id": "android-media-fixture-host-preflight-20261018-01",
+  "recorded_at_utc": "2026-10-17T21:26:17.307759+00:00",
+  "status": "passed_host_preflight_not_device",
+  "scope": "Actual Windows FFI declared local transcript import, loopback rewrite/verify/translation, core mute plan and renderer; no model/player/device/real semantic quality acceptance.",
+  "actual_run": {
+    "exit_code": 0,
+    "passed": 5,
+    "skipped": 0,
+    "controlled_cases": 4,
+    "actual_ffi_cases": 1,
+    "command": "flutter test test/native_media_fixture_test.dart --no-pub --reporter expanded",
+    "log": {
+      "path": "apps/linewise_app/build/media-memory-preflight-02.log",
+      "bytes": 565,
+      "sha256": "5df89ad31b198d29637048e8c31297ee6c1367156eadc5839537fa6d59af0058"
+    }
+  },
+  "sources_as_run": [
+    {
+      "as_run_path": "apps/linewise_app/tool/android_media_fixture.dart",
+      "snapshot": {
+        "path": "target/media-memory-preflight-02/as-run-source/android_media_fixture.dart",
+        "bytes": 14788,
+        "sha256": "6a0eb4687e6d0d00043ee407e6a34831dbacefe0bf8dd025b1b24117e29fb341"
+      }
+    },
+    {
+      "as_run_path": "apps/linewise_app/test/native_media_fixture_test.dart",
+      "snapshot": {
+        "path": "target/media-memory-preflight-02/as-run-source/native_media_fixture_test.dart",
+        "bytes": 7900,
+        "sha256": "ac55231f00a32f1a4104272f7be6a8b4ed7b1da85b38be2804d5017d7d1742d0"
+      }
+    },
+    {
+      "as_run_path": "apps/linewise_app/tool/fixtures/media-memory-declared-v1.json",
+      "snapshot": {
+        "path": "target/media-memory-preflight-02/as-run-source/media-memory-declared-v1.json",
+        "bytes": 529,
+        "sha256": "fd287089287447bdf73b4f2007b42f480e555b5a2b92d6cd1567b5275e60a485"
+      }
+    }
+  ],
+  "independent_pcm_oracle": [
+    {
+      "case": "assets",
+      "frames": 16000,
+      "raw": {
+        "path": "target/media-memory-preflight-02/media/4ba57c9ab96182996a9c5c458fcba53f94c982241c3c424b4bd4da0c0be3bd73-1792272201364685000/raw.wav",
+        "bytes": 32044,
+        "sha256": "81dda904be6b9289133507a961abc67565b622a60bca0a300031a5facfaf76e3"
+      },
+      "clean": {
+        "path": "target/media-memory-preflight-02/media/4ba57c9ab96182996a9c5c458fcba53f94c982241c3c424b4bd4da0c0be3bd73-1792272201364685000/clean.wav",
+        "bytes": 32044,
+        "sha256": "7aac9e54cfa646eaca7fb151789accdefc7a4f675189aa1af984d6c902b33abe"
+      },
+      "zero_frames": 3200,
+      "outside_30ms_fades_equal": true
+    },
+    {
+      "case": "long_assets",
+      "frames": 976000,
+      "raw": {
+        "path": "target/media-memory-preflight-02/media/2f4202c17a380d791fa4e4133730cdeae76d3703515eb4222bd59bba210580b0-1792272202018155200/raw.wav",
+        "bytes": 1952044,
+        "sha256": "91d83c7e44a46766c002f93f2001e86697aa9591a398836d9969c336efda1fbc"
+      },
+      "clean": {
+        "path": "target/media-memory-preflight-02/media/2f4202c17a380d791fa4e4133730cdeae76d3703515eb4222bd59bba210580b0-1792272202018155200/clean.wav",
+        "bytes": 1952044,
+        "sha256": "848f29d4b4d70261b3f57631f2f26f4673d003c6c349166d1fb26ac164508927"
+      },
+      "zero_frames": 3200,
+      "outside_30ms_fades_equal": true
+    }
+  ],
+  "fixture_declaration": "Word times and model identity file are declared diagnostic inputs, not genuine model evidence.",
+  "source_video": {
+    "path": "apps/linewise_app/tool/fixtures/video-clock-h264.mp4",
+    "bytes": 29299,
+    "sha256": "bffb80ba13b86a8b727787d2a8146975bb53e99ad22f25098f77c0d2a49ae2be"
+  },
+  "owned_source_copy": {
+    "path": "target/media-memory-preflight-02/media/4ba57c9ab96182996a9c5c458fcba53f94c982241c3c424b4bd4da0c0be3bd73-1792272201400951000/source.mp4",
+    "bytes": 29299,
+    "sha256": "bffb80ba13b86a8b727787d2a8146975bb53e99ad22f25098f77c0d2a49ae2be"
+  },
+  "native_library": {
+    "path": "target/geek-windows-unpacked-e503f615-01/linewise_ffi.dll",
+    "bytes": 10275328,
+    "sha256": "07c028d22536ad9226c9aa93a36499ee1ed85deec79cdefaeab1252d7bc3493b"
+  },
+  "native_reuse": "DLL byte identical to actual 96 candidate; no new native build claimed.",
+  "private_preflight": {
+    "path": "target/media-memory-preflight-02/preflight.json",
+    "bytes": 3813,
+    "sha256": "43dbbba735948cb9b5fd55d5d60f42328d7aa321fa0c5896dfbe2d7020ce3807"
+  },
+  "first_test_failure": {
+    "log": {
+      "path": "apps/linewise_app/build/media-memory-preflight-01.log",
+      "bytes": 904,
+      "sha256": "163419d3a5ba0fe15ee8e07170c03a0091dbaed476ebabe10490337f32cee7c8"
+    },
+    "passed": 3,
+    "failed": 1,
+    "cause": "Diagnostic certutil parser counted hash-looking file path as extra digest; no core change.",
+    "source_limit": "Full first-run source not snapshotted. Error log and private SQLite/assets retained; do not claim fully source-bound red/green pair."
+  },
+  "receipt_assembly_attempt": "First metadata assembly used relative Path.relative_to(absolute_root) and failed after waveform assertions. Resolved paths fixed receipt only; real FFI run not repeated.",
+  "not_proved": [
+    "Physical device video/different-track playback",
+    "Actual ASR/playback concurrency",
+    "Active cancellation memory/FGS",
+    "Natural speech filler quality",
+    "Default Release complete flow"
+  ],
+  "progress_credit": {
+    "completed": 41,
+    "total": 60,
+    "changed": false
+  }
+}
