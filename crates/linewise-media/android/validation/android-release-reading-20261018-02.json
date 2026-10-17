@@ -1,0 +1,21 @@
+{
+  "scope": "actual_default_release_SAF_TXT_without_audio_reading_only",
+  "apk_sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+  "source_sha256": "4305f849ae980401b0a3773b5be9d6ed21f2769f113fa8dec688f56bee83ea4a",
+  "source_bytes": 253,
+  "actual_task_6_completed_UI": true,
+  "original_text_exact_visible_in_XML": true,
+  "reading_fallback_message_visible": true,
+  "play_or_dictation_clickable_controls": false,
+  "FGS_absent": true,
+  "no_alignment_success_claimed": true,
+  "Release_private_bytes_not_independently_read": true,
+  "request_UUID_not_exposed_in_UI": true,
+  "evidence_root": "target/android-release-physical/20261018-02",
+  "evidence": {
+    "ui-032.xml": "6c1c89e05f763973d45e624dd1add038b893c2337edcc201a495bda52d6af6ba",
+    "ui-034.xml": "1fdb1c31f67423c8044447d45e57167453635111815691d31a99f5a36fea37b7",
+    "txt-reading-after-result-services.txt": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c",
+    "txt-reading-ui-actions.json": "cea662e99b9f3275554b222556e9f7e0fab1f932b939360366722c998b14ec98"
+  }
+}
