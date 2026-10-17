@@ -17,6 +17,30 @@ pub trait RawProvider: Send + Sync {
         DispatchCapability::External
     }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError>;
+    /// Trusted local-only first entry, after the executor durably records its
+    /// first Sent + Intent. The default preserves legacy adapters. A chunked
+    /// adapter may bind this ephemeral proof to a NEW immutable local plan;
+    /// historical Sent/Intent records cannot reconstruct it.
+    async fn send_fresh_local(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        _fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+    ) -> Result<Vec<u8>, ProviderError> {
+        self.send(task_id, request).await
+    }
+    /// A dedicated continuation of an ALREADY bound local chunk plan. Return
+    /// None when this adapter has no such plan. Some(Err) MUST NOT fall back to
+    /// send. The adapter verifies original input/recipe, durable prefix and real
+    /// prior execution exit before issuing any remaining chunk. This does not
+    /// authorize whole-task or external-provider resend, nor a new Intent.
+    async fn continue_local_chunks(
+        &self,
+        _task_id: &str,
+        _request: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        None
+    }
     /// 仅在 app 保存并校验完整 wire 原件后调用；解析失败不可导致重新派发。
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         Ok(raw.to_vec())

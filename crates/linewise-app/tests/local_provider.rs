@@ -133,6 +133,89 @@ fn task(provider: &dyn RawProvider, bytes: &[u8]) -> String {
     content_hash(format!("{}:{}", provider.identity(), content_hash(bytes)).as_bytes())
 }
 
+struct ChunkRuntime {
+    inner: Runtime,
+    fresh: std::sync::atomic::AtomicUsize,
+    continued: std::sync::atomic::AtomicUsize,
+}
+#[async_trait]
+impl RawProvider for ChunkRuntime {
+    fn identity(&self) -> &str {
+        self.inner.identity()
+    }
+    fn capability(&self) -> linewise_providers::transport::DispatchCapability {
+        linewise_providers::transport::DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("chunk runtime cannot fall back to whole-task send")
+    }
+    async fn send_fresh_local(
+        &self,
+        task: &str,
+        bytes: &[u8],
+        proof: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+    ) -> Result<Vec<u8>, ProviderError> {
+        let checkpoint = self.inner.journal.latest(task).unwrap().unwrap();
+        assert_eq!(proof.task_id(), task);
+        assert_eq!(proof.request_hash(), checkpoint.request_hash);
+        // The proof binds logical bytes; only private IO receives today's path.
+        assert_ne!(proof.request_hash(), content_hash(bytes));
+        self.fresh.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.inner.send(task, bytes).await?;
+        Err(ProviderError::Ambiguous {
+            task_ref: task.into(),
+        })
+    }
+    async fn continue_local_chunks(
+        &self,
+        task: &str,
+        bytes: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        assert_eq!(self.inner.sent.lock().unwrap()[0].0, task);
+        self.continued
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Some(self.inner.send(task, bytes).await)
+    }
+    fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        self.inner.decode_response_for(bytes, raw)
+    }
+}
+
+#[test]
+fn app_cancellation_and_path_wrappers_preserve_local_chunk_entries_and_logical_proof() {
+    futures::executor::block_on(async {
+        let stores = SqliteStores::memory().unwrap();
+        let runtime = Arc::new(ChunkRuntime {
+            inner: Runtime::new(stores.checkpoints.clone()),
+            fresh: std::sync::atomic::AtomicUsize::new(0),
+            continued: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let mut app = App::new(stores, Arc::new(Grouping));
+        assert!(app
+            .process_audio(request("original-physical.wav"), runtime.clone(), 100)
+            .await
+            .is_err());
+        app.process_audio(request("recaptured-physical.wav"), runtime.clone(), 101)
+            .await
+            .unwrap();
+        assert_eq!(runtime.fresh.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(
+            runtime.continued.load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+        let received = runtime.inner.sent.lock().unwrap();
+        assert_eq!(received[0].0, received[1].0);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&received[0].1).unwrap()["audio_path"],
+            "original-physical.wav"
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&received[1].1).unwrap()["audio_path"],
+            "recaptured-physical.wav"
+        );
+    });
+}
+
 #[test]
 fn unknown_logical_task_survives_new_execution_path_uuid_and_ttl_without_dispatch() {
     futures::executor::block_on(async {

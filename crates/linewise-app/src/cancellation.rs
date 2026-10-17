@@ -58,6 +58,29 @@ impl RawProvider for CancellationGuardProvider {
         }
         self.provider.send(task_id, request).await
     }
+    async fn send_fresh_local(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+    ) -> Result<Vec<u8>, ProviderError> {
+        if self.token.is_cancelled() {
+            return Err(ProviderError::Cancelled);
+        }
+        self.provider
+            .send_fresh_local(task_id, request, fresh)
+            .await
+    }
+    async fn continue_local_chunks(
+        &self,
+        task_id: &str,
+        request: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if self.token.is_cancelled() {
+            return Some(Err(ProviderError::Cancelled));
+        }
+        self.provider.continue_local_chunks(task_id, request).await
+    }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         self.provider.decode_response(raw)
     }

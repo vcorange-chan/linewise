@@ -47,58 +47,106 @@ pub async fn execute<T: DeserializeOwned>(
         cp
     };
     if cp.step.rank() < DispatchStep::ResponsePersisted.rank() {
-        let attempt = if first_dispatch {
-            1
+        // Only a trusted local adapter may continue an existing, immutable
+        // chunk plan. It owns prefix + actual-exit validation. This path neither
+        // manufactures a new first-dispatch proof nor appends another Intent.
+        // A local continuation error is final for this invocation: never send
+        // the whole task as a fallback.
+        let continued = if !first_dispatch
+            && cp.step == DispatchStep::Sent
+            && audit.as_ref().is_some_and(|entries| {
+                entries.iter().any(|entry| {
+                    entry.task_id == task_id
+                        && entry.request_hash == cp.request_hash
+                        && entry.attempt == 1
+                        && entry.event == DispatchAuditEvent::Intent
+                }) && entries.iter().all(|entry| entry.attempt == 1)
+            })
+            && provider.capability() == DispatchCapability::LocalReadOnly
+        {
+            provider.continue_local_chunks(task_id, request).await
         } else {
-            // 只有同request、完整Intent+明确失败处置才允许用户再次操作。
-            // 旧日志无审计、进程中断、取消、未知结果均不推断安全重发。
-            if cp.step != DispatchStep::Sent {
-                return Err(AppError::Ambiguous(task_id.into()));
-            }
-            match audit
+            None
+        };
+        let (bytes, attempt, append_outcome) = if let Some(result) = continued {
+            // A chunk plan can only be created in the original attempt-1
+            // admission. Old adapters use their unchanged retry rules below.
+            let pending_intent = audit
                 .as_ref()
-                .map(|entries| retry_decision(entries, now_ms()))
+                .and_then(|entries| entries.last())
+                .is_some_and(|entry| entry.event == DispatchAuditEvent::Intent);
+            // A recorded ambiguous/cancelled outcome remains an immutable fact.
+            // The now-durable response proves completion independently; do not
+            // replace the old outcome or append a second outcome to its Intent.
+            (result.map_err(AppError::Provider)?, 1, pending_intent)
+        } else {
+            let attempt = if first_dispatch {
+                1
+            } else {
+                // 只有同request、完整Intent+明确失败处置才允许用户再次操作。
+                // 旧日志无审计、进程中断、取消、未知结果均不推断安全重发。
+                if cp.step != DispatchStep::Sent {
+                    return Err(AppError::Ambiguous(task_id.into()));
+                }
+                match audit
+                    .as_ref()
+                    .map(|entries| retry_decision(entries, now_ms()))
+                {
+                    Some(RetryDecision::Allowed { attempt }) => attempt,
+                    Some(RetryDecision::WaitUntil(deadline)) => {
+                        return Err(AppError::Provider(ProviderError::RateLimited {
+                            retry_after: Some(deadline.saturating_sub(now_ms()).max(0) as u64),
+                        }))
+                    }
+                    Some(RetryDecision::Terminal) => {
+                        return Err(AppError::Invalid(
+                            "dispatch attempt reached a terminal outcome".into(),
+                        ))
+                    }
+                    _ => return Err(AppError::Ambiguous(task_id.into())),
+                }
+            };
+            let entry = |event| DispatchAuditEntry {
+                task_id: task_id.into(),
+                request_hash: cp.request_hash.clone(),
+                attempt,
+                event,
+            };
+            if audit.is_some() {
+                journal.append_dispatch_audit(&entry(DispatchAuditEvent::Intent))?;
+            }
+            let sent = if first_dispatch
+                && audit.is_some()
+                && provider.capability() == DispatchCapability::LocalReadOnly
             {
-                Some(RetryDecision::Allowed { attempt }) => attempt,
-                Some(RetryDecision::WaitUntil(deadline)) => {
-                    return Err(AppError::Provider(ProviderError::RateLimited {
-                        retry_after: Some(deadline.saturating_sub(now_ms()).max(0) as u64),
-                    }))
+                let fresh =
+                    linewise_core::asr_chunks::FreshLocalDispatchProof::after_first_local_intent(
+                        task_id.into(),
+                        cp.request_hash.clone(),
+                    );
+                provider.send_fresh_local(task_id, request, &fresh).await
+            } else {
+                provider.send(task_id, request).await
+            };
+            let bytes = match sent {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    if audit.is_some() {
+                        journal.append_dispatch_audit(&entry(error_disposition(
+                            &error,
+                            now_ms(),
+                            provider.capability(),
+                        )))?;
+                    }
+                    return Err(AppError::Provider(error));
                 }
-                Some(RetryDecision::Terminal) => {
-                    return Err(AppError::Invalid(
-                        "dispatch attempt reached a terminal outcome".into(),
-                    ))
-                }
-                _ => return Err(AppError::Ambiguous(task_id.into())),
-            }
-        };
-        let entry = |event| DispatchAuditEntry {
-            task_id: task_id.into(),
-            request_hash: cp.request_hash.clone(),
-            attempt,
-            event,
-        };
-        if audit.is_some() {
-            journal.append_dispatch_audit(&entry(DispatchAuditEvent::Intent))?;
-        }
-        let bytes = match provider.send(task_id, request).await {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                if audit.is_some() {
-                    journal.append_dispatch_audit(&entry(error_disposition(
-                        &error,
-                        now_ms(),
-                        provider.capability(),
-                    )))?;
-                }
-                return Err(AppError::Provider(error));
-            }
+            };
+            (bytes, attempt, true)
         };
         cp.step = DispatchStep::ResponsePersisted;
         cp.response_hash = Some(content_hash(&bytes));
         journal.save_response(&cp, &bytes)?; // raw first; semantic parse below
-        if audit.is_some() {
+        if audit.is_some() && append_outcome {
             journal.append_dispatch_audit(&DispatchAuditEntry {
                 task_id: task_id.into(),
                 request_hash: cp.request_hash.clone(),
