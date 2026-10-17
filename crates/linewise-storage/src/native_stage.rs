@@ -434,6 +434,80 @@ impl NativeStageRepo for SqliteStores {
             Ok((next, raw.map(<[u8]>::to_vec)))
         })
     }
+    fn recover_stopped_artifact(
+        &self,
+        old_key: &NativeStageKey,
+        expected_revision: u64,
+        current_worker: &WorkerLease,
+        artifact: &NativeStageArtifact,
+        raw: Option<&[u8]>,
+    ) -> Result<NativeStageRecord, StorageError> {
+        if !old_key.validate() || !artifact.file.validate() {
+            return Err(conflict("invalid recovered native artifact identity"));
+        }
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        assert_worker(&tx, current_worker)?;
+        let current_job = job(&tx, &old_key.request_id)?;
+        if !current_job.executing()
+            || !current_job.matches(current_worker, current_job.generation)
+            || current_job.generation < old_key.generation
+            || (current_job.generation == old_key.generation && *current_worker != old_key.worker)
+        {
+            return Err(conflict(
+                "recovered artifact requires the current executing job owner",
+            ));
+        }
+        let (old, saved_raw) =
+            read(&tx, old_key)?.ok_or_else(|| conflict("old native execution missing"))?;
+        if old.state != NativeStageState::Stopped
+            || old.stop.as_ref().map(|stop| &stop.key) != Some(old_key)
+            || super::native_processes::read(&tx, old_key)?.is_none()
+        {
+            return Err(conflict(
+                "recovered artifact requires a stopped bound execution",
+            ));
+        }
+        if artifact.file.path != old.output_path {
+            return Err(conflict(
+                "recovered artifact is outside the original reserved output",
+            ));
+        }
+        match (old.request.operation.kind(), raw) {
+            (NativeStageKind::Transcribe, Some(bytes))
+                if artifact.file.byte_len == bytes.len() as u64
+                    && artifact.file.sha256 == content_hash(bytes) => {}
+            (NativeStageKind::Decode, None) => {}
+            _ => {
+                return Err(conflict(
+                    "recovered raw bytes do not prove the complete artifact",
+                ))
+            }
+        }
+        if let Some(saved) = &old.artifact {
+            if saved != artifact || saved_raw.as_deref() != raw {
+                return Err(conflict("immutable recovered native artifact changed"));
+            }
+            // Lost DB ACK replay is read-only. A future revision is never valid.
+            if expected_revision > old.revision {
+                return Err(conflict("recovered native revision is from the future"));
+            }
+            tx.commit().map_err(io)?;
+            return Ok(old);
+        }
+        if old.revision != expected_revision {
+            return Err(conflict("recovered native artifact revision changed"));
+        }
+        let mut next = old.clone();
+        next.artifact = Some(artifact.clone());
+        // Preserve OLD key/worker/generation/state/stop. This transaction only
+        // closes the immutable-file/DB gap and grants no new execution rights.
+        save(&tx, &old, &mut next, raw)?;
+        tx.commit().map_err(io)?;
+        Ok(next)
+    }
     fn acknowledge_stop(
         &self,
         key: &NativeStageKey,

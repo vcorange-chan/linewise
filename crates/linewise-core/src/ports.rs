@@ -312,6 +312,23 @@ pub trait NativeStageRepo: Send + Sync {
         artifact: &crate::native_stage::NativeStageArtifact,
         raw: Option<&[u8]>,
     ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    /// Recover an immutable final published before its DB acknowledgment. The
+    /// trusted driver must validate containment, atomic publication and format
+    /// within the ORIGINAL attempt's reserved output; storage checks the exact
+    /// stopped key, stop receipt, bound process domain and current executing
+    /// queue owner. This only preserves artifact/raw under the OLD provenance,
+    /// never adopts its execution, creates stop evidence or authorizes dispatch.
+    /// Unsupported adapters must keep the published artifact unresolved.
+    fn recover_stopped_artifact(
+        &self,
+        _old_key: &crate::native_stage::NativeStageKey,
+        _expected_revision: u64,
+        _current_worker: &crate::processing_queue::WorkerLease,
+        _artifact: &crate::native_stage::NativeStageArtifact,
+        _raw: Option<&[u8]>,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn acknowledge_stop(
         &self,
         key: &crate::native_stage::NativeStageKey,
