@@ -239,3 +239,52 @@ preserving its original negative evidence. See
 `validation/android-native-ranges-20261017-07.json`. This remains a diagnostic
 package with synthetic input, no human listening acceptance, no valid word
 timestamps for that fixed sample, and native ranges off by default.
+
+## Default-main Release update and real Activity recreation, 2026-10-18
+
+The clean isolated candidate at `d724b2227bf51adbc8bfbf40b6a25c839c988733`
+was genuinely rebuilt with canonical LF inputs, including both source-bound JNI
+ABIs. The default `lib/main.dart` APK is Release optimized and nondebuggable;
+it still uses the development certificate, so distribution identity is unconfirmed.
+APK and installed `base.apk` SHA-256 both equal
+`4a2e41b7421295676100a9b72f42db73c42330c8c3dd903db48f5bf3e8bbed72`.
+New packaged ARM JNI SHA-256 is
+`8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79`;
+x64 is `4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52`.
+These replace neither the old profile-package proof nor its original binaries.
+
+The physical update used `install -r`, with no uninstall/data clear. Before the
+update, a frozen SQLite/WAL archive and model/settings hashes were retained.
+The new default UI shows the same model path and the original two task rows.
+Our B test was then explicitly stopped through its actual UI to unblock FIFO;
+its row remains, and this is not B whole-course completion. Release `run-as`
+and external `/proc/<pid>/maps` reads were refused. Consequently post-update
+private model/raw/DB hashes and the actually mapped native-library hash are not
+independently claimed. Installed APK bytes and packaged JNI entries are verified.
+
+A new default-page SAF/import task used the existing synthetic short fixture.
+The new native runtime logged its exact key and frame window `[0,149135)`;
+the UI advanced from ASR to `needs_manual / segment` with no external semantic
+provider configured. Its foreground service automatically disappeared while the
+app stayed live. This proves actual new-Release model execution and scoped cleanup,
+not transcript/word-timestamp quality or whole-course completion.
+
+A separate natural 95-second task then exercised one existing OS `CLEAR_TASK`
+launch, without changing global preferences. PID 19409 survived; system events
+record new Activity `onCreate` for token 233267288 and old Activity `onDestroy`
+for token 104126155 (creation occurred before old destruction). The same original
+execution key progressed through windows 0, 1, 2, 3; windows 2/3 began after
+recreation. The new UI became ready and showed the original task at
+`needs_manual / segment`. **Automatic foreground-service cleanup failed**:
+`NativeMediaService` remained at final-window start +25 seconds, and again after
+the recreated UI displayed the terminal projection. This is separate from actual
+native resource-stop proof. No second recreation attempt was made.
+
+Sampled full-app dumps report short-ASR PSS/RSS 630185/751176 kB and lifecycle
+sample maxima 642807/761260 kB. These are sampled Android PSS/RSS, not measured
+process high-water values; the 400 MB optimization target has not passed.
+The proposed repeated-natural four-hour inference and optional TXT reading probe
+were not started after the real lifecycle cleanup failure. No extra testing
+interface, old instrumentation, debug permission, or production-source edit was
+used to bypass Release restrictions. Immutable scoped evidence is recorded in
+`validation/android-release-lifecycle-20261018-01.json`.
