@@ -41,6 +41,13 @@ pub struct AlignmentResponse {
     pub reason: Option<String>,
 }
 impl CtcAlignmentRuntime {
+    /// Capability of the explicitly installed LS960 adapter, with zero IO.
+    pub fn supports_language(language: &str) -> bool {
+        language
+            .split('-')
+            .next()
+            .is_some_and(|tag| tag.eq_ignore_ascii_case("en"))
+    }
     pub fn align_segments_raw(
         &self,
         audio: &Path,
@@ -101,6 +108,7 @@ impl CtcAlignmentRuntime {
             control,
             16 * 1024 * 1024,
         );
+        let _ = std::fs::remove_file(request.with_extension("emissions"));
         let _ = std::fs::remove_file(script);
         let _ = std::fs::remove_file(request);
         let _ = std::fs::remove_dir(directory);
@@ -143,13 +151,34 @@ pub fn parse_alignment_response(
             for cue in &subtitle.cues {
                 let mut cursor = 0;
                 for word in &cue.words {
-                    if word.text.trim().is_empty() {
-                        return Err(MediaError::Invalid("empty aligned word evidence"));
+                    if word.text.trim().is_empty()
+                        || !word.confidence.is_finite()
+                        || !(0.5..=1.0).contains(&word.confidence)
+                    {
+                        return Err(MediaError::Invalid(
+                            "missing or low-confidence aligned word evidence",
+                        ));
                     }
                     let position = cue.text[cursor..]
                         .find(&word.text)
                         .ok_or(MediaError::Invalid("aligned word was not in original text"))?;
+                    if cue.text[cursor..cursor + position]
+                        .chars()
+                        .any(|c| c.is_alphanumeric() || c == '_')
+                    {
+                        return Err(MediaError::Invalid(
+                            "alignment omitted original word evidence",
+                        ));
+                    }
                     cursor += position + word.text.len();
+                }
+                if cue.text[cursor..]
+                    .chars()
+                    .any(|c| c.is_alphanumeric() || c == '_')
+                {
+                    return Err(MediaError::Invalid(
+                        "alignment omitted original word evidence",
+                    ));
                 }
             }
             linewise_core::validate_subtitle(subtitle)

@@ -8,11 +8,36 @@ fn forced_alignment_preserves_source_and_rejects_invented_or_overlap_evidence() 
     let raw = serde_json::to_vec(&valid()).unwrap();
     let result = parse_alignment_response(&raw, &expected, "en").unwrap();
     assert_eq!(result.status, AlignmentStatus::Aligned);
-    for mutation in ["changed_text", "invented_word", "overlap", "no_words"] {
+    for mutation in [
+        "changed_text",
+        "invented_word",
+        "omitted_first",
+        "omitted_last",
+        "low_confidence",
+        "invalid_confidence",
+        "overlap",
+        "no_words",
+    ] {
         let mut value = valid();
         match mutation {
             "changed_text" => value["subtitle"]["cues"][0]["text"] = "Hello rewritten".into(),
             "invented_word" => value["subtitle"]["cues"][0]["words"][0]["text"] = "unspoken".into(),
+            "low_confidence" => value["subtitle"]["cues"][0]["words"][0]["confidence"] = 0.1.into(),
+            "invalid_confidence" => {
+                value["subtitle"]["cues"][0]["words"][0]["confidence"] = 1.1.into()
+            }
+            "omitted_first" => {
+                value["subtitle"]["cues"][0]["words"]
+                    .as_array_mut()
+                    .unwrap()
+                    .remove(0);
+            }
+            "omitted_last" => {
+                value["subtitle"]["cues"][0]["words"]
+                    .as_array_mut()
+                    .unwrap()
+                    .pop();
+            }
             "overlap" => value["subtitle"]["cues"][0]["words"][1]["start_ms"] = 400.into(),
             _ => value["subtitle"]["cues"][0]["words"] = serde_json::json!([]),
         }

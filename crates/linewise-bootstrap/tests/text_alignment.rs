@@ -37,7 +37,7 @@ fn missing_ctc_runtime_does_not_prevent_factory_initialization() {
         cancel,
     )
     .unwrap();
-    assert!(provider.identity().starts_with("local-ctc-en-v1:"));
+    assert!(provider.identity().starts_with("local-ctc-en-v2:"));
 }
 
 #[test]
@@ -95,6 +95,34 @@ fn unavailable_alignment_imports_original_as_reading_without_a_model_or_timeline
             .collect::<String>(),
         body
     );
+    // Even configured files do not turn an English-only model into Chinese
+    // capability or trigger paid segmentation. These files are never executed.
+    let executable = root.join("not-a-runtime.exe");
+    let model = root.join("not-a-model.pth");
+    let audio = root.join("not-pcm.wav");
+    for file in [&executable, &model, &audio] {
+        std::fs::write(file, b"capability-gate-fixture").unwrap();
+    }
+    let replay = futures::executor::block_on(alignment::import_text(
+        &mut app,
+        TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000086".into(),
+            source_path: root.join("original.txt"),
+            language: "zh".into(),
+            audio_path: Some(audio),
+        },
+        Some(CtcAlignmentConfig {
+            python_executable: executable,
+            model_path: model,
+            job_root: root.join("must-not-exist"),
+            decode: None,
+        }),
+        101,
+    ))
+    .unwrap();
+    assert_eq!(replay, result);
+    assert!(!root.join("must-not-exist").exists());
+    assert_eq!(provider.0.load(Ordering::SeqCst), 0);
 }
 #[test]
 #[ignore = "requires explicit installed TorchAudio 2.7, local CTC weights and PCM fixture"]

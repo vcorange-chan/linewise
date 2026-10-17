@@ -49,6 +49,7 @@ struct CtcProvider {
     config: CtcAlignmentConfig,
     cancel: CancellationToken,
     identity: String,
+    model_hash: Option<String>,
     busy: Arc<AtomicBool>,
 }
 struct Permit(Arc<AtomicBool>);
@@ -68,19 +69,27 @@ pub fn ctc_provider(
     config: CtcAlignmentConfig,
     cancel: CancellationToken,
 ) -> Result<Arc<dyn RawProvider>, String> {
+    provider_with_model_identity(config, cancel, None)
+}
+fn provider_with_model_identity(
+    config: CtcAlignmentConfig,
+    cancel: CancellationToken,
+    model_hash: Option<String>,
+) -> Result<Arc<dyn RawProvider>, String> {
     if config.python_executable.as_os_str().is_empty()
         || config.model_path.as_os_str().is_empty()
         || config.job_root.as_os_str().is_empty()
     {
         return Err("local alignment configuration is incomplete".into());
     }
-    let bytes = serde_json::to_vec(&(&config.python_executable, &config.model_path))
+    let bytes = serde_json::to_vec(&(&config.python_executable, &config.model_path, &model_hash))
         .map_err(|_| "invalid alignment configuration")?;
     Ok(Arc::new(CtcProvider {
         config,
         cancel,
+        model_hash,
         identity: format!(
-            "local-ctc-en-v1:{}",
+            "local-ctc-en-v2:{}",
             linewise_core::cachekey::content_hash(&bytes)
         ),
         busy: Arc::new(AtomicBool::new(false)),
@@ -105,6 +114,7 @@ impl RawProvider for CtcProvider {
             .map_err(|_| missing("local alignment is already running"))?;
         let permit = Permit(self.busy.clone());
         let config = self.config.clone();
+        let model_hash = self.model_hash.clone();
         let task_ref = task_id.to_owned();
         let control = ProcessControl::from_shared_cancel(self.cancel.shared_flag());
         let (tx, rx) = futures_channel::oneshot::channel();
@@ -126,6 +136,13 @@ impl RawProvider for CtcProvider {
                     }
                     if !config.python_executable.is_file() || !config.model_path.is_file() {
                         return Err(missing("local alignment runtime/model is not installed"));
+                    }
+                    if let Some(expected) = model_hash {
+                        let actual = file_sha256(&config.model_path, &control)
+                            .map_err(|_| missing("alignment model cannot be verified"))?;
+                        if actual != expected {
+                            return Err(missing("alignment model content changed"));
+                        }
                     }
                     let runtime = CtcAlignmentRuntime {
                         python_executable: config.python_executable,
@@ -167,6 +184,13 @@ impl RawProvider for CtcProvider {
         if hash != input.source_hash {
             return Err("alignment audio content changed".into());
         }
+        if let Some(expected) = &self.model_hash {
+            let actual = file_sha256(&self.config.model_path, &ProcessControl::default())
+                .map_err(|_| "alignment model identity cannot be verified")?;
+            if &actual != expected {
+                return Err("alignment model content changed".into());
+            }
+        }
         parse_alignment_response(raw, &input.sentences, &input.language)
             .map_err(|e| e.to_string())?;
         Ok(raw.to_vec())
@@ -186,6 +210,7 @@ pub async fn import_text(
     let source = request.source_path.clone();
     let audio = request.audio_path.clone();
     let worker_config = config.clone();
+    let language_supported = CtcAlignmentRuntime::supports_language(&request.language);
     let (tx, rx) = futures_channel::oneshot::channel();
     std::thread::Builder::new()
         .name("linewise-text-source".into())
@@ -200,8 +225,19 @@ pub async fn import_text(
                 if bytes.len() > 16 * 1024 * 1024 {
                     return Err("text source exceeds size limit".into());
                 }
+                let model_hash = match (&audio, &worker_config) {
+                    (Some(audio), Some(config))
+                        if language_supported
+                            && audio.is_file()
+                            && config.python_executable.is_file()
+                            && config.model_path.is_file() =>
+                    {
+                        file_sha256(&config.model_path, &worker_control).ok()
+                    }
+                    _ => None,
+                };
                 let prepared = match (audio, worker_config) {
-                    (Some(audio), Some(config)) => {
+                    (Some(audio), Some(config)) if model_hash.is_some() => {
                         let decode = config.decode.unwrap_or(SourceDecodeConfig {
                             ffmpeg: PathBuf::new(),
                             ffprobe: None,
@@ -217,16 +253,20 @@ pub async fn import_text(
                     }
                     _ => None,
                 };
-                Ok((bytes, prepared))
+                Ok((bytes, prepared, model_hash))
             })();
             let _ = tx.send(result);
         })
         .map_err(|_| "cannot start text source worker".to_string())?;
-    let (source, prepared) = rx
+    let (source, prepared, model_hash) = rx
         .await
         .map_err(|_| "text source worker interrupted".to_string())??;
     app.check_cancelled().map_err(|e| e.to_string())?;
-    let alignment = config.and_then(|config| ctc_provider(config, app.cancellation_token()).ok());
+    let alignment = model_hash.and_then(|hash| {
+        config.and_then(|config| {
+            provider_with_model_identity(config, app.cancellation_token(), Some(hash)).ok()
+        })
+    });
     let (audio_path, audio_hash, audio_duration_ms) = match prepared {
         Some((path, hash, duration)) => (
             Some(path.to_string_lossy().into_owned()),
@@ -256,4 +296,41 @@ pub async fn import_text(
     )
     .await
     .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+
+    #[test]
+    fn model_bytes_change_identity_without_turning_job_paths_into_business_identity() {
+        let config = CtcAlignmentConfig {
+            python_executable: "not-probed-python.exe".into(),
+            model_path: "not-probed-model.pth".into(),
+            job_root: "first-job-root".into(),
+            decode: None,
+        };
+        let first = provider_with_model_identity(
+            config.clone(),
+            CancellationToken::default(),
+            Some("a".repeat(64)),
+        )
+        .unwrap();
+        let mut different_jobs = config.clone();
+        different_jobs.job_root = "other-job-root".into();
+        let same = provider_with_model_identity(
+            different_jobs,
+            CancellationToken::default(),
+            Some("a".repeat(64)),
+        )
+        .unwrap();
+        let changed = provider_with_model_identity(
+            config,
+            CancellationToken::default(),
+            Some("b".repeat(64)),
+        )
+        .unwrap();
+        assert_eq!(first.identity(), same.identity());
+        assert_ne!(first.identity(), changed.identity());
+    }
 }
