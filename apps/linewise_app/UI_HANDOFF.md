@@ -182,3 +182,11 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 实际还原widget回调在已有练习的原第一句执行，新修订`fe855375…855ab`返回，旧课仍在且library同时列出两版，attach(null)按新id复用raw媒体。独立真实采纳widget回调、可见diff、原文/无据标记保留、共享JSON写盘和TXT阅读稿均完成；use_clean按钮未调用，导出未经过系统另存选择器。queue/review-diff截图已亲读，页面Texture仍遮蔽并另存真实原生彩色视频帧。旧06i/06g失败证据保留。
 
 截图另发现Rust queue_depth只计排队项，旧“项待完成”在Active且无Queued时易误导。本批仅将标签改为“项排队中”，不在Dart另算业务计数；该文字调整不属于06j固定二进制，后续构建再显示。
+
+06j还原的补充只读证据位于`validation/windows-06j-restored-response.json`：使用SQLite只读连接取原UUID已保存的idempotency_keys.result，没有发送或重放业务命令。新修订首句restored=true，raw_text与clean_text均为hello world；sentence_choices同句restored=true。此为持久响应/选择的独立核验，不补改旧原生报告。
+
+### 下一Windows恢复与NFR口径
+
+用户新裁定已由ADR-CODEX-03与09落实：`engine_boundary_v2`为原生pause确认后立即audio-pts快照绝对偏差≤30ms，原生范围路径、N≥30取最大值且冷热分列；物理输出/drain一次环回仅诊断。旧06j及以前的80ms报告/结论保持不可变。新业务runner继续存8次旧终态样本并显式标记`legacy_terminal_audio_pts_v1`诊断，不再以已被替代的80ms门使新业务run失败；同时明确新30ms指标not_measured，不据此称播放NFR通过。独立冷热各30的原生范围probe后续执行，EOF空时钟不可填0或用time-pos替代。
+
+工具追加两项真实恢复场景（尚待整包运行）：同一已关闭loopback端口配置下由真实HTTP adapter产生provider_not_sent/AwaitingRetry，之后只启动同端口服务、不改任务配置，实际继续按钮仍用原UUID，响应闸住时截图Active，再完成并实际打开结果，要求仅1次已到达业务请求。第二项真实收到HTTP503后保留Ambiguous/NeedsManual，服务改成功响应也不构成重派授权；实际继续原任务仍须由共享audit拒绝重派，原UUID/失败/状态保留且HTTP到达计数不增加。各场景独立catch留证，截图将目标任务滚入可视区；既有Prepare/TXT/取消场景保留。本批不声称持久job stage进度、跨进程UI恢复或Android整链已通过。

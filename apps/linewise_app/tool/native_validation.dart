@@ -34,6 +34,12 @@ final report = <String, dynamic>{
   'pause_samples_ms': <int>[],
   'clock_property': 'audio-pts',
   'pause_settle_wait_ms': 480,
+  'pause_metric_version': 'legacy_terminal_audio_pts_v1',
+  'playback_nfr': {
+    'metric_version': 'engine_boundary_v2',
+    'status': 'not_measured',
+    'reason': 'Independent native-range cold/hot N>=30 probe is required',
+  },
 };
 
 Future<void> frame() async {
@@ -70,6 +76,265 @@ Future<void> waitIdle(WorkspaceController controller) async {
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
   require(!controller.busy, 'Client action did not complete');
+}
+
+/// Uses the actual Rust HTTP adapter, durable audit and real progress buttons.
+/// The UI never decides whether a dispatch is safe to retry.
+Future<void> verifyQueueResume({
+  required WorkspaceController workspace,
+  required ShellNav nav,
+  required GlobalKey capture,
+  required Directory proofRoot,
+  required Map originalConfig,
+  required Map<String, dynamic> proof,
+}) async {
+  HttpServer? server;
+  Completer<void>? responseGate;
+  Completer<void>? requestEntered;
+  var requests = 0;
+  var ambiguousResponse = false;
+  final transitions = <Map<String, dynamic>>[];
+  proof['transitions'] = transitions;
+
+  Future<Map> state(String id, String expected) async {
+    final clock = Stopwatch()..start();
+    String? last;
+    while (clock.elapsedMilliseconds < 10000) {
+      final value = await workspace.api.query({
+        'queue_get': {'request_id': id},
+      }) as Map;
+      final observed = '${value['state']}:${value['revision']}';
+      if (last != observed) {
+        transitions.add({
+          'request_id': id,
+          'state': value['state'],
+          'revision': value['revision'],
+          'generation': value['generation'],
+          'failure': value['failure'],
+          'allowed_actions': value['allowed_actions'],
+        });
+        last = observed;
+      }
+      if (value['state'] == expected) return value;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    throw StateError('Original queue task did not reach $expected: $id');
+  }
+
+  Future<void> screenshot(String name, String focusId) async {
+    nav.selectRoot(ShellPageId.progress);
+    await workspace.refreshProcessing();
+    await frame();
+    Element? target;
+    void find(Element element) {
+      if (element.widget.key == ValueKey('processing-$focusId')) {
+        target = element;
+      }
+      element.visitChildren(find);
+    }
+
+    find(capture.currentContext! as Element);
+    require(target != null, 'Progress task card is missing: $focusId');
+    await Scrollable.ensureVisible(target!, duration: Duration.zero);
+    await frame();
+    final image =
+        await (capture.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File('${proofRoot.path}/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
+    } finally {
+      image.dispose();
+    }
+  }
+
+  Future<String> enqueue(String name) async {
+    final file = await File('${workspace.root.path}/$name.srt').writeAsString(
+      '1\n00:00:00,000 --> 00:00:00,400\n$name first unique local sentence\n\n'
+      '2\n00:00:00,400 --> 00:00:00,800\n$name second unique local sentence\n',
+    );
+    final oldId = workspace.lastSubmittedJobId;
+    await workspace.importSubtitle(file.path, 'en');
+    final id = workspace.lastSubmittedJobId;
+    require(
+      id != null && id != oldId,
+      'Queue admission did not retain a new ID',
+    );
+    return id!;
+  }
+
+  try {
+    final reservation = await ServerSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    final port = reservation.port;
+    await reservation.close();
+    final config = Map<String, dynamic>.from(
+      jsonDecode(jsonEncode(originalConfig)) as Map,
+    );
+    for (final profile in config['profiles'] as List) {
+      profile['endpoint'] = 'http://127.0.0.1:$port/chat/completions';
+      profile['timeout_ms'] = 3000;
+    }
+    await workspace.api.configure(config, {
+      'fixture-key': 'synthetic-fixture-credential',
+    });
+    final positive = <String, dynamic>{
+      'configuration_changes_after_admission': 0,
+    };
+    proof['not_sent'] = positive;
+    final id = await enqueue('resume-before-send');
+    positive['request_id'] = id;
+    final failed = await state(id, 'awaiting_retry');
+    positive['failure'] = failed;
+    require(
+      failed['failure']['kind'] == 'retryable' &&
+          failed['failure']['code'] == 'provider_not_sent' &&
+          (failed['allowed_actions'] as List).contains('resume'),
+      'Connection refusal was not proven retryable by Rust: $failed',
+    );
+    positive['http_requests_before_resume'] = requests;
+    await screenshot('queue-not-sent', id);
+
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+    server.listen((request) async {
+      try {
+        final envelope =
+            jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+        final input = jsonDecode(
+          (envelope['messages'] as List).last['content'] as String,
+        ) as Map;
+        require(
+          input['operation'] == 'group_fragments',
+          'Unexpected HTTP call',
+        );
+        requests++;
+        if (ambiguousResponse) {
+          request.response.statusCode = HttpStatus.serviceUnavailable;
+          request.response.write('Explicit received-request gateway fixture');
+        } else {
+          requestEntered?.complete();
+          await responseGate?.future;
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({
+              'choices': [
+                {
+                  'finish_reason': 'stop',
+                  'message': {
+                    'content': jsonEncode({
+                      'groups': [
+                        [0],
+                        [1],
+                      ],
+                    }),
+                  },
+                },
+              ],
+            }),
+          );
+        }
+        await request.response.close();
+      } catch (error, stack) {
+        (report['errors'] as List).add('Resume fixture: $error\n$stack');
+        await request.response.close();
+      }
+    });
+    responseGate = Completer<void>();
+    requestEntered = Completer<void>();
+    await invokeActualButton(capture, ValueKey('resume-job-$id'));
+    positive['actual_resume_button'] = true;
+    await requestEntered.future.timeout(const Duration(seconds: 5));
+    positive['running'] = await state(id, 'active');
+    await screenshot('queue-resuming', id);
+    responseGate.complete();
+    responseGate = null;
+    requestEntered = null;
+    final completed = await state(id, 'completed');
+    positive['completed'] = completed;
+    positive['http_requests_after_completion'] = requests;
+    require(
+      completed['request_id'] == id && requests == 1,
+      'Original NotSent task did not complete with exactly one received request',
+    );
+    await screenshot('queue-resumed', id);
+    await invokeActualButton(capture, ValueKey('open-job-$id'));
+    await waitIdle(workspace);
+    require(
+      workspace.materialId == completed['result']['material_id'] &&
+          workspace.sentences.length == 2,
+      'Resumed result button did not open the saved course',
+    );
+    positive['actual_open_result_button'] = true;
+    positive['passed'] = true;
+  } catch (error, stack) {
+    (report['errors'] as List).add('NotSent resume scenario: $error\n$stack');
+    proof['not_sent_passed'] = false;
+  } finally {
+    if (responseGate != null && !responseGate.isCompleted) {
+      responseGate.complete();
+    }
+    responseGate = null;
+    requestEntered = null;
+  }
+
+  try {
+    require(server != null, 'Ambiguous fixture prerequisites not available');
+    ambiguousResponse = true;
+    final callsBefore = requests;
+    final negative = <String, dynamic>{};
+    proof['ambiguous'] = negative;
+    final id = await enqueue('resume-unknown-result');
+    negative['request_id'] = id;
+    final failed = await state(id, 'needs_manual');
+    negative['failure'] = failed;
+    require(
+      failed['failure']['kind'] == 'ambiguous' &&
+          failed['failure']['code'] == 'dispatch_ambiguous' &&
+          requests - callsBefore == 1,
+      'Received 503 did not retain the unknown dispatch: $failed',
+    );
+    await screenshot('queue-ambiguous', id);
+    ambiguousResponse = false;
+    // A now healthy server does not authorize a second dispatch. The actual
+    // button requests reconciliation of the same task; App audit owns retry.
+    require(
+      (failed['allowed_actions'] as List).contains('resume'),
+      'Rust did not expose original-task reconciliation for this fixture',
+    );
+    await invokeActualButton(capture, ValueKey('resume-job-$id'));
+    negative['actual_resume_button'] = true;
+    final actionClock = Stopwatch()..start();
+    while (workspace.queueActionsInFlight.contains(id) &&
+        actionClock.elapsedMilliseconds < 5000) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    require(
+      !workspace.queueActionsInFlight.contains(id),
+      'Original ambiguous task reconciliation was not acknowledged',
+    );
+    final retained = await state(id, 'needs_manual');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    negative['after_resume'] = retained;
+    negative['http_requests_for_original_task'] = requests - callsBefore;
+    require(
+      retained['request_id'] == id &&
+          retained['revision'] > failed['revision'] &&
+          retained['failure']['kind'] == 'ambiguous' &&
+          requests - callsBefore == 1,
+      'Unknown original dispatch was re-sent or silently replaced: $retained',
+    );
+    await screenshot('queue-ambiguous-retained', id);
+    negative['passed'] = true;
+  } catch (error, stack) {
+    (report['errors'] as List).add('Ambiguous resume scenario: $error\n$stack');
+    proof['ambiguous_passed'] = false;
+  } finally {
+    await server?.close(force: true);
+  }
 }
 
 /// Tool-only transport observation. A post-commit error must retain its UUID;
@@ -433,22 +698,26 @@ Future<void> main() async {
     report['pause_samples_ms'] = List<int>.of(pauses);
     report['pause_immediate_samples_ms'] = List<int>.of(immediatePauses);
     report['pause_driver_stability_delta_ms'] = List<int>.of(stabilityDeltas);
+    final legacyIssues = <String>[];
     if (pauses.length < 8) {
-      (report['errors'] as List).add(
+      legacyIssues.add(
         'Native range EOF has no readable final audio-pts; audio stop precision remains unverified (${pauses.length}/8 samples)',
       );
     }
     if (stabilityDeltas.any((delta) => delta.abs() > 1)) {
-      (report['errors'] as List).add(
-        'Audio clock did not settle: $stabilityDeltas',
-      );
+      legacyIssues.add('Audio clock did not settle: $stabilityDeltas');
     }
     report['sentence_pause_within_80_ms'] =
         pauses.length >= 8 &&
         pauses.every((delta) => delta <= 80 && delta >= -50);
     if (pauses.length >= 8 && report['sentence_pause_within_80_ms'] != true) {
-      (report['errors'] as List).add('Sentence pause exceeded 80ms: $pauses');
+      legacyIssues.add('Sentence pause exceeded legacy 80ms: $pauses');
     }
+    report['legacy_pause_diagnostics'] = {
+      'metric_version': 'legacy_terminal_audio_pts_v1',
+      'hard_gate_active': false,
+      'issues': legacyIssues,
+    };
     await controller.playbackIntent({
       'mode': {'mode': 'continuous'},
     });
@@ -1375,7 +1644,19 @@ Future<void> main() async {
           'Queued TXT did not open its saved reading fallback',
         );
         queueProof['subtitle_prepare_text_and_cancel_passed'] = true;
-        queueProof['active_resume_native_verified'] = false;
+        final resumeProof = <String, dynamic>{};
+        queueProof['resume_verification'] = resumeProof;
+        await verifyQueueResume(
+          workspace: queued,
+          nav: queueNav,
+          capture: queueCapture,
+          proofRoot: root,
+          originalConfig: fixtureConfig,
+          proof: resumeProof,
+        );
+        queueProof['active_resume_native_verified'] =
+            (resumeProof['not_sent'] as Map?)?['passed'] == true &&
+            (resumeProof['ambiguous'] as Map?)?['passed'] == true;
       } catch (error, stack) {
         (report['errors'] as List).add('Queue scenario: $error\n$stack');
         queueProof['subtitle_prepare_text_and_cancel_passed'] = false;
