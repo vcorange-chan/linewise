@@ -12,6 +12,11 @@ pub(crate) struct PlaybackSession {
     bounds: Vec<(u64, u64)>,
     clean_ready: bool,
     invalidated: bool,
+    generation: u64,
+}
+fn next_generation() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 /// Cached playback commands remain available while a long-running import owns App.
 /// All intents use the same state transition function as the regular workspace entry.
@@ -35,7 +40,10 @@ impl PlaybackReader {
         if session.invalidated {
             if !matches!(
                 intent,
-                PlaybackIntent::Tick { .. } | PlaybackIntent::Pause {}
+                PlaybackIntent::Tick { .. }
+                    | PlaybackIntent::Clock { .. }
+                    | PlaybackIntent::Ended { .. }
+                    | PlaybackIntent::Pause {}
             ) {
                 return Ok(None);
             }
@@ -60,6 +68,17 @@ pub enum PlaybackIntent {
     Tick {
         position_ms: u64,
     },
+    /// Device clocks carry the generation captured before asynchronous IO.
+    Clock {
+        generation: u64,
+        position_ms: u64,
+    },
+    /// A native range reached EOF. This is a declared range, not a measured
+    /// audio/output timestamp; the latter remains separate acceptance evidence.
+    Ended {
+        generation: u64,
+        play_until_ms: u64,
+    },
     Rate {
         rate: f64,
     },
@@ -71,6 +90,8 @@ pub enum PlaybackIntent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlaybackView {
+    pub generation: u64,
+    pub play_until_ms: Option<u64>,
     pub progress_dirty: bool,
     pub source_path: Option<String>,
     pub material_id: String,
@@ -216,6 +237,7 @@ impl App {
         {
             session.invalidated = true;
             session.state.playing = false;
+            session.generation = next_generation();
         }
         Ok(())
     }
@@ -288,6 +310,7 @@ impl App {
                     bounds,
                     clean_ready,
                     invalidated: false,
+                    generation: next_generation(),
                 },
             );
         }
@@ -309,10 +332,16 @@ fn apply_cached(
     let mut seek = None;
     let prior_sentence = state.sentence_index;
     let was_playing = state.playing;
+    let previous_track = state.track();
+    let previous_limit = state.play_until_ms(&session.bounds);
     let explicit_progress = !matches!(
         &intent,
-        PlaybackIntent::Snapshot {} | PlaybackIntent::Tick { .. }
+        PlaybackIntent::Snapshot {}
+            | PlaybackIntent::Tick { .. }
+            | PlaybackIntent::Clock { .. }
+            | PlaybackIntent::Ended { .. }
     );
+    let mut completed = false;
     match intent {
         PlaybackIntent::Snapshot {} => {}
         PlaybackIntent::Select { sentence_id } => {
@@ -338,6 +367,31 @@ fn apply_cached(
         PlaybackIntent::Pause {} => state.playing = false,
         PlaybackIntent::Tick { position_ms } => {
             seek = state.tick(position_ms, &session.bounds);
+        }
+        PlaybackIntent::Clock {
+            generation,
+            position_ms,
+        } => {
+            if generation == session.generation && state.playing {
+                seek = state.tick(position_ms, &session.bounds);
+            }
+        }
+        PlaybackIntent::Ended {
+            generation,
+            play_until_ms,
+        } => {
+            if generation == session.generation
+                && state.playing
+                && state.play_until_ms(&session.bounds) == Some(play_until_ms)
+            {
+                seek = state.tick(play_until_ms, &session.bounds);
+                if state.playing && seek.is_none() {
+                    // Clear native EOF explicitly when a pending mode resolves
+                    // to continuous playback, including a gap before next cue.
+                    seek = Some(state.position_ms);
+                }
+                completed = true;
+            }
         }
         PlaybackIntent::Rate { rate } => state
             .set_rate(rate)
@@ -366,11 +420,24 @@ fn apply_cached(
     if path.is_none() {
         state.playing = false;
     }
+    if explicit_progress
+        || completed
+        || seek.is_some()
+        || previous_track != state.track()
+        || previous_limit != state.play_until_ms(&session.bounds)
+        || was_playing != state.playing
+    {
+        session.generation = next_generation();
+    }
     let text = match track {
         AudioTrack::Raw => sentence.raw_text.clone(),
         AudioTrack::Clean => sentence.clean_text.clone(),
     };
     Ok(PlaybackView {
+        generation: session.generation,
+        play_until_ms: path
+            .as_ref()
+            .and_then(|_| state.play_until_ms(&session.bounds)),
         progress_dirty: explicit_progress
             || prior_sentence != state.sentence_index
             || (was_playing && !state.playing),

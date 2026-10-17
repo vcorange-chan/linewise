@@ -102,6 +102,19 @@ impl PlaybackState {
             self.mode = mode;
         }
     }
+    /// Native range limit, independent of the platform's progress callback rate.
+    /// Continuous playback keeps gaps on the original timeline; a pending mode
+    /// must instead reach this sentence's boundary before changing tracks.
+    pub fn play_until_ms(&self, bounds: &[(u64, u64)]) -> Option<u64> {
+        let (_, current_end) = *bounds.get(self.sentence_index)?;
+        Some(if let Some((_, end)) = self.loop_ab {
+            end
+        } else if self.mode == PlaybackMode::Intensive || self.pending_mode.is_some() {
+            current_end
+        } else {
+            bounds.last()?.1
+        })
+    }
     /// 返回 Some(seek_ms) 时由壳执行定位。连续播放也在句边界落实换源。
     pub fn tick(&mut self, position: u64, bounds: &[(u64, u64)]) -> Option<u64> {
         self.position_ms = position;
@@ -119,13 +132,17 @@ impl PlaybackState {
             return None;
         }
         self.commit_mode();
-        if self.mode == PlaybackMode::Intensive || self.sentence_index + 1 >= bounds.len() {
+        if self.mode == PlaybackMode::Intensive {
             self.playing = false;
             self.position_ms = end;
             return None;
         }
         while self.sentence_index + 1 < bounds.len() && position >= bounds[self.sentence_index].1 {
             self.sentence_index += 1;
+        }
+        if self.sentence_index + 1 >= bounds.len() && position >= bounds[self.sentence_index].1 {
+            self.playing = false;
+            self.position_ms = bounds[self.sentence_index].1;
         }
         None
     }
