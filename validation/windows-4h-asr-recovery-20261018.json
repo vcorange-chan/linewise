@@ -1,0 +1,189 @@
+{
+  "validation_id": "windows-4h-asr-recovery-20261018",
+  "scope": "real installed small model; original public persistent queue and same UUID; recovery prefix proof, long-run still active",
+  "source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "prior_failure": "validation/windows-4h-asr-20261018.json",
+  "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+  "new_headless_identity": {
+    "exe": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-4h-headless-01\\linewise-headless.exe",
+    "sha256": "0017dce78a27ebb2c86377d5bc7a03f8ed9ba3591926c1d9e43cb3e9b294f099",
+    "bytes": 17666048,
+    "source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+    "source_inputs_verified_unchanged": 203,
+    "build_session": 24429,
+    "build_exit_code": 0,
+    "profile": "dev unoptimized; not GUI memory/performance"
+  },
+  "original_raw_revalidation": {
+    "chunk": 1,
+    "old_accepted": false,
+    "new_accepted": true,
+    "raw_sha256_unchanged": "b5fa31a4d12dfa0446bc23a946b7e37fbcf35612bb70f42ca28ca62db503b46a",
+    "original_bytes_not_changed": true,
+    "word_time_policy": "valid cues retained; unreliable whole word list removed only from parsed projection"
+  },
+  "controlled_kill": {
+    "utc": "2026-10-17T18:22:49Z",
+    "elapsed_seconds": 99.031,
+    "kind": "headless_killed_and_joined",
+    "pid": 40636,
+    "exit_code": 1,
+    "same_handle_exit_confirmed": true,
+    "reader_joined": true
+  },
+  "old_python_exit": {
+    "utc": "2026-10-17T18:22:49Z",
+    "elapsed_seconds": 99.141,
+    "kind": "all_old_bound_python_handles_signalled",
+    "runners": [
+      {
+        "pid": 24592,
+        "role": "python",
+        "exited": true,
+        "start_token": "filetime:01dd5e6481a044c0",
+        "cpu_seconds": 2.28125
+      }
+    ]
+  },
+  "native_process_death_receipts": [
+    {
+      "key": {
+        "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+        "worker": {
+          "owner_id": "headless-40636",
+          "term": 2
+        },
+        "generation": 2,
+        "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+        "attempt": 2,
+        "request_hash": "c5453c5a8c5419d5c6d79bd69c8a0f554944d4ba90c618ad48a6b5cb5130a1b7",
+        "broker_session": "windows-whisper:72e5702190326553f4698412430e0491a0dbae07499a8b67785353b0cef1df1c"
+      },
+      "processes": {
+        "coordinator": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 40636,
+          "start_token": "filetime:01dd5e644b4d3909"
+        },
+        "runner": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 24592,
+          "start_token": "filetime:01dd5e6481a044c0"
+        }
+      },
+      "verified_by": {
+        "owner_id": "headless-544",
+        "term": 3
+      }
+    }
+  ],
+  "same_uuid_resume": {
+    "old_generation": 2,
+    "new_generation": 3,
+    "public_action": "queue_resume",
+    "explicit_after_actual_process_exit": true
+  },
+  "first_new_accepted": {
+    "chunk_index": 2,
+    "receipt_hash": "6d9c6e919cd41739cca17979d3ec72c4ad9bb9e2d52d5c62e4e97e4157dea73f",
+    "raw_hash": "bfa4bfb980de7dd3d6dae070060e7039ed2e3af1d6c4a3bb226bdeee9fb036e9",
+    "accepted": 1,
+    "receipt": {
+      "plan_id": "7030f12a423c37abdb43c77ce75ebff901d16e46a4f14018a97bf0b9fb2e2cb4",
+      "execution": {
+        "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+        "worker": {
+          "owner_id": "headless-544",
+          "term": 3
+        },
+        "generation": 3,
+        "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+        "attempt": 3,
+        "request_hash": "c5453c5a8c5419d5c6d79bd69c8a0f554944d4ba90c618ad48a6b5cb5130a1b7",
+        "broker_session": "windows-whisper:5c650c17006816bfcf223f1789e82c744ff42b198cd7cebfb9db387a735070c5"
+      },
+      "window": {
+        "index": 2,
+        "start_frame": 960000,
+        "end_frame": 1440000
+      },
+      "previous_chain_hash": "947a24f0628ddf810f5b0effbdc79471a07b0716b305a93bfd595d1016a64df8",
+      "raw_hash": "bfa4bfb980de7dd3d6dae070060e7039ed2e3af1d6c4a3bb226bdeee9fb036e9",
+      "raw_len": 7980,
+      "chain_hash": "f27e874720349dad11125fe1db9071cc02b81f8db5d0a2533ebaf71d9d6bc1c7"
+    }
+  },
+  "old_prefix_immutable": [
+    {
+      "chunk_index": 0,
+      "receipt_hash": "c7bb83fb0b8e642db48e9ff668bc27951837f5512a857553b2a033d66d7de74b",
+      "raw_hash": "7500e9bcc85349d1677917aae3c8d7b998650929852ec8f7ee671d9f404c8a1e",
+      "accepted": 1
+    },
+    {
+      "chunk_index": 1,
+      "receipt_hash": "7dc2c3cd44081fc31244701092d7a4bd4b768ec8d7b9e5ef965b8584fe35ab78",
+      "raw_hash": "b5fa31a4d12dfa0446bc23a946b7e37fbcf35612bb70f42ca28ca62db503b46a",
+      "accepted": 1
+    }
+  ],
+  "new_attempt": {
+    "output_directory": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-4h-asr-20261018\\20261017T180722Z\\jobs\\544-1792261439913822000-0",
+    "first_complete_chunk_index": 2,
+    "first_complete_chunk_sha256": "bfa4bfb980de7dd3d6dae070060e7039ed2e3af1d6c4a3bb226bdeee9fb036e9",
+    "chunk_0_and_1_files_absent": true
+  },
+  "cursor_at_recording": {
+    "plan_id": "7030f12a423c37abdb43c77ce75ebff901d16e46a4f14018a97bf0b9fb2e2cb4",
+    "next_index": 6,
+    "next_frame": 2880000,
+    "revision": 6,
+    "chain_hash": "7c1471990dd3b91837f3f6bf46806df5796c6062de030e8e2383c331c2208f47"
+  },
+  "evidence": [
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\after-kill.json",
+      "bytes": 4492,
+      "sha256": "13b875f628276186103aca706a0f6af065b03988784c88678809ccf06662af3c"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\before-kill.json",
+      "bytes": 4492,
+      "sha256": "13b875f628276186103aca706a0f6af065b03988784c88678809ccf06662af3c"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\database-metadata.json",
+      "bytes": 2893,
+      "sha256": "6ffbbbe4626b56abd7c04a29069a942143f201bacbe3ee35f2e149e921b7fd21"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\explicit-resume-ack.json",
+      "bytes": 341,
+      "sha256": "9b020237ba115dc02cebb5a7dbbb6eda81371007c5d8fe34f19faffc07f510c3"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\observations-through-first-new.jsonl",
+      "bytes": 102512,
+      "sha256": "594fb5b058851ed39b8036e478b9b3aba81f93fce9de2bffe5066b4c451b65bc"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\recovery-first-new-accepted.json",
+      "bytes": 4990,
+      "sha256": "fbbbae7ab0520ba5493d6aeb1999a4e73f92fd1bc29f427de369171456727274"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\recovery-evidence\\resume-monitor-source.py",
+      "bytes": 17425,
+      "sha256": "feff19462c267df721398b1c604c1bc4ca645505aff185dea61ac5a372541a5a"
+    }
+  ],
+  "not_claimed": [
+    "4h inference completed",
+    "long-term memory trend passed",
+    "full GUI memory measured",
+    "semantic service/full course complete",
+    "separate Windows next-call log: evidence is actual attempt files/receipts plus fixed strict sequential worker protocol"
+  ]
+}
