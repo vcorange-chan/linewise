@@ -1,9 +1,11 @@
 //! 端侧 driver：调用 core 单源算法与注入端口。无具体存储/provider 实现。
 #![forbid(unsafe_code)]
+pub mod audio_import;
 pub mod contract;
 pub mod executor;
-pub mod workspace;
+pub mod playback;
 pub mod preparation;
+pub mod workspace;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
 use linewise_core::{
@@ -41,7 +43,10 @@ impl std::error::Error for AppError {}
 pub struct App {
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
-    events: Vec<AppEvent>,
+    events: Arc<contract::EventLog>,
+    playback: std::sync::Mutex<
+        std::collections::BTreeMap<String, linewise_core::playback::PlaybackState>,
+    >,
 }
 impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
@@ -49,22 +54,21 @@ impl App {
         Self {
             stores,
             provider,
-            events: vec![],
+            events: Arc::default(),
+            playback: std::sync::Mutex::new(std::collections::BTreeMap::new()),
         }
     }
-    pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) { self.provider = provider; }
+    pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) {
+        self.provider = provider;
+    }
     fn emit(&mut self, event: Event) {
-        self.events.push(AppEvent {
-            seq: self.events.len() as u64 + 1,
-            event,
-        });
+        self.events.emit(event);
     }
     pub fn events_since(&self, seq: u64) -> Vec<AppEvent> {
-        self.events
-            .iter()
-            .filter(|e| e.seq > seq)
-            .cloned()
-            .collect()
+        self.events.since(seq)
+    }
+    pub fn event_log(&self) -> Arc<contract::EventLog> {
+        self.events.clone()
     }
     pub fn material(&self, id: &str) -> Result<Option<Material>, AppError> {
         Ok(self.stores.materials.get(id)?)
@@ -98,27 +102,10 @@ impl App {
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&serialized);
-        if let IdemBegin::Replayed(bytes) =
-            self.stores
-                .idempotency
-                .begin(&request.idempotency_key, &fingerprint, now_ms)?
-        {
-            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
-        }
-        self.emit(Event::ImportStarted);
         let source_hash = content_hash(&request.source);
-        let material_id = source_hash.clone();
-        if let Some(existing) = self.stores.materials.get(&material_id)? {
-            if existing.processing_fingerprint != fingerprint {
-                return Err(AppError::Invalid(
-                    "processing options differ; explicit reprocessing required".into(),
-                ));
-            }
-            let result = CommandResult {
-                material_id,
-                sentence_count: existing.sentences.len(),
-            };
-            self.finish(&request.idempotency_key, &fingerprint, &result)?;
+        if let Some(result) =
+            self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms)?
+        {
             return Ok(result);
         }
         if request.format == SubtitleFormat::Txt {
@@ -136,6 +123,54 @@ impl App {
         if request.format == SubtitleFormat::Lrc {
             resolve_lrc_tail(&mut derived.cues, request.media_duration_ms)
                 .map_err(|e| AppError::Invalid(e.into()))?;
+        }
+        let result = self
+            .group_and_store(&source_hash, &fingerprint, raw, derived)
+            .await?;
+        self.finish(&request.idempotency_key, &fingerprint, &result)?;
+        Ok(result)
+    }
+    /// 字幕与ASR的共同入口，UUID重放与材料内容去重独立进行。
+    fn begin_import(
+        &mut self,
+        key: &str,
+        fingerprint: &str,
+        source_hash: &str,
+        now_ms: i64,
+    ) -> Result<Option<CommandResult>, AppError> {
+        if let IdemBegin::Replayed(bytes) =
+            self.stores.idempotency.begin(key, fingerprint, now_ms)?
+        {
+            return serde_json::from_slice(&bytes)
+                .map(Some)
+                .map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        self.emit(Event::ImportStarted);
+        if let Some(existing) = self.stores.materials.get(source_hash)? {
+            if existing.processing_fingerprint != fingerprint {
+                return Err(AppError::Invalid(
+                    "processing options differ; explicit reprocessing required".into(),
+                ));
+            }
+            let result = CommandResult {
+                material_id: source_hash.into(),
+                sentence_count: existing.sentences.len(),
+            };
+            self.finish(key, fingerprint, &result)?;
+            return Ok(Some(result));
+        }
+        Ok(None)
+    }
+    /// 同一份线性化、受限分组、无损二切和事务保存；ASR不另写业务链。
+    async fn group_and_store(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        derived: Subtitle,
+    ) -> Result<CommandResult, AppError> {
+        if raw.cues.is_empty() {
+            return Err(AppError::Invalid("no subtitle cues".into()));
         }
         let linear = linearize(&derived)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
@@ -191,18 +226,17 @@ impl App {
         });
         let count = sentences.len();
         self.stores.materials.put(&Material {
-            material_id: material_id.clone(),
-            source_hash,
-            processing_fingerprint: fingerprint.clone(),
+            material_id: source_hash.into(),
+            source_hash: source_hash.into(),
+            processing_fingerprint: fingerprint.into(),
             raw,
             linear,
             sentences,
         })?;
         let result = CommandResult {
-            material_id,
+            material_id: source_hash.into(),
             sentence_count: count,
         };
-        self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)
     }
     fn finish(&mut self, key: &str, hash: &str, result: &CommandResult) -> Result<(), AppError> {
