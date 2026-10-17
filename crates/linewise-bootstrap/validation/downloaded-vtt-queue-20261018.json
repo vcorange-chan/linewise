@@ -1,0 +1,52 @@
+{
+  "files": [
+    {
+      "course_text_and_time_axis_exact": true,
+      "dispatches": 23,
+      "group_dispatches": 12,
+      "last_end_ms": 3548750,
+      "max_characters": 2479,
+      "max_fragment_count": 64,
+      "max_request_bytes": 4153,
+      "raw_cues": 742,
+      "restart_extra_dispatches": 0,
+      "same_uuid_changed_input_conflicts": true,
+      "seam_dispatches": 11,
+      "sentences": 742,
+      "source_byte_hash_preserved": true,
+      "source_name": "0910[MATH2302_S2_2026_ST-transcript.vtt",
+      "source_sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4",
+      "voice_tag_residue": 0,
+      "database_relative_path": "target/vtt-queue-proof/20261018/3948-1792253013245326600-0/state.sqlite",
+      "request_id": "019a0000-0000-7000-8000-0000000009a0"
+    },
+    {
+      "course_text_and_time_axis_exact": true,
+      "dispatches": 41,
+      "group_dispatches": 21,
+      "last_end_ms": 7190169,
+      "max_characters": 2480,
+      "max_fragment_count": 64,
+      "max_request_bytes": 4179,
+      "raw_cues": 1286,
+      "restart_extra_dispatches": 0,
+      "same_uuid_changed_input_conflicts": true,
+      "seam_dispatches": 20,
+      "sentences": 1286,
+      "source_byte_hash_preserved": true,
+      "source_name": "0908[MATH2302_S2_2026_ST-transcript.vtt",
+      "source_sha256": "f94e550cad661009e07406db5536d2a654cd4066170273c382818ac3bef434bb",
+      "voice_tag_residue": 0,
+      "database_relative_path": "target/vtt-queue-proof/20261018/3948-1792253026241536700-1/state.sqlite",
+      "request_id": "019a0000-0000-7000-8000-0000000009a1"
+    }
+  ],
+  "scope": "actual original VTT through ProcessingRuntime durable queue, bounded singleton/keep semantic fixture, SQLite course+restart replay; NOT real LLM, ASR, audio rendering or UI acceptance",
+  "generated_at_utc": "2026-10-17T16:05:32.934701+00:00",
+  "evidence_recorded_head": "dfb82b811e2d7f46caa948bba0264b5740115bfc",
+  "test_source_sha256": "55a61db791ddf761b27e096f6b7e6eed9273e2ae7d14b74656603074c0480b81",
+  "command": "cargo test -p linewise-bootstrap --features factory-sqlite,factory-media --test downloaded_vtt --offline -- --ignored --nocapture",
+  "test_exit_code": 0,
+  "test_duration_seconds": 47.99,
+  "restart_kind": "ProcessingRuntime shutdown/start and SQLite reopen within the same host process; no process-kill claim"
+}
