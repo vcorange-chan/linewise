@@ -1,0 +1,96 @@
+{
+  "status": "prepared_not_executed",
+  "real_shutdown_ASR_runs": 0,
+  "preparation_only": true,
+  "sources_and_controls": [
+    {
+      "path": "validation/tools/windows_shutdown_asr_recovery.py",
+      "sha256": "27869814d4a2d8030cd2c46e1d8e55471d8169201516747e27b70db22811f55e",
+      "bytes": 31106
+    },
+    {
+      "path": "validation/tools/windows_shutdown_asr_recovery_test.py",
+      "sha256": "7990ef8eddbfa463979bff84d87bfa49cf5b76ce5e4ea39ae050ab4a7359b05a",
+      "bytes": 6473
+    },
+    {
+      "path": "target/windows-shutdown-asr-recovery-preparation-controls-20261018-04.log",
+      "sha256": "6a50ed2626e85902fe46726422df732dbcd256d122a44e32dc7fdc66a69bbec2",
+      "bytes": 1749
+    }
+  ],
+  "offline_controls": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "scope": "Helper classification and exact bytes, real localhost HTTP singleton fixture, two real non-model Python RPC children with same Windows HANDLE EOF/join checks. Not product ASR acceptance."
+  },
+  "py_compile": {
+    "files": 2,
+    "exit_code": 0
+  },
+  "expected_fixed_source": "55a733559471d8b5c63a142e2c7fc171d9fd65e9",
+  "expected_headless": {
+    "path": "target/windows-shutdown-native-pair-01/linewise-headless.exe",
+    "sha256": "49e11e414f199e262998a284bcf242d6ad08bcbc3c3ed421712eedd83cf02f77"
+  },
+  "expected_input": {
+    "path": "target/course-test-media-20261018/math2302-natural-95s.wav",
+    "sha256": "c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a",
+    "frames": 1520000,
+    "sample_rate_hz": 16000
+  },
+  "expected_model": {
+    "path": "C:/Users/1/.cache/whisper/small.pt",
+    "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
+  },
+  "future_command": [
+    "python",
+    "validation/tools/windows_shutdown_asr_recovery.py",
+    "--run-real",
+    "--output",
+    "target/windows-shutdown-asr-recovery/actual-01",
+    "--after-four-hour-run",
+    "target/windows-4h-asr-20261018/20261017T213802Z"
+  ],
+  "gates": [
+    "The current fresh4h owner must have a terminal monitor event, recorded real parent HANDLE exit/reader join and bound Python HANDLE exits; pointing at the older cancelled424 run cannot release this gate.",
+    "At least4GiB physical free before loading the model; no automatic smaller model, second actor or inference retries.",
+    "New UUID and independent DB; preserve exact submitted command before sending. Source/model/binary identities are rehashed before actual run."
+  ],
+  "close_coverage": "Wait for accepted chunk1 actual final, current Active/asr, complete cursor<4 and no complete manifest. Final proves that next completed; no precise next_start/in-flight claim. Ordinary close only by original stdin EOF; never queue_cancel or kill.",
+  "after_close": "Wait for original parent HANDLE and reader plus original runner HANDLEs to really exit. Independently check NeedsManual, cancel_requested=false, exact raw/receipt prefix bytes and original stop keys. Saved complete cursor may advance during close; preserve the actual full cursor.",
+  "resume": "Same binary/config/recipe/original UUID and revision CAS. Pin original raw/receipt bytes and old provenance; new missing-window receipts use later generation; no new attempt final for saved prefix. Complete real ASR plus explicit local singleton grouping fixture, then inspect raw hash chain/manifest/frame cursor and stop receipts.",
+  "result_classification": "Completed too early is not_covered, with no model repetition to seek green. Errors and cleanup/unknown exits are nonzero; a handled failure cannot return successful status. Real inference coverage remains false until executed and independently verified.",
+  "not_claimed": [
+    "No actual95s ASR/shutdown/resume yet.",
+    "Not a new full4h run or old424 cancelled-task recovery.",
+    "No new production API/log/protocol, no JNI/C++/Dart/Rust edits, no GUI/Android/semantic-quality or precise in-flight cancellation acceptance."
+  ],
+  "existing_owner_untouched": {
+    "session": 32220,
+    "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+    "monitor_source_frozen": true,
+    "helper_source_frozen": true,
+    "binary_and_DB_not_modified": true
+  },
+  "saved_raw_accept_gap": "All saved raw including not-yet-accepted rows retain original bytes and execution provenance; only genuinely new missing rows require a new generation/observed new actor. Already saved raw indices must not have new-attempt finals. Cursor-only inference classification is forbidden.",
+  "independent_root_peer": {
+    "source_review": "Checked EOF/actual HANDLE and reader joins, raw-before-accepted gap, generation provenance, explicit local semantic fixture and no second model gate. Actual ASR execution remains pending.",
+    "offline_controls": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "log": "target/windows-shutdown-asr-recovery-root-controls-20261018-01.log",
+      "log_sha256": "f54406e9a1c700098db8c7ed3cb7ceb70e4794b4673b5829fec9e201faa1d550"
+    },
+    "first_root_attempt": {
+      "exit_code": 1,
+      "failed_controls": 3,
+      "cause": "Sandbox PermissionError on temporary stderr file and localhost HTTP connection (WinError10013); no model or product started. Same unchanged tests passed under normal permissions.",
+      "tool_output_chunk": "762160"
+    }
+  }
+}
