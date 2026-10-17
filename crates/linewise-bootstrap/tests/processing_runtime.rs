@@ -1,0 +1,717 @@
+#![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
+use async_trait::async_trait;
+use linewise_app::{contract::ProcessSubtitleRequest, App};
+use linewise_bootstrap::{
+    assemble, defaults,
+    processing_queue::ProcessingCommand,
+    processing_runtime::{ProcessingHandle, ProcessingRuntime},
+};
+use linewise_core::{processing_queue::ProcessingJob, SubtitleFormat, TaskLifecycle};
+use linewise_media::process::ProcessControl;
+use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
+use std::{
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, AtomicUsize, Ordering},
+        mpsc, Arc, Mutex,
+    },
+    time::Duration,
+};
+
+struct Provider {
+    id: &'static str,
+    calls: AtomicUsize,
+    entered: Option<mpsc::Sender<()>>,
+    release: Mutex<Option<futures::channel::oneshot::Receiver<Vec<u8>>>>,
+    fail_once: bool,
+}
+#[async_trait]
+impl RawProvider for Provider {
+    fn identity(&self) -> &str {
+        self.id
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let call = self.calls.fetch_add(1, Ordering::SeqCst);
+        if let Some(entered) = &self.entered {
+            let _ = entered.send(());
+        }
+        let receiver = self.release.lock().unwrap().take();
+        if let Some(receiver) = receiver {
+            return Ok(receiver.await.unwrap());
+        }
+        if self.fail_once && call == 0 {
+            return Err(ProviderError::NotSent {
+                cause: NotSentCause::TransportBeforeSend {
+                    detail: "fixture before-send rejection".into(),
+                },
+            });
+        }
+        Ok(br#"{"groups":[[0]]}"#.to_vec())
+    }
+}
+fn provider(id: &'static str) -> Arc<Provider> {
+    Arc::new(Provider {
+        id,
+        calls: AtomicUsize::new(0),
+        entered: None,
+        release: Mutex::new(None),
+        fail_once: false,
+    })
+}
+fn gated() -> (
+    Arc<Provider>,
+    mpsc::Receiver<()>,
+    futures::channel::oneshot::Sender<Vec<u8>>,
+) {
+    let (entered, receive) = mpsc::channel();
+    let (send, release) = futures::channel::oneshot::channel();
+    (
+        Arc::new(Provider {
+            id: "runtime-fixture",
+            calls: AtomicUsize::new(0),
+            entered: Some(entered),
+            release: Mutex::new(Some(release)),
+            fail_once: false,
+        }),
+        receive,
+        send,
+    )
+}
+fn root() -> PathBuf {
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let root = std::env::temp_dir().join(format!(
+        "linewise-runtime-{}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+fn app(path: &Path, provider: Arc<dyn RawProvider>) -> App {
+    assemble(defaults::sqlite(path, provider).unwrap())
+}
+fn command(n: u32) -> ProcessingCommand {
+    ProcessingCommand::Subtitle {
+        request: ProcessSubtitleRequest {
+            idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
+            source: format!("1\n00:00:00,000 --> 00:00:01,000\nSentence number {n}.\n")
+                .into_bytes(),
+            format: SubtitleFormat::Srt,
+            language: "en".into(),
+            media_duration_ms: None,
+        },
+    }
+}
+fn enqueue(handle: &ProcessingHandle, n: u32) -> ProcessingJob {
+    handle
+        .enqueue(command(n), 100, &ProcessControl::default())
+        .unwrap()
+}
+fn wait(handle: &ProcessingHandle, key: &str) -> ProcessingJob {
+    let handle = handle.clone();
+    let key = key.to_owned();
+    let (send, read) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = send.send(futures::executor::block_on(handle.wait(&key)));
+    });
+    read.recv_timeout(Duration::from_secs(10))
+        .expect("result wait timed out")
+        .unwrap()
+}
+
+#[test]
+fn busy_worker_accepts_second_job_and_queued_cancel_does_not_touch_active_work() {
+    let path = root().join("state.sqlite");
+    let (provider, entered, release) = gated();
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 901);
+    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    let second = enqueue(&handle, 902);
+    assert_eq!(handle.overview().unwrap().queue_depth, 1);
+    let cancelled = handle
+        .cancel(&second.command.request_id, second.revision)
+        .unwrap();
+    assert_eq!(cancelled.state, TaskLifecycle::Cancelled);
+    assert_eq!(
+        wait(&handle, &second.command.request_id).state,
+        TaskLifecycle::Cancelled
+    );
+    release.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn cancelling_active_job_preserves_raw_and_later_job_has_a_fresh_cancel_scope() {
+    let path = root().join("state.sqlite");
+    let (provider, entered, release) = gated();
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 903);
+    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    let second = enqueue(&handle, 904);
+    let current = handle.get(&first.command.request_id).unwrap().unwrap();
+    handle
+        .cancel(&current.command.request_id, current.revision)
+        .unwrap();
+    release.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(
+        wait(&handle, &second.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn resume_ack_is_persisted_before_wake_and_never_leaps_over_a_paused_head() {
+    let path = root().join("state.sqlite");
+    let provider = Arc::new(Provider {
+        id: "runtime-fixture",
+        calls: AtomicUsize::new(0),
+        entered: None,
+        release: Mutex::new(None),
+        fail_once: true,
+    });
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 905);
+    let paused = wait(&handle, &first.command.request_id);
+    assert_eq!(paused.state, TaskLifecycle::AwaitingRetry);
+    let second = enqueue(&handle, 906);
+    assert_eq!(second.state, TaskLifecycle::Queued);
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    let app = handle.app();
+    let guard = futures::executor::block_on(app.lock());
+    let receipt = handle
+        .resume(&first.command.request_id, paused.revision)
+        .unwrap();
+    assert_eq!(receipt.state, TaskLifecycle::Active);
+    let observer = defaults::sqlite(&path, provider.clone()).unwrap();
+    let persisted = observer
+        .stores
+        .queue
+        .get(&first.command.request_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(persisted, receipt);
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    drop(guard);
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(
+        wait(&handle, &second.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 3);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn provider_publication_refreshes_ingress_but_old_paused_identity_cannot_dispatch_to_new_service() {
+    let path = root().join("state.sqlite");
+    let old = Arc::new(Provider {
+        id: "old",
+        calls: AtomicUsize::new(0),
+        entered: None,
+        release: Mutex::new(None),
+        fail_once: true,
+    });
+    let mut runtime = ProcessingRuntime::start(app(&path, old.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 907);
+    let paused = wait(&handle, &first.command.request_id);
+    let new = provider("new");
+    futures::executor::block_on(handle.replace_provider(new.clone())).unwrap();
+    let second = enqueue(&handle, 908);
+    assert_eq!(second.command.service_identity, "new");
+    handle
+        .resume(&first.command.request_id, paused.revision)
+        .unwrap();
+    let stopped = wait(&handle, &first.command.request_id);
+    assert_eq!(stopped.state, TaskLifecycle::NeedsManual);
+    assert_eq!(new.calls.load(Ordering::SeqCst), 0);
+    handle
+        .cancel(&first.command.request_id, stopped.revision)
+        .unwrap();
+    assert_eq!(
+        wait(&handle, &second.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(new.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn shutdown_keeps_os_lock_until_received_raw_is_saved_then_reopen_reuses_that_raw() {
+    let path = root().join("state.sqlite");
+    let (provider, entered, release) = gated();
+    let runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 909);
+    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    let second = enqueue(&handle, 910);
+    let closing = std::thread::spawn(move || {
+        let mut runtime = runtime;
+        runtime.shutdown()
+    });
+    let waiting = handle.clone();
+    let key = second.command.request_id.clone();
+    let (stop_send, stop_read) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = stop_send.send(futures::executor::block_on(waiting.wait(&key)));
+    });
+    assert!(stop_read
+        .recv_timeout(Duration::from_secs(10))
+        .unwrap()
+        .is_err());
+    // The fixture has not returned: the original worker must still own the lock.
+    assert!(ProcessingRuntime::start(app(&path, provider.clone()), "too-early".into()).is_err());
+    release.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    closing.join().unwrap().unwrap();
+    let paused = handle.get(&first.command.request_id).unwrap().unwrap();
+    assert!(matches!(
+        paused.state,
+        TaskLifecycle::NeedsManual | TaskLifecycle::Completed
+    ));
+    assert_eq!(
+        handle
+            .get(&second.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Queued
+    );
+    assert!(handle
+        .resume(&first.command.request_id, paused.revision)
+        .is_err());
+    assert!(handle
+        .enqueue(command(911), 100, &ProcessControl::default())
+        .is_err());
+    let mut reopened =
+        ProcessingRuntime::start(app(&path, provider.clone()), "reopened".into()).unwrap();
+    let fresh = reopened.handle();
+    if paused.state != TaskLifecycle::Completed {
+        fresh
+            .resume(&first.command.request_id, paused.revision)
+            .unwrap();
+    }
+    assert_eq!(
+        wait(&fresh, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(
+        wait(&fresh, &second.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
+    reopened.shutdown().unwrap();
+}
+
+#[test]
+fn many_async_waiters_observe_completion_without_lost_notifications() {
+    let path = root().join("state.sqlite");
+    let provider = provider("runtime-fixture");
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    for n in 920..928 {
+        let job = enqueue(&handle, n);
+        let answers = futures::executor::block_on(futures::future::join_all(
+            (0..12).map(|_| handle.wait(&job.command.request_id)),
+        ));
+        assert!(answers
+            .into_iter()
+            .all(|r| r.unwrap().state == TaskLifecycle::Completed));
+    }
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 8);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn owner_drop_releases_lock_even_while_old_handles_remain_and_pending_app_lock_is_interruptible() {
+    let path = root().join("state.sqlite");
+    let provider = provider("runtime-fixture");
+    let runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let app_lock = handle.app();
+    let guard = futures::executor::block_on(app_lock.lock());
+    let job = enqueue(&handle, 929);
+    let (send, read) = mpsc::channel();
+    std::thread::spawn(move || {
+        drop(runtime);
+        let _ = send.send(());
+    });
+    read.recv_timeout(Duration::from_secs(10))
+        .expect("shutdown waited for an unrelated App guard");
+    assert_eq!(
+        handle.get(&job.command.request_id).unwrap().unwrap().state,
+        TaskLifecycle::Queued
+    );
+    drop(guard);
+    let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
+    assert_eq!(
+        wait(&next.handle(), &job.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    next.shutdown().unwrap();
+}
+
+#[test]
+fn cancelled_admission_uses_its_own_token_and_does_not_cancel_current_job() {
+    let root = root();
+    let path = root.join("state.sqlite");
+    let (provider, entered, release) = gated();
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 930);
+    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    let source = root.join("cancelled.txt");
+    std::fs::write(&source, "Cancelled admission.").unwrap();
+    let control = ProcessControl::default();
+    control.cancel();
+    let text = ProcessingCommand::TextFile {
+        request: linewise_bootstrap::alignment::TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000931".into(),
+            source_path: source,
+            language: "en".into(),
+            audio_path: None,
+        },
+        config: None,
+    };
+    assert!(handle.enqueue(text, 100, &control).is_err());
+    release.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+struct PausedAcceptance {
+    inner: Arc<dyn linewise_core::ports::IdempotencyStore>,
+    entered: Mutex<Option<mpsc::Sender<()>>>,
+    release: Arc<std::sync::Barrier>,
+}
+
+#[test]
+fn request_cancel_during_file_acceptance_cannot_be_lost_or_cancel_other_active_job() {
+    let root = root();
+    let path = root.join("state.sqlite");
+    let source = root.join("input.txt");
+    std::fs::write(&source, "Do not enqueue after cancellation.").unwrap();
+    let (provider, entered_first, finish_first) = gated();
+    let mut spec = defaults::sqlite(&path, provider.clone()).unwrap();
+    let (entered_copy, read_copy) = mpsc::channel();
+    let release_copy = Arc::new(std::sync::Barrier::new(2));
+    spec.stores.idempotency = Arc::new(PausedAcceptance {
+        inner: spec.stores.idempotency.clone(),
+        entered: Mutex::new(Some(entered_copy)),
+        release: release_copy.clone(),
+    });
+    let mut runtime = ProcessingRuntime::start(assemble(spec), "admission-cancel".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 935);
+    entered_first.recv_timeout(Duration::from_secs(10)).unwrap();
+    let key = "019a0000-0000-7000-8000-000000000936";
+    let command = ProcessingCommand::TextFile {
+        request: linewise_bootstrap::alignment::TextFileRequest {
+            idempotency_key: key.into(),
+            source_path: source,
+            language: "en".into(),
+            audio_path: None,
+        },
+        config: None,
+    };
+    let control = ProcessControl::default();
+    let admission_control = control.clone();
+    let admission = handle.clone();
+    let copy = std::thread::spawn(move || admission.enqueue(command, 100, &admission_control));
+    read_copy.recv_timeout(Duration::from_secs(10)).unwrap();
+    control.cancel();
+    assert!(handle.cancel_request(key).unwrap().is_none());
+    release_copy.wait();
+    assert!(copy.join().unwrap().is_err());
+    assert!(handle.get(key).unwrap().is_none());
+    let queued = enqueue(&handle, 937);
+    assert_eq!(
+        handle
+            .cancel_request(&queued.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    finish_first.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+impl linewise_core::ports::IdempotencyStore for PausedAcceptance {
+    fn begin_processing(
+        &self,
+        key: &str,
+        fp: &str,
+        identity: &str,
+        envelope: Option<&str>,
+        now: i64,
+    ) -> Result<linewise_core::ports::IdemBegin, linewise_core::ports::StorageError> {
+        self.inner
+            .begin_processing(key, fp, identity, envelope, now)
+    }
+    fn begin_file_command(
+        &self,
+        key: &str,
+        envelope: &str,
+        now: i64,
+    ) -> Result<linewise_core::file_command::FileCommandReceipt, linewise_core::ports::StorageError>
+    {
+        let result = self.inner.begin_file_command(key, envelope, now)?;
+        let entered = self.entered.lock().unwrap().take();
+        if let Some(entered) = entered {
+            entered.send(()).unwrap();
+            self.release.wait();
+        }
+        Ok(result)
+    }
+    fn save_file_inputs(
+        &self,
+        key: &str,
+        envelope: &str,
+        old: Option<&linewise_core::file_command::FileInputManifest>,
+        next: &linewise_core::file_command::FileInputManifest,
+    ) -> Result<(), linewise_core::ports::StorageError> {
+        self.inner.save_file_inputs(key, envelope, old, next)
+    }
+    fn begin_file_business(
+        &self,
+        key: &str,
+        envelope: &str,
+        fp: &str,
+        now: i64,
+    ) -> Result<linewise_core::ports::IdemBegin, linewise_core::ports::StorageError> {
+        self.inner.begin_file_business(key, envelope, fp, now)
+    }
+    fn begin(
+        &self,
+        key: &str,
+        fp: &str,
+        now: i64,
+    ) -> Result<linewise_core::ports::IdemBegin, linewise_core::ports::StorageError> {
+        self.inner.begin(key, fp, now)
+    }
+    fn finish(
+        &self,
+        key: &str,
+        fp: &str,
+        bytes: &[u8],
+    ) -> Result<(), linewise_core::ports::StorageError> {
+        self.inner.finish(key, fp, bytes)
+    }
+}
+
+#[test]
+fn service_publication_during_capture_conflicts_without_rebinding_original_file_receipt() {
+    let root = root();
+    let path = root.join("state.sqlite");
+    let source = root.join("original.txt");
+    std::fs::write(&source, "Exact original text.").unwrap();
+    let old = provider("old");
+    let mut spec = defaults::sqlite(&path, old.clone()).unwrap();
+    let (entered, read) = mpsc::channel();
+    let release = Arc::new(std::sync::Barrier::new(2));
+    spec.stores.idempotency = Arc::new(PausedAcceptance {
+        inner: spec.stores.idempotency.clone(),
+        entered: Mutex::new(Some(entered)),
+        release: release.clone(),
+    });
+    let mut runtime = ProcessingRuntime::start(assemble(spec), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let command = ProcessingCommand::TextFile {
+        request: linewise_bootstrap::alignment::TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000932".into(),
+            source_path: source,
+            language: "en".into(),
+            audio_path: None,
+        },
+        config: None,
+    };
+    let admission = handle.clone();
+    let capture =
+        std::thread::spawn(move || admission.enqueue(command, 100, &ProcessControl::default()));
+    read.recv_timeout(Duration::from_secs(10)).unwrap();
+    let new = provider("new");
+    // Replacement can finish while capture is blocked: no App/control lock is
+    // held over file acceptance. The final publication generation must differ.
+    futures::executor::block_on(handle.replace_provider(new.clone())).unwrap();
+    release.wait();
+    assert!(capture
+        .join()
+        .unwrap()
+        .unwrap_err()
+        .contains("configuration changed"));
+    assert!(handle.overview().unwrap().jobs.is_empty());
+    assert_eq!(old.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(new.calls.load(Ordering::SeqCst), 0);
+    let sql = rusqlite::Connection::open(path).unwrap();
+    let count: u64 = sql
+        .query_row("SELECT COUNT(*) FROM file_commands", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(count, 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn shutdown_cancels_and_joins_in_progress_admission_without_publishing_it() {
+    let root = root();
+    let path = root.join("state.sqlite");
+    let source = root.join("original.txt");
+    std::fs::write(&source, "Exact original text.").unwrap();
+    let mut spec = defaults::sqlite(&path, provider("runtime-fixture")).unwrap();
+    let (entered, read) = mpsc::channel();
+    let release = Arc::new(std::sync::Barrier::new(2));
+    spec.stores.idempotency = Arc::new(PausedAcceptance {
+        inner: spec.stores.idempotency.clone(),
+        entered: Mutex::new(Some(entered)),
+        release: release.clone(),
+    });
+    let application = assemble(spec);
+    let stop_token = application.cancellation_token();
+    let runtime = ProcessingRuntime::start(application, "one".into()).unwrap();
+    let handle = runtime.handle();
+    let command = ProcessingCommand::TextFile {
+        request: linewise_bootstrap::alignment::TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000933".into(),
+            source_path: source,
+            language: "en".into(),
+            audio_path: None,
+        },
+        config: None,
+    };
+    let admission = handle.clone();
+    let capture =
+        std::thread::spawn(move || admission.enqueue(command, 100, &ProcessControl::default()));
+    read.recv_timeout(Duration::from_secs(10)).unwrap();
+    let (done, closed) = mpsc::channel();
+    let closing = std::thread::spawn(move || {
+        let mut runtime = runtime;
+        let result = runtime.shutdown();
+        done.send(result).unwrap();
+    });
+    let start = std::time::Instant::now();
+    while !stop_token.is_cancelled() {
+        assert!(start.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(matches!(closed.try_recv(), Err(mpsc::TryRecvError::Empty)));
+    release.wait();
+    assert!(capture.join().unwrap().is_err());
+    closed
+        .recv_timeout(Duration::from_secs(10))
+        .unwrap()
+        .unwrap();
+    closing.join().unwrap();
+    assert!(handle.overview().unwrap().jobs.is_empty());
+}
+
+#[test]
+fn suspended_start_does_not_consume_old_jobs_until_provider_initialization_publishes() {
+    let path = root().join("state.sqlite");
+    let provider = provider("configured-P1");
+    let initial = app(&path, provider.clone());
+    let ingress = linewise_bootstrap::processing_queue::QueueIngress::from_app(&initial);
+    let old = ingress
+        .enqueue(command(934), 100, &ProcessControl::default())
+        .unwrap();
+    drop(initial);
+    let unconfigured = app(
+        &path,
+        Arc::new(linewise_providers::transport::UnconfiguredProvider),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended(unconfigured, "one".into()).unwrap();
+    let handle = runtime.handle();
+    assert_eq!(
+        handle.get(&old.command.request_id).unwrap().unwrap().state,
+        TaskLifecycle::Queued
+    );
+    assert!(handle
+        .enqueue(command(935), 100, &ProcessControl::default())
+        .unwrap_err()
+        .contains("initialization incomplete"));
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+    futures::executor::block_on(handle.replace_provider(provider.clone())).unwrap();
+    assert_eq!(
+        wait(&handle, &old.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_business_result() {
+    let path = root().join("state.sqlite");
+    let provider = provider("runtime-fixture");
+    let mut runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let app_lock = handle.app();
+    let guard = futures::executor::block_on(app_lock.lock());
+    let sql = rusqlite::Connection::open(&path).unwrap();
+    sql.execute_batch("CREATE TRIGGER fail_queue_ack BEFORE UPDATE OF result ON processing_jobs WHEN NEW.state='completed' BEGIN SELECT RAISE(ABORT,'injected'); END;").unwrap();
+    let first = enqueue(&handle, 936);
+    let second = enqueue(&handle, 937);
+    drop(guard);
+    let waiting = handle.clone();
+    let key = first.command.request_id.clone();
+    let (send, read) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = send.send(futures::executor::block_on(waiting.wait(&key)));
+    });
+    assert!(read.recv_timeout(Duration::from_secs(10)).unwrap().is_err());
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        handle
+            .get(&second.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Queued
+    );
+    assert!(runtime.shutdown().is_err());
+    sql.execute_batch("DROP TRIGGER fail_queue_ack").unwrap();
+    let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
+    let handle = next.handle();
+    let interrupted = handle.get(&first.command.request_id).unwrap().unwrap();
+    assert_eq!(interrupted.state, TaskLifecycle::Interrupted);
+    handle
+        .resume(&first.command.request_id, interrupted.revision)
+        .unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(
+        wait(&handle, &second.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
+    next.shutdown().unwrap();
+}

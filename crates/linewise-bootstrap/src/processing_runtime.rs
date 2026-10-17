@@ -1,0 +1,583 @@
+//! One owner joins its worker; cloneable handles never own that thread. Async
+//! result waits use notifications, not polling or blocking a bridge executor.
+use crate::processing_queue::{ProcessingCommand, ProcessingWorker, QueueIngress};
+use futures::{
+    channel::oneshot,
+    future::{Either, Shared},
+    lock::Mutex as AsyncMutex,
+    FutureExt,
+};
+use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
+use linewise_core::{
+    ports::ProcessingQueueRepo,
+    processing_queue::{ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease},
+    TaskLifecycle,
+};
+use linewise_media::process::ProcessControl;
+use linewise_providers::transport::RawProvider;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Condvar, Mutex, Weak},
+    thread::JoinHandle,
+    time::Duration,
+};
+
+struct Control {
+    stopping: bool,
+    ready: bool,
+    error: Option<String>,
+    epoch: u64,
+    publication: u64,
+    serial: u64,
+    ingress: QueueIngress,
+    lease: WorkerLease,
+    admissions: BTreeMap<u64, ProcessControl>,
+    waiters: BTreeMap<u64, oneshot::Sender<()>>,
+    stop: Option<oneshot::Sender<()>>,
+}
+struct SharedState {
+    shutdown: Arc<AtomicBool>,
+    app: Arc<AsyncMutex<App>>,
+    repo: Arc<dyn ProcessingQueueRepo>,
+    cancellation: linewise_app::cancellation::CancellationToken,
+    events: Arc<EventLog>,
+    playback: PlaybackReader,
+    control: Mutex<Control>,
+    wake: Condvar,
+    stop: Shared<oneshot::Receiver<()>>,
+}
+fn running(control: &Control) -> Result<(), String> {
+    if let Some(error) = &control.error {
+        return Err(error.clone());
+    }
+    if control.stopping {
+        return Err("processing runtime has stopped".into());
+    }
+    Ok(())
+}
+fn initialized(control: &Control) -> Result<(), String> {
+    running(control)?;
+    if !control.ready {
+        return Err("service initialization incomplete; check service settings".into());
+    }
+    Ok(())
+}
+fn serial(control: &mut Control) -> Result<u64, String> {
+    control.serial = control
+        .serial
+        .checked_add(1)
+        .ok_or("runtime sequence exhausted")?;
+    Ok(control.serial)
+}
+fn notify(shared: &SharedState, control: &mut Control) {
+    control.epoch = control.epoch.wrapping_add(1);
+    for (_, waiter) in std::mem::take(&mut control.waiters) {
+        let _ = waiter.send(());
+    }
+    shared.wake.notify_all();
+}
+fn stop(shared: &SharedState, error: Option<String>) {
+    let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
+    control.stopping = true;
+    shared.shutdown.store(true, Ordering::Release);
+    if error.is_some() {
+        control.error = error;
+    }
+    for admission in control.admissions.values() {
+        admission.cancel();
+    }
+    shared.cancellation.cancel();
+    if let Some(signal) = control.stop.take() {
+        let _ = signal.send(());
+    }
+    notify(shared, &mut control);
+}
+
+pub struct ProcessingRuntime {
+    handle: ProcessingHandle,
+    thread: Option<JoinHandle<()>>,
+}
+#[derive(Clone)]
+pub struct ProcessingHandle {
+    shared: Arc<SharedState>,
+}
+impl ProcessingRuntime {
+    pub fn start(app: App, owner_id: String) -> Result<Self, String> {
+        Self::start_with_ready(app, owner_id, true)
+    }
+    /// Restore ownership without consuming persisted work before the settings
+    /// layer publishes its verified provider configuration.
+    pub fn start_suspended(app: App, owner_id: String) -> Result<Self, String> {
+        Self::start_with_ready(app, owner_id, false)
+    }
+    fn start_with_ready(app: App, owner_id: String, ready: bool) -> Result<Self, String> {
+        let ingress = QueueIngress::from_app(&app);
+        let mut worker = ProcessingWorker::open(&ingress, owner_id)?;
+        let shutdown = Arc::new(AtomicBool::new(false));
+        worker.set_shutdown_signal(shutdown.clone());
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let shared = Arc::new(SharedState {
+            shutdown,
+            repo: app.processing_queue_repo(),
+            cancellation: app.cancellation_token(),
+            events: app.event_log(),
+            playback: app.playback_reader(),
+            app: Arc::new(AsyncMutex::new(app)),
+            control: Mutex::new(Control {
+                stopping: false,
+                ready,
+                error: None,
+                epoch: 0,
+                publication: 0,
+                serial: 0,
+                ingress,
+                lease: worker.lease(),
+                admissions: BTreeMap::new(),
+                waiters: BTreeMap::new(),
+                stop: Some(stop_tx),
+            }),
+            wake: Condvar::new(),
+            stop: stop_rx.shared(),
+        });
+        let state = shared.clone();
+        let thread = std::thread::Builder::new()
+            .name("linewise-processing".into())
+            .spawn(move || drive(worker, state))
+            .map_err(|_| "processing worker thread cannot start")?;
+        Ok(Self {
+            handle: ProcessingHandle { shared },
+            thread: Some(thread),
+        })
+    }
+    pub fn handle(&self) -> ProcessingHandle {
+        self.handle.clone()
+    }
+    /// Do not call while retaining an App guard. Queued work stays queued; a
+    /// running operation settles from actual business facts before lock release.
+    pub fn shutdown(&mut self) -> Result<(), String> {
+        stop(&self.handle.shared, None);
+        if let Some(thread) = self.thread.take() {
+            if thread.join().is_err() {
+                stop(
+                    &self.handle.shared,
+                    Some("processing worker thread failed".into()),
+                );
+            }
+        }
+        let mut control = self
+            .handle
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        while !control.admissions.is_empty() {
+            control = self
+                .handle
+                .shared
+                .wake
+                .wait(control)
+                .unwrap_or_else(|p| p.into_inner());
+        }
+        match &control.error {
+            Some(error) => Err(error.clone()),
+            None => Ok(()),
+        }
+    }
+}
+impl Drop for ProcessingRuntime {
+    fn drop(&mut self) {
+        let _ = self.shutdown();
+    }
+}
+
+fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
+    let mut exit = WorkerExit {
+        shared: shared.clone(),
+        normal: false,
+    };
+    loop {
+        let epoch = {
+            let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
+            while !control.stopping && !control.ready {
+                control = shared.wake.wait(control).unwrap_or_else(|p| p.into_inner());
+            }
+            if control.stopping {
+                break;
+            }
+            control.epoch
+        };
+        // A pending App lock is cancellable, so shutdown never needs to wait for
+        // an unrelated retained learning/query guard before releasing the worker.
+        let app = futures::executor::block_on(async {
+            match futures::future::select(
+                Box::pin(shared.app.lock()),
+                Box::pin(shared.stop.clone()),
+            )
+            .await
+            {
+                Either::Left((app, _)) => Some(app),
+                Either::Right(_) => None,
+            }
+        });
+        // The synchronous worker owns its own executor. Leave the lock-acquire
+        // executor before entering it; nesting LocalPool executors is invalid.
+        let result = match app {
+            Some(mut app)
+                if !shared
+                    .control
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .stopping =>
+            {
+                worker.run_ready(&mut app)
+            }
+            _ => Ok(None),
+        };
+        let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
+        match result {
+            Ok(Some(_)) => {
+                notify(&shared, &mut control);
+            }
+            Ok(None) => {
+                while !control.stopping && control.epoch == epoch {
+                    control = shared.wake.wait(control).unwrap_or_else(|p| p.into_inner());
+                }
+            }
+            Err(_) => {
+                drop(control);
+                stop(
+                    &shared,
+                    Some("processing worker stopped after a storage or ownership failure".into()),
+                );
+                break;
+            }
+        }
+    }
+    exit.normal = true;
+}
+struct WorkerExit {
+    shared: Arc<SharedState>,
+    normal: bool,
+}
+impl Drop for WorkerExit {
+    fn drop(&mut self) {
+        if !self.normal {
+            stop(
+                &self.shared,
+                Some("processing worker exited unexpectedly".into()),
+            );
+        }
+    }
+}
+
+struct Registration {
+    shared: Weak<SharedState>,
+    id: u64,
+    admission: bool,
+}
+impl Drop for Registration {
+    fn drop(&mut self) {
+        if let Some(shared) = self.shared.upgrade() {
+            let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
+            if self.admission {
+                control.admissions.remove(&self.id);
+                shared.wake.notify_all();
+            } else {
+                control.waiters.remove(&self.id);
+            }
+        }
+    }
+}
+fn observable(state: TaskLifecycle) -> bool {
+    state.is_terminal()
+        || matches!(
+            state,
+            TaskLifecycle::AwaitingRetry | TaskLifecycle::NeedsManual | TaskLifecycle::Interrupted
+        )
+}
+
+impl ProcessingHandle {
+    pub fn app(&self) -> Arc<AsyncMutex<App>> {
+        self.shared.app.clone()
+    }
+    pub fn event_log(&self) -> Arc<EventLog> {
+        self.shared.events.clone()
+    }
+    pub fn playback_reader(&self) -> PlaybackReader {
+        self.shared.playback.clone()
+    }
+    pub fn snapshot(&self) -> Result<QueueSnapshot, String> {
+        self.shared
+            .repo
+            .snapshot()
+            .map_err(|_| "queue snapshot unavailable".into())
+    }
+    pub fn overview(&self) -> Result<QueueOverview, String> {
+        self.shared
+            .repo
+            .overview()
+            .map_err(|_| "queue overview unavailable".into())
+    }
+    pub fn get(&self, key: &str) -> Result<Option<ProcessingJob>, String> {
+        self.shared
+            .repo
+            .get(key)
+            .map_err(|_| "queue job unavailable".into())
+    }
+    pub fn enqueue(
+        &self,
+        command: ProcessingCommand,
+        now: i64,
+        source_control: &ProcessControl,
+    ) -> Result<ProcessingJob, String> {
+        let mut copy = ProcessControl::default();
+        copy.timeout = source_control.timeout;
+        let (ingress, publication, id) = {
+            let mut control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            initialized(&control)?;
+            let id = serial(&mut control)?;
+            control.admissions.insert(id, copy.clone());
+            (control.ingress.clone(), control.publication, id)
+        };
+        let _registration = Registration {
+            shared: Arc::downgrade(&self.shared),
+            id,
+            admission: true,
+        };
+        let _forward = AdmissionCancellation::start(source_control.clone(), copy.clone())?;
+        let prepared = ingress.prepare_admission(command, now, &copy)?;
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        initialized(&control)?;
+        if control.publication != publication {
+            return Err(
+                "service configuration changed during file acceptance; original receipt retained"
+                    .into(),
+            );
+        }
+        if copy.is_cancelled() || source_control.is_cancelled() {
+            return Err("queue admission cancelled".into());
+        }
+        let result = self
+            .shared
+            .repo
+            .enqueue(prepared.command(), None)
+            .map_err(|_| "queue admission conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    pub fn cancel(&self, key: &str, revision: u64) -> Result<ProcessingJob, String> {
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        running(&control)?;
+        let result = self
+            .shared
+            .repo
+            .cancel(key, revision)
+            .map_err(|_| "queue cancellation conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    /// Cancel the exact legacy request under the same short gate as enqueue.
+    /// Its independent admission signal is cancelled by the caller first.
+    pub fn cancel_request(&self, key: &str) -> Result<Option<ProcessingJob>, String> {
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        running(&control)?;
+        loop {
+            let Some(job) = self
+                .shared
+                .repo
+                .get(key)
+                .map_err(|_| "queue cancellation state unavailable")?
+            else {
+                return Ok(None);
+            };
+            match self.shared.repo.cancel(key, job.revision) {
+                Ok(next) => {
+                    notify(&self.shared, &mut control);
+                    return Ok(Some(next));
+                }
+                Err(linewise_core::ports::StorageError::Conflict(_)) => {
+                    let next = self
+                        .shared
+                        .repo
+                        .get(key)
+                        .map_err(|_| "queue cancellation state unavailable")?
+                        .ok_or("queue job disappeared")?;
+                    if next.revision != job.revision {
+                        continue;
+                    }
+                    return Err("queue cancellation conflicted".into());
+                }
+                Err(_) => return Err("queue cancellation could not be saved".into()),
+            }
+        }
+    }
+    /// The Active/Restoring receipt is committed before acknowledgement. A
+    /// process crash before wake is recovered as Interrupted by the next owner.
+    pub fn resume(&self, key: &str, revision: u64) -> Result<ProcessingJob, String> {
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        initialized(&control)?;
+        let result = self
+            .shared
+            .repo
+            .resume(&control.lease, key, revision)
+            .map_err(|_| "queue resume conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    pub async fn replace_provider(&self, provider: Arc<dyn RawProvider>) -> Result<(), String> {
+        {
+            let control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+        }
+        let mut app = match futures::future::select(
+            Box::pin(self.shared.app.lock()),
+            Box::pin(self.shared.stop.clone()),
+        )
+        .await
+        {
+            Either::Left((app, _)) => app,
+            Either::Right(_) => return Err("processing runtime has stopped".into()),
+        };
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        running(&control)?;
+        let publication = control
+            .publication
+            .checked_add(1)
+            .ok_or("service publication sequence exhausted")?;
+        app.replace_provider(provider);
+        control.ingress = QueueIngress::from_app(&app);
+        control.publication = publication;
+        control.ready = true;
+        notify(&self.shared, &mut control);
+        Ok(())
+    }
+    pub async fn wait(&self, key: &str) -> Result<ProcessingJob, String> {
+        loop {
+            // Subscribe before the off-thread read. A concurrent terminal write
+            // either appears in that read or has already fired this receiver.
+            let (id, receive) = {
+                let mut control = self
+                    .shared
+                    .control
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner());
+                let id = serial(&mut control)?;
+                let (send, receive) = oneshot::channel();
+                control.waiters.insert(id, send);
+                (id, receive)
+            };
+            let registration = Registration {
+                shared: Arc::downgrade(&self.shared),
+                id,
+                admission: false,
+            };
+            let repo = self.shared.repo.clone();
+            let key = key.to_owned();
+            let (send, read) = oneshot::channel();
+            std::thread::Builder::new()
+                .name("linewise-queue-read".into())
+                .spawn(move || {
+                    let _ = send.send(repo.get(&key));
+                })
+                .map_err(|_| "queue result reader cannot start")?;
+            let job = read
+                .await
+                .map_err(|_| "queue result reader stopped")?
+                .map_err(|_| "queue result unavailable")?
+                .ok_or("queue job missing")?;
+            if observable(job.state) {
+                return Ok(job);
+            }
+            {
+                let control = self
+                    .shared
+                    .control
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner());
+                running(&control)?;
+            }
+            receive
+                .await
+                .map_err(|_| "processing notification unavailable")?;
+            drop(registration);
+        }
+    }
+}
+
+struct AdmissionCancellation {
+    state: Arc<(Mutex<bool>, Condvar)>,
+    thread: Option<JoinHandle<()>>,
+}
+impl AdmissionCancellation {
+    fn start(source: ProcessControl, target: ProcessControl) -> Result<Self, String> {
+        let state = Arc::new((Mutex::new(false), Condvar::new()));
+        let shared = state.clone();
+        let thread = std::thread::Builder::new()
+            .name("linewise-admission-cancel".into())
+            .spawn(move || {
+                let (mutex, wake) = &*shared;
+                loop {
+                    let done = mutex.lock().unwrap_or_else(|p| p.into_inner());
+                    if *done {
+                        break;
+                    }
+                    drop(done);
+                    if source.is_cancelled() {
+                        target.cancel();
+                        break;
+                    }
+                    let done = mutex.lock().unwrap_or_else(|p| p.into_inner());
+                    if *done {
+                        break;
+                    }
+                    drop(
+                        wake.wait_timeout(done, Duration::from_millis(20))
+                            .unwrap_or_else(|p| p.into_inner()),
+                    );
+                }
+            })
+            .map_err(|_| "admission cancellation monitor cannot start")?;
+        Ok(Self {
+            state,
+            thread: Some(thread),
+        })
+    }
+}
+impl Drop for AdmissionCancellation {
+    fn drop(&mut self) {
+        *self.state.0.lock().unwrap_or_else(|p| p.into_inner()) = true;
+        self.state.1.notify_all();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}

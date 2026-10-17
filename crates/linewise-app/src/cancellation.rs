@@ -132,6 +132,14 @@ impl CancellationToken {
     /// repository errors must return true (fail closed); do not call this token
     /// recursively from the callback. No callback/credentials enter Debug.
     pub fn install_probe(&self, callback: CancellationProbe) -> CancellationProbeGuard {
+        self.install(callback, false)
+    }
+    /// Atomically begin a claimed job. Legacy unscoped controls cannot slip
+    /// between clearing the old flag and publishing the new task scope.
+    pub fn reset_and_install_probe(&self, callback: CancellationProbe) -> CancellationProbeGuard {
+        self.install(callback, true)
+    }
+    fn install(&self, callback: CancellationProbe, reset: bool) -> CancellationProbeGuard {
         let generation = Arc::new(());
         let mut slot = match self.probe.lock() {
             Ok(slot) => slot,
@@ -140,6 +148,9 @@ impl CancellationToken {
                 error.into_inner()
             }
         };
+        if reset && !self.probe.is_poisoned() {
+            self.flag.store(false, Ordering::Release);
+        }
         *slot = Some(ScopedProbe {
             generation: generation.clone(),
             callback,
@@ -148,6 +159,28 @@ impl CancellationToken {
             probe: self.probe.clone(),
             generation,
         }
+    }
+    /// Legacy native/attachment controls may affect only an unclaimed scope.
+    /// The same mutex linearizes this with reset_and_install_probe.
+    pub fn cancel_unscoped(&self) -> bool {
+        let Ok(slot) = self.probe.lock() else {
+            return false;
+        };
+        if slot.is_some() {
+            return false;
+        }
+        self.flag.store(true, Ordering::Release);
+        true
+    }
+    pub fn reset_unscoped(&self) -> bool {
+        let Ok(slot) = self.probe.lock() else {
+            return false;
+        };
+        if slot.is_some() {
+            return false;
+        }
+        self.flag.store(false, Ordering::Release);
+        true
     }
     /// 仅组合根传入本地运行时；不序列化、不暴露给业务配置。
     pub fn shared_flag(&self) -> Arc<AtomicBool> {

@@ -836,6 +836,7 @@ dependencies = [
  "linewise-app",
  "linewise-bootstrap",
  "linewise-core",
+ "linewise-media",
  "linewise-providers",
  "serde",
  "serde_json",
@@ -880,11 +881,13 @@ name = "linewise_ffi"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "flutter_rust_bridge",
  "futures",
  "linewise-app",
  "linewise-bootstrap",
  "linewise-core",
+ "linewise-media",
  "linewise-providers",
  "serde_json",
 ]

@@ -155,3 +155,11 @@ core/storage 队列基础已提交 e90fbdb：SQLite 0014 保存用户处理任�
 独立复审发现并修正两处取消缺口：只依赖异步轮询时，持久取消已返回但 token 尚未更新；前置失败或业务失败与取消并发时，旧 revision 的 fail 会留下 Cancelling。现 App token 有作用域同步探针，语义 provider、ASR 和 alignment 的实际 send 入口统一检查，身份和原件解码不变；监视线程仅负责中断在途本机 IO。收尾使用同任期/代次的当前事实，CAS 遇并发取消再读取并 settle_cancel。旧守卫、旧探针晚回不能取消新任务；已发出的外部调用无法撤回，收到原件仍先保存。App 18 项相关回归、完整 workspace/all-features 离线测试、all-targets 严格 Clippy 与 21 对文档漂移检查均终态通过。首轮受限环境两项 HTTP 回环测试失败，允许本机回环后定向 2/2 和完整回归通过，未修改业务规则绕过；需要已安装模型的显式重资源测试仍按其 ignore 条件另行验收。
 
 用户提供逐句方案后确认的播放方向：边界执行、界面状态、音频输出测量分开；AB 回跳只保留一个执行者，异步代次检查与原生命令串行同时实现。最新 Clock 适配提交 4ef5b53，Windows 06b/c 原生范围 AB 实验仍失败，终态 audio-pts 为空不算 0ms；nativeRanges 默认关闭。下一批先补每次 await 的命令屏障和有界 pause=yes 确认，再小样本比较范围/独立单句 PCM。暂停确认和应用命令队列排空不等于声卡缓冲已静默。clean 主轨保持采样数，未来单句派生需记录课程起点偏移，不覆写整课原件。
+
+## 2026-10-17 队列运行时与两组合根入口
+
+共享 `ProcessingRuntime/ProcessingHandle` 已补线程所有权、启动设置门、无丢唤醒异步结果等待、独立队列控制与关闭 join；headless 已在 07c58a4 接入，FFI 本批接入同一运行时和 `queue_*` JSON schema。最新 all-features 全 workspace 离线回归、严格 all-targets Clippy、21 对文档守门通过；运行时 13 项、JSON API 3 项、FFI 3 项通过。FFI 实际持有 App/等待 provider 时仍能接收、查询、读取事件及取消另一个排队请求；取消按原 UUID，不误停活动任务。文件接收取消、同 UUID 并发 begin 和 close/open 旧回调擦除新入口均已补回归。
+
+实际 06e DLL（SHA256 526112bcb7a59331984fd2748fd1647ac12d793a6cdcf0df1c4a5b3f27faba9d）与 fresh headless 通过 Dart 原生桥接测试，Unicode/精度往返及同配置重放均成功，HTTP 夹具总调用一次。首轮新夹具漏 `finish_reason=stop`，生产解包器正确拒绝，补全协议后通过；未绕过服务身份校验。该包早于最新 FFI 接收控制修补，后者不冒充已装包验证。
+
+当前未完成：Flutter ACK/业务完成分离与第二提交、持久队列阶段投影、Android decode/JNI 先取同一队列许可、媒体挂接任务化、跨进程客户端及正式包。NativeStage 实施设计另见 bootstrap/NATIVE_STAGE_PLAN.md。Windows 06e 原生失效暂停已确认 pause=yes、暂停后音频时钟稳定，AB 分项通过；最大音频时钟偏差仍 90ms，完整轮在已练习课程还原的客户端结果收尾失败。数据库证明原 UUID 已成功创建修订，禁止凭 UI 失败新派发请求；正在补精确响应/出站 journal 收尾观测。六阶段仍为 36/60。

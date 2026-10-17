@@ -48,7 +48,7 @@ pub async fn get_material(material_id: String) -> anyhow::Result<Option<CommandR
     crate::bootstrap::material(material_id).await
 }
 
-/// JSON 仅为传输编码，命令/结果 schema 单源在 app::workspace。
+/// JSON 仅为传输编码；业务 schema 在 app::workspace，队列 schema 在 bootstrap。
 pub async fn workspace_command(command_json: String) -> anyhow::Result<String> {
     crate::bootstrap::workspace_command(command_json).await
 }

@@ -1,0 +1,127 @@
+#![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
+use linewise_bootstrap::{
+    assemble, defaults, processing_api, processing_runtime::ProcessingRuntime,
+};
+use linewise_providers::transport::UnconfiguredProvider;
+use serde_json::{json, Value};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+fn runtime() -> ProcessingRuntime {
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let root = std::env::temp_dir().join(format!(
+        "linewise-queue-api-{}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    ProcessingRuntime::start(
+        assemble(
+            defaults::sqlite(root.join("state.sqlite"), Arc::new(UnconfiguredProvider)).unwrap(),
+        ),
+        "api-fixture".into(),
+    )
+    .unwrap()
+}
+#[test]
+fn shared_queue_transport_replays_result_without_echoing_input_payload() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let key = "019a0000-0000-7000-8000-000000000901";
+    let request = json!({"queue_submit":{"command":{"text":{"request":{"idempotency_key":key,"source":b"Do not expose this input in queue metadata.".to_vec(),"language":"en","audio_path":null,"audio_hash":null,"audio_duration_ms":null}}},"now_ms":100}});
+    let receipt: Value = serde_json::from_str(
+        &processing_api::command(&handle, &request.to_string())
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(receipt["request_id"], key);
+    assert_eq!(receipt["operation"], "text_memory");
+    assert!(receipt.get("payload").is_none());
+    assert!(receipt.get("command").is_none());
+    let done = futures::executor::block_on(handle.wait(key)).unwrap();
+    let expected: Value =
+        serde_json::from_slice(&processing_api::result_bytes(&done).unwrap()).unwrap();
+    let get: Value = serde_json::from_str(
+        &processing_api::command(
+            &handle,
+            &json!({"queue_get":{"request_id":key}}).to_string(),
+        )
+        .unwrap()
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(get["state"], "completed");
+    assert_eq!(get["result"], expected);
+    let replay: Value = serde_json::from_str(
+        &processing_api::command(&handle, &request.to_string())
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, get);
+    let summary = processing_api::command(&handle, r#"{"queue_snapshot":{}}"#)
+        .unwrap()
+        .unwrap();
+    assert!(!summary.contains("Do not expose"));
+    assert!(!summary.contains("payload"));
+    assert!(!summary.contains("result"));
+    runtime.shutdown().unwrap();
+}
+#[test]
+fn malformed_queue_commands_are_rejected_instead_of_falling_through_to_app() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    for bad in [
+        r#"{"queue_unknown":{}}"#,
+        r#"{"queue_snapshot":{"extra":true}}"#,
+        r#"{"queue_get":{}}"#,
+        r#"{"queue_snapshot":{},"library":{}}"#,
+        r#"{"queue_cancel":{"request_id":"x","expected_revision":0,"extra":true}}"#,
+    ] {
+        assert!(processing_api::command(&handle, bad).is_err(), "{bad}");
+    }
+    assert!(processing_api::command(&handle, r#"{"library":{}}"#)
+        .unwrap()
+        .is_none());
+    runtime.shutdown().unwrap();
+}
+#[test]
+fn queue_cancellation_and_queries_do_not_wait_for_app_lock() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    let key = "019a0000-0000-7000-8000-000000000902";
+    let receipt:Value=serde_json::from_str(&processing_api::command(&handle,&json!({"queue_submit":{"command":{"subtitle":{"request":{"idempotency_key":key,"source":b"1\n00:00:00,000 --> 00:00:01,000\nMust not dispatch.\n".to_vec(),"format":"srt","language":"en","media_duration_ms":null}}},"now_ms":100}}).to_string()).unwrap().unwrap()).unwrap();
+    let cancelled: Value = serde_json::from_str(
+        &processing_api::command(
+            &handle,
+            &json!({"queue_cancel":{"request_id":key,"expected_revision":receipt["revision"]}})
+                .to_string(),
+        )
+        .unwrap()
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(cancelled["state"], "cancelled");
+    assert!(
+        processing_api::result_bytes(&handle.get(key).unwrap().unwrap())
+            .unwrap_err()
+            .contains("Cancelled")
+    );
+    let overview: Value = serde_json::from_str(
+        &processing_api::command(&handle, r#"{"queue_snapshot":{}}"#)
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(overview["queue_depth"], 0);
+    drop(held);
+    runtime.shutdown().unwrap();
+}

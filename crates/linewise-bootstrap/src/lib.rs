@@ -1,17 +1,21 @@
 //! Q9：两端入口共用装配路径，具体实现只由 feature 工厂构造。
 #![forbid(unsafe_code)]
-#[cfg(feature="factory-media")]
-pub mod file_commands;
-#[cfg(feature="factory-media")]
-pub mod processing_queue;
-#[cfg(feature="factory-media")]
-pub mod media;
-#[cfg(feature="factory-media")]
-pub mod speech;
-#[cfg(feature="factory-media")]
-pub mod local_transcript;
-#[cfg(feature="factory-media")]
+#[cfg(feature = "factory-media")]
 pub mod alignment;
+#[cfg(feature = "factory-media")]
+pub mod file_commands;
+#[cfg(feature = "factory-media")]
+pub mod local_transcript;
+#[cfg(feature = "factory-media")]
+pub mod media;
+#[cfg(feature = "factory-media")]
+pub mod processing_queue;
+#[cfg(feature = "factory-media")]
+pub mod processing_runtime;
+#[cfg(feature="factory-media")]
+pub mod processing_api;
+#[cfg(feature = "factory-media")]
+pub mod speech;
 use linewise_app::App;
 use linewise_core::ports::StoreBundle;
 use linewise_providers::transport::RawProvider;

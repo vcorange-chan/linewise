@@ -35,6 +35,9 @@ pub enum ProcessingCommand {
     Subtitle {
         request: ProcessSubtitleRequest,
     },
+    Text {
+        request: linewise_app::text_import::ProcessTextRequest,
+    },
     TextFile {
         request: TextFileRequest,
         config: Option<CtcAlignmentConfig>,
@@ -64,6 +67,7 @@ impl ProcessingCommand {
     pub fn request_id(&self) -> &str {
         match self {
             Self::Subtitle { request } => &request.idempotency_key,
+            Self::Text { request } => &request.idempotency_key,
             Self::TextFile { request, .. } => &request.idempotency_key,
             Self::AudioSource { request, .. } | Self::AudioPcm { request, .. } => {
                 &request.idempotency_key
@@ -75,6 +79,7 @@ impl ProcessingCommand {
     pub fn operation(&self) -> ProcessingOperation {
         match self {
             Self::Subtitle { .. } => ProcessingOperation::Subtitle,
+            Self::Text { .. } => ProcessingOperation::TextMemory,
             Self::TextFile { .. } => ProcessingOperation::TextFile,
             Self::AudioSource { .. } => ProcessingOperation::AudioSource,
             Self::AudioPcm { .. } => ProcessingOperation::AudioPcm,
@@ -103,6 +108,18 @@ pub struct QueueIngress {
     repo: Arc<dyn ProcessingQueueRepo>,
     files: FileCommandReader,
     service_identity: String,
+}
+pub(crate) enum PreparedAdmission {
+    Existing(ProcessingJob),
+    New(NewProcessingJob),
+}
+impl PreparedAdmission {
+    pub(crate) fn command(&self) -> &NewProcessingJob {
+        match self {
+            Self::Existing(job) => &job.command,
+            Self::New(command) => command,
+        }
+    }
 }
 impl QueueIngress {
     pub fn from_app(app: &App) -> Self {
@@ -133,6 +150,17 @@ impl QueueIngress {
         now_ms: i64,
         control: &ProcessControl,
     ) -> Result<ProcessingJob, String> {
+        let prepared = self.prepare_admission(command, now_ms, control)?;
+        self.repo
+            .enqueue(prepared.command(), None)
+            .map_err(|_| "queue admission conflicted or could not be saved".into())
+    }
+    pub(crate) fn prepare_admission(
+        &self,
+        command: ProcessingCommand,
+        now_ms: i64,
+        control: &ProcessControl,
+    ) -> Result<PreparedAdmission, String> {
         if !linewise_core::execution::valid_request_id(command.request_id()) {
             return Err("request UUID v7 required".into());
         }
@@ -155,7 +183,7 @@ impl QueueIngress {
                     "queue request UUID conflicts with its original command or service".into(),
                 );
             }
-            return Ok(old.clone());
+            return Ok(PreparedAdmission::Existing(old.clone()));
         }
         let mut accepted = self.accept_files(&command, now_ms)?;
         if let Some(files) = accepted.as_mut() {
@@ -176,9 +204,7 @@ impl QueueIngress {
             file_envelope: envelope,
             created_at_ms: now_ms,
         };
-        self.repo
-            .enqueue(&job, None)
-            .map_err(|_| "queue admission conflicted or could not be saved".into())
+        Ok(PreparedAdmission::New(job))
     }
     fn accept_files(
         &self,
@@ -283,8 +309,45 @@ pub struct ProcessingWorker {
     repo: Arc<dyn ProcessingQueueRepo>,
     lease: WorkerLease,
     _lock: File,
+    shutdown: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 impl ProcessingWorker {
+    pub(crate) fn set_shutdown_signal(&mut self, signal: Arc<std::sync::atomic::AtomicBool>) {
+        self.shutdown = Some(signal);
+    }
+    pub(crate) fn lease(&self) -> WorkerLease {
+        self.lease.clone()
+    }
+    /// Called only by the one owning runtime thread. A persisted resume receipt
+    /// is already claimed: do not claim again or increment its generation.
+    pub(crate) fn run_ready(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
+        if self
+            .shutdown
+            .as_ref()
+            .is_some_and(|s| s.load(std::sync::atomic::Ordering::Acquire))
+        {
+            return Ok(None);
+        }
+        self.check_database(app)?;
+        let first = self
+            .repo
+            .front()
+            .map_err(|_| "queue ready state unavailable")?;
+        match first {
+            Some(job)
+                if job.worker.as_ref() == Some(&self.lease)
+                    && matches!(
+                        job.state,
+                        TaskLifecycle::Active
+                            | TaskLifecycle::Restoring
+                            | TaskLifecycle::Cancelling
+                    ) =>
+            {
+                self.execute(app, job).map(Some)
+            }
+            _ => self.run_next(app),
+        }
+    }
     pub fn open(ingress: &QueueIngress, owner_id: String) -> Result<Self, String> {
         let path = ingress
             .repo
@@ -312,6 +375,7 @@ impl ProcessingWorker {
             repo: ingress.repo.clone(),
             lease,
             _lock: lock,
+            shutdown: None,
         })
     }
     pub fn run_next(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
@@ -370,14 +434,14 @@ impl ProcessingWorker {
         // Only the one claimed command may reset the shared signal. Enqueue and
         // queries never touch it. Every App cancellation gate synchronously
         // checks durable cancellation; polling only interrupts in-flight IO.
-        app.reset_cancellation();
         let repo = self.repo.clone();
         let probe_key = key.clone();
         let generation = job.generation;
         let lease = self.lease.clone();
         let token = app.cancellation_token();
-        let _probe=token.install_probe(Arc::new(move || {
-            !matches!(repo.get(&probe_key),Ok(Some(current)) if current.generation==generation && current.worker.as_ref()==Some(&lease) && !current.cancel_requested && matches!(current.state,TaskLifecycle::Active|TaskLifecycle::Restoring))
+        let shutdown = self.shutdown.clone();
+        let _probe=token.reset_and_install_probe(Arc::new(move || {
+            shutdown.as_ref().is_some_and(|s|s.load(std::sync::atomic::Ordering::Acquire)) || !matches!(repo.get(&probe_key),Ok(Some(current)) if current.generation==generation && current.worker.as_ref()==Some(&lease) && !current.cancel_requested && matches!(current.state,TaskLifecycle::Active|TaskLifecycle::Restoring))
         }));
         if token.is_cancelled() {
             return self.manual(&job, "operation_cancelled");
@@ -499,6 +563,11 @@ async fn execute_command(
     match command {
         ProcessingCommand::Subtitle { request } => serde_json::to_vec(
             &app.process_subtitle(request, now)
+                .await
+                .map_err(app_failure)?,
+        ),
+        ProcessingCommand::Text { request } => serde_json::to_vec(
+            &app.process_text(request, None, now)
                 .await
                 .map_err(app_failure)?,
         ),

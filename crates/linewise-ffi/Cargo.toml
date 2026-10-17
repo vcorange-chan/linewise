@@ -21,6 +21,7 @@ linewise-core = { workspace = true }
 linewise-app.workspace = true
 linewise-bootstrap = { workspace = true, features = ["factory-sqlite", "factory-http", "factory-media"] }
 linewise-providers.workspace = true
+linewise-media.workspace = true
 futures = "0.3"
 serde_json.workspace = true
 
@@ -29,3 +30,6 @@ anyhow = { workspace = true }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[dev-dependencies]
+async-trait.workspace = true

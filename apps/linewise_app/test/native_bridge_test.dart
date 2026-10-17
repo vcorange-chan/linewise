@@ -37,21 +37,60 @@ void main() {
       await script.writeAsString(
         '${jsonEncode({'jsonrpc': '2.0', 'id': 1, 'method': 'process_subtitle', 'params': request})}\n',
       );
-      final fixture = File('${root.path}/replay.json');
-      await fixture.writeAsString('[{"groups":[[0]]}]');
-      final seeded = await Process.run(headless!, [
-        '--db',
-        db,
-        '--script',
-        script.path,
-        '--replay',
-        fixture.path,
-      ]);
+      // Both roots use the exact same non-secret service identity. Replaying a
+      // completed request must not accidentally test a switch to Unconfigured.
+      final fixture = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => fixture.close(force: true));
+      var fixtureCalls = 0;
+      fixture.listen((request) async {
+        await request.drain<void>();
+        fixtureCalls++;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'choices': [
+              {
+                'finish_reason': 'stop',
+                'message': {'content': '{"groups":[[0]]}'},
+              },
+            ],
+          }),
+        );
+        await request.response.close();
+      });
+      const credentialRef = 'LINEWISE_NATIVE_BRIDGE_FIXTURE';
+      const fixtureCredential = 'synthetic-loopback-fixture';
+      final services = {
+        'profiles': [
+          {
+            'id': 'bridge-fixture',
+            'endpoint': 'http://127.0.0.1:${fixture.port}/chat/completions',
+            'model': 'explicit-fixture',
+            'credential_ref': credentialRef,
+            'timeout_ms': 10000,
+          },
+        ],
+        'routes': {'group_fragments': 'bridge-fixture'},
+      };
+      final config = File('${root.path}/services.json');
+      await config.writeAsString(jsonEncode(services));
+      final seeded = await Process.run(
+        headless!,
+        ['--db', db, '--script', script.path, '--config', config.path],
+        environment: {credentialRef: fixtureCredential},
+      );
       expect(seeded.exitCode, 0, reason: '${seeded.stderr}');
-      final seededResult =
-          jsonDecode((seeded.stdout as String).trim())['result']
-              as Map<String, dynamic>;
+      final seededResponse =
+          jsonDecode((seeded.stdout as String).trim()) as Map<String, dynamic>;
+      expect(
+        seededResponse['error'],
+        isNull,
+        reason: seededResponse.toString(),
+      );
+      expect(seededResponse['result'], isA<Map<String, dynamic>>());
+      final seededResult = seededResponse['result'] as Map<String, dynamic>;
       expect(seededResult['sentence_count'], 1);
+      expect(fixtureCalls, 1);
 
       await RustLib.init(externalLibrary: ExternalLibrary.open(dll!));
       try {
@@ -81,6 +120,10 @@ void main() {
         expect(result.cues.single.endEstimated, isTrue);
         await session.openSession(dbPath: db);
         await session.openSession(dbPath: db);
+        await session.configureServices(
+          configJson: jsonEncode(services),
+          secretsJson: jsonEncode({credentialRef: fixtureCredential}),
+        );
         final material = await session.getMaterial(
           materialId: seededResult['material_id'] as String,
         );
@@ -96,6 +139,7 @@ void main() {
         );
         expect(replayed.materialId, seededResult['material_id']);
         expect(replayed.sentenceCount, BigInt.one);
+        expect(fixtureCalls, 1, reason: 'Completed replay must not send again');
         await session.closeSession();
         await expectLater(
           session.getMaterial(materialId: material.materialId),

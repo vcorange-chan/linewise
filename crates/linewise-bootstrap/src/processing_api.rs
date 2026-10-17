@@ -1,0 +1,123 @@
+//! One transport schema for queue control, shared by FFI and JSON-RPC.
+use crate::{processing_queue::ProcessingCommand, processing_runtime::ProcessingHandle};
+use linewise_core::{
+    processing_queue::{FailureKind, JobFailure, ProcessingJob, ProcessingJobSummary},
+    TaskLifecycle,
+};
+use linewise_media::process::ProcessControl;
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+enum QueueCommand {
+    #[serde(rename = "queue_submit")]
+    Submit {
+        command: Box<ProcessingCommand>,
+        now_ms: i64,
+    },
+    #[serde(rename = "queue_snapshot")]
+    Snapshot {},
+    #[serde(rename = "queue_get")]
+    Get { request_id: String },
+    #[serde(rename = "queue_cancel")]
+    Cancel {
+        request_id: String,
+        expected_revision: u64,
+    },
+    #[serde(rename = "queue_resume")]
+    Resume {
+        request_id: String,
+        expected_revision: u64,
+    },
+}
+#[derive(Serialize)]
+struct JobView {
+    #[serde(flatten)]
+    summary: ProcessingJobSummary,
+    result: Option<serde_json::Value>,
+}
+fn view(job: ProcessingJob) -> Result<JobView, String> {
+    let result = job
+        .result
+        .as_deref()
+        .map(serde_json::from_slice)
+        .transpose()
+        .map_err(|_| "queue result is invalid")?;
+    Ok(JobView {
+        summary: ProcessingJobSummary {
+            request_id: job.command.request_id,
+            operation: job.command.operation,
+            enqueue_seq: job.enqueue_seq,
+            state: job.state,
+            stage: job.stage,
+            revision: job.revision,
+            generation: job.generation,
+            cancel_requested: job.cancel_requested,
+            created_at_ms: job.command.created_at_ms,
+            failure: job.failure,
+        },
+        result,
+    })
+}
+/// Unknown queue_* commands and malformed known commands are errors; they never
+/// fall through into a parallel App implementation. Results omit input payloads.
+pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, String> {
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| "invalid workspace command")?;
+    let queue = value
+        .as_object()
+        .is_some_and(|map| map.keys().any(|key| key.starts_with("queue_")));
+    if !queue {
+        return Ok(None);
+    }
+    let request: QueueCommand =
+        serde_json::from_value(value).map_err(|_| "invalid processing queue command")?;
+    let result =
+        match request {
+            QueueCommand::Submit { command, now_ms } => serde_json::to_value(view(
+                handle.enqueue(*command, now_ms, &ProcessControl::default())?,
+            )?),
+            QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
+            QueueCommand::Get { request_id } => {
+                serde_json::to_value(handle.get(&request_id)?.map(view).transpose()?)
+            }
+            QueueCommand::Cancel {
+                request_id,
+                expected_revision,
+            } => serde_json::to_value(view(handle.cancel(&request_id, expected_revision)?)?),
+            QueueCommand::Resume {
+                request_id,
+                expected_revision,
+            } => serde_json::to_value(view(handle.resume(&request_id, expected_revision)?)?),
+        }
+        .map_err(|_| "queue response cannot be encoded")?;
+    serde_json::to_string(&result)
+        .map(Some)
+        .map_err(|_| "queue response cannot be encoded".into())
+}
+pub fn result_bytes(job: &ProcessingJob) -> Result<Vec<u8>, String> {
+    if job.state == TaskLifecycle::Completed {
+        return job
+            .result
+            .clone()
+            .ok_or_else(|| "completed queue result is missing".into());
+    }
+    if job.state == TaskLifecycle::Cancelled {
+        return Err("Cancelled".into());
+    }
+    if job.state == TaskLifecycle::Interrupted {
+        return Err("Interrupted: explicitly resume the original request".into());
+    }
+    Err(match &job.failure {
+        Some(JobFailure {
+            kind: FailureKind::Ambiguous,
+            task_id,
+            ..
+        }) => format!(
+            "Ambiguous: {}",
+            task_id.as_deref().unwrap_or("original dispatch")
+        ),
+        Some(failure) => format!("processing requires attention: {}", failure.code),
+        None => "processing request is still pending".into(),
+    })
+}

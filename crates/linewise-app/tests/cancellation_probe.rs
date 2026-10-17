@@ -135,3 +135,64 @@ fn explicit_fail_closed_probe_latches_for_runtime_and_debug_is_redacted() {
     token.reset();
     assert!(!token.is_cancelled());
 }
+
+#[test]
+fn unscoped_cancel_before_claim_is_cleared_but_late_controls_cannot_touch_new_job() {
+    let token = CancellationToken::default();
+    assert!(token.cancel_unscoped());
+    assert!(token.is_cancelled());
+    let scope = token.reset_and_install_probe(Arc::new(|| false));
+    assert!(!token.is_cancelled());
+    assert!(!token.cancel_unscoped());
+    assert!(!token.is_cancelled());
+    token.cancel();
+    assert!(!token.reset_unscoped());
+    assert!(token.is_cancelled());
+    drop(scope);
+    assert!(token.reset_unscoped());
+    assert!(!token.is_cancelled());
+}
+
+#[test]
+fn late_legacy_controls_are_serialized_after_new_scope_publication() {
+    let token = CancellationToken::default();
+    let ready = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let old = token.clone();
+    let a = ready.clone();
+    let b = release.clone();
+    let legacy = std::thread::spawn(move || {
+        a.wait();
+        b.wait();
+        (old.cancel_unscoped(), old.reset_unscoped())
+    });
+    ready.wait();
+    let _scope = token.reset_and_install_probe(Arc::new(|| false));
+    release.wait();
+    assert_eq!(legacy.join().unwrap(), (false, false));
+    assert!(!token.is_cancelled());
+}
+
+#[test]
+fn stop_signal_before_atomic_scope_reset_still_prevents_any_send() {
+    let stores = SqliteStores::memory().unwrap();
+    let provider = Arc::new(NeverSend(AtomicUsize::new(0)));
+    let mut app = App::new(stores, provider.clone());
+    let token = app.cancellation_token();
+    let stopping = Arc::new(AtomicBool::new(true));
+    token.cancel();
+    let signal = stopping.clone();
+    let _scope = token.reset_and_install_probe(Arc::new(move || signal.load(Ordering::Acquire)));
+    let result = futures::executor::block_on(app.process_subtitle(
+        ProcessSubtitleRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000922".into(),
+            source: b"1\n00:00:00,000 --> 00:00:01,000\nNo send after stop.\n".to_vec(),
+            format: SubtitleFormat::Srt,
+            language: "en".into(),
+            media_duration_ms: None,
+        },
+        100,
+    ));
+    assert!(matches!(result, Err(AppError::Cancelled)));
+    assert_eq!(provider.0.load(Ordering::SeqCst), 0);
+}
