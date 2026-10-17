@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import time
 
-COMMIT = "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53"
+COMMIT = "96e59923e5fa1f97d9800f2bf631ac282d01e318"
 
 
 def digest(path):

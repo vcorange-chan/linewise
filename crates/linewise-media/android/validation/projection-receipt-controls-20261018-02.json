@@ -1,0 +1,40 @@
+{
+  "run_id": "projection-receipt-controls-20261018-02",
+  "passed": true,
+  "scope": "New test-only runner pure Java/Python control validation; no Android runtime",
+  "java_cases": 21,
+  "python_tests": 3,
+  "sources": {
+    "crates\\linewise-media\\android\\src\\projectionReceiptTest\\java\\dev\\linewise\\media\\ProjectionReceiptInstrumentation.java": "a8d582f31b9c64643b794378066350b8d4c6ad2875a24262cc60b56327a4d1b6",
+    "crates\\linewise-media\\android\\tests\\ProjectionReceiptTest.java": "5a6166d067db399d57cae075c8fcfa29f578855afe338eabb473eccffc7697ec",
+    "crates\\linewise-media\\android\\verify_projection_receipt_controls.py": "82e94fe390f0db2ea37f4dd6d88f94244ed8e37b3c3fd40fdf35514ac1cdc587",
+    "crates\\linewise-media\\android\\build_projection_receipt_test.py": "3f43752d8047813087455236e80ed565817e7821107e13405785094ef183e9eb",
+    "crates\\linewise-media\\android\\verify_projection_receipt.py": "dc81dfb02ec15477681aebab0c5363e4c68826b1dbfb8befc7f618e339bed4e7",
+    "crates\\linewise-media\\android\\tests\\test_projection_receipt.py": "1c7b9e1a395fd0a55845e0b19b895a27aa0cf78d6aae84a618126fb75c2fac0f"
+  },
+  "old_archived_sources_unchanged": {
+    "crates\\linewise-media\\android\\src\\releaseReceiptTest\\java\\dev\\linewise\\media\\ReleaseReceiptInstrumentation.java": "944edb3beab93e1ed75da02dda912ecc3b6063a5d209375a68e7df1025dad2b5",
+    "crates\\linewise-media\\android\\build_release_receipt_test.py": "7a204a6f498c318e0943fc72060c49e2264cdb9842eddb091ce142595ee53ffb",
+    "crates\\linewise-media\\android\\verify_release_receipt.py": "bd262e7d1716fba83f3faec020a6d89f0b8ac15392b02b7eb019d47f98eed5e2"
+  },
+  "sources_unchanged": true,
+  "host_input_fixtures_unchanged": {
+    "target\\course-test-media-20261018\\math2302-window-000094.wav": "36aa3e9ecc7a28a4eab92b489513a49f1fbcc102a3180f6f515c97cbe57b39ea",
+    "target\\models\\whisper-base\\ggml-base-q5_1.bin": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+  },
+  "android_api_sha256": "d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a",
+  "org_json_sha256": "518080049ba83181914419d11a25d9bc9833a2d729b6a6e7469fa52851356da8",
+  "test_apk_built": false,
+  "device_used": false,
+  "models_run": 0,
+  "limits": "No SQLite/private data or standard Android Instrumentation was exercised by these host controls.",
+  "proof_path": "target/projection-receipt-controls/20261017T204441Z-8660a9eb7d9c/summary.json",
+  "proof_sha256": "f233524b9d26ace123a3652a7b722e228ce603aa2ca4ded4de874d9b7c2b7490",
+  "source_commit_for_future_test_apk": "96e59923e5fa1f97d9800f2bf631ac282d01e318",
+  "new_target_apk_identity_pending": true,
+  "installation_or_business_actions": false,
+  "previous_candidate_and_test_preserved": {
+    "target/native-projection-source-01/target/geek-release/OMP-geek-android-2cf8eb6e.apk": "594b29c59693adc4dbd4c3af36d3b34f023d286a93f14f75a076d9e40fb2323c",
+    "target/native-projection-source-01/target/projection-receipt-test/20261017T202423Z/app-release-androidTest.apk": "c6ea36c9e64724f88e93c7f7bc036c914ed870758a2695f977df5d57f3ec8178"
+  }
+}

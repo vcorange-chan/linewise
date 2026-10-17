@@ -18,7 +18,7 @@ from verify_release_receipt import dex_classes
 TARGET = "dev.linewise.linewise_app"
 RUNNER = "dev.linewise.media.ProjectionReceiptInstrumentation"
 OLD = "01a14b24-9429-7b36-9938-7d51d077fd41"
-COMMIT = "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53"
+COMMIT = "96e59923e5fa1f97d9800f2bf631ac282d01e318"
 CERT = "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
 DEVICE = "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f"
 
