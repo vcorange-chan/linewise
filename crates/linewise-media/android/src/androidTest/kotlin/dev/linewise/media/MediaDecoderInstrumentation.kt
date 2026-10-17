@@ -8,10 +8,13 @@ import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
+import android.os.SystemClock
+import org.json.JSONObject
 
 /** Framework-only device test: no external test runner or network dependencies. */
 class MediaDecoderInstrumentation : Instrumentation() {
-    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+    private var options = Bundle()
+    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); options = arguments ?: Bundle(); start() }
     override fun onStart() {
         val result = Bundle()
         try {
@@ -47,7 +50,36 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 file.seek(44 + 48000 * 2 * 700 / 1000); file.readFully(silence)
                 check(silence.any { it != 0.toByte() }) { "Audio was replaced with silence" }
             }
-            result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n")
+            var asrProof = ""
+            options.getString("model")?.let { model ->
+                val audio = options.getString("audio") ?: error("ASR audio fixture path missing")
+                val start = SystemClock.elapsedRealtime()
+                val raw = LocalWhisper.transcribeRaw(model, audio, "en")
+                val archive = File(directory, "asr-response.json").apply { writeBytes(raw) }
+                val replay = JSONObject(archive.readText(Charsets.UTF_8))
+                val segments = replay.getJSONArray("segments")
+                check(segments.length() > 0) { "Local ASR returned no text" }
+                var text = ""; var words = 0
+                for (index in 0 until segments.length()) {
+                    val segment = segments.getJSONObject(index)
+                    text += segment.getString("text")
+                    words += segment.getJSONArray("words").length()
+                }
+                check(text.lowercase().contains("hello") && words > 0) { "Local ASR fixture text or word evidence missing" }
+                asrProof = "LOCAL_WHISPER_ASR_OK elapsedMs=${SystemClock.elapsedRealtime() - start} words=$words runtime=${replay.getJSONObject("runtime")}\n"
+                val cancellation = AtomicBoolean(false)
+                val stopper = Thread { Thread.sleep(250); cancellation.set(true) }.apply { start() }
+                val cancelStart = SystemClock.elapsedRealtime()
+                try {
+                    LocalWhisper.transcribeRaw(model, audio, "en", cancellation)
+                    error("Local ASR cancellation was ignored")
+                } catch (_: CancellationException) {
+                    check(cancellation.get())
+                    check(SystemClock.elapsedRealtime() - cancelStart < 15_000) { "Local ASR did not release promptly" }
+                } finally { stopper.join() }
+                asrProof += "LOCAL_WHISPER_CANCEL_OK elapsedMs=${SystemClock.elapsedRealtime() - cancelStart}\n"
+            }
+            result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n$asrProof")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
             result.putString("stream", "MEDIA_DECODE_FAILED ${failure.javaClass.simpleName}: ${failure.message}\n")

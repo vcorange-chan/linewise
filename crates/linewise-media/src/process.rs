@@ -23,6 +23,14 @@ impl Default for ProcessControl {
     }
 }
 impl ProcessControl {
+    /// Share the app task's cancellation signal without duplicating its state.
+    pub fn from_shared_cancel(cancelled: Arc<AtomicBool>) -> Self {
+        Self {
+            cancelled,
+            timeout: Duration::from_secs(30 * 60),
+        }
+    }
+
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
     }
@@ -61,8 +69,15 @@ pub fn capture(
     let status = loop {
         if control.is_cancelled() || start.elapsed() >= control.timeout {
             let _ = child.kill();
-            let _ = child.wait();
-            let _ = reader.join();
+            // Cancelled is a stop proof consumed by the dispatch audit. A failed
+            // wait or output-reader shutdown must remain an IO/unknown outcome.
+            if let Err(error) = child.wait() {
+                drop(reader);
+                return Err(MediaError::Io(error));
+            }
+            reader
+                .join()
+                .map_err(|_| MediaError::Invalid("runtime output reader failed"))??;
             return Err(if control.is_cancelled() {
                 MediaError::Cancelled
             } else {

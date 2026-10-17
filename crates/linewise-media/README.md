@@ -10,6 +10,8 @@
 
 `WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。`ForcedAlignmentRuntime` 是独立端口，尚无具体 forced-alignment 实现，不能用 ASR 冒充外部字幕对齐。
 
+Android 已新增官方 whisper.cpp CPU JNI 与同一原始 JSON 边界，端内实际推理及 Rust 严格重解析通过；small 模型内存门尚未通过。构建、验证及具体限制见 [android/ASR.md](android/ASR.md)。
+
 进程统一支持超时、取消及 kill/wait。构造零副作用；stderr 不记录（运行库可能打印正文）。这些接口是阻塞 IO，组合根须在工作线程调用。
 
 ## 2026-10-17 验证

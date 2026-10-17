@@ -371,6 +371,28 @@ fn actual_local_whisper_returns_replayable_word_evidence() {
 }
 
 #[test]
+#[ignore = "replays a response produced by real Android JNI inference"]
+fn actual_android_asr_response_passes_shared_rust_validation() {
+    let path = std::env::var_os("LINEWISE_ANDROID_ASR_RESPONSE")
+        .expect("set archived Android response path");
+    let raw = fs::read(path).unwrap();
+    let subtitle = parse_whisper_response(&raw).unwrap();
+    assert_eq!(subtitle.lang, "en");
+    assert!(subtitle
+        .cues
+        .iter()
+        .any(|cue| cue.text.to_lowercase().contains("hello")));
+    assert!(
+        subtitle
+            .cues
+            .iter()
+            .map(|cue| cue.words.len())
+            .sum::<usize>()
+            > 0
+    );
+}
+
+#[test]
 #[ignore = "requires explicit local FFmpeg executable path"]
 fn actual_process_timeout_and_cancellation_reap_ffmpeg() {
     use linewise_media::process::capture;
@@ -391,11 +413,11 @@ fn actual_process_timeout_and_cancellation_reap_ffmpeg() {
     );
     assert!(matches!(result, Err(MediaError::Timeout)));
     assert!(start.elapsed() < Duration::from_secs(5));
-    let control = ProcessControl::default();
-    let cancelling = control.clone();
+    let cancellation = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let control = ProcessControl::from_shared_cancel(cancellation.clone());
     let timer = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(100));
-        cancelling.cancel();
+        cancellation.store(true, Ordering::Relaxed);
     });
     let result = capture(
         Command::new(executable).args([
