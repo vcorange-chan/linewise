@@ -220,6 +220,7 @@ Future<void> main() async {
   final nav = ShellNav();
   WorkspaceController? owner;
   _VideoFrameDevice? playbackOwner;
+  final playbackEvents = <Future<void>>{};
   DeclaredMediaServer? fixture;
   var opened = false;
   String? asrId;
@@ -241,7 +242,13 @@ Future<void> main() async {
     fixture = await DeclaredMediaServer.start();
     late WorkspaceController c;
     final rawPlayer = MediaKitDevice(
-      onEvent: (event) => c.playbackEvent(event),
+      onEvent: (event) {
+        final pending = c.playbackEvent(event);
+        playbackEvents.add(pending);
+        return pending.whenComplete(() {
+          playbackEvents.remove(pending);
+        });
+      },
       onInvalidate: () => c.invalidateDevicePlayback(),
       onError: (error) =>
           (report['player_errors'] as List).add(error.toString()),
@@ -682,6 +689,23 @@ Future<void> main() async {
       await playbackOwner?.dispose();
     } catch (error) {
       errors.add('Player cleanup: $error');
+    }
+    try {
+      // Disposing the player stops new events; already admitted callbacks may
+      // still append a bookmark after awaiting device.apply(). Join them before
+      // draining the existing write chain and closing the shared session.
+      while (playbackEvents.isNotEmpty) {
+        await Future.wait(
+          playbackEvents.toList().map(
+            (pending) => pending.catchError((Object error) {
+              errors.add('Playback callback cleanup: $error');
+            }),
+          ),
+        );
+      }
+      await owner?.flushPlaybackProgress();
+    } catch (error) {
+      errors.add('Playback progress cleanup: $error');
     }
     if (opened) {
       try {

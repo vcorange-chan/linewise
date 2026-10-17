@@ -1,0 +1,35 @@
+{
+  "validation_id": "android-media-memory-cleanup-source-20261018-01",
+  "recorded_at_utc": "2026-10-17T22:20:44.288520+00:00",
+  "status": "source_analyzed_and_peer_reviewed_not_deployed",
+  "changes": "Diagnostic joins already admitted playback event futures without changing event ordering, then drains playback progress writes before shared session close. No timeout is treated as cancelling native IO.",
+  "analysis": {
+    "command": "dart analyze --fatal-infos tool/android_media_memory.dart",
+    "exit_code": 0,
+    "result": "No issues found!"
+  },
+  "inputs": [
+    {
+      "path": "apps/linewise_app/tool/android_media_memory.dart",
+      "sha256": "c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_media_memory.md",
+      "sha256": "5f1cc2a1205c615be0c7a4c841bcac462dc24d5691e6ac54832ee52edf9ac396"
+    },
+    {
+      "path": "validation/reviews/android-media-memory-race-review-20261018-01.json",
+      "sha256": "26ac87ed9f508605b1dde7b1748f50355d0cab9d709b455bb4dc271ee961dd50"
+    },
+    {
+      "path": "target/shutdown-release-preparation-20261018-01/media-memory-cleanup-analyze.log",
+      "sha256": "a05a359bfb58500b568599ac391b53bafde8f60e283991fce17c8648c28ae6d7"
+    }
+  ],
+  "limits": [
+    "No device, SDK, APK/Profile build or model executed.",
+    "Earlier full-client 110/27 and diagnostic6 receipts retain their original source identities; not rerun or relabelled against this later diagnostic edit.",
+    "Fixed55a73355 production candidate builds do not include this later explicit diagnostic entry change; the ordinary product entry and production rules are unchanged.",
+    "Cooperative watchdog cannot interrupt hung native or IO futures and is not an exit proof."
+  ]
+}

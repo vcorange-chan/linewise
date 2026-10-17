@@ -1,0 +1,177 @@
+{
+  "review_id": "android-media-memory-readonly-race-review-20261018-01",
+  "recorded_at_utc": "2026-10-17T22:18:13.995662+00:00",
+  "scope": "Source-only cross-review of the not-yet-deployed Profile media/memory diagnostic. No source edits, tests, compilation, SDK, ADB, install, model, user DB or active long-task interaction.",
+  "inputs": [
+    {
+      "path": "apps/linewise_app/tool/android_media_memory.dart",
+      "sha256": "46e0b0387f09d9cc504131573f3322ceee10e5ebc5e21f4ec900f1fcd881511a"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_media_memory_host.py",
+      "sha256": "1c49082672612d1e16e860853f4011729cf60b6dee3ffacf05c1986281f41c97"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_media_memory.md",
+      "sha256": "43f996ec029757d03f719d438b76b79a2f62a53b01d79cd880d21f0da22bd661"
+    },
+    {
+      "path": "apps/linewise_app/tool/native_validation.dart",
+      "sha256": "b03586cc0b1690deb41c97a9142d9eac836eb9d465ad22193e8df0611ba8db75"
+    },
+    {
+      "path": "apps/linewise_app/tool/processing_action_wait.dart",
+      "sha256": "f2364f3fb9b74c850366ea865ad1bca1e263e41971aad23610048da424586e5d"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "21457a6919625c31a914f175b4a04e77f1b47cc4c984dc97f3495416cb0210ac"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "5f31eaf6150a54b60e9edd55e924179c2111265f4e8fb759777ed1d93845dcbb"
+    },
+    {
+      "path": "crates/linewise-ffi/src/bootstrap.rs",
+      "sha256": "a535956935d0e3684ab83f3758678f51b05d02c267855332fad885e07dc5efab"
+    }
+  ],
+  "confirmed_guards": [
+    {
+      "topic": "fresh artifact/run/input",
+      "locations": [
+        "android_media_memory.dart:119-183",
+        "android_media_memory_host.py:595-660"
+      ],
+      "finding": "Seven SHA identities, compiled entry hash, required model hash, fresh run directory, run nonce, installed APK hash and private input hashes are checked before inference; old DB/report/started/milestone output is rejected."
+    },
+    {
+      "topic": "original ASR UUID and actual chunk entrance",
+      "locations": [
+        "android_media_memory.dart:503-558",
+        "android_media_memory_host.py:372-418",
+        "android_media_memory_host.py:718-724"
+      ],
+      "finding": "The admitted original request ID is queried directly; next_start must match fresh launch epoch, current app PID, UUID and chunk0 frames0..480000. Captured key is finally compared with the archived original native stage. Same PID/start token across observations is required; unavailable token cannot pass."
+    },
+    {
+      "topic": "playback preload",
+      "locations": [
+        "android_media_memory.dart:450-503",
+        "android_media_memory.dart:555-615",
+        "controller.dart:777-809",
+        "bootstrap.rs:325-340"
+      ],
+      "finding": "The real long course is opened/mode-selected/selected/played before ASR submission, warming the shared playback reader. Active controls use production buttons and original player; actual pause/speed/audio-pts advancement are checked. Rust cached playback path avoids acquiring the long App mutex when valid."
+    },
+    {
+      "topic": "business cancel versus service exit",
+      "locations": [
+        "android_media_memory.dart:612-654",
+        "android_media_memory_host.py:421-454",
+        "android_media_memory_host.py:237-306"
+      ],
+      "finding": "Stop uses the original request button and shared queue action. Cancelled is subsequently required, with archived stopped native stage and matching stop key. FGS absence is independently sampled three times before explicit finally cleanup; absence is not manufactured by cleanup. Missing/unreadable observation is partial, service still present or process identity change fails."
+    },
+    {
+      "topic": "precleanup ACK versus final report",
+      "locations": [
+        "android_media_memory.dart:651-708",
+        "android_media_memory_host.py:683-718"
+      ],
+      "finding": "terminal_before_cleanup is deliberately an observation ACK before finally. The separate terminal=true report is published only after awaited player cleanup, Rust close and explicit final service cleanup return. session_closed remains false on close failure; host then skips the closed-DB oracle."
+    },
+    {
+      "topic": "archive and original evidence",
+      "locations": [
+        "android_media_memory_host.py:49-106",
+        "android_media_memory_host.py:191-306",
+        "android_media_memory_host.py:701-724"
+      ],
+      "finding": "Nonce/seq/phase/request-byte-SHA ACK guards reject stale or changed observations. Archive extraction rejects traversal, links and overwrite. SQLite is the fresh isolated copied path, mode=ro plus query_only, quick_check and DB/WAL hash unchanged. Exact four captured seed IDs/operations/Completed state plus original ASR ID/Cancelled/native_audio_source payload are required. Native stop/raw receipt/published file hashes and accepted prefix/cursor are checked. Empty prefix is explicitly not nonempty-prefix proof."
+    }
+  ],
+  "findings_and_limits": [
+    {
+      "id": "D1",
+      "classification": "confirmed missing client-write drain; race consequence not executed",
+      "locations": [
+        "android_media_memory.dart:680-689",
+        "controller.dart:847-878",
+        "controller.dart:954-960",
+        "bootstrap.rs:353-361"
+      ],
+      "trigger": "A save_playback chain item remains in slow outbox IO or has already captured a ProcessingHandle and is awaiting App when finally begins. The diagnostic disposes the owner/player and closes the runtime without awaiting owner.flushPlaybackProgress(). An already admitted direct workspace call can retain the shared App after close; close does not join this Dart write future.",
+      "impact": "session_closed=true proves Rust runtime close returned, not that every client-side bookmark write is quiescent. An archive may be taken before a late client write ends. Quick_check only proves the copied snapshot is consistent, not that no later write was possible.",
+      "minimum_followup": "If strict all-client-writes-closed archive assurance is required, use the existing progress-write drain in the established sequential cleanup after stopping playback, before native.closeSession. Do not treat a timeout as cancelling a future or start parallel cleanup. No implementation made in this review."
+    },
+    {
+      "id": "L1",
+      "classification": "diagnostic lifetime limit, no false documented hard-exit guarantee found",
+      "locations": [
+        "android_media_memory.dart:234-238",
+        "android_media_memory.dart:337-358",
+        "android_media_memory.dart:566-602",
+        "android_media_memory_host.py:662-700"
+      ],
+      "trigger": "An awaited player property/flush/capture future never completes. The eight-minute watchdog only sets expired/adds an error; it does not interrupt that future or enter finally. Host deadline also is not cancellation authority.",
+      "impact": "No guaranteed bounded cleanup/Stop on such a hang. Existing checked documentation does not promise a hard eight-minute exit. Preserve failure/unclosed evidence rather than claim release or add concurrent timeout cleanup."
+    },
+    {
+      "id": "L2",
+      "classification": "real Stop opportunity may expire; existing code rejects rather than fabricates success",
+      "locations": [
+        "android_media_memory.dart:566-620",
+        "android_media_memory_host.py:524-544"
+      ],
+      "trigger": "Fast ASR or slow property reads/dumpsys/screenshot/ACK allow the 95s task to finish during active playback observations before the original Stop callback.",
+      "impact": "beforeStop must still be Active/asr and final original task must be Cancelled. Otherwise the run fails/not reached; do not repeat inference merely to obtain a passing sample."
+    },
+    {
+      "id": "L3",
+      "classification": "evidence scope",
+      "locations": [
+        "android_media_memory.dart:549-558",
+        "android_media_memory.dart:413-439",
+        "android_media_memory_host.py:543-564"
+      ],
+      "finding": "Captured next_start proves actual inference entrance after load, and later Active/asr proves the outer task remains active; it does not independently delimit each model CPU interval at every player action. vid/track/path and saved native/ADB images are evidence for review; the current host does not prove visible nonblack video pixels merely by successfully saving a PNG. Profile memory samples are not default Release peaks, and no human listening/speaker-stop conclusion follows."
+    }
+  ],
+  "documentation_check": {
+    "paths": [
+      "apps/linewise_app/tool/android_media_memory.md",
+      "validation/reviews/device-playback-performance-followup.md"
+    ],
+    "hard_eight_minute_exit_guarantee_found": false,
+    "note": "No product or documentation edits were made. final terminal and precleanup milestone ACK are distinct."
+  },
+  "phone_status": "Not operated; Play Protect choice remains with the user. This review does not authorize or count deployment/physical acceptance.",
+  "git": "Not staged or committed; parent review required.",
+  "source_only_followup": {
+    "recorded_at_utc": "2026-10-17T22:20:23.577941+00:00",
+    "original_report_sha256_before_followup": "84369c0ba1198a395b92f91cf988d30ca2e26599f3df52ed89d984a47d3e7c9b",
+    "original_inputs_and_findings_preserved": true,
+    "inputs": [
+      {
+        "path": "apps/linewise_app/tool/android_media_memory.dart",
+        "sha256": "c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f"
+      },
+      {
+        "path": "apps/linewise_app/tool/android_media_memory.md",
+        "sha256": "5f1cc2a1205c615be0c7a4c841bcac462dc24d5691e6ac54832ee52edf9ac396"
+      }
+    ],
+    "review_method": "Read-only diff and control-flow inspection; no test, analyzer, compilation, device or model execution by this reviewer.",
+    "D1_status": "Addressed in diagnostic source; runtime/device validation pending.",
+    "D1_reason": "The diagnostic records each real c.playbackEvent future without serializing callbacks. Controller disposal prevents newly admitted state changes; awaited cached player disposal stops new player events. The following loop joins already entered callbacks, including continuations that could enqueue progress after device.apply. Only then does it await the existing progress-write chain and close the Rust session. Errors are retained and still invalidate full scope.",
+    "callback_boundary": "Production playbackIntent/playbackEvent check disposed/epoch before applying a delayed RPC reply. A callback already inside _applyPlayback had no post-await disposed check, so joining the tracked future is the diagnostic boundary needed before flush. No controller business code or execution order was changed.",
+    "unchanged_limits": [
+      "A nonreturning future may still prevent cleanup; no timeout is presented as cancellation or actual exit.",
+      "Precleanup FGS/PID observations still precede explicit finally cleanup.",
+      "No visible-video, Profile/default Release performance, real Stop or device result is created by this source review."
+    ],
+    "documentation": "The companion diagnostic document now explicitly calls the eight-minute watchdog cooperative expiry rather than hard exit; it describes callback join -> progress drain -> session close.",
+    "test_status": "Parent reports targeted Dart analyze NoIssues and format unchanged; not rerun or independently claimed by this source-only reviewer."
+  }
+}

@@ -34,6 +34,8 @@ host 预建 `files/android-media-memory/<fresh run_id>` 并放输入，Dart 仅�
 
 `native_idle_before_cleanup` 等三处 idle 采集都在显式 finally 之前。共享队列 Cancelled 后触发 production runtime 的正常空闲清理；host 独立核 FGS/PID，最终关闭归档再只读核 native stage/stop key、plan、raw/receipt/file SHA。零块取消只算空前缀，不算非空前缀保全。
 
-finally 使用同一个缓存的播放 dispose Future，等待 Rust `closeSession()` 成功后才标 `session_closed=true`；全部 cleanup 回执返回后才发布 `terminal=true`。关闭失败保留 errors/session_closed=false，不能把档案当成正常关闭快照。显式 finally 停服务不能补成“自动退出通过”。
+finally 先 dispose controller 阻止新事件，等待同一个缓存的播放 dispose Future，再等待已进入的播放事件回调及 `flushPlaybackProgress()`，随后关闭 Rust 会话；`closeSession()` 成功后才标 `session_closed=true`，全部 cleanup 回执返回后才发布 `terminal=true`。事件回调只跟踪实际 Future，不改变业务执行顺序。关闭或排空失败保留 errors，不能把档案当成正常关闭快照。显式 finally 停服务不能补成“自动退出通过”。
+
+8 分钟 watchdog 是后续循环可检查的过期标记，不能中断一个永不返回的原生或 IO Future；主机期限也不是取消或退出证明。若挂起，保留失败/未关闭状态，不用并发清理或超时返回冒充底层已退出。
 
 Profile 的少量 PSS/RSS 采样不是 Release 峰值，也不把未知数值补零。没有扬声器停音精度或真实 ASR 语义质量结论。现有 MPEG4 模拟器 backend 失败档案保留，不据此声称 Android 通用不支持该 codec。
