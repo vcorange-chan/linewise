@@ -97,6 +97,100 @@ mod tests {
             assert!(serde_json::from_value::<Event>(mutant).is_err());
         }
     }
+
+    #[test]
+    fn event_wait_subscription_emit_race_never_loses_the_event() {
+        use std::sync::{mpsc, Arc};
+        use std::time::Duration;
+        // Exercise both sides of the check/sleep boundary without inserting a
+        // sleep that would hide an emit between an unlocked check and wait.
+        for n in 0..32 {
+            let log = Arc::new(EventLog::default());
+            let reader = log.clone();
+            let (ready_tx, ready_rx) = mpsc::channel();
+            let worker = std::thread::spawn(move || {
+                ready_tx.send(()).unwrap();
+                reader.wait_since(0, Duration::from_secs(5))
+            });
+            ready_rx.recv().unwrap();
+            let event = Event::MaterialReady {
+                material_id: format!("material-{n}"),
+            };
+            log.emit(event.clone());
+            assert_eq!(worker.join().unwrap(), vec![AppEvent { seq: 1, event }]);
+        }
+    }
+
+    #[test]
+    fn event_wait_returns_existing_backlog_without_waiting_for_another_emit() {
+        use std::sync::{mpsc, Arc};
+        use std::time::Duration;
+        let log = Arc::new(EventLog::default());
+        log.emit(Event::ImportStarted);
+        log.emit(Event::MaterialReady {
+            material_id: "m".into(),
+        });
+        let (tx, rx) = mpsc::channel();
+        let reader = log.clone();
+        let worker = std::thread::spawn(move || {
+            tx.send(reader.wait_since(1, Duration::from_secs(30)))
+                .unwrap();
+        });
+        let batch = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert_eq!(batch, log.since(1));
+        assert_eq!(batch.len(), 1);
+        assert_eq!(batch[0].seq, 2);
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn event_wait_timeout_and_spurious_notify_do_not_create_events_or_sequences() {
+        use std::sync::Arc;
+        use std::time::Duration;
+        let log = Arc::new(EventLog::default());
+        let reader = log.clone();
+        let worker = std::thread::spawn(move || reader.wait_since(0, Duration::from_millis(30)));
+        log.1.notify_all(); // A notification by itself is not an event.
+        assert!(worker.join().unwrap().is_empty());
+        assert!(log.since(0).is_empty());
+        log.emit(Event::ImportStarted);
+        assert_eq!(
+            log.wait_since(0, Duration::ZERO),
+            vec![AppEvent {
+                seq: 1,
+                event: Event::ImportStarted
+            }]
+        );
+        assert!(log.wait_since(1, Duration::ZERO).is_empty());
+    }
+
+    #[test]
+    fn event_wait_two_consumers_each_receive_the_same_sequence() {
+        use std::sync::{mpsc, Arc, Barrier};
+        use std::time::Duration;
+        let log = Arc::new(EventLog::default());
+        let start = Arc::new(Barrier::new(3));
+        let (tx, rx) = mpsc::channel();
+        let mut workers = Vec::new();
+        for _ in 0..2 {
+            let log = log.clone();
+            let start = start.clone();
+            let tx = tx.clone();
+            workers.push(std::thread::spawn(move || {
+                start.wait();
+                tx.send(log.wait_since(0, Duration::from_secs(30))).unwrap();
+            }));
+        }
+        start.wait();
+        log.emit(Event::ImportStarted);
+        let a = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let b = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(a, log.since(0));
+        for worker in workers {
+            worker.join().unwrap();
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,12 +201,14 @@ pub struct AppEvent {
 }
 /// 会话查询可克隆读取端，不必等待长处理命令释放 app 会话锁。
 #[derive(Default)]
-pub struct EventLog(std::sync::Mutex<Vec<AppEvent>>);
+pub struct EventLog(std::sync::Mutex<Vec<AppEvent>>, std::sync::Condvar);
 impl EventLog {
     pub fn emit(&self, event: Event) {
         let mut events = self.0.lock().unwrap_or_else(|p| p.into_inner());
         let seq = events.len() as u64 + 1;
         events.push(AppEvent { seq, event });
+        drop(events);
+        self.1.notify_all();
     }
     pub fn since(&self, seq: u64) -> Vec<AppEvent> {
         self.0
@@ -120,6 +216,23 @@ impl EventLog {
             .unwrap_or_else(|p| p.into_inner())
             .iter()
             .filter(|e| e.seq > seq)
+            .cloned()
+            .collect()
+    }
+    /// Blocking reader for a transport-owned thread. The backlog predicate and
+    /// Condvar wait use the emit mutex, so an event cannot fall between them.
+    /// A wakeup only prompts another check; timeout never invents an event.
+    pub fn wait_since(&self, seq: u64, timeout: std::time::Duration) -> Vec<AppEvent> {
+        let events = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let (events, _) = self
+            .1
+            .wait_timeout_while(events, timeout, |events| {
+                events.last().is_none_or(|event| event.seq <= seq)
+            })
+            .unwrap_or_else(|p| p.into_inner());
+        events
+            .iter()
+            .filter(|event| event.seq > seq)
             .cloned()
             .collect()
     }

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "recorded_at": "2026-10-17T19:23:27.869959+00:00",
+  "status": "passed",
+  "source": {
+    "path": "crates\\linewise-app\\src\\contract.rs",
+    "sha256": "fb7b8ea4efd048bfc4d31f5a47225601a822fd9aeac7880359f9cc71179e83b9"
+  },
+  "api": "EventLog::wait_since(seq: u64, timeout: std::time::Duration) -> Vec<AppEvent>",
+  "implementation": [
+    "The existing Mutex<Vec<AppEvent>> remains the sole event/sequence source.",
+    "Condvar::wait_timeout_while tests the newest sequence under the same mutex as emit, including rechecks after spurious wakeups.",
+    "emit appends exactly as before, unlocks and notify_all; it never waits for consumers to process events.",
+    "Timeout returns an empty batch when no later event exists; no synthetic business event or sequence is created.",
+    "No Event/AppEvent fields, serde rules, emit/since response semantics, dependency, FFI or Dart source changed in this batch."
+  ],
+  "verification": {
+    "tests": {
+      "command": "cargo test -p linewise-app contract::tests --all-features --offline",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "scope": "Four new concurrent EventLog tests plus one unchanged Event serde test; other app tests were filtered, not reported as passed.",
+      "log_path": "target/event-log-wait-20261018/test.log",
+      "log_sha256": "9ddf6da506d985cf1e58ed9107139d7763847db886d2d961ac398e70934d84a7"
+    },
+    "clippy": {
+      "command": "cargo clippy -p linewise-app --all-features --all-targets --offline -- -D warnings",
+      "exit_code": 0,
+      "log_path": "target/event-log-wait-20261018/clippy.log",
+      "log_sha256": "a4c650252f51dfb10ab901790107742c76fe5062a841d49498b947444f63f817"
+    }
+  },
+  "concurrency_cases": [
+    "32 subscribe/emit check-sleep boundary races preserve the original event at seq=1.",
+    "An existing backlog returns without waiting for another emit despite a 30-second requested timeout.",
+    "Timeout and a spurious notification return no event; the next actual emit still receives seq=1.",
+    "Two independent consumers each receive the same retained sequence from notify_all."
+  ],
+  "limits": [
+    "This is the shared log notification capability only, not an implemented transport push/subscription acceptance.",
+    "The already-running fixed Windows 4h headless/model process was not rebuilt or restarted.",
+    "Full-workspace integration and native transport tests are performed separately by root."
+  ]
+}
