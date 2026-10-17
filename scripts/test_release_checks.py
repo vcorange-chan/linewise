@@ -2,7 +2,8 @@
 
 Covers:
 - scripts/release_support.py verify-windows-contents: core file missing,
-  manifest entry missing from release dir, non-PE dll, good fixture passes.
+  manifest entry missing, truncated PE, extra Debug CRT dependency rejected,
+  and a well-formed format fixture passes.
 - scripts/verify-android-apk.ps1: whisper .so now gets the same ELF64/16KiB
   checks as the Rust bridge (wrong machine, unaligned LOAD, missing whisper
   must fail; a well-formed fixture must pass).
@@ -21,6 +22,8 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
+
+from test_windows_pe_imports import pe_image
 
 REPO = Path(__file__).resolve().parent.parent
 SUPPORT = REPO / "scripts" / "release_support.py"
@@ -48,7 +51,7 @@ CORE_DLLS = [name for name, _ in (
 
 def write_pe(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b"MZ" + b"\x00" * 66)
+    path.write_bytes(pe_image())
 
 
 def write_data(path: Path):
@@ -201,6 +204,25 @@ class CanonicalMediaNoticeTests(unittest.TestCase):
 
 
 class WindowsContentsTests(unittest.TestCase):
+    def test_extra_debug_crt_dll_rejected_even_outside_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release, manifest = build_release_dir(Path(tmp))
+            (release / "zlib.dll").write_bytes(pe_image(
+                ["VCRUNTIME140D.dll"], ["ucrtbased.dll"]))
+            result = run_support(release, manifest)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("debug_crt_dependencies", result.stdout)
+            self.assertIn("zlib.dll", result.stdout)
+            self.assertIn("ucrtbased.dll", result.stdout)
+
+    def test_truncated_mz_is_not_accepted_as_a_real_pe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release, manifest = build_release_dir(Path(tmp))
+            (release / "linewise_ffi.dll").write_bytes(b"MZ" + bytes(66))
+            result = run_support(release, manifest)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing PE signature", result.stdout)
+
     def test_empty_native_library_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             release, manifest = build_release_dir(Path(tmp))

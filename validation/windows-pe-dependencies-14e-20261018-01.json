@@ -1,0 +1,1720 @@
+{
+  "validation_id": "windows-pe-dependencies-14e-20261018-01",
+  "status": "candidate_blocked_debug_crt_dependency",
+  "candidate_commit": "14e011d5fa2caef307751d53306af1080fa9c543",
+  "candidate": "target/geek-windows-unpacked-14e011d5-01",
+  "zip_sha256": "ddc23235dc13abd22d002985914b2dc9f89a8adeec871c7b15431626793a387c",
+  "original_27_package_files_unchanged": true,
+  "source_only_gate_change": true,
+  "toolchain": {
+    "visual_studio_generator": "Visual Studio 17 2022",
+    "toolset": "v143",
+    "msvc_tools_directory": "14.44.35207",
+    "cmake_cpp_compiler_version": "19.44.35229.0",
+    "windows_sdk": "10.0.26100.0"
+  },
+  "inventory": {
+    "images": 13,
+    "all_x64": true,
+    "unique_dependencies": 58,
+    "images_with_original_sha_and_imports": [
+      {
+        "path": "d3dcompiler_47.dll",
+        "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a",
+        "bytes": 4891080,
+        "dependencies": [
+          "advapi32.dll",
+          "kernel32.dll",
+          "rpcrt4.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll",
+          "advapi32.dll",
+          "rpcrt4.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "flutter_secure_storage_windows_plugin.dll",
+        "sha256": "f2a76619be329b2701776d50e1a21a97064909af2679313a88b4ded181b4fc37",
+        "bytes": 159744,
+        "dependencies": [
+          "advapi32.dll",
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-filesystem-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "bcrypt.dll",
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "msvcp140.dll",
+          "shell32.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll",
+          "version.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "shell32.dll",
+          "advapi32.dll",
+          "msvcp140.dll",
+          "version.dll",
+          "bcrypt.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-filesystem-l1-1-0.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "flutter_windows.dll",
+        "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3",
+        "bytes": 21274112,
+        "dependencies": [
+          "advapi32.dll",
+          "api-ms-win-core-path-l1-1-0.dll",
+          "api-ms-win-core-synch-l1-2-0.dll",
+          "bcrypt.dll",
+          "crypt32.dll",
+          "d3d9.dll",
+          "dbghelp.dll",
+          "dwmapi.dll",
+          "dxgi.dll",
+          "gdi32.dll",
+          "imm32.dll",
+          "iphlpapi.dll",
+          "kernel32.dll",
+          "ntdll.dll",
+          "ole32.dll",
+          "oleacc.dll",
+          "oleaut32.dll",
+          "opengl32.dll",
+          "propsys.dll",
+          "psapi.dll",
+          "rpcrt4.dll",
+          "shlwapi.dll",
+          "uiautomationcore.dll",
+          "user32.dll",
+          "winmm.dll",
+          "ws2_32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "advapi32.dll",
+          "iphlpapi.dll",
+          "ole32.dll",
+          "oleaut32.dll",
+          "psapi.dll",
+          "shlwapi.dll",
+          "rpcrt4.dll",
+          "winmm.dll",
+          "ws2_32.dll",
+          "imm32.dll",
+          "user32.dll",
+          "opengl32.dll",
+          "bcrypt.dll",
+          "api-ms-win-core-path-l1-1-0.dll",
+          "ntdll.dll",
+          "gdi32.dll",
+          "kernel32.dll",
+          "crypt32.dll",
+          "uiautomationcore.dll",
+          "oleacc.dll",
+          "propsys.dll",
+          "dxgi.dll",
+          "d3d9.dll",
+          "api-ms-win-core-synch-l1-2-0.dll"
+        ],
+        "delay_imports": [
+          "dwmapi.dll",
+          "dbghelp.dll"
+        ]
+      },
+      {
+        "path": "libEGL.dll",
+        "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac",
+        "bytes": 472904,
+        "dependencies": [
+          "kernel32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "libGLESv2.dll",
+        "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39",
+        "bytes": 7414088,
+        "dependencies": [
+          "d3d9.dll",
+          "dxgi.dll",
+          "gdi32.dll",
+          "kernel32.dll",
+          "user32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "user32.dll",
+          "kernel32.dll",
+          "dxgi.dll",
+          "gdi32.dll"
+        ],
+        "delay_imports": [
+          "d3d9.dll"
+        ]
+      },
+      {
+        "path": "libmpv-2.dll",
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+        "bytes": 29764622,
+        "dependencies": [
+          "advapi32.dll",
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-environment-l1-1-0.dll",
+          "api-ms-win-crt-filesystem-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-private-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-time-l1-1-0.dll",
+          "api-ms-win-crt-utility-l1-1-0.dll",
+          "avicap32.dll",
+          "avrt.dll",
+          "bcrypt.dll",
+          "dwmapi.dll",
+          "gdi32.dll",
+          "kernel32.dll",
+          "ole32.dll",
+          "oleaut32.dll",
+          "opengl32.dll",
+          "shell32.dll",
+          "shlwapi.dll",
+          "user32.dll",
+          "uxtheme.dll",
+          "version.dll",
+          "winmm.dll",
+          "ws2_32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "advapi32.dll",
+          "avrt.dll",
+          "dwmapi.dll",
+          "kernel32.dll",
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-environment-l1-1-0.dll",
+          "api-ms-win-crt-filesystem-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-private-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-time-l1-1-0.dll",
+          "api-ms-win-crt-utility-l1-1-0.dll",
+          "opengl32.dll",
+          "shell32.dll",
+          "uxtheme.dll",
+          "version.dll",
+          "winmm.dll",
+          "bcrypt.dll",
+          "gdi32.dll",
+          "ole32.dll",
+          "oleaut32.dll",
+          "shlwapi.dll",
+          "user32.dll",
+          "avicap32.dll",
+          "ws2_32.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "linewise_app.exe",
+        "sha256": "fa9b89dc96d2b97268b9cae512877f5409d476e132c4d69e653a6fee4c47ec41",
+        "bytes": 92160,
+        "dependencies": [
+          "advapi32.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "dwmapi.dll",
+          "flutter_secure_storage_windows_plugin.dll",
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "media_kit_libs_windows_video_plugin.dll",
+          "media_kit_video_plugin.dll",
+          "msvcp140.dll",
+          "ole32.dll",
+          "shell32.dll",
+          "user32.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "dwmapi.dll",
+          "flutter_secure_storage_windows_plugin.dll",
+          "media_kit_libs_windows_video_plugin.dll",
+          "media_kit_video_plugin.dll",
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "user32.dll",
+          "shell32.dll",
+          "ole32.dll",
+          "advapi32.dll",
+          "msvcp140.dll",
+          "vcruntime140_1.dll",
+          "vcruntime140.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-locale-l1-1-0.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "linewise_ffi.dll",
+        "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3",
+        "bytes": 10258944,
+        "dependencies": [
+          "advapi32.dll",
+          "api-ms-win-core-synch-l1-2-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-time-l1-1-0.dll",
+          "api-ms-win-crt-utility-l1-1-0.dll",
+          "bcrypt.dll",
+          "bcryptprimitives.dll",
+          "kernel32.dll",
+          "ntdll.dll",
+          "vcruntime140.dll",
+          "ws2_32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll",
+          "api-ms-win-core-synch-l1-2-0.dll",
+          "ws2_32.dll",
+          "ntdll.dll",
+          "bcryptprimitives.dll",
+          "bcrypt.dll",
+          "advapi32.dll",
+          "kernel32.dll",
+          "vcruntime140.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-stdio-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-utility-l1-1-0.dll",
+          "api-ms-win-crt-time-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "media_kit_libs_windows_video_plugin.dll",
+        "sha256": "95fce2429f015d5b21bc3dba91d03b1fb8587d9455914b88de55a8c5bf86a641",
+        "bytes": 12800,
+        "dependencies": [
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "kernel32.dll",
+          "msvcp140.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "msvcp140.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "kernel32.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "media_kit_video_plugin.dll",
+        "sha256": "92c6bf541a7a3eff978101a7f6111da037356f5e2bc5c42516f0eb091342b0e6",
+        "bytes": 151040,
+        "dependencies": [
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "d3d11.dll",
+          "dxgi.dll",
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "libegl.dll",
+          "libglesv2.dll",
+          "libmpv-2.dll",
+          "msvcp140.dll",
+          "user32.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "libmpv-2.dll",
+          "libegl.dll",
+          "libglesv2.dll",
+          "flutter_windows.dll",
+          "kernel32.dll",
+          "user32.dll",
+          "msvcp140.dll",
+          "dxgi.dll",
+          "d3d11.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll",
+          "api-ms-win-crt-runtime-l1-1-0.dll",
+          "api-ms-win-crt-string-l1-1-0.dll",
+          "api-ms-win-crt-convert-l1-1-0.dll",
+          "api-ms-win-crt-math-l1-1-0.dll",
+          "api-ms-win-crt-heap-l1-1-0.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "vk_swiftshader.dll",
+        "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2",
+        "bytes": 4808008,
+        "dependencies": [
+          "gdi32.dll",
+          "kernel32.dll",
+          "user32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll",
+          "user32.dll",
+          "gdi32.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "vulkan-1.dll",
+        "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566",
+        "bytes": 872776,
+        "dependencies": [
+          "advapi32.dll",
+          "cfgmgr32.dll",
+          "kernel32.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll",
+          "advapi32.dll",
+          "cfgmgr32.dll"
+        ],
+        "delay_imports": []
+      },
+      {
+        "path": "zlib.dll",
+        "sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+        "bytes": 203264,
+        "dependencies": [
+          "kernel32.dll",
+          "ucrtbased.dll",
+          "vcruntime140d.dll"
+        ],
+        "machine_x64": true,
+        "normal_imports": [
+          "kernel32.dll",
+          "vcruntime140d.dll",
+          "ucrtbased.dll"
+        ],
+        "delay_imports": []
+      }
+    ],
+    "dependency_classification": [
+      {
+        "name": "advapi32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "d3dcompiler_47.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "vulkan-1.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-core-path-l1-1-0.dll",
+        "classification": "windows_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-core-synch-l1-2-0.dll",
+        "classification": "windows_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-convert-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-environment-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-heap-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-locale-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-math-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-private-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-runtime-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-stdio-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-string-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-time-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "api-ms-win-crt-utility-l1-1-0.dll",
+        "classification": "ucrt_api_set_contract_not_a_package_file",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "avicap32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "avrt.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "bcrypt.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "bcryptprimitives.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "cfgmgr32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "vulkan-1.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "crypt32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "d3d11.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "d3d9.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libGLESv2.dll",
+            "kind": "delay"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "dbghelp.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "delay"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "dwmapi.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "delay"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "dxgi.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libGLESv2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "flutter_secure_storage_windows_plugin.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "flutter_windows.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "gdi32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libGLESv2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "vk_swiftshader.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "imm32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "iphlpapi.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "kernel32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "d3dcompiler_47.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libEGL.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libGLESv2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "vk_swiftshader.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "vulkan-1.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "zlib.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "libegl.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "libglesv2.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "libmpv-2.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "media_kit_libs_windows_video_plugin.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "media_kit_video_plugin.dll",
+        "classification": "bundled_in_candidate",
+        "importers": [
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": true,
+        "this_build_host_system32_file_exists": false,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "msvcp140.dll",
+        "classification": "release_msvc_runtime_external_prerequisite",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": "7c26614e1d733892c2deac7e245ce115504b1d80592dd0a01b08e3e5a55f89ca",
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "ntdll.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "ole32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "oleacc.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "oleaut32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "opengl32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "propsys.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "psapi.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "rpcrt4.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "d3dcompiler_47.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "shell32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "shlwapi.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "ucrtbased.dll",
+        "classification": "debug_crt_external_candidate_blocker",
+        "importers": [
+          {
+            "image": "zlib.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": "3bd8c11641a5e98d1edff2cb36c9b5f021b94bd05929b8295380786c5458ba46",
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "uiautomationcore.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "user32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libGLESv2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "vk_swiftshader.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "uxtheme.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "vcruntime140.dll",
+        "classification": "release_msvc_runtime_external_prerequisite",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": "d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7",
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "vcruntime140_1.dll",
+        "classification": "release_msvc_runtime_external_prerequisite",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_app.exe",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_libs_windows_video_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "media_kit_video_plugin.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e",
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "vcruntime140d.dll",
+        "classification": "debug_crt_external_candidate_blocker",
+        "importers": [
+          {
+            "image": "zlib.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": "098a800e8d227b2c683274789b93671a668d76fe0bb7817e4921ee473db4c17e",
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "version.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_secure_storage_windows_plugin.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "winmm.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      },
+      {
+        "name": "ws2_32.dll",
+        "classification": "windows_system_named_dependency_not_clean_machine_proof",
+        "importers": [
+          {
+            "image": "flutter_windows.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "libmpv-2.dll",
+            "kind": "normal"
+          },
+          {
+            "image": "linewise_ffi.dll",
+            "kind": "normal"
+          }
+        ],
+        "bundled": false,
+        "this_build_host_system32_file_exists": true,
+        "host_file_sha256": null,
+        "host_presence_is_not_clean_machine_acceptance": true
+      }
+    ],
+    "classification_limit": "System-name and this-build-host observations are explicitly not clean-machine OS/runtime proof; API-set contracts need not be physical same-name files."
+  },
+  "zlib_provenance": {
+    "source_plugin": "media_kit_libs_windows_video1.0.11",
+    "plugin_cmake_sha256": "66b855114b842c7d0641013370c735404131b99b396bb90f153f2f84d9f046da",
+    "pinned_angle_url": "https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z",
+    "archive_bytes": 5035414,
+    "archive_md5": "e866f13e8d552348058afaafe869b1ed",
+    "cmake_expected_md5": "e866f13e8d552348058afaafe869b1ed",
+    "archive_sha256": "cc5911bb15d596fd5a2b362613ad35b7093b427117269a7359054a65746a5f9a",
+    "archive_extracted_zlib_equal_build_ANGLE_equal_candidate": true,
+    "zlib_sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+    "cmake_chain": "plugin explicitly sets ANGLE_SRC/zlib.dll in bundled_libraries -> generated_plugins PLUGIN_BUNDLED_LIBRARIES -> Release cmake_install.cmake -> install_manifest -> ZIP",
+    "not_a_debug_vs_release_output_switch": "same bytes extracted from pinned upstream ANGLE archive; not inferred from local Debug CMake directory",
+    "static_importers_of_zlib": [],
+    "name_literal_hits": [
+      {
+        "image": "zlib.dll",
+        "matches": [
+          {
+            "name": "zlib.dll",
+            "encoding": "ascii",
+            "offset": 190544
+          }
+        ]
+      }
+    ],
+    "runtime_usage_claim": "No normal/delay importer among13 shipped images. This does not exclude computed LoadLibrary/FFI/plugin paths; no runtime unused claim or removal authorization."
+  },
+  "zlib_binary_version": {
+    "dll_not_executed": true,
+    "export": "Cr_z_zlibVersion",
+    "export_rva": "0x16430",
+    "disassembly": "lea rax,[0x180026000]; ret",
+    "read_only_string": [
+      {
+        "section": ".rdata",
+        "rva": "0x26000",
+        "file_offset": 151040,
+        "value": "1.2.12"
+      }
+    ],
+    "claimed_version": "1.2.12",
+    "upstream_source_commit": "not present in cached archive metadata; not inferred from version/timestamp"
+  },
+  "release_guard": {
+    "scripts_sha256": {
+      "scripts/windows_pe_imports.py": "3988c1f8b0f95c0ee631b005b6d0f244d9fa265298d8f76f1b3bf879af584657",
+      "scripts/test_windows_pe_imports.py": "d9618b49a04a4342e44a774b845dc94f2bb888287a535823e88f22ebccd6932a",
+      "scripts/release_support.py": "6ff2d920e6738847165d63db249c640cbc7f2c047ee0e96176e011a20f0e053e",
+      "scripts/test_release_checks.py": "f58846d54d304202eb5cac9da0de55dfb6a5568ad92e852da2604e96513fb8c8"
+    },
+    "scope": "all shipped EXE/DLL files including unlisted extras; bounded normal and delay PE parsing, x64 machine, fail closed for malformed PE/Debug CRT",
+    "actual_candidate_exit_code": 1,
+    "actual_candidate_debug_findings": [
+      {
+        "image": "zlib.dll",
+        "kind": "normal_imports",
+        "dependency": "VCRUNTIME140D.dll"
+      },
+      {
+        "image": "zlib.dll",
+        "kind": "normal_imports",
+        "dependency": "ucrtbased.dll"
+      }
+    ],
+    "actual_import_names_equal_independent_dumpbin_on_all_13_images": true,
+    "does_not_consult_or_copy_host_dlls_for_acceptance": true,
+    "does_not_claim_complete_dynamic_dependency_or_clean_machine_resolution": true
+  },
+  "tests": {
+    "pe_format_unit": {
+      "passed": 9,
+      "exit_code": 0,
+      "log": "target/windows-pe-dependencies-14e-01/pe-unit-tests-02.log",
+      "log_sha256": "b9c116217ee3390873f353900293615b88f0281da462acfe860b0b2edfb1b3cf"
+    },
+    "existing_and_new_release_gate_tests": {
+      "passed": 18,
+      "exit_code": 0,
+      "log": "target/windows-pe-dependencies-14e-01/release-gate-tests-01.log",
+      "log_sha256": "2db2f62a2f6eb5121bf83a4cbc72f3184b9f825b5273f82b547300e4c824ee10"
+    },
+    "first_restricted_attempt": {
+      "result": "temporary fixture .exe/.dll writes denied by sandbox, 4 filesystem errors; not counted as passed",
+      "log": "target/windows-pe-dependencies-14e-01/pe-unit-tests-01.log",
+      "later_attempt": "same tests passed under normal authorized host permissions; fixture binaries never executed"
+    }
+  },
+  "private_raw_receipts": [
+    "target/windows-pe-dependencies-14e-01/raw-inventory.json",
+    "target/windows-pe-dependencies-14e-01/classified-inventory.json",
+    "target/windows-pe-dependencies-14e-01/new-parser-dumpbin-oracle.json",
+    "target/windows-pe-dependencies-14e-01/zlib-version-disassembly.txt",
+    "target/windows-pe-dependencies-14e-01/zlib-exports.txt",
+    "target/windows-pe-dependencies-14e-01/actual-candidate-new-gate.json"
+  ],
+  "conclusions": [
+    "The pinned upstream ANGLE archive itself supplies this Debug CRT zlib; it is byte-identical across independent archive extraction, build ANGLE directory and shipped14e ZIP. It is not a local Debug/Release directory mixup.",
+    "Release VC runtime imports are external prerequisites, while Debug CRT imports are a distinct candidate blocker; developer-machine DLL presence is not sufficient.",
+    "No ordinary or delay import references zlib among the13 shipped PE images, but computed dynamic loading remains outside this static claim.",
+    "The Cr_z_ prefixed zlib1.2.12 ABI is not interchangeable with an arbitrary ordinary zlib1.dll.",
+    "No cached plugin, library, original package, user workspace, device or production CMake was changed by this batch. Any later narrowly scoped bundle repair and rendering regression is separate evidence.",
+    "Previous build/native business-test successes remain historical observations, not clearance of the newly detected package dependency blocker.",
+    "No GUI, video texture sharing, actual playback, clean Windows machine, license clearance or full distribution acceptance is claimed."
+  ]
+}

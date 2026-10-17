@@ -10,6 +10,9 @@ W2) found missing from the previous four-item check:
    release directory, so a plugin that silently drops a file fails packaging.
    The manifest is produced by the build itself; nothing is hardcoded from a
    developer machine beyond the functional core set.
+3. Every shipped EXE/DLL is parsed as x64 PE, including files outside the
+   manifest. Normal/delay Debug CRT imports and bundled Debug runtime files are
+   rejected. Host-installed DLLs are never used as proof of redistributability.
 
 Executable checks only; no build, no model, no network.
 """
@@ -18,6 +21,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+from windows_pe_imports import InvalidPE, inspect_release
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -95,11 +100,23 @@ def verify_windows_contents(release_dir, manifest):
             "not_a_windows_pe_image": not_pe,
         }, ensure_ascii=False))
 
+    try:
+        imports = inspect_release(release)
+    except (InvalidPE, OSError) as error:
+        return fail(f"invalid release PE imports: {error}")
+    if imports["debug_crt_dependencies"]:
+        return fail(json.dumps({
+            "debug_crt_dependencies": imports["debug_crt_dependencies"],
+            "reason": "Debug CRT dependencies cannot be accepted in a Release package",
+        }, ensure_ascii=False))
+
     print(json.dumps({
         "release_dir": str(release),
         "core_files": len(CORE_RUNTIME_FILES),
         "manifest_entries": manifest_entries,
         "verified": checked,
+        "pe_imports": imports,
+        "dependency_scope": "Normal and delay imports only; no clean-machine or dynamic-loading proof",
     }, ensure_ascii=False, indent=2))
     return 0
 
