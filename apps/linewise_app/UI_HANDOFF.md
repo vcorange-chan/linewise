@@ -92,3 +92,7 @@ progress_dirty 是 Rust 的单次保存提示；设备 apply 后异步串行写 
 WASAPI 1ms探针在play前即出现eof-reached=yes、pause=yes、time-pos=0（视频和audio-only均复现，89a304af219b、1bb092bd2928），新代必须先观察EOF清除的严格arming策略因此拒收。这轮5/20ms后续case尚未执行；不能宣称超短流程全部验证。后续应在任何open/play前订阅完成通知，保留启动期间的完成，携Rust generation+play_until_ms回报；旧代/重复不能推进当前播放。自然单句文件EOF、真实设备/loopback、视频内置音频是否泄漏下一句仍需独立证据，当前external-track元数据不证明声音不泄漏。最大误差门不能由P95或旧项目39句数据替代。
 
 Android05c实际截图已取得（归档目录见ANDROID_VALIDATION），视频区仍黑，不能把平台截图握手当可见视频通过；后续工具补原生renderer/codec属性。新增prepare夹具在设置测试刻意清空profiles后未重新配置，故晚期导入失败；已显式恢复隔离fixture再导入，并记录导入/prepare notice及raw_text校验，尚待05d实跑。05c四档/设置重启/密钥/日安排/修订保留等分项通过，完整新增链未通过。
+
+05d完整构建/安装已运行（cff513b，归档 `20261017T103950Z-ef70bddd3bbc`）：模拟器专用mediacodec_embed确已选中，vid=no且原MPEG-4视频仍黑；未记渲染修复。八次终态音频误差均100ms；空音轨时pause=no虽然时钟稳定，状态隔离仍失败。工具在这个门中止，后半prepare/diff/采纳未执行。05e将保留错误并显式共享pause后继续后半链，新增debug/track-list及同源H.264独立对照；不把新编码成功覆盖旧编码失败。共享generation/Clock/Ended尚未接线，旧Tick竞态另批解决。
+
+05e完整构建55.7s，固定5c9ac0c，实际安装SHA565beea6…cce951（137,735,417字节）。mpv debug确认MPEG-4 MediaCodec不支持该profile，软件yuv420p又不兼容mediacodec_embed，因此video chain失败；原黑屏证据保留。新prepare真实导入/翻译成功，但三词删一词超过共享20%改动率，正确回退无diff，工具拒收。已将下一轮夹具改成八词删一词，不修改生产规则；采纳/导出/H.264尚未执行。原始响应、SQLite/outbox、日志与图在 `target/android-workspace-proof/20261017T105038Z-e629ff30a911`。当前controller已由root原子settings批交回，Clock/Ended接线待本链收证后独立实现。

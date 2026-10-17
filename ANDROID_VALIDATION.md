@@ -88,3 +88,21 @@ Cargokit debug 之前无条件追加 i686/x64，显式单 ABI 构建也会做无
 本轮四档评分、保持率93%/日安排0/0及普通设置新controller重启、密钥安全存储/分离、零安排仍可手练、空音轨暂停、已练习课程修订并存/旧课保留/原PCM复用均通过。最终音频位置仍八次100ms，精度目标未达。新增prepare审查夹具被设置测试刻意保存的空profiles影响，导入未切换新课，故后续断言拒收；工具已在新provider请求前恢复明确fixture配置并补导入notice/raw_text检查，修复待05d完整运行，不能记完整链通过。
 
 媒体代理轻量复核同一APK：许可证assets字节1099/hash匹配，Whisper x64库与恢复默认产物相同且overlay=null；公开签名验证成功、debug=true。此为完整调试包证据，不是正式发行签名或ARM真机证明。
+
+### 05d模拟器渲染兼容方案（已实跑，未修复）
+
+一手上游记录：[media-kit #1343](https://github.com/media-kit/media-kit/issues/1343)，API36.1/Windows下同类EGL_BAD_ATTRIBUTE与黑屏，公开对照通过mediacodec_embed直接Surface输出绕开guest EGL。当前本机Flutter3.47.7/Dart3.13.5，锁定media_kit1.2.6、media_kit_video2.0.1、media_kit_libs_android_video1.3.8；并非假定与上游全部版本相同。
+
+MainActivity既有dev.linewise/media薄通道新增isEmulator，单点依据Build.FINGERPRINT generic前缀、HARDWARE goldfish/ranchu或MODEL sdk_gphone；本机实际ro.hardware=ranchu、model=sdk_gphone64_x86_64。仅识别为模拟器时VideoController设置vo=mediacodec_embed/hwdec=mediacodec，真实设备仍用默认配置；规则不散到页面或Rust业务。收证脚本记录硬件/模型/fingerprint，工具记录原生vid/vo/codec等属性，识别和后端均可复核。仍使用原彩条资产及ADB真实拍屏，显示未实际确认前不记修复通过。
+
+完整05d构建61.2s、强ABI/FFI校验与安装成功，固定cff513b后端；APK137,721,953字节、SHA-256 `588b796b3c58d0dfb26e6d500ade28004adcb537ae01cb6e180581d9af4c8524`。归档 `target/android-workspace-proof/20261017T103950Z-ef70bddd3bbc`。实际current-vo=mediacodec_embed、vo-configured=yes，证明模拟器分支运行；但vid=no，codec/params/hwdec为空，ADB视频区域仍黑。不能由上游其他编码的成功推断本MPEG-4成功。
+
+四档/设置重开继续通过，audio-pts八次均100ms仍未达精度门。空音轨检查得到pause=no、300/480ms位置均510ms，虽时钟稳定但不满足明确暂停状态，因此失败保留；不能把时钟不动放宽成状态隔离成功。工具在此断言中止，prepare/diff/采纳尚未执行。下一轮仅将这个已知错误记录后显式共享pause，以便继续收后半链证据，错误门不变。原生异步旧Tick跨课/代问题将按共享Clock/Ended契约另批修复。
+
+05e准备新增mpv debug日志（仅验收工具开启，产品默认error）、track-list，并增加同源H.264 baseline的独立文件/属性/ADB图对照。MPEG-4原件和失败不替换；H.264即使通过也只证明该编码对照。工具/平台定向Dart analyze已终态无问题，实际对照尚未运行。
+
+### 05e：编码故障已定位，正确规则拒收短审查夹具
+
+完整构建55.7s、ABI/FFI检查与实际安装成功，固定5c9ac0c（含原子设置发布）；APK137,735,417字节、SHA-256 `565beea6bfaa70d19aac89eea529a1983106ad3799326215f23b8cb421cce951`。归档 `target/android-workspace-proof/20261017T105038Z-e629ff30a911`。debug原生日志明确：mpeg4_mediacodec报Unsupported or unknown profile、MediaCodec failed to start；回退yuv420p无法转换到mediacodec_embed，最终Could not initialize video chain，vid=no。当前模拟器该编码路径不支持，不能把问题笼统归因Surface或声称已修复；新H.264对照尚未跑到。
+
+本轮实际HTTP导入/翻译成功；rewrite删“um hello world”的um为1/3，超过共享20%改动率，正确回退并显示“修改超出允许范围，已保留原句”。工具要求diff/无据建议的断言因此拒收，不是产品守卫错误。下一轮改用八词句删一个填充词（12.5%），不改生产规则、不重派旧UUID。原始响应与失败proof已归档。八次终态音频误差100ms、空音轨pause=no/540→540的已知失败继续记录，设置重启/安全存储分项通过。整条新增采纳/导出/H.264链尚未完成。

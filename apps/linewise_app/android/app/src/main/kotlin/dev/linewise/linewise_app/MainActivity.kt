@@ -1,5 +1,6 @@
 package dev.linewise.linewise_app
 
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +22,12 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.linewise/media")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "isEmulator" -> result.success(
+                        Build.FINGERPRINT.startsWith("generic") ||
+                            Build.HARDWARE.contains("goldfish") ||
+                            Build.HARDWARE.contains("ranchu") ||
+                            Build.MODEL.contains("sdk_gphone"),
+                    )
                     "decode" -> {
                         val id = call.argument<String>("jobId")
                         val source = call.argument<String>("sourcePath")

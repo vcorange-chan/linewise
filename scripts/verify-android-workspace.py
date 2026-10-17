@@ -28,7 +28,8 @@ def main():
         raise ValueError("Invalid package")
     repo = Path(__file__).resolve().parents[1]
     fixture = repo / "apps/linewise_app/tool/fixtures/video-clock.mp4"
-    if not args.apk.is_file() or not fixture.is_file():
+    h264_fixture = fixture.with_name("video-clock-h264.mp4")
+    if not args.apk.is_file() or not fixture.is_file() or not h264_fixture.is_file():
         raise ValueError("Existing tool APK and colorful video fixture required")
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     output = repo / "target/android-workspace-proof" / run_id
@@ -58,11 +59,11 @@ def main():
     def capture_requests():
         result = adb(
             "shell", "run-as", args.package, "find", "files", "-maxdepth", "2",
-            "-name", "capture-request.json", check=False,
+            "-name", "capture-request*.json", check=False,
         ).decode("utf-8", "replace")
         return {
             line.strip() for line in result.splitlines()
-            if re.fullmatch(r"files/native-proof-\d+/capture-request\.json", line.strip())
+            if re.fullmatch(r"files/native-proof-\d+/capture-request(?:-h264)?\.json", line.strip())
         }
 
     evidence = {
@@ -73,6 +74,7 @@ def main():
         "apk_sha256": digest(args.apk),
         "apk_bytes": args.apk.stat().st_size,
         "fixture_sha256": digest(fixture),
+        "h264_comparison_fixture_sha256": digest(h264_fixture),
         "status": "running",
     }
     try:
@@ -93,6 +95,10 @@ def main():
             raise RuntimeError("Installed APK differs from the explicit artifact")
         evidence["android_abi"] = adb("shell", "getprop", "ro.product.cpu.abi").decode().strip()
         evidence["android_sdk"] = adb("shell", "getprop", "ro.build.version.sdk").decode().strip()
+        evidence["android_graphics_environment"] = {
+            name: adb("shell", "getprop", name).decode().strip()
+            for name in ("ro.hardware", "ro.product.model", "ro.build.fingerprint")
+        }
         evidence["page_size"] = int(adb("shell", "getconf", "PAGESIZE"))
         before = proofs()
         handled_captures = capture_requests()
@@ -107,6 +113,16 @@ def main():
         transferred = adb("shell", "run-as", args.package, "sha256sum", remote_fixture)
         if transferred.split()[0].decode() != evidence["fixture_sha256"]:
             raise RuntimeError("Fixture binary transfer checksum mismatch")
+        staging = "/data/local/tmp/linewise-workspace-" + uuid.uuid4().hex
+        remote_h264 = "files/workspace-video-clock-h264.mp4"
+        adb("push", str(h264_fixture), staging)
+        try:
+            adb("shell", "run-as", args.package, "cp", staging, remote_h264)
+        finally:
+            adb("shell", "rm", "-f", staging)
+        transferred = adb("shell", "run-as", args.package, "sha256sum", remote_h264)
+        if transferred.split()[0].decode() != evidence["h264_comparison_fixture_sha256"]:
+            raise RuntimeError("H.264 fixture transfer checksum mismatch")
         # APK replacement keeps private data; each tool run creates a fresh root.
         adb("logcat", "-c")
         start = adb("shell", "am", "start", "-W", "-n", args.package + "/.MainActivity")
@@ -117,16 +133,18 @@ def main():
         while time.monotonic() < deadline:
             for capture_request in capture_requests() - handled_captures:
                 capture = json.loads(adb("exec-out", "run-as", args.package, "cat", capture_request))
-                if capture != {"name": "study-video"}:
+                if capture not in ({"name": "study-video"}, {"name": "study-video-h264"}):
                     raise RuntimeError("Unexpected native screen capture request")
+                capture_name = capture["name"]
                 screenshot = adb("exec-out", "screencap", "-p")
                 if not screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
                     raise RuntimeError("Android display capture did not return PNG")
-                (output / "study-video-device.png").write_bytes(screenshot)
+                filename = capture_name + "-device.png"
+                (output / filename).write_bytes(screenshot)
                 capture_root = capture_request.rsplit("/", 1)[0]
-                adb("shell", "run-as", args.package, "touch", capture_root + "/capture-study-video.done")
+                adb("shell", "run-as", args.package, "touch", capture_root + "/capture-" + capture_name + ".done")
                 handled_captures.add(capture_request)
-                evidence["native_screen_captured"] = "study-video-device.png"
+                evidence.setdefault("native_screens_captured", []).append(filename)
             candidates = proofs() - before
             if len(candidates) > 1:
                 raise RuntimeError("Multiple new proof roots; refusing ambiguous result")

@@ -337,10 +337,12 @@ Future<Uri?> saveCourseToUser(WorkspaceController workspace) async {
 }
 
 class MediaKitDevice implements PlaybackDevice {
-  MediaKitDevice({required this.onPosition, this.onPause});
+  MediaKitDevice({required this.onPosition, this.onPause, this.onNativeLog});
   final Future<void> Function(int) onPosition;
   final FutureOr<void> Function(int? audioClockMs, Map<String, dynamic> view)?
   onPause;
+  final void Function(String message)? onNativeLog;
+  StreamSubscription<PlayerLog>? _nativeLog;
   Player? _player;
   VideoController? _video;
   Timer? _clock;
@@ -373,8 +375,34 @@ class MediaKitDevice implements PlaybackDevice {
     try {
       if (_player == null) {
         MediaKit.ensureInitialized();
-        _player = Player();
-        _video = VideoController(_player!);
+        _player = Player(
+          configuration: PlayerConfiguration(
+            logLevel: onNativeLog == null
+                ? MPVLogLevel.error
+                : MPVLogLevel.debug,
+          ),
+        );
+        if (onNativeLog != null) {
+          _nativeLog = _player!.stream.log.listen(
+            (entry) => onNativeLog!(entry.toString()),
+          );
+        }
+        final emulator =
+            Platform.isAndroid &&
+            await _mediaChannel.invokeMethod<bool>('isEmulator') == true;
+        _video = VideoController(
+          _player!,
+          // API 36 emulator guest EGL can reject mpv's GPU context even with
+          // software decoding. Render MediaCodec directly into its Surface;
+          // physical devices retain the normal backend.
+          // https://github.com/media-kit/media-kit/issues/1343
+          configuration: emulator
+              ? const VideoControllerConfiguration(
+                  vo: 'mediacodec_embed',
+                  hwdec: 'mediacodec',
+                )
+              : const VideoControllerConfiguration(),
+        );
         _clock = Timer.periodic(
           const Duration(milliseconds: 20),
           (_) => _tick(),
@@ -479,6 +507,7 @@ class MediaKitDevice implements PlaybackDevice {
   Future<void> dispose() async {
     _disposed = true;
     _clock?.cancel();
+    await _nativeLog?.cancel();
     await _serial.catchError((Object _) {});
     await _player?.dispose();
   }

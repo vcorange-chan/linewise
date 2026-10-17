@@ -113,7 +113,9 @@ Future<void> main() async {
                 'src_span': {'start': 0, 'end': 3},
                 'new_text': null,
                 'ts': null,
-                'grounded': raw == 'um hello world' ? false : null,
+                'grounded': raw.startsWith('um hello world welcome')
+                    ? false
+                    : null,
                 'reason': 'filler',
               },
             {
@@ -159,9 +161,14 @@ Future<void> main() async {
     final pauses = <int>[];
     final immediatePauses = <int>[];
     final stabilityDeltas = <int>[];
+    final nativeLogs = <String>[];
+    report['native_player_log'] = nativeLogs;
     late WorkspaceController controller;
     late final MediaKitDevice device;
     device = MediaKitDevice(
+      onNativeLog: (entry) {
+        if (nativeLogs.length < 3000) nativeLogs.add(entry);
+      },
       onPosition: (position) => controller.playbackIntent({
         'tick': {'position_ms': position},
       }),
@@ -434,6 +441,7 @@ Future<void> main() async {
       'current-vo',
       'vo-configured',
       'hwdec-current',
+      'track-list',
       'path',
       'pause',
     ]) {
@@ -444,6 +452,11 @@ Future<void> main() async {
       }
     }
     report['native_video_properties'] = videoProperties;
+    if (videoProperties['vid'] == 'no') {
+      (report['errors'] as List).add(
+        'Native video track is disabled for the color video fixture',
+      );
+    }
     final decodedFrame = await device.captureVideoFrame().timeout(
       const Duration(seconds: 5),
     );
@@ -564,7 +577,18 @@ Future<void> main() async {
           'Daily limits changed the retention target',
         );
         await settings.saveSettings(
-          {'profiles': <dynamic>[], 'routes': <String, dynamic>{}},
+          {
+            'profiles': [
+              {
+                'id': 'settings-fixture',
+                'endpoint': 'http://127.0.0.1:${fixture.port}/chat/completions',
+                'model': 'settings-fixture-model',
+                'credential_ref': 'smoke-credential',
+                'timeout_ms': 10000,
+              },
+            ],
+            'routes': {'group_fragments': 'settings-fixture'},
+          },
           {'smoke-credential': 'smoke-secret-value'},
           {...controller.preferences, 'smoke_setting': true},
         );
@@ -578,8 +602,11 @@ Future<void> main() async {
           !persisted.contains('smoke-secret-value'),
           'Credential leaked into ordinary settings',
         );
+        final activeCredentialRef =
+            (settings.serviceConfig['profiles'] as List).first['credential_ref']
+                as String;
         require(
-          (await loadSmokeSecrets())['smoke-credential'] ==
+          (await loadSmokeSecrets())[activeCredentialRef] ==
               'smoke-secret-value',
           'Settings secret missing',
         );
@@ -647,14 +674,23 @@ Future<void> main() async {
       'after_300_ms': frozen,
       'after_480_ms': later,
     };
-    require(
-      paused == 'yes' &&
-          frozen != null &&
-          later != null &&
-          (later - frozen).abs() <= 1,
-      'Invalidated media kept playing: $frozen -> $later',
-    );
-    report['invalidated_audio_clock_delta_ms'] = later! - frozen!;
+    final invalidationStopped =
+        paused == 'yes' &&
+        frozen != null &&
+        later != null &&
+        (later - frozen).abs() <= 1;
+    report['invalidated_audio_stopped'] = invalidationStopped;
+    if (!invalidationStopped) {
+      (report['errors'] as List).add(
+        'Invalidated media pause=$paused, clock $frozen -> $later',
+      );
+    }
+    report['invalidated_audio_clock_delta_ms'] = later == null || frozen == null
+        ? null
+        : later - frozen;
+    // Keep an independent known failure in the report and finish the remaining
+    // review/export checks under an explicit shared pause.
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
     await controller.reviewSentence(first, 'restore');
     final revision = controller.materialId;
     require(
@@ -686,19 +722,20 @@ Future<void> main() async {
     };
     // Explicit synthetic provider replies exercise all preparation dispatches
     // and the real review button; they are not semantic-quality evidence.
-    // The settings test intentionally reopened an empty provider configuration.
-    // Restore this isolated fixture before making any new provider requests.
+    // The settings test publishes a separate profile. Restore this isolated
+    // grouping fixture before making any new provider requests.
     await controller.api.configure(fixtureConfig, {
       'fixture-key': 'synthetic-fixture-credential',
     });
     final reviewSubtitle = File('${root.path}/review-fixture.srt');
     await reviewSubtitle.writeAsString(
-      '1\n00:00:00,000 --> 00:00:00,400\num hello world\n\n2\n00:00:00,400 --> 00:00:00,800\num good morning\n',
+      '1\n00:00:00,000 --> 00:00:00,400\num hello world welcome to this local practice\n\n2\n00:00:00,400 --> 00:00:00,800\num good morning welcome to this local practice\n',
     );
     await controller.importSubtitle(reviewSubtitle.path, 'en');
     report['review_fixture_import_notice'] = controller.notice;
     require(
-      controller.sentences.first['raw_text'] == 'um hello world',
+      controller.sentences.first['raw_text'] ==
+          'um hello world welcome to this local practice',
       'Review fixture import failed: ${controller.notice}',
     );
     await controller.prepare('zh');
@@ -736,8 +773,10 @@ Future<void> main() async {
     }
     require(
       controller.sentences.first['adopted_ungrounded'] == true &&
-          controller.sentences.first['raw_text'] == 'um hello world' &&
-          controller.sentences.first['clean_text'] == 'hello world',
+          controller.sentences.first['raw_text'] ==
+              'um hello world welcome to this local practice' &&
+          controller.sentences.first['clean_text'] ==
+              'hello world welcome to this local practice',
       'Review adoption did not preserve raw evidence and select suggested text',
     );
     await frame();
@@ -758,10 +797,68 @@ Future<void> main() async {
     require(
       exportedCourse['material_id'] == controller.materialId &&
           (exportedCourse['sentences'] as List).first['raw_text'] ==
-              'um hello world',
+              'um hello world welcome to this local practice',
       'Shared export lost selected course or original text',
     );
     report['actual_course_json_file'] = exported.path;
+    // Separate codec comparison: preserve the MPEG-4 failure and original file.
+    // Success here must not be reported as MPEG-4 support.
+    if (Platform.isAndroid) {
+      final h264Path =
+          '${File(mediaPath).parent.path}/workspace-video-clock-h264.mp4';
+      require(
+        await File(h264Path).exists(),
+        'H.264 comparison fixture missing',
+      );
+      final comparison = File('${root.path}/h264-comparison.srt');
+      await comparison.writeAsString(
+        '1\n00:00:00,000 --> 00:00:00,400\nh264 comparison first\n\n2\n00:00:00,400 --> 00:00:00,800\nh264 comparison second\n',
+      );
+      await controller.importSubtitle(comparison.path, 'en');
+      await controller.attachMedia(h264Path);
+      await controller.playbackIntent({
+        'mode': {'mode': 'continuous'},
+      });
+      captureDevice.maskTexture = false;
+      nav.selectRoot(ShellPageId.study);
+      await frame();
+      await controller.playbackIntent({'play': <String, dynamic>{}});
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await controller.playbackIntent({'pause': <String, dynamic>{}});
+      await frame();
+      final comparisonProperties = <String, dynamic>{};
+      for (final property in [
+        'vid',
+        'video-codec',
+        'video-params',
+        'current-vo',
+        'vo-configured',
+        'hwdec-current',
+        'track-list',
+        'path',
+        'pause',
+      ]) {
+        comparisonProperties[property] = await device.readPlaybackProperty(
+          property,
+        );
+      }
+      report['h264_comparison_properties'] = comparisonProperties;
+      await File('${root.path}/capture-request-h264.json')
+          .writeAsString(jsonEncode({'name': 'study-video-h264'}), flush: true);
+      final ack = File('${root.path}/capture-study-video-h264.done');
+      final waiting = Stopwatch()..start();
+      while (!await ack.exists() && waiting.elapsedMilliseconds < 5000) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+      report['h264_screencap_acknowledged'] = await ack.exists();
+      if (!await ack.exists()) {
+        (report['errors'] as List).add('H.264 comparison screencap missing');
+      }
+      if (comparisonProperties['vid'] == 'no') {
+        (report['errors'] as List).add('H.264 comparison video track disabled');
+      }
+      captureDevice.maskTexture = true;
+    }
     // The TXT entry must use the real Rust reading fallback, without a provider.
     final text = File('${root.path}/reading.txt');
     await text.writeAsString(
