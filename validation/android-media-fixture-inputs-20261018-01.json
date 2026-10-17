@@ -1,0 +1,77 @@
+{
+  "status": "host_fixture_prepared_not_device_playback",
+  "created_at_utc": "2026-10-17T21:32:13.977380+00:00",
+  "command": [
+    "C:\\Users\\1\\AppData\\Local\\Programs\\ffmpeg\\bin\\ffmpeg.exe",
+    "-nostdin",
+    "-n",
+    "-stream_loop",
+    "60",
+    "-i",
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\tool\\fixtures\\video-clock-h264.mp4",
+    "-t",
+    "61",
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0",
+    "-c",
+    "copy",
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-fixtures-20261018-01\\video-clock-h264-repeated-61s.mp4"
+  ],
+  "exit_code": 0,
+  "output": {
+    "path": "target/media-memory-fixtures-20261018-01/video-clock-h264-repeated-61s.mp4",
+    "sha256": "ecc98b08b940ddb78832c332e29f600d868f051495560a5af84bd4ed3757eb19",
+    "bytes": 1658770,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 160,
+          "height": 90,
+          "duration": "61.008870"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "duration": "61.005000"
+        }
+      ],
+      "format": {
+        "duration": "61.008870"
+      }
+    }
+  },
+  "inputs": {
+    "h264": {
+      "path": "apps/linewise_app/tool/fixtures/video-clock-h264.mp4",
+      "before_sha256": "bffb80ba13b86a8b727787d2a8146975bb53e99ad22f25098f77c0d2a49ae2be",
+      "after_sha256": "bffb80ba13b86a8b727787d2a8146975bb53e99ad22f25098f77c0d2a49ae2be"
+    },
+    "mpeg4": {
+      "path": "apps/linewise_app/tool/fixtures/video-clock.mp4",
+      "before_sha256": "0b5f761bf332bc53bccaa4b2054d0e507d3e6b0e13b8dedfa3b33399df26b31e",
+      "after_sha256": "0b5f761bf332bc53bccaa4b2054d0e507d3e6b0e13b8dedfa3b33399df26b31e"
+    },
+    "natural95": {
+      "path": "target/course-test-media-20261018/math2302-natural-95s-lifecycle-02.wav",
+      "before_sha256": "df410249a60418a06d173cea0d1a7d4dcb9e0e60a7af3424592461561b41741c",
+      "after_sha256": "df410249a60418a06d173cea0d1a7d4dcb9e0e60a7af3424592461561b41741c"
+    }
+  },
+  "natural_pcm": {
+    "frames": 1520000,
+    "rate": 16000,
+    "channels": 1,
+    "sample_width": 2
+  },
+  "limits": [
+    "One-second authored color-counter/AAC video repeated for container duration; not unique 61-second natural content.",
+    "Stream-copy remux only; declared PCM/WAV is separate and is not claimed sample-equivalent to AAC.",
+    "No device, player, model or network invocation; no playback, sound quality or memory acceptance."
+  ]
+}

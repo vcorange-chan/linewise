@@ -25,6 +25,8 @@ Android API3桥接Profile诊断尚未通过；修正版Profile已构建但未部
 
 新增声明词戳夹具已通过Windows真实共享FFI预检，5 passed/0 skip。独立样本核对确认短/长raw与clean帧数一致、字节不同，静音区为零、fade之外样本一致，原视频未改，见 `../android-media-fixture-host-preflight-20261018-01.json`。这是处理链证据，不能代替手机播放器或真实语义质量；显式Profile入口与host采集仍在准备。
 
+后续并行播放使用的长视频已在主机准备：由既有1秒H264/AAC彩条无重编码循环封装，容器61.008870秒；原两段视频和95秒自然WAV的哈希前后不变。完整命令、输出SHA、实际各轨时长和局限见 `../android-media-fixture-inputs-20261018-01.json`。该输入不是61秒自然录像，也不证明播放器已运行。
+
 不得修改用户资料库、清除App数据、增加生产诊断路由或放宽Release保护。Windows可见GUI/干净机、真实兼容API、至少五段人工试听及完整4h性能仍独立跟踪，不由本记录自动通过。
 
 关联代码：`apps/linewise_app/tool/native_validation.dart`、`tool/android_short_flow.dart`、`tool/windows_short_flow.dart`、`lib/src/workspace/platform.dart`。关联依据：ADR-CODEX-02、ADR-CODEX-05、`Productmanager/docs/09-非功能需求NFR.md`。
