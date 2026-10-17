@@ -68,7 +68,7 @@
 - [ ] 最新完整 APK 安装启动
 - [ ] SAF 文件导入与授权回收
 - [ ] 系统安全凭据存储实际读写
-- [x] Android 本机 ASR 实际运行（模拟器 JNI small 模型：1 段/15 词、37.218 秒；内存仍超 400MB 门，性能项未通过）
+- [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
 - [ ] Android 学习/听写/复习/播放完整流程
 - [ ] 生命周期、前后台与返回恢复
 - [ ] 小屏布局和设备性能验收
@@ -87,4 +87,6 @@
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
 
-本次新增依据：`target/media-android-proof/asr-response.json` 与 `asr-verification.json` 的实际 JNI 推理输出。small 模型实测峰值超过 740,000 KiB，不能据此宣布手机性能、完整 App 流程或阶段 5 已完成；量化和端到端联调继续。
+最新进展未增加验收项：六页实际业务已提交 `8176a4c`，完整 Windows debug 构建成功，正在做整页原生运行与播放时钟验收。短英文 TXT 已实际完成 CTC → 共用 App → SQLite → 重启（3 句、15 词），长媒体、中文、Android 对齐及播放仍待验证，阶段 2/3 对应项暂不勾选。
+
+Android 不可变证据：`target/media-android-proof/asr-runs/20261017T084257Z-e539bafff7b8/`，base-q5_1 模型 SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`，15 词真值一致、8.835 秒、目标进程峰值 394,256,384 bytes。该测试未启动 FlutterEngine，不能代替完整 App 前台并发内存验收。small F16 和 Q4 均仍超过 400MB；旧 latest 别名会被后续运行更新，引用实测时使用不可变 run 目录。

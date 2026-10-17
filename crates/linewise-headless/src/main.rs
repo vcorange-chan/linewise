@@ -103,6 +103,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err("invalid JSON-RPC version".into())
         } else {
             match rpc.method.as_str() {
+                "process_text" => {
+                    match serde_json::from_value::<linewise_app::text_import::ProcessTextRequest>(
+                        rpc.params,
+                    ) {
+                        Ok(request) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(app.process_text(request, None, now))
+                                .map(|r| json!(r))
+                                .map_err(|e| e.to_string())
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
                 "process_subtitle" => {
                     match serde_json::from_value::<ProcessSubtitleRequest>(rpc.params) {
                         Ok(request) => {

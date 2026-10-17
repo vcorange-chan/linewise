@@ -79,7 +79,22 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         ffprobe_path: None,
         source_media_path: None,
     };
+    assert!(app
+        .playback("c", PlaybackIntent::Snapshot {})
+        .unwrap()
+        .audio_path
+        .is_none());
+    let clock = app.playback_reader();
     let assets = media::attach_audio_request(&app, request(), 100).unwrap();
+    assert!(clock
+        .command_if_cached("c", PlaybackIntent::Snapshot {})
+        .unwrap()
+        .is_none());
+    assert!(app
+        .playback("c", PlaybackIntent::Snapshot {})
+        .unwrap()
+        .audio_path
+        .is_some());
     assert_eq!(assets.contract.source_pcm_samples, 32000);
     assert!(assets.contract.verify_length_unchanged());
     std::fs::remove_file(&source).unwrap();
@@ -102,8 +117,9 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         )
         .unwrap();
     assert_eq!(deferred.audio_track, AudioTrack::Raw);
-    let paused = app
-        .playback("c", PlaybackIntent::Tick { position_ms: 2001 })
+    let paused = clock
+        .command_if_cached("c", PlaybackIntent::Tick { position_ms: 2001 })
+        .unwrap()
         .unwrap();
     assert!(!paused.playing);
     assert_eq!(paused.audio_track, AudioTrack::Clean);
@@ -111,4 +127,22 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         paused.audio_path.as_deref(),
         Some(assets.clean_audio_path.as_str())
     );
+    app.playback("c", PlaybackIntent::Play {}).unwrap();
+    app.invalidate_playback("c").unwrap();
+    let stopped = clock
+        .command_if_cached("c", PlaybackIntent::Tick { position_ms: 1500 })
+        .unwrap()
+        .unwrap();
+    assert!(!stopped.playing);
+    // Snapshot must reload newly attached/rebuilt assets rather than perpetually
+    // returning the paused pre-attachment cache (which may have no audio path).
+    assert!(clock
+        .command_if_cached("c", PlaybackIntent::Snapshot {})
+        .unwrap()
+        .is_none());
+    assert!(clock
+        .command_if_cached("c", PlaybackIntent::Play {})
+        .unwrap()
+        .is_none());
+    assert!(app.playback("c", PlaybackIntent::Play {}).unwrap().playing);
 }

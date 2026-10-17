@@ -34,6 +34,7 @@ pub struct RatingRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseSummary {
+    pub reading_only: bool,
     pub material_id: String,
     pub language: String,
     pub sentence_count: usize,
@@ -47,8 +48,8 @@ pub struct SentenceView {
     pub fallback_reason: Option<String>,
     pub diff: Vec<linewise_core::guard::TokenDiff>,
     pub sentence_id: String,
-    pub start_ms: u64,
-    pub end_ms: u64,
+    pub start_ms: Option<u64>,
+    pub end_ms: Option<u64>,
     pub raw_text: String,
     pub clean_text: String,
     pub translation: Option<String>,
@@ -56,6 +57,8 @@ pub struct SentenceView {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseView {
+    pub reading_only: bool,
+    pub reading_notice: Option<String>,
     pub material_id: String,
     pub language: String,
     pub sentences: Vec<SentenceView>,
@@ -115,22 +118,71 @@ fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
 }
 impl App {
     pub fn library(&self) -> Result<Vec<CourseSummary>, AppError> {
-        Ok(self
+        let mut library: Vec<_> = self
             .stores
             .materials
             .list()?
             .iter()
             .map(|m| CourseSummary {
+                reading_only: false,
                 material_id: m.material_id.clone(),
                 language: m.raw.lang.clone(),
                 sentence_count: m.sentences.len(),
             })
-            .collect())
+            .collect();
+        let material_ids: std::collections::BTreeSet<_> =
+            library.iter().map(|m| m.material_id.clone()).collect();
+        for draft in self.stores.materials.list_reading()? {
+            if !material_ids.contains(&draft.material_id) {
+                library.push(CourseSummary {
+                    reading_only: true,
+                    material_id: draft.material_id,
+                    language: draft.language,
+                    sentence_count: draft.sentences.len(),
+                });
+            }
+        }
+        library.sort_by(|a, b| a.material_id.cmp(&b.material_id));
+        Ok(library)
     }
     pub fn course(&self, id: &str) -> Result<CourseView, AppError> {
-        let m = self
-            .material(id)?
-            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let m = match self.material(id)? {
+            Some(material) => material,
+            None => {
+                let draft = self
+                    .stores
+                    .materials
+                    .get_reading(id)?
+                    .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+                return Ok(CourseView {
+                    reading_only: true,
+                    reading_notice: Some(
+                        "尚无可靠的音频定位，当前为阅读稿。原文已保留，可配置对齐后重新处理。"
+                            .into(),
+                    ),
+                    material_id: draft.material_id.clone(),
+                    language: draft.language,
+                    sentences: draft
+                        .sentences
+                        .into_iter()
+                        .enumerate()
+                        .map(|(index, text)| SentenceView {
+                            restored: false,
+                            adopted_ungrounded: false,
+                            has_ungrounded: false,
+                            fallback_reason: None,
+                            diff: vec![],
+                            sentence_id: format!("reading:{}:{index}", draft.material_id),
+                            start_ms: None,
+                            end_ms: None,
+                            raw_text: text.clone(),
+                            clean_text: text,
+                            translation: None,
+                        })
+                        .collect(),
+                });
+            }
+        };
         let mut ordinals = std::collections::BTreeMap::new();
         let sentences = m
             .sentences
@@ -169,8 +221,8 @@ impl App {
                         .map(|script| linewise_core::guard::token_diff(&s.raw_text, script))
                         .unwrap_or_default(),
                     sentence_id,
-                    start_ms: s.start_ms,
-                    end_ms: s.end_ms,
+                    start_ms: Some(s.start_ms),
+                    end_ms: Some(s.end_ms),
                     raw_text: s.raw_text.clone(),
                     clean_text,
                     translation,
@@ -178,6 +230,8 @@ impl App {
             })
             .collect::<Result<Vec<_>, AppError>>()?;
         Ok(CourseView {
+            reading_only: false,
+            reading_notice: None,
             material_id: id.into(),
             language: m.raw.lang,
             sentences,

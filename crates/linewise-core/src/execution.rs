@@ -33,6 +33,25 @@ pub struct SentenceChoice {
     pub restored: bool,
     pub adopted_ungrounded: bool,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadingReason {
+    MissingAudio,
+    SegmentationFailed,
+    AlignmentUnavailable,
+    AlignmentFailed,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadingDraft {
+    pub material_id: String,
+    pub source_hash: String,
+    pub processing_fingerprint: String,
+    pub language: String,
+    pub raw_text: String,
+    pub sentences: Vec<String>,
+    pub reason: ReadingReason,
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaAssets {

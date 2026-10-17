@@ -266,3 +266,26 @@ fn configuration_is_non_secret_and_zero_network_and_rejects_fake_independence() 
     unknown["api_key"] = "should-not-be-here".into();
     assert!(serde_json::from_value::<ProviderConfig>(unknown).is_err());
 }
+
+#[test]
+fn untimed_text_uses_registered_group_route_without_rewriting_source() {
+    let source = " Hello.\n第二句🙂  ";
+    let raw = envelope(&serde_json::json!({"sentences":[" Hello.\n","第二句🙂  "]}).to_string());
+    let (url, incoming, server) = server(200, "", raw.clone(), 0);
+    let provider = registry(config(url));
+    let request=serde_json::to_vec(&serde_json::json!({"operation":"group_fragments","mode":"untimed_text","text":source,"language":"en"})).unwrap();
+    let result = block_on(provider.send("text-task", &request)).unwrap();
+    assert_eq!(result, raw);
+    let incoming = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    let end = incoming.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let body: Value = serde_json::from_slice(&incoming[end + 4..]).unwrap();
+    assert_eq!(body["model"], "cheap-model");
+    let payload: Value =
+        serde_json::from_str(body["messages"][1]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(payload["text"], source);
+    assert!(body["messages"][0]["content"]
+        .as_str()
+        .unwrap()
+        .contains("\"sentences\""));
+    server.join().unwrap();
+}

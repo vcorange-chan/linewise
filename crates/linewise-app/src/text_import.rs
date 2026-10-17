@@ -1,0 +1,331 @@
+//! TXT正文单源保留。语义切片→本地forced alignment；失败真实保存阅读稿。
+use crate::{
+    contract::{CommandResult, Event, SentenceGrouping},
+    executor, App, AppError,
+};
+use linewise_core::{
+    cachekey::content_hash,
+    decode_bytes,
+    execution::{valid_request_id, ReadingDraft, ReadingReason},
+    Stage, Subtitle,
+};
+use linewise_providers::transport::RawProvider;
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessTextRequest {
+    pub idempotency_key: String,
+    pub source: Vec<u8>,
+    pub language: String,
+    pub audio_path: Option<String>,
+    pub audio_hash: Option<String>,
+    pub audio_duration_ms: Option<u64>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextSegmentation {
+    pub sentences: Vec<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAlignmentRequest {
+    pub operation: String,
+    pub audio_path: String,
+    pub source_hash: String,
+    pub language: String,
+    pub sentences: Vec<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextAlignmentStatus {
+    Aligned,
+    Unsupported,
+    Failed,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextAlignmentResponse {
+    pub status: TextAlignmentStatus,
+    pub subtitle: Option<Subtitle>,
+    pub reason: Option<String>,
+}
+impl App {
+    pub async fn process_text(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
+        if !valid_request_id(&request.idempotency_key)
+            || request.source.is_empty()
+            || request.source.len() > 16 * 1024 * 1024
+            || request.language.is_empty()
+        {
+            return Err(AppError::Invalid(
+                "valid UUID, text and language required".into(),
+            ));
+        }
+        let source_hash = content_hash(&request.source);
+        let (raw_text, _) = decode_bytes(&request.source);
+        if raw_text.trim().is_empty() {
+            return Err(AppError::Invalid("text draft is empty".into()));
+        }
+        #[derive(Serialize)]
+        struct Identity<'a> {
+            version: u32,
+            source_hash: &'a str,
+            language: &'a str,
+            audio_hash: &'a Option<String>,
+            audio_duration_ms: Option<u64>,
+            audio_present: bool,
+            segment_provider: &'a str,
+            alignment_provider: Option<&'a str>,
+        }
+        let identity = serde_json::to_vec(&Identity {
+            version: 1,
+            source_hash: &source_hash,
+            language: &request.language,
+            audio_hash: &request.audio_hash,
+            audio_duration_ms: request.audio_duration_ms,
+            audio_present: request.audio_path.is_some(),
+            segment_provider: self.provider.identity(),
+            alignment_provider: alignment.as_ref().map(|p| p.identity()),
+        })
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let fingerprint = content_hash(&identity);
+        if let Some(result) =
+            self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms)?
+        {
+            return Ok(result);
+        }
+        if let Some(draft) = self.stores.materials.get_reading(&source_hash)? {
+            if draft.processing_fingerprint == fingerprint {
+                let result = CommandResult {
+                    material_id: draft.material_id,
+                    sentence_count: draft.sentences.len(),
+                };
+                self.finish(&request.idempotency_key, &fingerprint, &result)?;
+                return Ok(result);
+            }
+        }
+        // 无音频/无本地runtime时不为注定不能对齐的稿件额外派发付费划句。
+        if request.audio_path.is_none() {
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                vec![raw_text.clone()],
+                ReadingReason::MissingAudio,
+            );
+        }
+        let Some(alignment) = alignment else {
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                vec![raw_text.clone()],
+                ReadingReason::AlignmentUnavailable,
+            );
+        };
+        if request
+            .audio_hash
+            .as_ref()
+            .is_none_or(|h| h.len() != 64 || !h.bytes().all(|b| b.is_ascii_hexdigit()))
+            || request
+                .audio_duration_ms
+                .is_none_or(|ms| ms == 0 || ms > 14_400_000)
+        {
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                vec![raw_text.clone()],
+                ReadingReason::AlignmentUnavailable,
+            );
+        }
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Segment,
+            percent: 0,
+        });
+        #[derive(Serialize)]
+        struct SegmentRequest<'a> {
+            operation: &'a str,
+            mode: &'a str,
+            processing_version: u32,
+            language: &'a str,
+            text: &'a str,
+        }
+        let bytes = serde_json::to_vec(&SegmentRequest {
+            operation: "group_fragments",
+            mode: "untimed_text",
+            processing_version: 1,
+            language: &request.language,
+            text: &raw_text,
+        })
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let task = content_hash(
+            format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
+        );
+        let grouped: Result<TextSegmentation, _> =
+            executor::execute(&*self.stores.checkpoints, &*self.provider, &task, &bytes).await;
+        self.check_cancelled()?;
+        let sentences = match grouped {
+            Ok(grouped)
+                if !grouped.sentences.is_empty()
+                    && grouped.sentences.iter().all(|s| !s.is_empty())
+                    && grouped.sentences.concat() == raw_text =>
+            {
+                grouped.sentences
+            }
+            Err(AppError::Storage(error)) => return Err(AppError::Storage(error)),
+            _ => {
+                return self.save_reading(
+                    &request,
+                    &source_hash,
+                    &fingerprint,
+                    &raw_text,
+                    vec![raw_text.clone()],
+                    ReadingReason::SegmentationFailed,
+                )
+            }
+        };
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Segment,
+            percent: 100,
+        });
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Refill,
+            percent: 0,
+        });
+        let bytes = serde_json::to_vec(&LocalAlignmentRequest {
+            operation: "align_text".into(),
+            audio_path: request.audio_path.clone().unwrap_or_default(),
+            source_hash: request.audio_hash.clone().unwrap_or_default(),
+            language: request.language.clone(),
+            sentences: sentences.clone(),
+        })
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let task =
+            content_hash(format!("{}:{}", alignment.identity(), content_hash(&bytes)).as_bytes());
+        self.check_cancelled()?;
+        let aligned: Result<TextAlignmentResponse, _> =
+            executor::execute(&*self.stores.checkpoints, &*alignment, &task, &bytes).await;
+        self.check_cancelled()?;
+        let reply = match aligned {
+            Ok(reply) => reply,
+            Err(AppError::Storage(error)) => return Err(AppError::Storage(error)),
+            Err(AppError::Provider(linewise_providers::ProviderError::NotSent { .. })) => {
+                return self.save_reading(
+                    &request,
+                    &source_hash,
+                    &fingerprint,
+                    &raw_text,
+                    sentences,
+                    ReadingReason::AlignmentUnavailable,
+                )
+            }
+            Err(_) => {
+                return self.save_reading(
+                    &request,
+                    &source_hash,
+                    &fingerprint,
+                    &raw_text,
+                    sentences,
+                    ReadingReason::AlignmentFailed,
+                )
+            }
+        };
+        if reply.status != TextAlignmentStatus::Aligned {
+            let reason = if reply.status == TextAlignmentStatus::Unsupported {
+                ReadingReason::AlignmentUnavailable
+            } else {
+                ReadingReason::AlignmentFailed
+            };
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                sentences,
+                reason,
+            );
+        }
+        let Some(raw) = reply.subtitle else {
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                sentences,
+                ReadingReason::AlignmentFailed,
+            );
+        };
+        let valid = raw.lang == request.language
+            && raw.cues.len() == sentences.len()
+            && raw.cues.iter().zip(&sentences).all(|(cue, text)| {
+                cue.text == *text
+                    && !cue.words.is_empty()
+                    && !cue.end_estimated
+                    && Some(cue.end_ms) <= request.audio_duration_ms
+            })
+            && raw.cues.windows(2).all(|c| c[0].end_ms <= c[1].start_ms)
+            && linewise_core::validate_subtitle(&raw).is_ok();
+        if !valid {
+            return self.save_reading(
+                &request,
+                &source_hash,
+                &fingerprint,
+                &raw_text,
+                sentences,
+                ReadingReason::AlignmentFailed,
+            );
+        }
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Refill,
+            percent: 100,
+        });
+        let groups = (0..raw.cues.len()).map(|i| vec![i]).collect();
+        let result = self.store_grouped(
+            &source_hash,
+            &fingerprint,
+            raw.clone(),
+            raw,
+            SentenceGrouping { groups },
+        )?;
+        self.finish(&request.idempotency_key, &fingerprint, &result)?;
+        Ok(result)
+    }
+    fn save_reading(
+        &mut self,
+        request: &ProcessTextRequest,
+        source_hash: &str,
+        fingerprint: &str,
+        raw_text: &str,
+        sentences: Vec<String>,
+        reason: ReadingReason,
+    ) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
+        let count = sentences.len();
+        let id = self.stores.materials.put_reading(&ReadingDraft {
+            material_id: source_hash.into(),
+            source_hash: source_hash.into(),
+            processing_fingerprint: fingerprint.into(),
+            language: request.language.clone(),
+            raw_text: raw_text.into(),
+            sentences,
+            reason,
+        })?;
+        let result = CommandResult {
+            material_id: id,
+            sentence_count: count,
+        };
+        self.finish(&request.idempotency_key, fingerprint, &result)?;
+        Ok(result)
+    }
+}

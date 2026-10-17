@@ -7,6 +7,7 @@ pub mod executor;
 pub mod playback;
 pub mod preparation;
 pub mod review;
+pub mod text_import;
 pub mod workspace;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
@@ -49,7 +50,7 @@ pub struct App {
     events: Arc<contract::EventLog>,
     cancellation: cancellation::CancellationToken,
     playback:
-        std::sync::Mutex<std::collections::BTreeMap<String, crate::playback::PlaybackSession>>,
+        Arc<std::sync::Mutex<std::collections::BTreeMap<String, crate::playback::PlaybackSession>>>,
 }
 impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
@@ -59,7 +60,7 @@ impl App {
             provider,
             events: Arc::default(),
             cancellation: cancellation::CancellationToken::default(),
-            playback: std::sync::Mutex::new(std::collections::BTreeMap::new()),
+            playback: Arc::default(),
         }
     }
     pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) {
@@ -79,13 +80,29 @@ impl App {
     }
 
     /// 第一条实际链：UTF 字幕→派生线性轨→录制分组→无损切句→二切→SQLite。
-    /// 无音频/TXT 对齐能力时明确报错，不伪装完整制课。
+    /// TXT 无可靠音频时保存阅读稿，绝不生成猜测时间戳。
     pub async fn process_subtitle(
         &mut self,
         request: ProcessSubtitleRequest,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
+        if request.format == SubtitleFormat::Txt {
+            return self
+                .process_text(
+                    text_import::ProcessTextRequest {
+                        idempotency_key: request.idempotency_key,
+                        source: request.source,
+                        language: request.language,
+                        audio_path: None,
+                        audio_hash: None,
+                        audio_duration_ms: None,
+                    },
+                    None,
+                    now_ms,
+                )
+                .await;
+        }
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }
@@ -112,9 +129,6 @@ impl App {
             self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms)?
         {
             return Ok(result);
-        }
-        if request.format == SubtitleFormat::Txt {
-            return Err(AppError::Invalid("TXT requires audio alignment".into()));
         }
         let (text, _) = decode_bytes(&request.source);
         let raw = Subtitle {
@@ -218,11 +232,19 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.store_grouped(source_hash,fingerprint,raw,linear,grouping)
+        self.store_grouped(source_hash, fingerprint, raw, linear, grouping)
     }
     /// 已确认分组的共用落地路径；TXT对齐后不再次付费分组。
-    fn store_grouped(&mut self,source_hash:&str,fingerprint:&str,raw:Subtitle,linear:Subtitle,grouping:SentenceGrouping)->Result<CommandResult,AppError> {
-        linewise_core::validate::validate_subtitle(&linear).map_err(|e|AppError::Invalid(format!("subtitle validation: {e:?}")))?;
+    fn store_grouped(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: SentenceGrouping,
+    ) -> Result<CommandResult, AppError> {
+        linewise_core::validate::validate_subtitle(&linear)
+            .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
         self.emit(Event::TaskStageChanged {

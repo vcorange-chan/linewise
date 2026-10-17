@@ -124,10 +124,13 @@ pub fn attach_pcm(
         return Err("audio must be at most four hours".into());
     }
     let course = app.course(id).map_err(message)?;
+    if course.reading_only {
+        return Err("reading draft needs verified alignment before audio playback".into());
+    }
     if course
         .sentences
         .iter()
-        .any(|s| s.end_ms > info.duration_ms())
+        .any(|s| s.end_ms.is_none_or(|end| end > info.duration_ms()))
     {
         return Err("audio is shorter than subtitle timeline".into());
     }

@@ -34,9 +34,26 @@ struct SourceManifest {
     pcm_hash: String,
     duration_ms: u64,
 }
-struct PreparedSource {
-    path: PathBuf,
-    origin_hash: Option<String>,
+pub(crate) struct PreparedSource {
+    pub(crate) path: PathBuf,
+    pub(crate) origin_hash: Option<String>,
+}
+/// 音频解码与Whisper模型配置独立，TXT对齐和ASR共用稳定派生文件。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceDecodeConfig {
+    pub ffmpeg: PathBuf,
+    pub ffprobe: Option<PathBuf>,
+    pub job_root: PathBuf,
+}
+impl From<&WhisperConfig> for SourceDecodeConfig {
+    fn from(config: &WhisperConfig) -> Self {
+        Self {
+            ffmpeg: config.ffmpeg.clone(),
+            ffprobe: config.ffprobe_path.clone(),
+            job_root: config.job_root.clone(),
+        }
+    }
 }
 
 /// 无字幕视频/MP3入口先在本地抽轨，再进入同一个ASR/分组链。
@@ -52,11 +69,12 @@ pub async fn process_source_file(
     let asr = whisper_provider_with_cancel(config.clone(), cancel.clone())?;
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     let source = request.pcm_path.clone();
+    let decode_config = SourceDecodeConfig::from(&config);
     let (tx, rx) = futures_channel::oneshot::channel();
     std::thread::Builder::new()
         .name("linewise-source-decode".into())
         .spawn(move || {
-            let _ = tx.send(prepare_source(&source, &config, &control));
+            let _ = tx.send(prepare_source(&source, &decode_config, &control));
         })
         .map_err(|_| "cannot start media decoding worker".to_string())?;
     let prepared = rx
@@ -74,9 +92,9 @@ pub async fn process_source_file(
     )
     .await
 }
-fn prepare_source(
+pub(crate) fn prepare_source(
     source: &Path,
-    config: &WhisperConfig,
+    config: &SourceDecodeConfig,
     control: &ProcessControl,
 ) -> Result<PreparedSource, String> {
     use linewise_media::runtime::{FfmpegRuntime, MediaRuntime};
@@ -140,7 +158,7 @@ fn prepare_source(
     .is_some();
     if !verified {
         let ffprobe = config
-            .ffprobe_path
+            .ffprobe
             .as_ref()
             .ok_or("configure ffprobe before importing video or compressed audio")?;
         let stamp = std::time::SystemTime::now()
@@ -267,20 +285,21 @@ mod source_tests {
             assert!(output.status.success(), "fixture generation failed");
             let control = ProcessControl::default();
             let source_hash = file_sha256(&input, &control).unwrap();
-            let first = prepare_source(&input, &config, &control).unwrap();
+            let decode_config = SourceDecodeConfig::from(&config);
+            let first = prepare_source(&input, &decode_config, &control).unwrap();
             assert_eq!(first.origin_hash.as_deref(), Some(source_hash.as_str()));
             let pcm_hash = file_sha256(&first.path, &control).unwrap();
             assert_ne!(pcm_hash, source_hash);
             assert!(wav::inspect(&first.path).unwrap().duration_ms() > 1000);
             let moved = root.join(format!("renamed.{format}"));
             std::fs::rename(&input, &moved).unwrap();
-            let second = prepare_source(&moved, &config, &control).unwrap();
+            let second = prepare_source(&moved, &decode_config, &control).unwrap();
             assert_eq!(first.path, second.path);
             assert_eq!(file_sha256(&second.path, &control).unwrap(), pcm_hash);
             // 模拟PCM已落盘但manifest事务尚未完成时中断；必须重建而非猜测已完成。
             let manifest = first.path.parent().unwrap().join("source.json");
             std::fs::remove_file(&manifest).unwrap();
-            let third = prepare_source(&moved, &config, &control).unwrap();
+            let third = prepare_source(&moved, &decode_config, &control).unwrap();
             assert_eq!(third.path, first.path);
             assert_eq!(file_sha256(&third.path, &control).unwrap(), pcm_hash);
             assert_eq!(file_sha256(&moved, &control).unwrap(), source_hash);

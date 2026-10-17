@@ -76,3 +76,10 @@ pub async fn import_local_transcript(
 ) -> anyhow::Result<CommandResult> {
     crate::bootstrap::import_local_transcript(request_json, now_ms).await
 }
+pub async fn process_text(
+    request_json: String,
+    alignment_config_json: Option<String>,
+    now_ms: i64,
+) -> anyhow::Result<CommandResult> {
+    crate::bootstrap::process_text(request_json, alignment_config_json, now_ms).await
+}

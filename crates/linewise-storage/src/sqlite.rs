@@ -45,7 +45,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 6 {
+        if version > 7 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -88,6 +88,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0006.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 6).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 7 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0007.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 7).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {
@@ -227,6 +234,21 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn put_reading(
+        &self,
+        draft: &linewise_core::execution::ReadingDraft,
+    ) -> Result<String, StorageError> {
+        review::put_reading(&mut *self.lock()?, draft)
+    }
+    fn get_reading(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::ReadingDraft>, StorageError> {
+        review::reading(&*self.lock()?, id)
+    }
+    fn list_reading(&self) -> Result<Vec<linewise_core::execution::ReadingDraft>, StorageError> {
+        review::list_reading(&*self.lock()?)
+    }
     fn sentence_choice(
         &self,
         id: &str,

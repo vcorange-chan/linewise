@@ -8,7 +8,13 @@
 
 产物完成后另以 64KB 缓冲计算完整文件 SHA-256，返回 `RenderReport.file_sha256`。`checksum::file_sha256` 可用于重新校验存档；core 的整片字节哈希不用于读取长音频。回读发现非零静音样本或损坏时间轴时失败并清理本次产物。
 
-`WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。`ForcedAlignmentRuntime` 是独立端口，尚无具体 forced-alignment 实现，不能用 ASR 冒充外部字幕对齐。
+`WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。
+
+`ForcedAlignmentRuntime` 保持独立端口。桌面 `CtcAlignmentRuntime` 使用已安装 TorchAudio 2.7 的 Wav2Vec2 英文 CTC，显式接收 Python、模型文件、作业目录。模型只从本地文件读取，运行时不下载。上层先语义划句并验证切片拼接等于全部 TXT，再将原句送入 CTC；完整原始 JSON 先落盘，随后验证原句、词戳、置信度与不重叠时间轴。失败实际保存阅读稿，界面时间戳为缺失值，不以 ASR 正文或均匀分配伪造对齐。
+
+当前 CTC 验收覆盖英文 6.7 秒/3 句/15 词、SQLite 保存及重启复用。为限制内存，单次最多 120 秒、CTC 帧数×目标字符数最多一亿；中文、数字和安装模型不支持的字符返回 Unsupported。Android 尚无 forced-alignment runtime，同样进入阅读稿。长片及中文能力仍待扩展，这些边界不代表产品 4 小时目标已验收。
+
+依据 [TorchAudio 官方强制对齐教程](https://docs.pytorch.org/audio/2.7.0/tutorials/ctc_forced_alignment_api_tutorial.html) 与 [官方英文模型定义](https://docs.pytorch.org/audio/2.7.0/generated/torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H.html)。本次明确下载的官方权重为 `wav2vec2_fairseq_base_ls960_asr_ls960.pth`，377,664,473 字节，SHA256 `488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d`。权重不提交 Git。实际完整链测试需设置 `LINEWISE_CTC_PYTHON`、`LINEWISE_CTC_MODEL`、`LINEWISE_SPEECH_FIXTURE` 后运行 `cargo test -p linewise-bootstrap --features factory-media --test text_alignment actual_ctc -- --ignored --nocapture`；其中语义划句采用明确标注的 fixture，未冒称付费 LLM 端到端验收。
 
 Android 已新增官方 whisper.cpp CPU JNI 与同一原始 JSON 边界，端内实际推理及 Rust 严格重解析通过；small 模型内存门尚未通过。构建、验证及具体限制见 [android/ASR.md](android/ASR.md)。
 

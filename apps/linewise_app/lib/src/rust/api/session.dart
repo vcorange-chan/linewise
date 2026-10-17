@@ -82,6 +82,16 @@ Future<CommandResult> importLocalTranscript({
   nowMs: nowMs,
 );
 
+Future<CommandResult> processText({
+  required String requestJson,
+  String? alignmentConfigJson,
+  required PlatformInt64 nowMs,
+}) => RustLib.instance.api.crateApiSessionProcessText(
+  requestJson: requestJson,
+  alignmentConfigJson: alignmentConfigJson,
+  nowMs: nowMs,
+);
+
 class CommandResult {
   final String materialId;
   final BigInt sentenceCount;
