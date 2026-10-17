@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-17T23:12:57.334159+00:00",
+  "result": "independent_static_build_verification_passed",
+  "scope": "Explicit Android profile diagnostic build only; no device deployment or model run",
+  "source": {
+    "root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01",
+    "head": "6e220e420a4f65688622cb1778115af874732acc",
+    "git_status_clean": true,
+    "tracked_files": 840,
+    "all_physical_sha256_match_receipt": true,
+    "tracked_inputs": {
+      "path": "target/media-memory-profile-preparation-20261018-02/tracked-inputs.json",
+      "sha256": "e6b79153b871520e514d5230259da85a6c9ee0469bf435711210b10ac4100019",
+      "bytes": 109564
+    },
+    "entry": {
+      "path": "target/media-memory-profile-source-01/apps/linewise_app/tool/android_media_memory.dart",
+      "sha256": "c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f",
+      "bytes": 26531
+    },
+    "explicit_dart_define": "LINEWISE_MEDIA_MEMORY_SOURCE_SHA=c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f",
+    "subsequent_ui_close_fix_included": false
+  },
+  "apk": {
+    "path": "target/media-memory-profile-preparation-20261018-02/app-profile.apk",
+    "sha256": "f5786b037d10485bc351b0318b3bef3ae29f9a396b3f1aa1b3b92523e236eb2e",
+    "bytes": 52061109
+  },
+  "build": {
+    "exit_code": 0,
+    "complete_assemble_profile": true,
+    "log_success": "BUILD SUCCESSFUL in 11m 40s",
+    "requested_abis": [
+      "arm64-v8a"
+    ],
+    "default_product_entrypoint": false,
+    "command": [
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\android\\gradlew.bat",
+      ":app:assembleProfile",
+      "-Ptarget-platform=android-arm64",
+      "-Ptarget=tool/android_media_memory.dart",
+      "-Pdart-defines=TElORVdJU0VfTUVESUFfTUVNT1JZX1NPVVJDRV9TSEE9YzY4YWZhM2Q0N2IyOGMyZjM2YzQxOGRmOWNhMGNlYTJmZTQ1YTc2OGRkNGE1MGNmMDg4Mjc2ZjNiMzk0Zjc0Zg==",
+      "--max-workers=1",
+      "--console=plain"
+    ],
+    "build_receipt": {
+      "path": "target/media-memory-profile-preparation-20261018-02/build.json",
+      "sha256": "4e340808db22a7d7944e59f99c13e8dbadc01b08a797fc95dc208777dd71a0cf",
+      "bytes": 5749
+    },
+    "start_receipt": {
+      "path": "target/media-memory-profile-preparation-20261018-02/build-start-01.json",
+      "sha256": "982c19c30aeb04bad545cc848f4efd89bee8698a7131e6c7b827661e5b0bfd59",
+      "bytes": 3540
+    },
+    "log": {
+      "path": "target/media-memory-profile-preparation-20261018-02/gradle-profile-01.log",
+      "sha256": "5c511dc7c312076cdd893e95583c7b7fb1579749458bddcac41204ac175a5ffe",
+      "bytes": 31257
+    }
+  },
+  "checks": {
+    "aot_libapp_present": true,
+    "debug_kernel_blob_absent": true,
+    "duplicate_zip_entries": false,
+    "native_elf64_arm64_load_alignment_16k": true,
+    "native_libraries": [
+      {
+        "entry": "lib/arm64-v8a/libapp.so",
+        "bytes": 8651656,
+        "sha256": "b2518b7270b1c8604dbd54cc92fe0ccb369aba2c356efaf0c68f46c1ef537c7f",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 4325376,
+            "vaddr": 4325376,
+            "alignment": 65536
+          },
+          {
+            "offset": 8650752,
+            "vaddr": 8650752,
+            "alignment": 65536
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/libdartjni.so",
+        "bytes": 97920,
+        "sha256": "ed1ccc43c5b4928bff950d94e36e77e321de362b77a8e796f3ed4bdd2221b30c",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 92480,
+            "vaddr": 108864,
+            "alignment": 16384
+          },
+          {
+            "offset": 93864,
+            "vaddr": 126632,
+            "alignment": 16384
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/libflutter.so",
+        "bytes": 12568184,
+        "sha256": "f85d598258c42de4cffa06cecc1e8e3bf654b5b038d550045af16fc9fd995415",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 12164384,
+            "vaddr": 12229920,
+            "alignment": 65536
+          },
+          {
+            "offset": 12559928,
+            "vaddr": 12691000,
+            "alignment": 65536
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 8524296,
+        "sha256": "f63bbc6e8223c989aaf0c4fa8e00cf6ec0e34da405eaefbc202c0a5893bed84c",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 2113536,
+            "vaddr": 2129920,
+            "alignment": 16384
+          },
+          {
+            "offset": 8277120,
+            "vaddr": 8309888,
+            "alignment": 16384
+          },
+          {
+            "offset": 8503608,
+            "vaddr": 8552760,
+            "alignment": 16384
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+        "bytes": 1786448,
+        "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 1748848,
+            "vaddr": 1765232,
+            "alignment": 16384
+          },
+          {
+            "offset": 1783336,
+            "vaddr": 1816104,
+            "alignment": 16384
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/libmediakitandroidhelper.so",
+        "bytes": 386696,
+        "sha256": "ab55b1d34665dba8fa7a451e82c466ee71b9698e7da6c9a3cb68a7c0ee7610d4",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 366672,
+            "vaddr": 383056,
+            "alignment": 16384
+          },
+          {
+            "offset": 384144,
+            "vaddr": 416912,
+            "alignment": 16384
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 3752064,
+            "vaddr": 3768448,
+            "alignment": 16384
+          },
+          {
+            "offset": 11805760,
+            "vaddr": 11838528,
+            "alignment": 16384
+          },
+          {
+            "offset": 12354952,
+            "vaddr": 12404104,
+            "alignment": 16384
+          }
+        ]
+      },
+      {
+        "entry": "lib/arm64-v8a/libvmservice_snapshot.so",
+        "bytes": 1639304,
+        "sha256": "bac908d4861c4de3c0ef84a58ab001d3523ae94632da016c6372e194a3a53ea9",
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 786432,
+            "vaddr": 786432,
+            "alignment": 65536
+          },
+          {
+            "offset": 1638400,
+            "vaddr": 1638400,
+            "alignment": 65536
+          }
+        ]
+      }
+    ],
+    "zipalign_16k_passed": true,
+    "zipalign_log": {
+      "path": "target/media-memory-profile-preparation-20261018-02/independent-zipalign.txt",
+      "sha256": "8533e84af4a6661c25a4b777972b8651935e38c5107823d3ff1e8a62cdec6ef7",
+      "bytes": 8427
+    },
+    "manifest_debuggable": true,
+    "manifest_dump": {
+      "path": "target/media-memory-profile-preparation-20261018-02/independent-manifest.txt",
+      "sha256": "b9b8055a4656256149d2d472e9971bc314a48806ceb3238cf82d9b1954e5ec6a",
+      "bytes": 9488
+    },
+    "default_loader": {
+      "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\crates\\linewise-ffi\\Cargo.toml",
+      "manifest_sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452",
+      "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+      "generated_sha256": "25ef63eb9060193c33f0c84c2323ed6221d29c8a4dca7d3f740cdaed0cc1e103",
+      "cargo_package": "linewise_ffi",
+      "cargo_cdylib_target": "linewise_ffi",
+      "default_loader_stem": "linewise_ffi",
+      "native_basenames": {
+        "Windows": "linewise_ffi.dll",
+        "Android": "liblinewise_ffi.so"
+      },
+      "metadata_mode": "--no-deps --offline --locked",
+      "verified": true
+    },
+    "packaged_media": {
+      "notice": {
+        "entry": "assets/whisper.cpp-LICENSE.txt",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+        "bytes": 1078
+      },
+      "packaged_native_inputs": [
+        {
+          "abi": "arm64-v8a",
+          "bytes": 1786448,
+          "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+          "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+          "decoder_init_overlay": null,
+          "adapter_inputs": {
+            "version": 1,
+            "sources": {
+              "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+              "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+              "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+              "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+              "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+              "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+            },
+            "decoder_init_overlay": null
+          },
+          "build_run_id": "20261017T200003Z-663d9af8f969"
+        }
+      ]
+    },
+    "public_signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "signature_output": {
+      "path": "target/media-memory-profile-preparation-20261018-02/independent-public-certificate.txt",
+      "sha256": "7d267a5afd815572872ce4d9ab1ae622fd4152c8c865caeb8577922b89e63030",
+      "bytes": 972
+    }
+  },
+  "prior_failed_build_attempts": [
+    {
+      "evidence": {
+        "path": "target/media-memory-profile-preparation-20261018-01/failure-01.json",
+        "sha256": "52935c1b1d6b74a3e4ceb984ccc7488d926a42836d0847711abb257fcd3e2471",
+        "bytes": 505
+      },
+      "record": {
+        "error": "",
+        "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-preparation-20261018-01\\build_profile_explicit.py\", line 106, in <module>\n    main()\n  File \"C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-preparation-20261018-01\\build_profile_explicit.py\", line 51, in main\n    assert not props.exists()\n           ^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+        "device_deployed": false
+      },
+      "reason": "local.properties absence assertion failed after flutter pub get had created the file"
+    },
+    {
+      "evidence": {
+        "path": "target/media-memory-profile-preparation-20261018-01/failure-02.json",
+        "sha256": "db19bd179336f98649469e071e576b8aaf8bec787f236f09befac46148e1e842",
+        "bytes": 1454
+      },
+      "record": {
+        "error": "[WinError 2] 系统找不到指定的文件。",
+        "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-preparation-20261018-01\\build_profile_explicit-02.py\", line 113, in <module>\n    main()\n  File \"C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-preparation-20261018-01\\build_profile_explicit-02.py\", line 77, in main\n    result = subprocess.run(command, cwd=app / 'android', env=env, stdout=log, stderr=subprocess.STDOUT)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\subprocess.py\", line 1538, in _execute_child\n    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [WinError 2] 系统找不到指定的文件。\n",
+        "device_deployed": false
+      },
+      "reason": "WinError 2 starting Gradle process; not an executed successful build"
+    }
+  ],
+  "verifier_correction": {
+    "first_static_verifier_invocation": "Existing verify-default-loader CLI rejected unsupported --cargo argument; no build or APK was changed. Re-ran with locally scoped PATH and supported CLI."
+  },
+  "device_deployed": false,
+  "limitations": [
+    "This is a debuggable profile diagnostic, not the default Release application.",
+    "Runtime source-SHA guard, diagnostic assertions, model execution, memory behavior and lifecycle cleanup have not run on device.",
+    "Frozen source 6e excludes subsequent UI close fix.",
+    "Developer/debug certificate is disclosed, not production signing identity.",
+    "Whisper notice verification does not establish complete media licensing clearance.",
+    "No compilation, network, model, ADB or deployment operation was started by this independent verifier."
+  ]
+}
