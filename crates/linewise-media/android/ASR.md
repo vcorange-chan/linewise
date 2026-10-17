@@ -103,7 +103,7 @@ JVM run `20261017T120237Z-859284173945` 实际编译 LocalWhisper/LocalSpeechCal
 
 Android05c真实工具APK另验 `20261017T102934Z-d628257108fa`：137,723,690 bytes，SHA `b390ed2c106b4ab08cd95897c887e6a55ff47a9bb0b8939c9e2ef62e668b7f70`；已实际携带正确notice、x86_64默认JNI与本地产物hash完全相同，overlay为空。签名验证成功，但公开证书为Android Debug，`distribution_identity_confirmed=false`。这是debug工具包检查，不是release包或ARM真机验收。
 
-可复现开发release构建准备使用同一 `build_profile_proof.py --mode release --abi arm64-v8a --abi x86_64 --sdk <SDK> --java-home <JDK> --flutter-root <Flutter>`；保留历史文件名兼容profile命令。release默认只构建主包，`--with-tests` 可显式加debug测试包；profile仍默认两包。构建不排除Flutter/Rust任务，打包后核对notice及JNI字节、比较JNI起始身份，再记录公开签名。它按应用现有Gradle签名配置构建，既不生成正式密钥，也不替换配置。新release分支目前只完成工具与依赖检查，尚未实际完整构建；ARM安装、R8下JNI调用、正式签名、目标机稳定性分别验收。根 `scripts/build-geek-release.ps1` 已接共用检查，最终发行从已提交源码构建。
+可复现开发release构建准备使用同一 `build_profile_proof.py --mode release --abi arm64-v8a --abi x86_64 --sdk <SDK> --java-home <JDK> --flutter-root <Flutter>`；保留历史文件名兼容profile命令。release默认只构建主包，`--with-tests` 可显式加debug测试包；profile仍默认两包。构建不排除Flutter/Rust任务，打包后核对notice及JNI字节、比较JNI起始身份，再记录公开签名。它按应用现有Gradle签名配置构建，既不生成正式密钥，也不替换配置。在该工具分支首次记录时尚未实际完整构建。随后固定源码 `d724b222` 的自用候选已通过根 `scripts/build-geek-release.ps1 -Target Android -SkipChecks` 实际完整Release构建及双ABI包检查，单端命令退出码为0；真机ARM更新安装也已通过。包不可调试但仍是开发证书签名，正式发行身份未确认；记录见[候选打包总汇](../../../validation/releases/geek-candidate-d724b222.json)。该总汇写入时真机结果尚待回报，安装通过不代表新包的模型推理、R8下JNI完整链或目标机稳定性已经验收，亦不替代以上05c历史事实。
 
 ## 首轮 ARM 实体识别：文字正确，词戳验收失败
 
