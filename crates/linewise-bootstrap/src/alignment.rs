@@ -205,6 +205,9 @@ pub async fn import_text(
     now_ms: i64,
 ) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
+    if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
+        return Err("request UUID v7 required".into());
+    }
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let worker_control = control.clone();
     let source = request.source_path.clone();

@@ -65,6 +65,9 @@ pub async fn process_source_file(
     now_ms: i64,
 ) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
+    if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
+        return Err("request UUID v7 required".into());
+    }
     let cancel = app.cancellation_token();
     let asr = whisper_provider_with_cancel(config.clone(), cancel.clone())?;
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());

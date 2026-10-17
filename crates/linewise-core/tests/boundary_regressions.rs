@@ -45,12 +45,19 @@ fn links_and_formulas_lock_symbols_and_partial_operands_with_scalar_offsets() {
         "mailto:learner@example.org",
         "learner@example.org",
         "x + y = z",
+        "x=-y",
+        "-x=y",
+        "x\u{302} + y",
+        "α < β",
+        "α > β",
         "α × β ≠ γ",
         "(x + y) / z",
         "f(x)",
+        "f\u{302}(x)",
         "sin(θ)",
         "√x",
         "$x + y$",
+        "$x$2",
         "\\(x\\)",
         "\\[\\frac{a}{b}\\]",
     ] {
@@ -76,6 +83,30 @@ fn links_and_formulas_lock_symbols_and_partial_operands_with_scalar_offsets() {
     filler.ops[0].new_text = None;
     filler.ops[0].reason = Some(Reason::Filler);
     assert!(enforce_rule_lock(source, &filler, &NoProperNouns).is_ok());
+    let source = "I paid $5 um and $6 for lunch at this local cafe today";
+    let start = source.find("um").unwrap() as u32;
+    let mut filler = changed(source, start, start + 3);
+    filler.ops[1].op = EditOpKind::Delete;
+    filler.ops[1].new_text = None;
+    filler.ops[1].reason = Some(Reason::Filler);
+    assert!(
+        enforce_rule_lock(source, &filler, &NoProperNouns).is_ok(),
+        "two currency amounts are not a TeX delimiter pair"
+    );
+}
+
+#[test]
+fn unmatched_formula_delimiters_do_not_rescan_suffixes_or_lock_unrelated_text() {
+    for prefix in ["\\(".repeat(20_000), "f(".repeat(20_000)] {
+        let source =
+            format!("{prefix} um we preserve this ordinary sentence with all its normal words");
+        let start = prefix.chars().count() as u32 + 1;
+        let mut filler = changed(&source, start, start + 3);
+        filler.ops[1].op = EditOpKind::Delete;
+        filler.ops[1].new_text = None;
+        filler.ops[1].reason = Some(Reason::Filler);
+        assert!(enforce_rule_lock(&source, &filler, &NoProperNouns).is_ok());
+    }
 }
 
 #[test]

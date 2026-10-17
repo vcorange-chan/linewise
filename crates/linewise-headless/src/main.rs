@@ -42,6 +42,13 @@ struct Rpc {
     params: Value,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Configured<R, C> {
+    request: R,
+    config: C,
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let mut db = None;
@@ -103,6 +110,87 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err("invalid JSON-RPC version".into())
         } else {
             match rpc.method.as_str() {
+                "process_text_file" => {
+                    match serde_json::from_value::<
+                        Configured<
+                            linewise_bootstrap::alignment::TextFileRequest,
+                            Option<linewise_bootstrap::alignment::CtcAlignmentConfig>,
+                        >,
+                    >(rpc.params)
+                    {
+                        Ok(input) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(linewise_bootstrap::alignment::import_text(
+                                &mut app,
+                                input.request,
+                                input.config,
+                                now,
+                            ))
+                            .map(|r| json!(r))
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                "process_audio" => {
+                    match serde_json::from_value::<
+                        Configured<
+                            linewise_bootstrap::speech::AudioFileRequest,
+                            linewise_bootstrap::speech::WhisperConfig,
+                        >,
+                    >(rpc.params)
+                    {
+                        Ok(input) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(
+                                linewise_bootstrap::speech::process_source_file(
+                                    &mut app,
+                                    input.request,
+                                    input.config,
+                                    now,
+                                ),
+                            )
+                            .map(|r| json!(r))
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                "attach_audio" => {
+                    match serde_json::from_value::<linewise_bootstrap::media::AttachAudioRequest>(
+                        rpc.params,
+                    ) {
+                        Ok(request) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            linewise_bootstrap::media::attach_audio_request(&app, request, now)
+                                .map(|r| json!(r))
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                "import_local_transcript" => {
+                    match serde_json::from_value::<
+                        linewise_bootstrap::local_transcript::LocalTranscriptRequest,
+                    >(rpc.params)
+                    {
+                        Ok(request) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(
+                                linewise_bootstrap::local_transcript::import_local_transcript(
+                                    &mut app, request, now,
+                                ),
+                            )
+                            .map(|r| json!(r))
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
                 "process_text" => {
                     match serde_json::from_value::<linewise_app::text_import::ProcessTextRequest>(
                         rpc.params,
