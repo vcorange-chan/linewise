@@ -33,6 +33,8 @@ Android 当前停在 Google Play Protect「Send app for a security check?」选�
 
 ## 默认包与剩余边界
 
+普通关闭恢复的源码修复为2ff068c，现有96/e503候选尚未包含。该项须等包含修复的新包：短任务识别到一半正常关闭程序，重开后选择原任务继续；再独立测试明确点“停止”的任务保持已取消。Codex核对保存的原件、已完成窗口是否重推及native退出记录，不能仅凭页面显示认定恢复通过。当前受控回归通过不替代这次实际流程。
+
 Windows 还需在默认界面实际选择文件并完成流程；此前独立 short-flow 是控制器入口，未冒充系统选择器。Android 已验证默认页面实际 SAF、识别中取消、杀进程后原 UUID 续推、Home 期间识别及返回。ecd5bc5 Release 已另验同 PID Activity 真正销毁/重建后继续原任务、后台完成后服务自动退出、返回原进度页及重新使用 SAF；见 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`，长任务性能仍独立待验。
 
 Windows 英文 TXT 本地对齐需要指定实际 Python 程序及单个 CTC 模型文件；模型目录不能代替文件。音频与原文不匹配或置信不足时仍保留阅读稿，不为通过测试强行生成时间戳。
