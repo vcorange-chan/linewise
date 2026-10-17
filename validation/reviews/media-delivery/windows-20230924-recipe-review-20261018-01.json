@@ -1,0 +1,375 @@
+{
+  "validation_id": "windows-20230924-recipe-review-20261018-01",
+  "recorded_at_utc": "2026-10-17T21:47:38.662204+00:00",
+  "status": "partial_source_identification_historical_recipe_and_static_commits_not_closed",
+  "scope": "Official fixed-source text and metadata only, plus narrow static version-string observation on the already inventoried local DLL. No binary download/replacement, SDK/device, build, service, credential or library execution.",
+  "existing_inventory_reference": "validation/reviews/media-delivery/e503f615-packaged-inventory-20261018-01.json#/windows",
+  "existing_config_reference": "validation/reviews/media-delivery/e503f615-build-strings-20261018-01.json#/observed_binary_strings/0",
+  "release": {
+    "tag": "2023-09-24",
+    "tag_commit": "1bcaec8512fde263befaf47432ac59302b56a66d",
+    "target_commitish": "version",
+    "release_mpv_commit": "652a1dd90711839acdccc08004056d25514ef2d8",
+    "tag_tree_truncated": false,
+    "tag_tree_files": [
+      "version"
+    ],
+    "archive_asset": {
+      "name": "mpv-dev-x86_64-20230924-git-652a1dd.7z",
+      "created_at": "2023-09-24T07:51:52Z",
+      "updated_at": "2023-09-24T07:51:53Z",
+      "size": 8785710,
+      "browser_download_url": "https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/mpv-dev-x86_64-20230924-git-652a1dd.7z"
+    }
+  },
+  "FFmpeg": {
+    "static_observation": {
+      "source": "existing inventoried Windows DLL, no new inventory hash repeated",
+      "exact_standalone_ascii": "n6.0",
+      "file_offset_decimal": 25802192
+    },
+    "official_n6_0_tag_resolves_to": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+    "upstream_commit_date": "2023-02-25T23:13:45Z",
+    "distinction": "This resolves the official upstream version label; it does not prove the shipped source was unpatched or supply its exact patch/config/static-link manifest."
+  },
+  "historical_master_candidate": {
+    "commit": "f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5",
+    "date": "2023-09-24T00:43:57Z",
+    "method": "Most recent currently reachable master commit before public release timestamp, not authenticated as the producer workflow SHA.",
+    "ffmpeg_git_tag": null,
+    "ffmpeg_flags": [
+      "--enable-gpl",
+      "--enable-nonfree"
+    ],
+    "rejected_as_matching_recipe_reason": "These source defaults conflict with the actual DLL embedded --disable-gpl/--disable-nonfree. Workflow uses build_x86_64 whereas embedded prefix contains mpv-winbuild-cmake/build64. No run-specific custom-command inputs available."
+  },
+  "later_fixed_candidate": {
+    "commit": "b13bb9c702a7897b107cb054e95fef038e0da80b",
+    "date": "2024-02-27T10:39:07Z",
+    "ffmpeg_pin": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+    "ffmpeg_patch_glob": "packages/ffmpeg-*.patch",
+    "ffmpeg_patch_files": [
+      {
+        "path": "packages/ffmpeg-dash-base-url-escape.patch",
+        "git_blob_sha1": "b403b139c7b594471a3572ca7026d22543d1becd"
+      },
+      {
+        "path": "packages/ffmpeg-fix-hls-mp4-seek.patch",
+        "git_blob_sha1": "3b04eccf29c2c78361e47d0f9b65903aa529e021"
+      }
+    ],
+    "mpv_git_tag": null,
+    "actual_2023_recipe_proven": false,
+    "limit": "Later source supplies candidate n6.0 configuration and patches but postdates the archive. Source and binary configuration are not automatically identical; do not substitute latest-master patches for the shipped version."
+  },
+  "sampled_later_static_dependencies": [
+    {
+      "component": "mbedtls",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://github.com/Mbed-TLS/mbedtls.git",
+      "declared_git_tag": "master",
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": [
+        "packages/mbedtls-0001-include-cpuid.patch"
+      ]
+    },
+    {
+      "component": "dav1d",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://code.videolan.org/videolan/dav1d.git",
+      "declared_git_tag": null,
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": []
+    },
+    {
+      "component": "libass",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://github.com/libass/libass.git",
+      "declared_git_tag": null,
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": []
+    },
+    {
+      "component": "libplacebo",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://github.com/haasn/libplacebo.git",
+      "declared_git_tag": null,
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": []
+    },
+    {
+      "component": "freetype2",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://github.com/freetype/freetype.git",
+      "declared_git_tag": null,
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": []
+    },
+    {
+      "component": "libjxl",
+      "declaration_scope": "later_2024_candidate_only_not_actual_2023_binary_recipe",
+      "upstream_url": "https://github.com/libjxl/libjxl.git",
+      "declared_git_tag": "main",
+      "exact_dependency_commit_proven": false,
+      "candidate_patch_files": []
+    }
+  ],
+  "historical_actions_query": {
+    "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/actions/runs?created=2023-09-23..2023-09-25&per_page=100",
+    "returned_total_count": 0,
+    "limit": "Observed API result at review time; not proof that no historical build ever ran. No producer SHA or job/cache/patch logs recovered."
+  },
+  "actual_enabled_flag_candidates_from_existing_record": [
+    "--enable-libbs2b",
+    "--enable-libdav1d",
+    "--enable-libfreetype",
+    "--enable-libfribidi",
+    "--enable-libjxl",
+    "--enable-libmfx",
+    "--enable-libmysofa",
+    "--enable-libshaderc",
+    "--enable-libsoxr",
+    "--enable-libspeex",
+    "--enable-libvpl",
+    "--enable-libwebp",
+    "--enable-libxml2",
+    "--enable-libzimg",
+    "--enable-mbedtls"
+  ],
+  "flag_scope_limit": "Configuration also contains both enable-libmfx and later disable-libmfx; a list of enable-looking strings is not a complete linked-library/version manifest.",
+  "external_missing": [
+    "Producer workflow/source commit and actual invocation for the 2023-09-24 asset, including any custom commands or overridden recipes.",
+    "Actual FFmpeg n6.0 patch set, generated configure result and config headers matching the shipped archive.",
+    "Exact checked-out commits/submodules and applied patch bytes for each static dependency, not current master/main tips or guessed date-derived versions.",
+    "Source/object/library link manifest or equivalent reproducible correspondence to the exact packaged DLL."
+  ],
+  "distribution_approval": false,
+  "production_or_release_script_changed": false,
+  "sources": [
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/tag-tree.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/git/trees/1bcaec8512fde263befaf47432ac59302b56a66d?recursive=1",
+      "bytes": 431,
+      "sha256": "ff5d102b6888a8812be6da5f3fa20b546c2bf2db4ed641afeaa5be6fe6a21579"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/release.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/releases/tags/2023-09-24",
+      "bytes": 6989,
+      "sha256": "6a7c77915da8c8da7eb2cac40ac6592dff6d03e05126b66e1169ebcbc5d04a0d"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/historical-commit.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/commits?sha=master&until=2023-09-24T07:51:49Z&per_page=1",
+      "bytes": 3391,
+      "sha256": "96d24c822486a85503e99db5aead73ed1fb1e7fae2cf1314c6a7889a5ea6e48d"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/historical-tree.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/git/trees/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5?recursive=1",
+      "bytes": 44471,
+      "sha256": "af59e7b2283080c01e65f9e15d68f8809b126999f4efa4e93c20d04ea0b8ea36"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/historical-actions.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/actions/runs?created=2023-09-23..2023-09-25&per_page=100",
+      "bytes": 36,
+      "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/.github/workflows/mpv_gcc.yml",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/.github/workflows/mpv_gcc.yml",
+      "bytes": 12447,
+      "sha256": "c739dfd611f4d41ce0e54b22aead1bc925882ae75db8fb705c56f1a3684405fe",
+      "verified_git_blob_sha1": "03714eb3206fb8da05a967a64c9b0ff889385930"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/.github/workflows/mpv_clang.yml",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/.github/workflows/mpv_clang.yml",
+      "bytes": 13540,
+      "sha256": "de808af645937d987b04737d46d17e5d5e714e712424e280448a4a8f0f9165e0",
+      "verified_git_blob_sha1": "7d87afaaecf07023cd9f97210e678df058b47273"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/CMakeLists.txt",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/CMakeLists.txt",
+      "bytes": 3919,
+      "sha256": "edf0a593880ffa1c2aa6e3c822cd1ec6531890bc3af7f9aa25e82b5a1db38ca5",
+      "verified_git_blob_sha1": "bc58151f1c77b36bec2f93a544308e2990d6ecba"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/cmake/custom_steps.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/cmake/custom_steps.cmake",
+      "bytes": 6893,
+      "sha256": "c9d26f50d1ff57dae9238d452dcea12f025cd6c5eec975a27ae722fee46043c7",
+      "verified_git_blob_sha1": "68fe6c996fb6677b72a6ec59a45f0044d39a448b"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/packages/ffmpeg.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/packages/ffmpeg.cmake",
+      "bytes": 2899,
+      "sha256": "6deca19634b75dc55edb823ff1bf8335adcf3564d05199ed50fdfb259c24893a",
+      "verified_git_blob_sha1": "f518538190ca647c020a9210912bb144318af569"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/packages/mpv.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/packages/mpv.cmake",
+      "bytes": 4664,
+      "sha256": "9ac031e2d83eef58433a975f4e5444b5f25c9a1fba21b02e6093d691989f1cfc",
+      "verified_git_blob_sha1": "e0ace2ffe77df05160655779b57dde47c347272a"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/packages/mpv-release.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/packages/mpv-release.cmake",
+      "bytes": 4021,
+      "sha256": "10a61f3551f1c8ed8359c51ca50e5623c8ee388a7d47571378252a8f2674591c",
+      "verified_git_blob_sha1": "0e13f1106c82ba15d0af0526c31498295c95242f"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/packages/mpv-packaging.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/packages/mpv-packaging.cmake",
+      "bytes": 1103,
+      "sha256": "301bedf93ba5c4533d01b76139e9fc89e73085ab5050c2c3b493df93b7b8538a",
+      "verified_git_blob_sha1": "1658f758582bd437c972e2a9444d09b31273f116"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/packages/CMakeLists.txt",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/packages/CMakeLists.txt",
+      "bytes": 2755,
+      "sha256": "ef840157924dc4f85cb6c3301c865855ee45a316026a0a95b1bb76d524b9fe56",
+      "verified_git_blob_sha1": "9c8d29777696b82afb84533349db88c86c5ba29f"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/scripts/autobuild.sh",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/scripts/autobuild.sh",
+      "bytes": 2241,
+      "sha256": "aa8b1e0cf3d99c3d615a8483282a2bab524939838a814facc4a72b052cbe9cc8",
+      "verified_git_blob_sha1": "91c02688b90feb37976588e6b5f471cff9a96ee4"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/scripts/update-repo.sh",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/scripts/update-repo.sh",
+      "bytes": 1559,
+      "sha256": "4ef22833471b42f4f9052e05c93bd5d0ed8f6db9a2ea6e043bb4bfc4edc555cd",
+      "verified_git_blob_sha1": "927cfeaea728eba6da567e93885447a716244ed2"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/README.md",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/README.md",
+      "bytes": 8536,
+      "sha256": "308d8585c7f564d7e097da5aebf2cfa64784dc2c5e5eb35f9320c729ed8eec15",
+      "verified_git_blob_sha1": "13fe10feaa3aef56a9e936fa555fb1ae87bf6344"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/.github/workflows/llvm_clang.yml",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/f5a6f879c9b8bef6a73e52c8c0f35e51636c96e5/.github/workflows/llvm_clang.yml",
+      "bytes": 6427,
+      "sha256": "c748142c1fe2da339f2b190e60ee5a7bca2dcf092131a7bebd8517b52ece79f2",
+      "verified_git_blob_sha1": "67a6ce499fce483eb01518d599f23a2c235e0e3a"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/FFmpeg-n6.0-commit.json",
+      "url": "https://api.github.com/repos/FFmpeg/FFmpeg/commits/n6.0",
+      "bytes": 5475,
+      "sha256": "e7c064f00b533445ba5e52fa50487b00c52446712591b44e67c6e41338ff3a90"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/current-master-commits.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/commits?sha=master&per_page=12",
+      "bytes": 52893,
+      "sha256": "7992aee98986ac1df9759de2e56b26115aed96d3ccf837a2b53f3c0f21a59b6b"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/build-yml-history.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/commits?sha=master&path=.github/workflows/build.yml&per_page=100",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/current-ffmpeg.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/35a3be3cd7b8039ad1a75dd8bf7df08f80532418/packages/ffmpeg.cmake",
+      "bytes": 8147,
+      "sha256": "c0ddb3ce9bf7ed1321e036fda038e1c82113506fd322f86f2fb4676d4d53c14e"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/dav1d.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/dav1d.cmake",
+      "bytes": 818,
+      "sha256": "c64418c6e46a296d414a4345eb8e7f61f68ae63490c573f6bcb7988e8b3782dc",
+      "verified_git_blob_sha1": "92c3c8b207b070be661824030cd70c0977209669"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/ffmpeg-dash-base-url-escape.patch",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/ffmpeg-dash-base-url-escape.patch",
+      "bytes": 1161,
+      "sha256": "49e5d00c74a4610f8ceadf1057ae25756180d1c044689ec5b1a7675105072fca",
+      "verified_git_blob_sha1": "b403b139c7b594471a3572ca7026d22543d1becd"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/ffmpeg-fix-hls-mp4-seek.patch",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/ffmpeg-fix-hls-mp4-seek.patch",
+      "bytes": 542,
+      "sha256": "61a2f6a02be7d829e647fc077dd7a9fd8bc4a31bccae1137cc7dc35e6cbeeaac",
+      "verified_git_blob_sha1": "3b04eccf29c2c78361e47d0f9b65903aa529e021"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/freetype2.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/freetype2.cmake",
+      "bytes": 914,
+      "sha256": "eed687f636ec335af2e341537e089857f75a659e69d02da5176715628bf3b035",
+      "verified_git_blob_sha1": "1b5ca641aaebbd0a9970e092647e4bccc9727acb"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/libass.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/libass.cmake",
+      "bytes": 681,
+      "sha256": "04799286c1dc9bb3fdae9ee77721aeab48b4ac55f40996b359cb470e151803a9",
+      "verified_git_blob_sha1": "ad09515b19e2f5e88e3cf448743f60ce12ad957c"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/libjxl.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/libjxl.cmake",
+      "bytes": 2056,
+      "sha256": "90fe06953202e9a9363a1445925d355f0f0564e77dfe4ab218dba0dc76c8f88c",
+      "verified_git_blob_sha1": "cbc9ea3a33410e011d82683fff7209cc8799a7e2"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/libplacebo.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/libplacebo.cmake",
+      "bytes": 1413,
+      "sha256": "54c410d71851a858ccb7a18aae6f3de0dff6a8eb56ed9a35c18df271c50b2a49",
+      "verified_git_blob_sha1": "d36fc9d94f2eb9e8ceeba5bcf82129c1ddd00965"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/mbedtls.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/mbedtls.cmake",
+      "bytes": 1622,
+      "sha256": "c43469d77f50652718044e792b10f7db4ee378cb81949cdd3020e78b414083d6",
+      "verified_git_blob_sha1": "67b74d994e669766eb064ca39f0a4461107fc3cb"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/packages_ffmpeg.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/ffmpeg.cmake",
+      "bytes": 8161,
+      "sha256": "6b084182dc7ca6ebebef571a978dec6e0a28ef4bb94b5294d8ff23556158ed91",
+      "verified_git_blob_sha1": "2e2b7032c14113a9b56832e6a94497a565dd6da7"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/packages_mpv.cmake",
+      "url": "https://raw.githubusercontent.com/media-kit/libmpv-win32-video-build/b13bb9c702a7897b107cb054e95fef038e0da80b/packages/mpv.cmake",
+      "bytes": 4143,
+      "sha256": "5be831d11c4754280777274a295d50e898eff3444f4485fab92561e25433e072",
+      "verified_git_blob_sha1": "56120e8c958d527d4f104f440ac8f210924253fd"
+    },
+    {
+      "snapshot": "target/media-windows-recipe-20261018-01/later-b13bb9c/tree.json",
+      "url": "https://api.github.com/repos/media-kit/libmpv-win32-video-build/git/trees/b13bb9c702a7897b107cb054e95fef038e0da80b?recursive=1",
+      "bytes": 44290,
+      "sha256": "fb06fd2585883d5906989223d1764a84b3270b8e1cc2f8d0f7dbc44471b97978"
+    }
+  ],
+  "retrieval_limits": [
+    "web tool could not open GitHub API responses, so public unauthenticated HTTPS text was retrieved into an owned target directory after normal network escalation; no auth token was read or used.",
+    "Initial sandbox DNS request failed; bounded public text reads then succeeded. Exact snapshots were preserved, no cache or existing artifact was changed."
+  ]
+}
