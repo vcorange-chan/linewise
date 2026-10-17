@@ -98,3 +98,17 @@ Android05c实际截图已取得（归档目录见ANDROID_VALIDATION），视频�
 05e完整构建55.7s，固定5c9ac0c，实际安装SHA565beea6…cce951（137,735,417字节）。mpv debug确认MPEG-4 MediaCodec不支持该profile，软件yuv420p又不兼容mediacodec_embed，因此video chain失败；原黑屏证据保留。新prepare真实导入/翻译成功，但三词删一词超过共享20%改动率，正确回退无diff，工具拒收。已将下一轮夹具改成八词删一词，不修改生产规则；采纳/导出/H.264尚未执行。原始响应、SQLite/outbox、日志与图在 `target/android-workspace-proof/20261017T105038Z-e629ff30a911`。当前controller已由root原子settings批交回，Clock/Ended接线待本链收证后独立实现。
 
 05f已到completed_at（完整27.3s，APK90ce9784…a32bb2，归档 `20261017T105441Z-4cd216ef9e09`）。H.264独立真实ADB图已查看清晰彩条，vid1/h264/mediacodec/embed；原MPEG-4继续黑屏。真实prepare包含2rewrite/1独立verify/2translate，实际采纳按钮保留raw、clean只删um；共享JSON写盘核对、TXT及既有学习/设置项通过。报告仍仅3个已知errors：八次100ms、MPEG-4轨禁用、空音轨pause=no/543稳定；不得写成全通过。新增两个scenario独立try，原始失败门保留。下一批Clock/Ended接线后需真实最新DLL/Android包复测，不能从Rust回归直接推断平台竞态已修。
+
+## Clock/Ended 接线批（原生验证尚未收口）
+
+设备事件携固定material_id/generation；读取audio-pts前捕获本地apply epoch，返回后检查。controller对用户动作递增epoch，await后核对当前课/代，晚返回的旧Clock、Play及跨课响应不覆盖新投影。5个Completer控制先后顺序的竞态回归与既有workspace5项，共10项通过；相关Dart静态检查无问题。空audio_path关闭设备旧代，晚旧投影不能重新打开；还需实际平台结果。
+
+原生只执行Rust的play_until_ms，先订阅completed再open，keep-open/end不含Dart句界判断；EOF核对当前代、原生end与seeking状态后回报Ended。回报范围不是实际扬声器时钟。1/5/20ms启动完成独立场景已加，运行结果另列，不提前认通过。
+
+Windows06首次完整构建因并行storage新模块尚未落文件失败（日志保留）；模块check稳定后06b完整构建79.1s成功，固定实际DLL运行。`target/windows-native-proof-06b/native_validation.json`收到8个正确400ms代际Ended进入共享暂停，但终态audio-pts不可读，明确NFR未证。AB收到4个新代200ms Ended，真实时钟却0次回跳/最大0ms，严格失败；未跑到后半/超短场景。日志已有pause=false，不能只归因漏play。薄层追加新代/显式seek先pause、seeking=no屏障再显式play，下一轮06c尚待实测；不改Core句界或测试专用buffer。
+
+06c完整构建81.1s，DLL SHA-256 `469c53b1fa6eea4873b9f2a0d0976d75407e172a5c3e1b4733ad5af014bccea1`；`target/windows-native-proof-06c`保留真实报告。400/200ms各次arm时eof=no，AB仍0次回跳/最大0ms，不能怪旧EOF即刻推进。真实边界clean换轨、书签/听写/四档/设置执行后，隐藏Texture时seeking强等待超时，未完成null/超短。该强等待已移除，不能作为产品依赖。
+
+经根代理确认，**nativeRanges当前为显式实验且默认关闭**，生产保留正常AB路径与始终启用的Clock代际/响应epoch保护。工具仅`--dart-define=LINEWISE_NATIVE_RANGES=true`开启范围实验，默认报告超短场景跳过原因，不伪称已跑。Core/Ended协议保留，范围方案与物理精度均未解决。设备null投影还立即通知controller使所有在途响应epoch失效；新6个竞态（含Rust已推进代仍不能重开）+既有workspace5项，共11项终态通过。当前生产配置的真实06d尚待运行，Android新Clock包亦未验证。
+
+共享队列后续接线建议（尚非冻结协议）：Android decode/Whisper发生在Rust导入前，必须新增明确AudioNative整条任务。outbox落盘后先enqueue并取得同持久job/generation的native阶段许可，Kotlin jobId绑定该身份；单worker须保留独占权直到原子PCM/raw JSON回交或取消结束，不能仅排Rust末段就声称全流程单任务。回交核验job/generation/worker许可，late结果拒绝；取消先持久化queue标志再Native cancel，后续阶段不重置同任务cancel。桌面Whisper可执行入口不能伪装AndroidJNI。当前不改队列UI，等共享协议定稿。

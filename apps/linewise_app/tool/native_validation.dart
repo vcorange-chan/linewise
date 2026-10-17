@@ -25,6 +25,7 @@ import 'package:linewise_app/src/workspace/platform.dart';
 const base = String.fromEnvironment('LINEWISE_SMOKE_ROOT');
 const repo = String.fromEnvironment('LINEWISE_REPO');
 const mediaPath = String.fromEnvironment('LINEWISE_SMOKE_MEDIA');
+const nativeRanges = bool.fromEnvironment('LINEWISE_NATIVE_RANGES');
 final report = <String, dynamic>{
   'platform': Platform.operatingSystem,
   'grouping_fixture': true,
@@ -162,16 +163,27 @@ Future<void> main() async {
     final immediatePauses = <int>[];
     final stabilityDeltas = <int>[];
     final nativeLogs = <String>[];
+    final eofEvents = <Map<String, dynamic>>[];
+    report['native_eof_events'] = eofEvents;
     report['native_player_log'] = nativeLogs;
+    report['experimental_native_ranges'] = nativeRanges;
     late WorkspaceController controller;
     late final MediaKitDevice device;
     device = MediaKitDevice(
+      nativeRanges: nativeRanges,
       onNativeLog: (entry) {
         if (nativeLogs.length < 3000) nativeLogs.add(entry);
       },
-      onPosition: (position) => controller.playbackIntent({
-        'tick': {'position_ms': position},
-      }),
+      onEvent: (event) async {
+        if (event.ended) {
+          eofEvents.add({
+            'material_id': event.binding.materialId,
+            ...event.intent,
+          });
+        }
+        await controller.playbackEvent(event);
+      },
+      onInvalidate: () => controller.invalidateDevicePlayback(),
       onPause: (clock, view) async {
         if (clock != null && view['mode'] == 'intensive') {
           immediatePauses.add(clock - 400);
@@ -308,16 +320,20 @@ Future<void> main() async {
     report['pause_samples_ms'] = List<int>.of(pauses);
     report['pause_immediate_samples_ms'] = List<int>.of(immediatePauses);
     report['pause_driver_stability_delta_ms'] = List<int>.of(stabilityDeltas);
-    require(pauses.length >= 8, 'Missing actual frozen audio-clock samples');
+    if (pauses.length < 8) {
+      (report['errors'] as List).add(
+        'Native range EOF has no readable final audio-pts; audio stop precision remains unverified (${pauses.length}/8 samples)',
+      );
+    }
     if (stabilityDeltas.any((delta) => delta.abs() > 1)) {
       (report['errors'] as List).add(
         'Audio clock did not settle: $stabilityDeltas',
       );
     }
-    report['sentence_pause_within_80_ms'] = pauses.every(
-      (delta) => delta <= 80 && delta >= -50,
-    );
-    if (report['sentence_pause_within_80_ms'] != true) {
+    report['sentence_pause_within_80_ms'] =
+        pauses.length >= 8 &&
+        pauses.every((delta) => delta <= 80 && delta >= -50);
+    if (pauses.length >= 8 && report['sentence_pause_within_80_ms'] != true) {
       (report['errors'] as List).add('Sentence pause exceeded 80ms: $pauses');
     }
     await controller.playbackIntent({
@@ -352,13 +368,16 @@ Future<void> main() async {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     await controller.playbackIntent({'pause': <String, dynamic>{}});
-    require(
-      wraps >= 2 && maxLoopPosition <= 280,
-      'Native AB loop failed: $wraps wraps, max=$maxLoopPosition',
-    );
+    final loopPassed = wraps >= 2 && maxLoopPosition <= 280;
+    if (!loopPassed) {
+      (report['errors'] as List).add(
+        'Native AB loop failed: $wraps wraps, max=$maxLoopPosition',
+      );
+    }
     report['native_ab_loop'] = {
       'wraps': wraps,
       'maximum_position_ms': maxLoopPosition,
+      'passed': loopPassed,
     };
     await controller.playbackIntent({
       'loop': {'start_ms': null, 'end_ms': null},
@@ -899,6 +918,65 @@ Future<void> main() async {
         .writeAsBytes(readingBytes!.buffer.asUint8List());
     readingImage.dispose();
     report['reading_only_native'] = true;
+    final shortRanges = <Map<String, dynamic>>[];
+    report['short_native_ranges'] = shortRanges;
+    // Functional startup/EOF proof only. These cases do not claim audible
+    // output duration or physical stopping precision for sub-frame media.
+    report['short_native_ranges_skip_reason'] = nativeRanges
+        ? null
+        : 'Native range experiment disabled; no EOF/ultrashort claim';
+    for (final milliseconds in nativeRanges ? [1, 5, 20] : <int>[]) {
+      final result = <String, dynamic>{'range_ms': milliseconds};
+      shortRanges.add(result);
+      try {
+        String stamp(int value) =>
+            '00:00:00,${value.toString().padLeft(3, '0')}';
+        final caption = File('${root.path}/short-$milliseconds.srt');
+        await caption.writeAsString(
+          '1\n${stamp(0)} --> ${stamp(milliseconds)}\nshort native range\n\n2\n${stamp(milliseconds)} --> ${stamp(milliseconds * 2)}\nnext native range\n',
+        );
+        await controller.importSubtitle(caption.path, 'en');
+        await controller.attachMedia(chosenMedia);
+        await controller.playbackIntent({
+          'mode': {'mode': 'intensive'},
+        });
+        await controller.playbackIntent({
+          'select': {'sentence_id': controller.sentences.first['sentence_id']},
+        });
+        final before = eofEvents.length;
+        await controller.playbackIntent({'play': <String, dynamic>{}});
+        final generationAfterPlay = controller.playback!['generation'];
+        final watch = Stopwatch()..start();
+        while (controller.playback?['playing'] == true &&
+            watch.elapsedMilliseconds < 1000) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        await device.flushCommands();
+        result.addAll({
+          'generation_after_play_return': generationAfterPlay,
+          'playing': controller.playback?['playing'],
+          'native_pause': await device.readPlaybackProperty('pause'),
+          'native_eof': await device.readPlaybackProperty('eof-reached'),
+          'events': eofEvents.skip(before).toList(),
+          'audio_clock_ms': await device.readAudioClockMs(),
+          'physical_audio_precision_verified': false,
+        });
+        require(
+          controller.playback?['playing'] == false &&
+              result['native_pause'] == 'yes' &&
+              (result['events'] as List).any(
+                (event) => event['ended']['play_until_ms'] == milliseconds,
+              ),
+          'Short native range did not complete through its issued EOF: $result',
+        );
+        result['completed'] = true;
+      } catch (error, stack) {
+        result['completed'] = false;
+        (report['errors'] as List).add(
+          'Short native $milliseconds ms failed: $error\n$stack',
+        );
+      }
+    }
     report['completed_at'] = DateTime.now().toUtc().toIso8601String();
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');

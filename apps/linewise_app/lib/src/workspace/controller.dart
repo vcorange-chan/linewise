@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'outbox.dart';
+import 'playback_events.dart';
 import 'settings_store.dart';
 
 /// One transport façade for every page. It forwards Rust projections and never
@@ -76,6 +77,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _polling = false;
   Future<void> _progressWrites = Future.value();
   bool _serviceConfigurationUncertain = false;
+  int _playbackEpoch = 0;
 
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -442,13 +444,52 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> playbackIntent(Map<String, dynamic> intent) async {
-    if (materialId == null) return;
+    final material = materialId;
+    if (material == null) return;
+    final epoch = ++_playbackEpoch;
     final value = Map<String, dynamic>.from(
       await api.query({
-        'playback': {'material_id': materialId, 'intent': intent},
+        'playback': {'material_id': material, 'intent': intent},
       }) as Map,
     );
+    if (_disposed || epoch != _playbackEpoch || materialId != material) return;
+    await _applyPlayback(value);
+  }
+
+  Future<void> playbackEvent(PlaybackDeviceEvent event) async {
+    final binding = event.binding;
+    if (materialId != binding.materialId ||
+        playback?['generation'] != binding.generation ||
+        playback?['playing'] != true) {
+      return;
+    }
+    final epoch = event.ended ? ++_playbackEpoch : _playbackEpoch;
+    final value = Map<String, dynamic>.from(
+      await api.query({
+        'playback': {'material_id': binding.materialId, 'intent': event.intent},
+      }) as Map,
+    );
+    if (_disposed ||
+        epoch != _playbackEpoch ||
+        materialId != binding.materialId ||
+        playback?['generation'] != binding.generation) {
+      return;
+    }
+    await _applyPlayback(value);
+  }
+
+  void playbackFailure(String message) {
     if (_disposed) return;
+    notice = '当前媒体无法完整播放，请检查文件编码或更换文件。';
+    _notify();
+  }
+
+  /// Invalidate every response already dispatched before the native file closed.
+  void invalidateDevicePlayback() {
+    _playbackEpoch++;
+  }
+
+  Future<void> _applyPlayback(Map<String, dynamic> value) async {
     final previous = playback;
     final changed =
         previous == null ||
