@@ -1,0 +1,110 @@
+"""Host-only old/new real session-header byte oracle and complete Android TU compile.
+
+Controlled engine/Wave/RSS inputs, no model/device/JNI publication. The baseline
+comes from an explicit immutable Git commit; no successful JSON is re-created by
+the oracle. MSVC runs the host fixture; installed NDK compiles the real adapter.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import uuid
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, required=True)
+    parser.add_argument("--vs-dev-cmd", type=Path, required=True)
+    parser.add_argument("--baseline-commit", required=True)
+    options = parser.parse_args()
+    module = Path(__file__).resolve().parent
+    repo = module.parents[2]
+    cpp = module / "src/main/cpp"
+    vendor = repo / "target/vendor/whisper.cpp"
+    assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=vendor, text=True).strip() == "d1be6fde11ac6e0407606b4e42fe72d34add8037"
+    run = repo / "target/failed-projection" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:12])
+    run.mkdir(parents=True)
+    inputs = [cpp / name for name in ("local_whisper.cpp", "native_response.hpp", "native_session.hpp", "native_publish.hpp")]
+    inputs += [module / "tests/cpp/failed_projection.cpp", Path(__file__).resolve(), vendor / "include/whisper.h"]
+    before = {str(p.relative_to(repo)): digest(p) for p in inputs}
+    summary = {"run_id": run.name, "passed": False, "models_run": 0, "device_used": False,
+               "jni_library_published": False, "baseline_commit": options.baseline_commit, "sources": before}
+    def save():
+        (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    try:
+        original = run / "baseline"
+        original.mkdir()
+        for name in ("native_response.hpp", "native_session.hpp"):
+            path = cpp / name
+            (original / name).write_bytes(subprocess.check_output(["git", "show", options.baseline_commit + ":" + path.relative_to(repo).as_posix()], cwd=repo))
+        # Both builds use the production quote/UTF8 implementations unchanged.
+        source = (cpp / "local_whisper.cpp").read_text()
+        original_source = subprocess.check_output(["git", "show", options.baseline_commit + ":" + (cpp / "local_whisper.cpp").relative_to(repo).as_posix()], cwd=repo).decode()
+        assert source.replace("\r\n", "\n") == original_source.replace("\r\n", "\n")
+        helpers = run / "quote_utf8.hpp"
+        helpers.write_text(source[source.index("std::string quote("):source.index("uint16_t u16(")])
+        legacy = run / "legacy_transcribe.hpp"
+        legacy.write_text(source[source.index("std::string transcribe("):source.index("}  // namespace")])
+        outputs = {}
+        for label, headers in (("baseline", original), ("current", cpp)):
+            directory = run / (label + "-output")
+            directory.mkdir()
+            wrapper = run / (label + "-includes.hpp")
+            wrapper.write_text("\n".join([
+                '#define LINEWISE_RESPONSE_HEADER "' + (headers / "native_response.hpp").as_posix() + '"',
+                '#define LINEWISE_SESSION_HEADER "' + (headers / "native_session.hpp").as_posix() + '"',
+                '#define LINEWISE_QUOTE_UTF8_HEADER "' + helpers.as_posix() + '"',
+                '#define LINEWISE_LEGACY_HEADER "' + legacy.as_posix() + '"',
+                "#define LINEWISE_BASELINE 1" if label == "baseline" else "", ""]))
+            binary = run / (label + ".exe")
+            command = ["cl.exe", "/nologo", "/std:c++17", "/EHsc", "/W4", "/WX", "/wd4244", "/wd4267",
+                       "/I" + str(vendor / "include"), "/I" + str(vendor / "ggml/include"), "/FI" + str(wrapper),
+                       str(module / "tests/cpp/failed_projection.cpp"), "/Fe:" + str(binary), "/Fo:" + str(run / (label + ".obj"))]
+            script = run / (label + ".cmd")
+            script.write_text('@echo off\ncall "' + str(options.vs_dev_cmd) + '" -arch=x64 >nul\nif errorlevel 1 exit /b 1\n' + subprocess.list2cmdline(command) + '\n')
+            build = subprocess.run(["cmd.exe", "/d", "/c", str(script)], capture_output=True, timeout=90)
+            (run / (label + "-compile.log")).write_bytes(build.stdout + build.stderr)
+            assert build.returncode == 0, "Host fixture compilation failed: " + label
+            result = subprocess.run([str(binary), str(directory)], capture_output=True, timeout=15)
+            (run / (label + "-test.log")).write_bytes(result.stdout + result.stderr)
+            assert result.returncode == 0
+            outputs[label] = {p.name: digest(p) for p in directory.glob("*.json")}
+        for name in ("valid-first.json", "valid-last.json", "legacy-valid.json", "legacy-partial.json"):
+            assert (run / "baseline-output" / name).read_bytes() == (run / "current-output" / name).read_bytes()
+        for mode in (1, 2, 3):
+            value = json.loads((run / "current-output" / f"failed-{mode}.json").read_bytes())
+            assert "segments" not in value and value["runtime"]["complete"] is True
+            evidence = value["failed_projection"]
+            assert evidence["version"] == 1 and len(evidence["engine_segments"]) == 3
+            expected = [b" hello", b"\xff\xc3" if mode == 2 else b" hello", b"after"]
+            assert [bytes.fromhex(s["text_bytes_hex"]) for s in evidence["engine_segments"]] == expected
+            assert [(s["index"], s["t0_10ms"], s["t1_10ms"]) for s in evidence["engine_segments"]] == [(0, 0, 10), (1, 20, 30) if mode == 2 else (1, 700, 700), (2, -2, 9000)]
+        tool = options.sdk / "ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64"
+        temporary = run / "tmp"
+        temporary.mkdir()
+        command = [str(tool / "bin/clang++.exe"), "--target=aarch64-linux-android23", "--sysroot=" + str(tool / "sysroot"),
+                   "-std=c++17", "-Wall", "-Wextra", "-Werror", "-fPIC", "-I" + str(vendor / "include"),
+                   "-I" + str(vendor / "ggml/include"), "-c", str(cpp / "local_whisper.cpp"), "-o", str(run / "actual-adapter.o")]
+        compiled = subprocess.run(command, capture_output=True, timeout=90, env=dict(os.environ, TMP=str(temporary), TEMP=str(temporary)))
+        (run / "actual-adapter-compile.log").write_bytes(compiled.stdout + compiled.stderr)
+        assert compiled.returncode == 0, "Complete Android TU compile failed"
+        assert before == {str(p.relative_to(repo)): digest(p) for p in inputs}
+        summary.update(passed=True, host_cases=9, successful_old_new_bytes_equal=True,
+                       legacy_valid_and_partial_bytes_equal=True, outputs=outputs,
+                       actual_arm64_TU_compile_only=True, sources_unchanged=True,
+                       scope="Actual production session header with controlled Wave/engine/RSS; production quote/UTF8 unchanged; independent old/new byte oracle. Complete Android TU compiled only, no Android runtime/JNI build.")
+    finally:
+        save()
+    print(json.dumps({"passed": True, "proof": str(run / "summary.json")}))
+
+
+if __name__ == "__main__":
+    main()

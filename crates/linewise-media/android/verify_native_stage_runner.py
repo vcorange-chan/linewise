@@ -115,7 +115,7 @@ def main():
     )
     (run / "engine-owner-test.log").write_text(engine_owner.stdout + engine_owner.stderr, encoding="utf-8")
     after = {str(path.relative_to(repository)): digest(path) for path in input_files}
-    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after and chunk.returncode == 0 and "NATIVE_CHUNK_COORDINATION_OK cases=20" in chunk.stdout and service.returncode == 0 and "NATIVE_SERVICE_STOP_RECEIPTS_OK cases=13" in service.stdout
+    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after and chunk.returncode == 0 and "NATIVE_CHUNK_COORDINATION_OK cases=21" in chunk.stdout and service.returncode == 0 and "NATIVE_SERVICE_STOP_RECEIPTS_OK cases=13" in service.stdout
     success = success and engine_owner.returncode == 0 and "PROCESS_ENGINE_OWNER_OK cases=6" in engine_owner.stdout
     summary = {
         "run_id": run.name, "scope": "jvm_stage_coordination_android_sources_compiled",
@@ -123,7 +123,7 @@ def main():
         "cases": 14, "envelope_cases": 4, "asr_aggregation_cases": 2, "test_output": test.stdout.strip(), "sources_unchanged": before == after,
         "passed": success, "android_api_sha256": digest(android_jar), "android_platform_sources_compiled": True,
         "jni_model_run": False, "apk_or_device_validation": False,
-        "chunk_coordination_cases": 20, "chunk_test_output": chunk.stdout.strip(),
+        "chunk_coordination_cases": 21, "chunk_test_output": chunk.stdout.strip(),
         "service_stop_receipt_cases": 13, "service_stop_test_output": service.stdout.strip(),
         "engine_owner_cases": 6, "engine_owner_test_output": engine_owner.stdout.strip(),
         "actual_service_on_destroy_device_receipt_validated": False,

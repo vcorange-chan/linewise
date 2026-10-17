@@ -1,0 +1,92 @@
+{
+  "run_id": "failed-projection-20261018-01",
+  "scope": "Controlled host production-header, JVM coordinator/envelope, real SQLite tests; no device, model or new JNI publication",
+  "passed": true,
+  "models_run": 0,
+  "device_used": false,
+  "new_JNI_published": false,
+  "product_Rust_Dart_modified": false,
+  "original_Task7_resumed": false,
+  "old_94_chunks_migrated": false,
+  "encoding": "text_bytes_hex",
+  "bad_response": "failed_projection.version1, all returned segment index/raw signed t0,t1 ticks and exact text bytes; no top-level segments",
+  "native_failure_state": "failed_call stays true; expected_start unchanged; only close allowed",
+  "C++": {
+    "host_cases": 9,
+    "baseline_commit": "94b39f5",
+    "old_new_success_bytes_equal": [
+      "valid-first.json",
+      "valid-last.json",
+      "legacy-valid.json",
+      "legacy-partial.json"
+    ],
+    "complete_aarch64_TU_object_compile": true,
+    "scope": "Actual session header and exact extracted quote/UTF8/transcribe; controlled Wave/engine/RSS, no inference",
+    "proof": "target/failed-projection/20261017T194817Z-1a06376ecb7e/summary.json"
+  },
+  "Kotlin": {
+    "chunk_cases": 21,
+    "proof": "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/summary.json",
+    "new_case": "Production coordinator onRaw callback and actual v2 encoder; controlled host file fsync/readback, raw SHA and duplicate-call dedup",
+    "limit": "Not Android atomic-publication/JNI/device validation"
+  },
+  "Rust": {
+    "tests_passed": 1,
+    "test": "failed_projection_is_saved_before_rejection_and_reopen_cannot_advance_or_replace_it",
+    "command": "cargo test --offline -p linewise-bootstrap --all-features --test failed_projection",
+    "seconds": 0.08,
+    "clippy": "cargo clippy --offline -p linewise-bootstrap --all-features --all-targets -- -D warnings",
+    "clippy_exit": 0,
+    "tool_session": 67113,
+    "receipt_scope": "Actual terminal test/Clippy result; separate raw cargo log was not captured",
+    "assertions": [
+      "raw exact bytes stored before missing-segments rejection",
+      "accepted0 and cursor unchanged",
+      "reopen still rejects existing raw without replacing it",
+      "replacement raw rejected and no manifest"
+    ]
+  },
+  "LLM_identity_limit": "No new LLM dispatch in this batch; valid-response byte equality plus unchanged shared Subtitle/grouping path supports compatibility, not a new end-to-end payment claim",
+  "identity_limit": "Both modified headers already belong to six-source compile-time include_bytes recipe and JNI source proof. New source means new recipe, requiring separately rebuilt/published two-ABI JNI and future actual App test; cannot continue old94 prefix under new recipe. Isolated e503 candidate inputs/SO not changed.",
+  "sources": {
+    "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+    "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+    "crates/linewise-media/android/tests/cpp/failed_projection.cpp": "ec39b2a4b499bb490b22128d9a538d4258f551a80c7c8f66b56e3b7b2b09c157",
+    "crates/linewise-media/android/verify_failed_projection.py": "08ac046fa2b90a43457255dd2b0d283e43f75d3cf888f96a675a3682b4387296",
+    "crates/linewise-media/android/tests/NativeChunkCoordinatorTest.kt": "1608505506b0aa20224038a9cc34dd97eaeafef362e784caf85d288b47152573",
+    "crates/linewise-media/android/verify_native_stage_runner.py": "7e7ac23ce6646d9f3c375c7a47f7cdd40dd5024aba547cc5bc58037bfe304766",
+    "crates/linewise-bootstrap/tests/failed_projection.rs": "b34f52641ed1502ccd6ab448e7d28c872b0a05cbbb7b26eb806ae11e79dc6749"
+  },
+  "evidence": {
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/actual-adapter-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-compile.log": "f99fdb24373c7b1eedf8e61f8fe8d0d0c82e2109d5a1d12ac207d751488d4bd8",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-includes.hpp": "99c998337a2ecac2e5689e339afa532c8ae7feb1b674ae3392a136553fadb9d3",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-test.log": "99ba833f8610a6c5397e42a46e95cd65f632ae80b648a6759f391da8b89fdb65",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline.cmd": "1c6da5ab2689540d8c8ba21846f2572297decfa055c162c8a79c766065151087",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-compile.log": "f99fdb24373c7b1eedf8e61f8fe8d0d0c82e2109d5a1d12ac207d751488d4bd8",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-includes.hpp": "2ef69ad35150704075f5ccb21633a68a6ec489931164b1e91fc49044939b236c",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-test.log": "923d63fc35b11d505d873e86e86752fff45ad589e13ed96504c3e66452e814a9",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current.cmd": "cabec476168a08e958060900ff5e8a3f44d347d199ea22258fff8caeabfa8281",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/legacy_transcribe.hpp": "b05704b618c56deacf6bfae67e3737a5e14b6a0ef9a1bcd7a345ac4d77ab8016",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/quote_utf8.hpp": "dcaa6a6db48b322c1762132ec6fb908c0448f209826cde0b99f80affb4408010",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/summary.json": "02778b28e69a11226438a65e0eec2e8dbb7c116fe07c1753147c974243c7b829",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/chunk-test.log": "eb7244eaaba795a31e5df9f2489f79f7cac2e8e752d57f215caaf11898324747",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/compile.log": "68667c0ce429e6be321bd8a1e9edeac8c8014359412c5c7e0be7a83d3994d7e4",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/engine-owner-test.log": "1a048de60c12025e8bfd079da7825a19dc824c05bb507dc62084576aa7a770de",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/service-stop-test.log": "cee6e411a86667e246cbc464c1291d851a092a11ff827e921937ddb196630df2",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/summary.json": "bf64e2a0113c88f6db693e3ce6aa8032115c1e5238c6e67394ec39aeaca13bdc",
+    "target/native-stage-coordination/20261017T194652Z-02ae897d9a12/test.log": "288dd52a90fd03fb90e4f5c37112fe9c1f8f4d9f2ee3f4dcddb92fe229e75267",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-output/legacy-partial.json": "cb63f95fc0fc681f5db8e33d32763ed61e09bae9ce43460965455dc084acb614",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-output/legacy-valid.json": "359a31ef191a557bd2373e9fd391fea35e1b3095423c398a274a78aef9935596",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-output/valid-first.json": "0b5e54b6bbd9fc550f052072e6d50edcf33b142de8450985358ad7cb934bab14",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/baseline-output/valid-last.json": "0b5e54b6bbd9fc550f052072e6d50edcf33b142de8450985358ad7cb934bab14",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/codec.json": "9f48d9a15fef05de3565c9b27ca8b873b3852cdfb6d12b3c56952b34889f50c2",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/failed-1.json": "163a368eb5bbdbf5e465dce170cc62d702d9699a9e24bba2613b2bfcbeae0aef",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/failed-2.json": "a740e44293a722bf42743aa5b7aeef15505314132cda7bac504870c67f5243ba",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/failed-3.json": "0a73cc9d6050d30de1744cbbf6dd5b0af3acc60cf6fa1c55eb91b02cb20ff355",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/legacy-partial.json": "cb63f95fc0fc681f5db8e33d32763ed61e09bae9ce43460965455dc084acb614",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/legacy-valid.json": "359a31ef191a557bd2373e9fd391fea35e1b3095423c398a274a78aef9935596",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/valid-first.json": "0b5e54b6bbd9fc550f052072e6d50edcf33b142de8450985358ad7cb934bab14",
+    "target/failed-projection/20261017T194817Z-1a06376ecb7e/current-output/valid-last.json": "0b5e54b6bbd9fc550f052072e6d50edcf33b142de8450985358ad7cb934bab14"
+  }
+}

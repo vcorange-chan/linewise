@@ -1,6 +1,7 @@
 # Android 坏句段原件保全：窄范围只读评审
 
-日期：2026-10-18。状态：方案，未实现、未构建新 JNI、未再次推理。
+日期：2026-10-18。原评审方案如下；下述窄实现已完成主机受控验证，尚未生成或发布新 JNI，
+未安装设备、未再次推理。真实投产边界仍以文末实现收条为准。
 
 ## 已确认的事实与本次范围
 
@@ -120,3 +121,32 @@ task ID 是 LLM provider identity 与该请求 SHA 的组合。合法 Subtitle �
 非空零宽/负 tick/越界/坏 UTF-8 的全部句段字节和 tick 被保存；Rust raw 已落 DB 但
 accepted=false/cursor 不动/没有下一窗；晚取消不丢原件；真实 close/unknown cleanup
 边界不变；旧 recipe 恢复被拒且历史原件不改。无需再跑模型来验证这批保存顺序。
+
+## 本批窄实现与实际验证
+
+仅修改已被身份绑定的 `native_response.hpp`、`native_session.hpp`，没有新增生产头，
+无需漏项式扩成第七个 source 输入。专有 `SegmentProjectionFailure` 仍继承
+`std::runtime_error` 并保持旧消息；仅 session 捕获它。实际原文编码选用 **hex**
+`text_bytes_hex`，不使用前述示例中的 base64。坏分支保存全部原返回句段的序号/有符号
+原 ticks/正文全部字节，无 tokens/概率/模型状态；顶层无 segments，调用后 session
+仍 failed_call，不改 expected_start，只能 close。
+
+`verify_failed_projection.py` 在主机用相同受控 engine/Wave/RSS 分别编译 Git
+`94b39f5` 的旧 header 和本批 header，直接比较真实代码生成的 JSON 字节。
+session 首/末合法块、legacy 合法整课及既有 partial 四份响应均逐字节相同。
+legacy transcribe、quote、UTF8 函数从未改动的真实 TU 原样提取，未手写响应替代旧实现。
+9 项受控 case 覆盖 codec NUL/ff 字节、非空零宽、坏 UTF8、失败之后的负 tick/越界尾段
+全部保留、晚取消原件、后续 next 拒绝、引擎非零/实际 abort 仍失败及正常 close。
+这不是模型识别验证；另外只编译了实际完整适配器的 aarch64 目标文件，不是新 SO。
+
+Kotlin 只增加测试：实际 coordinator 的 onRaw 发布回调和 v2 encoder 保留坏响应字节，
+受控主机文件 fsync/readback 相同、response SHA 相同、重复调用不再执行。该文件 sink
+不是 Android renameat2/设备 fixture。真实 SQLite 单独测试证明 raw 先保存，现有
+`missing ASR segments` 严格拒收，accepted=0、cursor 不动；重开仍拒收，替换 raw
+失败且原件不变、不能生成 manifest。bootstrap 全 features/all targets 严格 Clippy 通过。
+
+本批未重新执行 LLM 请求；其身份不变只由成功字节保持和未修改的共享 Subtitle/分组路径
+推出，不能写成新增的端到端付费派发实证。未改生产 Rust/recipe 常量、传输信封、取消
+及停止证明。新 header 字节自然改变下一 Android 构建的 recipe；旧 94 块的限制完全保留。
+e503 独立候选 tree/旧 JNI 没被改动，新源码不冒充已安装包修复。受控证据见
+`validation/failed-projection-20261018-01.json`。

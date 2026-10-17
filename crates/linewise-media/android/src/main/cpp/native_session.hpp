@@ -68,7 +68,7 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
         const int64_t start = whisper_full_get_segment_t0(context, index) * 10;
         const int64_t end = std::min<int64_t>(whisper_full_get_segment_t1(context, index) * 10, duration_ms);
         if (text.empty()) continue;
-        if (start < 0 || end <= start || !valid_utf8(text)) throw std::runtime_error("ASR returned invalid segment evidence");
+        if (start < 0 || end <= start || !valid_utf8(text)) throw linewise::SegmentProjectionFailure();
         std::vector<Word> words; Word current; bool evidence = true;
         auto finish_word = [&]() { if (!current.text.empty()) { words.push_back(current); current = Word{}; } };
         for (int token = 0; token < whisper_full_n_tokens(context, index); ++token) {
@@ -164,7 +164,24 @@ public:
         if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
         failed_call = true;
         wave.seek_frame(start_frame);
-        auto output = infer_chunk(context.get(), wave, end_frame - start_frame, language, threads, *cancelled, 0, true);
+        ChunkOutput output;
+        try {
+            output = infer_chunk(context.get(), wave, end_frame - start_frame, language, threads, *cancelled, 0, true);
+        } catch (const linewise::SegmentProjectionFailure &) {
+            // The engine completed without observing abort. Preserve all original
+            // returned segment evidence before shared Rust attempts cue validation.
+            // Keep failed_call=true / expected_start unchanged: only close follows.
+            std::vector<linewise::EngineSegmentEvidence> original;
+            for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
+                original.push_back({index, whisper_full_get_segment_t0(context.get(), index),
+                    whisper_full_get_segment_t1(context.get(), index),
+                    whisper_full_get_segment_text(context.get(), index)});
+            }
+            return "{\"language\":" + quote(language) +
+                ",\"runtime\":{\"complete\":true,\"cancelled_after_completion\":" +
+                (cancelled->load() ? "true" : "false") + "},\"failed_projection\":" +
+                linewise::failed_projection_json(original) + "}";
+        }
         struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
         // No global offset here: the shared Rust validator adds it exactly once.
         const auto raw = "{\"language\":" + quote(language) + ",\"segments\":[" + output.segments +

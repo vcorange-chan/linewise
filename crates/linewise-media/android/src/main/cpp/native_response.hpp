@@ -5,8 +5,43 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace linewise {
+// Only a completed engine call can reach this projection-specific failure.
+// Session callers preserve its returned evidence; legacy callers retain their
+// existing std::exception failure/partial behavior.
+struct SegmentProjectionFailure : std::runtime_error {
+    SegmentProjectionFailure() : std::runtime_error("ASR returned invalid segment evidence") {}
+};
+
+struct EngineSegmentEvidence {
+    int index;
+    int64_t start_ticks, end_ticks;
+    std::string text_bytes;
+};
+
+// A failed projection is not a subtitle. Hex is lossless even for invalid UTF8;
+// raw signed engine ticks are never offset, clamped, stretched or discarded.
+inline std::string failed_projection_json(const std::vector<EngineSegmentEvidence> &segments) {
+    constexpr char digits[] = "0123456789abcdef";
+    std::string result = "{\"version\":1,\"code\":\"invalid_segment_evidence\",\"engine_segments\":[";
+    bool first = true;
+    for (const auto &segment : segments) {
+        if (!first) result += ',';
+        first = false;
+        result += "{\"index\":" + std::to_string(segment.index) +
+            ",\"t0_10ms\":" + std::to_string(segment.start_ticks) +
+            ",\"t1_10ms\":" + std::to_string(segment.end_ticks) + ",\"text_bytes_hex\":\"";
+        for (unsigned char byte : segment.text_bytes) {
+            result += digits[byte >> 4]; result += digits[byte & 15];
+        }
+        result += "\"}";
+    }
+    return result + "]}";
+}
+
 // A cancel request after inference returned is different from an abort actually
 // observed by the engine. Only the latter invalidates the current chunk.
 struct ChunkAbort {

@@ -4,6 +4,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
 import org.json.JSONObject
 
 private fun await(latch: CountDownLatch) { check(latch.await(3, TimeUnit.SECONDS)) }
@@ -28,11 +31,13 @@ private class Fixture {
     var preparations = 0; var publications = 0
     var publishFailure = false
     var observationFailure = false
+    val published = mutableListOf<ByteArray>()
     val nextStarts = mutableListOf<Pair<String, ChunkWindow>>()
     val owner = NativeChunkCoordinator({ generation }, { "{}" }, {
         preparations++; session
     }, { _, _, path, raw ->
         publications++
+        published += raw.copyOf()
         val artifact = StageArtifact(path, "a".repeat(64), raw.size.toLong())
         if (publishFailure) throw StagePublicationFailure(artifact)
         artifact
@@ -162,6 +167,30 @@ fun main() {
         val f = Fixture(); f.prepared(); f.owner.close("key"); f.owner.close("key")
         check(f.session.closes.get() == 1); f.owner.release("key")
         check(runCatching { f.owner.load("key") }.isFailure)
+    }
+    test { // Actual coordinator callback + v2 encoder, controlled filesystem sink.
+        val f = Fixture(); f.loaded()
+        val raw = "{\"language\":\"en\",\"runtime\":{\"complete\":true},\"failed_projection\":{\"version\":1,\"code\":\"invalid_segment_evidence\",\"engine_segments\":[{\"index\":0,\"t0_10ms\":700,\"t1_10ms\":700,\"text_bytes_hex\":\"ffc300\"}]}}".toByteArray()
+        f.session.raw = raw
+        val reply = f.owner.next("key", first, "controlled-output")
+        check(reply.status == "published" && f.published.single().contentEquals(raw))
+        val envelope = NativeChunkEnvelope.encode("a".repeat(64), "{\"request_id\":\"controlled\"}",
+            0, 0, 480000, f.published.single())
+        val file = File.createTempFile("failed-projection-", ".json")
+        try {
+            FileOutputStream(file).use { it.write(envelope); it.fd.sync() }
+            check(file.readBytes().contentEquals(envelope))
+            val decoded = JSONObject(file.readText())
+            check(decoded.getString("response_sha256") == MessageDigest.getInstance("SHA-256")
+                .digest(raw).joinToString("") { "%02x".format(it) })
+            check(!decoded.getJSONObject("response").has("segments"))
+            check(decoded.getJSONObject("response").getJSONObject("failed_projection")
+                .getJSONArray("engine_segments").getJSONObject(0).getString("text_bytes_hex") == "ffc300")
+            check(envelope.toString(Charsets.UTF_8).endsWith(raw.toString(Charsets.UTF_8) + "}"))
+            check(f.owner.next("key", first, "controlled-output").status == "published")
+            check(f.session.calls.get() == 1 && f.publications == 1)
+        } finally { check(file.delete()); f.owner.close("key") }
+        check(f.session.closes.get() == 1 && !f.gate.isBusy())
     }
     test {
         val notifications = AtomicInteger()
