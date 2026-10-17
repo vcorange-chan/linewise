@@ -1,0 +1,248 @@
+{
+  "status": "started_real_inference_not_complete",
+  "tool_session": 32220,
+  "monitor_pid": 35412,
+  "monitor_source_commit": "a890ad052a1ad26eb3c435d673a46b07eb5f3c58",
+  "sources": [
+    {
+      "path": "validation/tools/windows_4h_asr_monitor.py",
+      "sha256": "a1d1c83aa054b1a22cda9688a43e49a9bc2e535eadb3d461fe77d72d155106cb",
+      "bytes": 18203
+    },
+    {
+      "path": "validation/tools/observer_status.py",
+      "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26",
+      "bytes": 1919
+    },
+    {
+      "path": "validation/tools/test_observer_status.py",
+      "sha256": "d44852c5f64bfc7333fb1f50c37ff5b6fea924afa9f3fad01a3f698a84b31222",
+      "bytes": 4742
+    }
+  ],
+  "run_directory": "target/windows-4h-asr-20261018/20261017T213802Z",
+  "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+  "original_interrupted_request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+  "new_uuid_and_independent_database": true,
+  "original_cancelled_database_not_modified": true,
+  "fresh_all_480_inferences_required": true,
+  "old_424_raw_rows_reused": false,
+  "intentional_kill_probe_enabled": false,
+  "is_resume": false,
+  "command": [
+    "python",
+    "validation/tools/windows_4h_asr_monitor.py",
+    "--headless",
+    "target/windows-4h-headless-02/linewise-headless.exe",
+    "--headless-sha",
+    "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb",
+    "--no-kill-probe"
+  ],
+  "headless": {
+    "path": "target/windows-4h-headless-02/linewise-headless.exe",
+    "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb",
+    "bytes": 17476096
+  },
+  "submission_saved_before_send": {
+    "path": "target/windows-4h-asr-20261018/20261017T213802Z/submission.json",
+    "sha256": "b7eb5326a7d432d533afac294fc7f6fe4a69de8d491099a9897dbdc8856a51ca",
+    "bytes": 863
+  },
+  "control_at_observation": {
+    "cancel": false
+  },
+  "resources_before_start": {
+    "free_physical_memory_kib": 4995200,
+    "old_headless_35952_and_python_5940_absent": true
+  },
+  "input": {
+    "sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+    "total_frames": 230398396,
+    "sample_rate_hz": 16000,
+    "duration_seconds": 14399.89975,
+    "content_kind": "Repeated natural lecture, not 4h of unique material."
+  },
+  "model": {
+    "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+    "name": "Existing small.pt",
+    "device": "cpu",
+    "threads": 1,
+    "engine_recipe_hash": "854bf9c62ce828eb4f917c228a92f69b654ce21300314457a1ccfcc5636d031f",
+    "download_performed": false,
+    "no_user_api_or_credentials": true
+  },
+  "initial_durable_observation": {
+    "job_state": "active",
+    "stage": "asr",
+    "generation": 1,
+    "revision": 2,
+    "plan_id": "76e5938717b688ef2ce46243aa0694aee33db133636c39704dea6877ef828477",
+    "accepted_count": 5,
+    "accepted_frame": 2400000,
+    "chain_hash": "feed8f183a283670cf03db96de86332c6a352cf3186178cc31e60c2cb9e410b8",
+    "chunks": [
+      {
+        "index": 0,
+        "accepted": true,
+        "raw_hash": "893e713bd89c38a90bd3611074c82f0d102dc37db5cc28f5020fb7dca2decba9",
+        "receipt_hash": "7b06f9bd88924237c7cf2946e93ae03a705fc661dcf76cb695f72f6611616230",
+        "window": {
+          "index": 0,
+          "start_frame": 0,
+          "end_frame": 480000
+        },
+        "execution": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        }
+      },
+      {
+        "index": 1,
+        "accepted": true,
+        "raw_hash": "d1764a79bd67f526e6bfbb9fa81d68e0ba5a271e2c7563126bd07efbcab36feb",
+        "receipt_hash": "7a4d454b73d2c4facdd5a14cc3f89fe94034e63562eee096b91a3d9aaaf16e6d",
+        "window": {
+          "index": 1,
+          "start_frame": 480000,
+          "end_frame": 960000
+        },
+        "execution": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        }
+      },
+      {
+        "index": 2,
+        "accepted": true,
+        "raw_hash": "9861a925c8c427f1499b16985253a7d027afe1c7a52a3d4f973b86678685d8d5",
+        "receipt_hash": "b64db66b5497a75ec79029a93e42906ca8f3d58c2bb5f912409b34e3be72d8a9",
+        "window": {
+          "index": 2,
+          "start_frame": 960000,
+          "end_frame": 1440000
+        },
+        "execution": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        }
+      },
+      {
+        "index": 3,
+        "accepted": true,
+        "raw_hash": "659b17eee0fda9460308b54798e076db1c2f46c29efaeb28dbe2cf0e6609bf17",
+        "receipt_hash": "02ff3c459cadf24d93502b14da9be560648463263ad7e9b3da6a35100d881a05",
+        "window": {
+          "index": 3,
+          "start_frame": 1440000,
+          "end_frame": 1920000
+        },
+        "execution": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        }
+      },
+      {
+        "index": 4,
+        "accepted": true,
+        "raw_hash": "7c993a78a024dbf3cdd7e791c4613f6374e1841f509407ec9b8927a4f1012d18",
+        "receipt_hash": "2ed5ab514115b89f6218769436a5398b2eb137288306cf9dde125d21a53586ee",
+        "window": {
+          "index": 4,
+          "start_frame": 1920000,
+          "end_frame": 2400000
+        },
+        "execution": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        }
+      }
+    ],
+    "native_execution_processes": [
+      {
+        "coordinator": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 17988,
+          "start_token": "filetime:01dd5e7fca5597e8"
+        },
+        "runner": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 15808,
+          "start_token": "filetime:01dd5e800fa72c08"
+        }
+      }
+    ],
+    "native_stages": [
+      {
+        "key": {
+          "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+          "worker": {
+            "owner_id": "headless-17988",
+            "term": 1
+          },
+          "generation": 1,
+          "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+          "attempt": 1,
+          "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+          "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+        },
+        "state": "running"
+      }
+    ]
+  },
+  "exit_code_warning": "This as-run monitor still lacks an explicit nonzero exit classifier after a handled observation failure. Shell success is never acceptance. Do not modify the executing source or restart this run for the classifier; fix separately after terminal.",
+  "required_independent_final_oracle": [
+    "480 raw receipts and accepted contiguous windows cover all 230398396 frames",
+    "Original input/model/recipe identities unchanged; no copied old raw",
+    "Complete manifest binding and valid raw hashes",
+    "Native stages Stopped with matching keys, real bound child wait/reader join and coordinator exit",
+    "Memory/time samples refer only to this headless/Python process; no full GUI or model quality inference"
+  ],
+  "full_4h_passed": false,
+  "full_course_complete_claimed": false,
+  "semantic_service": "Unconfigured. ASR may finish and later segmentation NeedsManual; that is not complete course.",
+  "privacy": "No lecture text/audio/model bytes or secrets exported in this summary.",
+  "actual_plan_input_model_recipe_matches_interrupted_run": true,
+  "initial_archiver_note": "A private archive attempt used recipe_hash instead of actual DTO engine_recipe_hash; it failed before public receipt output, did not modify task/DB or start an extra process, and its private source copies were retained."
+}
