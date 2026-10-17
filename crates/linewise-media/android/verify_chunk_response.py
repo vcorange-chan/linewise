@@ -26,7 +26,7 @@ def main():
     ndk = options.sdk / "ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64"
     compiler = ndk / "bin/clang++.exe"
     sources = [module / "src/main/cpp/local_whisper.cpp", module / "src/main/cpp/native_response.hpp",
-               module / "tests/cpp/native_chunk_response.cpp", vendor / "include/whisper.h", module / "src/main/cpp/native_publish.hpp"]
+               module / "tests/cpp/native_chunk_response.cpp", vendor / "include/whisper.h", module / "src/main/cpp/native_publish.hpp", module / "src/main/cpp/native_session.hpp"]
     before = {str(path.relative_to(repository)): sha(path) for path in sources}
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:12]
     output = repository / "target/native-chunk-response" / run_id

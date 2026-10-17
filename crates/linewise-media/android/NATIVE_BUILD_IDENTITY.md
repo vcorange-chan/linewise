@@ -14,6 +14,7 @@ with fixed workspace-relative SHA-256 entries for:
 - `src/main/cpp/local_whisper.cpp`
 - `src/main/cpp/native_response.hpp`
 - `src/main/cpp/native_publish.hpp`
+- `src/main/cpp/native_session.hpp`
 - `CMakeLists.txt`
 - `build_whisper.py`
 

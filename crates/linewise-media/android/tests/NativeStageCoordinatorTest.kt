@@ -124,6 +124,8 @@ fun main() {
         wrapper.getJSONObject("record").getJSONObject("key").put("attempt", 2)
         check(runCatching { NativeStageWire.permit(wrapper.toString()) }.isFailure)
 
+        NativeChunkEnvelopeTest.verify()
+        LocalAsrDeviceFixtureTest.verify()
         println("NATIVE_STAGE_COORDINATION_OK cases=14 precancel=true duplicate_once=true raw_preserved=true cleanup_unknown=true opaque_key=true")
     } finally { directory.deleteRecursively() }
 }

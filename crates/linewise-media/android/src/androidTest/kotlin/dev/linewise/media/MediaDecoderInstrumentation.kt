@@ -57,6 +57,7 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 check(silence.any { it != 0.toByte() }) { "Audio was replaced with silence" }
             }
             var asrProof = ""
+            var speechPassed = true
             if (options.getString("stageRunner") == "true") {
                 asrProof += "NATIVE_STAGE_FIXTURE_OK ${NativeStageDeviceFixture.run(source, directory)}\n"
             }
@@ -89,24 +90,6 @@ class MediaDecoderInstrumentation : Instrumentation() {
             options.getString("model")?.let { model ->
                 val audio = options.getString("audio") ?: error("ASR audio fixture path missing")
                 asrProof += "LOCAL_ASR_BASELINE_OK rssKb=${processMemoryKb("VmRSS")} peakRssKb=${processMemoryKb("VmHWM")}\n"
-                val start = SystemClock.elapsedRealtime()
-                val raw = LocalWhisper.transcribeRaw(model, audio, "en")
-                val archive = File(directory, "asr-response.json")
-                archive.outputStream().use { output -> output.write(raw); output.fd.sync() }
-                val replay = JSONObject(archive.readText(Charsets.UTF_8))
-                val segments = replay.getJSONArray("segments")
-                check(segments.length() > 0) { "Local ASR returned no text" }
-                var text = ""; var words = 0
-                for (index in 0 until segments.length()) {
-                    val segment = segments.getJSONObject(index)
-                    text += segment.getString("text")
-                    words += segment.getJSONArray("words").length()
-                }
-                val expected = "Hello. This is a local audio test. We keep every word on the same timeline."
-                val normalize = { value: String -> value.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim() }
-                check(normalize(text) == normalize(expected) && words == normalize(expected).split(' ').size) {
-                    "Local ASR fixture transcript or word evidence differs"
-                }
                 val jniHash = ZipFile(targetContext.applicationInfo.sourceDir).use { apk ->
                     val library = Build.SUPPORTED_ABIS.mapNotNull { apk.getEntry("lib/$it/liblinewise_whisper.so") }.firstOrNull()
                         ?: error("Installed JNI library missing")
@@ -117,37 +100,15 @@ class MediaDecoderInstrumentation : Instrumentation() {
                     }
                     digest.digest().joinToString("") { "%02x".format(it) }
                 }
-                asrProof += "LOCAL_WHISPER_ASR_OK elapsedMs=${SystemClock.elapsedRealtime() - start} words=$words jniSha256=$jniHash runtime=${replay.getJSONObject("runtime")}\n"
-                val cancellation = AtomicBoolean(false)
-                val stopper = Thread { Thread.sleep(250); cancellation.set(true) }.apply { start() }
-                val cancelStart = SystemClock.elapsedRealtime()
-                var cancelOutcome = "cancelled"
-                try {
-                    val completed = LocalWhisper.transcribeRaw(model, audio, "en", cancellation)
-                    File(directory, "asr-late-cancel-response.json").outputStream().use { output ->
-                        output.write(completed); output.fd.sync()
-                    }
-                    val retained = JSONObject(String(completed, Charsets.UTF_8))
-                    check(retained.getJSONObject("runtime").getBoolean("complete"))
-                    val retainedSegments = retained.getJSONArray("segments")
-                    var retainedText = ""; var retainedWords = 0
-                    for (index in 0 until retainedSegments.length()) {
-                        val segment = retainedSegments.getJSONObject(index)
-                        retainedText += segment.getString("text")
-                        retainedWords += segment.getJSONArray("words").length()
-                    }
-                    check(normalize(retainedText) == normalize(expected) && retainedWords == words)
-                    cancelOutcome = "late_complete_preserved"
-                } catch (_: CancellationException) {
-                    check(cancellation.get())
-                    check(SystemClock.elapsedRealtime() - cancelStart < 15_000) { "Local ASR did not release promptly" }
-                } finally { stopper.join() }
-                asrProof += "LOCAL_WHISPER_CANCEL_OK elapsedMs=${SystemClock.elapsedRealtime() - cancelStart} outcome=$cancelOutcome\n"
-                asrProof += "PROCESS_MEMORY_OK peakRssKb=${processMemoryKb("VmHWM")}\n"
+                val report = LocalAsrDeviceFixture.run(directory, jniHash, { processMemoryKb("VmHWM") }, options.getString("proofId") ?: "latest") { flag ->
+                    LocalWhisper.transcribeRaw(model, audio, "en", flag)
+                }
+                asrProof += report.stream
+                speechPassed = report.normalPassed && report.cancelPassed
             }
             uiActivity?.let { activity -> runOnMainSync { activity.finish() } }
             result.putString("stream", "MEDIA_DECODE_OK ${report.asMap()}\nartifact=${target.path}\n$asrProof")
-            finish(Activity.RESULT_OK, result)
+            finish(if (speechPassed) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
         } catch (failure: Throwable) {
             result.putString("stream", "MEDIA_DECODE_FAILED ${failure.javaClass.simpleName}: ${failure.message}\n")
             finish(Activity.RESULT_CANCELED, result)

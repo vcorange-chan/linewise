@@ -152,10 +152,11 @@ struct Wave {
     uint32_t rate = 0;
     uint16_t channels = 0;
     uint64_t frames = 0;
+    uint64_t data_position = 0;
     explicit Wave(const std::string &path) : stream(path, std::ios::binary) {
         unsigned char header[12];
         if (!stream.read(reinterpret_cast<char *>(header), 12) || std::string(reinterpret_cast<char *>(header), 4) != "RIFF" || std::string(reinterpret_cast<char *>(header + 8), 4) != "WAVE") throw std::runtime_error("ASR requires decoded PCM16 WAV");
-        uint64_t data_position = 0; uint64_t data_size = 0;
+        uint64_t data_size = 0;
         const uint64_t container_end = static_cast<uint64_t>(u32(header + 4)) + 8;
         while (stream && static_cast<uint64_t>(stream.tellg()) + 8 <= container_end) {
             unsigned char chunk[8]; if (!stream.read(reinterpret_cast<char *>(chunk), 8)) break;
@@ -179,6 +180,16 @@ struct Wave {
         stream.clear(); stream.seekg(0, std::ios::end);
         if (static_cast<uint64_t>(stream.tellg()) < data_position + data_size) throw std::runtime_error("Truncated PCM data");
         stream.seekg(static_cast<std::streamoff>(data_position));
+    }
+    void seek_frame(uint64_t frame) {
+        if (frame > frames) throw std::runtime_error("PCM seek exceeds frames");
+        stream.clear(); stream.seekg(static_cast<std::streamoff>(data_position + frame * channels * 2));
+        if (!stream) throw std::runtime_error("PCM seek failed");
+    }
+    void close() {
+        if (!stream.is_open()) return;
+        stream.clear(); stream.close();
+        if (stream.fail()) throw std::runtime_error("PCM close unconfirmed");
     }
     std::vector<float> read(uint64_t count, const std::atomic_bool &cancelled) {
         std::vector<float> mono; mono.reserve(count);
@@ -234,6 +245,65 @@ std::vector<float> resample(std::vector<float> input, uint32_t rate, const std::
 }
 
 struct Word { std::string text; int64_t start = -1, end = -1; double probability = 0; int tokens = 0; };
+#include "native_session.hpp"
+
+struct ChunkSessionSlot {
+    std::mutex mutex;
+    std::shared_ptr<std::atomic_bool> cancelled = std::make_shared<std::atomic_bool>(false);
+    std::unique_ptr<ChunkSession> session;
+};
+std::mutex sessions_mutex;
+std::map<jlong, std::shared_ptr<ChunkSessionSlot>> sessions;
+
+std::shared_ptr<ChunkSessionSlot> session_slot(jlong id) {
+    std::lock_guard<std::mutex> lock(sessions_mutex);
+    const auto found = sessions.find(id);
+    if (found == sessions.end()) throw std::runtime_error("ASR session is unavailable");
+    return found->second;
+}
+void open_chunk_session(jlong id, const std::string &model, const std::string &audio,
+                        const std::string &language, int threads, uint32_t rate,
+                        uint16_t channels, uint64_t frames, uint64_t resume_start) {
+    if (id <= 0) throw std::runtime_error("Invalid ASR session identity");
+    auto slot = std::make_shared<ChunkSessionSlot>();
+    {
+        std::lock_guard<std::mutex> lock(sessions_mutex);
+        if (!sessions.emplace(id, slot).second) throw std::runtime_error("ASR session already exists");
+    }
+    // A failed load retains its slot for an explicit owner close. Exceptions are
+    // not a stop receipt and cannot make the caller lose its native handle.
+    std::lock_guard<std::mutex> lock(slot->mutex);
+    slot->session = std::make_unique<ChunkSession>(audio, language, threads, slot->cancelled,
+                                                  rate, channels, frames, resume_start);
+    slot->session->load_model(model);
+}
+std::string next_chunk_session(jlong id, uint64_t start, uint64_t end) {
+    auto slot = session_slot(id);
+    std::unique_lock<std::mutex> lock(slot->mutex, std::try_to_lock);
+    if (!lock.owns_lock() || !slot->session) throw std::runtime_error("ASR session is busy or closed");
+    return slot->session->next(start, end);
+}
+void cancel_chunk_session(jlong id) {
+    std::lock_guard<std::mutex> lock(sessions_mutex);
+    const auto found = sessions.find(id);
+    if (found != sessions.end()) found->second->cancelled->store(true);
+}
+void close_chunk_session(jlong id) {
+    std::shared_ptr<ChunkSessionSlot> slot;
+    {
+        std::lock_guard<std::mutex> lock(sessions_mutex);
+        const auto found = sessions.find(id);
+        if (found == sessions.end()) return;
+        slot = found->second;
+    }
+    // Never hold the registry lock while waiting for an actual active call.
+    std::lock_guard<std::mutex> call_lock(slot->mutex);
+    if (slot->session) slot->session->close();
+    slot->session.reset();
+    std::lock_guard<std::mutex> lock(sessions_mutex);
+    const auto found = sessions.find(id);
+    if (found != sessions.end() && found->second == slot) sessions.erase(found);
+}
 
 std::string transcribe(const std::string &model, const std::string &audio, const std::string &language, int threads, const std::shared_ptr<std::atomic_bool> &cancelled) {
     AllocationCapture allocations;
@@ -245,71 +315,20 @@ std::string transcribe(const std::string &model, const std::string &audio, const
     if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
     std::ostringstream segments; segments.imbue(std::locale::classic()); segments << std::setprecision(9);
     bool first_segment = true;
+    std::ostringstream diagnostics; bool first_diagnostic = true;
     uint64_t consumed = 0;
     const char *partial_code = nullptr;
     for (; consumed < wave.frames;) {
         try {
             const uint64_t chunk_frames = std::min<uint64_t>(static_cast<uint64_t>(wave.rate) * 30, wave.frames - consumed);
-            auto samples = resample(wave.read(chunk_frames, *cancelled), wave.rate, *cancelled);
-            auto parameters = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
-            parameters.language = language.c_str(); parameters.n_threads = std::clamp(threads, 1, 4);
-            parameters.print_realtime = false; parameters.print_progress = false; parameters.print_timestamps = false; parameters.print_special = false;
-            parameters.token_timestamps = true; parameters.split_on_word = true; parameters.translate = false;
-            linewise::ChunkAbort abort{*cancelled};
-            parameters.abort_callback = linewise::ChunkAbort::poll;
-            parameters.abort_callback_user_data = &abort;
-            const int inference_status = whisper_full(context.get(), parameters, samples.data(), static_cast<int>(samples.size()));
-            if (inference_status != 0 || abort.observed.load())
-                throw std::runtime_error(cancelled->load() ? "Local ASR cancelled" : "Local ASR inference failed");
-            // Commit a chunk only after all its JSON/evidence has been validated.
-            // A failing later segment cannot leave half a JSON object in the prefix.
-            std::ostringstream chunk; chunk.imbue(std::locale::classic()); chunk << std::setprecision(9);
-            bool first_chunk_segment = true;
-            const int64_t offset_ms = static_cast<int64_t>(consumed * 1000 / wave.rate);
-            const int64_t chunk_ms = static_cast<int64_t>(chunk_frames * 1000 / wave.rate);
-            for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
-                const std::string text = whisper_full_get_segment_text(context.get(), index);
-                const int64_t start = whisper_full_get_segment_t0(context.get(), index) * 10;
-                const int64_t end = std::min<int64_t>(whisper_full_get_segment_t1(context.get(), index) * 10, chunk_ms);
-                if (text.empty()) continue;
-                if (start < 0 || end <= start || !valid_utf8(text)) throw std::runtime_error("ASR returned invalid segment evidence");
-                std::vector<Word> words; Word current; bool evidence = true;
-                auto finish_word = [&]() { if (!current.text.empty()) { words.push_back(current); current = Word{}; } };
-                for (int token = 0; token < whisper_full_n_tokens(context.get(), index); ++token) {
-                    const auto data = whisper_full_get_token_data(context.get(), index, token);
-                    if (data.id >= whisper_token_eot(context.get())) continue;
-                    const std::string piece = whisper_full_get_token_text(context.get(), index, token);
-                    if (piece.empty()) continue;
-                    if ((piece.front() == ' ' || piece.front() == '\n' || piece.front() == '\t') && !current.text.empty() && valid_utf8(current.text)) finish_word();
-                    current.text += piece;
-                    if (current.start < 0) current.start = data.t0 * 10;
-                    current.end = data.t1 * 10; current.probability += data.p; ++current.tokens;
-                }
-                finish_word();
-                std::string joined; int64_t previous = start;
-                for (const auto &word : words) {
-                    joined += word.text;
-                    if (!valid_utf8(word.text) || word.start < previous || word.end <= word.start || word.end > end || !std::isfinite(word.probability) || word.probability < 0 || word.probability > word.tokens) evidence = false;
-                    previous = word.end;
-                }
-                if (joined != text) evidence = false;
-                if (!first_chunk_segment) chunk << ',';
-                first_chunk_segment = false;
-                chunk << "{\"start\":" << (start + offset_ms) / 1000.0 << ",\"end\":" << (end + offset_ms) / 1000.0 << ",\"text\":" << quote(text) << ",\"words\":[";
-                if (evidence) {
-                    bool first_word = true;
-                    for (const auto &word : words) {
-                        if (!first_word) chunk << ',';
-                        first_word = false;
-                        chunk << "{\"word\":" << quote(word.text) << ",\"start\":" << (word.start + offset_ms) / 1000.0 << ",\"end\":" << (word.end + offset_ms) / 1000.0 << ",\"probability\":" << word.probability / word.tokens << '}';
-                    }
-                }
-                chunk << "]}";
-            }
-            if (!first_chunk_segment) {
+            auto chunk = infer_chunk(context.get(), wave, chunk_frames, language, threads, *cancelled,
+                                     static_cast<int64_t>(consumed * 1000 / wave.rate), false);
+            if (!chunk.segments.empty()) {
                 if (!first_segment) segments << ',';
-                segments << chunk.str(); first_segment = false;
+                segments << chunk.segments; first_segment = false;
             }
+            if (!first_diagnostic) diagnostics << ',';
+            diagnostics << chunk.evidence.json(); first_diagnostic = false;
             consumed += chunk_frames;
             // The final successful chunk completes the response even if a cancel
             // request arrives now. Earlier chunks remain explicit partial evidence.
@@ -328,6 +347,7 @@ std::string transcribe(const std::string &model, const std::string &audio, const
         ",\"total_frames\":" + std::to_string(wave.frames) + ",\"code\":" + quote(partial_code);
     return "{\"language\":" + quote(language) + (complete ? ",\"segments\":[" : ",\"partial_segments\":[") +
         segments.str() + "],\"runtime\":{" + completion + ",\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) +
+        ",\"word_evidence\":[" + diagnostics.str() + "]" +
         ",\"initial_allocated_mb\":" + allocations.json() + ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) +
         ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
 }
@@ -364,4 +384,44 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_linewise_media_NativeStageRunner_publ
     } catch (...) {
         return static_cast<jint>(linewise::PublishResult::Failed);
     }
+}
+
+extern "C" JNIEXPORT void JNICALL Java_dev_linewise_media_LocalWhisperSession_openNative(
+        JNIEnv *env, jclass, jlong id, jstring model, jstring audio, jstring language,
+        jint threads, jint rate, jint channels, jlong frames, jlong resume_start) {
+    std::call_once(logger_once, [] { whisper_log_set(capture_allocation, nullptr); });
+    try {
+        if (rate < 8000 || rate > 384000 || channels < 1 || channels > 32 || frames <= 0 || resume_start < 0)
+            throw std::runtime_error("Invalid ASR session frame metadata");
+        open_chunk_session(id, utf8(env, model), utf8(env, audio), utf8(env, language), threads,
+                           static_cast<uint32_t>(rate), static_cast<uint16_t>(channels),
+                           static_cast<uint64_t>(frames), static_cast<uint64_t>(resume_start));
+    } catch (const std::exception &) {
+        env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), "ASR session open failed");
+    }
+}
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_linewise_media_LocalWhisperSession_nextNative(
+        JNIEnv *env, jclass, jlong id, jlong start, jlong end) {
+    try {
+        if (start < 0 || end <= start) throw std::runtime_error("Invalid ASR session window");
+        const auto raw = next_chunk_session(id, static_cast<uint64_t>(start), static_cast<uint64_t>(end));
+        const jsize size = linewise::byte_array_size(raw.size());
+        auto result = env->NewByteArray(size);
+        if (result) env->SetByteArrayRegion(result, 0, size, reinterpret_cast<const jbyte *>(raw.data()));
+        return result;
+    } catch (const std::exception &) {
+        bool cancelled = false;
+        { std::lock_guard<std::mutex> lock(sessions_mutex); const auto found = sessions.find(id);
+          if (found != sessions.end()) cancelled = found->second->cancelled->load(); }
+        env->ThrowNew(env->FindClass(cancelled ? "java/util/concurrent/CancellationException" : "java/lang/IllegalStateException"),
+                      "ASR session chunk failed");
+        return nullptr;
+    }
+}
+extern "C" JNIEXPORT void JNICALL Java_dev_linewise_media_LocalWhisperSession_cancelNative(JNIEnv *, jclass, jlong id) {
+    cancel_chunk_session(id);
+}
+extern "C" JNIEXPORT void JNICALL Java_dev_linewise_media_LocalWhisperSession_closeNative(JNIEnv *env, jclass, jlong id) {
+    try { close_chunk_session(id); }
+    catch (...) { env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), "ASR session close unconfirmed"); }
 }

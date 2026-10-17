@@ -1,0 +1,25 @@
+{
+  "run_id": "20261017T135240Z-2aac7436f7de",
+  "scope": "jvm_injected_native_coordination",
+  "sources": {
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalSpeechCall.kt": "d2d431ea1bf5edc47e6f49463ffee31be67073824af51424048324d7581a98dc",
+    "crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalWhisper.kt": "5b3937b03e3e382d09447a180a95cd424cc7dd9b32ef39afc2aad9a291ed72a0",
+    "crates\\linewise-media\\android\\tests\\LocalSpeechCallTest.kt": "a02245f22f1e17baded9bf8f084632c698fe498fbdc821b21fb4bb6dcbac54a8"
+  },
+  "compiler_artifacts": {
+    "kotlin-compiler-embeddable": "c2b25e8c1c93ec416ba4327f5e31eaec0f0c8847241b9353e294b8db9dce564f",
+    "kotlin-build-tools-api": "66917335497f9ab75a36c34b3d90bad2bc8dc256c34b2413ecd0c9467fcf597d",
+    "kotlin-stdlib": "ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c",
+    "kotlin-script-runtime": "196e8ecbf63daf477e34e67c2f871ee232ae7bf8b377432d876d1bbf9d273de3",
+    "kotlin-reflect": "3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203",
+    "kotlin-daemon-embeddable": "383093af5e078435b60043d19bfa83eb6191be0f4d13a28fb1c8a0f3ab24fe66",
+    "kotlinx-coroutines-core-jvm": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5",
+    "annotations": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+  },
+  "cases": 5,
+  "test_output": "LOCAL_SPEECH_COORDINATION_OK cases=5 late_raw_preserved=true notification_is_not_exit=true watcher_joined=true",
+  "sources_unchanged": true,
+  "passed": true,
+  "jni_model_run": false,
+  "apk_or_device_validation": false
+}

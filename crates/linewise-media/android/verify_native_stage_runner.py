@@ -28,7 +28,9 @@ def main():
     sources = [kotlin / name for name in (
         "LocalSpeechCall.kt", "LocalWhisper.kt", "LocalMediaDecoder.kt",
         "NativeResourceCleanup.kt", "NativeStageCoordinator.kt", "NativeStageWire.kt", "NativeStageRunner.kt",
-    )] + [android / "tests/NativeStageCoordinatorTest.kt",
+        "LocalWhisperSession.kt", "NativeChunkEnvelope.kt",
+    )] + [android / "tests/NativeStageCoordinatorTest.kt", android / "tests/NativeChunkEnvelopeTest.kt",
+          android / "tests/LocalAsrDeviceFixtureTest.kt", android / "src/androidTest/kotlin/dev/linewise/media/LocalAsrDeviceFixture.kt",
           android / "src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt"]
     before = {str(path.relative_to(repository)): digest(path) for path in sources}
     required = [
@@ -77,11 +79,11 @@ def main():
     )
     (run / "test.log").write_text(test.stdout + test.stderr, encoding="utf-8")
     after = {str(path.relative_to(repository)): digest(path) for path in sources}
-    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and before == after
+    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after
     summary = {
         "run_id": run.name, "scope": "jvm_stage_coordination_android_sources_compiled",
         "sources": before, "compiler_artifacts": {name: digest(path) for name, path in jars.items()},
-        "cases": 14, "test_output": test.stdout.strip(), "sources_unchanged": before == after,
+        "cases": 14, "envelope_cases": 4, "asr_aggregation_cases": 2, "test_output": test.stdout.strip(), "sources_unchanged": before == after,
         "passed": success, "android_api_sha256": digest(android_jar), "android_platform_sources_compiled": True,
         "jni_model_run": False, "apk_or_device_validation": False,
     }

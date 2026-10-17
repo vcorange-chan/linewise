@@ -1,0 +1,64 @@
+{
+  "run_id": "20261017T135553Z-b76198927ef7",
+  "scope": "actual_android_adapter_controlled_whisper_abi_not_app_route",
+  "passed": true,
+  "cases": 21,
+  "models_run": 0,
+  "device": "emulator-x64-01",
+  "device_serial_sha256": "04ab3fc382bfb33ea4fbc120f5172ecfc4aed71652e00977064492ca0f65a017",
+  "abi": "x86_64",
+  "sources": {
+    "crates\\linewise-media\\android\\src\\main\\cpp\\local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+    "crates\\linewise-media\\android\\tests\\cpp\\native_chunk_response.cpp": "d62dc22ac3c5cf7399217735c0f0915ca6d4f918b8055f922f48401892d51a6f",
+    "crates\\linewise-media\\android\\tests\\cpp\\native_session.cpp": "a975f997754ee7144fffdef4124a3e0f45827dbf6c2b4238c0851f77d2087dfc",
+    "target\\vendor\\whisper.cpp\\include\\whisper.h": "43a82a692dccfa8b42cb3f1b5c80ee9d468c2b093a135ad27c11ffd760e07f2e"
+  },
+  "binary_sha256": "c4de526fae9f8dfd47f935878916e353faa1f5e9119f31ee08993930b86ecb53",
+  "responses": {
+    "session_first": {
+      "sha256": "2d2c6a5abb9c4313a4f6f9af43cac53c90873c147aeb9769789201d20da494c9",
+      "bytes": 618,
+      "first_failure_code": null
+    },
+    "session_last": {
+      "sha256": "2d2c6a5abb9c4313a4f6f9af43cac53c90873c147aeb9769789201d20da494c9",
+      "bytes": 618,
+      "first_failure_code": null
+    },
+    "session_resume": {
+      "sha256": "2d2c6a5abb9c4313a4f6f9af43cac53c90873c147aeb9769789201d20da494c9",
+      "bytes": 618,
+      "first_failure_code": null
+    },
+    "session_late_cancel": {
+      "sha256": "f612ce86d7f16aa74378a5429f4005df4dcbb33812c0e89091a789fc41667770",
+      "bytes": 617,
+      "first_failure_code": null
+    },
+    "session_stereo_resume": {
+      "sha256": "2d2c6a5abb9c4313a4f6f9af43cac53c90873c147aeb9769789201d20da494c9",
+      "bytes": 618,
+      "first_failure_code": null
+    },
+    "session_invalid_interval": {
+      "sha256": "43a90d3a49b06c688be18bfc96c5b4a9c17bb98d022b98d97cb565e438290fe8",
+      "bytes": 569,
+      "first_failure_code": "non_positive_interval"
+    },
+    "session_overlap": {
+      "sha256": "4cfdb21669ae3de97d0f749f497da798e32bc66f3a5805927630e43b85b9bccd",
+      "bytes": 577,
+      "first_failure_code": "start_before_previous"
+    },
+    "session_text_mismatch": {
+      "sha256": "07116a13443b53215d79bf6fe02d110344f116c22f51d3117743456f02b550b9",
+      "bytes": 563,
+      "first_failure_code": "text_mismatch"
+    }
+  },
+  "test_output": "NATIVE_SESSION_OK cases=21 models_run=0 registry_empty=true",
+  "outer_session_stop_proof_or_fgs_validation": false
+}

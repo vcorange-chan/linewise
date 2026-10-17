@@ -67,33 +67,44 @@ def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     run = output / "asr-runs" / run_id
     run.mkdir(parents=True, exist_ok=False)
-    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "withUi", str(args.with_ui).lower(), "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
+    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "proofId", run_id, "-e", "withUi", str(args.with_ui).lower(), "-e", "model", root + remote_model, "-e", "audio", root + remote_audio,
                  args.package + ".test/dev.linewise.media.MediaDecoderInstrumentation", timeout=900).decode("utf-8", "replace")
     (run / "instrumentation.txt").write_text(result, encoding="utf-8")
     print(result.strip())
-    if "LOCAL_WHISPER_ASR_OK" not in result or (args.with_ui and "FULL_APP_FLUTTER_FIRST_FRAME_OK" not in result):
-        (run / "failure.json").write_text(json.dumps({"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "status": "failed", "model_sha256": checksums[remote_model], "audio_sha256": checksums[remote_audio]}, indent=2), encoding="utf-8")
-        raise RuntimeError("Android local ASR device check failed; evidence: " + str(run))
-    raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response.json")
-    response = json.loads(raw)
+    failures = []
+    normal_passed = "LOCAL_WHISPER_ASR_OK" in result
+    cancel_passed = "LOCAL_WHISPER_CANCEL_OK" in result
+    if not normal_passed: failures.append("normal_fixture_failed")
+    if not cancel_passed: failures.append("cancel_fixture_failed")
+    if args.with_ui and "FULL_APP_FLUTTER_FIRST_FRAME_OK" not in result: failures.append("flutter_first_frame_unconfirmed")
+    try:
+        raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response-" + run_id + ".json")
+    except subprocess.CalledProcessError:
+        raw = b""; failures.append("normal_raw_missing")
     (run / "response.json").write_bytes(raw)
+    try:
+        response = json.loads(raw)
+        if not isinstance(response, dict): raise ValueError("Response object required")
+    except (ValueError, UnicodeError):
+        response = {}; failures.append("normal_raw_invalid_json")
     if args.expect_decoder_overlay and response.get("runtime", {}).get("decoder_init_overlay") != args.expect_decoder_overlay:
-        raise RuntimeError("Installed decoder initializer does not match requested experiment; raw retained: " + str(run))
+        failures.append("decoder_initializer_mismatch")
     if args.require_allocation_metrics:
         allocations = response.get("runtime", {}).get("initial_allocated_mb", {})
         expected_keys = {"model", "kv_self", "kv_cross", "kv_pad", "conv", "encode", "cross", "decode"}
         if set(allocations) != expected_keys or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0 for value in allocations.values()):
-            raise RuntimeError("Initialization allocation metrics incomplete or non-numeric; raw retained: " + str(run))
+            failures.append("allocation_metrics_invalid")
     if response.get("runtime", {}).get("complete") is not True:
-        raise RuntimeError("Native response is not explicitly complete; raw retained: " + str(run))
-    proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device_alias, "device_serial_sha256": hashlib.sha256(args.device.encode("utf-8")).hexdigest(), "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+        failures.append("normal_raw_incomplete")
+    segments = response.get("segments", [])
+    proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "execution_route": "instrumentation_direct_localwhisper_not_rust_queue", "foreground_service": False, "outer_stop_proof": False, "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device_alias, "device_serial_sha256": hashlib.sha256(args.device.encode("utf-8")).hexdigest(), "segments": len(segments), "words": sum(len(segment.get("words", [])) for segment in segments), "runtime": response.get("runtime", {}), "normal_passed": normal_passed, "cancel_passed": cancel_passed, "raw_sha256": hashlib.sha256(raw).hexdigest()}
     if args.reference_response:
         reference_bytes = args.reference_response.read_bytes()
         reference = json.loads(reference_bytes)
         if response.get("language") != reference.get("language") or response.get("segments") != reference.get("segments"):
-            raise RuntimeError("Recognition evidence changed against archived reference; raw retained: " + str(run))
+            failures.append("reference_segments_mismatch")
         proof["reference_response_sha256"] = hashlib.sha256(reference_bytes).hexdigest()
-        proof["matches_reference_segments"] = True
+        proof["matches_reference_segments"] = "reference_segments_mismatch" not in failures
     apk_paths = adb("shell", "pm", "path", args.package).decode("utf-8").splitlines()
     proof["installed_apk_sha256"] = {
         path.removeprefix("package:"): adb("shell", "sha256sum", path.removeprefix("package:")).split()[0].decode("ascii")
@@ -104,8 +115,8 @@ def main():
         for path in apk_paths if path.startswith("package:")
     }
     if args.with_ui:
-        proof["flutter_first_frame"] = True
-        proof["rust_library_loaded"] = True
+        proof["flutter_first_frame"] = "FULL_APP_FLUTTER_FIRST_FRAME_OK" in result
+        proof["rust_library_loaded"] = "FULL_APP_FLUTTER_FIRST_FRAME_OK" in result
         proof["debuggable"] = "debuggable=true" in result
     if args.build_record:
         if build["apk_sha256"] not in proof["installed_apk_sha256"].values():
@@ -114,17 +125,27 @@ def main():
         proof["build_id"] = build["build_id"]
         with args.build_record.open("rb") as record:
             proof["build_record_sha256"] = hashlib.file_digest(record, "sha256").hexdigest()
-    for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_OK elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_OK elapsedMs=(\d+)"), ("baseline_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=(\d+)"), ("baseline_peak_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=\d+ peakRssKb=(\d+)"), ("process_peak_rss_kb", r"PROCESS_MEMORY_OK peakRssKb=(\d+)")]:
+    for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_(?:OK|RESULT) elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_(?:OK|FAILED) elapsedMs=(\d+)"), ("baseline_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=(\d+)"), ("baseline_peak_rss_kb", r"LOCAL_ASR_BASELINE_OK rssKb=\d+ peakRssKb=(\d+)"), ("process_peak_rss_kb", r"PROCESS_MEMORY_OK peakRssKb=(\d+)")]:
         match = re.search(pattern, result)
         if match:
             proof[field] = match.group(1) if field == "jni_sha256" else int(match.group(1))
     cancellation = re.search(r"LOCAL_WHISPER_CANCEL_OK elapsedMs=\d+ outcome=([a-z_]+)", result)
     proof["cancel_outcome"] = cancellation.group(1) if cancellation else "unrecorded"
+    proof["native_abort_exercised"] = proof["cancel_outcome"] == "cancelled"
+    if proof["cancel_outcome"] == "late_complete_preserved":
+        late = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-late-cancel-response-" + run_id + ".json")
+        (run / "late-cancel-response.json").write_bytes(late)
+        proof["late_cancel_raw_sha256"] = hashlib.sha256(late).hexdigest()
+    proof["failure_codes"] = failures
+    proof["passed"] = not failures
     (run / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     # Compatibility/latest aliases; immutable evidence is always the run directory.
     (output / "asr-response.json").write_bytes(raw)
     (output / "asr-verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     print("ANDROID_LOCAL_ASR_RAW_REPLAY_READY " + json.dumps(proof))
+    if failures:
+        (run / "failure.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
+        raise RuntimeError("Android local ASR acceptance failed; raw and independent cancellation evidence retained: " + str(run))
 
 
 if __name__ == "__main__":

@@ -12,23 +12,29 @@ struct Scenario {
     int fail_on = 0;
     int invalid_on = 0;
     bool abort_returns_zero = false;
+    int word_start = 0, word_end = 10, token_count = 1;
+    bool text_mismatch = false, model_failure = false;
 };
 Scenario scenario;
 std::shared_ptr<std::atomic_bool> cancelled;
 int calls = 0;
 int freed = 0;
-void reset(Scenario value) { scenario = value; calls = 0; freed = 0; cancelled = std::make_shared<std::atomic_bool>(false); }
+int loaded = 0, sample_count = 0;
+float first_sample = 0;
+bool independent = false;
+void reset(Scenario value) { scenario = value; calls = 0; freed = 0; loaded = 0; cancelled = std::make_shared<std::atomic_bool>(false); }
 }
 
 extern "C" {
 int whisper_lang_id(const char *) { return 0; }
 whisper_context_params whisper_context_default_params() { return {}; }
-whisper_context *whisper_init_from_file_with_params(const char *, whisper_context_params) { return new whisper_context; }
+whisper_context *whisper_init_from_file_with_params(const char *, whisper_context_params) { ++fixture::loaded; return fixture::scenario.model_failure ? nullptr : new whisper_context; }
 void whisper_free(whisper_context *context) { ++fixture::freed; delete context; }
 whisper_full_params whisper_full_default_params(whisper_sampling_strategy) { return {}; }
 void whisper_log_set(ggml_log_callback, void *) {}
-int whisper_full(whisper_context *, whisper_full_params parameters, const float *, int) {
+int whisper_full(whisper_context *, whisper_full_params parameters, const float *samples, int count) {
     ++fixture::calls;
+    fixture::sample_count = count; fixture::first_sample = samples[0]; fixture::independent = parameters.no_context;
     if (fixture::scenario.abort_on == fixture::calls) {
         fixture::cancelled->store(true);
         if (!parameters.abort_callback(parameters.abort_callback_user_data)) throw std::runtime_error("Fixture abort was not observed");
@@ -38,17 +44,17 @@ int whisper_full(whisper_context *, whisper_full_params parameters, const float 
     return fixture::scenario.fail_on == fixture::calls ? -9 : 0;
 }
 int whisper_full_n_segments(whisper_context *) { return fixture::scenario.invalid_on == fixture::calls ? 2 : 1; }
-const char *whisper_full_get_segment_text(whisper_context *, int) { return " hello"; }
+const char *whisper_full_get_segment_text(whisper_context *, int) { return fixture::scenario.token_count == 2 ? " hello hello" : " hello"; }
 int64_t whisper_full_get_segment_t0(whisper_context *, int) { return 0; }
 int64_t whisper_full_get_segment_t1(whisper_context *, int index) { return index == 1 ? 0 : 10; }
-int whisper_full_n_tokens(whisper_context *, int) { return 1; }
+int whisper_full_n_tokens(whisper_context *, int) { return fixture::scenario.token_count; }
 whisper_token_data whisper_full_get_token_data(whisper_context *, int, int) {
-    whisper_token_data value{}; value.id = 1; value.t0 = 0; value.t1 = 10; value.p = 0.9f; return value;
+    whisper_token_data value{}; value.id = 1; value.t0 = fixture::scenario.word_start; value.t1 = fixture::scenario.word_end; value.p = 0.9f; return value;
 }
 whisper_token whisper_token_eot(whisper_context *) { return 100; }
 const char *whisper_full_get_token_text(whisper_context *, int, int) {
     if (fixture::scenario.cancel_during_extract == fixture::calls) fixture::cancelled->store(true);
-    return " hello";
+    return fixture::scenario.text_mismatch ? " wrong" : " hello";
 }
 }
 

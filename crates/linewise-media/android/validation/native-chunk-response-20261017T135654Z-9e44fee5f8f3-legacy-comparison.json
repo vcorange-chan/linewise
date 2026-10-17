@@ -1,0 +1,54 @@
+{
+  "run_id": "20261017T135654Z-9e44fee5f8f3",
+  "scope": "controlled_abi_legacy_business_fields_before_after_chunk_extraction",
+  "passed": true,
+  "cases": 9,
+  "models_run": 0,
+  "responses": {
+    "cancel_during_last_extract.json": {
+      "before_sha256": "fab4efe2b30bb3782797c019cd98cd54e99e3a679432b53ca333bd0cb868209e",
+      "after_sha256": "2bd40c5737ad44690ff868b9753283bbd3f3bea390f4edac3e289a875af15077",
+      "business_segments_and_completion_match": true
+    },
+    "complete_two_chunks.json": {
+      "before_sha256": "fbc06cde225bae63472f7545c64ce0533f22c068cf346a47f6ba176304c2d5df",
+      "after_sha256": "a59b1f580e29c4cb803acdfdf74f97ea2b4fa901c5c2f8d7fb4f278b1f7cd039",
+      "business_segments_and_completion_match": true
+    },
+    "last_chunk_late_cancel.json": {
+      "before_sha256": "fab4efe2b30bb3782797c019cd98cd54e99e3a679432b53ca333bd0cb868209e",
+      "after_sha256": "2bd40c5737ad44690ff868b9753283bbd3f3bea390f4edac3e289a875af15077",
+      "business_segments_and_completion_match": true
+    },
+    "last_chunk_late_cancel_two.json": {
+      "before_sha256": "4e61f38540bd81a748bb4e900b491db696441b97a302ba5ecfc73f9f1c79cfd8",
+      "after_sha256": "dbbce9a8ddc2753e3e01adbe6974fdded389c74d4eba7f5e93cba183f17141eb",
+      "business_segments_and_completion_match": true
+    },
+    "prefix_cancel.json": {
+      "before_sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "after_sha256": "793c977850cee4001c0e91abac8258cebb9cfdc81003f349e775040ac02e8689",
+      "business_segments_and_completion_match": true
+    },
+    "prefix_engine_abort.json": {
+      "before_sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "after_sha256": "793c977850cee4001c0e91abac8258cebb9cfdc81003f349e775040ac02e8689",
+      "business_segments_and_completion_match": true
+    },
+    "prefix_engine_failure.json": {
+      "before_sha256": "61c7d9e26223dfa12f7460f00d34cccdcd3b17b7a0aee2264d602b2e87c47e98",
+      "after_sha256": "3c8ef5fbe529c1512b9c37e9f4ec53f9acc78388968ceffade0dcf47d6a98cc3",
+      "business_segments_and_completion_match": true
+    },
+    "prefix_invalid_later_segment.json": {
+      "before_sha256": "61c7d9e26223dfa12f7460f00d34cccdcd3b17b7a0aee2264d602b2e87c47e98",
+      "after_sha256": "3c8ef5fbe529c1512b9c37e9f4ec53f9acc78388968ceffade0dcf47d6a98cc3",
+      "business_segments_and_completion_match": true
+    },
+    "prefix_zero_return_abort.json": {
+      "before_sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "after_sha256": "793c977850cee4001c0e91abac8258cebb9cfdc81003f349e775040ac02e8689",
+      "business_segments_and_completion_match": true
+    }
+  }
+}
