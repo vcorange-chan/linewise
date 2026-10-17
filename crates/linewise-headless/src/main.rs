@@ -1,7 +1,12 @@
 //! JSON-RPC 第二传输面。只解码、转发；分组回放明确为离线夹具。
 use async_trait::async_trait;
 use linewise_app::contract::ProcessSubtitleRequest;
-use linewise_bootstrap::{assemble, defaults};
+use linewise_bootstrap::{
+    assemble, defaults,
+    processing_queue::ProcessingCommand,
+    processing_runtime::{ProcessingHandle, ProcessingRuntime},
+};
+use linewise_media::process::ProcessControl;
 use linewise_providers::{
     transport::{RawProvider, UnconfiguredProvider},
     ProviderError,
@@ -9,7 +14,7 @@ use linewise_providers::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
-    io::{self, BufRead},
+    io::{self, BufRead, Write},
     sync::{Arc, Mutex},
 };
 
@@ -85,7 +90,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         Arc::new(UnconfiguredProvider)
     };
-    let mut app = assemble(defaults::sqlite(db.ok_or("--db required")?, provider)?);
+    let app = assemble(defaults::sqlite(db.ok_or("--db required")?, provider)?);
+    let events = app.event_log();
+    let mut runtime = ProcessingRuntime::start(app, format!("headless-{}", std::process::id()))
+        .map_err(io::Error::other)?;
+    let handle = runtime.handle();
     let input: Box<dyn BufRead> = if let Some(path) = script {
         Box::new(io::BufReader::new(std::fs::File::open(path)?))
     } else {
@@ -103,153 +112,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "{}",
                     json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}})
                 );
+                io::stdout().flush()?;
                 continue;
             }
         };
-        let result: Result<Value, String> = if rpc.jsonrpc != "2.0" {
+        let result = if rpc.jsonrpc != "2.0" {
             Err("invalid JSON-RPC version".into())
         } else {
-            match rpc.method.as_str() {
-                "process_text_file" => {
-                    match serde_json::from_value::<
-                        Configured<
-                            linewise_bootstrap::alignment::TextFileRequest,
-                            Option<linewise_bootstrap::alignment::CtcAlignmentConfig>,
-                        >,
-                    >(rpc.params)
-                    {
-                        Ok(input) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(linewise_bootstrap::alignment::import_text(
-                                &mut app,
-                                input.request,
-                                input.config,
-                                now,
-                            ))
-                            .map(|r| json!(r))
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "process_audio" => {
-                    match serde_json::from_value::<
-                        Configured<
-                            linewise_bootstrap::speech::AudioFileRequest,
-                            linewise_bootstrap::speech::WhisperConfig,
-                        >,
-                    >(rpc.params)
-                    {
-                        Ok(input) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(
-                                linewise_bootstrap::speech::process_source_file(
-                                    &mut app,
-                                    input.request,
-                                    input.config,
-                                    now,
-                                ),
-                            )
-                            .map(|r| json!(r))
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "attach_audio" => {
-                    match serde_json::from_value::<linewise_bootstrap::media::AttachAudioRequest>(
-                        rpc.params,
-                    ) {
-                        Ok(request) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            linewise_bootstrap::media::attach_audio_request(&app, request, now)
-                                .map(|r| json!(r))
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "import_local_transcript" => {
-                    match serde_json::from_value::<
-                        linewise_bootstrap::local_transcript::LocalTranscriptRequest,
-                    >(rpc.params)
-                    {
-                        Ok(request) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(
-                                linewise_bootstrap::local_transcript::import_local_transcript(
-                                    &mut app, request, now,
-                                ),
-                            )
-                            .map(|r| json!(r))
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "process_text" => {
-                    match serde_json::from_value::<linewise_app::text_import::ProcessTextRequest>(
-                        rpc.params,
-                    ) {
-                        Ok(request) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(app.process_text(request, None, now))
-                                .map(|r| json!(r))
-                                .map_err(|e| e.to_string())
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "process_subtitle" => {
-                    match serde_json::from_value::<ProcessSubtitleRequest>(rpc.params) {
-                        Ok(request) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(app.process_subtitle(request, now))
-                                .map(|r| json!(r))
-                                .map_err(|e| e.to_string())
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "get_material" => app
-                    .material(rpc.params["material_id"].as_str().unwrap_or(""))
-                    .map(|m| json!(m))
-                    .map_err(|e| e.to_string()),
-                "prepare_course" => {
-                    match serde_json::from_value::<linewise_app::preparation::PrepareCourseRequest>(
-                        rpc.params,
-                    ) {
-                        Ok(request) => {
-                            let now = std::time::SystemTime::now()
-                                .duration_since(std::time::UNIX_EPOCH)?
-                                .as_millis() as i64;
-                            futures::executor::block_on(app.prepare_course(request, now))
-                                .map(|r| json!(r))
-                                .map_err(|e| e.to_string())
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                "events_since" => Ok(json!(
-                    app.events_since(rpc.params["seq"].as_u64().unwrap_or(0))
-                )),
-                "workspace_command" => app
-                    .workspace_command(&rpc.params.to_string())
-                    .and_then(|result| {
-                        serde_json::from_str(&result)
-                            .map_err(|e| linewise_app::AppError::Invalid(e.to_string()))
-                    })
-                    .map_err(|e| e.to_string()),
-                _ => Err("method not found".into()),
-            }
+            futures::executor::block_on(dispatch(&handle, &events, &rpc.method, rpc.params))
         };
         println!(
             "{}",
@@ -259,6 +129,125 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     json!({"jsonrpc":"2.0","id":rpc.id,"error":{"code":-32000,"message":message}}),
             }
         );
+        io::stdout().flush()?;
     }
+    runtime.shutdown().map_err(io::Error::other)?;
     Ok(())
+}
+
+fn now_ms() -> Result<i64, String> {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "system clock precedes the Unix epoch".into())
+        .and_then(|time| {
+            i64::try_from(time.as_millis()).map_err(|_| "system clock overflow".into())
+        })
+}
+fn parse<T: serde::de::DeserializeOwned>(params: Value) -> Result<T, String> {
+    serde_json::from_value(params).map_err(|e| e.to_string())
+}
+/// Old script calls await the same durable worker. Only explicit queue-submit
+/// calls acknowledge admission immediately and leave stdin available to cancel.
+async fn legacy(handle: &ProcessingHandle, command: ProcessingCommand) -> Result<Value, String> {
+    let key = command.request_id().to_owned();
+    handle.enqueue(command, now_ms()?, &ProcessControl::default())?;
+    let job = handle.wait(&key).await?;
+    let bytes = linewise_bootstrap::processing_api::result_bytes(&job)?;
+    serde_json::from_slice(&bytes).map_err(|_| "invalid saved business result".into())
+}
+async fn dispatch(
+    handle: &ProcessingHandle,
+    events: &linewise_app::contract::EventLog,
+    method: &str,
+    params: Value,
+) -> Result<Value, String> {
+    match method {
+        "process_subtitle" => {
+            legacy(
+                handle,
+                ProcessingCommand::Subtitle {
+                    request: parse::<ProcessSubtitleRequest>(params)?,
+                },
+            )
+            .await
+        }
+        "process_text" => {
+            legacy(
+                handle,
+                ProcessingCommand::Text {
+                    request: parse(params)?,
+                },
+            )
+            .await
+        }
+        "process_text_file" => {
+            let input: Configured<_, _> = parse(params)?;
+            legacy(
+                handle,
+                ProcessingCommand::TextFile {
+                    request: input.request,
+                    config: input.config,
+                },
+            )
+            .await
+        }
+        "process_audio" => {
+            let input: Configured<_, _> = parse(params)?;
+            legacy(
+                handle,
+                ProcessingCommand::AudioSource {
+                    request: input.request,
+                    config: input.config,
+                },
+            )
+            .await
+        }
+        "import_local_transcript" => {
+            legacy(
+                handle,
+                ProcessingCommand::LocalTranscript {
+                    request: parse(params)?,
+                },
+            )
+            .await
+        }
+        "prepare_course" => {
+            legacy(
+                handle,
+                ProcessingCommand::Prepare {
+                    request: parse(params)?,
+                },
+            )
+            .await
+        }
+        "events_since" => Ok(json!(events.since(params["seq"].as_u64().unwrap_or(0)))),
+        "workspace_command" => {
+            if let Some(result) =
+                linewise_bootstrap::processing_api::command(handle, &params.to_string())?
+            {
+                return serde_json::from_str(&result).map_err(|_| "invalid queue response".into());
+            }
+            let app = handle.app();
+            let app = app.lock().await;
+            let result = app
+                .workspace_command(&params.to_string())
+                .map_err(|e| e.to_string())?;
+            serde_json::from_str(&result).map_err(|e| e.to_string())
+        }
+        "get_material" => {
+            let app = handle.app();
+            let app = app.lock().await;
+            app.material(params["material_id"].as_str().unwrap_or(""))
+                .map(|value| json!(value))
+                .map_err(|e| e.to_string())
+        }
+        "attach_audio" => {
+            let request = parse(params)?;
+            let app = handle.app();
+            let app = app.lock().await;
+            linewise_bootstrap::media::attach_audio_request(&app, request, now_ms()?)
+                .map(|value| json!(value))
+        }
+        _ => Err("method not found".into()),
+    }
 }
