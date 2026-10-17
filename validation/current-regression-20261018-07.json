@@ -1,0 +1,136 @@
+{
+  "validation_id": "current-regression-20261018-07",
+  "recorded_at_utc": "2026-10-17T20:01:52.714303+00:00",
+  "status": "passed_automatic_regression_not_full_device_acceptance",
+  "head_at_recording": "cde9cf74e2b32cf682521b91020926f018ff148a",
+  "prior_baseline": "validation/current-regression-20261018-06.json",
+  "checks": {
+    "rust": {
+      "command": "cargo test --workspace --all-features --offline -j 1",
+      "exit_code": 0,
+      "suites": 99,
+      "passed": 595,
+      "failed": 0,
+      "ignored": 20,
+      "log": {
+        "path": "target/current-rust-tests-07.log",
+        "bytes": 70793,
+        "sha256": "eb502574fb4556cc4fb750d011efd0a7a8c86c6d9c70ffff5ce1e6f321fe4982"
+      }
+    },
+    "ffi_post_builder": {
+      "command": "cargo test -p linewise_ffi --all-features --offline -j 1",
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 1,
+      "log": {
+        "path": "target/current-ffi-tests-07-post-builder.log",
+        "bytes": 1912,
+        "sha256": "4bba0ba1979ef636de3676662e813267d29fe6aac627c9f2166337580f38635d"
+      },
+      "reason": "Full workspace run began after 5ea945e and before the builder jobs option. FFI was explicitly recompiled and rerun after 2cf8eb6 so include_bytes adapter recipe inputs include the updated builder. These 13 tests overlap the full run and are not added to 595."
+    },
+    "clippy": {
+      "command": "cargo clippy --workspace --all-features --all-targets --offline -j 1 -- -D warnings",
+      "exit_code": 0,
+      "log": {
+        "path": "target/current-clippy-07.log",
+        "bytes": 270,
+        "sha256": "c109adabc532b7bc419c684be47dd4c92c2fa4f20cd14958d15c6cebdf27e24a"
+      }
+    },
+    "flutter": {
+      "command": "flutter test --no-pub --reporter expanded",
+      "exit_code": 0,
+      "passed": 105,
+      "failed": 0,
+      "skipped": 25,
+      "log": {
+        "path": "apps/linewise_app/build/current-flutter-tests-14.log",
+        "bytes": 29303,
+        "sha256": "307c27095f76815b79ba0adb4661e1f3af815b9e51abcd0a6e61242dc62a7974"
+      },
+      "limitations": "Explicit native/real-model tests skipped without required environment; none counted as passed. Controlled offline smoke diagnostic messages are retained."
+    },
+    "dart_analyze": {
+      "exit_code": 0,
+      "result": "No issues found!",
+      "log": {
+        "path": "apps/linewise_app/build/current-dart-analyze-14.log",
+        "bytes": 45,
+        "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+      }
+    },
+    "drift": {
+      "command": "python scripts/check-drift.py",
+      "exit_code": 0,
+      "pairs": 23,
+      "log": {
+        "path": "target/current-drift-07.log",
+        "bytes": 114,
+        "sha256": "75a5828c4e7b6a8d42e7daed59e56e539032106e19d6075f704eaeb07246b726"
+      },
+      "scope": "Heading and ADR markers, specified stale expressions and orphan HTML; not complete prose equivalence."
+    }
+  },
+  "source_hashes_at_recording": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 55107,
+      "sha256": "43f713330e6ad7633c91a67745c3073c0534faf405525c1b32654f8e89194815"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "bytes": 12561,
+      "sha256": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "bytes": 2491,
+      "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e"
+    },
+    {
+      "path": "crates/linewise-media/android/build_whisper.py",
+      "bytes": 8761,
+      "sha256": "5ac7ad9d1b841bba71f333551b87912ed452be064274234c30a04b903289c00c"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/failed_projection.rs",
+      "bytes": 3092,
+      "sha256": "b34f52641ed1502ccd6ab448e7d28c872b0a05cbbb7b26eb806ae11e79dc6749"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "bytes": 5921,
+      "sha256": "d1fc11132dfe03fa6ec416500ffd3f7681bbe578b8a9e6576c8f2c2c3f0eacbb"
+    },
+    {
+      "path": "apps/linewise_app/test/native_audio_success_contract_test.dart",
+      "bytes": 29697,
+      "sha256": "f974b17a1bd23b98f4f9b3f124122fb12c935bfcdca41469f7d9b7572af84013"
+    },
+    {
+      "path": "apps/linewise_app/test/native_material_evidence_contract_test.dart",
+      "bytes": 13329,
+      "sha256": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939"
+    }
+  ],
+  "separate_native_candidate": [
+    "validation/releases/geek-candidate-e503f615-windows-build.json",
+    "validation/windows-native-contract-e503f615-20261018-01.json",
+    "validation/releases/geek-candidate-e503f615-android-build.json"
+  ],
+  "remaining": [
+    "No new Android JNI/2cf APK device acceptance in this regression.",
+    "e503 packages exclude later failed-projection preservation and UI wording changes.",
+    "Four real short audio first-dispatch runs are prepared but not executed; memory scheduling protects the original long model run.",
+    "Actual external semantic service, manual listening, clean Windows GUI installation and final distribution identity remain open."
+  ],
+  "progress": {
+    "completed": 41,
+    "total": 60,
+    "percentage": 68.3,
+    "new_points": 0
+  }
+}

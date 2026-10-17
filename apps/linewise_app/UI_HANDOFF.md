@@ -10,6 +10,8 @@
 
 非空词 getter 后续补验见 `validation/windows-material-evidence-contract-api3-dev-20261018-01.json`，96 个 confidence 字段保持 f32 位，三方原值保留；dev 分批合计 24 项通过，不伪称 e503 默认命令跑了新增 case。当前本地 ASR 失败提示也已区分本地工具与云端服务，定向 analyze 通过；这处后续文案不在已固定 e503 包中。
 
+后续自动回归为 Rust **595 passed/20 ignored**、默认 Flutter **105 passed/25 环境 skips**、严格 Clippy 和完整 analyze NoIssues，见 `validation/current-regression-20261018-07.json`。e503 新 Windows ZIP/同源 headless 已一次实际跑过 23 项，独立 39 个数据库和原件核验通过；e503 Android 新 APK 也已构建但未安装。两端 e503 不包含后续坏投影保全和本地 ASR 提示修复；含修复的 2cf 新 JNI 正在独立构建，不能把旧包测试移记给新包。新增真实短音频首调 case 目前仅准备完成，默认命令跳过，不计识别成功。
+
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 
 ## 2026-10-18 范围与默认 Android 恢复批次

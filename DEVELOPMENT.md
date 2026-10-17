@@ -11,9 +11,10 @@
 - 自配工具与首次操作见 `GEEK_QUICKSTART.md`，醒后操作见 `validation/MANUAL_GEEK_ACCEPTANCE.md`。400MB 为优化目标；现行句末暂停按 functional_v3，不恢复毫秒专项。开发签名及媒体许可交付仍分别待收口。
 - Windows PE 静态盘点发现 EXE 需要包外 VC v14 x64 运行库（MSVC 14.44 工具链），官方前置已补入指南；固定上游 ANGLE 另带导入 Debug CRT 的辅助 `zlib.dll`，14e ZIP 保留为旧问题候选。精确插件路径+已知 SHA 的 non-Debug 排除已实现，未知源码/旧输出拒绝且不删除，Debug 保留，厂商缓存不改。新 **0c1f0b3 Release 已构建**，26 个文件/12 个 PE 普通与延迟导入守门通过、无 Debug CRT，ZIP 与安装清单均无该库，旧包/缓存字节不变。新候选见 `validation/releases/geek-candidate-0c1f0b3f.md`。五种实际 EGL/GLES 离屏像素及六种真实 CMake 边界的既有证据见 `validation/windows-angle-auxiliary-20261018-01.json`，新包五个图形库字节身份相同；没有重复图形测试，不宣称完整 GUI、纹理共享或干净机通过。
 
-- e503 Android 新 APK 已构建并通过双 ABI/16 KiB/JNI/notice/签名门，证据 `validation/releases/geek-candidate-e503f615-android-build.json`；765 项受控源构建前后不变。仍为开发证书、未安装，实体设备保持 ecd5；同源 Windows 和 headless 的构建/包内原生验证另行归档，不能用旧 dev after-only 源证明替代 clean 构建。
+- e503 两端新候选均已构建，Android 门见 `validation/releases/geek-candidate-e503f615-android-build.json`，Windows 门见 `validation/releases/geek-candidate-e503f615-windows-build.json`；765 项受控源构建前后不变。新 ZIP 解包 DLL 与独立同源 headless 在一次命令中实际 **23 passed/0 skip**，39 个独立数据库及原件核验通过，见 `validation/windows-native-contract-e503f615-20261018-01.json`。Android 仍为开发证书、未安装，实体设备保持 ecd5；这些包不含后续 5ea/2cf 修复，不宣称完整默认 GUI 已验收。
 - 非空词 Material 查询补验已通过，见 `validation/windows-material-evidence-contract-api3-dev-20261018-01.json`：原存储/两个传输共核对 96 个 confidence 表示，f32 位完全相同，其他字段精确一致；两传输字面差异实际为 0，不造 epsilon。此前 4+2+17 项加此 1 项，共 24 项分批 dev 实测；不回改 e503 默认命令当时的 23 skips。
 - 本地 ASR 失败的进度页提示已改为检查本地工具/音频/模型，避免误导去核云 API；仅文案，定向 analyze NoIssues。此处不自动替换旧任务输入或模型。
+- 后续自动回归见 `validation/current-regression-20261018-07.json`：**Rust 595 passed/20 ignored（99 suites）**，严格 Clippy、默认 Flutter **105 passed/25 环境 skips**、完整 analyze NoIssues，以及 23 对文档的现有漂移守门通过。Rust 完整命令开始后 builder 新增并发参数，故另实际重编译并复验 FFI **13 passed/1 ignored** 覆盖其编译嵌入源；这 13 项与完整回归重叠，不加到 595。`2cf8eb6` 新 JNI 正在独立固定源、两 ABI 单并发构建；旧 94 段任务不迁移。四次真实短音频首调测试只完成准备和静态检查，见 `validation/windows-audio-success-preparation-e503f615-20261018-01.json`，内存窗口到来前不另加载模型；不计真实识别通过。
 
 以下保留各批次当时的判断、进度和待验项目，供追溯；其中“当前”“待复验”等字样仅表示该批次时点，不能覆盖上面的接续快照。失败报告和旧数值不回改。
 
