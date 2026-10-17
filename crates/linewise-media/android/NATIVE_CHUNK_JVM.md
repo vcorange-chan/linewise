@@ -429,3 +429,40 @@ Explicit physical-device run-as boot-id read succeeded; this is only a read-only
 capability observation, not proof that the target application's SELinux domain
 can read the same file. The new processDomain/idle-lifecycle fixture supplies
 that actual application-domain check after a matching APK is installed.
+
+## Default-main Release four-hour input: negative result, 2026-10-18
+
+After the real cached-engine lifecycle/SAF repair passed, the installed
+nondebuggable Release `ecd5bc5e` (APK SHA-256
+`2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1`)
+started a new default-page SAF/local-ASR task with a 460,796,870-byte WAV.
+The original source remained untouched; its shared test copy SHA-256 was
+`b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb`.
+The input is a repeated natural excerpt, 230,398,396 mono PCM16 frames at
+16 kHz (14399.89975 seconds / 480 intended windows), not four hours of distinct
+content or transcript-quality acceptance.
+
+The new UUID `01a14b24-9429-7b36-9938-7d51d077fd41` genuinely entered ASR.
+With the app sent Home, numeric native entries progressed continuously through
+indices 0–94 under exactly one execution key and PID 24099. The last started
+window was `[45120000,45600000)`; first-to-last next entry took 804.229 seconds.
+The task then stopped progressing. The default UI showed `needs_manual / asr`,
+the foreground service automatically disappeared, and the same app process
+remained alive. These are separate observations: service absence is not native
+stop authority, and starting window 94 does not prove its completion.
+
+**Four-hour ASR did not pass.** Only 95 next entries were observed; the last
+window and accepted-prefix count cannot be independently verified through this
+Release's private DB/raw files. Existing standard own-process error tags had no
+entries in the failure window, and the public UI projects a generic message;
+the specific rejection code remains unknown. The existing command palette is
+navigation-only, so no query backdoor or debug permission was added. The original
+UUID/data remain intact: no Resume, model change, new ID, or source retry was
+issued after failure. The idle read-only observer was stopped and its evidence
+frozen after actual terminal UI observation.
+
+Across 35 full-app samples, maximum sampled PSS/RSS was 655756/773316 kB.
+This is not a measured process high-water mark. The 400 MB optimization target
+was not passed and did not stop the task. The immutable negative receipt and
+79 hash-bound logs/UI/system snapshots are recorded in
+`validation/android-release-4h-20261018-01.json`.

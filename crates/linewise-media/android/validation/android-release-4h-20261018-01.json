@@ -1,0 +1,403 @@
+{
+  "run_id": "android-release-4h-20261018-01",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "apk_sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+  "build_mode": "release",
+  "entrypoint": "lib/main.dart",
+  "debuggable": false,
+  "debug_certificate_not_distribution_identity": true,
+  "input": {
+    "source_kind": "repeated_natural_course_excerpt",
+    "not_4h_distinct_content": true,
+    "sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+    "bytes": 460796870,
+    "sample_rate": 16000,
+    "total_frames": 230398396,
+    "duration_seconds": 14399.89975,
+    "expected_windows": 480,
+    "device_shared_copy_SHA_verified": true,
+    "source_original_untouched": true,
+    "actual_default_SAF_import_and_recognition_button": true
+  },
+  "observed": {
+    "key": {
+      "request_id": "01a14b24-9429-7b36-9938-7d51d077fd41",
+      "worker": {
+        "owner_id": "ffi-24099-0",
+        "term": 6
+      },
+      "generation": 1,
+      "stage_id": "707428846e71268fbd9694d01829c5fc726635daca8ce5445eaf995b0d7640b7",
+      "attempt": 1,
+      "request_hash": "117e280aa911aa880bbe52c99c65dfe0a49696008682ea4fb52fa80eaede5cbb",
+      "broker_session": "native-audio-v1:471b7eee290d0d7d2aae94e530247ac48863bd30a1a439ad38bc37437de0d0a1"
+    },
+    "task_UI_number": 7,
+    "next_entries": 95,
+    "indices_in_exact_order": {
+      "first": 0,
+      "last": 94
+    },
+    "last_started_window": [
+      45120000,
+      45600000
+    ],
+    "first_next_epoch": 1792262073.765,
+    "last_next_epoch": 1792262877.994,
+    "first_to_last_next_elapsed_seconds": 804.229,
+    "same_PID": 24099,
+    "HOME_background_during_run": true,
+    "service_present_during_inference": true,
+    "first_service_absent_sample_elapsed_s": 890.067,
+    "final_service_absent": true,
+    "process_alive_after_service_exit": true,
+    "UI_final_state": "needs_manual / asr",
+    "new_UUID_or_resume_issued_after_failure": false,
+    "task_raw_and_old_data_deleted": false
+  },
+  "result": {
+    "four_hour_ASR_passed": false,
+    "ASR_completed": false,
+    "whole_course_completed": false,
+    "exact_rejection_code_observable": false,
+    "cause": "Unknown under current Release-visible evidence; UI is generic, filtered standard own-process errors are empty.",
+    "native_stop_proof_claimed_from_service_exit": false,
+    "private_chunk_acceptance_DB_independently_read": false,
+    "number_of_accepted_chunks_independently_verified": null,
+    "last_window_completion_claimed": false,
+    "word_timestamp_or_transcript_quality_accepted": false,
+    "run_as_restrictions_not_bypassed": true,
+    "old_instrumentation_used": false,
+    "retry_or_model_change_performed": false
+  },
+  "memory": {
+    "sample_count": 35,
+    "unit": "Android dumpsys reported kB",
+    "sampled_max_PSS": 655756,
+    "sampled_max_RSS": 773316,
+    "sampled_max_not_process_high_water": true,
+    "400MB_optimization_target_passed": false,
+    "optimization_target_did_not_stop_run": true
+  },
+  "evidence_root": "target/android-release-4h/20261018-01",
+  "evidence": {
+    "runtime-observation.json": {
+      "bytes": 68408,
+      "sha256": "4ecbace5e48a4cf493217fb05d22139ae120a8d282608d09d059f594e64406e3"
+    },
+    "next-start.log": {
+      "bytes": 50318,
+      "sha256": "65ad7e51f1ffc167c12f34485ce00f09c64a4f08ebcf7c2e0983b938bc5cda71"
+    },
+    "initial-active-UI.xml": {
+      "bytes": 15877,
+      "sha256": "dea1fb4cab4a8298d51b92c818d0f297e9a06773a00fe572f2a8752e8b6f625d"
+    },
+    "home.json": {
+      "bytes": 141,
+      "sha256": "c8fafd6c9a4fdc9aba25a5ba70c6981cecf9149198100c0e4daf014687051dc3"
+    },
+    "asr-needs-manual-UI.xml": {
+      "bytes": 16332,
+      "sha256": "d52d53710e006404df2d4fd63c25d60ecc9476a7f6dca3356ca5305881db1f8f"
+    },
+    "failure-window-own-errors.log": {
+      "bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    "final-services.txt": {
+      "bytes": 68,
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c"
+    },
+    "final-meminfo.txt": {
+      "bytes": 3482,
+      "sha256": "d2f1d27ecb0a687674429235c83428074b2cc2e552ee8025a115ae4c2c3fe41e"
+    },
+    "final-pid.txt": {
+      "bytes": 7,
+      "sha256": "391c358122edbae98ec407495267cb481537652f76ae3315e52607b78d4bc2ac"
+    },
+    "sample-0000-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0001-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0002-services.txt": {
+      "bytes": 2313,
+      "sha256": "65093d461393c7c44b411c74d5f88663bba65e4499fdcf1f299388210fcc825c"
+    },
+    "sample-0003-services.txt": {
+      "bytes": 2310,
+      "sha256": "f124f2e596d534437add4d3cb34365b3dd1541ab816e51ff1f8bf48ff5d59c8c"
+    },
+    "sample-0004-services.txt": {
+      "bytes": 2316,
+      "sha256": "8d0ecdd3b028c8e66f3212188f9d8d8cd8cc9738fbed2f6c92f867f2c70bfc37"
+    },
+    "sample-0005-services.txt": {
+      "bytes": 2319,
+      "sha256": "df105cede6fb5d0db32b50c5036888903b1f36914bb821cb183bab98e034c390"
+    },
+    "sample-0006-services.txt": {
+      "bytes": 2319,
+      "sha256": "9e0e440560cd1b2b852adfbdf76cef88d3638de2a5968c3ce7a9e4a78ad7cf40"
+    },
+    "sample-0007-services.txt": {
+      "bytes": 2319,
+      "sha256": "211ca5d571215df36174e3dc088ba6e043cee97a5acd63241f4053c29eee3aa4"
+    },
+    "sample-0008-services.txt": {
+      "bytes": 2319,
+      "sha256": "4ed65427afcc03b87f41343645da38f30497d2b4fd8528b6fe67bacfbd1b5499"
+    },
+    "sample-0009-services.txt": {
+      "bytes": 2319,
+      "sha256": "9ea274ed341446017bc938d1e40aa67012b3d077fe7629fe0e0f02ceda05a833"
+    },
+    "sample-0010-services.txt": {
+      "bytes": 2319,
+      "sha256": "7cf5156f5174d20823983ccc27734e6b3f406f529fa3a91050bc61f0f80ad9ce"
+    },
+    "sample-0011-services.txt": {
+      "bytes": 2319,
+      "sha256": "751c87cf1135b8a6759185ea43e8310e9ee35990f96bf8468b176c9d0d14983b"
+    },
+    "sample-0012-services.txt": {
+      "bytes": 2319,
+      "sha256": "1a6562053663ecefcbbec766fb642c078267c511e4942c9621a43c2b74fb4381"
+    },
+    "sample-0013-services.txt": {
+      "bytes": 2319,
+      "sha256": "a660ec5091ac6b6d0cadd3bdb0275a6efde54a66dc95142c37dfae607097a623"
+    },
+    "sample-0014-services.txt": {
+      "bytes": 2319,
+      "sha256": "fdf9a8467986033db837051c1d806d7e3400f46bb96c19a42c302138b7c63535"
+    },
+    "sample-0015-services.txt": {
+      "bytes": 2319,
+      "sha256": "dd35c77e79759875bc9dee9bb64958f790742865a94cd3325e7402d73daa59d8"
+    },
+    "sample-0016-services.txt": {
+      "bytes": 2319,
+      "sha256": "8f3f9473571e9681d07af8051706a836f655007d6e26b4428ecec1aae63faa1a"
+    },
+    "sample-0017-services.txt": {
+      "bytes": 2319,
+      "sha256": "32a26973647469f003377eb32504e13af6dc30149298c7e989e3f02b95e96b62"
+    },
+    "sample-0018-services.txt": {
+      "bytes": 2319,
+      "sha256": "1164ea7a2a3b54653c23cb37d7ae1b8b3fbe00a2c8dce00441c4d35fda507f5f"
+    },
+    "sample-0019-services.txt": {
+      "bytes": 2319,
+      "sha256": "f5966dc754210eb21a14105f29cf0c68ed0cae1f5f80a8c6c006b55695aa0cca"
+    },
+    "sample-0020-services.txt": {
+      "bytes": 2319,
+      "sha256": "1edb30f50b951a6218557be64968317f4da55553f1dd0ad9d056229b36d70f86"
+    },
+    "sample-0021-services.txt": {
+      "bytes": 2319,
+      "sha256": "d55967d2f08b5c77745e6399747794f0ad398c0aa89b96f90898fd01860992f3"
+    },
+    "sample-0022-services.txt": {
+      "bytes": 2319,
+      "sha256": "28797aac15e54bfde450177e1657f1c0fce983157ce3a7c4720a19c99b6ffa34"
+    },
+    "sample-0023-services.txt": {
+      "bytes": 2319,
+      "sha256": "725429ed53cd325c33571ee0170127dce1dec213d3a4de318cc459100b4a15fb"
+    },
+    "sample-0024-services.txt": {
+      "bytes": 2322,
+      "sha256": "edcdb72466f532841fc498144254a6f7ef2dd3820cc4a716b3612d75f76e0cba"
+    },
+    "sample-0025-services.txt": {
+      "bytes": 2316,
+      "sha256": "25470cb9cc6113edfe48402afcc5d42c24e77a244a9ef0f1f143298d51036ab1"
+    },
+    "sample-0026-services.txt": {
+      "bytes": 2322,
+      "sha256": "d7a17b5f55b6d53fa568132d3137311650da126378ff35dcfc2e9e9d20035eea"
+    },
+    "sample-0027-services.txt": {
+      "bytes": 2319,
+      "sha256": "d40dc0f2437b3bde91c34e95956d73e4d9a45f851f7395caf8c514b526023372"
+    },
+    "sample-0028-services.txt": {
+      "bytes": 2322,
+      "sha256": "56cd6235085db650f1f8552f51c736b876c5e7586d29dd062b86035b453c98d4"
+    },
+    "sample-0029-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0030-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0031-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0032-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0033-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0034-services.txt": {
+      "bytes": 70,
+      "sha256": "7610f81ffd15bd5e3ca1fa90255c7f45b691ca0afbdcad60cbf2d0cb006a0d90"
+    },
+    "sample-0000-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "308d308c3821a67e33b07e18598ab3096b5dc21b68c08e82caacf226bec98fbe"
+    },
+    "sample-0001-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "22e95e52518afef8e3a2216cd58b1d10ec7a658fe38d68bc6e55486ccc126d82"
+    },
+    "sample-0002-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "68a933d96232ce6f273aec952a5d8334d0e0485fe1b6fdd6685e0dee140dae9f"
+    },
+    "sample-0003-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "74d2c873f487075154e0fadf2ab36665d1efb24eee79471063a7137c09355480"
+    },
+    "sample-0004-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "b8959f79d169da5bb922e2b823deca82d25bd99db91aa7dbd6604ebf2e1e8ccb"
+    },
+    "sample-0005-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "6a3b88d485eff43061e84aa039e4083a9f5fb096b65f236c9ce7c0361ac6a520"
+    },
+    "sample-0006-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "30cc0903cb4181c0763f0934f330352882b7281141c2368c08a9675bbb978028"
+    },
+    "sample-0007-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "ef8f42bac94be3153eb1aeaee3248add3528682c808ef0b1517258269ecc5754"
+    },
+    "sample-0008-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "3bb2519b7f2720e02b9cf112fcb7c9f8af51c35c1b3a33e3019965cd69a95a99"
+    },
+    "sample-0009-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "2b503dbfc06f9b519db685451fca9d1041cbc8ec3288eda84e299be3fb69212d"
+    },
+    "sample-0010-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "2a0050978fb72ddcb843846b3f3347505f836a093138d421e0bc0f6844811298"
+    },
+    "sample-0011-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "34f9a282ff62d71e61f97738c617bcfda502fe3e3e6d6c3418418d760e510677"
+    },
+    "sample-0012-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "27336bc818e863288e0424b91d999e6375ce8c9a49856995533dff73e8023fc6"
+    },
+    "sample-0013-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "4a67d50fa97e13234ce190aa201bcdfd2c81b5cda2d0f059464bf19a933b4562"
+    },
+    "sample-0014-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "39e4c710baeaaf8128df93c24608c378d21e511c9cb097896c7444b89c34b1d8"
+    },
+    "sample-0015-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "e7ee466e23d9b7b1e29b197ad12a0b4b6b973acab05edf5de9955c2b8760992d"
+    },
+    "sample-0016-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "daba893c683975424d6acf118740cbaa5438ec2ce2c0f3e283fc7f14c81058f3"
+    },
+    "sample-0017-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "703caeb5e3436365d2cc32bee76a6529845b4b1375b6b70726e03fcf3119699d"
+    },
+    "sample-0018-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "d44f214a79d623dd721f347f343db2f0c4b9db3c6a439eade45eb2ef1758b31c"
+    },
+    "sample-0019-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "16fc8e6ab64cd2fa5f12a4fc98a79d9ce7ee4b4e7082062c8bce629e3272ef8a"
+    },
+    "sample-0020-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "14e6922b6ef8f3588cc19a3c1c7faf0eafc63281143a9100e98d51d986b0cb56"
+    },
+    "sample-0021-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "ffc96aa756cf99636da3d23e8cd2c80da507997c0b7ed7200f04a77596f35243"
+    },
+    "sample-0022-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "5837676ea2523891861b4c7555e2afd4eb33617a6ba551dd810e71f0aeeb7666"
+    },
+    "sample-0023-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "1c9252b9833e6b565f669f457b199101651967413f2465bda08b408ccf709cdf"
+    },
+    "sample-0024-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "81d0e8c7a702f4de96ca00466845db76eba691ed3e4ca8f09d9f34d475e362c6"
+    },
+    "sample-0025-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "08e97163a30e0b3bebe53ea596d57866ec653f3cb83402873a9f45c323bd4a72"
+    },
+    "sample-0026-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "f394da0bb544390d639197ee9ff3d566260978c560f2a0e3c732889f7b4d6287"
+    },
+    "sample-0027-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "0e492b0c4c6da350950baa0a6c4fd8ab8418a90df64b1312819f5173e9705bf3"
+    },
+    "sample-0028-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "8dadc4cf5a63c875cf1abab1d0d19af4657344e6d5be3aaa3e6f9c8f976497b1"
+    },
+    "sample-0029-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "77e7a488874559a4511197e2f21c6fd7884ccacc3f72967ae9a13fc33c0b8a38"
+    },
+    "sample-0030-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "f9ae99294c7ae9d100e954e525abfbf409870316c33a24b211e88679616de769"
+    },
+    "sample-0031-meminfo.txt": {
+      "bytes": 3458,
+      "sha256": "307548cd4ee9fe23a336d13fe9809461acc9e8d51bba01213a20abf5c84e397e"
+    },
+    "sample-0032-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "9f0297178d14bebe5fd152bcfec3752f77e8fb62339bf6448c7e0100a45a0491"
+    },
+    "sample-0033-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "16595d1fc5dc9e252018b12bbc5df7f7080bf987de0d803bdc8fee0396786d91"
+    },
+    "sample-0034-meminfo.txt": {
+      "bytes": 3546,
+      "sha256": "fe7ee3007fe05cc2b2561df8abec8f025b79bddbfbb4d918be01a6f6dee76537"
+    }
+  }
+}
