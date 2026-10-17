@@ -68,6 +68,17 @@ pub async fn process_source_file(
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err("request UUID v7 required".into());
     }
+    let mut accepted = crate::file_commands::accept(
+        app,
+        &request.idempotency_key,
+        "process_source_file",
+        &request,
+        &config,
+        now_ms,
+    )?;
+    if let Some(result) = accepted.result.take() {
+        return Ok(result);
+    }
     let cancel = app.cancellation_token();
     let asr = whisper_provider_with_cancel(config.clone(), cancel.clone())?;
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
@@ -77,12 +88,20 @@ pub async fn process_source_file(
     std::thread::Builder::new()
         .name("linewise-source-decode".into())
         .spawn(move || {
-            let _ = tx.send(prepare_source(&source, &decode_config, &control));
+            let result = (|| {
+                let owned = accepted
+                    .capture("source", Some(&source), None, &control)?
+                    .ok_or("source input missing")?;
+                let prepared = prepare_source(&owned, &decode_config, &control)?;
+                Ok::<_, String>((accepted, prepared))
+            })();
+            let _ = tx.send(result);
         })
         .map_err(|_| "cannot start media decoding worker".to_string())?;
-    let prepared = rx
+    let (mut accepted, prepared) = rx
         .await
         .map_err(|_| "media decoding worker interrupted".to_string())??;
+    let _binding = accepted.bind(app)?;
     process_audio_with_origin(
         app,
         AudioFileRequest {
@@ -530,7 +549,47 @@ pub async fn process_audio(
     now_ms: i64,
 ) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
-    process_audio_with_origin(app, request, asr, now_ms, None).await
+    let mut accepted = crate::file_commands::accept(
+        app,
+        &request.idempotency_key,
+        "process_pcm_audio",
+        &request,
+        &asr.identity(),
+        now_ms,
+    )?;
+    if let Some(result) = accepted.result.take() {
+        return Ok(result);
+    }
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let source = request.pcm_path.clone();
+    let (tx, rx) = futures_channel::oneshot::channel();
+    std::thread::Builder::new()
+        .name("linewise-pcm-accept".into())
+        .spawn(move || {
+            let result = (|| {
+                let owned = accepted
+                    .capture("source", Some(&source), None, &control)?
+                    .ok_or("source input missing")?;
+                Ok::<_, String>((accepted, owned))
+            })();
+            let _ = tx.send(result);
+        })
+        .map_err(|_| "cannot start PCM acceptance worker")?;
+    let (mut accepted, owned) = rx
+        .await
+        .map_err(|_| "PCM acceptance worker interrupted")??;
+    let _binding = accepted.bind(app)?;
+    process_audio_with_origin(
+        app,
+        AudioFileRequest {
+            pcm_path: owned,
+            ..request
+        },
+        asr,
+        now_ms,
+        None,
+    )
+    .await
 }
 async fn process_audio_with_origin(
     app: &mut App,

@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+async-trait.workspace = true
 linewise-core.workspace = true
 linewise-providers.workspace = true
 serde.workspace = true

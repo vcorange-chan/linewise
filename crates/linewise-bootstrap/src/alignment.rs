@@ -208,6 +208,17 @@ pub async fn import_text(
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err("request UUID v7 required".into());
     }
+    let mut accepted = crate::file_commands::accept(
+        app,
+        &request.idempotency_key,
+        "process_text_file",
+        &request,
+        &config,
+        now_ms,
+    )?;
+    if let Some(result) = accepted.result.take() {
+        return Ok(result);
+    }
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let worker_control = control.clone();
     let source = request.source_path.clone();
@@ -219,6 +230,21 @@ pub async fn import_text(
         .name("linewise-text-source".into())
         .spawn(move || {
             let result = (|| -> Result<_, String> {
+                let source = accepted
+                    .capture(
+                        "text",
+                        Some(&source),
+                        Some(16 * 1024 * 1024),
+                        &worker_control,
+                    )?
+                    .ok_or("text source missing")?;
+                let owned_audio = accepted.capture(
+                    "audio",
+                    audio.as_deref().filter(|p| p.is_file()),
+                    None,
+                    &worker_control,
+                )?;
+                let audio = owned_audio.clone();
                 let mut bytes = vec![];
                 std::fs::File::open(&source)
                     .map_err(|_| "text source cannot be read")?
@@ -256,15 +282,16 @@ pub async fn import_text(
                     }
                     _ => None,
                 };
-                Ok((bytes, prepared, model_hash))
+                Ok((accepted, bytes, prepared, model_hash, owned_audio))
             })();
             let _ = tx.send(result);
         })
         .map_err(|_| "cannot start text source worker".to_string())?;
-    let (source, prepared, model_hash) = rx
+    let (mut accepted, source, prepared, model_hash, owned_audio) = rx
         .await
         .map_err(|_| "text source worker interrupted".to_string())??;
     app.check_cancelled().map_err(|e| e.to_string())?;
+    let _binding = accepted.bind(app)?;
     let alignment = model_hash.and_then(|hash| {
         config.and_then(|config| {
             provider_with_model_identity(config, app.cancellation_token(), Some(hash)).ok()
@@ -277,9 +304,8 @@ pub async fn import_text(
             Some(duration),
         ),
         None => (
-            request
-                .audio_path
-                .as_ref()
+            owned_audio
+                .or(request.audio_path)
                 .map(|p| p.to_string_lossy().into_owned()),
             None,
             None,

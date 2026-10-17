@@ -1,7 +1,7 @@
 //! TXT正文单源保留。语义切片→本地forced alignment；失败真实保存阅读稿。
 use crate::{
     contract::{CommandResult, Event, SentenceGrouping},
-    executor, App, AppError,
+    App, AppError,
 };
 use linewise_core::{
     cachekey::content_hash,
@@ -205,11 +205,10 @@ impl App {
             sentences: sentences.clone(),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
-        let task =
-            content_hash(format!("{}:{}", alignment.identity(), content_hash(&bytes)).as_bytes());
         self.check_cancelled()?;
         let aligned: Result<TextAlignmentResponse, _> =
-            executor::execute(&*self.stores.checkpoints, &*alignment, &task, &bytes).await;
+            crate::local_provider::execute_local(&*self.stores.checkpoints, &*alignment, &bytes)
+                .await;
         self.check_cancelled()?;
         let reply = match aligned {
             Ok(reply) => reply,

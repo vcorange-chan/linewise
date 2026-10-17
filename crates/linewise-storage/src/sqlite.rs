@@ -6,11 +6,13 @@ use linewise_core::{
 };
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
 };
 #[path = "dispatch_audit.rs"]
 mod dispatch_audit;
+#[path = "file_commands.rs"]
+mod file_commands;
 #[path = "learning.rs"]
 mod learning;
 #[path = "review.rs"]
@@ -18,6 +20,7 @@ mod review;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
+    input_root: PathBuf,
 }
 fn io(e: rusqlite::Error) -> StorageError {
     StorageError::Io(e.to_string())
@@ -45,7 +48,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 11 {
+        if version > 12 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -125,8 +128,45 @@ impl SqliteStores {
             tx.pragma_update(None, "user_version", 11).map_err(io)?;
             tx.commit().map_err(io)?;
         }
+        if version < 12 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0012.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 12).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        let input_root = if let Some(path) = connection
+            .path()
+            .filter(|p| !p.is_empty() && *p != ":memory:")
+        {
+            let mut path = PathBuf::from(path);
+            if !path.is_absolute() {
+                path = std::env::current_dir()
+                    .map_err(|e| corrupt(e.to_string()))?
+                    .join(path);
+            }
+            let mut name = path
+                .file_name()
+                .ok_or_else(|| corrupt("database filename required"))?
+                .to_os_string();
+            name.push(".inputs");
+            path.set_file_name(name);
+            path
+        } else {
+            static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(corrupt)?
+                .as_nanos();
+            std::env::temp_dir().join(format!(
+                "linewise-inputs-{}-{now}-{}",
+                std::process::id(),
+                SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            ))
+        };
         let store = Arc::new(Self {
             connection: Mutex::new(connection),
+            input_root,
         });
         Ok(StoreBundle {
             checkpoints: store.clone(),
@@ -470,51 +510,36 @@ impl MaterialRepo for SqliteStores {
     }
 }
 impl IdempotencyStore for SqliteStores {
+    fn begin_file_command(
+        &self,
+        key: &str,
+        envelope: &str,
+        now: i64,
+    ) -> Result<linewise_core::file_command::FileCommandReceipt, StorageError> {
+        self.accept_file_command(key, envelope, now)
+    }
+    fn save_file_inputs(
+        &self,
+        key: &str,
+        envelope: &str,
+        expected: Option<&linewise_core::file_command::FileInputManifest>,
+        next: &linewise_core::file_command::FileInputManifest,
+    ) -> Result<(), StorageError> {
+        self.persist_file_inputs(key, envelope, expected, next)
+    }
+    fn begin_file_business(
+        &self,
+        key: &str,
+        envelope: &str,
+        fingerprint: &str,
+        now: i64,
+    ) -> Result<IdemBegin, StorageError> {
+        self.begin_command(key, fingerprint, now, Some(envelope))
+    }
     fn begin(&self, key: &str, fingerprint: &str, now: i64) -> Result<IdemBegin, StorageError> {
-        let mut connection = self.lock()?;
-        let tx = connection.transaction().map_err(io)?;
-        tx.execute(
-            "DELETE FROM idempotency_keys WHERE key=?1 AND expires_at<=?2",
-            params![key, now],
-        )
-        .map_err(io)?;
-        let old: Option<(String, Option<Vec<u8>>)> = tx
-            .query_row(
-                "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
-                [key],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()
-            .map_err(io)?;
-        let result = match old {
-            Some((hash, _)) if hash != fingerprint => {
-                return Err(StorageError::Conflict(
-                    "UUID reused for different command".into(),
-                ))
-            }
-            Some((_, Some(bytes))) => IdemBegin::Replayed(bytes),
-            Some((_, None)) => IdemBegin::InProgress,
-            None => {
-                tx.execute(
-                    "INSERT INTO idempotency_keys(key,fingerprint,expires_at) VALUES(?1,?2,?3)",
-                    params![key, fingerprint, now.saturating_add(86_400_000)],
-                )
-                .map_err(io)?;
-                IdemBegin::Fresh
-            }
-        };
-        tx.commit().map_err(io)?;
-        Ok(result)
+        self.begin_command(key, fingerprint, now, None)
     }
     fn finish(&self, key: &str, fingerprint: &str, result: &[u8]) -> Result<(), StorageError> {
-        let connection = self.lock()?;
-        let n = connection.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",
-            params![key,fingerprint,result]).map_err(io)?;
-        if n != 1 {
-            return Err(StorageError::Conflict(
-                "missing or conflicting command envelope".into(),
-            ));
-        }
-        Ok(())
+        self.finish_command(key, fingerprint, result)
     }
 }

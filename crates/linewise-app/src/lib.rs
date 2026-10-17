@@ -4,7 +4,9 @@ pub mod audio_import;
 pub mod cancellation;
 pub mod contract;
 pub mod executor;
+pub mod file_commands;
 mod grouping;
+mod local_provider;
 pub mod playback;
 pub mod preparation;
 pub mod review;
@@ -47,6 +49,7 @@ impl std::fmt::Display for AppError {
 impl std::error::Error for AppError {}
 
 pub struct App {
+    file_context: file_commands::FileContextSlot,
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
     events: Arc<contract::EventLog>,
@@ -58,6 +61,7 @@ impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
     pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
         Self {
+            file_context: Arc::default(),
             stores,
             provider,
             events: Arc::default(),
@@ -161,7 +165,7 @@ impl App {
     ) -> Result<Option<CommandResult>, AppError> {
         self.check_cancelled()?;
         if let IdemBegin::Replayed(bytes) =
-            self.stores.idempotency.begin(key, fingerprint, now_ms)?
+            self.begin_import_command(key, fingerprint, now_ms)?
         {
             return serde_json::from_slice(&bytes)
                 .map(Some)

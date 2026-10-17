@@ -113,6 +113,7 @@ fn file_text_and_owned_audio_use_native_composition_and_survive_process_restart(
     assert_eq!(std::fs::read(&raw_path).unwrap(), audio);
     assert_eq!(std::fs::read(&clean_path).unwrap(), audio);
     std::fs::remove_file(&audio_path).unwrap();
+    std::fs::remove_file(&text_path).unwrap();
     let replay = run(&root, &commands, "[]");
     assert_eq!(
         replay, first,

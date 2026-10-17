@@ -145,6 +145,26 @@ pub enum IdemBegin {
 
 /// UUID 防抖与 fingerprint 冲突检测，业务内容去重另由 MaterialRepo 承担。
 pub trait IdempotencyStore: Send + Sync {
+    fn begin_file_command(
+        &self,
+        key: &str,
+        envelope_hash: &str,
+        now_ms: i64,
+    ) -> Result<crate::file_command::FileCommandReceipt, StorageError>;
+    fn save_file_inputs(
+        &self,
+        key: &str,
+        envelope_hash: &str,
+        expected: Option<&crate::file_command::FileInputManifest>,
+        next: &crate::file_command::FileInputManifest,
+    ) -> Result<(), StorageError>;
+    fn begin_file_business(
+        &self,
+        key: &str,
+        envelope_hash: &str,
+        fingerprint: &str,
+        now_ms: i64,
+    ) -> Result<IdemBegin, StorageError>;
     fn begin(&self, key: &str, fingerprint: &str, now_ms: i64) -> Result<IdemBegin, StorageError>;
     fn finish(&self, key: &str, fingerprint: &str, result: &[u8]) -> Result<(), StorageError>;
 }

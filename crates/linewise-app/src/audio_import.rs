@@ -1,7 +1,7 @@
 //! 音频制课只增加ASR取证步骤；切句与材料存储复用字幕链。
 use crate::{
     contract::{CommandResult, Event},
-    executor, App, AppError,
+    App, AppError,
 };
 use linewise_core::{cachekey::content_hash, execution::valid_request_id, Stage, Subtitle};
 use linewise_providers::transport::RawProvider;
@@ -101,12 +101,10 @@ impl App {
             language: request.language.clone(),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
-        let task_id =
-            content_hash(format!("{}:{}", asr.identity(), content_hash(&bytes)).as_bytes());
         // decoder只在executor完成原始响应事务与摘要校验后执行。
         self.check_cancelled()?;
         let mut raw: Subtitle =
-            executor::execute(&*self.stores.checkpoints, &*asr, &task_id, &bytes).await?;
+            crate::local_provider::execute_local(&*self.stores.checkpoints, &*asr, &bytes).await?;
         self.check_cancelled()?;
         if raw.lang.split('-').next() != request.language.split('-').next() {
             return Err(AppError::Invalid(

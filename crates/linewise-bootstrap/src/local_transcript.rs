@@ -42,12 +42,36 @@ pub async fn import_local_transcript(
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err("request UUID v7 required".into());
     }
+    let mut accepted = crate::file_commands::accept(
+        app,
+        &request.idempotency_key,
+        "import_local_transcript",
+        &request,
+        &(),
+        now,
+    )?;
+    if let Some(result) = accepted.result.take() {
+        return Ok(result);
+    }
     let token = app.cancellation_token();
-    let input = request.clone();
+    let mut input = request.clone();
     let (tx, rx) = futures_channel::oneshot::channel();
     std::thread::spawn(move || {
         let result = (|| -> Result<_, String> {
             let control = ProcessControl::from_shared_cancel(token.shared_flag());
+            input.pcm_path = accepted
+                .capture("pcm", Some(&input.pcm_path), None, &control)?
+                .ok_or("PCM input missing")?;
+            input.source_path =
+                accepted.capture("origin", input.source_path.as_deref(), None, &control)?;
+            input.raw_response_path = accepted
+                .capture(
+                    "response",
+                    Some(&input.raw_response_path),
+                    Some(16 * 1024 * 1024),
+                    &control,
+                )?
+                .ok_or("speech response input missing")?;
             let info = wav::inspect(&input.pcm_path).map_err(|e| e.to_string())?;
             if info.duration_ms() == 0 || info.duration_ms() > 14_400_000 {
                 return Err("audio must be at most four hours".into());
@@ -67,14 +91,23 @@ pub async fn import_local_transcript(
                 return Err("local speech response too large".into());
             }
             let bytes = std::fs::read(&input.raw_response_path).map_err(|e| e.to_string())?;
-            Ok((pcm_hash, origin_hash, model_hash, bytes, info.duration_ms()))
+            Ok((
+                accepted,
+                input.pcm_path,
+                pcm_hash,
+                origin_hash,
+                model_hash,
+                bytes,
+                info.duration_ms(),
+            ))
         })();
         let _ = tx.send(result);
     });
-    let (pcm_hash, origin_hash, model_hash, bytes, duration) = rx
-        .await
-        .map_err(|_| "local speech import worker interrupted".to_string())??;
+    let (mut accepted, owned_pcm, pcm_hash, origin_hash, model_hash, bytes, duration) =
+        rx.await
+            .map_err(|_| "local speech import worker interrupted".to_string())??;
     app.check_cancelled().map_err(|e| e.to_string())?;
+    let _binding = accepted.bind(app)?;
     let provider = Arc::new(LocalResponse {
         identity: format!("android-whisper-cpp-v1:{model_hash}"),
         bytes,
@@ -82,7 +115,7 @@ pub async fn import_local_transcript(
     app.process_audio(
         ProcessAudioRequest {
             idempotency_key: request.idempotency_key,
-            audio_path: request.pcm_path.to_string_lossy().into_owned(),
+            audio_path: owned_pcm.to_string_lossy().into_owned(),
             source_hash: pcm_hash,
             origin_hash,
             language: request.language,

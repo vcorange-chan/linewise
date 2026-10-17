@@ -23,6 +23,7 @@ pub mod consent;
 pub mod dispatch_audit;
 pub mod edit_script;
 pub mod execution;
+pub mod file_command;
 pub mod fold;
 pub mod fsrs;
 pub mod guard;

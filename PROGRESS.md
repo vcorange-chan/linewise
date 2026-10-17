@@ -87,6 +87,10 @@
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
 
+本批共享文件接收/持久重放已落地：源文件移除后的完成请求恢复、真实 kill 后未知派发不重发、旧任务身份保留均有回归，全 workspace/all-features 和严格 Clippy 通过。属于现有恢复检查点的补全，总进度保持 35/60。用户提供的单句 WAV 经验作为后续范围/自然 EOF 设计参考，旧项目样本不是 OMP 验收证据；切点、引擎音频时钟和实际声音输出分别计量。Windows 05e 稳定 audio-pts 最大偏差 90ms，尚未达到当前 80ms 门，不能用即时查询值或 P95 替代最大值。
+
+内存推进安排（用户已明确同意）：400MB 保留为优化目标，暂不阻挡六阶段推进；优先完成两端业务闭环和正式包，暂停围绕该数值反复试模型/容量补丁。冻结 NFR 的 Android 中端机 400MB 未计为通过；x86 模拟器 profile 约 515MB 只报告该环境事实，不能当作 ARM 真机 release 结论。发布门须结合目标机长任务、播放并行、取消后释放和系统终止情况实测再定；本安排不豁免未完成的稳定性验收。
+
 播放测量口径更正：Windows 02/03/04/05b 原生 runner 的既有暂停数值读取的是 MPV `time-pos`（视频时受帧更新影响），不能作为更高精度的 `audio-pts` 音频时钟证据。保留各轮原始数值与功能操作记录，阶段 3 的句末暂停/边界换源仍未验收；后续 runner 显式记录 clock_property 并重新测量，不将旧记录冒充新时钟结果。学习页播放、听写和四档持久化功能证据仍有效，总进度不增加。
 
 本次增加阶段 5 的完整 APK 安装启动项，总 35/60。完整主包 build_id `20261017T091559Z-17d21ee0cc32`，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`；安装后的 run `20261017T091922Z-acb7190857b3` 同时验证 Flutter 首帧、首选 ABI 的真实 Rust 库映射、JNI 15 词识别及取消。完整调试 App 峰值 607,576,064 bytes，未达到 400MB，不勾选设备性能；后续性能模式/正式包、真机、完整学习流程独立验收。不可变摘要已随 `0af2ef1` 提交，详见 `crates/linewise-media/android/ASR.md`。
