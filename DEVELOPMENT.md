@@ -2,7 +2,7 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
-现行进度 **39/60=65%**。默认 Android 07 的真实 SAF 接收/私有封存，以及进程终止后系统无本 App URI 授权时继续原任务，补齐阶段 5 对应检查点；A 实际 active ASR 取消保留三块，B kill 前块 0 与冷启/续作后完全一致，新 worker 仅执行块 1/2/3。Home 期间继续真实识别，返回同 PID/原 UUID，所有 native stage 最终停止、服务自动退出。B ASR 已完成，但默认空语义配置使分句停在 NeedsManual；配置服务身份永久绑定原任务，后来填写新 API 不能直接继续 B，后续完整制课采用明确新测试任务，不换 UUID 冒充恢复、不承诺免费复用。见 `android-default-cancel-kill-20261017-07.json`。
+现行进度 **40/60=66.7%**（补勾两端已实测 AB/倍率；详见 PROGRESS）。默认 Android 07 的真实 SAF 接收/私有封存，以及进程终止后系统无本 App URI 授权时继续原任务，补齐阶段 5 对应检查点；A 实际 active ASR 取消保留三块，B kill 前块 0 与冷启/续作后完全一致，新 worker 仅执行块 1/2/3。Home 期间继续真实识别，返回同 PID/原 UUID，所有 native stage 最终停止、服务自动退出。B ASR 已完成，但默认空语义配置使分句停在 NeedsManual；配置服务身份永久绑定原任务，后来填写新 API 不能直接继续 B，后续完整制课采用明确新测试任务，不换 UUID 冒充恢复、不承诺免费复用。见 `android-default-cancel-kill-20261017-07.json`。
 
 Windows short-flow 03 已完整 exit0：本机 small ASR、已知失败原 UUID 继续、三轮真实 EOF 回跳、已处理 Ended 丢一次回执后重放恢复、整句暂停保持、取消循环/1.25 倍率及听写复习/关闭重开均通过；独立 SQLite/原件/manifest/游标及四次 Ended/三次真实回跳核验通过。证据 `validation/windows-short-03-summary.json`。两端现共用诊断，默认客户端启用原生范围路径供完整包/人工试听；未把原生时钟或自动状态断言当作五段试听，不增加阶段 3 检查点。
 

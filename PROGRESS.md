@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-18 当前 **38 / 60 = 63.3%（约 63%）**。用户要求每次关心进度均报告百分比。
+2026-10-18 当前 **40 / 60 = 66.7%（约 67%）**。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -8,9 +8,9 @@
 |---|---:|---:|
 | 1 契约与平台风险 | 8/10 | 80% |
 | 2 真实制课链 | 7/10 | 70% |
-| 3 媒体与播放 | 6/10 | 60% |
+| 3 媒体与播放 | 7/10 | 70% |
 | 4 Windows 学习闭环 | 6/10 | 60% |
-| 5 Android 产品化 | 7/10 | 70% |
+| 5 Android 产品化 | 8/10 | 80% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -46,7 +46,7 @@
 - [x] 音轨偏移、间隙、尾部和编码 padding 时间轴验证
 - [ ] 两端实际播放器加载原视频和处理音轨
 - [ ] 句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；原 engine_boundary_v2 毫秒级口径已降为基线记录，不阻塞发布）
-- [ ] 实际 AB 循环和速度切换验收
+- [x] 实际 AB 循环和速度切换验收
 - [ ] TXT 对齐后逐词/逐句播放验收
 
 ## 4 Windows 学习闭环
@@ -86,6 +86,8 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+2026-10-18 复核两端已归档的实际范围运行，补勾阶段 3 的 AB 循环与速度切换一项，总 **40/60=66.7%**（阶段 1–6：80/70/70/60/80/40%）。Windows 03 / Android 07 均在真实播放器上验证三个 EOF 回跳、已处理 Ended 丢回执后的原代重放、暂停保持、取消循环和 1.25 倍率；证据 `validation/windows-short-03-summary.json`、`crates/linewise-media/android/validation/android-native-ranges-20261017-07.json`。原视频显示、五段人工试听、最终默认包仍是独立未完成项，不将本次状态验收扩成听辨通过。顶部旧 38/60 汇总同时纠正，历史批次记录保留。
 
 2026-10-18 默认 Android 07 的实际 SAF 导入/私有封存与授权回收后恢复增加阶段 5 一项，总 **39/60=65%**（阶段 1–6：80/70/60/60/80/40%）。95 秒 A/B 自然音频均实际选择并私有接收；B 杀进程后系统 URI grant 表未见本 App 授权，默认重启仍可沿原 UUID 使用封存输入续推。独立数据库、PCM、原件和数字 native 入口日志核对：取消保留 A 已完成 3 块；B 旧块 0 在 kill 前/冷启/续作后字节不变，新代仅执行块 1/2/3，四块最终 accepted/manifest 完整；Home 期间实际开始下一块，返回保持同 PID/原 UUID。证据 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后续分句因未配置语义服务 NeedsManual，不计整课 Completed；同 PID Activity 真正销毁重建、长任务内存与最终包仍另验，不据此勾选整个生命周期项。
 
