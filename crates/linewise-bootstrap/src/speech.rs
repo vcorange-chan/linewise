@@ -14,6 +14,7 @@ use linewise_media::{
 use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
 use serde::{Deserialize, Serialize};
 use std::{
+    io::Write,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -21,11 +22,282 @@ use std::{
     },
 };
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceManifest {
+    version: u32,
+    source_hash: String,
+    pcm_hash: String,
+    duration_ms: u64,
+}
+struct PreparedSource {
+    path: PathBuf,
+    origin_hash: Option<String>,
+}
+
+/// 无字幕视频/MP3入口先在本地抽轨，再进入同一个ASR/分组链。
+/// source_path与pcm_path为同一JSON字段的兼容别名，Flutter不负责FFmpeg规则。
+pub async fn process_source_file(
+    app: &mut App,
+    request: AudioFileRequest,
+    config: WhisperConfig,
+    now_ms: i64,
+) -> Result<CommandResult, String> {
+    let asr = whisper_provider(config.clone())?;
+    let source = request.pcm_path.clone();
+    let (tx, rx) = futures_channel::oneshot::channel();
+    std::thread::Builder::new()
+        .name("linewise-source-decode".into())
+        .spawn(move || {
+            let _ = tx.send(prepare_source(&source, &config));
+        })
+        .map_err(|_| "cannot start media decoding worker".to_string())?;
+    let prepared = rx
+        .await
+        .map_err(|_| "media decoding worker interrupted".to_string())??;
+    process_audio_with_origin(
+        app,
+        AudioFileRequest {
+            pcm_path: prepared.path,
+            ..request
+        },
+        asr,
+        now_ms,
+        prepared.origin_hash,
+    )
+    .await
+}
+fn prepare_source(source: &Path, config: &WhisperConfig) -> Result<PreparedSource, String> {
+    use linewise_media::runtime::{FfmpegRuntime, MediaRuntime};
+    let error = |e: std::io::Error| e.to_string();
+    let source = std::fs::canonicalize(source).map_err(error)?;
+    if let Ok(info) = wav::inspect(&source) {
+        if info.duration_ms() == 0 || info.duration_ms() > 14_400_000 {
+            return Err("audio must be at most four hours".into());
+        }
+        return Ok(PreparedSource {
+            path: source,
+            origin_hash: None,
+        });
+    }
+    let control = ProcessControl::default();
+    let source_hash = file_sha256(&source, &control).map_err(|e| e.to_string())?;
+    let root = config.job_root.join("imports");
+    std::fs::create_dir_all(&root).map_err(error)?;
+    let root = std::fs::canonicalize(root).map_err(error)?;
+    let directory = root.join(&source_hash);
+    std::fs::create_dir_all(&directory).map_err(error)?;
+    let directory = std::fs::canonicalize(directory).map_err(error)?;
+    if !directory.starts_with(&root) {
+        return Err("media cache directory escaped configured working root".into());
+    }
+    let lock = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(directory.join("decode.lock"))
+        .map_err(error)?;
+    // OS文件锁随进程退出释放，不会留下“崩溃后的永久busy”状态。
+    lock.try_lock()
+        .map_err(|_| "this media source is already being decoded".to_string())?;
+    let pcm = directory.join("decoded.wav");
+    let manifest = directory.join("source.json");
+    let verified = (|| -> Option<()> {
+        if std::fs::metadata(&manifest).ok()?.len() > 4096 {
+            return None;
+        }
+        let stored: SourceManifest =
+            serde_json::from_slice(&std::fs::read(&manifest).ok()?).ok()?;
+        if stored.version != 1 || stored.source_hash != source_hash {
+            return None;
+        }
+        let info = wav::inspect(&pcm).ok()?;
+        if info.duration_ms() == 0
+            || info.duration_ms() > 14_400_000
+            || info.duration_ms() != stored.duration_ms
+        {
+            return None;
+        }
+        if file_sha256(&pcm, &control).ok()? != stored.pcm_hash {
+            return None;
+        }
+        Some(())
+    })()
+    .is_some();
+    if !verified {
+        let ffprobe = config
+            .ffprobe_path
+            .as_ref()
+            .ok_or("configure ffprobe before importing video or compressed audio")?;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos();
+        let partial = directory.join(format!("decode-{}-{stamp}.partial.wav", std::process::id()));
+        let runtime = FfmpegRuntime {
+            ffmpeg: config.ffmpeg.clone(),
+            ffprobe: ffprobe.clone(),
+        };
+        let info = runtime
+            .extract_pcm(&source, &partial, &control)
+            .map_err(|e| e.to_string())?;
+        let result = (|| -> Result<(), String> {
+            if file_sha256(&source, &control).map_err(|e| e.to_string())? != source_hash {
+                return Err("source media changed while decoding".into());
+            }
+            let pcm_hash = file_sha256(&partial, &control).map_err(|e| e.to_string())?;
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&partial)
+                .map_err(error)?
+                .sync_all()
+                .map_err(error)?;
+            let stored = SourceManifest {
+                version: 1,
+                source_hash: source_hash.clone(),
+                pcm_hash,
+                duration_ms: info.duration_ms(),
+            };
+            let pending_manifest = directory.join(format!(
+                "source-{}-{stamp}.partial.json",
+                std::process::id()
+            ));
+            let mut output = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&pending_manifest)
+                .map_err(error)?;
+            output
+                .write_all(&serde_json::to_vec(&stored).map_err(|e| e.to_string())?)
+                .map_err(error)?;
+            output.sync_all().map_err(error)?;
+            drop(output);
+            // 无效/中断缓存保留作隔离件，不把无manifest文件当作已完成解码。
+            if pcm.exists() {
+                std::fs::rename(&pcm, directory.join(format!("unverified-{stamp}.wav")))
+                    .map_err(error)?;
+            }
+            if manifest.exists() {
+                std::fs::rename(
+                    &manifest,
+                    directory.join(format!("unverified-{stamp}.json")),
+                )
+                .map_err(error)?;
+            }
+            std::fs::rename(&partial, &pcm).map_err(error)?;
+            std::fs::rename(&pending_manifest, &manifest).map_err(error)?;
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_file(&partial);
+        }
+        result?;
+    }
+    drop(lock);
+    Ok(PreparedSource {
+        path: pcm,
+        origin_hash: Some(source_hash),
+    })
+}
+
+#[cfg(test)]
+mod source_tests {
+    use super::*;
+    #[test]
+    #[ignore = "requires explicit installed FFmpeg/ffprobe and PCM fixture"]
+    fn actual_source_decode_keeps_identity_stable_and_recovers_uncommitted_cache() {
+        let ffmpeg: PathBuf = std::env::var_os("LINEWISE_FFMPEG").unwrap().into();
+        let ffprobe: PathBuf = std::env::var_os("LINEWISE_FFPROBE").unwrap().into();
+        let fixture: PathBuf = std::env::var_os("LINEWISE_SPEECH_FIXTURE").unwrap().into();
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "../../target/source-decode-tests/{}-{stamp}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let config = WhisperConfig {
+            executable: "unused-whisper.exe".into(),
+            ffmpeg: ffmpeg.clone(),
+            ffprobe_path: Some(ffprobe),
+            model_dir: "unused-model".into(),
+            model: "small".into(),
+            job_root: root.join("jobs"),
+        };
+        for format in ["mp3", "mp4"] {
+            let input = root.join(format!("source.{format}"));
+            let mut command = std::process::Command::new(&ffmpeg);
+            command.args(["-nostdin", "-v", "error"]);
+            if format == "mp4" {
+                command.args(["-f", "lavfi", "-i", "color=c=black:s=32x32:r=10"]);
+            }
+            command.arg("-i").arg(&fixture);
+            if format == "mp4" {
+                command.args([
+                    "-map",
+                    "0:v:0",
+                    "-map",
+                    "1:a:0",
+                    "-c:v",
+                    "mpeg4",
+                    "-c:a",
+                    "aac",
+                    "-shortest",
+                ]);
+            } else {
+                command.args(["-c:a", "libmp3lame"]);
+            }
+            let output = command.arg(&input).output().unwrap();
+            assert!(output.status.success(), "fixture generation failed");
+            let control = ProcessControl::default();
+            let source_hash = file_sha256(&input, &control).unwrap();
+            let first = prepare_source(&input, &config).unwrap();
+            assert_eq!(first.origin_hash.as_deref(), Some(source_hash.as_str()));
+            let pcm_hash = file_sha256(&first.path, &control).unwrap();
+            assert_ne!(pcm_hash, source_hash);
+            assert!(wav::inspect(&first.path).unwrap().duration_ms() > 1000);
+            let moved = root.join(format!("renamed.{format}"));
+            std::fs::rename(&input, &moved).unwrap();
+            let second = prepare_source(&moved, &config).unwrap();
+            assert_eq!(first.path, second.path);
+            assert_eq!(file_sha256(&second.path, &control).unwrap(), pcm_hash);
+            // 模拟PCM已落盘但manifest事务尚未完成时中断；必须重建而非猜测已完成。
+            let manifest = first.path.parent().unwrap().join("source.json");
+            std::fs::remove_file(&manifest).unwrap();
+            let third = prepare_source(&moved, &config).unwrap();
+            assert_eq!(third.path, first.path);
+            assert_eq!(file_sha256(&third.path, &control).unwrap(), pcm_hash);
+            assert_eq!(file_sha256(&moved, &control).unwrap(), source_hash);
+            assert!(manifest.is_file());
+            assert!(first.path.parent().unwrap().read_dir().unwrap().any(|e| e
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("unverified-")));
+        }
+    }
+    #[test]
+    fn source_path_alias_and_old_whisper_configuration_remain_compatible() {
+        let input: AudioFileRequest = serde_json::from_value(
+            serde_json::json!({"idempotency_key":"key","source_path":"movie.mp4","language":"en"}),
+        )
+        .unwrap();
+        assert_eq!(input.pcm_path, PathBuf::from("movie.mp4"));
+        let config:WhisperConfig=serde_json::from_value(serde_json::json!({"executable":"whisper.exe","ffmpeg":"ffmpeg.exe","model_dir":"models","model":"small","job_root":"jobs"})).unwrap();
+        assert_eq!(config.ffprobe_path, None);
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WhisperConfig {
     pub executable: PathBuf,
     pub ffmpeg: PathBuf,
+    #[serde(default)]
+    pub ffprobe_path: Option<PathBuf>,
     pub model_dir: PathBuf,
     pub model: String,
     pub job_root: PathBuf,
@@ -34,6 +306,7 @@ pub struct WhisperConfig {
 #[serde(deny_unknown_fields)]
 pub struct AudioFileRequest {
     pub idempotency_key: String,
+    #[serde(alias = "source_path")]
     pub pcm_path: PathBuf,
     pub language: String,
 }
@@ -200,6 +473,15 @@ pub async fn process_audio(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
+    process_audio_with_origin(app, request, asr, now_ms, None).await
+}
+async fn process_audio_with_origin(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+    origin_hash: Option<String>,
+) -> Result<CommandResult, String> {
     let (tx, rx) = futures_channel::oneshot::channel();
     let source = request.pcm_path;
     std::thread::Builder::new()
@@ -228,6 +510,7 @@ pub async fn process_audio(
             idempotency_key: request.idempotency_key,
             audio_path: path.to_string_lossy().into_owned(),
             source_hash,
+            origin_hash,
             language: request.language,
             media_duration_ms,
         },

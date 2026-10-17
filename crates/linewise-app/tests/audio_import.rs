@@ -31,7 +31,10 @@ impl RawProvider for Asr {
     fn identity(&self) -> &str {
         "asr-test"
     }
-    async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+    async fn send(&self, task: &str, input: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let input: linewise_app::audio_import::LocalAsrRequest =
+            serde_json::from_slice(input).unwrap();
+        assert_eq!(input.source_hash, content_hash(b"audio-content"));
         self.calls.fetch_add(1, Ordering::SeqCst);
         *self.task.lock().unwrap() = task.into();
         Ok(b"original-whisper-envelope".to_vec())
@@ -74,11 +77,36 @@ impl RawProvider for Asr {
         serde_json::to_vec(&subtitle).map_err(|e| e.to_string())
     }
 }
+
+#[test]
+fn video_identity_and_pcm_evidence_are_separate_and_both_enter_fingerprint() {
+    let stores = SqliteStores::memory().unwrap();
+    let journal = stores.checkpoints.clone();
+    let grouping = Arc::new(Grouping(AtomicUsize::new(0)));
+    let asr = Arc::new(Asr {
+        calls: AtomicUsize::new(0),
+        journal,
+        task: Mutex::new(String::new()),
+        invalid: false,
+    });
+    let mut app = App::new(stores, grouping);
+    let mut input = request();
+    let origin = content_hash(b"original-video-content");
+    input.origin_hash = Some(origin.clone());
+    let result =
+        futures::executor::block_on(app.process_audio(input.clone(), asr.clone(), 100)).unwrap();
+    assert_eq!(result.material_id, origin);
+    assert_eq!(app.material(&origin).unwrap().unwrap().source_hash, origin);
+    input.source_hash = content_hash(b"modified-decoded-pcm");
+    assert!(futures::executor::block_on(app.process_audio(input, asr.clone(), 101)).is_err());
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+}
 fn request() -> ProcessAudioRequest {
     ProcessAudioRequest {
         idempotency_key: "019a0000-0000-7000-8000-000000000031".into(),
         audio_path: "private.wav".into(),
         source_hash: content_hash(b"audio-content"),
+        origin_hash: None,
         language: "en".into(),
         media_duration_ms: 1000,
     }

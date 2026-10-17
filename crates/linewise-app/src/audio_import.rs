@@ -15,6 +15,9 @@ pub struct ProcessAudioRequest {
     pub idempotency_key: String,
     pub audio_path: String,
     pub source_hash: String,
+    /// 原视频/压缩音频身份；source_hash始终是实际ASR读取的PCM摘要。
+    #[serde(default)]
+    pub origin_hash: Option<String>,
     pub language: String,
     pub media_duration_ms: u64,
 }
@@ -41,6 +44,9 @@ impl App {
             || request.language.is_empty()
             || request.source_hash.len() != 64
             || !request.source_hash.bytes().all(|b| b.is_ascii_hexdigit())
+            || request.origin_hash.as_ref().is_some_and(|hash| {
+                hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit())
+            })
             || request.media_duration_ms == 0
             || request.media_duration_ms > 14_400_000
         {
@@ -55,20 +61,30 @@ impl App {
             language: &'a str,
             duration_ms: u64,
             asr_identity: &'a str,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            audio_hash: Option<&'a str>,
         }
+        let material_hash = request
+            .origin_hash
+            .as_deref()
+            .unwrap_or(&request.source_hash);
         let identity = serde_json::to_vec(&Input {
             processing_version: 1,
-            source_hash: &request.source_hash,
+            source_hash: material_hash,
             language: &request.language,
             duration_ms: request.media_duration_ms,
             asr_identity: asr.identity(),
+            audio_hash: request
+                .origin_hash
+                .as_ref()
+                .map(|_| request.source_hash.as_str()),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&identity);
         if let Some(result) = self.begin_import(
             &request.idempotency_key,
             &fingerprint,
-            &request.source_hash,
+            material_hash,
             now_ms,
         )? {
             return Ok(result);
@@ -110,7 +126,7 @@ impl App {
             percent: 100,
         });
         let result = self
-            .group_and_store(&request.source_hash, &fingerprint, raw.clone(), raw)
+            .group_and_store(material_hash, &fingerprint, raw.clone(), raw)
             .await?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)

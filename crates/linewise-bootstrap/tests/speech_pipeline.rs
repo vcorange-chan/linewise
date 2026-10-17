@@ -36,6 +36,7 @@ fn speech_factory_never_checks_or_loads_missing_runtime_at_initialization() {
     let provider = speech::whisper_provider(WhisperConfig {
         executable: "missing-whisper.exe".into(),
         ffmpeg: "missing-ffmpeg.exe".into(),
+        ffprobe_path: None,
         model_dir: "missing-models".into(),
         model: "small".into(),
         job_root: "missing-jobs".into(),
@@ -65,6 +66,7 @@ fn actual_whisper_enters_shared_app_and_sqlite_then_replays_without_runtime() {
         ffmpeg: std::env::var_os("LINEWISE_FFMPEG")
             .expect("set ffmpeg executable")
             .into(),
+        ffprobe_path: None,
         model_dir: std::env::var_os("LINEWISE_WHISPER_MODELS")
             .expect("set model directory")
             .into(),
