@@ -19,7 +19,16 @@ impl RawProvider for ExactSlices {
         self.0.fetch_add(1, Ordering::SeqCst);
         assert!(bytes.len() <= 32 * 1024);
         let request: Value = serde_json::from_slice(bytes).unwrap();
-        Ok(serde_json::to_vec(&json!({"sentences":[request["text"]]})).unwrap())
+        Ok(if request["mode"] == "grouping_seam" {
+            serde_json::to_vec(&json!({"decision":"keep"})).unwrap()
+        } else {
+            let sentences = request["text"]
+                .as_str()
+                .unwrap()
+                .split_inclusive("\r\n\r\n")
+                .collect::<Vec<_>>();
+            serde_json::to_vec(&json!({"sentences":sentences})).unwrap()
+        })
     }
 }
 struct UnsupportedAlignment(AtomicUsize);

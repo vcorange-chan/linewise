@@ -8,10 +8,10 @@ use linewise_core::{
     cachekey::content_hash,
     dispatch_audit::{retry_decision, RetryDecision},
     ports::{CheckpointRepo, StorageError},
-    segment_cues, DispatchStep, Subtitle, SubtitleCue,
+    resegment, segment_cues, DispatchStep, Subtitle, SubtitleCue,
 };
 use linewise_providers::{transport::RawProvider, ProviderError};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     ops::Range,
     time::{SystemTime, UNIX_EPOCH},
@@ -69,6 +69,138 @@ struct TextRequest<'a> {
     text: &'a str,
     context_before: &'a str,
     context_after: &'a str,
+}
+#[derive(Serialize)]
+struct SeamRequest<'a> {
+    operation: &'static str,
+    mode: &'static str,
+    processing_version: u32,
+    seam_version: u32,
+    language: &'a str,
+    parent_request_hash: &'a str,
+    boundary_kind: &'static str,
+    boundary: usize,
+    left_sentences: &'a [&'a str],
+    right_sentences: &'a [&'a str],
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum SeamDecision {
+    Merge,
+    Keep,
+    Insufficient,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeamResponse {
+    decision: SeamDecision,
+}
+struct SeamPlan {
+    /// Edge between original output groups, independent of earlier decisions.
+    edge: usize,
+    bytes: Vec<u8>,
+}
+struct SeamBoundary {
+    kind: &'static str,
+    position: usize,
+    edge: usize,
+}
+
+/// Overlap is complete confirmed sentences, never clipped character prefixes.
+/// Plan every seam before dispatch so a known impossible seam costs no requests.
+fn seam_plan(
+    language: &str,
+    parent: &str,
+    boundary: SeamBoundary,
+    left: &[&str],
+    right: &[&str],
+) -> Result<SeamPlan, AppError> {
+    for (left_count, right_count) in [(2, 2), (1, 2), (2, 1), (1, 1)] {
+        let left = &left[left.len().saturating_sub(left_count)..];
+        let right = &right[..right.len().min(right_count)];
+        if left.is_empty()
+            || right.is_empty()
+            || left.iter().all(|s| s.trim().is_empty())
+            || right.iter().all(|s| s.trim().is_empty())
+            || left
+                .iter()
+                .chain(right)
+                .map(|s| s.chars().count())
+                .sum::<usize>()
+                > MAX_CHARACTERS
+        {
+            continue;
+        }
+        let bytes = json(&SeamRequest {
+            operation: "group_fragments",
+            mode: "grouping_seam",
+            processing_version: 1,
+            seam_version: 1,
+            language,
+            parent_request_hash: parent,
+            boundary_kind: boundary.kind,
+            boundary: boundary.position,
+            left_sentences: left,
+            right_sentences: right,
+        })?;
+        if bytes.len() <= MAX_REQUEST_BYTES {
+            return Ok(SeamPlan {
+                edge: boundary.edge,
+                bytes,
+            });
+        }
+    }
+    Err(AppError::Invalid(format!(
+        "semantic seam at {} {} needs manual review: complete sentence context exceeds budget or is empty", boundary.kind, boundary.position
+    )))
+}
+
+async fn seam_decisions(
+    journal: &dyn CheckpointRepo,
+    provider: &dyn RawProvider,
+    plans: &[SeamPlan],
+    cancel: &CancellationToken,
+    mut progress: impl FnMut(u8),
+) -> Result<Vec<usize>, AppError> {
+    let mut merge_edges = vec![];
+    for (index, plan) in plans.iter().enumerate() {
+        active(cancel)?;
+        let response: SeamResponse = executor::execute(
+            journal,
+            provider,
+            &task_id(provider, &plan.bytes),
+            &plan.bytes,
+        )
+        .await?;
+        // executor has saved raw bytes even when cancellation arrived in flight.
+        active(cancel)?;
+        match response.decision {
+            SeamDecision::Merge => merge_edges.push(plan.edge),
+            SeamDecision::Keep => {}
+            SeamDecision::Insufficient => {
+                return Err(AppError::Invalid(
+                    "semantic seam needs manual review: provider reports insufficient context"
+                        .into(),
+                ));
+            }
+        }
+        progress((70 + (index + 1) * 29 / plans.len()) as u8);
+    }
+    Ok(merge_edges)
+}
+
+fn merge_groups<T>(groups: Vec<Vec<T>>, edges: &[usize]) -> Vec<Vec<T>> {
+    let mut result: Vec<Vec<T>> = vec![];
+    let mut edge_iter = edges.iter().copied().peekable();
+    for (index, group) in groups.into_iter().enumerate() {
+        if edge_iter.peek().copied() == Some(index) && !result.is_empty() {
+            result.last_mut().unwrap().extend(group);
+            edge_iter.next();
+        } else {
+            result.push(group);
+        }
+    }
+    result
 }
 fn json(value: &impl Serialize) -> Result<Vec<u8>, AppError> {
     serde_json::to_vec(value).map_err(|e| AppError::Invalid(e.to_string()))
@@ -227,6 +359,7 @@ pub(crate) async fn group_cues(
     let parent = content_hash(&legacy);
     drop(legacy);
     let mut groups = vec![];
+    let mut boundaries = vec![];
     for range in cue_windows(&subtitle.cues) {
         active(cancel)?;
         if range.len() == 1 {
@@ -264,11 +397,41 @@ pub(crate) async fn group_cues(
                     .map(|group| group.into_iter().map(|index| range.start + index).collect()),
             );
         }
-        let percent = range.end.saturating_mul(100) / subtitle.cues.len();
-        if percent > 0 && percent < 100 {
+        boundaries.push((range.end, groups.len()));
+        let percent = range.end.saturating_mul(70) / subtitle.cues.len();
+        if percent > 0 {
             progress(percent as u8);
         }
     }
+    let sentences =
+        segment_cues(&subtitle.cues, &groups).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let sentences =
+        resegment(&subtitle.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let mut plans = vec![];
+    for &(position, edge) in boundaries.iter().take(boundaries.len().saturating_sub(1)) {
+        let split = sentences.partition_point(|s| (s.last_cue_index as usize) < position);
+        let left = sentences[split.saturating_sub(2)..split]
+            .iter()
+            .map(|s| s.raw_text.as_str())
+            .collect::<Vec<_>>();
+        let right = sentences[split..(split + 2).min(sentences.len())]
+            .iter()
+            .map(|s| s.raw_text.as_str())
+            .collect::<Vec<_>>();
+        plans.push(seam_plan(
+            &subtitle.lang,
+            &parent,
+            SeamBoundary {
+                kind: "cue_index",
+                position,
+                edge,
+            },
+            &left,
+            &right,
+        )?);
+    }
+    let merges = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
+    let groups = merge_groups(groups, &merges);
     segment_cues(&subtitle.cues, &groups).map_err(|e| AppError::Invalid(e.to_string()))?;
     Ok(SentenceGrouping { groups })
 }
@@ -388,6 +551,7 @@ pub(crate) async fn segment_text(
     let parent = content_hash(&legacy);
     drop(legacy);
     let mut sentences = vec![];
+    let mut boundaries = vec![];
     for range in text_windows(text)? {
         active(cancel)?;
         let body = &text[range.clone()];
@@ -411,11 +575,39 @@ pub(crate) async fn segment_text(
         active(cancel)?;
         validate_text(&result, body)?;
         sentences.extend(result.sentences);
-        let percent = range.end.saturating_mul(100) / text.len();
-        if percent > 0 && percent < 100 {
+        boundaries.push((range.end, sentences.len()));
+        let percent = range.end.saturating_mul(70) / text.len();
+        if percent > 0 {
             progress(percent as u8);
         }
     }
+    let mut plans = vec![];
+    for &(position, edge) in boundaries.iter().take(boundaries.len().saturating_sub(1)) {
+        let left = sentences[edge.saturating_sub(2)..edge]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let right = sentences[edge..(edge + 2).min(sentences.len())]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        plans.push(seam_plan(
+            language,
+            &parent,
+            SeamBoundary {
+                kind: "utf8_offset",
+                position,
+                edge,
+            },
+            &left,
+            &right,
+        )?);
+    }
+    let merges = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
+    let sentences = merge_groups(sentences.into_iter().map(|s| vec![s]).collect(), &merges)
+        .into_iter()
+        .map(|s| s.concat())
+        .collect();
     let result = TextSegmentation { sentences };
     validate_text(&result, text)?;
     Ok(result)
@@ -446,6 +638,8 @@ mod tests {
         failure: Failure,
         fail_at: usize,
         cancel_after_first: Option<CancellationToken>,
+        seam_decision: &'static str,
+        whole_text: bool,
     }
     impl Fixture {
         fn new(failure: Failure, fail_at: usize) -> Self {
@@ -455,6 +649,8 @@ mod tests {
                 failure,
                 fail_at,
                 cancel_after_first: None,
+                seam_decision: "keep",
+                whole_text: false,
             }
         }
     }
@@ -502,8 +698,16 @@ mod tests {
                     cancel.cancel();
                 }
             }
-            Ok(if let Some(text) = value.get("text") {
-                serde_json::to_vec(&json!({"sentences":[text]})).unwrap()
+            Ok(if value["mode"] == "grouping_seam" {
+                serde_json::to_vec(&json!({"decision":self.seam_decision})).unwrap()
+            } else if let Some(text) = value.get("text") {
+                let text = text.as_str().unwrap();
+                let sentences = if self.whole_text {
+                    vec![text]
+                } else {
+                    text.split_inclusive("\r\n\r\n").collect::<Vec<_>>()
+                };
+                serde_json::to_vec(&json!({"sentences":sentences})).unwrap()
             } else {
                 let count = value["cues"].as_array().unwrap().len();
                 let groups = (0..count)
@@ -617,7 +821,7 @@ mod tests {
                 grouped.groups.iter().flatten().copied().collect::<Vec<_>>(),
                 (0..200).collect::<Vec<_>>()
             );
-            assert_eq!(provider.calls.load(Ordering::SeqCst), 4);
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 7);
             assert!(progress.windows(2).all(|pair| pair[0] < pair[1]));
             drop(stores);
             let reopened = SqliteStores::open(&db).unwrap();
@@ -627,7 +831,7 @@ mod tests {
                     .unwrap(),
                 grouped
             );
-            assert_eq!(provider.calls.load(Ordering::SeqCst), 4);
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 7);
         });
     }
 
@@ -691,7 +895,7 @@ mod tests {
                     .await
                     .is_ok()
             );
-            assert_eq!(provider.calls.load(Ordering::SeqCst), 4);
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 7);
         });
     }
 
@@ -738,7 +942,7 @@ mod tests {
                     }
                     Failure::NotSent => {
                         assert!(result.is_ok());
-                        assert_eq!(provider.calls.load(Ordering::SeqCst), 4);
+                        assert_eq!(provider.calls.load(Ordering::SeqCst), 6);
                     }
                     Failure::InvalidPartition => {
                         assert!(matches!(result, Err(AppError::Invalid(_))));
@@ -792,10 +996,13 @@ mod tests {
             let requests = provider.requests.lock().unwrap();
             assert_eq!(
                 provider.calls.load(Ordering::SeqCst),
-                text_windows(&source).unwrap().len()
+                text_windows(&source).unwrap().len() * 2 - 1
             );
             for (_, bytes) in requests.iter() {
                 let value: Value = serde_json::from_slice(bytes).unwrap();
+                if value["mode"] == "grouping_seam" {
+                    continue;
+                }
                 let start = value["window"]["start"].as_u64().unwrap() as usize;
                 let end = value["window"]["end"].as_u64().unwrap() as usize;
                 assert_eq!(value["text"].as_str().unwrap(), &source[start..end]);

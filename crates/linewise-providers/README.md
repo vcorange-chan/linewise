@@ -18,6 +18,8 @@
 
 TXT 沿用 `group_fragments` 路由，显式 `mode:"untimed_text"` 请求精确保留全部原文的 `{sentences:string[]}` 语义切片；拼接必须逐字相同，app 校验后才能交本地强制对齐。原有定时字幕仍返回索引 `groups`，两种协议由模式区分，不给无时间证据的 TXT 伪造时间。
 
+分块后接缝沿用同一路由，`mode:"grouping_seam"` 只读两侧各 1–2 个完整句子，严格返回单字段 `{decision:"merge"|"keep"|"insufficient"}`。只决定是否删除分块边界，不返回正文/索引/时间，不修改块内其他边界；上下文不足必须明确报告，不能猜测合并。接缝原始 HTTP 响应仍交给 app 先持久化再解包解析。
+
 长输入由共用 app 分块：每块最多 64 cues / 4096 字符 / 32KiB RawProvider 输入，含稳定父摘要与准确偏移；TXT 的前后参考上下文不得进入输出。HTTP 分组实际 messages JSON 另限 128KiB，超限发送前 NotSent，不读取密钥或发起连接。旧 version=1 请求及原件恢复门见 [GROUPING.md](../linewise-app/GROUPING.md)，不通过新分块绕过旧未知发送。
 
 `RawProvider::send` 返回完整 wire response，app 先保存原件与摘要，然后调用 `decode_response_for(request, raw)`（默认兼容 `decode_response`）解出 message.content，再解析领域 DTO。格式损坏、拒绝、截断均在保存后拒绝；不猜测修复，不因为解包失败重新派发。当前使用非流式接口，尚未实现逐包录制。HTTP 错误仅返回脱敏六态错误，当前不提供错误响应正文存档。
