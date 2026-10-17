@@ -58,3 +58,8 @@ stop transaction failures, pre-admission and post-permit cancellation, changed
 inputs, refused large/invalid/foreign artifacts, sidecar versus stop authority,
 and corrupt historical receipts. They do not prove Android models, foreground
 service lifetime, FFI wiring, a complete APK, or crash recovery across owners.
+## 30 秒 ASR 的许可登记入口
+
+`run_with_admission` 在 SQLite 许可落盘之后、Running 与同步 native 调用之前，执行一次可信本地登记。它用于绑定 chunk 计划与执行进程身份，不能启动模型、派发 chunk 或自行标为 Running；已有完整产物回放不会重建该授权。登记失败只重试本地的未交付许可回收，不重试登记或识别；登记期间取消，即使计划成功保存，也不能继续首次派发。
+
+15 项真实 SQLite/线程回归通过，包含登记拒绝、登记时取消、完整原件回放不再次登记，以及原有取消/退出/原件保留用例；该接口本身不表示 chunk 会话和完整 Android 客户端已经接线。

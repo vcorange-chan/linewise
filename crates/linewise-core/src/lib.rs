@@ -17,6 +17,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod asr_chunks;
 pub mod cache;
 pub mod cachekey;
 pub mod consent;

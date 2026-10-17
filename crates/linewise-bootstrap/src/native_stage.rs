@@ -135,6 +135,22 @@ impl NativeStageDriver {
         request: NativeStageRequest,
         cancellation: CancellationToken,
     ) -> Result<NativeStageResult, NativeDriverError> {
+        self.run_with_admission(job, request, cancellation, |_| Ok(()))
+    }
+
+    /// Commit local execution metadata after the durable permit, but before
+    /// dispatch becomes possible. The trusted hook may bind an immutable chunk
+    /// plan or the current process identity; it MUST NOT start native work or
+    /// change the stage to Running. It runs once for a fresh permit and is never
+    /// reconstructed from a historical Sent checkpoint or replayed artifact.
+    /// A rejected admission closes the gate and reclaims an undelivered permit.
+    pub fn run_with_admission(
+        &self,
+        job: &ProcessingJob,
+        request: NativeStageRequest,
+        cancellation: CancellationToken,
+        admit: impl FnOnce(&NativeStageRecord) -> Result<(), NativeDriverError>,
+    ) -> Result<NativeStageResult, NativeDriverError> {
         let _owner = self
             .single_call
             .lock()
@@ -217,6 +233,22 @@ impl NativeStageDriver {
         };
         // The synchronous dispatch gate is owned by this stack. No async
         // closure containing the permit exists before this point.
+        if cancellation.is_cancelled() || self.check_job(job).is_err() {
+            watcher.finish();
+            retry_persistence(|| self.reclaim(&permit))?;
+            self.port.release(&permit.key);
+            return Err(NativeDriverError::Cancelled);
+        }
+        if let Err(error) = admit(&permit) {
+            watcher.finish();
+            // Retry only the idempotent local reclaim, never the admission hook
+            // or native work. A failed admission may already have saved its plan.
+            retry_persistence(|| self.reclaim(&permit))?;
+            self.port.release(&permit.key);
+            return Err(error);
+        }
+        // Cancellation may have arrived while the local transaction committed.
+        // A saved plan is not authority to send the first chunk after cancel.
         if cancellation.is_cancelled() || self.check_job(job).is_err() {
             watcher.finish();
             retry_persistence(|| self.reclaim(&permit))?;

@@ -188,6 +188,63 @@ pub struct StoreBundle {
     pub learning: std::sync::Arc<dyn LearningRepo>,
     pub queue: std::sync::Arc<dyn ProcessingQueueRepo>,
     pub native_stages: std::sync::Arc<dyn NativeStageRepo>,
+    pub asr_chunks: std::sync::Arc<dyn AsrChunkRepo>,
+}
+
+/// Trusted local chunk coordinator only. These methods never authorize a whole
+/// provider resend, infer exit or mutate the original sealed input manifest.
+pub trait AsrChunkRepo: Send + Sync {
+    fn begin_plan(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        plan: &crate::asr_chunks::AsrChunkPlan,
+        fresh: &crate::asr_chunks::FreshLocalDispatchProof,
+    ) -> Result<crate::asr_chunks::AsrChunkJournal, StorageError>;
+    fn journal(
+        &self,
+        plan_id: &str,
+    ) -> Result<Option<crate::asr_chunks::AsrChunkJournal>, StorageError>;
+    fn journal_for_task(
+        &self,
+        parent_task_id: &str,
+    ) -> Result<Option<crate::asr_chunks::AsrChunkJournal>, StorageError>;
+    fn preserve_raw(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        plan_id: &str,
+        expected_revision: u64,
+        window: &crate::asr_chunks::AsrChunkWindow,
+        raw: &[u8],
+    ) -> Result<crate::asr_chunks::AsrChunkRawReceipt, StorageError>;
+    /// Trusted adapter validated a complete immutable final file + sidecar from
+    /// the exact old stopped execution. Keep its old provenance; current owner
+    /// only authorizes preservation. A .part file or exit alone is insufficient.
+    fn preserve_recovered_raw(
+        &self,
+        current_key: &crate::native_stage::NativeStageKey,
+        source_key: &crate::native_stage::NativeStageKey,
+        plan_id: &str,
+        expected_revision: u64,
+        window: &crate::asr_chunks::AsrChunkWindow,
+        raw: &[u8],
+    ) -> Result<crate::asr_chunks::AsrChunkRawReceipt, StorageError>;
+    fn accept_chunk(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        proof: &crate::asr_chunks::ValidatedChunkProof,
+    ) -> Result<crate::asr_chunks::AsrChunkCursor, StorageError>;
+    fn raw_chunk(
+        &self,
+        plan_id: &str,
+        index: u64,
+    ) -> Result<Option<(crate::asr_chunks::AsrChunkRawReceipt, Vec<u8>)>, StorageError>;
+    fn finish_manifest(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        proof: &crate::asr_chunks::CompleteChainProof,
+    ) -> Result<crate::asr_chunks::AsrChunkManifest, StorageError>;
 }
 
 /// Trusted native adapter port. Never expose its mutation methods directly as
@@ -196,6 +253,27 @@ pub struct StoreBundle {
 /// A permit remains possibly executing until actual-exit or closed-dispatch-gate
 /// reclaim proof arrives. Neither is accepted from public JSON.
 pub trait NativeStageRepo: Send + Sync {
+    /// Bind before load/infer. Running is allowed only for a trusted idle local
+    /// runner handshake; storage cannot prove the platform has not inferred.
+    fn bind_execution_process(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        processes: &crate::native_stage::NativeExecutionProcesses,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    fn execution_process(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+    ) -> Result<Option<crate::native_stage::NativeExecutionProcesses>, StorageError>;
+    /// Only cross-old-owner settlement. The caller holds the DB-derived OS lock
+    /// AND an independent trusted OS death proof; neither one substitutes for the other.
+    fn reconcile_process_death(
+        &self,
+        old_key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        current_worker: &crate::processing_queue::WorkerLease,
+        proof: &crate::native_stage::NativeProcessDeathProof,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
     #[allow(clippy::too_many_arguments)]
     fn permit(
         &self,

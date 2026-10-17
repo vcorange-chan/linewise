@@ -725,6 +725,97 @@ fn changed_input_is_rejected_before_a_permit_or_native_call() {
     assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
 }
 
+#[test]
+fn admission_rejection_reclaims_the_never_delivered_permit_and_keeps_original_error() {
+    let fixture = Fixture::new(Mode::Known);
+    let result = fixture.driver.run_with_admission(
+        &fixture.job,
+        fixture.request(),
+        CancellationToken::default(),
+        |permit| {
+            assert_eq!(permit.state, NativeStageState::Permitted);
+            assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(
+                fixture
+                    .stores
+                    .native_stages
+                    .get(&permit.key)
+                    .unwrap()
+                    .unwrap()
+                    .state,
+                NativeStageState::Permitted
+            );
+            Err(NativeDriverError::InvalidRequest)
+        },
+    );
+    assert!(matches!(result, Err(NativeDriverError::InvalidRequest)));
+    let records = fixture
+        .stores
+        .native_stages
+        .list_for_job(&fixture.job.command.request_id)
+        .unwrap();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].state, NativeStageState::Stopped);
+    assert!(records[0].artifact.is_none());
+    assert!(records[0].stop.is_some());
+    assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(fixture.port.releases.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn cancel_during_admission_cannot_dispatch_even_when_local_plan_save_succeeds() {
+    let fixture = Fixture::new(Mode::Known);
+    let token = CancellationToken::default();
+    let result =
+        fixture
+            .driver
+            .run_with_admission(&fixture.job, fixture.request(), token.clone(), |_| {
+                token.cancel();
+                Ok(())
+            });
+    assert!(matches!(result, Err(NativeDriverError::Cancelled)));
+    let records = fixture
+        .stores
+        .native_stages
+        .list_for_job(&fixture.job.command.request_id)
+        .unwrap();
+    assert_eq!(records[0].state, NativeStageState::Stopped);
+    assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn completed_artifact_replay_never_reconstructs_fresh_admission_authority() {
+    let fixture = Fixture::new(Mode::Known);
+    let request = fixture.request();
+    let driver = fixture.driver.clone();
+    let job = fixture.job.clone();
+    let sent = request.clone();
+    let admissions = Arc::new(AtomicUsize::new(0));
+    let invoked = admissions.clone();
+    let run = std::thread::spawn(move || {
+        driver.run_with_admission(&job, sent, CancellationToken::default(), |permit| {
+            assert_eq!(permit.state, NativeStageState::Permitted);
+            invoked.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
+    });
+    fixture
+        .entered
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    fixture.gate.send(()).unwrap();
+    run.join().unwrap().unwrap();
+    let replay = fixture
+        .driver
+        .run_with_admission(&fixture.job, request, CancellationToken::default(), |_| {
+            panic!("a saved artifact cannot recreate a fresh dispatch capability")
+        })
+        .unwrap();
+    assert_eq!(replay.raw.as_deref(), Some(RAW));
+    assert_eq!(admissions.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 1);
+}
+
 struct PermitGate {
     inner: Arc<dyn NativeStageRepo>,
     entered: Sender<NativeStageRecord>,
@@ -732,6 +823,30 @@ struct PermitGate {
     failed_gets_remaining: AtomicUsize,
 }
 impl NativeStageRepo for PermitGate {
+    fn bind_execution_process(
+        &self,
+        key: &NativeStageKey,
+        revision: u64,
+        processes: &linewise_core::native_stage::NativeExecutionProcesses,
+    ) -> Result<NativeStageRecord, StorageError> {
+        self.inner.bind_execution_process(key, revision, processes)
+    }
+    fn execution_process(
+        &self,
+        key: &NativeStageKey,
+    ) -> Result<Option<linewise_core::native_stage::NativeExecutionProcesses>, StorageError> {
+        self.inner.execution_process(key)
+    }
+    fn reconcile_process_death(
+        &self,
+        key: &NativeStageKey,
+        revision: u64,
+        worker: &linewise_core::processing_queue::WorkerLease,
+        proof: &linewise_core::native_stage::NativeProcessDeathProof,
+    ) -> Result<NativeStageRecord, StorageError> {
+        self.inner
+            .reconcile_process_death(key, revision, worker, proof)
+    }
     fn permit(
         &self,
         worker: &linewise_core::processing_queue::WorkerLease,

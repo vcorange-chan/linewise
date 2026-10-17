@@ -142,6 +142,7 @@ pub enum NativeStageEvent {
     PersistArtifact,
     ConfirmStop,
     ReclaimUnstarted,
+    ConfirmProcessDeath,
     Recover,
 }
 pub fn transition(
@@ -157,6 +158,7 @@ pub fn transition(
         (S::Permitted, E::Cancel) => Ok(S::Permitted),
         (S::Running, E::Cancel) => Ok(S::Cancelling),
         (S::Permitted, E::ReclaimUnstarted) => Ok(S::Stopped),
+        (S::Interrupted, E::ConfirmProcessDeath) => Ok(S::Stopped),
         (S::Running | S::Cancelling, E::PersistArtifact) => Ok(S::ArtifactPersisted),
         (S::ArtifactPersisted, E::Cancel) => Ok(S::ArtifactPersisted),
         (S::Permitted | S::Running | S::Cancelling | S::ArtifactPersisted, E::ConfirmStop) => {
@@ -175,7 +177,8 @@ pub struct NativeStageArtifact {
 }
 
 /// Read-only quiescence receipt: either a real invocation exited, or a trusted
-/// adapter reclaimed an undelivered permit after closing its dispatch gate.
+/// adapter reclaimed an undelivered permit after closing its dispatch gate, or
+/// a trusted platform proved the entire bound old execution process domain dead.
 /// It does NOT claim every stage actually ran. Deserialization grants no
 /// mutation authority; the two mutation paths require separate proof types.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -231,6 +234,103 @@ impl NativePermitReclaimProof {
     }
     pub fn key(&self) -> &NativeStageKey {
         &self.key
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NativeProcessPlatform {
+    Android,
+    Windows,
+}
+
+/// Trusted platform-collected incarnation, not a caller's PID guess. A PID is
+/// insufficient without the boot identity and platform process creation token.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessIncarnation {
+    pub platform: NativeProcessPlatform,
+    pub boot_identity: String,
+    pub pid: u32,
+    pub start_token: String,
+}
+impl ProcessIncarnation {
+    pub fn validate(&self) -> bool {
+        self.pid > 0 && label(&self.boot_identity, 256) && label(&self.start_token, 256)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeExecutionProcesses {
+    pub coordinator: ProcessIncarnation,
+    pub runner: ProcessIncarnation,
+}
+impl NativeExecutionProcesses {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if !self.coordinator.validate()
+            || !self.runner.validate()
+            || self.coordinator.platform != self.runner.platform
+            || self.coordinator.boot_identity != self.runner.boot_identity
+            || (self.coordinator.platform == NativeProcessPlatform::Android
+                && self.coordinator != self.runner)
+        {
+            return Err("invalid native execution process domain");
+        }
+        Ok(())
+    }
+}
+/// Trusted platform assertion covering BOTH recorded processes. Construct only
+/// after OS verification of the exact old incarnations: boot replaced, absent,
+/// PID reused with another creation token, or actual termination AND wait. An
+/// access error, new owner, OS-lock acquisition, Activity recreation, cancellation
+/// or timeout is NOT evidence. Windows parent death alone leaves runner unknown.
+/// Never construct this proof by reading a public JSON death receipt.
+/// ```compile_fail
+/// use linewise_core::native_stage::NativeProcessDeathProof;
+/// let _: NativeProcessDeathProof = serde_json::from_str("{}").unwrap();
+/// ```
+/// ```compile_fail
+/// use linewise_core::native_stage::{NativeStopProof,NativeProcessDeathProof};
+/// fn wrong_proof(proof: NativeStopProof) -> NativeProcessDeathProof { proof }
+/// ```
+#[derive(Debug)]
+pub struct NativeProcessDeathProof {
+    key: NativeStageKey,
+    processes: NativeExecutionProcesses,
+}
+impl NativeProcessDeathProof {
+    pub fn after_verifying_entire_execution_domain_dead(
+        key: NativeStageKey,
+        processes: NativeExecutionProcesses,
+    ) -> Self {
+        Self { key, processes }
+    }
+    pub fn key(&self) -> &NativeStageKey {
+        &self.key
+    }
+    pub fn processes(&self) -> &NativeExecutionProcesses {
+        &self.processes
+    }
+}
+/// Read-only audit, not mutable stop/retry authority.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeProcessDeathReceipt {
+    pub key: NativeStageKey,
+    pub processes: NativeExecutionProcesses,
+    pub verified_by: WorkerLease,
+}
+impl NativeProcessDeathReceipt {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        self.processes.validate()?;
+        if !self.key.validate()
+            || !label(&self.verified_by.owner_id, 1024)
+            || self.verified_by.term <= self.key.worker.term
+            || self.verified_by.term > i64::MAX as u64
+        {
+            return Err("invalid native process death audit");
+        }
+        Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

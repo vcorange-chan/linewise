@@ -21,7 +21,10 @@ fn state(value: NativeStageState) -> Result<String, StorageError> {
         .map(str::to_owned)
         .ok_or_else(|| corrupt("invalid native stage state"))
 }
-fn assert_worker(tx: &Transaction<'_>, worker: &WorkerLease) -> Result<(), StorageError> {
+pub(super) fn assert_worker(
+    tx: &Transaction<'_>,
+    worker: &WorkerLease,
+) -> Result<(), StorageError> {
     let current: Option<(String, u64)> = tx
         .query_row(
             "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
@@ -72,7 +75,7 @@ struct Stored {
     raw_hash: Option<String>,
     output: String,
 }
-type StageWithRaw = (NativeStageRecord, Option<Vec<u8>>);
+pub(super) type StageWithRaw = (NativeStageRecord, Option<Vec<u8>>);
 const COLUMNS: &str = "record,record_hash,request_id,stage_id,attempt,generation,owner_id,owner_term,state,revision,raw,raw_hash,output_path";
 fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Stored> {
     Ok(Stored {
@@ -124,7 +127,7 @@ fn decode(stored: Stored) -> Result<StageWithRaw, StorageError> {
     }
     Ok((value, stored.raw))
 }
-fn read(
+pub(super) fn read(
     connection: &Connection,
     key: &NativeStageKey,
 ) -> Result<Option<StageWithRaw>, StorageError> {
@@ -135,7 +138,7 @@ fn read(
     }
     Ok(value)
 }
-fn save(
+pub(super) fn save(
     tx: &Transaction<'_>,
     old: &NativeStageRecord,
     next: &mut NativeStageRecord,
@@ -154,6 +157,28 @@ fn save(
         return Err(conflict("native stage compare-and-swap failed"));
     }
     Ok(())
+}
+pub(super) fn assert_chunk_execution(
+    tx: &Transaction<'_>,
+    key: &NativeStageKey,
+    allow_cancelled: bool,
+) -> Result<NativeStageRecord, StorageError> {
+    if !key.validate() {
+        return Err(conflict("invalid local execution key"));
+    }
+    assert_worker(tx, &key.worker)?;
+    let job = job(tx, &key.request_id)?;
+    if !job.matches(&key.worker, key.generation)
+        || !job.executing()
+        || (!allow_cancelled && job.cancelled)
+    {
+        return Err(conflict(
+            "local execution worker/generation changed or cancelled",
+        ));
+    }
+    Ok(read(tx, key)?
+        .ok_or_else(|| conflict("local execution missing"))?
+        .0)
 }
 impl SqliteStores {
     fn mutate_native<F>(
@@ -196,6 +221,33 @@ impl SqliteStores {
     }
 }
 impl NativeStageRepo for SqliteStores {
+    fn bind_execution_process(
+        &self,
+        key: &NativeStageKey,
+        revision: u64,
+        processes: &linewise_core::native_stage::NativeExecutionProcesses,
+    ) -> Result<NativeStageRecord, StorageError> {
+        super::native_processes::bind(self, key, revision, processes)
+    }
+    fn execution_process(
+        &self,
+        key: &NativeStageKey,
+    ) -> Result<Option<linewise_core::native_stage::NativeExecutionProcesses>, StorageError> {
+        let connection = self.lock()?;
+        if read(&connection, key)?.is_none() {
+            return Ok(None);
+        }
+        super::native_processes::read(&connection, key)
+    }
+    fn reconcile_process_death(
+        &self,
+        key: &NativeStageKey,
+        revision: u64,
+        worker: &WorkerLease,
+        proof: &linewise_core::native_stage::NativeProcessDeathProof,
+    ) -> Result<NativeStageRecord, StorageError> {
+        super::native_processes::reconcile(self, key, revision, worker, proof)
+    }
     fn permit(
         &self,
         worker: &WorkerLease,
