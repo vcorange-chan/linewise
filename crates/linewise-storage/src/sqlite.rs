@@ -45,7 +45,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 10 {
+        if version > 11 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -116,6 +116,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0010.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 10).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 11 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0011.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 11).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {

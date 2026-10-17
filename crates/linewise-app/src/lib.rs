@@ -7,6 +7,7 @@ pub mod executor;
 pub mod playback;
 pub mod preparation;
 pub mod review;
+pub mod study;
 pub mod text_import;
 pub mod workspace;
 

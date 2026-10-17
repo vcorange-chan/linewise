@@ -37,6 +37,7 @@ pub mod practice;
 pub mod resegment;
 pub mod scoring;
 pub mod segmentation;
+pub mod study;
 pub mod subtitle;
 pub mod task;
 pub mod text_track;

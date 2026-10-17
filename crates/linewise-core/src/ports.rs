@@ -90,6 +90,7 @@ pub trait MaterialRepo: Send + Sync {
 /// 一个学习动作的原子提交：事件、结果、卡片与错词不可只写一半。
 #[derive(Debug, Clone)]
 pub struct LearningMutation {
+    pub study: Option<crate::study::StudyAdmission>,
     pub event: crate::practice::PracticeEvent,
     pub result: Vec<u8>,
     pub expected_card: Option<crate::learning::SentenceCard>,
@@ -97,6 +98,8 @@ pub struct LearningMutation {
     pub wrong_words: Vec<crate::learning::WrongWordRecord>,
 }
 pub trait LearningRepo: Send + Sync {
+    fn daily_usage(&self, day_id: i64) -> Result<crate::study::DailyStudyUsage, StorageError>;
+    fn card_owners(&self) -> Result<std::collections::BTreeMap<String, String>, StorageError>;
     fn bookmark(
         &self,
         material_id: &str,

@@ -30,6 +30,11 @@ pub struct RatingRequest {
     pub sentence_id: String,
     pub rating: Rating,
     pub now_ms: i64,
+    #[serde(default, skip_serializing_if = "is_zero_offset")]
+    pub utc_offset_minutes: i16,
+}
+fn is_zero_offset(value: &i16) -> bool {
+    *value == 0
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -82,6 +87,12 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    SetStudyLimits(crate::study::SetStudyLimitsRequest),
+    ReviewQueueSummary {
+        now_ms: i64,
+        #[serde(default)]
+        utc_offset_minutes: i16,
+    },
     SavePlayback(crate::playback::SavePlaybackRequest),
     LearningSettings {},
     SetLearningSettings(SetLearningSettingsRequest),
@@ -101,6 +112,8 @@ pub enum WorkspaceCommand {
     Rate(RatingRequest),
     ReviewQueue {
         now_ms: i64,
+        #[serde(default)]
+        utc_offset_minutes: i16,
     },
     Export {
         material_id: String,
@@ -190,7 +203,7 @@ impl App {
         request: SetLearningSettingsRequest,
     ) -> Result<linewise_core::learning::LearningSettings, AppError> {
         valid_command(&request.request_id, request.now_ms)?;
-        let settings = linewise_core::learning::LearningSettings::new(request.desired_retention)
+        linewise_core::learning::LearningSettings::new(request.desired_retention)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(
             &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
@@ -202,6 +215,10 @@ impl App {
         {
             return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
         }
+        let settings = self
+            .learning_settings()?
+            .with_retention(request.desired_retention)
+            .map_err(|e| AppError::Invalid(e.to_string()))?;
         Ok(self
             .stores
             .learning
@@ -391,6 +408,7 @@ impl App {
         };
         let persisted = self.stores.learning.commit(
             &LearningMutation {
+                study: None,
                 event,
                 result: bytes,
                 expected_card: expected,
@@ -403,6 +421,8 @@ impl App {
     }
     pub fn rate(&self, request: RatingRequest) -> Result<ReviewEntry, AppError> {
         valid_command(&request.request_id, request.now_ms)?;
+        let day_id = linewise_core::study::study_day_id(request.now_ms, request.utc_offset_minutes)
+            .map_err(|e| AppError::Invalid(e.into()))?;
         let fingerprint = content_hash(
             &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
         );
@@ -415,6 +435,10 @@ impl App {
         }
         self.sentence(&request.material_id, &request.sentence_id)?;
         let expected = self.stores.learning.card(&request.sentence_id)?;
+        let admission = linewise_core::study::StudyAdmission {
+            day_id,
+            is_new: expected.as_ref().is_none_or(|c| c.reps == 0),
+        };
         if expected
             .as_ref()
             .is_some_and(|c| c.last_review_at > request.now_ms || c.reps == u32::MAX)
@@ -447,12 +471,13 @@ impl App {
             material_id: request.material_id,
             sentence_id: request.sentence_id,
             kind: "srs_rating".into(),
-            payload: serde_json::json!({"schema_version":1,"rating":request.rating,"fsrs_params":parameters}).to_string(),
+            payload: serde_json::json!({"schema_version":1,"rating":request.rating,"fsrs_params":parameters,"study_day_id":day_id,"utc_offset_minutes":request.utc_offset_minutes}).to_string(),
             client_ts: request.now_ms,
             server_seq: None,
         };
         let persisted = self.stores.learning.commit(
             &LearningMutation {
+                study: Some(admission),
                 event,
                 result: bytes,
                 expected_card: expected,
@@ -464,30 +489,19 @@ impl App {
         serde_json::from_slice(&persisted).map_err(|e| AppError::Invalid(e.to_string()))
     }
     pub fn review_queue(&self, now: i64) -> Result<Vec<ReviewEntry>, AppError> {
-        let cards = self.stores.learning.cards()?;
-        let mut owners = std::collections::BTreeMap::new();
-        for material in self.library()? {
-            for sentence in self.course(&material.material_id)?.sentences {
-                owners.insert(sentence.sentence_id, material.material_id.clone());
-            }
-        }
-        Ok(cards
-            .into_iter()
-            .filter(|c| c.due_at <= now)
-            .filter_map(|c| {
-                owners.get(&c.sentence_id).map(|m| ReviewEntry {
-                    material_id: m.clone(),
-                    sentence_id: c.sentence_id.clone(),
-                    due_at: c.due_at,
-                    is_new: c.reps == 0,
-                })
-            })
-            .collect())
+        Ok(self.review_queue_summary(now, 0)?.entries)
     }
     pub fn workspace_command(&self, json: &str) -> Result<String, AppError> {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::SetStudyLimits(request) => {
+                serde_json::to_value(self.set_study_limits(request)?)
+            }
+            WorkspaceCommand::ReviewQueueSummary {
+                now_ms,
+                utc_offset_minutes,
+            } => serde_json::to_value(self.review_queue_summary(now_ms, utc_offset_minutes)?),
             WorkspaceCommand::SavePlayback(request) => {
                 serde_json::to_value(self.save_playback(request)?)
             }
@@ -513,9 +527,13 @@ impl App {
                 serde_json::to_value(self.submit_dictation(request)?)
             }
             WorkspaceCommand::Rate(request) => serde_json::to_value(self.rate(request)?),
-            WorkspaceCommand::ReviewQueue { now_ms } => {
-                serde_json::to_value(self.review_queue(now_ms)?)
-            }
+            WorkspaceCommand::ReviewQueue {
+                now_ms,
+                utc_offset_minutes,
+            } => serde_json::to_value(
+                self.review_queue_summary(now_ms, utc_offset_minutes)?
+                    .entries,
+            ),
             WorkspaceCommand::Export { material_id } => {
                 serde_json::to_value(self.course(&material_id)?)
             }

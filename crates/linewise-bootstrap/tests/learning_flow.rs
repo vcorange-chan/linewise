@@ -80,6 +80,7 @@ fn dictation_review_replay_and_restart_preserve_atomic_learning() {
         material_id: "course".into(),
         sentence_id: sentence.clone(),
         rating: Rating::Good,
+        utc_offset_minutes: 0,
         now_ms: 101,
     };
     let entry = app.rate(rating.clone()).unwrap();

@@ -21,11 +21,14 @@ use serde::{Deserialize, Serialize};
 #[serde(try_from = "RawLearningSettings")]
 pub struct LearningSettings {
     desired_retention: f32,
+    study_limits: crate::study::StudyLimits,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawLearningSettings {
     desired_retention: f32,
+    #[serde(default)]
+    study_limits: crate::study::StudyLimits,
 }
 impl LearningSettings {
     pub fn new(desired_retention: f32) -> Result<Self, crate::fsrs::InvalidFsrsParams> {
@@ -34,10 +37,23 @@ impl LearningSettings {
             desired_retention,
             crate::fsrs::DEFAULT_MAXIMUM_INTERVAL_DAYS,
         )?;
-        Ok(Self { desired_retention })
+        Ok(Self {
+            desired_retention,
+            study_limits: Default::default(),
+        })
     }
     pub fn desired_retention(&self) -> f32 {
         self.desired_retention
+    }
+    pub fn study_limits(&self) -> crate::study::StudyLimits {
+        self.study_limits
+    }
+    pub fn with_study_limits(mut self, limits: crate::study::StudyLimits) -> Self {
+        self.study_limits = limits;
+        self
+    }
+    pub fn with_retention(&self, retention: f32) -> Result<Self, crate::fsrs::InvalidFsrsParams> {
+        Ok(Self::new(retention)?.with_study_limits(self.study_limits))
     }
     pub fn fsrs_params(&self) -> crate::fsrs::FsrsParams {
         crate::fsrs::FsrsParams::new(
@@ -52,13 +68,14 @@ impl Default for LearningSettings {
     fn default() -> Self {
         Self {
             desired_retention: crate::fsrs::DEFAULT_DESIRED_RETENTION,
+            study_limits: Default::default(),
         }
     }
 }
 impl TryFrom<RawLearningSettings> for LearningSettings {
     type Error = crate::fsrs::InvalidFsrsParams;
     fn try_from(raw: RawLearningSettings) -> Result<Self, Self::Error> {
-        Self::new(raw.desired_retention)
+        Ok(Self::new(raw.desired_retention)?.with_study_limits(raw.study_limits))
     }
 }
 

@@ -55,6 +55,20 @@ fn result(
     }
 }
 impl LearningRepo for SqliteStores {
+    fn daily_usage(
+        &self,
+        day_id: i64,
+    ) -> Result<linewise_core::study::DailyStudyUsage, StorageError> {
+        self.lock()?.query_row("SELECT COUNT(CASE WHEN kind='new' THEN 1 END),COUNT(CASE WHEN kind='review' THEN 1 END) FROM study_daily_usage WHERE day_id=?1",[day_id],|r|Ok(linewise_core::study::DailyStudyUsage {new_cards:r.get(0)?,review_cards:r.get(1)?})).map_err(io)
+    }
+    fn card_owners(&self) -> Result<std::collections::BTreeMap<String, String>, StorageError> {
+        let connection = self.lock()?;
+        let mut statement=connection.prepare("SELECT srs_records.sentence_id,sentences.material_id FROM srs_records JOIN sentences USING(sentence_id) ORDER BY sentence_id").map_err(io)?;
+        let rows = statement
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(io)?;
+        rows.collect::<Result<_, _>>().map_err(io)
+    }
     fn bookmark(
         &self,
         id: &str,
@@ -233,6 +247,14 @@ impl LearningRepo for SqliteStores {
             return Err(StorageError::Conflict(
                 "learning snapshot changed; retry command".into(),
             ));
+        }
+        if let Some(study) = m.study {
+            if m.event.kind != "srs_rating"
+                || study.is_new != m.expected_card.as_ref().is_none_or(|c| c.reps == 0)
+            {
+                return Err(corrupt("invalid daily study admission"));
+            }
+            tx.execute("INSERT INTO study_daily_usage(day_id,sentence_id,kind) VALUES(?1,?2,?3) ON CONFLICT(day_id,sentence_id) DO NOTHING",params![study.day_id,m.event.sentence_id,if study.is_new {"new"} else {"review"}]).map_err(io)?;
         }
         tx.execute("INSERT INTO practice_events(event_id,material_id,sentence_id,json) VALUES(?1,?2,?3,?4)", params![m.event.event_id,m.event.material_id,m.event.sentence_id,serde_json::to_string(&m.event).map_err(corrupt)?]).map_err(io)?;
         if let Some(c) = &m.next_card {

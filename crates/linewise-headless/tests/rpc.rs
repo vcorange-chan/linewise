@@ -51,6 +51,8 @@ fn rpc_runs_real_sqlite_chain_with_independent_expected_events_and_restart_repla
         json!({"jsonrpc":"2.0","id":1,"method":"process_subtitle","params":request}),
         json!({"jsonrpc":"2.0","id":2,"method":"events_since","params":{"seq":0}}),
         json!({"jsonrpc":"2.0","id":3,"method":"get_material","params":{"material_id":id}}),
+        json!({"jsonrpc":"2.0","id":4,"method":"workspace_command","params":{"set_study_limits":{"request_id":"019a0000-0000-7000-8000-000000000050","new_per_day":1,"review_per_day":2,"now_ms":100}}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"workspace_command","params":{"review_queue_summary":{"now_ms":100,"utc_offset_minutes":600}}}),
     ];
     std::fs::write(
         root.join("ops.jsonl"),
@@ -81,8 +83,17 @@ fn rpc_runs_real_sqlite_chain_with_independent_expected_events_and_restart_repla
         ])
     );
     assert_eq!(a[2]["result"]["sentences"][0]["raw_text"], "hello world");
+    assert_eq!(
+        a[3]["result"]["study_limits"],
+        json!({"new_per_day":1,"review_per_day":2})
+    );
+    assert_eq!(a[4]["result"]["remaining_new"], 1);
+    assert_eq!(a[4]["result"]["remaining_reviews"], 2);
+    assert_eq!(a[4]["result"]["entries"], json!([]));
     let resumed = run(&root, "a.sqlite", "empty.json");
     assert_eq!(resumed[0], a[0]);
     assert_eq!(resumed[1]["result"], json!([])); // no duplicate business events or provider call
     assert_eq!(resumed[2], a[2]);
+    assert_eq!(resumed[3], a[3]);
+    assert_eq!(resumed[4], a[4]);
 }

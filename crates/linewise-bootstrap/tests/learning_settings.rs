@@ -62,6 +62,7 @@ fn retention_changes_future_intervals_and_atomic_preferences_survive_replay_and_
         material_id: "c".into(),
         sentence_id: ids[index].clone(),
         rating: Rating::Easy,
+        utc_offset_minutes: 0,
         now_ms: 100,
     };
     let original = app.rate(rating(0, 201)).unwrap();
@@ -129,5 +130,5 @@ fn retention_changes_future_intervals_and_atomic_preferences_survive_replay_and_
     )
     .unwrap();
     assert_eq!(query["desired_retention"].as_f64().unwrap() as f32, 0.95);
-    assert_eq!(query.as_object().unwrap().len(), 1);
+    assert_eq!(query.as_object().unwrap().len(), 2);
 }

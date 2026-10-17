@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-17 当前 **34 / 60 = 57%**（四舍五入）。用户要求每次关心进度均报告百分比。
+2026-10-17 当前 **35 / 60 = 58%**（四舍五入）。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -10,7 +10,7 @@
 | 2 真实制课链 | 7/10 | 70% |
 | 3 媒体与播放 | 6/10 | 60% |
 | 4 Windows 学习闭环 | 5/10 | 50% |
-| 5 Android 产品化 | 4/10 | 40% |
+| 5 Android 产品化 | 5/10 | 50% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -65,7 +65,7 @@
 - [x] SDK/NDK/Rust 跨架构构建
 - [x] ABI 一致、16 KiB 对齐与假成功打包守门
 - [x] 系统 MediaExtractor/Codec、取消、源文件保护专项实测
-- [ ] 最新完整 APK 安装启动
+- [x] 完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）
 - [ ] SAF 文件导入与授权回收
 - [ ] 系统安全凭据存储实际读写
 - [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
@@ -86,6 +86,8 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+本次增加阶段 5 的完整 APK 安装启动项，总 35/60。完整主包 build_id `20261017T091559Z-17d21ee0cc32`，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`；安装后的 run `20261017T091922Z-acb7190857b3` 同时验证 Flutter 首帧、首选 ABI 的真实 Rust 库映射、JNI 15 词识别及取消。完整调试 App 峰值 607,576,064 bytes，未达到 400MB，不勾选设备性能；后续性能模式/正式包、真机、完整学习流程独立验收。不可变摘要已随 `0af2ef1` 提交，详见 `crates/linewise-media/android/ASR.md`。
 
 本次增加 1 项：`target/windows-native-proof-02/native_validation.json` 与实际 Windows runner 记录证明原生 MPV / Rust DLL / SQLite 接通，8 次实际冻结 audio-clock 的句末暂停偏差为 23/11/22/20/11/21/19/9ms，最大 23ms；真实听写判分和复习记录保存通过，六页已渲染截图，errors=[]。据此验收阶段 4 的“学习页实际播放与听写”。导入分组使用明确离线夹具，复习只操作 good；不据此勾选导入页真实制课、全四档、设置重启、Android 播放或完整产品流程。
 
