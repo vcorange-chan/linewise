@@ -46,7 +46,7 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
 <div class="sub">句末暂停控制回路 ｜ LWW 同步往返 ｜ 同意交互（命令→错误码分流→降级）｜ 事实源 06 §2.2/§3.7/§8/§10.8，09 §1</div>
 
 <!-- ========== 11.1 ========== -->
-<h2>11.1 句末暂停控制回路（time-pos → 判定 → 误差预算 ≤80ms 目标 50ms）</h2>
+<h2>11.1 句末暂停控制回路（Rust 范围投影 → 原生执行 → 同代完成）</h2>
 <div class="seq">
 <div class="lanes" style="grid-template-columns:repeat(6,1fr)">
   <div class="heads" style="grid-template-columns:repeat(6,1fr)">
@@ -65,19 +65,19 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
   <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">加载处理版音频（句边界=原始 min/max；两版解码域 PCM 样本数相等，ADR-U0-01）</div></div>
 
   <div class="loopbox">
-    <div class="lt">loop · 播放中高频轮询（mpv time-pos，音频时钟＝唯一时基，非墙钟）</div>
-    <div class="arrow back" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">time-pos t</span></div>
-    <div class="arrow" style="position:relative;left:58.3%;width:16.6%;margin:8px 0"><span class="lab">should_pause(t, sentence.end_ms)</span></div>
-    <div class="arrow back" style="position:relative;left:58.3%;width:16.6%;margin:4px 0"><span class="lab">判定结果（换源只在句边界）</span></div>
+    <div class="lt">loop · 同一原始时间轴反馈；目标范围路径须独立通过功能及竞态验证</div>
+    <div class="arrow back" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">Clock/Ended（material_id、generation、范围目标）</span></div>
+    <div class="arrow" style="position:relative;left:58.3%;width:16.6%;margin:8px 0"><span class="lab">core 唯一状态机（模式、AB、轨道、范围、generation）</span></div>
+    <div class="arrow back" style="position:relative;left:58.3%;width:16.6%;margin:4px 0"><span class="lab">共享 View：play_until_ms / generation / seek / 轨道</span></div>
     <div class="altbox">
-      <div class="at">alt 到达句末</div>
-      <div class="arrow" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">pause() 立即</span></div>
-      <div class="arrow back aerr" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab" style="color:var(--gold)">实际暂停 t′：误差 e=t′−end_ms ≤80ms（目标 50）· spike #2 实测</span></div>
+      <div class="at">alt 当前代范围完成（旧代/重复不推进）</div>
+      <div class="arrow" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab">平台命令串行；每个 await 后核代；旧 play 后追加 pause 确认</span></div>
+      <div class="arrow back aerr" style="position:relative;left:58.3%;width:33.3%;margin:4px 0"><span class="lab" style="color:var(--gold)">功能级验收：不越句边界、不截词、状态无竞态、真机试听（ADR-CODEX-05）</span></div>
       <div class="arrow aevt" style="position:relative;left:25%;width:33.3%;margin:4px 0"><span class="lab">events ▲ 单调序号：ViewState{current_sentence_id}（Q27）</span></div>
       <div class="msg" style="margin:6px 0 0 16%">句末暂停＋听写/重播控件呈现；NFR-T5 时间轴不变量</div>
     </div>
     <div class="altbox">
-      <div class="at">else 未到句末</div>
+      <div class="at">else 当前代继续播放</div>
       <div class="msg note" style="margin:4px 120px">继续播放（0.5–2x scaletempo 保音高，不改时钟语义）</div>
     </div>
   </div>
@@ -86,8 +86,9 @@ h2{font-size:16px;margin:26px 0 4px;color:var(--blue)}
   <div class="step" style="grid-template-columns:repeat(6,1fr)"><div class="msg" style="grid-column:5/7">seek：仅句边界换源；重载中断 100–300ms 可接受；位置保留</div></div>
 </div>
 </div>
-<div class="legend"><span><i class="dot" style="background:var(--green)"></i>事件</span><span><i class="dot" style="background:var(--gold)"></i>误差预算（硬验收）</span><span>禁用双内核：双原生＝两套时序＝双倍漂移</span></div>
+<div class="legend"><span><i class="dot" style="background:var(--green)"></i>事件</span><span><i class="dot" style="background:var(--gold)"></i>功能级验收（ADR-CODEX-05）</span><span>禁用双内核：双原生＝两套时序＝双倍漂移</span></div>
 
+<p>目标路径 end= + keep-open；设计图不代表产品已启用或验收。Rust 单源决定暂停/循环/换源/重播；应用响应前核对课与代次。pause=yes 只确认原生暂停状态，不证明扬声器已静默；EOF 不可用的音频时钟不填零、不换成 time-pos。不少于 5 段不同素材真机试听。</p>
 <!-- ========== 11.2 ========== -->
 <h2>11.2 LWW 同步往返（商业版；句级时间戳；cursor）· since cursor · 三策略：答题事件流/偏好 LWW/修订版本并存 · ADR-U0-04</h2>
 <div class="seq">

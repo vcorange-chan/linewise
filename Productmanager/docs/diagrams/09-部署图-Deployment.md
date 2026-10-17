@@ -76,6 +76,7 @@ flowchart TB
 | 密钥 | Credential Manager / Android Keystore；不入日志 | OAuth scope：progress:read/write/billing |
 | 后台 | Windows 托盘；Android 前台服务+通知；崩溃自恢复、完成通知 | worker 按队列深度自动伸缩 |
 | 观测 | 脱敏诊断包本地导出（商业 opt-in 上报）；silence_degraded 句比例超阈告警 | OTel→Loki/Tempo/Grafana；SLO：P95、缓存命中率、积压、删除成功率 |
+| 内存 | Android 400MB 为非阻断优化目标（ADR-CODEX-02），目标真机实测；流式分块避免整片驻留 | — |
 | 模型 | 不进安装包，按语种 OTA 存私有目录；LRU 清理；失败回退云端 ASR | — |
 
 > 质疑：Q23（06 §13 写 Windows（DLL），09 §8 分发写 NSIS/MSIX 而 Android 写 APK——与 §13 的 AAB 表述以哪个为商店产物口径，本图并列 AAB/APK）；Q24（MinIO 起步是开发环境还是商业生产自托管，文档未写平迁触发条件）。

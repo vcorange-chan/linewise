@@ -94,7 +94,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
   <div class="lt">实现侧 crate（trait 的具体实现 / 基础设施）— 实例化只发生在组合根</div>
   <div class="row">
     <div class="node n-stor" style="flex:1.2"><b>linewise-storage</b><small><br>SQLite 迁移链（rusqlite + bundled，同步免 tokio）；migration 只增不改 user_version 递增；<b>crate 级仅 →core，不经 providers</b></small></div>
-    <div class="node n-media" style="flex:1"><b>linewise-media</b><small><br>playback(libmpv，time-pos 音频时钟) / silence-render（只执行归零+fade）/ asr-runtime（Android 渲染底座＝头号 spike）；impl media 三 trait</small></div>
+    <div class="node n-media" style="flex:1"><b>linewise-media</b><small><br>playback(libmpv，执行 Rust 范围/代次投影) / silence-render（只执行归零+fade）/ asr-runtime（Android 渲染底座＝头号 spike）；impl media 三 trait</small></div>
     <div class="node n-sync" style="flex:1"><b>linewise-sync（仅端侧）</b><small><br>推拉调度 / 冲突检测 driver；学习记录三策略（答题 append-only 事件流/偏好 LWW/修订版本并存，ADR-U0-04）；fold/LWW 纯逻辑上收 core（→core）；闭源渗入与双份实现两风险一次消除</small></div>
   </div>
   <div class="row" style="margin-top:10px">

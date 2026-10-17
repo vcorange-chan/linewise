@@ -28,7 +28,7 @@ strong{color:#fff}
 <h1 id="nfr">09 · 非功能需求（NFR）</h1>
 <blockquote>
 <p>时序 / 性能 / 静音 / 多语种输入渲染 / 内存 / OTA / 任务队列 / 平台 / 隐私。
-全部来自三轮讨论与用户决策，数值为验收口径。</p>
+依据讨论与用户决策；各项区分验收要求、优化目标与参考记录，句末暂停以 functional_v3 为现行口径。</p>
 </blockquote>
 <hr />
 <h2 id="section">1. 播放时序</h2>
@@ -44,11 +44,30 @@ strong{color:#fff}
 <tr>
 <td>NFR-T1</td>
 <td>句末自动暂停功能可靠</td>
-<td>不截当前句尾词、不串入下一句；暂停/播放/AB 循环/双轨换源状态一致、无竞态残留；真机人工试听通过（ADR-CODEX-04）</td>
+<td>不截当前句尾词、不串入下一句；暂停/播放/AB 循环/双轨换源状态一致、无竞态残留；真机人工试听通过（ADR-CODEX-05）</td>
 </tr>
-</tbody>
+<tr>
+<td>NFR-T2</td>
+<td>变速</td>
+<td>0.5–2.0x，scaletempo 保音高</td>
+</tr>
+<tr>
+<td>NFR-T3</td>
+<td>AB 循环 / 重播本句</td>
+<td>支持，到点精确（功能级：不越界、状态无竞态）</td>
+</tr>
+<tr>
+<td>NFR-T4</td>
+<td>双音频换源</td>
+<td>仅在句边界切换（绝不在句中切源）；切换保留播放位置；重载中断 100–300ms 可接受</td>
+</tr>
+<tr>
+<td>NFR-T5</td>
+<td>时间轴不变量</td>
+<td>处理后音频与原始<strong>解码域 PCM 样本数相等</strong>（静音不裁剪，不以压缩帧计；ADR-U0-01），句 start/end 静音前后不变</td>
+</tr>
 </table></div>
-<h3 id="nfr-t1-2026-10-18-adr-codex-04">NFR-T1 验收口径（2026-10-18 用户裁定，ADR-CODEX-04）</h3>
+<h3 id="nfr-t1-2026-10-18-adr-codex-05">NFR-T1 验收口径（2026-10-18 用户裁定，ADR-CODEX-05）</h3>
 <ul>
 <li><strong>指标版本</strong>：<code>functional_v3</code>，功能级验收，替代 CODEX-03 的 <code>engine_boundary_v2</code>（≤30ms 引擎边界）和更早的 80ms 音频时钟口径。既有各轮报告、数值和失败结论不回改、不删除，保留旧版本标识。</li>
 <li><strong>验收方法</strong>：

@@ -61,7 +61,7 @@ th{background:#11161d;color:var(--mut)}
     <div class="linkdir">▴ frb ① ▴</div>
     <div class="comp"><b>.so arm64 Rust 核心</b><br><small>core forbid(unsafe) 五端可编译；平台差异全沉 adapter；L1 不链平台专有库</small></div>
     <div class="comp"><b>libmpv + cargo-ndk 自编译 FFmpeg</b><br><small>头号 spike：体积增幅 ≤15MB · 4h 渲染 ≤8min · 真机听辨 ≥95%；失败转系统 MediaExtractor 重验</small></div>
-    <div class="store"><b>SAF 一次性读取授权 → 导入时拷贝私有目录</b><br><small>不依赖持久 URI 权限；SQLite WAL · 峰值内存 ≤400MB（流式分块，永不整片驻留）</small></div>
+    <div class="store"><b>SAF 一次性读取授权 → 导入时拷贝私有目录</b><br><small>不依赖持久 URI 权限；SQLite WAL · 400MB 为非阻断优化目标（ADR-CODEX-02）；目标真机实测，流式分块避免整片驻留</small></div>
     <div class="key"><b>Android Keystore</b><br><small>BYOK key 加密存取</small></div>
     <div class="comp"><b>前台服务 + 通知栏进度 + 完成通知</b><br><small>200ms 节流（实现值可调）；SilenceDegraded 在进度/诊断中可见</small></div>
   </div>

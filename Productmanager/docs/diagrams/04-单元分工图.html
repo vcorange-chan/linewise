@@ -52,7 +52,7 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
   <div class="band b-spike" style="min-width:210px">
     <h3>四个 spike · 与冻结并行</h3>
     <div class="u sp"><div class="id">SP1</div><b>frb 事件流</b><br><small>含 fallback 增量轮询验证</small></div>
-    <div class="u sp"><div class="id">SP2</div><b>句末暂停</b><br><small>mpv time-pos 误差 ≤80ms 实测（目标 50）</small></div>
+    <div class="u sp"><div class="id">SP2</div><b>句末暂停</b><br><small>功能可靠（ADR-CODEX-05）</small></div>
     <div class="u sp"><div class="id">SP3</div><b>Android 静音渲染</b><br><small>头号风险：FFmpeg 增幅 ≤15MB / 4h ≤8min / 听辨 ≥95%；失败转 MediaExtractor</small></div>
     <div class="u sp"><div class="id">SP4</div><b>韩语归一化 PoC</b><br><small>语言准入挂钩</small></div>
   </div>
@@ -99,7 +99,7 @@ ol.seq{margin:6px 0 0 18px;padding:0}ol.seq li{margin:5px 0}
 <tr><td>U1</td><td><b>core</b></td><td>模型+parse/segment/edit/score/task；mute 三级降级（不删时双断言 ADR-U0-01）；练习三策略 fold/LWW；FSRS 句级卡；回放归一化；trace checker（§2.2）</td><td>＿＿＿</td><td><span class="lvl">L0</span> golden＋穷尽夹具＋proptest（FSRS 三不变量、fold 字节一致、禁双并发 Task、undo 每 op 可逆、mute 双断言任意输入满足）；端云同输入同输出对照 CI；forbid(unsafe)</td></tr>
 <tr><td>U2</td><td><b>providers</b></td><td>trait 零实现；ProviderError <b>六态（ADR-U0-06）</b>↔LW-PROV；同错同码同 retry_class；成本路由归装配层（§3.6）</td><td>＿＿＿</td><td>contract test：三家 adapter 同错同码同 retry_class（含 verify）；红线 1 双断言（首事件＝业务事件；preflight/quota-check/price 计数=0）；ASR 同音频×同模型 ±40ms、文本逐字相等</td></tr>
 <tr><td>U3</td><td><b>storage</b></td><td>迁移链只增不改；单写者 WAL；每块落盘（§6、§8）；首版迁移链含句级卡/wrong_words/三策略/三表（ADR-U0-02/04/08）</td><td>＿＿＿</td><td>user_version 链（EditOp 升级→domain_schema_version+1→迁移）；崩溃恢复；与 PG DDL 行为对照 CI</td></tr>
-<tr><td>U4</td><td><b>media</b></td><td>mpv 播放/静音归零+fade 执行/Android ASR 底座（§2.2、§3.5）</td><td>＿＿＿</td><td>NFR-T1 ≤80ms；NFR-P3 4h ≤8min；不删时双断言（解码域 PCM 样本数相等＋静音段全零，ADR-U0-01）；误判/漏判人工夹具+真机听辨；SP3 退出判据</td></tr>
+<tr><td>U4</td><td><b>media</b></td><td>mpv 播放/静音归零+fade 执行/Android ASR 底座（§2.2、§3.5）</td><td>＿＿＿</td><td>NFR-T1 功能可靠（ADR-CODEX-05）；NFR-P3 4h ≤8min；不删时双断言（解码域 PCM 样本数相等＋静音段全零，ADR-U0-01）；误判/漏判人工夹具+真机听辨；SP3 退出判据</td></tr>
 <tr><td>U5</td><td><b>sync</b></td><td>推拉调度/冲突检测；<b>学习记录三策略（§8，ADR-U0-04）</b>：答题 append-only 事件流/偏好 LWW/修订版本并存</td><td>＿＿＿</td><td>cursor 增量、批量推送幂等、重试重放、fold 确定性（server_seq 不参与）、LWW 取后写、断网恢复</td></tr>
 <tr><td>U6</td><td><b>app + session</b></td><td>driver；路由 Registry；GetCapabilities 装配；幂等三层（防抖/任务身份/ledger，ADR-U0-08）；同意门（scope 无枚举）；CancelSettlement 三态（ADR-U0-03）（§3.7/§10.5/§10.8）</td><td>＿＿＿</td><td><span class="lvl">L1</span> fake providers 全流程 golden event log（每 CI）；🔒3 trace 断言（Dispatched 先于网络副作用）；状态机永不两个并发 Task</td></tr>
 <tr><td>U7</td><td><b>ffi</b></td><td>零逻辑转发；api_version；事件主通道+单调序号+轮询兜底（§2.3/§3.1）</td><td>＿＿＿</td><td><span class="lvl">L4</span> Unicode/RTL 字节级无损（hamza/matra/CJK 全半角）；杀进程续跑；DTO 往返；<span class="lvl">L3</span> JSON-RPC 同 DTO</td></tr>

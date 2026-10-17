@@ -39,7 +39,7 @@ tbody tr.hide{display:none}
   <div class="card c1" style="opacity:.7"><b>0</b><small>契约冻结门未决（Q13/14/15/16/17/21 已销账，2026-10-17）</small></div>
   <div class="card c2"><b>7</b><small>架构边界项（Q1–Q5/Q9/Q12）</small></div>
   <div class="card c3"><b>20</b><small>可随实现文档/ADR 后补</small></div>
-  <div class="card c4"><b>1+</b><small>等 spike 产出（Q31；Q34 部分）</small></div>
+  <div class="card c4"><b>1+</b><small>等 spike 产出（Q34 部分）；Q31 已关闭</small></div>
 </div>
 
 <div class="filterbar">
@@ -119,14 +119,14 @@ tbody tr.hide{display:none}
 <tr><th style="width:52px">#</th><th style="width:170px">位置</th><th style="width:130px">文档锚点</th><th>疑问</th><th style="width:280px">暂按理解</th><th style="width:90px">优先级</th></tr>
 <tbody>
 <tr data-p="3"><td>Q25</td><td>图10 七态计数</td><td>06 §10.2</td><td>Failed/Retrying/降级是否计入"七态"？</td><td>七态主链+失败分支；降级非状态</td><td><span class="prio p3">后补</span></td></tr>
-<tr data-p="s"><td>Q31</td><td>图15 采样数值</td><td>09 NFR-T1、06 §14</td><td>采样周期/提前量留实现文档，spike #2 未出</td><td>只画预算结构，留空</td><td><span class="prio ps">等 spike</span></td></tr>
+<tr data-p="s"><td>Q31</td><td>图15 采样数值</td><td>09 NFR-T1、06 §14</td><td>历史预算已随 ADR-CODEX-05 废除</td><td>已关闭，不回填预算；functional_v3 功能验收</td><td><span class="prio ps">已关闭</span></td></tr>
 <tr data-p="3"><td>Q32</td><td>图16 OTA 落点</td><td>06 §2.2</td><td>管理器 app 内模块 vs 独立 crate？</td><td>app 服务模块</td><td><span class="prio p3">后补</span></td></tr>
 <tr data-p="3"><td>Q33</td><td>图16 水位/LRU 窗口</td><td>06 §10.2/§10.4</td><td>水位数值、旧语种判定窗口未定</td><td>只画机制</td><td><span class="prio p3">后补</span></td></tr>
 <tr data-p="3"><td>Q34</td><td>图16 模型校验机制</td><td>06 §10.2</td><td>是否含签名验签、公钥分发？</td><td>画校验器，机制待补</td><td><span class="prio p3">后补</span></td></tr>
 </tbody></table>
 
 <h2>处置建议（给主持人/用户）</h2>
-<div class="sub" style="margin:6px 0 10px">① 契约冻结门阻塞项 Q13/Q14/Q15/Q16/Q17/Q21 已全部随 ADR-U0-05/ADR-U0-02 裁定销账（2026-10-17 U0 变更单批准）；② 架构边界项 Q1–Q5/Q9/Q12 影响 crate 图与所有权边界；③ Q10/Q11/Q18/Q19/Q20/Q22/Q23/Q24/Q26/Q28/Q29/Q30/Q32/Q33/Q34 可随实现文档/ADR 后补；④ Q31（spike #2）与 Q34 部分明确等 spike 产出。</div>
+<div class="sub" style="margin:6px 0 10px">① 契约冻结门阻塞项 Q13/Q14/Q15/Q16/Q17/Q21 已全部随 ADR-U0-05/ADR-U0-02 裁定销账（2026-10-17 U0 变更单批准）；② 架构边界项 Q1–Q5/Q9/Q12 影响 crate 图与所有权边界；③ Q10/Q11/Q18/Q19/Q20/Q22/Q23/Q24/Q26/Q28/Q29/Q30/Q32/Q33/Q34 可随实现文档/ADR 后补；④ Q34 部分明确等 spike 产出；Q31 已由 ADR-CODEX-05 关闭。</div>
 <script>
 const btns=document.querySelectorAll('.fbtn');
 const rows=document.querySelectorAll('tbody tr');

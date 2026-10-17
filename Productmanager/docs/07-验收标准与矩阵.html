@@ -110,7 +110,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <h3>1.2 播放与判分</h3>
 <ol class="accept-list" start="6" style="counter-reset:item 5">
-  <li class="li-play"><span class="cat">播放与判分</span> — 句末自动暂停误差 <b>≤80ms</b>（libmpv 实测目标 ≤50ms）；0.5–2.0x 保音高变速、AB 循环可用。</li>
+  <li class="li-play"><span class="cat">播放与判分</span> — 句末自动暂停<b>功能可靠</b>：不截词、不串入下一句，暂停/AB 循环/换源状态一致无竞态，真机人工试听通过（ADR-CODEX-05）；0.5–2.0x 保音高变速、AB 循环可用。</li>
   <li class="li-play">双音频换源仅在句边界；切换后播放位置保留。</li>
   <li class="li-play">评分标点/大小写零误判（静默判对，<b>ADR-U0-05</b> Q15）；同音词不判错、黄标显示原文词（Marked）、缩读快读（gonna/wanna/I'm 保留原形、无开关）静默判对；每语种归一化插件过测试集。</li>
   <li class="li-play">打字听写在 IME <code>compositionend</code> 后判分（CJK/日文组词期不判分）。</li>
@@ -133,7 +133,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <li class="li-privacy"><span class="cat">隐私 / 数据 / 平台</span> — 视频字节零上云（抓包/流量审计可验证）；服务端音频处理完即删、72h 硬 TTL（删除日志化）；BYO key 加密存储、不入日志。</li>
   <li class="li-privacy">学习记录本地必存；商业版同步按类别三策略（ADR-U0-04）：答题记录＝append-only 事件流、偏好＝句级 LWW、课程修订＝版本并存。</li>
   <li class="li-privacy">Windows + Android 同源 Dart；L1 五端可编译；模型 OTA 失败自动降级云端。</li>
-  <li class="li-privacy">规模：4h/约 60MB Opus 流式处理，峰值内存桌面 ≤1GB、Android 中端 ≤400MB。</li>
+  <li class="li-privacy">规模：4h/约 60MB Opus 流式处理，峰值内存桌面 ≤1GB；Android 中端 400MB 为不阻塞的优化目标（ADR-CODEX-02），发布门以目标真机实测为准，模拟器数值不外推。</li>
   <li class="li-privacy"><b>TXT 素材逐句播放</b>：TXT 无时间轴素材经 LLM 划句 + forced alignment 反填时间轴后可逐句精听；对齐失败时明确提示降级为阅读稿（不可逐句播放），不静默失败；PGS 上传时明确提示不支持。</li>
 </ol>
 </div>
@@ -314,7 +314,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <h3>4.4 平台与时序</h3>
 <ul class="method-list">
-  <li>libmpv 句末暂停误差实测；双音频换源位置保留实测；处理后/原始音频解码域 PCM 样本数相等校验（ADR-U0-01）。</li>
+  <li>libmpv 功能验收（functional_v3：不截尾词、不串下一句，暂停/播放/AB/换源状态一致，旧异步隔离，不少于 5 段不同素材真机试听）；双音频换源位置保留实测；处理后/原始音频解码域 PCM 样本数相等校验（ADR-U0-01）。</li>
   <li>视频零上云用抓包/流量审计验证；OTA 失败回退云端验证；崩溃恢复（中断/关应用后任务续跑+完成通知）验证。</li>
 </ul>
 

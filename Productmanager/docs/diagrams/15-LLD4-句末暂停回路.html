@@ -35,33 +35,33 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <body>
 <div class="wrap">
 <h1>15 · LLD-4 句末暂停控制回路</h1>
-<div class="sub">时基→采样→判定→执行→反馈；判定 should_pause 在 core 纯逻辑，执行在 media(libmpv) ｜ 总误差 e≤80ms 目标 50ms ｜ 事实源 06 §2.1/§2.2/§6，09 §1/§5-1</div>
+<div class="sub">范围投影→原生执行→同代完成；core 为唯一播放状态机，平台只执行 ｜ 功能级验收 ADR-CODEX-05（原 e≤80ms/目标50ms 毫秒预算已废）｜ 事实源 06 §2.1/§2.2/§6，09 §1/§5-1</div>
 
 <h2>15.1 闭环结构图</h2>
 <div class="loop">
   <div class="nodes">
-    <div class="nd clk"><b>时基 CLK</b><br><small>libmpv 音频时钟 time-pos（非墙钟、非 UI Timer）；0.5–2x scaletempo 保音高</small></div>
+    <div class="nd clk"><b>播放输入</b><br><small>精听/连续/重播/AB/变速/切课；同一原始时间轴</small></div>
     <span class="go">→</span>
-    <div class="nd samp"><b>采样器</b><br><small>app driver 高频查 time-pos t；周期/提前量由 spike #2 定（Q31）</small></div>
+    <div class="nd samp"><b>共享投影</b><br><small>play_until_ms / generation / seek / 轨道；UI 不复制业务</small></div>
     <span class="go">→</span>
     <div class="corezone" style="flex:2;display:flex;gap:8px;align-items:center">
-      <div class="nd judge" style="flex:1"><b>core::should_pause</b><br><small>(t, sentence.end_ms, mode, 剩余窗口) → Pause｜Continue；零分配热点、微秒级</small></div>
-      <div class="nd judge" style="flex:1"><b>边界护栏</b><br><small>仅 intensive；仅句边界；双音频换源只在句边界、位置保留</small></div>
+      <div class="nd judge" style="flex:1"><b>core 唯一状态机</b><br><small>模式、句边界、AB终点；拒绝旧代与重复完成；决定暂停/循环/继续</small></div>
+      <div class="nd judge" style="flex:1"><b>边界护栏</b><br><small>双音频只在句边界换源、位置保留；每个 await 后核对课与代次</small></div>
     </div>
     <span class="go">→</span>
-    <div class="nd act"><b>执行器</b><br><small>PlayerBackend.pause() 低延迟；单内核 libmpv 双端一份代码</small></div>
+    <div class="nd act"><b>执行器</b><br><small>平台命令串行；目标 end= + keep-open；旧 play 后追加 pause 确认</small></div>
   </div>
-  <div class="feedback">↺ 反馈：实际暂停时刻 t′ 记录 <code>e=t′−end_ms</code>；进 trace/诊断（延迟等计量字段在回放时标记不可比对——墙钟→单调序号）；下一循环由音频时钟继续驱动。</div>
+  <div class="feedback">↺ 反馈：捕获课、代次与目标的 Clock/Ended 返回 Rust；仅当前代推进。pause=yes 只确认原生状态，不等于声音静默；EOF 不可用时钟不填零、不换成 time-pos。图示为目标架构，范围开关启用前须竞态回归与功能运行，不推断当前产品已启用。</div>
 </div>
 
-<h2>15.2 误差预算（总误差 e ≤ 80ms，目标 ≤50ms）</h2>
-<h2>误差预算分解（契约只锁最终 e 与"句末必停"；提前量/周期属实现层）</h2>
+<h2>15.2 验收口径（功能级，ADR-CODEX-05，2026-10-18）</h2>
+<h2>职责与证据边界（functional_v3）</h2>
 <div class="budget">
-  <div class="b"><b>ε1 采样粒度</b>两次查询间隔；高频轮询 + spike #2 实测定值</div>
-  <div class="b"><b>ε2 判定耗时</b>should_pause 纯函数，core 零分配热点，预期 us 级</div>
-  <div class="b"><b>ε3 命令延迟</b>pause 下发→mpv 受理；frb→app→mpv 跳数固定无额外桥</div>
-  <div class="b"><b>ε4 音频排水</b>受理→实际停止出声；mpv 缓冲调优（实测）</div>
-  <div class="b" style="border-color:var(--red);background:#1f1012;color:#ffd9d4"><b>总误差 e</b><b>≤80ms（目标 ≤50ms）</b>；spike #2 退出判据 NFR-T1</div>
+  <div class="b"><b>范围执行</b>end= + keep-open 为目标路径；设计/局部探针不代表集成验收通过</div>
+  <div class="b"><b>业务单源</b>模式、AB、边界、轨道与代次只由 Rust 决定</div>
+  <div class="b"><b>异步隔离</b>命令串行、每次 await 后核代；旧 play 后追加 pause 确认</div>
+  <div class="b"><b>历史预算退役</b>ε1–ε4 与 80/50/30ms 不再作预算回填或发布门；旧报告不改，探针仅归档，不继续校准</div>
+  <div class="b"><b>验收只看功能</b>①不越句边界不截词 ②状态无竞态 ③不少于 5 段真机人工试听；一次 10 样本基线归档不阻塞发布</div>
 </div>
 
 <h2>15.3 双音频换源（NFR-T4）</h2>
@@ -75,12 +75,12 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <h2>验证矩阵</h2>
 <table>
 <tr><th>项</th><th>验收</th></tr>
-<tr><td>暂停误差</td><td>spike #2 真机实测分布 ≤80ms（目标 50）；进 FFI 集成测试（13 §4-5）</td></tr>
+<tr><td>暂停验收</td><td>功能级（ADR-CODEX-05）：有界播放+状态无竞态+真机试听；范围路径探针一次 10 样本基线归档</td></tr>
 <tr><td>双音频换源</td><td>句边界自动换源；位置无缝保留；中断 100–300ms</td></tr>
 <tr><td>AB/重播</td><td>到点精确（NFR-T3）</td></tr>
 <tr><td>变速</td><td>0.5–2x scaletempo 下句末点仍对齐（时钟语义不变）</td></tr>
 <tr><td>headless</td><td>用单调序号替墙钟，回路判定可在无音频时钟的 CI 中对拍（trace/diff=0）</td></tr>
 </table>
-<div class="qt">质疑 Q31：采样周期/提前量文档明确留实现文档，本图只给预算结构；spike #2 报告产出后是否回填基线数值——暂按"留空待 spike"绘制。</div>
+<div class="qt">Q31 已随 ADR-CODEX-05 关闭，不再等待采样周期/提前量回填。实际需覆盖切课、超短完成、重复 EOF 与旧代隔离；0.5–2x 保音高及 NFR-T4/T5 不变量保留。</div>
 </div>
 </body></html>
