@@ -1,0 +1,560 @@
+{
+  "version": 1,
+  "recorded_at": "2026-10-17T19:19:08.163736+00:00",
+  "status": "passed",
+  "candidate_source": "0c1f0b3f",
+  "headless_source": "9d6c5a198919c4df3d4c1efadf4615d684bb9705",
+  "native_inputs_match_evidence_commit": "3152d2f",
+  "artifacts": {
+    "dll": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-windows-unpacked-0c1f0b3f-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "headless": {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    }
+  },
+  "tests": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "analyze": "No issues found",
+    "source_path": "apps\\linewise_app\\test\\native_subtitle_format_contract_test.dart",
+    "source_sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2",
+    "test_log_sha256": "8084f8952ff16c18307e63d0d3b5cf84da79dc8d58de30f519e230ab54486af8",
+    "analyze_log_sha256": "70820fed4759f288a2033121fce5e61062a5530497be1f9ae5228c3b1dc9ee41"
+  },
+  "actual_evidence": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\evidence.json",
+    "sha256": "14280504aa0e361827eabe4908dc50ba9509b474ea6c0f3e203ffaf1cdff3d16"
+  },
+  "assertions": [
+    "Each format executes actual direct FFI and independent headless legacy first import on distinct SQLite databases with identical source bytes and service identity.",
+    "Complete business result, Course, stored Material and exact semantic request objects match across independent first dispatches.",
+    "Source visible text and milliseconds match predefined fixtures, not only each other.",
+    "Same-DB original UUID direct/legacy/queue replays compare exact saved responses and create zero new HTTP requests.",
+    "Changed source with original UUID and genuinely invalid format content reject with equal original business messages; RPC retains original -32000 and FFI keeps complete backtraces in target evidence.",
+    "Caller-provided FFI time and real legacy headless wall time are both preserved, not normalized.",
+    "LRC stored original last cue remains 7500ms/estimated, while derived final sentence uses explicitly supplied 4000ms media endpoint."
+  ],
+  "http_requests": 6,
+  "http_fixture": "Explicit loopback grouping singleton response, no real semantic quality claim.",
+  "cases": [
+    {
+      "format": "vtt",
+      "expected_visible_text_and_axis": [
+        {
+          "start_ms": 0,
+          "end_ms": 1250,
+          "text": "Hello & 世界 <数学> é"
+        },
+        {
+          "start_ms": 1500,
+          "end_ms": 3000,
+          "text": "literal <b>"
+        }
+      ],
+      "business_result": {
+        "material_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+        "sentence_count": 2
+      },
+      "complete_course": {
+        "language": "en",
+        "material_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+        "reading_notice": null,
+        "reading_only": false,
+        "sentences": [
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "Hello & 世界 <数学> é",
+            "diff": [],
+            "end_ms": 1250,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "Hello & 世界 <数学> é",
+            "restored": false,
+            "sentence_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974:0-0:0",
+            "start_ms": 0,
+            "translation": null
+          },
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "literal <b>",
+            "diff": [],
+            "end_ms": 3000,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "literal <b>",
+            "restored": false,
+            "sentence_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974:1-1:0",
+            "start_ms": 1500,
+            "translation": null
+          }
+        ]
+      },
+      "ffi_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1700000000321,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003000",
+        "result": {
+          "material_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "rpc_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1792264726397,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003000",
+        "result": {
+          "material_id": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "source_bytes_sha256": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+      "errors": {
+        "ffi_changed_source": "queue request UUID conflicts with its original command or service",
+        "ffi_invalid_content": "processing requires attention: processing_requires_review",
+        "same_db_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "same_db_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        },
+        "independent_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "independent_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        }
+      },
+      "ffi_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\vtt\\state.sqlite",
+        "sha256": "8d5c951655b96c9ec7881fd48d029cd99b710f810ac46630eb1868524ef41ddf",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003000",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003001",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "28a96db36bfbb7faf116a0f4592f22be1e8caf8235fb0e40af1b7e5f186e36ed",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "dispatch_audit_count": 2
+      },
+      "rpc_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\vtt\\independent-rpc\\state.sqlite",
+        "sha256": "75e72518e5ede2f0acac04bde1e90570cf711306f8ef31672fe2f19127127850",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003000",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1792264726397
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003001",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1792264726449
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "28a96db36bfbb7faf116a0f4592f22be1e8caf8235fb0e40af1b7e5f186e36ed",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "dispatch_audit_count": 2
+      }
+    },
+    {
+      "format": "ass",
+      "expected_visible_text_and_axis": [
+        {
+          "start_ms": 0,
+          "end_ms": 1250,
+          "text": "Hello, world\nsecond line"
+        },
+        {
+          "start_ms": 1500,
+          "end_ms": 3000,
+          "text": "hard space and literal <数学>"
+        }
+      ],
+      "business_result": {
+        "material_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+        "sentence_count": 2
+      },
+      "complete_course": {
+        "language": "en",
+        "material_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+        "reading_notice": null,
+        "reading_only": false,
+        "sentences": [
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "Hello, world\nsecond line",
+            "diff": [],
+            "end_ms": 1250,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "Hello, world\nsecond line",
+            "restored": false,
+            "sentence_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192:0-0:0",
+            "start_ms": 0,
+            "translation": null
+          },
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "hard space and literal <数学>",
+            "diff": [],
+            "end_ms": 3000,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "hard space and literal <数学>",
+            "restored": false,
+            "sentence_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192:1-1:0",
+            "start_ms": 1500,
+            "translation": null
+          }
+        ]
+      },
+      "ffi_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1700000000321,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003010",
+        "result": {
+          "material_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "rpc_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1792264727225,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003010",
+        "result": {
+          "material_id": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "source_bytes_sha256": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+      "errors": {
+        "ffi_changed_source": "queue request UUID conflicts with its original command or service",
+        "ffi_invalid_content": "processing requires attention: processing_requires_review",
+        "same_db_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "same_db_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        },
+        "independent_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "independent_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        }
+      },
+      "ffi_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\ass\\state.sqlite",
+        "sha256": "e6448ddb34db00a657d9f943bdd1a7657a323c89ff8d14e1825d70c91d6d3afb",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003010",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003011",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "226675224ea2b48457d582ca6ef8badae8e10be6c9d1ecf4a15a80e45a9397d7",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "dispatch_audit_count": 2
+      },
+      "rpc_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\ass\\independent-rpc\\state.sqlite",
+        "sha256": "a04c93fb40216329d20985858c274f27415b1c860182db120b434ca30e83c676",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003010",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1792264727225
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003011",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1792264727276
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "226675224ea2b48457d582ca6ef8badae8e10be6c9d1ecf4a15a80e45a9397d7",
+            "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+            "bytes": 85
+          }
+        ],
+        "dispatch_audit_count": 2
+      }
+    },
+    {
+      "format": "lrc",
+      "expected_visible_text_and_axis": [
+        {
+          "start_ms": 0,
+          "end_ms": 1250,
+          "text": "Sing along"
+        },
+        {
+          "start_ms": 1250,
+          "end_ms": 2500,
+          "text": "Sing along"
+        },
+        {
+          "start_ms": 2500,
+          "end_ms": 4000,
+          "text": "Last line"
+        }
+      ],
+      "business_result": {
+        "material_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+        "sentence_count": 3
+      },
+      "complete_course": {
+        "language": "en",
+        "material_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+        "reading_notice": null,
+        "reading_only": false,
+        "sentences": [
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "Sing along",
+            "diff": [],
+            "end_ms": 1250,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "Sing along",
+            "restored": false,
+            "sentence_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3:0-0:0",
+            "start_ms": 0,
+            "translation": null
+          },
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "Sing along",
+            "diff": [],
+            "end_ms": 2500,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "Sing along",
+            "restored": false,
+            "sentence_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3:1-1:0",
+            "start_ms": 1250,
+            "translation": null
+          },
+          {
+            "adopted_ungrounded": false,
+            "clean_text": "Last line",
+            "diff": [],
+            "end_ms": 4000,
+            "fallback_reason": null,
+            "has_ungrounded": false,
+            "raw_text": "Last line",
+            "restored": false,
+            "sentence_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3:2-2:0",
+            "start_ms": 2500,
+            "translation": null
+          }
+        ]
+      },
+      "ffi_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1700000000321,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003020",
+        "result": {
+          "material_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+          "sentence_count": 3
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "rpc_original_job": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1792264728083,
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "019a0000-0000-7000-8000-000000003020",
+        "result": {
+          "material_id": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+          "sentence_count": 3
+        },
+        "revision": 4,
+        "stage": "resegment",
+        "state": "completed"
+      },
+      "source_bytes_sha256": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+      "errors": {
+        "ffi_changed_source": "queue request UUID conflicts with its original command or service",
+        "ffi_invalid_content": "processing requires attention: processing_requires_review",
+        "same_db_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "same_db_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        },
+        "independent_rpc_changed_source": {
+          "code": -32000,
+          "message": "queue request UUID conflicts with its original command or service"
+        },
+        "independent_rpc_invalid_content": {
+          "code": -32000,
+          "message": "processing requires attention: processing_requires_review"
+        }
+      },
+      "ffi_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\lrc\\state.sqlite",
+        "sha256": "6b08eedf71aa8bf5475448e6567d577a8d388b0a2126e9d3dba616f0b935bcf1",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003020",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003021",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1700000000321
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "2cf04ee82865411d71c7299bbfbd48b74b7ff134b85cbf8e09d28b25391af5e2",
+            "sha256": "86303e32a7c342adb0c23f8ab8598448d8907daf11be91eccbf0372be081198c",
+            "bytes": 89
+          }
+        ],
+        "dispatch_audit_count": 2
+      },
+      "rpc_database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-b3c4de87\\lrc\\independent-rpc\\state.sqlite",
+        "sha256": "82f0a871c81d0247035f5a54933cc195d99b8c4bae412d1b926b00176fa8efc9",
+        "jobs": [
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003020",
+            "state": "completed",
+            "revision": 4,
+            "generation": 1,
+            "created_at_ms": 1792264728083
+          },
+          {
+            "request_id": "019a0000-0000-7000-8000-000000003021",
+            "state": "needs_manual",
+            "revision": 2,
+            "generation": 1,
+            "created_at_ms": 1792264728129
+          }
+        ],
+        "raw_receipts": [
+          {
+            "task_id": "2cf04ee82865411d71c7299bbfbd48b74b7ff134b85cbf8e09d28b25391af5e2",
+            "sha256": "86303e32a7c342adb0c23f8ab8598448d8907daf11be91eccbf0372be081198c",
+            "bytes": 89
+          }
+        ],
+        "dispatch_audit_count": 2
+      }
+    }
+  ],
+  "limits": [
+    "No ASR model, forced alignment, real external API, player, human listening or clean-machine acceptance is inferred.",
+    "These VTT/ASS/LRC flows supplement the prior SRT/TXT processing contracts; product phase scoring remains owned by PROGRESS.",
+    "Windows original 4h model run continues separately with original UUID/input/model and is not restarted by these tests."
+  ]
+}
