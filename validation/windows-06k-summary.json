@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "run_id": "windows-native-proof-06k",
+  "scope": "full_windows_debug_explicit_loopback_resume_fixture",
+  "overall_status": "failed_ambiguous_lifecycle_classification",
+  "completed_at": "2026-10-17T13:10:45.145971Z",
+  "build_seconds": 105.6,
+  "build_head": "f7dfc05cecfc0621c796892ba957d4662762dd7c",
+  "dll_sha256": "994db1df77414494fa3225d41c2efb62a49f2587ab16cf5ca191d499e91fbaf5",
+  "dirty_source_hashes": [
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt",
+      "sha256": "2e8487b2fde6db21a05b8bf8bb3c780020b4cb91fb31a652007afe52ba624ded"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_asr.py",
+      "sha256": "afff2f562a1f26edc4184a9f664d0bfb1143ce0b59fc21b115c9cfea18646670"
+    }
+  ],
+  "errors": [
+    "Ambiguous resume scenario: Bad state: Original queue task did not reach needs_manual: 01a149fc-5032-746c-b340-49f17484b641"
+  ],
+  "flutter_errors": [],
+  "legacy_pause_diagnostics": {
+    "metric_version": "legacy_terminal_audio_pts_v1",
+    "hard_gate_active": false,
+    "issues": []
+  },
+  "legacy_pause_samples_ms": [
+    70,
+    70,
+    70,
+    80,
+    80,
+    70,
+    80,
+    80
+  ],
+  "playback_nfr": {
+    "metric_version": "engine_boundary_v2",
+    "status": "not_measured",
+    "reason": "Independent native-range cold/hot N>=30 probe is required"
+  },
+  "checks": {
+    "fresh_queue_database_opened": {
+      "ready": true,
+      "notice": null,
+      "database_exists": true
+    },
+    "subtitle_prepare_text_and_cancel_passed": true,
+    "combined_resume_verified": false,
+    "actual_review_restore_button": true,
+    "actual_review_adoption_button": true,
+    "review_export_completed": true,
+    "reading_only_native": true
+  },
+  "resume_verification": {
+    "transitions": [
+      {
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "state": "active",
+        "revision": 1,
+        "generation": 1,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "state": "awaiting_retry",
+        "revision": 2,
+        "generation": 1,
+        "failure": {
+          "code": "provider_not_sent",
+          "kind": "retryable",
+          "task_id": null
+        },
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ]
+      },
+      {
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "state": "active",
+        "revision": 3,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "state": "active",
+        "revision": 3,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": [
+          "cancel"
+        ]
+      },
+      {
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "state": "completed",
+        "revision": 4,
+        "generation": 2,
+        "failure": null,
+        "allowed_actions": []
+      },
+      {
+        "request_id": "01a149fc-5032-746c-b340-49f17484b641",
+        "state": "awaiting_retry",
+        "revision": 2,
+        "generation": 1,
+        "failure": {
+          "code": "dispatch_ambiguous",
+          "kind": "ambiguous",
+          "task_id": "d842eb6a5abfa743ed67194329a235c40e64dd28d15ba54720c2feaa18c05428"
+        },
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ]
+      }
+    ],
+    "not_sent": {
+      "configuration_changes_after_admission": 0,
+      "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+      "failure": {
+        "allowed_actions": [
+          "cancel",
+          "resume"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792242630683,
+        "enqueue_seq": 5,
+        "failure": {
+          "code": "provider_not_sent",
+          "kind": "retryable",
+          "task_id": null
+        },
+        "generation": 1,
+        "operation": "subtitle",
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "result": null,
+        "revision": 2,
+        "stage": null,
+        "state": "awaiting_retry"
+      },
+      "http_requests_before_resume": 0,
+      "actual_resume_button": true,
+      "running": {
+        "allowed_actions": [
+          "cancel"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 1792242630683,
+        "enqueue_seq": 5,
+        "failure": null,
+        "generation": 2,
+        "operation": "subtitle",
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "result": null,
+        "revision": 3,
+        "stage": null,
+        "state": "active"
+      },
+      "completed": {
+        "allowed_actions": [],
+        "cancel_requested": false,
+        "created_at_ms": 1792242630683,
+        "enqueue_seq": 5,
+        "failure": null,
+        "generation": 2,
+        "operation": "subtitle",
+        "request_id": "01a149fc-401b-7823-bb96-120010fefb7e",
+        "result": {
+          "material_id": "2ffaebcda024f45d0b34acd6f75dbd8f2dd4dacee258852218dedeef58b85e9c",
+          "sentence_count": 2
+        },
+        "revision": 4,
+        "stage": null,
+        "state": "completed"
+      },
+      "http_requests_after_completion": 1,
+      "actual_open_result_button": true,
+      "passed": true
+    },
+    "ambiguous": {
+      "request_id": "01a149fc-5032-746c-b340-49f17484b641"
+    },
+    "ambiguous_passed": false
+  },
+  "limitations": [
+    "Actual NotSent resume and result widget callbacks passed with original UUID and exactly one received HTTP request",
+    "Negative fixture saw actual Ambiguous failure in AwaitingRetry; expected NeedsManual wait timed out before its resume widget was invoked",
+    "Negative zero-redispatch remains unverified by this run",
+    "Parent identified shared storage lifecycle classification to fix; original report/UUID remain unchanged",
+    "Legacy eight terminal audio-pts samples are diagnostic under replaced metric; engine_boundary_v2 was not measured",
+    "No NFR, complete progress-stage, Android or release-package acceptance from this run"
+  ],
+  "evidence_files": {
+    "native_validation_sha256": "eb4becdc2958a3d88260039c88ad8956a9b3266083ad2b31a4865ab63a52849c",
+    "source_snapshot_sha256": "e4f15b3c0fad94d3c65332e3a64ed7444b8766c2b9dabd1510381d8f182b10cd",
+    "queue_not_sent_png_sha256": "8ecffceb7131c701b55ecc24f3ef39f0d7a3eb81c57654b2b22ce27421c989fe",
+    "queue_resuming_png_sha256": "f3c64a9e0806d05bb9113e4db8e977892dfda5d30db663a9aeeb605730a2b506",
+    "queue_resumed_png_sha256": "4bea6886795bc0cf8f9f368bb427bb8f6ba447cc47dabc6bf67a7af3d3644dc3"
+  }
+}

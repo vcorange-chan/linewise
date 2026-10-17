@@ -190,3 +190,9 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 用户新裁定已由ADR-CODEX-03与09落实：`engine_boundary_v2`为原生pause确认后立即audio-pts快照绝对偏差≤30ms，原生范围路径、N≥30取最大值且冷热分列；物理输出/drain一次环回仅诊断。旧06j及以前的80ms报告/结论保持不可变。新业务runner继续存8次旧终态样本并显式标记`legacy_terminal_audio_pts_v1`诊断，不再以已被替代的80ms门使新业务run失败；同时明确新30ms指标not_measured，不据此称播放NFR通过。独立冷热各30的原生范围probe后续执行，EOF空时钟不可填0或用time-pos替代。
 
 工具追加两项真实恢复场景（尚待整包运行）：同一已关闭loopback端口配置下由真实HTTP adapter产生provider_not_sent/AwaitingRetry，之后只启动同端口服务、不改任务配置，实际继续按钮仍用原UUID，响应闸住时截图Active，再完成并实际打开结果，要求仅1次已到达业务请求。第二项真实收到HTTP503后保留Ambiguous/NeedsManual，服务改成功响应也不构成重派授权；实际继续原任务仍须由共享audit拒绝重派，原UUID/失败/状态保留且HTTP到达计数不增加。各场景独立catch留证，截图将目标任务滚入可视区；既有Prepare/TXT/取消场景保留。本批不声称持久job stage进度、跨进程UI恢复或Android整链已通过。
+
+06k完整Windows构建105.6s，DLL SHA256=`994db1df77414494fa3225d41c2efb62a49f2587ab16cf5ca191d499e91fbaf5`，归档`target/windows-native-proof-06k`/不可变脱敏摘要`validation/windows-06k-summary.json`。真实NotSent正例通过：原UUID`01a149fc-401b-7823-bb96-120010fefb7e`由连接拒绝进入AwaitingRetry（failure.kind=retryable/code=provider_not_sent），同端口服务启动后实际继续按钮使generation1→2、revision2→3 Active→4 Completed，仅1次真正收到HTTP业务请求；实际打开结果得到已保存的2句课程。失败/运行/完成3张真实页面截图已亲读。
+
+唯一errors为Ambiguous负例未达到预期NeedsManual：UUID`01a149fc-5032-746c-b340-49f17484b641`的真实503产生failure.kind=ambiguous/code=dispatch_ambiguous，却停在AwaitingRetry。工具等待超时，**尚未执行负例继续按钮，不能称原UUID零重派已通过**。root核实storage.fail把除Manual外包括Ambiguous都归RetryableFailure，归类修复交共享Rust owner；不在Dart绕开或修改旧06k工作区。后续工具按真实failure.kind与共享停态留证，修正后仍实际测试同UUID继续及HTTP计数；UI将明确呈现“结果未知，需核对原任务”，动作许可仍只认Rust allowed_actions。media实体ARM构建冻结期间不修改其参与的Flutter源。
+
+本轮既有字幕/Prepare/TXT/排队取消仍通过，无FlutterError；新引擎指标engine_boundary_v2明确not_measured。8次旧终态audio-pts诊断仅随报告保存，不再作已替代80ms门，旧06j及以前的失败记录仍保持。不能据NotSent恢复单项增加整项进度页stage验收，也不能据新业务运行未触发旧门宣称播放精度通过。
