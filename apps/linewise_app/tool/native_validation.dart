@@ -1287,6 +1287,19 @@ Future<void> main() async {
         }
 
         queueProof['completed_first'] = await awaitCompleted(firstId!);
+        final cancelledAfterFirst = await queued.api.query({
+          'queue_get': {'request_id': secondId},
+        }) as Map;
+        final groupCallsAfterFirst =
+            (fixtureOperations['group_fragments'] ?? 0) - callsBeforeQueue;
+        queueProof['second_after_first_completed'] = cancelledAfterFirst;
+        queueProof['group_dispatches_after_first_completed'] =
+            groupCallsAfterFirst;
+        require(
+          cancelledAfterFirst['state'] == 'cancelled' &&
+              groupCallsAfterFirst == 1,
+          'The cancelled second command ran after the first task completed',
+        );
         require(
           queued.materialId == null,
           'Background completion replaced the selected course',
