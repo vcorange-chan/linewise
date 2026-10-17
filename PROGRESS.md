@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-17 当前 **35 / 60 = 58%**（四舍五入）。用户要求每次关心进度均报告百分比。
+2026-10-17 当前 **36 / 60 = 60%**。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -10,7 +10,7 @@
 | 2 真实制课链 | 7/10 | 70% |
 | 3 媒体与播放 | 6/10 | 60% |
 | 4 Windows 学习闭环 | 5/10 | 50% |
-| 5 Android 产品化 | 5/10 | 50% |
+| 5 Android 产品化 | 6/10 | 60% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -67,7 +67,7 @@
 - [x] 系统 MediaExtractor/Codec、取消、源文件保护专项实测
 - [x] 完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）
 - [ ] SAF 文件导入与授权回收
-- [ ] 系统安全凭据存储实际读写
+- [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
 - [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
 - [ ] Android 学习/听写/复习/播放完整流程
 - [ ] 生命周期、前后台与返回恢复
@@ -85,7 +85,9 @@
 - [ ] Windows 最终发布包及启动验证
 - [ ] Android 最终 APK 及安装验证
 
-证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+05f 本次仅增加安全凭据存储一项，总 36/60。完整 APK 安装哈希与构建产物一致，实际安全存储 roundtrip、设置新 controller 重启及密钥与普通设置分离均通过；测试使用独立临时凭据引用并清理。该轮所有独立场景运行到 completed_at，但整轮仍失败：稳定 audio-pts 八次偏差 100ms、原 MPEG4 视频轨不可用、失效视图原生 pause=no。H.264 对照实际显示及审查采纳/导出分项通过，不能据此勾选原 MPEG4、完整 Android 流程或暂停精度。新播放代次与自然结束适配将另立新轮实测。
 
 本批共享文件接收/持久重放已落地：源文件移除后的完成请求恢复、真实 kill 后未知派发不重发、旧任务身份保留均有回归，全 workspace/all-features 和严格 Clippy 通过。属于现有恢复检查点的补全，总进度保持 35/60。用户提供的单句 WAV 经验作为后续范围/自然 EOF 设计参考，旧项目样本不是 OMP 验收证据；切点、引擎音频时钟和实际声音输出分别计量。Windows 05e 稳定 audio-pts 最大偏差 90ms，尚未达到当前 80ms 门，不能用即时查询值或 P95 替代最大值。
 

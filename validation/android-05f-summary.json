@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "run_id": "20261017T105441Z-4cd216ef9e09",
+  "scope": "full_android_workspace_local_grouping_fixture",
+  "environment": {
+    "device": "emulator-5554",
+    "abi": "x86_64",
+    "sdk": "36",
+    "page_size": 4096
+  },
+  "apk_sha256": "90ce97847aacb6d046c1dbb3f87218b89c6e9ccdbd483bd8aca412d781a32bb2",
+  "apk_bytes": 137731849,
+  "installed_apk_matches_build": true,
+  "overall_status": "failed",
+  "completed_at": "2026-10-17T10:55:17.822851Z",
+  "checks": {
+    "secure_storage_roundtrip": true,
+    "settings_restart_and_secret_separation": true,
+    "native_rating_choices": [
+      "again",
+      "hard",
+      "good",
+      "easy"
+    ],
+    "actual_review_adoption_button": true,
+    "review_fixture_operations": {
+      "group_fragments": 3,
+      "rewrite_sentence": 2,
+      "verify_equivalence": 1,
+      "translate": 2
+    },
+    "review_export_completed": true,
+    "reading_only_native": true,
+    "h264_comparison_completed": true,
+    "completed_at": "2026-10-17T10:55:17.822851Z"
+  },
+  "clock_property": "audio-pts",
+  "pause_samples_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+  ],
+  "errors": [
+    "Sentence pause exceeded 80ms: [100, 100, 100, 100, 100, 100, 100, 100]",
+    "Native video track is disabled for the color video fixture",
+    "Invalidated media pause=no, clock 543 -> 543"
+  ],
+  "limitations": [
+    "Android x86_64 emulator; no ARM physical-device release conclusion",
+    "Explicit loopback fixture; not a real external-provider acceptance",
+    "H264 comparison does not prove original MPEG4 support",
+    "Audio clock position is not physical speaker stop latency"
+  ],
+  "evidence_files": {
+    "native_validation_sha256": "f03331891dd4d33c160d08bb5eb14209400f9a965b6a4153403ecdbaf7fd1590",
+    "verification_sha256": "32efef3bc3a275d76e5673712c46173f0cd6df56e548afb20d38374ab8bc0a70",
+    "h264_device_screenshot_sha256": "dfa284424f59cbbe40137eb7b8b09277aef476c8517e394390377fe2555d2ccd"
+  },
+  "progress_credit": "Only stage 5 system secure credential storage +1; total 36/60"
+}
