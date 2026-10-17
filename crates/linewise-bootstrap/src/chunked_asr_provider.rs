@@ -43,6 +43,37 @@ pub struct ChunkedAsrProvider {
     legacy: Arc<dyn RawProvider>,
     context: ChunkProviderContext,
 }
+/// Decode durable chunk evidence without touching the installed model or its
+/// platform bridge. The immutable journal owns the original recipe identity.
+pub(crate) fn decode_saved_manifest(
+    chunks: &Arc<dyn AsrChunkRepo>,
+    request_id: &str,
+    request: &[u8],
+    raw: &[u8],
+) -> Result<Vec<u8>, String> {
+    let response: ChunkManifestResponse =
+        serde_json::from_slice(raw).map_err(|_| "invalid ASR manifest envelope")?;
+    if response.format != ChunkManifestResponse::FORMAT {
+        return Err("unknown ASR response format".into());
+    }
+    let input: LocalAsrRequest =
+        serde_json::from_slice(request).map_err(|_| "invalid saved ASR request")?;
+    let saved = chunks
+        .journal(&response.manifest.plan_id)
+        .map_err(|_| "ASR journal unavailable")?
+        .ok_or("ASR journal missing")?;
+    if input.operation != "transcribe_audio"
+        || saved.plan.request_id != request_id
+        || saved.plan.source_pcm_hash != input.source_hash
+        || saved.plan.language != input.language
+    {
+        return Err("ASR manifest request changed".into());
+    }
+    let subtitle = ChunkCoordinator::new(chunks.clone())
+        .decode_manifest(&response.manifest)
+        .map_err(|_| "ASR manifest or raw chunks invalid")?;
+    serde_json::to_vec(&subtitle).map_err(|_| "ASR subtitle encoding failed".into())
+}
 impl ChunkedAsrProvider {
     /// Zero IO. Keep the original provider identity and legacy response decoder
     /// so saved whole-task requests remain reachable under their old task IDs.

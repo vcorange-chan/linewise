@@ -74,10 +74,21 @@ impl NativeAudioPlatform for AndroidAudioPlatform {
             content_hash(include_bytes!(
                 "../../linewise-media/android/src/main/cpp/native_response.hpp"
             )),
+            content_hash(include_bytes!(
+                "../../linewise-media/android/src/main/cpp/native_publish.hpp"
+            )),
+            content_hash(include_bytes!(
+                "../../linewise-media/android/CMakeLists.txt"
+            )),
+            content_hash(include_bytes!(
+                "../../linewise-media/android/build_whisper.py"
+            )),
         ];
         content_hash(
             &serde_json::to_vec(&(
-                "android-whisper.cpp-d1be6fde-independent-original-pcm30s-v1",
+                "android-whisper.cpp-d1be6fde11ac6e0407606b4e42fe72d34add8037-independent-original-pcm30s-v1",
+                // The default JNI package has no decoder-init overlay.
+                Option::<&str>::None,
                 sources,
             ))
             .unwrap(),

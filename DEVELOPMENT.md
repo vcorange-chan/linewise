@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+恢复补录批：`NativeStageDriver` 对已经证明停止且已绑定执行进程的旧代，只核对该代固定 final 文件并将原件登记回 SQLite；旧 key/stop 不变，未绑定、坏文件或拒绝收条不会借此重发。Android source 装配改为惰性 decode/ASR：原 decode 文件与已保存 chunk manifest/raw 可在模型移除、JNI 未注册时继续后续制课；只有新派发或缺块续推才访问模型和平台。新增真实 SQLite 回归覆盖识别后分组失败→删模型并禁用桥→同 UUID Resume，decode/load 均维持一次。19 项 bootstrap 定向回归与 bootstrap/FFI all-targets 严格 Clippy 通过；Windows 硬链接发布回归需正常本机权限，受限环境失败的首轮未记为通过。平台 JNI recipe 同时绑定已冻结六个 adapter/build 输入及完整 upstream pin；此批不改 JNI 二进制。
+
 用户确认 ADR-CODEX-05 / `functional_v3`：句末暂停以不截尾词、不串下一句、暂停/播放/AB/换源状态一致及不少于五段真机试听验收。以下历史批次的 80/50/30ms 门槛和失败证据保留，但不作为现行发布门；停止继续投入冷热统计、环回校准、引擎终态锚点或声学测量。既有探针仅供研究，不通过修改历史报告来宣称功能验收通过。
 
 本轮顺序为：统一现行产品正文、图表和 HTML → Windows 短真实素材完成导入、制课、复查、播放、听写、复习 → 实际取消与同 UUID 恢复 → Android 真机同流程、后台及重建恢复。多平台和多入口继续共用 Rust 业务与持久任务，平台只实现文件/模型/播放器/生命周期；账号、支付、云同步仍不提前实现。Android 400MB 为优化目标，不阻塞上述工作。

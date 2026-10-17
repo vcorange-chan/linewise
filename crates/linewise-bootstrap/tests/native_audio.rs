@@ -28,7 +28,7 @@ use std::{
     io::Write,
     path::Path,
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
     },
 };
@@ -42,8 +42,26 @@ impl RawProvider for Groups {
         Ok(br#"{"groups":[[0]]}"#.to_vec())
     }
 }
+struct FailFirstGroups(AtomicUsize);
+#[async_trait]
+impl RawProvider for FailFirstGroups {
+    fn identity(&self) -> &str {
+        "native-pipeline-groups-fixture"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(ProviderError::NotSent {
+                cause: linewise_providers::NotSentCause::TransportBeforeSend {
+                    detail: "controlled service unavailable".into(),
+                },
+            });
+        }
+        Ok(br#"{"groups":[[0]]}"#.to_vec())
+    }
+}
 #[derive(Default)]
 struct Native {
+    unavailable: AtomicBool,
     decode: AtomicUsize,
     load: AtomicUsize,
     current: Mutex<Option<(NativeStageRecord, AsrChunkPlan)>>,
@@ -137,15 +155,24 @@ impl ChunkSessionIo for Native {
 struct Platform(Arc<Native>);
 impl NativeAudioPlatform for Platform {
     fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        if self.0.unavailable.load(Ordering::SeqCst) {
+            return Err("bridge removed".into());
+        }
         Ok(self.0.clone())
     }
     fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        if self.0.unavailable.load(Ordering::SeqCst) {
+            return Err("bridge removed".into());
+        }
         Ok(self.0.clone())
     }
     fn recipe_hash(&self) -> String {
         content_hash(b"controlled-native-recipe")
     }
     fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        if self.0.unavailable.load(Ordering::SeqCst) {
+            return Err("bridge removed".into());
+        }
         Ok(domain())
     }
     fn prove_old_exit(
@@ -158,6 +185,13 @@ impl NativeAudioPlatform for Platform {
 }
 #[test]
 fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_inputs_removed() {
+    run_pipeline(false);
+}
+#[test]
+fn saved_asr_response_resumes_course_without_model_or_registered_native_bridge() {
+    run_pipeline(true);
+}
+fn run_pipeline(fail_after_asr: bool) {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../target/native-audio-pipeline-tests")
         .join(format!(
@@ -192,7 +226,11 @@ fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_in
     let stores = linewise_storage::SqliteStores::open(&path).unwrap();
     let store_reader = linewise_storage::SqliteStores::open(&path).unwrap();
     let native = Arc::new(Native::default());
-    let provider = Arc::new(Groups);
+    let provider: Arc<dyn RawProvider> = if fail_after_asr {
+        Arc::new(FailFirstGroups(AtomicUsize::new(0)))
+    } else {
+        Arc::new(Groups)
+    };
     let mut runtime = ProcessingRuntime::start_suspended_with_native(
         App::new(stores, provider.clone()),
         "native-pipeline".into(),
@@ -222,10 +260,21 @@ fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_in
         tx.send(futures::executor::block_on(waiting.wait(&id)))
             .unwrap()
     });
-    let completed = rx
+    let mut completed = rx
         .recv_timeout(std::time::Duration::from_secs(15))
         .unwrap()
         .unwrap();
+    if fail_after_asr {
+        assert_ne!(completed.state, TaskLifecycle::Completed);
+        assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+        assert_eq!(native.load.load(Ordering::SeqCst), 1);
+        std::fs::remove_file(&model).unwrap();
+        native.unavailable.store(true, Ordering::SeqCst);
+        handle
+            .resume(&job.command.request_id, completed.revision)
+            .unwrap();
+        completed = futures::executor::block_on(handle.wait(&job.command.request_id)).unwrap();
+    }
     assert_eq!(completed.state, TaskLifecycle::Completed);
     assert_eq!(native.decode.load(Ordering::SeqCst), 1);
     assert_eq!(native.load.load(Ordering::SeqCst), 1);
@@ -253,7 +302,9 @@ fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_in
             .is_some());
     }
     std::fs::remove_file(source).unwrap();
-    std::fs::remove_file(model).unwrap();
+    if model.exists() {
+        std::fs::remove_file(model).unwrap();
+    }
     let app_handle = handle.app();
     let mut app = futures::executor::block_on(app_handle.lock());
     let ProcessingCommand::NativeAudioSource { request, config } = command else {

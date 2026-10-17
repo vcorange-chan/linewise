@@ -1,18 +1,23 @@
 //! Shared source → native decode → checkpointed ASR → existing course pipeline.
 //! Platform injection supplies synchronous IO, never task/cursor decisions.
 use crate::{
-    asr_chunk_stage::ChunkSessionIo,
-    chunked_asr_provider::{ChunkProviderContext, ChunkedAsrProvider},
-    native_stage::{NativeStageDriver, NativeStagePort},
+    asr_chunk_stage::{ChunkManifestResponse, ChunkSessionIo},
+    chunked_asr_provider::{decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider},
+    native_stage::{NativeCall, NativeOutcome, NativeStageDriver, NativeStagePort},
     speech::AudioFileRequest,
 };
-use linewise_app::{contract::CommandResult, App};
+use linewise_app::{
+    audio_import::LocalAsrRequest, cancellation::CancellationToken, contract::CommandResult, App,
+};
 use linewise_core::{
+    asr_chunks::FreshLocalDispatchProof,
     cachekey::content_hash,
     native_stage::{
         NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeStageKey,
-        NativeStageOperation, NativeStageRequest,
+        NativeStageOperation, NativeStageRecord, NativeStageRequest, NativeStageState,
+        NativeStopProof,
     },
+    ports::{AsrChunkRepo, NativeStageRepo, ProcessingQueueRepo},
     processing_queue::ProcessingJob,
 };
 use linewise_media::{
@@ -20,12 +25,12 @@ use linewise_media::{
 };
 use linewise_providers::{
     transport::{DispatchCapability, RawProvider},
-    ProviderError,
+    NotSentCause, ProviderError,
 };
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,6 +65,214 @@ fn file_ref(path: &Path, control: &ProcessControl) -> Result<NativeFileRef, Stri
 }
 struct NativeResponseDecoder {
     identity: String,
+}
+fn invalid(detail: impl Into<String>) -> ProviderError {
+    ProviderError::NotSent {
+        cause: NotSentCause::InvalidInput {
+            detail: detail.into(),
+        },
+    }
+}
+fn ambiguous(task: &str) -> ProviderError {
+    ProviderError::Ambiguous {
+        task_ref: task.into(),
+    }
+}
+fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// A saved decode artifact is useful even before JVM registration. Resolve the
+/// real IO only at actual execution, retaining pre-execution cancellation.
+#[derive(Default)]
+struct DecodeState {
+    io: Option<Arc<dyn NativeStagePort>>,
+    cancelled: Vec<NativeStageKey>,
+}
+struct DeferredDecode {
+    platform: Arc<dyn NativeAudioPlatform>,
+    state: Mutex<DecodeState>,
+}
+impl NativeStagePort for DeferredDecode {
+    fn execute(&self, record: &NativeStageRecord) -> NativeCall {
+        let mut state = lock(&self.state);
+        if state.io.is_none() {
+            match self.platform.decode_port() {
+                Ok(io) => state.io = Some(io),
+                Err(_) => {
+                    // No platform execute was entered, hence no native resource
+                    // exists for this key. This says nothing about older keys.
+                    return NativeCall {
+                        artifact: None,
+                        outcome: NativeOutcome::Failed,
+                        exit: Some(NativeStopProof::after_actual_exit(record.key.clone())),
+                    };
+                }
+            }
+        }
+        let io = state.io.as_ref().unwrap().clone();
+        if state.cancelled.contains(&record.key) {
+            io.request_cancel(&record.key);
+        }
+        drop(state);
+        io.execute(record)
+    }
+    fn request_cancel(&self, key: &NativeStageKey) {
+        let mut state = lock(&self.state);
+        if !state.cancelled.contains(key) {
+            state.cancelled.push(key.clone());
+        }
+        let io = state.io.clone();
+        drop(state);
+        if let Some(io) = io {
+            io.request_cancel(key);
+        }
+    }
+    fn wait_for_exit(&self, key: &NativeStageKey) -> NativeStopProof {
+        let io = lock(&self.state).io.clone();
+        if let Some(io) = io {
+            return io.wait_for_exit(key);
+        }
+        // Only execute's explicit no-resource branch can prove that case.
+        loop {
+            std::thread::park();
+        }
+    }
+    fn release(&self, key: &NativeStageKey) {
+        let mut state = lock(&self.state);
+        state.cancelled.retain(|k| k != key);
+        let io = state.io.clone();
+        drop(state);
+        if let Some(io) = io {
+            io.release(key);
+        }
+    }
+}
+
+/// Model/JVM access belongs to a fresh dispatch or an incomplete chunk plan,
+/// never to decoding a response already stored by the shared executor.
+struct LazyNativeAsr {
+    legacy: Arc<dyn RawProvider>,
+    job: ProcessingJob,
+    config: NativeAudioConfig,
+    platform: Arc<dyn NativeAudioPlatform>,
+    recipe: String,
+    stages: Arc<dyn NativeStageRepo>,
+    chunks: Arc<dyn AsrChunkRepo>,
+    queue: Arc<dyn ProcessingQueueRepo>,
+    cancellation: CancellationToken,
+    broker_session: String,
+    ready: Mutex<Option<Arc<ChunkedAsrProvider>>>,
+}
+impl LazyNativeAsr {
+    fn initialize(&self) -> Result<Arc<ChunkedAsrProvider>, ProviderError> {
+        let mut ready = lock(&self.ready);
+        if let Some(provider) = ready.as_ref() {
+            return Ok(provider.clone());
+        }
+        if self.cancellation.is_cancelled() {
+            return Err(ProviderError::Cancelled);
+        }
+        let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+        let model = file_ref(&self.config.model_path, &control).map_err(invalid)?;
+        let provider = Arc::new(ChunkedAsrProvider::new(
+            self.legacy.clone(),
+            ChunkProviderContext {
+                job: self.job.clone(),
+                stages: self.stages.clone(),
+                chunks: self.chunks.clone(),
+                queue: self.queue.clone(),
+                io: self.platform.chunk_io().map_err(invalid)?,
+                model,
+                engine_recipe_hash: self.recipe.clone(),
+                root: self.config.job_root.join("native"),
+                broker_session: self.broker_session.clone(),
+                cancellation: self.cancellation.clone(),
+            },
+        ));
+        *ready = Some(provider.clone());
+        Ok(provider)
+    }
+}
+#[async_trait::async_trait]
+impl RawProvider for LazyNativeAsr {
+    fn identity(&self) -> &str {
+        self.legacy.identity()
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
+        let input: LocalAsrRequest =
+            serde_json::from_slice(request).map_err(|_| invalid("invalid ASR input"))?;
+        if input.operation != "transcribe_audio" {
+            return Err(invalid("invalid ASR operation"));
+        }
+        linewise_media::wav::inspect(Path::new(&input.audio_path))
+            .map_err(|_| invalid("source PCM unavailable"))?;
+        self.initialize()?;
+        Ok(())
+    }
+    async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        Err(ambiguous(task))
+    }
+    async fn send_fresh_local(
+        &self,
+        task: &str,
+        request: &[u8],
+        proof: &FreshLocalDispatchProof,
+    ) -> Result<Vec<u8>, ProviderError> {
+        let provider = lock(&self.ready)
+            .clone()
+            .ok_or_else(|| invalid("native ASR preflight missing"))?;
+        provider.send_fresh_local(task, request, proof).await
+    }
+    async fn continue_local_chunks(
+        &self,
+        task: &str,
+        request: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        let saved = match self.chunks.journal_for_task(task) {
+            Ok(None) => return None,
+            Ok(Some(saved)) => saved,
+            Err(_) => return Some(Err(ambiguous(task))),
+        };
+        if let Some(manifest) = saved.manifest {
+            // A complete journal is not exit evidence. Cold-start recovery must
+            // first reconcile every old execution domain under the worker lock.
+            if self
+                .stages
+                .list_for_job(&self.job.command.request_id)
+                .map(|rows| rows.iter().any(|r| r.state != NativeStageState::Stopped))
+                .unwrap_or(true)
+            {
+                return Some(Err(ambiguous(task)));
+            }
+            let raw = match ChunkManifestResponse::encode(manifest) {
+                Ok(raw) => raw,
+                Err(_) => return Some(Err(ambiguous(task))),
+            };
+            return Some(
+                decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, &raw)
+                    .map(|_| raw)
+                    .map_err(|_| ambiguous(task)),
+            );
+        }
+        let provider = match self.initialize() {
+            Ok(provider) => provider,
+            Err(error) => return Some(Err(error)),
+        };
+        provider.continue_local_chunks(task, request).await
+    }
+    fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        let value: serde_json::Value =
+            serde_json::from_slice(raw).map_err(|_| "invalid ASR response")?;
+        if value.get("format").is_some() {
+            decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, raw)
+        } else {
+            self.legacy.decode_response_for(request, raw)
+        }
+    }
 }
 #[async_trait::async_trait]
 impl RawProvider for NativeResponseDecoder {
@@ -111,12 +324,13 @@ pub async fn process_source(
         .ok_or("source input missing")?;
     let source = file_ref(&source, &control)?;
     let root = config.job_root.join("native");
-    let processes = platform.processes()?;
-    processes.validate().map_err(str::to_owned)?;
     let broker_session = format!(
         "native-audio-v1:{}",
-        serde_json::to_string(&processes.coordinator)
-            .map_err(|_| "native process identity invalid")?
+        content_hash(
+            serde_json::to_string(&(&job.command.request_id, &job.worker, job.generation))
+                .map_err(|_| "native process identity invalid")?
+                .as_bytes()
+        )
     );
     let stages = app.native_stage_repo();
     let queue = app.processing_queue_repo();
@@ -130,13 +344,22 @@ pub async fn process_source(
     let driver = NativeStageDriver::new(
         stages.clone(),
         queue.clone(),
-        platform.decode_port()?,
+        Arc::new(DeferredDecode {
+            platform: platform.clone(),
+            state: Mutex::new(DecodeState::default()),
+        }),
         &root,
         broker_session.clone(),
     )
     .map_err(|_| "native decoder unavailable")?;
     let decoded = driver
         .run_with_admission(job, decode, cancellation.clone(), |record| {
+            let processes = platform
+                .processes()
+                .map_err(|_| crate::native_stage::NativeDriverError::InvalidRequest)?;
+            processes
+                .validate()
+                .map_err(|_| crate::native_stage::NativeDriverError::InvalidRequest)?;
             stages
                 .bind_execution_process(&record.key, record.revision, &processes)
                 .map_err(|_| crate::native_stage::NativeDriverError::Storage)?;
@@ -149,7 +372,6 @@ pub async fn process_source(
         .ok_or("native decode did not produce complete PCM")?
         .file;
     app.check_cancelled().map_err(|e| e.to_string())?;
-    let model = file_ref(&config.model_path, &control)?;
     let recipe = platform.recipe_hash();
     let identity = format!(
         "android-whisper-chunks-v1:{}",
@@ -158,21 +380,19 @@ pub async fn process_source(
                 .map_err(|_| "invalid native speech identity")?
         )
     );
-    let provider = Arc::new(ChunkedAsrProvider::new(
-        Arc::new(NativeResponseDecoder { identity }),
-        ChunkProviderContext {
-            job: job.clone(),
-            stages,
-            chunks: app.asr_chunk_repo(),
-            queue,
-            io: platform.chunk_io()?,
-            model,
-            engine_recipe_hash: recipe,
-            root,
-            broker_session,
-            cancellation,
-        },
-    ));
+    let provider = Arc::new(LazyNativeAsr {
+        legacy: Arc::new(NativeResponseDecoder { identity }),
+        job: job.clone(),
+        config,
+        platform,
+        recipe,
+        stages,
+        chunks: app.asr_chunk_repo(),
+        queue,
+        cancellation,
+        broker_session,
+        ready: Mutex::new(None),
+    });
     let _binding = accepted.bind(app)?;
     crate::speech::process_audio_with_origin(
         app,

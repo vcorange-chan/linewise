@@ -193,7 +193,32 @@ impl NativeStageDriver {
                 .try_exists()
                 .map_err(|_| NativeDriverError::ArtifactInvalid)?
             {
-                return Err(NativeDriverError::PublishedArtifactNeedsRecovery);
+                // Process-death recovery can prove exit before the publisher's
+                // artifact receipt reached SQLite. Reattach only the reserved
+                // old final, keeping its original execution/stop provenance.
+                if old.stop.is_none() || self.stages.execution_process(&old.key)?.is_none() {
+                    return Err(NativeDriverError::PublishedArtifactNeedsRecovery);
+                }
+                let artifact = self
+                    .published_candidate(old)
+                    .ok_or(NativeDriverError::ArtifactInvalid)?;
+                let raw = self.verify_artifact(old, &artifact)?;
+                let worker = job
+                    .worker
+                    .as_ref()
+                    .ok_or(NativeDriverError::OwnershipChanged)?;
+                let recovered = self.stages.recover_stopped_artifact(
+                    &old.key,
+                    old.revision,
+                    worker,
+                    &artifact,
+                    raw.as_deref(),
+                )?;
+                return Ok(NativeStageResult {
+                    record: recovered,
+                    outcome: NativeOutcome::Artifact,
+                    raw,
+                });
             }
         }
         if cancellation.is_cancelled() {

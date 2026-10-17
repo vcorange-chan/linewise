@@ -279,6 +279,66 @@ impl Fixture {
         )
         .unwrap()
     }
+    fn stopped_without_receipt(
+        &self,
+        request: &NativeStageRequest,
+        bind: bool,
+    ) -> NativeStageRecord {
+        use linewise_core::native_stage::{
+            NativeExecutionProcesses, NativeProcessPlatform, ProcessIncarnation,
+        };
+        let mut record = self
+            .stores
+            .native_stages
+            .permit(
+                self.job.worker.as_ref().unwrap(),
+                &self.job.command.request_id,
+                self.job.generation,
+                request,
+                "old-native-session",
+                self.root
+                    .join("native")
+                    .join("response.json")
+                    .to_str()
+                    .unwrap(),
+            )
+            .unwrap();
+        if bind {
+            let p = ProcessIncarnation {
+                platform: NativeProcessPlatform::Android,
+                boot_identity: "controlled-boot".into(),
+                pid: 42,
+                start_token: "controlled-start".into(),
+            };
+            record = self
+                .stores
+                .native_stages
+                .bind_execution_process(
+                    &record.key,
+                    record.revision,
+                    &NativeExecutionProcesses {
+                        coordinator: p.clone(),
+                        runner: p,
+                    },
+                )
+                .unwrap();
+        }
+        record = self
+            .stores
+            .native_stages
+            .mark_running(&record.key, record.revision)
+            .unwrap();
+        let key = record.key.clone();
+        let joined = std::thread::spawn(move || key).join().unwrap();
+        self.stores
+            .native_stages
+            .acknowledge_stop(
+                &record.key,
+                record.revision,
+                &NativeStopProof::after_actual_exit(joined),
+            )
+            .unwrap()
+    }
     fn run(
         &self,
         request: NativeStageRequest,
@@ -302,6 +362,59 @@ impl Fixture {
             .execute_batch(&format!("DROP TRIGGER {name};"))
             .unwrap();
     }
+}
+#[test]
+fn stopped_atomic_final_is_recovered_under_old_key_without_reentering_native() {
+    let fixture = Fixture::new(Mode::Known);
+    let request = fixture.request();
+    let old = fixture.stopped_without_receipt(&request, true);
+    NativeFixture::publish(&old);
+    // Replaying proven output does not require either original model or PCM.
+    std::fs::remove_file(fixture.root.join("model.bin")).unwrap();
+    std::fs::remove_file(fixture.root.join("input.wav")).unwrap();
+    let replayed = fixture
+        .driver
+        .run(&fixture.job, request, CancellationToken::default())
+        .unwrap();
+    assert_eq!(replayed.record.key, old.key);
+    assert_eq!(replayed.record.stop, old.stop);
+    assert_eq!(replayed.raw.as_deref(), Some(RAW));
+    assert_eq!(
+        fixture
+            .stores
+            .native_stages
+            .raw(&old.key)
+            .unwrap()
+            .as_deref(),
+        Some(RAW)
+    );
+    assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
+    let reopened = linewise_storage::SqliteStores::open(&fixture.db).unwrap();
+    assert_eq!(
+        reopened.native_stages.get(&old.key).unwrap().unwrap(),
+        replayed.record
+    );
+}
+#[test]
+fn stopped_unbound_final_remains_unresolved_without_reentering_native() {
+    let fixture = Fixture::new(Mode::Known);
+    let request = fixture.request();
+    let old = fixture.stopped_without_receipt(&request, false);
+    NativeFixture::publish(&old);
+    assert!(matches!(
+        fixture
+            .driver
+            .run(&fixture.job, request, CancellationToken::default()),
+        Err(NativeDriverError::PublishedArtifactNeedsRecovery)
+    ));
+    assert_eq!(fixture.port.calls.load(Ordering::SeqCst), 0);
+    assert!(fixture
+        .stores
+        .native_stages
+        .raw(&old.key)
+        .unwrap()
+        .is_none());
+    assert!(std::path::Path::new(&old.output_path).is_file());
 }
 fn until(mut predicate: impl FnMut() -> bool) {
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
