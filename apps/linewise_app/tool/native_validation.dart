@@ -720,144 +720,161 @@ Future<void> main() async {
       'revision_id': revision,
       'original_retained': true,
     };
-    // Explicit synthetic provider replies exercise all preparation dispatches
-    // and the real review button; they are not semantic-quality evidence.
-    // The settings test publishes a separate profile. Restore this isolated
-    // grouping fixture before making any new provider requests.
-    await controller.api.configure(fixtureConfig, {
-      'fixture-key': 'synthetic-fixture-credential',
-    });
-    final reviewSubtitle = File('${root.path}/review-fixture.srt');
-    await reviewSubtitle.writeAsString(
-      '1\n00:00:00,000 --> 00:00:00,400\num hello world welcome to this local practice\n\n2\n00:00:00,400 --> 00:00:00,800\num good morning welcome to this local practice\n',
-    );
-    await controller.importSubtitle(reviewSubtitle.path, 'en');
-    report['review_fixture_import_notice'] = controller.notice;
-    require(
-      controller.sentences.first['raw_text'] ==
-          'um hello world welcome to this local practice',
-      'Review fixture import failed: ${controller.notice}',
-    );
-    await controller.prepare('zh');
-    report['review_fixture_prepare_notice'] = controller.notice;
-    final suggestion = controller.sentences.first;
-    require(
-      suggestion['has_ungrounded'] == true &&
-          suggestion['translation'] == '明确夹具译文' &&
-          (suggestion['diff'] as List).isNotEmpty &&
-          (fixtureOperations['verify_equivalence'] ?? 0) > 0,
-      'Prepared review lost ungrounded diff or translation: $suggestion',
-    );
-    nav.selectRoot(ShellPageId.review);
-    await frame();
-    OutlinedButton? adoptButton;
-    void findAdopt(Element element) {
-      final widget = element.widget;
-      if (widget is OutlinedButton &&
-          widget.child is Text &&
-          (widget.child as Text).data == '采纳文字建议') {
-        adoptButton = widget;
-      }
-      element.visitChildren(findAdopt);
-    }
-
-    findAdopt(capture.currentContext! as Element);
-    require(
-      adoptButton?.onPressed != null,
-      'Actual review adoption button missing',
-    );
-    adoptButton!.onPressed!();
-    final adoption = Stopwatch()..start();
-    while (controller.busy && adoption.elapsedMilliseconds < 3000) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    require(
-      controller.sentences.first['adopted_ungrounded'] == true &&
-          controller.sentences.first['raw_text'] ==
-              'um hello world welcome to this local practice' &&
-          controller.sentences.first['clean_text'] ==
-              'hello world welcome to this local practice',
-      'Review adoption did not preserve raw evidence and select suggested text',
-    );
-    await frame();
-    final reviewImage =
-        await (capture.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
-    final reviewBytes = await reviewImage.toByteData(
-      format: ui.ImageByteFormat.png,
-    );
-    await File('${root.path}/review-diff.png')
-        .writeAsBytes(reviewBytes!.buffer.asUint8List());
-    reviewImage.dispose();
-    report['review_fixture_operations'] = fixtureOperations;
-    report['actual_review_adoption_button'] = true;
-    final exported = await controller.exportCourse();
-    final exportedCourse = jsonDecode(await exported.readAsString()) as Map;
-    require(
-      exportedCourse['material_id'] == controller.materialId &&
-          (exportedCourse['sentences'] as List).first['raw_text'] ==
-              'um hello world welcome to this local practice',
-      'Shared export lost selected course or original text',
-    );
-    report['actual_course_json_file'] = exported.path;
-    // Separate codec comparison: preserve the MPEG-4 failure and original file.
-    // Success here must not be reported as MPEG-4 support.
-    if (Platform.isAndroid) {
-      final h264Path =
-          '${File(mediaPath).parent.path}/workspace-video-clock-h264.mp4';
-      require(
-        await File(h264Path).exists(),
-        'H.264 comparison fixture missing',
-      );
-      final comparison = File('${root.path}/h264-comparison.srt');
-      await comparison.writeAsString(
-        '1\n00:00:00,000 --> 00:00:00,400\nh264 comparison first\n\n2\n00:00:00,400 --> 00:00:00,800\nh264 comparison second\n',
-      );
-      await controller.importSubtitle(comparison.path, 'en');
-      await controller.attachMedia(h264Path);
-      await controller.playbackIntent({
-        'mode': {'mode': 'continuous'},
-      });
-      captureDevice.maskTexture = false;
-      nav.selectRoot(ShellPageId.study);
-      await frame();
-      await controller.playbackIntent({'play': <String, dynamic>{}});
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      await controller.playbackIntent({'pause': <String, dynamic>{}});
-      await frame();
-      final comparisonProperties = <String, dynamic>{};
-      for (final property in [
-        'vid',
-        'video-codec',
-        'video-params',
-        'current-vo',
-        'vo-configured',
-        'hwdec-current',
-        'track-list',
-        'path',
-        'pause',
-      ]) {
-        comparisonProperties[property] = await device.readPlaybackProperty(
-          property,
+    try {
+      // Separate codec comparison: preserve the MPEG-4 failure and original file.
+      // Success here must not be reported as MPEG-4 support.
+      if (Platform.isAndroid) {
+        final h264Path =
+            '${File(mediaPath).parent.path}/workspace-video-clock-h264.mp4';
+        require(
+          await File(h264Path).exists(),
+          'H.264 comparison fixture missing',
         );
+        final comparison = File('${root.path}/h264-comparison.srt');
+        await comparison.writeAsString(
+          '1\n00:00:00,000 --> 00:00:00,400\nh264 comparison first\n\n2\n00:00:00,400 --> 00:00:00,800\nh264 comparison second\n',
+        );
+        await controller.importSubtitle(comparison.path, 'en');
+        await controller.attachMedia(h264Path);
+        await controller.playbackIntent({
+          'mode': {'mode': 'continuous'},
+        });
+        captureDevice.maskTexture = false;
+        nav.selectRoot(ShellPageId.study);
+        await frame();
+        await controller.playbackIntent({'play': <String, dynamic>{}});
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await controller.playbackIntent({'pause': <String, dynamic>{}});
+        await frame();
+        final comparisonProperties = <String, dynamic>{};
+        for (final property in [
+          'vid',
+          'video-codec',
+          'video-params',
+          'current-vo',
+          'vo-configured',
+          'hwdec-current',
+          'track-list',
+          'path',
+          'pause',
+        ]) {
+          comparisonProperties[property] = await device.readPlaybackProperty(
+            property,
+          );
+        }
+        report['h264_comparison_properties'] = comparisonProperties;
+        await File(
+          '${root.path}/capture-request-h264.json',
+        ).writeAsString(jsonEncode({'name': 'study-video-h264'}), flush: true);
+        final ack = File('${root.path}/capture-study-video-h264.done');
+        final waiting = Stopwatch()..start();
+        while (!await ack.exists() && waiting.elapsedMilliseconds < 5000) {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+        report['h264_screencap_acknowledged'] = await ack.exists();
+        if (!await ack.exists()) {
+          (report['errors'] as List).add('H.264 comparison screencap missing');
+        }
+        if (comparisonProperties['vid'] == 'no') {
+          (report['errors'] as List).add(
+            'H.264 comparison video track disabled',
+          );
+        }
+        captureDevice.maskTexture = true;
+        report['h264_comparison_completed'] = true;
       }
-      report['h264_comparison_properties'] = comparisonProperties;
-      await File('${root.path}/capture-request-h264.json')
-          .writeAsString(jsonEncode({'name': 'study-video-h264'}), flush: true);
-      final ack = File('${root.path}/capture-study-video-h264.done');
-      final waiting = Stopwatch()..start();
-      while (!await ack.exists() && waiting.elapsedMilliseconds < 5000) {
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+    } catch (error, stack) {
+      (report['errors'] as List).add('H.264 comparison failed: $error\n$stack');
+      report['h264_comparison_completed'] = false;
+    }
+    try {
+      // Explicit synthetic provider replies exercise all preparation dispatches
+      // and the real review button; they are not semantic-quality evidence.
+      // The settings test publishes a separate profile. Restore this isolated
+      // grouping fixture before making any new provider requests.
+      await controller.api.configure(fixtureConfig, {
+        'fixture-key': 'synthetic-fixture-credential',
+      });
+      final reviewSubtitle = File('${root.path}/review-fixture.srt');
+      await reviewSubtitle.writeAsString(
+        '1\n00:00:00,000 --> 00:00:00,400\num hello world welcome to this local practice\n\n2\n00:00:00,400 --> 00:00:00,800\num good morning welcome to this local practice\n',
+      );
+      await controller.importSubtitle(reviewSubtitle.path, 'en');
+      report['review_fixture_import_notice'] = controller.notice;
+      require(
+        controller.sentences.first['raw_text'] ==
+            'um hello world welcome to this local practice',
+        'Review fixture import failed: ${controller.notice}',
+      );
+      await controller.prepare('zh');
+      report['review_fixture_prepare_notice'] = controller.notice;
+      final suggestion = controller.sentences.first;
+      require(
+        suggestion['has_ungrounded'] == true &&
+            suggestion['translation'] == '明确夹具译文' &&
+            (suggestion['diff'] as List).isNotEmpty &&
+            (fixtureOperations['verify_equivalence'] ?? 0) > 0,
+        'Prepared review lost ungrounded diff or translation: $suggestion',
+      );
+      nav.selectRoot(ShellPageId.review);
+      await frame();
+      OutlinedButton? adoptButton;
+      void findAdopt(Element element) {
+        final widget = element.widget;
+        if (widget is OutlinedButton &&
+            widget.child is Text &&
+            (widget.child as Text).data == '采纳文字建议') {
+          adoptButton = widget;
+        }
+        element.visitChildren(findAdopt);
       }
-      report['h264_screencap_acknowledged'] = await ack.exists();
-      if (!await ack.exists()) {
-        (report['errors'] as List).add('H.264 comparison screencap missing');
+
+      findAdopt(capture.currentContext! as Element);
+      require(
+        adoptButton?.onPressed != null,
+        'Actual review adoption button missing',
+      );
+      adoptButton!.onPressed!();
+      final adoption = Stopwatch()..start();
+      while (controller.busy && adoption.elapsedMilliseconds < 3000) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
       }
-      if (comparisonProperties['vid'] == 'no') {
-        (report['errors'] as List).add('H.264 comparison video track disabled');
-      }
-      captureDevice.maskTexture = true;
+      require(
+        controller.sentences.first['adopted_ungrounded'] == true &&
+            controller.sentences.first['raw_text'] ==
+                'um hello world welcome to this local practice' &&
+            controller.sentences.first['clean_text'] ==
+                'hello world welcome to this local practice',
+        'Review adoption did not preserve raw evidence and select suggested text',
+      );
+      await frame();
+      final reviewImage =
+          await (capture.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: 1);
+      final reviewBytes = await reviewImage.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      await File('${root.path}/review-diff.png')
+          .writeAsBytes(reviewBytes!.buffer.asUint8List());
+      reviewImage.dispose();
+      report['review_fixture_operations'] = fixtureOperations;
+      report['actual_review_adoption_button'] = true;
+      final exported = await controller.exportCourse();
+      final exportedCourse = jsonDecode(await exported.readAsString()) as Map;
+      require(
+        exportedCourse['material_id'] == controller.materialId &&
+            (exportedCourse['sentences'] as List).first['raw_text'] ==
+                'um hello world welcome to this local practice',
+        'Shared export lost selected course or original text',
+      );
+      report['actual_course_json_file'] = exported.path;
+      report['review_export_completed'] = true;
+    } catch (error, stack) {
+      (report['errors'] as List).add(
+        'Review/export scenario failed: $error\n$stack',
+      );
+      report['review_export_completed'] = false;
     }
     // The TXT entry must use the real Rust reading fallback, without a provider.
     final text = File('${root.path}/reading.txt');

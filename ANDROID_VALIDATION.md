@@ -106,3 +106,13 @@ MainActivity既有dev.linewise/media薄通道新增isEmulator，单点依据Buil
 完整构建55.7s、ABI/FFI检查与实际安装成功，固定5c9ac0c（含原子设置发布）；APK137,735,417字节、SHA-256 `565beea6bfaa70d19aac89eea529a1983106ad3799326215f23b8cb421cce951`。归档 `target/android-workspace-proof/20261017T105038Z-e629ff30a911`。debug原生日志明确：mpeg4_mediacodec报Unsupported or unknown profile、MediaCodec failed to start；回退yuv420p无法转换到mediacodec_embed，最终Could not initialize video chain，vid=no。当前模拟器该编码路径不支持，不能把问题笼统归因Surface或声称已修复；新H.264对照尚未跑到。
 
 本轮实际HTTP导入/翻译成功；rewrite删“um hello world”的um为1/3，超过共享20%改动率，正确回退并显示“修改超出允许范围，已保留原句”。工具要求diff/无据建议的断言因此拒收，不是产品守卫错误。下一轮改用八词句删一个填充词（12.5%），不改生产规则、不重派旧UUID。原始响应与失败proof已归档。八次终态音频误差100ms、空音轨pause=no/540→540的已知失败继续记录，设置重启/安全存储分项通过。整条新增采纳/导出/H.264链尚未完成。
+
+### 05f：独立H.264显示与完整审查导出链已收证
+
+完整构建27.3s、强ABI校验及安装成功；APK137,731,849字节、SHA-256 `90ce97847aacb6d046c1dbb3f87218b89c6e9ccdbd483bd8aca412d781a32bb2`。归档 `target/android-workspace-proof/20261017T105441Z-4cd216ef9e09`，报告到达completed_at。H.264与审查导出是独立try场景，失败不吞、分别记错误，不再互相阻断收证。
+
+`study-video-h264-device.png` 已亲自查看，真实ADB屏幕清晰显示彩条；原生vid=1、codec=h264、hwdec=mediacodec、vo=mediacodec_embed，内置AAC未选中而外部raw.wav选中。这只确认该H.264编码在此模拟器路径显示正常；原MPEG-4截图仍黑，不概括为所有视频格式修复。
+
+八词删一词的明确夹具经真实原始响应链，rewrite2次、独立verify1次、translate2次；审查页实际“采纳文字建议”按钮执行后保留完整raw_text，clean_text只删um。共享课程JSON实际写入并核验material_id/raw_text；TXT阅读降级通过。四档/设置重启/安全存储/日安排/书签/修订保留的既有分项继续通过。系统SAF/保存对话框点击、ARM真机与正式发行仍未由工具证明。
+
+本报告仍有且仅有3个已知失败：8次终态100ms、原MPEG-4轨禁用、空音轨pause=no且543→543稳定；因此status仍为failed，不称整轮全通过。下一批将迁移带generation的Clock/Ended与原生范围执行，旧Tick竞态与物理音频精度分别验证，不用新显示成功冲抵它们。

@@ -96,3 +96,5 @@ Android05c实际截图已取得（归档目录见ANDROID_VALIDATION），视频�
 05d完整构建/安装已运行（cff513b，归档 `20261017T103950Z-ef70bddd3bbc`）：模拟器专用mediacodec_embed确已选中，vid=no且原MPEG-4视频仍黑；未记渲染修复。八次终态音频误差均100ms；空音轨时pause=no虽然时钟稳定，状态隔离仍失败。工具在这个门中止，后半prepare/diff/采纳未执行。05e将保留错误并显式共享pause后继续后半链，新增debug/track-list及同源H.264独立对照；不把新编码成功覆盖旧编码失败。共享generation/Clock/Ended尚未接线，旧Tick竞态另批解决。
 
 05e完整构建55.7s，固定5c9ac0c，实际安装SHA565beea6…cce951（137,735,417字节）。mpv debug确认MPEG-4 MediaCodec不支持该profile，软件yuv420p又不兼容mediacodec_embed，因此video chain失败；原黑屏证据保留。新prepare真实导入/翻译成功，但三词删一词超过共享20%改动率，正确回退无diff，工具拒收。已将下一轮夹具改成八词删一词，不修改生产规则；采纳/导出/H.264尚未执行。原始响应、SQLite/outbox、日志与图在 `target/android-workspace-proof/20261017T105038Z-e629ff30a911`。当前controller已由root原子settings批交回，Clock/Ended接线待本链收证后独立实现。
+
+05f已到completed_at（完整27.3s，APK90ce9784…a32bb2，归档 `20261017T105441Z-4cd216ef9e09`）。H.264独立真实ADB图已查看清晰彩条，vid1/h264/mediacodec/embed；原MPEG-4继续黑屏。真实prepare包含2rewrite/1独立verify/2translate，实际采纳按钮保留raw、clean只删um；共享JSON写盘核对、TXT及既有学习/设置项通过。报告仍仅3个已知errors：八次100ms、MPEG-4轨禁用、空音轨pause=no/543稳定；不得写成全通过。新增两个scenario独立try，原始失败门保留。下一批Clock/Ended接线后需真实最新DLL/Android包复测，不能从Rust回归直接推断平台竞态已修。
