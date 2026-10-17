@@ -396,9 +396,9 @@ void main() {
       try {
         var serial = 0;
         for (final variant in ['audio_source', 'audio_pcm']) {
-          // The existing provider identity includes job_root. Both first-entry
-          // cases intentionally use this exact same config, not an invented
-          // identity normalization or a shared database.
+          // Both first entries use identical configuration and separate DBs.
+          // The shared source cache may reuse an already verified decoded WAV;
+          // independent ASR first calls do not imply two independent decodes.
           final config = {
             'executable': env['LINEWISE_WHISPER_CLI']!,
             'ffmpeg': env['LINEWISE_FFMPEG']!,
