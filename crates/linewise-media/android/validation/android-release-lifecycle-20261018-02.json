@@ -1,0 +1,221 @@
+{
+  "run_id": "android-release-physical-20261018-02",
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "build_mode": "release",
+  "entrypoint": "lib/main.dart",
+  "debuggable": false,
+  "signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "apk_sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+  "installed_apk_sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+  "new_packaged_JNI": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1781104,
+      "sha256": "8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79",
+      "build_run_id": "20261017T173321Z-f2a0f79680fb"
+    },
+    {
+      "abi": "x86_64",
+      "bytes": 2074152,
+      "sha256": "4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52",
+      "build_run_id": "20261017T173321Z-f2a0f79680fb"
+    }
+  ],
+  "preservation": {
+    "install_r": true,
+    "no_data_clear_or_uninstall": true,
+    "old_task_rows_visible": true,
+    "previous_95s_task_4_stopped_via_actual_UI_to_unblock_FIFO": true,
+    "old_run02_not_touched": true,
+    "postupdate_private_hash_independently_read": false
+  },
+  "lifecycle": {
+    "source_kind": "natural_course_excerpt",
+    "source_sha256": "df410249a60418a06d173cea0d1a7d4dcb9e0e60a7af3424592461561b41741c",
+    "offset_seconds": "293.489",
+    "frames": 1520000,
+    "sample_rate": 16000,
+    "new_source_not_old_cached_task": true,
+    "actual_default_SAF_and_recognition_button": true,
+    "key": {
+      "request_id": "01a14b1d-c4a0-7ff0-b260-e03956d5340b",
+      "worker": {
+        "owner_id": "ffi-24099-0",
+        "term": 6
+      },
+      "generation": 1,
+      "stage_id": "2000399769d16c3c9294d5ceea1465fad94bee7da80265be3865b023287cfddd",
+      "attempt": 1,
+      "request_hash": "c6c748084e4cd918ffd36ed7e83e4fe99457cabb62e84b3513f18917c42e5078",
+      "broker_session": "native-audio-v1:410d6ae4d909555ff51f8e70ef69b85b1b31847e05c8feb57e05ad16582c7aab"
+    },
+    "one_CLEAR_TASK_attempt": true,
+    "old_onDestroy_activity_token": 95769843,
+    "new_onCreate_activity_token": 87426133,
+    "new_create_preceded_old_destroy": true,
+    "pid_before_after_final": 24099,
+    "continuous_next_windows": [
+      [
+        0,
+        0,
+        480000
+      ],
+      [
+        1,
+        480000,
+        960000
+      ],
+      [
+        2,
+        960000,
+        1440000
+      ],
+      [
+        3,
+        1440000,
+        1520000
+      ]
+    ],
+    "index_2_then_HOME": true,
+    "index_3_started_in_background": true,
+    "FGS_present_at_background_index_3": true,
+    "automatic_FGS_absent_after_final_window_plus_25s_before_return": true,
+    "same_Dart_progress_page_preserved_on_normal_Launcher_return": true,
+    "original_task_UI": "task 5 / needs_manual / segment (no semantic service configured)",
+    "automatic_FGS_absent_after_UI_return": true,
+    "new_SAF_picker_after_recreation_returned_selected_private_copy": true,
+    "new_picker_did_not_start_FGS": true,
+    "whole_course_completed": false
+  },
+  "memory": {
+    "samples": [
+      {
+        "index": 0,
+        "pss_kB": 515107,
+        "rss_kB": 631108
+      },
+      {
+        "index": 1,
+        "pss_kB": 628318,
+        "rss_kB": 745876
+      },
+      {
+        "index": 2,
+        "pss_kB": 607656,
+        "rss_kB": 725372
+      },
+      {
+        "index": 3,
+        "pss_kB": 398232,
+        "rss_kB": 516172
+      }
+    ],
+    "sample_max_is_not_process_high_water": true,
+    "400MB_optimization_target_passed": false
+  },
+  "limits": {
+    "run_as_rejected": true,
+    "old_testAPK_used": false,
+    "private_raw_or_DB_BLOB_independently_read": false,
+    "actual_mapped_SO_hash_claimed": false,
+    "transcript_or_word_timestamp_quality_acceptance": false,
+    "previous_failed_run_replaced": false,
+    "4h_started_as_of_this_receipt": false
+  },
+  "evidence_root": "target/android-release-physical/20261018-02",
+  "evidence": {
+    "install-summary.json": {
+      "bytes": 3897,
+      "sha256": "c2e6a4e4aaf6b63fb3c57b2e2f5d80a75db9542bb5d2cfc388b0c7f96ec7d881"
+    },
+    "release02-ui-actions.json": {
+      "bytes": 1533,
+      "sha256": "e1e413b12c44f5e09044e336b576e5e8cce1760879a73bb85b9ae91af7190d77"
+    },
+    "lifecycle-system-events.log": {
+      "bytes": 7087,
+      "sha256": "df1e15eda3c14cd1f0439efa3e9cb09676c9f48b156cce6c8440871f66390b24"
+    },
+    "lifecycle-next-start.log": {
+      "bytes": 2127,
+      "sha256": "cc6e7505c221d191b353caa9726ece528c883e8ca260b5d7f8c8ca722b6c9ae7"
+    },
+    "lifecycle-runtime-observation.json": {
+      "bytes": 2904,
+      "sha256": "36491a47f09eb2286dc87bc98a43440b8953bba7129649e6c7dd44e4c3e6bfb3"
+    },
+    "lifecycle-clear-task-result.txt": {
+      "bytes": 204,
+      "sha256": "61e12aeca5b9dc2bc392ab86a2dfb8d5450844f9519326efa5c922aeccd06c0d"
+    },
+    "lifecycle-home-result.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lifecycle-return-from-home.txt": {
+      "bytes": 337,
+      "sha256": "25826a5c9a2dcdb30b4ebcbde12bb65026f76d25ec3b3906ebb1584fe4bdd20d"
+    },
+    "lifecycle-before-services.txt": {
+      "bytes": 2274,
+      "sha256": "bd7cce8d6df8021f63c79c2774ddcfa03ee564f2c121c01d2c8b6d2dcb0fffbb"
+    },
+    "lifecycle-after-recreate-services.txt": {
+      "bytes": 2271,
+      "sha256": "9a7eac89f9ba3bf1b8cd41c111e91151e80523b34ac32962d37776422f2644f0"
+    },
+    "lifecycle-background-final-window-services.txt": {
+      "bytes": 2277,
+      "sha256": "8c32f4a8d64ea6b517e169bfa3f6342b341f87d934c11814f0f467228b6dfa03"
+    },
+    "lifecycle-final-services.txt": {
+      "bytes": 68,
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c"
+    },
+    "lifecycle-after-terminal-ui-services.txt": {
+      "bytes": 68,
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c"
+    },
+    "after-rebound-saf-services.txt": {
+      "bytes": 68,
+      "sha256": "44009d1664d1b66d17ec4859a9e03642b0125d242c05eac9c101806e2397fb7c"
+    },
+    "lifecycle-at-0-meminfo.txt": {
+      "bytes": 3482,
+      "sha256": "670709630f83c8a17bd04aa4526a658aa3ee92b9d60766f6c0ff2a24ab48aba2"
+    },
+    "lifecycle-at-1-meminfo.txt": {
+      "bytes": 3482,
+      "sha256": "f418f65a3e8e16858f2f15a291e728317fa0950e17a6c19831510a413d7669b3"
+    },
+    "lifecycle-at-2-meminfo.txt": {
+      "bytes": 3482,
+      "sha256": "a2036c91c0e27ad1f2a31c02736210db05d3f4107342e69770425d01751b9936"
+    },
+    "lifecycle-at-3-meminfo.txt": {
+      "bytes": 3395,
+      "sha256": "3dbac33ad6e82374e4054dab8fa84e85b0635d9f7978b11a9811777af98066fd"
+    },
+    "ui-012.xml": {
+      "bytes": 15300,
+      "sha256": "69daeb4795e1b12724c575bc8c30e4ab1c4c9877492074f8239570e2b3dd4e67"
+    },
+    "ui-013.xml": {
+      "bytes": 15300,
+      "sha256": "69daeb4795e1b12724c575bc8c30e4ab1c4c9877492074f8239570e2b3dd4e67"
+    },
+    "ui-018.xml": {
+      "bytes": 19261,
+      "sha256": "69836c49eac1d1cd70849fd9ae9c933a8f546b5b79077fe6f8fd82b2ca650a61"
+    }
+  }
+}

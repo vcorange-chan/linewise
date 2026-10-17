@@ -288,3 +288,32 @@ were not started after the real lifecycle cleanup failure. No extra testing
 interface, old instrumentation, debug permission, or production-source edit was
 used to bypass Release restrictions. Immutable scoped evidence is recorded in
 `validation/android-release-lifecycle-20261018-01.json`.
+
+The next default-main Release at `ecd5bc5e66751f5a282c656a413ba3d1c3a23480`
+uses the process-owned cached FlutterEngine repair and preserves the failed
+run above. Its APK/installed SHA-256 is
+`2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1`;
+both source-bound packaged JNI hashes remain unchanged. It was installed with
+`-r`, remains nondebuggable and development-signed, and uses no old test APK.
+
+An independent natural 95-second source (offset 293.489 s, SHA-256
+`df410249a60418a06d173cea0d1a7d4dcb9e0e60a7af3424592461561b41741c`)
+was selected through actual default-page SAF and submitted as a new UUID.
+One CLEAR_TASK launch during window 1 produced real old-token 95769843
+`onDestroy` and new-token 87426133 `onCreate`, with PID 24099 unchanged.
+The same execution key progressed through all four exact original-frame windows.
+After window 2, Home sent the app to the background; window 3 started there with
+the foreground service present. At final-window start +25 s, before returning
+to the app, the service was absent. Normal Launcher return retained the Dart
+progress page and original task row at `needs_manual / segment`; another service
+dump remained empty. No external semantic provider was configured, so this does
+not claim whole-course completion.
+
+The recreated Activity also opened a fresh real SAF picker, selected an existing
+test WAV, and received its new private-copy path in the import page. Selection
+alone did not start the service. These actual results resolve the scoped
+recreation/automatic-cleanup failure without changing the earlier negative proof.
+Release private raw/DB hashes and transcript quality remain unverified. The
+four-hour run was not yet started when this receipt was frozen; it will use a
+separate task/evidence record. See
+`validation/android-release-lifecycle-20261018-02.json`.
