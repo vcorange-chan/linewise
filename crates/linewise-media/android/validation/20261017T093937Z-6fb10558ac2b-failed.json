@@ -1,0 +1,23 @@
+{
+  "run_id": "20261017T093937Z-6fb10558ac2b",
+  "status": "failed_word_timing_evidence",
+  "segments": 1,
+  "word_evidence_count": 0,
+  "expected_word_count": 15,
+  "actual_normalized_word_count": 15,
+  "word_edit_distance": 0,
+  "word_error_rate": 0.0,
+  "runtime": {
+    "max_rss_kb": 425884,
+    "chunk_seconds": 30,
+    "flash_attention": false,
+    "engine": "whisper.cpp-1.9.5"
+  },
+  "raw_response_sha256": "2699e9850b110bd4a9f67910b78496c8f3221c17b19b148eb88a48de71f4e452",
+  "cancellation_tested": false,
+  "installed_profile_build_id": "20261017T092658Z-2f93bc8adecd",
+  "diagnosis": "Normalized transcript matches the fixed 15-word oracle exactly; JNI conservatively returned no admissible word timing. Cancellation branch was not reached.",
+  "source_metrics_sha256": "c0493acadc5f1736ce8034c8c8ce63e53a31ef06251b6e8b3262bd6ec2bdbad5",
+  "model_sha256": "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7",
+  "model_bytes": 32152673
+}

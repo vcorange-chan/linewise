@@ -44,6 +44,10 @@ AOT/profile 包另由无排除任务完整构建，build_id `20261017T092658Z-2f
 
 该 profile 测试在真实视频解码后启动界面，ASR 前 RSS 251,964KB（258,011,136 bytes），包含解码后缓存、界面/框架和已加载 Rust，不是纯空白 Flutter 基线。ASR 内峰值 497,692KB；完成取消后读取 `/proc/self/status` 的最终 VmHWM 为 **499,384KB（511,369,216 bytes），仍未过400MB**。表中 profile 行取最终进程峰，旧行仅有 JNI 返回时 `getrusage` 峰。模型运行期相对 ASR 前 RSS 增加约252MB，这是观测差值，不把各阶段高水位机械相加当内存归因。正式 release、真机、播放同时运行的最坏情况仍需分别实测。
 
+同一已安装 profile APK 单独比较官方开发测试 `tiny-q5_1`，不改产品默认：32,152,673 bytes，SHA256 `818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7`。失败 run `20261017T093937Z-6fb10558ac2b` 的归一化全文15词匹配（WER=0），但原生词戳未满足既有严格约束，JNI清空该句 words（0条），因此被 oracle 正确拒收。JNI内峰425,884KB（436,105,216 bytes），**依然超过400MB，也没有有效词级证据**；取消分支未执行、最终进程峰未测，不列入成功性能表。原始响应和失败诊断保留在该run目录；Git保存失败摘要。
+
+内存源码定位（固定 upstream commit）：`whisper_init_state` 先按模型 `n_audio_ctx` 分配 KV，分别初始化 conv/encode/cross/decode 图，decoder按 `n_text_ctx` 最坏批；`full_params.audio_ctx` 到实际 full 调用才设置。仅把已很短的输入切更小，不能据此保证降低初始化高水位。vocab×文本context的 `reserve` 也只是容量，不能直接当RSS或声称可节省同等内存；后续优化须保留正确文本、真实正词戳和取消证据。
+
 显式量化：先 `build_whisper.py --sdk <SDK> --abi x86_64 --quantizer`，再 `quantize_model.py --adb <adb> --model <本地GGML> --output <新文件> --type q4_0`，运行固定官方离线工具且拒绝覆盖。
 
 设备重跑：主包/测试包安装后，运行 `verify_asr.py --adb <adb> --model <显式模型>`，默认使用 Git 内固定合成测试资产 `src/androidTest/assets/hello.fixture.wav`，SHA256 `19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0`；它只进测试包，不进主包。可用 `--audio` 明确覆盖，但须符合固定原文 oracle。Windows 的 `adb shell` 标准输入会在 0x1a 处截断；脚本使用二进制 adb push 后复制入测试应用私有目录，并逐文件 SHA256 核对，避免把截断文件误判成推理问题。
