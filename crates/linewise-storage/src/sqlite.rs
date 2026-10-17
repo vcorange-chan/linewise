@@ -17,6 +17,8 @@ mod file_commands;
 mod learning;
 #[path = "processing_commands.rs"]
 mod processing_commands;
+#[path = "processing_queue.rs"]
+mod processing_queue;
 #[path = "review.rs"]
 mod review;
 
@@ -50,7 +52,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 13 {
+        if version > 14 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -144,6 +146,13 @@ impl SqliteStores {
             tx.pragma_update(None, "user_version", 13).map_err(io)?;
             tx.commit().map_err(io)?;
         }
+        if version < 14 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0014.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 14).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
         let input_root = if let Some(path) = connection
             .path()
             .filter(|p| !p.is_empty() && *p != ":memory:")
@@ -181,7 +190,8 @@ impl SqliteStores {
             checkpoints: store.clone(),
             materials: store.clone(),
             idempotency: store.clone(),
-            learning: store,
+            learning: store.clone(),
+            queue: store,
         })
     }
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, StorageError> {

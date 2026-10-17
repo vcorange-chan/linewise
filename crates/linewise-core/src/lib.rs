@@ -35,6 +35,7 @@ pub mod parse;
 pub mod playback;
 pub mod ports;
 pub mod practice;
+pub mod processing_queue;
 pub mod resegment;
 pub mod scoring;
 pub mod segmentation;

@@ -186,4 +186,77 @@ pub struct StoreBundle {
     pub materials: std::sync::Arc<dyn MaterialRepo>,
     pub idempotency: std::sync::Arc<dyn IdempotencyStore>,
     pub learning: std::sync::Arc<dyn LearningRepo>,
+    pub queue: std::sync::Arc<dyn ProcessingQueueRepo>,
+}
+
+/// Durable user-command queue. OS worker exclusion belongs to bootstrap; no
+/// method here grants authority to resend an existing provider task.
+pub trait ProcessingQueueRepo: Send + Sync {
+    /// Database-derived identity; callers must not choose another lock path.
+    /// The repository does not acquire this OS lock or grant retry authority.
+    fn worker_lock_path(&self) -> Result<std::path::PathBuf, StorageError>;
+    fn enqueue(
+        &self,
+        job: &crate::processing_queue::NewProcessingJob,
+        capacity: Option<u64>,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn get(
+        &self,
+        key: &str,
+    ) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
+    fn snapshot(&self) -> Result<crate::processing_queue::QueueSnapshot, StorageError>;
+    fn start_worker(
+        &self,
+        proof: &crate::processing_queue::ExclusiveWorkerProof,
+    ) -> Result<crate::processing_queue::WorkerLease, StorageError>;
+    fn recover(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+    ) -> Result<Vec<crate::processing_queue::ProcessingJob>, StorageError>;
+    fn claim_next(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+    ) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
+    fn resume(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        expected_revision: u64,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn progress(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        generation: u64,
+        expected_revision: u64,
+        stage: crate::Stage,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn complete(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        generation: u64,
+        expected_revision: u64,
+        result: &[u8],
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn fail(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        generation: u64,
+        expected_revision: u64,
+        failure: &crate::processing_queue::JobFailure,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn cancel(
+        &self,
+        key: &str,
+        expected_revision: u64,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
+    fn settle_cancel(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        generation: u64,
+        expected_revision: u64,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError>;
 }
