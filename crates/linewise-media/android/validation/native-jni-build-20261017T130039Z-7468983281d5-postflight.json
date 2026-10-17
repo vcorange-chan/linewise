@@ -1,0 +1,45 @@
+{
+  "run_id": "20261017T130039Z-7468983281d5",
+  "scope": "real_default_jni_two_abi_build_postflight",
+  "passed": true,
+  "artifacts": [
+    {
+      "abi": "x86_64",
+      "bytes": 2047032,
+      "sha256": "4960dd5d0673b9360e3e5d26693c0cf9fe0bbfe85020c0faaf0f91e1e3d70e76",
+      "elf_machine": 62,
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "required_jni_exports": [
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative"
+      ],
+      "adapter_inputs_match": true,
+      "previous_pair_archive_verified": true,
+      "overlay": null
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1758944,
+      "sha256": "4f9a9194fff67ebe2d9aac822a1ebbcc2efc52bd0db0e104c852546ee28ebb45",
+      "elf_machine": 183,
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "required_jni_exports": [
+        "Java_dev_linewise_media_LocalWhisper_transcribeNative",
+        "Java_dev_linewise_media_LocalWhisper_cancelNative"
+      ],
+      "adapter_inputs_match": true,
+      "previous_pair_archive_verified": true,
+      "overlay": null
+    }
+  ],
+  "models_run": 0,
+  "apk_or_device_runtime_validation": false
+}

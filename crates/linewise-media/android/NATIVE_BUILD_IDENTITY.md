@@ -81,3 +81,32 @@ rejected for missing adapter identity, without changing either file or metadata:
 These are guard tests and an actual rejection check, not a new native build or
 client runtime validation. The old binaries must remain rejected until the next
 explicit two-ABI default rebuild completes and its new hashes are verified.
+
+## Explicit default rebuild completed
+
+After committing the guard as `329edbf`, build run
+`20261017T130039Z-7468983281d5` completed both default ABIs with no model runs.
+Both receipts bind the C++ cancellation fix `94b1a2e` through adapter SHA-256
+`514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76`
+and header SHA-256
+`394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265`.
+
+| ABI | Bytes | New library SHA-256 |
+| --- | ---: | --- |
+| x86_64 | 2,047,032 | `4960dd5d0673b9360e3e5d26693c0cf9fe0bbfe85020c0faaf0f91e1e3d70e76` |
+| arm64-v8a | 1,758,944 | `4f9a9194fff67ebe2d9aac822a1ebbcc2efc52bd0db0e104c852546ee28ebb45` |
+
+The real `check-jni-inputs` consumer accepted both new pairs. Postflight checked
+actual ELF64 little-endian machines 62/183, all three PT_LOAD alignments of 16 KiB,
+both required LocalWhisper JNI exports, exact source-bound receipts, and previous
+pair archive hashes. Both `decoder_init_overlay` values are null. The original
+default binaries/proofs remain under the run's `previous/` directories with their
+rejection facts, and the newly built pairs remain under `built/`.
+
+Tracked evidence is
+`validation/native-jni-build-20261017T130039Z-7468983281d5.json` and
+`validation/native-jni-build-20261017T130039Z-7468983281d5-postflight.json`.
+The rebuilt ignored defaults can now be used for APK packaging; existing APKs
+were not changed by this build. Actual app/service/JNI execution on the emulator
+or a physical device remains a separate acceptance step. The requested shared
+Rust 30-second checkpoint/recovery protocol is not implemented by this rebuild.

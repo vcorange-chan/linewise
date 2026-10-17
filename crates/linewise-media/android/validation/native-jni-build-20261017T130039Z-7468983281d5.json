@@ -1,0 +1,91 @@
+{
+  "run_id": "20261017T130039Z-7468983281d5",
+  "status": "complete",
+  "models_run": 0,
+  "abis": [
+    "x86_64",
+    "arm64-v8a"
+  ],
+  "adapter_base_inputs": {
+    "version": 1,
+    "sources": {
+      "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76",
+      "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+      "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+      "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+    },
+    "decoder_init_overlay": null
+  },
+  "artifacts": [
+    {
+      "abi": "x86_64",
+      "bytes": 2047032,
+      "sha256": "4960dd5d0673b9360e3e5d26693c0cf9fe0bbfe85020c0faaf0f91e1e3d70e76",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T130039Z-7468983281d5"
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1758944,
+      "sha256": "4f9a9194fff67ebe2d9aac822a1ebbcc2efc52bd0db0e104c852546ee28ebb45",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T130039Z-7468983281d5"
+    }
+  ],
+  "previous": [
+    {
+      "abi": "x86_64",
+      "files": [
+        {
+          "name": "liblinewise_whisper.so",
+          "bytes": 2043192,
+          "sha256": "eb5f52c737db7c5e729cc9551080343227c31b9dccac87d25266489d0a8a9c38"
+        },
+        {
+          "name": "liblinewise_whisper.json",
+          "bytes": 223,
+          "sha256": "111f76e8e9156dba5643626ac773bba0cdd6cc637580506c0c6e75a47f8b7c79"
+        }
+      ],
+      "current_source_validation": "rejected_missing_or_stale_build_identity"
+    },
+    {
+      "abi": "arm64-v8a",
+      "files": [
+        {
+          "name": "liblinewise_whisper.so",
+          "bytes": 1755592,
+          "sha256": "6e4d7ecdb3f007cee59253b914689bcee31b04c47e93cdbc7b5aa986983ceba5"
+        },
+        {
+          "name": "liblinewise_whisper.json",
+          "bytes": 226,
+          "sha256": "fbe6d36a7a33bb1128a5ec107345826b80d48a8665188f711feb204e9cb8b91b"
+        }
+      ],
+      "current_source_validation": "rejected_missing_or_stale_build_identity"
+    }
+  ]
+}
