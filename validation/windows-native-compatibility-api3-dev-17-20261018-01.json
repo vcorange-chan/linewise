@@ -1,0 +1,717 @@
+{
+  "validation_id": "windows-native-compatibility-api3-dev-17-20261018-01",
+  "recorded_at": "2026-10-17T19:38:44.205917+00:00",
+  "status": "passed",
+  "scope": "Remaining seventeen actual native tests on the same API3 development pair; not a new Release candidate",
+  "actual_run": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "reported_seconds": 25,
+    "command": "flutter test --no-pub test/native_import_test.dart test/native_entry_contract_test.dart test/native_processing_contract_test.dart test/native_playback_contract_test.dart test/native_subtitle_format_contract_test.dart --reporter expanded",
+    "log": {
+      "path": "target/native-compat-api3-17-01/actual-test-01.log",
+      "sha256": "5db08999bade390c61e5b002f9ef3838b43086051efaf110d6c3f2f8976ec08e"
+    },
+    "test_sources": [
+      {
+        "path": "apps/linewise_app/test/native_import_test.dart",
+        "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d",
+        "cases": 1,
+        "before_snapshot": {
+          "path": "target/native-compat-api3-17-01/test-sources-before/native_import_test.dart",
+          "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d"
+        },
+        "before_after_identical": true
+      },
+      {
+        "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+        "sha256": "eb66ca54daba5628e3d9a701acec828fa69967e77f94da57b51dce316bf927df",
+        "cases": 6,
+        "before_snapshot": {
+          "path": "target/native-compat-api3-17-01/test-sources-before/native_entry_contract_test.dart",
+          "sha256": "eb66ca54daba5628e3d9a701acec828fa69967e77f94da57b51dce316bf927df"
+        },
+        "before_after_identical": true
+      },
+      {
+        "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+        "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+        "cases": 6,
+        "before_snapshot": {
+          "path": "target/native-compat-api3-17-01/test-sources-before/native_processing_contract_test.dart",
+          "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3"
+        },
+        "before_after_identical": true
+      },
+      {
+        "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+        "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f",
+        "cases": 1,
+        "before_snapshot": {
+          "path": "target/native-compat-api3-17-01/test-sources-before/native_playback_contract_test.dart",
+          "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f"
+        },
+        "before_after_identical": true
+      },
+      {
+        "path": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+        "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2",
+        "cases": 3,
+        "before_snapshot": {
+          "path": "target/native-compat-api3-17-01/test-sources-before/native_subtitle_format_contract_test.dart",
+          "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2"
+        },
+        "before_after_identical": true
+      }
+    ],
+    "test_expectations_modified_for_this_run": false,
+    "source_files_modified_for_this_batch": false
+  },
+  "native_identity": {
+    "parent_source_proof": {
+      "path": "target/workspace-events-native-01/build-source.json",
+      "sha256": "5c2864c9d0db78939f7efdd4e00e49f5b58c1f1916cab4a2265e7ebb96a5cfb0"
+    },
+    "artifacts": [
+      {
+        "path": "target/workspace-events-native-01/linewise_ffi.dll",
+        "sha256": "33d125c78045dd019997db42f368d2bdb913362023e1aa91038a91e4bc6ecf94",
+        "bytes": 18897920
+      },
+      {
+        "path": "target/workspace-events-native-01/linewise-headless.exe",
+        "sha256": "0928f997e807a5a801877e519546bd47bd77eb86c1471954aed65ae6236b7af2",
+        "bytes": 17672192
+      }
+    ],
+    "current_native_inputs": 204,
+    "after_build_only_no_independent_before_guard": true,
+    "uncommitted_parent_production_changes_not_a_fixed_release_commit": true,
+    "post_test_source_hash_changes_against_parent_snapshot": [],
+    "does_not_reuse_old0c_release_DLL_or_old203_proof": true
+  },
+  "counting": {
+    "previous_original8_not_rerun_bridge1": true,
+    "remaining_original7": {
+      "native_import": 1,
+      "native_entry_contract": 6
+    },
+    "additional": {
+      "native_processing_contract": 6,
+      "native_playback_contract": 1,
+      "native_subtitle_format_contract": 3
+    },
+    "sum_actual_this_batch": 17,
+    "API3_transport3_and_bridge1_not_repeated": "validation/windows-transport-contract-api3-dev-20261018-01.json",
+    "media_event2_not_repeated_here": true,
+    "case_counts_not_branch_or_checkpoint_counts": true
+  },
+  "independent_oracle": {
+    "core_and_processing": {
+      "path": "target/native-compat-api3-17-01/independent-native-oracle.json",
+      "sha256": "1b1a54a0c7ca1f0d78580a43f4cd9bd833c9f3fd273d6c75166fbb1856f13383"
+    },
+    "formats_and_playback": {
+      "path": "target/native-compat-api3-17-01/independent-extra-oracle.json",
+      "sha256": "b9f2e1e5769dc8110d2ff64a31a38f2a08292cffaff036a32e3840b52a36756d"
+    },
+    "retained_actual_SQLite_databases": 32,
+    "integrity_and_raw_response_SHA_verified": true,
+    "entry_six_pairs": [
+      {
+        "case": "business-4fa3b7c3",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/business-4fa3b7c3",
+        "sha256": "ecd400881c0ad1fca414bb4b860467823910d37b4f654a6c347449a634038651",
+        "http_per_entry": 1
+      },
+      {
+        "case": "queue-4b98a5d8",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/queue-4b98a5d8",
+        "sha256": "de28ba5ec7eb93f8edcab4f1035a56d2810d00b300254f916e687aeb5043f197",
+        "http_per_entry": 1
+      },
+      {
+        "case": "preferences-review-141cd3d1",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/preferences-review-141cd3d1",
+        "sha256": "9cb9a4195c8edeb34f0e1953ccb9e7e45dd177ddac098248e10d3308a4bfb48b",
+        "http_per_entry": 1
+      },
+      {
+        "case": "bookmark-playback-9c16864b",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/bookmark-playback-9c16864b",
+        "sha256": "3cdda61c8bb6e0ab2bf6b9424a23d276f539d7e8d2f721dc09741e8c3e0620e8",
+        "http_per_entry": 1
+      },
+      {
+        "case": "reading-errors-9de117f3",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/reading-errors-9de117f3",
+        "sha256": "717dfd4a21fcf165c1841adb8e9c7c746953aee5f4a5812988b74d0d6ec094f9",
+        "http_per_entry": 0
+      },
+      {
+        "case": "resume-not-sent-86e83d4d",
+        "private_evidence": "target/native-compat-api3-17-01/entry-evidence/resume-not-sent-86e83d4d",
+        "sha256": "426a18d9279abfdb042be7e7c6f1e4b878e6fed7ec270e7c068a2647451115eb",
+        "http_per_entry": 1
+      }
+    ],
+    "processing_twelve_databases": [
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/audio_pcm/independent-rpc/state.sqlite",
+        "sha256": "edf1db12b4c0d4cde32fdc7eec0b81728b3cfc47da46744540466e33e854c82b",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/audio_pcm/state.sqlite",
+        "sha256": "4cd17c277824028a063937ae824a33f8fa9961e7fe08327e132695349eb39060",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/audio_source/independent-rpc/state.sqlite",
+        "sha256": "8e1c33a9e8ceb3a815e4989b9abd2bd555f650613b397501df70fc844c2e61af",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/audio_source/state.sqlite",
+        "sha256": "ecd98290396b33f36191f05dedd9cdd13553c9f1d20a17950f4e2de59f6d5cc1",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/native_audio_source/independent-rpc/state.sqlite",
+        "sha256": "3e06fdbe1fbcd3571d351b4af579e45018ab74ac51417a15fb09f519045d1c7d",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 0,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/native_audio_source/state.sqlite",
+        "sha256": "8a1ea97c12db202d0c420cac644841c468260bdf023ef46e931f41201f99615e",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 0,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "needs_manual"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/saved-transcript/independent-rpc/state.sqlite",
+        "sha256": "ddb36a62808b6356d45a4e7f1953988165b9e0eff6f08b2f1d7765554f0ba486",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 2,
+          "task_dispatch": 2,
+          "dispatch_attempt_audit": 4,
+          "raw_responses": 2,
+          "materials": 1,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "completed"
+        ],
+        "raw_response_count_verified": 2
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/saved-transcript/state.sqlite",
+        "sha256": "71da30a6d2d72ac788877736a6aed7c965abed059c4a6a81f172c8834368fc45",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 2,
+          "task_dispatch": 2,
+          "dispatch_attempt_audit": 4,
+          "raw_responses": 2,
+          "materials": 1,
+          "file_commands": 1,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "completed"
+        ],
+        "raw_response_count_verified": 2
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/subtitle-prepare-attach/independent-rpc/state.sqlite",
+        "sha256": "7906e9b8e4acba2446e35beb10be7aab89e4517914209ef588d032f49c68d6fe",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 4,
+          "task_dispatch": 4,
+          "dispatch_attempt_audit": 8,
+          "raw_responses": 4,
+          "materials": 1,
+          "file_commands": 0,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "completed",
+          "completed"
+        ],
+        "raw_response_count_verified": 4
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/subtitle-prepare-attach/state.sqlite",
+        "sha256": "0c5b2b4813aa9884917afdbd2cd19b899dd9bfb6498400242aea2aec925d19e6",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 4,
+          "task_dispatch": 4,
+          "dispatch_attempt_audit": 8,
+          "raw_responses": 4,
+          "materials": 1,
+          "file_commands": 0,
+          "reading_drafts": 0
+        },
+        "job_states": [
+          "completed",
+          "completed"
+        ],
+        "raw_response_count_verified": 4
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/text-file/independent-rpc/state.sqlite",
+        "sha256": "f33bdf2fe9e39f4247797fea57d74f3d89e375a2822f625a49e9620c29bf824d",
+        "counts": {
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 1
+        },
+        "job_states": [
+          "completed"
+        ],
+        "raw_response_count_verified": 0
+      },
+      {
+        "path": "target/native-compat-api3-17-01/processing-evidence/text-file/state.sqlite",
+        "sha256": "1f4636f6754593cd0cd76b05aa79a239e913b5055a56d7beb02373b63ac7c2f6",
+        "counts": {
+          "processing_jobs": 2,
+          "processing_commands": 2,
+          "tasks": 0,
+          "task_dispatch": 0,
+          "dispatch_attempt_audit": 0,
+          "raw_responses": 0,
+          "materials": 0,
+          "file_commands": 1,
+          "reading_drafts": 2
+        },
+        "job_states": [
+          "completed",
+          "completed"
+        ],
+        "raw_response_count_verified": 0
+      }
+    ],
+    "processing_all_stable_job_fields_exact": [
+      "request_id",
+      "operation",
+      "state",
+      "stage",
+      "revision",
+      "generation",
+      "cancel_requested",
+      "result",
+      "failure",
+      "enqueue_seq"
+    ],
+    "processing_full_stable_Assets_equal": true,
+    "processing_uncontrolled_paths_real_file_correspondence": [
+      {
+        "field": "raw_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      },
+      {
+        "field": "clean_audio_path",
+        "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+        "pcm": {
+          "frames": 32000,
+          "channels": 1,
+          "sample_rate_hz": 16000,
+          "sample_width": 2
+        },
+        "distinct_runtime_paths_retained": true
+      }
+    ],
+    "processing_fixture_HTTP_operations": {
+      "group_fragments": 4,
+      "rewrite_sentence": 2,
+      "verify_equivalence": 2,
+      "translate": 2
+    },
+    "formats": [
+      {
+        "format": "vtt",
+        "databases": [
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/vtt/state.sqlite",
+            "sha256": "ea177e97c02478a7f1e8adfb5c3d5baa1e5063dbb71944fc3b3e53d04bdeb15d",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 2,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "e85923a42ccc558395190a1afb7be325cfabf8007d110ce8732e879f1ab53f0a",
+                "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+                "bytes": 85
+              }
+            ]
+          },
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/vtt/independent-rpc/state.sqlite",
+            "sha256": "12e1bf9ed5f19c16f111316952fed174ab922da38f85a16737967475398da5ee",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 2,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "e85923a42ccc558395190a1afb7be325cfabf8007d110ce8732e879f1ab53f0a",
+                "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+                "bytes": 85
+              }
+            ]
+          }
+        ],
+        "independent_first_execution_and_replay_equal": true,
+        "exact_original_error_code_and_message_equal": true,
+        "source_sha256": "711802d0f2d9337f3297c15d3d2b4cbf9ac44bf816965475fba285775514c974",
+        "sentences": 2,
+        "LRC_raw_estimated_tail_preserved": false
+      },
+      {
+        "format": "ass",
+        "databases": [
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/ass/state.sqlite",
+            "sha256": "08c35f8efc6809e650f2e1937e58c5bfd5bcc2c5a0542ee96a1e9c502b3a5afa",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 2,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "dc3155e66fe3f82fc861314e40e8208689764af149532794fe8204e3cec1f095",
+                "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+                "bytes": 85
+              }
+            ]
+          },
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/ass/independent-rpc/state.sqlite",
+            "sha256": "f4f59be6432063f7daf728c3c192ae32e66561dcf5331b03717519ea27aa90f6",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 2,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "dc3155e66fe3f82fc861314e40e8208689764af149532794fe8204e3cec1f095",
+                "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+                "bytes": 85
+              }
+            ]
+          }
+        ],
+        "independent_first_execution_and_replay_equal": true,
+        "exact_original_error_code_and_message_equal": true,
+        "source_sha256": "67872b4a99739cb40d3a66ef9f595ea70a113a1c730879e5036de047e8339192",
+        "sentences": 2,
+        "LRC_raw_estimated_tail_preserved": false
+      },
+      {
+        "format": "lrc",
+        "databases": [
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/lrc/state.sqlite",
+            "sha256": "8a948535cfbc496314d04387a0cf50ea54a0a4d6c9b1d8a2506e296e8d0c95a2",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 3,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "d38ce94e779ab495c584e7135c0b984f8a9a1d91f88aaad8b9558d1be59ccbae",
+                "sha256": "86303e32a7c342adb0c23f8ab8598448d8907daf11be91eccbf0372be081198c",
+                "bytes": 89
+              }
+            ]
+          },
+          {
+            "path": "target/native-compat-api3-17-01/format-evidence/lrc/independent-rpc/state.sqlite",
+            "sha256": "1e6fa0810016b977f6e8852e7a29c9b9988535b8866e67962f8e91c6b8d69828",
+            "integrity": "ok",
+            "counts": {
+              "materials": 1,
+              "sentences": 3,
+              "processing_jobs": 2,
+              "raw_responses": 1,
+              "tasks": 1,
+              "dispatch_attempt_audit": 2
+            },
+            "raw_receipts": [
+              {
+                "task_id": "d38ce94e779ab495c584e7135c0b984f8a9a1d91f88aaad8b9558d1be59ccbae",
+                "sha256": "86303e32a7c342adb0c23f8ab8598448d8907daf11be91eccbf0372be081198c",
+                "bytes": 89
+              }
+            ]
+          }
+        ],
+        "independent_first_execution_and_replay_equal": true,
+        "exact_original_error_code_and_message_equal": true,
+        "source_sha256": "f21fc9a5f48370d6c67e2a4d91c0d83bacf329ed6c3d24244e34bfd8e35687c3",
+        "sentences": 3,
+        "LRC_raw_estimated_tail_preserved": true
+      }
+    ],
+    "positive_playback": [
+      {
+        "entry": "ffi",
+        "database": {
+          "path": "target/native-compat-api3-17-01/playback-evidence/ffi.sqlite",
+          "sha256": "bd1951c3b3636bea3d44f41c79436569b3693fad37d2782b1c023f99565651bd",
+          "integrity": "ok",
+          "counts": {
+            "materials": 1,
+            "sentences": 2,
+            "processing_jobs": 1,
+            "raw_responses": 1,
+            "tasks": 1,
+            "dispatch_attempt_audit": 2
+          },
+          "raw_receipts": [
+            {
+              "task_id": "24985084cc58d48100d1a7da18505714c60148a93e2588da5a90a5a6d37ffe91",
+              "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+              "bytes": 85
+            }
+          ]
+        },
+        "media": [
+          {
+            "field": "raw_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-463b3eab\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792265801589317300\\raw.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          },
+          {
+            "field": "clean_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-463b3eab\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792265801589317300\\clean.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          }
+        ],
+        "original_views": 28,
+        "reopened_views": 1
+      },
+      {
+        "entry": "headless",
+        "database": {
+          "path": "target/native-compat-api3-17-01/playback-evidence/headless.sqlite",
+          "sha256": "34272a831866b7a6f99e384b109cd8ff4284cf928eb656cd1ac166b337cd73a4",
+          "integrity": "ok",
+          "counts": {
+            "materials": 1,
+            "sentences": 2,
+            "processing_jobs": 1,
+            "raw_responses": 1,
+            "tasks": 1,
+            "dispatch_attempt_audit": 2
+          },
+          "raw_receipts": [
+            {
+              "task_id": "24985084cc58d48100d1a7da18505714c60148a93e2588da5a90a5a6d37ffe91",
+              "sha256": "18d46c5277187769670af86968ff8196e98d958f73f49b7f43d6be3348c6b893",
+              "bytes": 85
+            }
+          ]
+        },
+        "media": [
+          {
+            "field": "raw_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-463b3eab\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792265802212436200\\raw.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          },
+          {
+            "field": "clean_audio_path",
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-playback-contract\\actual-463b3eab\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792265802212436200\\clean.wav",
+            "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+            "wav": {
+              "frames": 32000,
+              "sample_rate_hz": 16000,
+              "channels": 1,
+              "sample_width_bytes": 2
+            }
+          }
+        ],
+        "original_views": 28,
+        "reopened_views": 1
+      }
+    ],
+    "native_import_DB": "Original import test verifies real configured HTTP dispatch and export then removes only its own temporary DB; no retained DB is claimed for that case."
+  },
+  "coverage_summary": [
+    "Workspace14 and queue5 public tags with actual independent entry/replay/conflict/learning/settings/review/bookmark/reading/refusal outcomes. Opaque generations preserved with validated relations; no arbitrary business-field normalization.",
+    "Processing8 includes independent successful Subtitle/Text/TextFile/LocalTranscript/Prepare contracts, direct PCM attach, legacy/direct original UUID replay, and real missing-runtime/unsupported AudioSource/Pcm/Native refusals.",
+    "VTT/ASS/LRC independent first executions retain exact visible text and original/derived timing, original UUID replay no extra HTTP, exact original conflict/invalid errors. LRC raw estimated7500ms tail remains intact while known4000ms media duration bounds the derived sentence.",
+    "Actual raw/clean WAV assets support positive Play/Clock/Ended/three AB loops/rate/mode/gap/pause/bookmark/close-reopen state contract, but supplied clocks/EOF are declared business inputs."
+  ],
+  "saved_real_ASR": {
+    "raw": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.json",
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5"
+    },
+    "pcm": {
+      "path": "target/native-processing-contract-inputs/saved-small-chunk0.wav",
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70"
+    },
+    "model_identity_path": "C:/Users/1/.cache/whisper/small.pt",
+    "model_loaded_or_inference_run": false,
+    "source_transcript_body_in_public_receipt": false
+  },
+  "comparison_limits": [
+    "This supplements the previous API3 dev4 and separate event2; it does not claim those were rerun in this invocation.",
+    "The root source proof is post-build only; five actual test source snapshots independently match after the run. New production commit/Release packaging remains a separate step.",
+    "No extractor, model inference, real external semantic service, actual player/audio clock/EOF/output, GUI, Android device, installer or clean-machine test ran.",
+    "AudioSource/Pcm/Native checks are genuine refusal paths, not fresh successful model-first-dispatch parity. Saved real ASR import does not replace successful live inference.",
+    "No hidden normalization of error codes/business data. Only documented process owners/leases, opaque generation domains, actual allocated audio paths and legacy RPC wall clocks have explicit comparison rules; originals remain in private evidence.",
+    "No complete end-to-end/Android parity/quality acceptance or automatic progress change is asserted."
+  ]
+}
