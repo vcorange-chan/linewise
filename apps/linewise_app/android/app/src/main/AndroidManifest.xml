@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- BYOK service calls are part of the installed app, including release builds. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="linewise_app"
         android:name="${applicationName}"
