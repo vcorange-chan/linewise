@@ -9,6 +9,7 @@ import 'native_commands.dart';
 import 'playback_events.dart';
 import 'settings_store.dart';
 import 'queue_transport.dart';
+import 'session_lifetime.dart';
 
 /// One transport façade for every page. It forwards Rust projections and never
 /// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
@@ -63,6 +64,11 @@ class WorkspaceController extends ChangeNotifier {
   bool busy = false;
   bool _disposed = false;
   bool _started = false;
+  final _calls = SessionDispatchGate();
+  Future<void>? _startFuture;
+  Future<void>? _closeFuture;
+  Future<void>? _deviceDisposal;
+  bool get closing => _calls.sealed;
   String? notice;
   List<Map<String, dynamic>> library = [];
   List<Map<String, dynamic>> reviews = [];
@@ -99,6 +105,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _eventStreamConnected = false;
   bool _polling = false;
   Future<void> _progressWrites = Future.value();
+  final Map<String, Map<String, dynamic>> _unsavedProgress = {};
   bool _serviceConfigurationUncertain = false;
   bool _serviceConfigurationLoading = false;
   static const _configurationLoadingNotice = '服务设置正在恢复，处理进度和停止操作仍可使用。';
@@ -116,13 +123,18 @@ class WorkspaceController extends ChangeNotifier {
     return sentences.firstOrNull;
   }
 
-  Future<void> start() async {
-    if (_started || _disposed) return;
+  Future<void> start() {
+    if (_disposed || closing) return Future.value();
+    return _startFuture ??= _calls.run(_start);
+  }
+
+  Future<void> _start() async {
+    if (_started || _disposed || closing) return;
     _started = true;
     try {
       await root.create(recursive: true);
-      await api.open('${root.path}/linewise.sqlite');
-      if (_disposed) return;
+      await _calls.run(() => api.open('${root.path}/linewise.sqlite'));
+      if (_disposed || closing) return;
       ready = true;
       _serviceConfigurationLoading = true;
       _serviceConfigurationUncertain = true;
@@ -143,9 +155,9 @@ class WorkspaceController extends ChangeNotifier {
           preferences = Map<String, dynamic>.from(
             value['preferences'] as Map? ?? {},
           );
-          await api.configure(serviceConfig, await loadSecrets?.call() ?? {});
+          await _configure(serviceConfig, await loadSecrets?.call() ?? {});
         } else {
-          await api.configure(serviceConfig, {});
+          await _configure(serviceConfig, {});
         }
         _serviceConfigurationUncertain = false;
         if (notice == _configurationLoadingNotice) notice = null;
@@ -155,7 +167,7 @@ class WorkspaceController extends ChangeNotifier {
       } finally {
         _serviceConfigurationLoading = false;
       }
-      if (_disposed) return;
+      if (_disposed || closing) return;
       if (queueProcessing) {
         unawaited(_refreshLocalInitially());
       } else {
@@ -169,7 +181,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _startEventPolling() {
-    if (_disposed) return;
+    if (_disposed || closing) return;
     if (api is WorkspaceEventSource && _eventStream == null) {
       _connectEventStream();
     }
@@ -185,7 +197,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _connectEventStream() {
-    if (_disposed || api is! WorkspaceEventSource) return;
+    if (_disposed || closing || api is! WorkspaceEventSource) return;
     final epoch = ++_eventStreamEpoch;
     _eventStreamConnected = false;
     try {
@@ -193,7 +205,7 @@ class WorkspaceController extends ChangeNotifier {
           .subscribeEvents(_sequence)
           .listen(
             (batch) {
-              if (_disposed || epoch != _eventStreamEpoch) return;
+              if (_disposed || closing || epoch != _eventStreamEpoch) return;
               _eventStreamConnected = true;
               _foldEvents(batch);
               if (queueProcessing && batch.isNotEmpty) {
@@ -210,11 +222,11 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _eventStreamDisconnected(int epoch) {
-    if (_disposed || epoch != _eventStreamEpoch) return;
+    if (_disposed || closing || epoch != _eventStreamEpoch) return;
     _eventStreamConnected = false;
     _eventReconnect ??= Timer(const Duration(seconds: 1), () {
       _eventReconnect = null;
-      if (_disposed || epoch != _eventStreamEpoch) return;
+      if (_disposed || closing || epoch != _eventStreamEpoch) return;
       unawaited(_eventStream?.cancel());
       _eventStream = null;
       _connectEventStream();
@@ -250,13 +262,17 @@ class WorkspaceController extends ChangeNotifier {
     await refreshProcessing();
   }
 
-  Future<void> refreshProcessing() async {
-    if (!queueProcessing || _disposed) return;
+  Future<void> refreshProcessing() {
+    if (!queueProcessing || _disposed || closing) return Future.value();
+    return _calls.run(_refreshProcessing);
+  }
+
+  Future<void> _refreshProcessing() async {
     _queueReadsInFlight++;
     final epoch = ++_queueEpoch;
     try {
       final value =
-          await api.query({'queue_snapshot': <String, dynamic>{}}) as Map;
+          await _query({'queue_snapshot': <String, dynamic>{}}) as Map;
       if (_disposed || epoch != _queueEpoch) return;
       final projection = jsonEncode(value);
       if (projection == _queueProjection && queueNotice == null) return;
@@ -284,9 +300,18 @@ class WorkspaceController extends ChangeNotifier {
     await refreshProcessing();
   }
 
-  Future<void> processingAction(Map<String, dynamic> job, String action) async {
+  Future<void> processingAction(Map<String, dynamic> job, String action) {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(() => _processingAction(job, action));
+  }
+
+  Future<void> _processingAction(
+    Map<String, dynamic> job,
+    String action,
+  ) async {
     final id = job['request_id'] as String;
     if (_disposed ||
+        closing ||
         queueActionsInFlight.contains(id) ||
         !(job['allowed_actions'] as List? ?? []).contains(action)) {
       return;
@@ -306,7 +331,7 @@ class WorkspaceController extends ChangeNotifier {
     queueActionsInFlight.add(id);
     _notify();
     try {
-      await api.query({
+      await _query({
         'queue_$action': {
           'request_id': id,
           'expected_revision': job['revision'],
@@ -326,7 +351,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> openProcessingResult(String requestId) async {
     await run(() async {
-      final value = await api.query({
+      final value = await _query({
         'queue_get': {'request_id': requestId},
       }) as Map?;
       final result = value?['result'];
@@ -337,7 +362,7 @@ class WorkspaceController extends ChangeNotifier {
       }
       final id = result['material_id'] as String;
       course = Map<String, dynamic>.from(
-        await api.query({
+        await _query({
           'course': {'material_id': id},
         }) as Map,
       );
@@ -353,14 +378,19 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh() {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(_refresh);
+  }
+
+  Future<void> _refresh() async {
     final learning =
-        await api.query({'learning_settings': <String, dynamic>{}}) as Map;
+        await _query({'learning_settings': <String, dynamic>{}}) as Map;
     _applyLearningSettings(learning);
-    library = (await api.query({'library': <String, dynamic>{}}) as List)
+    library = (await _query({'library': <String, dynamic>{}}) as List)
         .cast<Map<String, dynamic>>();
     reviewSummary = Map<String, dynamic>.from(
-      await api.query({
+      await _query({
         'review_queue_summary': {
           'now_ms': DateTime.now().millisecondsSinceEpoch,
           'utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
@@ -376,7 +406,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> openCourse(String id, {String? sentenceId}) async {
     await run(() async {
       course = Map<String, dynamic>.from(
-        await api.query({
+        await _query({
           'course': {'material_id': id},
         }) as Map,
       );
@@ -461,7 +491,7 @@ class WorkspaceController extends ChangeNotifier {
       final id = (result as Map)['material_id'] as String;
       await refresh();
       course = Map<String, dynamic>.from(
-        await api.query({
+        await _query({
           'course': {'material_id': id},
         }) as Map,
       );
@@ -505,7 +535,7 @@ class WorkspaceController extends ChangeNotifier {
       }
       final id = (result as Map)['material_id'] as String;
       course = Map<String, dynamic>.from(
-        await api.query({
+        await _query({
           'course': {'material_id': id},
         }) as Map,
       );
@@ -595,7 +625,7 @@ class WorkspaceController extends ChangeNotifier {
     await run(() async {
       final store = SettingsStore(
         file: File('${root.path}/settings.json'),
-        configure: api.configure,
+        configure: _configure,
         newId: outbox.newId,
         loadSecrets: loadSecrets,
         saveSecrets: saveSecrets,
@@ -689,14 +719,14 @@ class WorkspaceController extends ChangeNotifier {
       await refresh();
       if (request.route == 'import' || request.route == 'import_audio') {
         course = Map<String, dynamic>.from(
-          await api.query({
+          await _query({
             'course': {'material_id': (result as Map)['material_id']},
           }) as Map,
         );
       }
       if (materialId != null) {
         course = Map<String, dynamic>.from(
-          await api.query({
+          await _query({
             'course': {'material_id': materialId},
           }) as Map,
         );
@@ -705,7 +735,13 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
-  Future<dynamic> _write(String route, Map<String, dynamic> payload) async {
+  Future<dynamic> _write(
+    String route,
+    Map<String, dynamic> payload, {
+    bool preserveQueuedProgress = false,
+    void Function()? onIntentPersisted,
+  }) async {
+    if (!preserveQueuedProgress) _calls.check();
     _checkServiceState(route);
     final request = await outbox.begin(
       route,
@@ -714,13 +750,17 @@ class WorkspaceController extends ChangeNotifier {
           ? WriteReceiptKind.queueAdmission
           : WriteReceiptKind.businessResult,
     );
+    onIntentPersisted?.call();
+    // A bookmark queued before close still gets its own durable intent. It
+    // must not dispatch after the owner closes or claim a retry without an ID.
+    if (preserveQueuedProgress && closing) throw const WorkspaceClosing();
     return _dispatch(request);
   }
 
   Future<dynamic> _dispatch(PendingWrite request) async {
     final previous = await outbox.completion(request);
     final result = previous == null
-        ? await api.write(request)
+        ? await _calls.run(() => api.write(request))
         : previous.result;
     try {
       await outbox.finish(request, result: result);
@@ -774,20 +814,35 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  Future<void> playbackIntent(Map<String, dynamic> intent) async {
+  Future<void> playbackIntent(Map<String, dynamic> intent) {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(() => _playbackIntent(intent));
+  }
+
+  Future<void> _playbackIntent(Map<String, dynamic> intent) async {
     final material = materialId;
     if (material == null) return;
     final epoch = ++_playbackEpoch;
     final value = Map<String, dynamic>.from(
-      await api.query({
+      await _query({
         'playback': {'material_id': material, 'intent': intent},
       }) as Map,
     );
-    if (_disposed || epoch != _playbackEpoch || materialId != material) return;
+    if (_disposed ||
+        closing ||
+        epoch != _playbackEpoch ||
+        materialId != material) {
+      return;
+    }
     await _applyPlayback(value);
   }
 
-  Future<void> playbackEvent(PlaybackDeviceEvent event) async {
+  Future<void> playbackEvent(PlaybackDeviceEvent event) {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(() => _playbackEvent(event));
+  }
+
+  Future<void> _playbackEvent(PlaybackDeviceEvent event) async {
     final binding = event.binding;
     if (materialId != binding.materialId ||
         playback?['generation'] != binding.generation ||
@@ -796,11 +851,12 @@ class WorkspaceController extends ChangeNotifier {
     }
     final epoch = event.ended ? ++_playbackEpoch : _playbackEpoch;
     final value = Map<String, dynamic>.from(
-      await api.query({
+      await _query({
         'playback': {'material_id': binding.materialId, 'intent': event.intent},
       }) as Map,
     );
     if (_disposed ||
+        closing ||
         epoch != _playbackEpoch ||
         materialId != binding.materialId ||
         playback?['generation'] != binding.generation) {
@@ -823,6 +879,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> _applyPlayback(Map<String, dynamic> value) async {
+    if (_disposed || closing) return;
     final previous = playback;
     final changed =
         previous == null ||
@@ -840,6 +897,7 @@ class WorkspaceController extends ChangeNotifier {
     playback = value;
     await device?.apply(value);
     await onPlayback?.call(value);
+    if (_disposed || closing) return;
     if (value['progress_dirty'] == true) _savePlaybackLater(value);
     if (changed) _notify();
   }
@@ -858,11 +916,24 @@ class WorkspaceController extends ChangeNotifier {
     };
     _progressWrites = _progressWrites
         .then((_) async {
+          var intentPersisted = false;
+          final material = payload['material_id'] as String;
           try {
-            await _write('save_playback', payload);
+            await _write(
+              'save_playback',
+              payload,
+              preserveQueuedProgress: true,
+              onIntentPersisted: () {
+                intentPersisted = true;
+                _unsavedProgress.remove(material);
+              },
+            );
           } catch (_) {
+            if (!intentPersisted) _unsavedProgress[material] = payload;
             if (!_disposed) {
-              notice ??= '播放位置暂未保存，可在进度页使用原请求重试。';
+              notice ??= intentPersisted
+                  ? '播放位置暂未保存，可在进度页使用原请求重试。'
+                  : '播放位置尚未保存在本机，关闭时会再次尝试保存。';
               try {
                 pending = await outbox.pending();
               } catch (_) {}
@@ -877,11 +948,15 @@ class WorkspaceController extends ChangeNotifier {
   /// Graceful close/acceptance can await IO; audio ticks never wait for it.
   Future<void> flushPlaybackProgress() => _progressWrites;
 
-  Future<void> pollEvents() async {
-    if (_disposed || _polling || !ready) return;
+  Future<void> pollEvents() {
+    if (_disposed || closing || _polling || !ready) return Future.value();
+    return _calls.run(_pollEvents);
+  }
+
+  Future<void> _pollEvents() async {
     _polling = true;
     try {
-      final values = await api.query({
+      final values = await _query({
         'events_since': {'seq': _sequence},
       }) as List;
       if (_disposed) return;
@@ -898,7 +973,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Lifecycle pause must bypass the user-command busy gate: preparation can
   /// run while another course is playing, and background audio must stop now.
   Future<void> pauseForLifecycle() async {
-    if (_disposed || playback == null) return;
+    if (_disposed || closing || playback == null) return;
     try {
       await playbackIntent({'pause': <String, dynamic>{}});
     } catch (_) {
@@ -906,8 +981,12 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  Future<void> run(Future<void> Function() operation) async {
-    if (busy || _disposed) return;
+  Future<void> run(Future<void> Function() operation) {
+    if (busy || _disposed || closing) return Future.value();
+    return _calls.run(() => _run(operation));
+  }
+
+  Future<void> _run(Future<void> Function() operation) async {
     busy = true;
     notice = null;
     _notify();
@@ -935,8 +1014,10 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  Future<File> exportCourse() async {
-    final data = await api.query({
+  Future<File> exportCourse() => _calls.run(_exportCourse);
+
+  Future<File> _exportCourse() async {
+    final data = await _query({
       'export': {'material_id': materialId},
     });
     final file = File('${root.path}/course-$materialId.json');
@@ -947,7 +1028,83 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _notify() {
+    if (closing && _closeFuture != null) notice = '正在保存并关闭，请稍候。';
     if (!_disposed) notifyListeners();
+  }
+
+  Future<dynamic> _query(Map<String, dynamic> command) =>
+      _calls.run(() => api.query(command));
+
+  Future<void> _configure(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) => _calls.run(() => api.configure(config, secrets));
+
+  Future<void> _disposeDevice() => _deviceDisposal ??= _disposeDeviceAttempt();
+
+  Future<void> _disposeDeviceAttempt() async {
+    try {
+      await device?.dispose();
+    } catch (_) {
+      _deviceDisposal = null;
+      rethrow;
+    }
+  }
+
+  /// The synchronous barrier precedes all awaits. Native shutdown is issued
+  /// before draining ASR/configuration calls so it can interrupt their owner.
+  /// Successful accepted writes still finish their original local receipt.
+  Future<void> close() {
+    if (_closeFuture case final pendingClose?) return pendingClose;
+    final completion = Completer<void>();
+    _closeFuture = completion.future;
+    _calls.seal();
+    ready = false;
+    _eventStreamEpoch++;
+    _playbackEpoch++;
+    _queueEpoch++;
+    _eventPoll?.cancel();
+    _eventReconnect?.cancel();
+    notice = '正在保存并关闭，请稍候。';
+    _notify();
+    _close().then<void>(
+      (_) => completion.complete(),
+      onError: (Object error, StackTrace stack) =>
+          completion.completeError(error, stack),
+    );
+    return completion.future;
+  }
+
+  Future<void> _close() async {
+    try {
+      final owner = api;
+      final nativeStop = owner is WorkspaceSessionOwner
+          ? Future<void>.sync((owner as WorkspaceSessionOwner).closeSession)
+          : Future<void>.value();
+      final stream = _eventStream;
+      _eventStream = null;
+      await Future.wait<void>([
+        nativeStop,
+        if (stream != null) stream.cancel(),
+        _disposeDevice(),
+        _calls.drain(),
+        flushPlaybackProgress(),
+      ]);
+      // Persist only. No native call or business retry is allowed after close.
+      // Same-payload begin reuses a published original UUID if a prior IO reply
+      // was uncertain. Failure keeps the latest payload for the next close.
+      for (final entry in _unsavedProgress.entries.toList()) {
+        await outbox.begin('save_playback', entry.value);
+        if (identical(_unsavedProgress[entry.key], entry.value)) {
+          _unsavedProgress.remove(entry.key);
+        }
+      }
+    } catch (_) {
+      _closeFuture = null;
+      notice = '关闭尚未完成，窗口已保留；原任务不会重新派发，请稍后重试关闭。';
+      _notify();
+      rethrow;
+    }
   }
 
   @override
@@ -957,7 +1114,7 @@ class WorkspaceController extends ChangeNotifier {
     _eventPoll?.cancel();
     _eventReconnect?.cancel();
     unawaited(_eventStream?.cancel());
-    unawaited(device?.dispose());
+    unawaited(_disposeDevice());
     super.dispose();
   }
 }

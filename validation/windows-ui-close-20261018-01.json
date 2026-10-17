@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-17T23:38:06.584847+00:00",
+  "status": "passed_controlled_client_validation",
+  "source_state": "Uncommitted client revision on the recorded backend source; not a newly built Release candidate.",
+  "owned_paths": [
+    "apps/linewise_app/lib/src/workspace/session_lifetime.dart",
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/lib/src/workspace/platform.dart",
+    "apps/linewise_app/lib/src/shell/shell_scaffold.dart",
+    "apps/linewise_app/test/workspace_close_test.dart"
+  ],
+  "source_guard": {
+    "scope": "Five owned client/test files and four generated session/FRB dependencies, not all-workspace guard.",
+    "before": {
+      "path": "target/windows-ui-close-20261018-01/inputs-before-final-checks.json",
+      "byte_len": 1234,
+      "sha256": "527c769f11e2465db9716455d2d84b21066475619ae10763bd3e1a87fd8609ff"
+    },
+    "after": {
+      "path": "target/windows-ui-close-20261018-01/inputs-after-final-checks.json",
+      "byte_len": 1234,
+      "sha256": "eab0cdb98ee9d49479e505e51912d7e035bc0b0a35aa112dd48711486051b946"
+    },
+    "physical_inputs_unchanged": true,
+    "before_git_head": "8d5fb5bc3987a3c4be220b7b9f811a0b0c162f90",
+    "after_git_head": "377d90d60fe6ed3bcdc7509f7e3ea6c82e37261e",
+    "head_changed_while_inputs_did_not": true,
+    "inputs": {
+      "apps/linewise_app/lib/src/workspace/session_lifetime.dart": "64dc4f9092cd4585f5a673919e1bc4899e498ae64e288d5a370bf511da91e501",
+      "apps/linewise_app/lib/src/workspace/controller.dart": "091272a7d994e31fab8f8046111a8a378e6086e33138e37a47194ca4b4c1b0cc",
+      "apps/linewise_app/lib/src/workspace/platform.dart": "8c6d3356ee19a688578af980a9a20dafbb1699c7365bbd25d44ec11cf37c9b2d",
+      "apps/linewise_app/lib/src/shell/shell_scaffold.dart": "07302dab3eb380d79faae3f9c7c270511075c276ef129e2f0e39aa2afde7e234",
+      "apps/linewise_app/test/workspace_close_test.dart": "592eba5a5d74a91a2c71c0de4658f427cba60c19e88ad05c7bcacb527f102623",
+      "apps/linewise_app/lib/src/rust/api/session.dart": "a0dc798e1781966b7f16f7ad1441476653920311c89d826583809a2c902d112c",
+      "apps/linewise_app/lib/src/rust/frb_generated.dart": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d",
+      "apps/linewise_app/lib/src/rust/frb_generated.io.dart": "d1fa7c4f44ca31cea0a0f5d3ff29b6c23dd48fc1a23dcafe65b46a1559125bb3",
+      "apps/linewise_app/lib/src/rust/frb_generated.web.dart": "09efaac5a235d33e2fed8ffca1bed4a7e3ddbf26e2c2b294265b9244c84ddf87"
+    },
+    "focused_revision": {
+      "path": "target/windows-ui-close-20261018-01/inputs-before-08-final.json",
+      "byte_len": 1234,
+      "sha256": "4f83688bc278571abc86b6fe9d786d88e445a5dde147d5d40222b977bd5fd355"
+    },
+    "post_focused_changes": {
+      "paths": [
+        "apps/linewise_app/lib/src/workspace/controller.dart",
+        "apps/linewise_app/test/workspace_close_test.dart"
+      ],
+      "scope": "Four brace-only analysis fixes; full client tests rerun afterwards."
+    }
+  },
+  "checks": {
+    "focused": {
+      "passed": 19,
+      "skipped": 0,
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-09.log",
+        "byte_len": 2096,
+        "sha256": "7cd9a1f587746283dbb9e9d456d6f370919adf10c54a99e035c4e6bca76a0ecb"
+      },
+      "platform_message_scope": "Widget controls send actual System.requestAppExit JSON through Flutter test messenger and await actual exit/cancel replies. Other controls cover gates, startup, owner, callbacks and outbox. These are not nineteen OS WM_CLOSE executions."
+    },
+    "full_client_final": {
+      "command": "flutter test --no-pub --concurrency=1",
+      "exit_code": 0,
+      "passed": 129,
+      "environment_skips": 27,
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/flutter-all-final-02.log",
+        "byte_len": 35453,
+        "sha256": "c0ae8951b3e7a43d7c2b8c50779ad9712ea8b46df48a894d7809eb952e4ae183"
+      }
+    },
+    "complete_project_analysis": {
+      "command": "dart analyze --fatal-infos .",
+      "exit_code": 0,
+      "issues": 0,
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/dart-analyze-02.log",
+        "byte_len": 34,
+        "sha256": "eeefab5b264775588de04e26d268f8030dea0ac432a1a66085b42286dfd347c5"
+      }
+    },
+    "owned_diff_check_exit_code": 0
+  },
+  "controlled_behaviors": [
+    "Windows observer internally catches close failure and returns cancel; exit is returned only after native owner stop, player and admitted work settle. Repeated X is single-flight; failures may retry while dispatch remains sealed.",
+    "Native lifecycle stop is initiated before drains that may wait behind ASR; close never issues cancelCurrent/queue_cancel. Failed or unopened owners never close another global owner. Late actual open and factory disposal races are controlled.",
+    "Already accepted native success finishes its original local receipt. Seal rejects only subsequent dispatch. Pending original UUIDs are retained, without automatic replay.",
+    "Queued bookmarks become durable outbox Pending with original UUID/payload; this is not SQLite committed. Failed disk persistence cancels exit. After disk recovery second X only retries local Pending persistence with zero native dispatch.",
+    "Media player disposal is single-flight. Pre-release cleanup can retry; actual native free is not invoked twice or silently treated as successful after error. Entered callbacks and writes are joined.",
+    "Initial close synchronously publishes saving-and-closing notice. Android Home/paused/request-exit retains process session and existing foreground behavior."
+  ],
+  "attempts": [
+    {
+      "exit_code": 1,
+      "description": "Compile errors: missing imports/optional owner interface cast; repaired.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-01.log",
+        "byte_len": 5521,
+        "sha256": "3969d033585e5bb7dbae0c17b3f86f0c9f30dd1ba963031fba350f6c72ca7956"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Operator interrupted widget harness fake-zone/real IO wait after ten controls; not a product exit result.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-02.log",
+        "byte_len": 1044,
+        "sha256": "b7cc49b06d6fdf3c4e30ed2fab8dd6b7d90f2ddd361e2bc50eb31011f89ab39b"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Operator interrupted bookmark widget fake-Future wait after eleven controls. Separate wrong-cwd formatting invocation formatted no files.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-03.log",
+        "byte_len": 1067,
+        "sha256": "0bbf94f7fa535fde2d17e2e160a1d6f5c02d575ced268e23daef45b7b4682299"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Test-only nullable Directory compile failure; repaired.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-04.log",
+        "byte_len": 1293,
+        "sha256": "1daadac2048eecb8afca421fd908b9470eae7f87f56a3ba910ef029702206566"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Operator interrupted cached factory Future fake-zone wait after eleven controls.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-05.log",
+        "byte_len": 1113,
+        "sha256": "8f5a95030ca927da18718b3ac305e3b26ba12face74bd9ebaa93c345555ea2bb"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Thirteen passed/six widget harness failures: cached Future timeouts/platform override invariant.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-06.log",
+        "byte_len": 12932,
+        "sha256": "8cd44e87611c13dc7d5dc7f3fc913974f4b341478639a774532a69d062d2882b"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Focused factory case timed out, confirming cached Future zone boundary.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-factory-07.log",
+        "byte_len": 2267,
+        "sha256": "13b9ecc4bf0dc24fa31cd52fad1a48d6f1bcce0f1ba66d5ce007f40cebb2aff1"
+      }
+    },
+    {
+      "exit_code": 0,
+      "description": "Focused actual platform-message factory test passed with corrected finite pump/real IO harness.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-factory-08.log",
+        "byte_len": 284,
+        "sha256": "eabaeb1a1cd3ff59b8edf177948dc9e851bd2d5a93aeb93bf72ea86aa493329d"
+      }
+    },
+    {
+      "exit_code": 0,
+      "description": "Nineteen lifecycle/admission/ownership/outbox controls passed.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/close-test-09.log",
+        "byte_len": 2096,
+        "sha256": "7cd9a1f587746283dbb9e9d456d6f370919adf10c54a99e035c4e6bca76a0ecb"
+      }
+    },
+    {
+      "exit_code": 0,
+      "description": "Pre-braces full client suite 129 passed/27 environment skips.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/flutter-all-01.log",
+        "byte_len": 35453,
+        "sha256": "5ed71da5be55baaa0154d43c57a2ecfed4a1560d8d13c46f11ba194d5d79683c"
+      }
+    },
+    {
+      "exit_code": 1,
+      "description": "Completed first analysis: four braces infos at controller:835 and test:196/201/319,143.9s. Only braces repaired.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/flutter-analyze-01.log",
+        "byte_len": 831,
+        "sha256": "abfd509caf23b3968c16d1e21f1ceea409f7d1692f1f4917a904515264048e2b"
+      }
+    },
+    {
+      "exit_code": 0,
+      "description": "Final complete project direct dart analyze --fatal-infos .: No issues found.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/dart-analyze-02.log",
+        "byte_len": 34,
+        "sha256": "eeefab5b264775588de04e26d268f8030dea0ac432a1a66085b42286dfd347c5"
+      }
+    },
+    {
+      "exit_code": 0,
+      "description": "Final complete client suite 129 passed/27 environment skips,45s log duration.",
+      "log": {
+        "path": "target/windows-ui-close-20261018-01/flutter-all-final-02.log",
+        "byte_len": 35453,
+        "sha256": "c0ae8951b3e7a43d7c2b8c50779ad9712ea8b46df48a894d7809eb952e4ae183"
+      }
+    }
+  ],
+  "harness_boundary": "Cached Futures dispatch listeners on their creation Zone. Tests alternate finite tester.pump and real async IO, and await actual message callbacks. Test timeout fails; it is not exit proof. Synthetic SMOKE init failures are deliberate offline doubles.",
+  "not_validated": [
+    "No actual Windows GUI/WM_CLOSE execution or new default Release package for this revision.",
+    "No Android device, install, model inference, real external provider or actual media playback in this validation.",
+    "Twenty-seven environment-skipped native integration cases remain skipped, not passed by this suite.",
+    "Pending preservation does not assert SQLite committed, automatic replay, or revival of user-Cancelled jobs."
+  ]
+}

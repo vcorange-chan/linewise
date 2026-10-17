@@ -2,7 +2,7 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
-本轮后端关闭隔离的27项定向测试、三crate严格Clippy及生成错误通道核对通过，见 `validation/session-close-scope-20261018-01.json`；系统关窗客户端仍在验证，未完成新二进制/实际界面验收，不增加检查点。
+本轮后端关闭隔离的27项定向测试、三crate严格Clippy及生成错误通道核对通过，见 `validation/session-close-scope-20261018-01.json`；系统关窗客户端另已通过19项控制、最终全客户端129 passed/27环境skips和完整分析，见 `validation/windows-ui-close-20261018-01.json`；未完成新二进制/实际界面验收，不增加检查点。
 
 随后 `8d5fb5b` 后端完整Rust回归599 passed/20 ignored/0 failed、全workspace严格Clippy通过，424个物理输入不变，见 `validation/session-close-full-rust-20261018-01.json`；总数仍41/60。
 

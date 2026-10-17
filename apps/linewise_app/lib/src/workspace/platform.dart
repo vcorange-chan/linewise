@@ -21,6 +21,7 @@ import 'queue_transport.dart';
 import 'local_model_import.dart';
 import 'native_range_events.dart';
 import 'native_runtime_lifetime.dart';
+import 'session_lifetime.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -74,18 +75,29 @@ Map<String, dynamic> _workspaceEvent(native_events.WorkspaceEvent value) {
   return {'seq': value.seq.toInt(), 'event': event};
 }
 
-class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
+class NativeWorkspaceApi
+    implements WorkspaceApi, WorkspaceEventSource, WorkspaceSessionOwner {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
     this.prepareNativeRuntime = _prepareNativeRuntime,
     this.stopNativeRuntime = _stopNativeRuntime,
     this.platformIsAndroid,
+    this.openNativeSession = native.openSession,
+    this.closeNativeSession = native.closeSession,
+    this.beginNativeOperation = native.beginOperation,
   });
 
   final Future<dynamic> Function(Map<String, dynamic>) readCommand;
   final Future<void> Function() prepareNativeRuntime;
   final Future<bool> Function() stopNativeRuntime;
   final bool? platformIsAndroid;
+  final Future<void> Function({required String dbPath}) openNativeSession;
+  final Future<void> Function() closeNativeSession;
+  final Future<void> Function({required String requestId}) beginNativeOperation;
+  final _session = SessionDispatchGate();
+  Future<void>? _opening;
+  Future<void>? _closing;
+  bool _ownsSession = false;
   bool get _androidRuntime => platformIsAndroid ?? Platform.isAndroid;
   late final _runtime = NativeRuntimeLifetime(
     start: prepareNativeRuntime,
@@ -95,23 +107,29 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
   bool _cancelRequested = false;
 
   @override
-  Stream<List<Map<String, dynamic>>> subscribeEvents(int afterSequence) =>
-      native_events
-          .subscribeWorkspaceEvents(afterSeq: BigInt.from(afterSequence))
-          .map((batch) => batch.map(_workspaceEvent).toList());
+  Stream<List<Map<String, dynamic>>> subscribeEvents(int afterSequence) {
+    _session.check();
+    return native_events
+        .subscribeWorkspaceEvents(afterSeq: BigInt.from(afterSequence))
+        .map((batch) => batch.map(_workspaceEvent).toList());
+  }
 
   void _continueOperation() {
+    _session.check();
     if (_cancelRequested) throw const WorkspaceCancelled();
   }
 
   Future<void> cancel() async {
+    _session.check();
     // A prior cancel reply can arrive after this operation has finished and a
     // different native job has started. Never retarget that request after await.
     final job = _activeJob;
     _cancelRequested = true;
-    await native.cancelCurrent();
+    await _session.run(native.cancelCurrent);
     if (job != null) {
-      await _mediaChannel.invokeMethod<bool>('cancel', {'jobId': job});
+      await _session.run(
+        () => _mediaChannel.invokeMethod<bool>('cancel', {'jobId': job}),
+      );
     }
   }
 
@@ -129,13 +147,15 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
     _activeJob = job;
     try {
       _continueOperation();
-      await _runtime.prepare();
+      await _session.run(_runtime.prepare);
       _continueOperation();
-      await _mediaChannel.invokeMapMethod<String, dynamic>('decode', {
-        'jobId': job,
-        'sourcePath': source,
-        'targetPath': partial.path,
-      });
+      await _session.run(
+        () => _mediaChannel.invokeMapMethod<String, dynamic>('decode', {
+          'jobId': job,
+          'sourcePath': source,
+          'targetPath': partial.path,
+        }),
+      );
       await partial.rename(output.path);
       _continueOperation();
       return output.path;
@@ -145,26 +165,75 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
   }
 
   @override
-  Future<void> open(String path) => native.openSession(dbPath: path);
+  Future<void> open(String path) {
+    _session.check();
+    if (_opening != null) throw StateError('Session owner has already opened');
+    return _opening = _session.run(() async {
+      await openNativeSession(dbPath: path);
+      _ownsSession = true;
+    });
+  }
+
   @override
-  Future<dynamic> query(Map<String, dynamic> command) async {
+  Future<void> closeSession() {
+    _session.seal();
+    return _closing ??= _closeSession();
+  }
+
+  Future<void> _closeSession() async {
+    try {
+      if (_opening == null) {
+        // Creation can finish after an exit request without ever opening this
+        // owner. It must not close another owner's global native session.
+        await _session.drain();
+        return;
+      }
+      // Do not wait for configure/ASR here. Only a genuinely in-flight open can
+      // create a late global session after close; consume its actual reply first.
+      try {
+        await _opening;
+      } catch (_) {
+        // Native open publishes atomically or releases its own failed runtime.
+        // A failed claimant must never close another owner's global session.
+      }
+      if (!_ownsSession) {
+        await _session.drain();
+        return;
+      }
+      final stopped = Future<void>.sync(closeNativeSession);
+      await Future.wait([stopped, _session.drain()]);
+    } catch (_) {
+      _closing =
+          null; // A later close request may retry; admission stays sealed.
+      rethrow;
+    }
+  }
+
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) =>
+      _session.run(() => _query(command));
+
+  Future<dynamic> _query(Map<String, dynamic> command) async {
     final resume = command['queue_resume'];
     if (_androidRuntime && resume is Map) {
       return _runtime.protectSubmission(() async {
-        final job = await readCommand({
-          'queue_get': {'request_id': resume['request_id']},
-        });
+        final job = await _session.run(
+          () => readCommand({
+            'queue_get': {'request_id': resume['request_id']},
+          }),
+        );
         if (job is Map &&
             job['operation'] == 'audio_source' &&
             (job['allowed_actions'] as List? ?? []).contains('resume')) {
-          await _runtime.prepare();
+          await _session.run(_runtime.prepare);
         }
-        return readCommand(command);
+        return _session.run(() => readCommand(command));
       });
     }
     final observedEpoch = _androidRuntime ? _runtime.epoch : 0;
-    final value = await readCommand(command);
-    if (_androidRuntime &&
+    final value = await _session.run(() => readCommand(command));
+    if (!_session.sealed &&
+        _androidRuntime &&
         command.containsKey('queue_snapshot') &&
         _activeJob == null &&
         value is Map) {
@@ -202,13 +271,19 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
   Future<void> configure(
     Map<String, dynamic> config,
     Map<String, String> secrets,
-  ) => native.configureServices(
-    configJson: jsonEncode(config),
-    secretsJson: jsonEncode(secrets),
+  ) => _session.run(
+    () => native.configureServices(
+      configJson: jsonEncode(config),
+      secretsJson: jsonEncode(secrets),
+    ),
   );
 
   @override
   Future<dynamic> write(PendingWrite request) {
+    return _session.run(() => _admittedWrite(request));
+  }
+
+  Future<dynamic> _admittedWrite(PendingWrite request) {
     if (_androidRuntime &&
         const {'import_audio', 'attach'}.contains(request.route)) {
       // Old persisted imports and audio attachment still use direct native IO.
@@ -228,13 +303,15 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
       Future<dynamic> submit() => submitProcessing(
         request,
         query,
-        beforeSubmit: needsRuntime ? _runtime.prepare : null,
+        beforeSubmit: needsRuntime
+            ? () => _session.run(_runtime.prepare)
+            : null,
       );
       return needsRuntime ? _runtime.protectSubmission(submit) : submit();
     }
     if (request.route != 'save_playback') {
       _cancelRequested = false;
-      await native.beginOperation(requestId: request.id);
+      await _session.run(() => beginNativeOperation(requestId: request.id));
       _continueOperation();
     }
     final payload = request.payload;
@@ -255,47 +332,53 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
             _continueOperation();
             _activeJob = '${request.id}-speech';
             try {
-              await _runtime.prepare();
+              await _session.run(_runtime.prepare);
               _continueOperation();
-              await _mediaChannel.invokeMapMethod<String, dynamic>(
-                'transcribe',
-                {
-                  'jobId': _activeJob,
-                  'modelPath': payload['android_model_path'],
-                  'audioPath': pcm,
-                  'language': payload['language'],
-                  'rawResponsePath': raw.path,
-                },
+              await _session.run(
+                () => _mediaChannel.invokeMapMethod<String, dynamic>(
+                  'transcribe',
+                  {
+                    'jobId': _activeJob,
+                    'modelPath': payload['android_model_path'],
+                    'audioPath': pcm,
+                    'language': payload['language'],
+                    'rawResponsePath': raw.path,
+                  },
+                ),
               );
             } finally {
               _activeJob = null;
             }
           }
           _continueOperation();
-          final result = await native.importLocalTranscript(
-            requestJson: jsonEncode({
-              'idempotency_key': request.id,
-              'pcm_path': pcm,
-              'source_path': source,
-              'language': payload['language'],
-              'raw_response_path': raw.path,
-              'model_path': payload['android_model_path'],
-            }),
-            nowMs: request.createdAt,
+          final result = await _session.run(
+            () => native.importLocalTranscript(
+              requestJson: jsonEncode({
+                'idempotency_key': request.id,
+                'pcm_path': pcm,
+                'source_path': source,
+                'language': payload['language'],
+                'raw_response_path': raw.path,
+                'model_path': payload['android_model_path'],
+              }),
+              nowMs: request.createdAt,
+            ),
           );
           return {
             'material_id': result.materialId,
             'sentence_count': result.sentenceCount.toInt(),
           };
         }
-        final response = await native.processAudio(
-          requestJson: jsonEncode({
-            'idempotency_key': request.id,
-            'source_path': payload['source_path'],
-            'language': payload['language'],
-          }),
-          whisperConfigJson: jsonEncode(payload['whisper_config']),
-          nowMs: request.createdAt,
+        final response = await _session.run(
+          () => native.processAudio(
+            requestJson: jsonEncode({
+              'idempotency_key': request.id,
+              'source_path': payload['source_path'],
+              'language': payload['language'],
+            }),
+            whisperConfigJson: jsonEncode(payload['whisper_config']),
+            nowMs: request.createdAt,
+          ),
         );
         return {
           'material_id': response.materialId,
@@ -303,31 +386,37 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
         };
       case 'import':
         if (payload['format'] == 'txt') {
-          final result = await native.processText(
-            requestJson: jsonEncode({
-              'idempotency_key': request.id,
-              'source_path': payload['source_path'],
-              'language': payload['language'],
-              'audio_path': payload['audio_path'],
-            }),
-            alignmentConfigJson: payload['alignment_config'] == null
-                ? null
-                : jsonEncode(payload['alignment_config']),
-            nowMs: request.createdAt,
+          final result = await _session.run(
+            () => native.processText(
+              requestJson: jsonEncode({
+                'idempotency_key': request.id,
+                'source_path': payload['source_path'],
+                'language': payload['language'],
+                'audio_path': payload['audio_path'],
+              }),
+              alignmentConfigJson: payload['alignment_config'] == null
+                  ? null
+                  : jsonEncode(payload['alignment_config']),
+              nowMs: request.createdAt,
+            ),
           );
           return {'material_id': result.materialId};
         }
         final format = native.SubtitleFormat.values.byName(
           payload['format'] as String,
         );
-        final response = await native.processSubtitle(
-          request: native.ProcessSubtitleRequest(
-            idempotencyKey: request.id,
-            source: await File(payload['source_path'] as String).readAsBytes(),
-            format: format,
-            language: payload['language'] as String,
+        final source = await File(payload['source_path'] as String)
+            .readAsBytes();
+        final response = await _session.run(
+          () => native.processSubtitle(
+            request: native.ProcessSubtitleRequest(
+              idempotencyKey: request.id,
+              source: source,
+              format: format,
+              language: payload['language'] as String,
+            ),
+            nowMs: request.createdAt,
           ),
-          nowMs: request.createdAt,
         );
         return {
           'material_id': response.materialId,
@@ -335,9 +424,11 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
         };
       case 'prepare':
         return jsonDecode(
-          await native.prepareCourse(
-            requestJson: jsonEncode({...payload, 'request_id': request.id}),
-            nowMs: request.createdAt,
+          await _session.run(
+            () => native.prepareCourse(
+              requestJson: jsonEncode({...payload, 'request_id': request.id}),
+              nowMs: request.createdAt,
+            ),
           ),
         );
       case 'attach':
@@ -352,18 +443,22 @@ class NativeWorkspaceApi implements WorkspaceApi, WorkspaceEventSource {
         }
         _continueOperation();
         return jsonDecode(
-          await native.attachAudio(
-            requestJson: jsonEncode({
-              ...payload,
-              'request_id': request.id,
-              'source_path': source,
-              'source_media_path': original,
-              'ffmpeg_path': Platform.isAndroid ? null : payload['ffmpeg_path'],
-              'ffprobe_path': Platform.isAndroid
-                  ? null
-                  : payload['ffprobe_path'],
-            }),
-            nowMs: request.createdAt,
+          await _session.run(
+            () => native.attachAudio(
+              requestJson: jsonEncode({
+                ...payload,
+                'request_id': request.id,
+                'source_path': source,
+                'source_media_path': original,
+                'ffmpeg_path': Platform.isAndroid
+                    ? null
+                    : payload['ffmpeg_path'],
+                'ffprobe_path': Platform.isAndroid
+                    ? null
+                    : payload['ffprobe_path'],
+              }),
+              nowMs: request.createdAt,
+            ),
           ),
         );
       case 'dictation':
@@ -520,6 +615,9 @@ class MediaKitDevice implements PlaybackDevice {
   Timer? _clock;
   bool _ticking = false;
   bool _disposed = false;
+  Future<void>? _disposeFuture;
+  Future<void>? _playerDisposal;
+  final _callbacks = SessionDispatchGate();
   bool _applying = false;
   late final _commands = NativePlaybackCommandBroker(
     _MediaKitPausePort(() => _player),
@@ -537,6 +635,7 @@ class MediaKitDevice implements PlaybackDevice {
 
   @override
   Future<void> apply(Map<String, dynamic> view) {
+    if (_disposed) return Future.value();
     final epoch = _commands.invalidate();
     _ranges.disarm();
     if (view['audio_path'] == null) {
@@ -757,7 +856,12 @@ class MediaKitDevice implements PlaybackDevice {
     unawaited(_checkEnded(epoch));
   }
 
-  Future<void> _tick() async {
+  Future<void> _tick() {
+    if (_disposed) return Future.value();
+    return _callbacks.run(_tickWhileOpen);
+  }
+
+  Future<void> _tickWhileOpen() async {
     if (_ticking || _disposed || _applying || _last['playing'] != true) return;
     final platform = _player?.platform;
     if (platform is! NativePlayer) return;
@@ -786,7 +890,12 @@ class MediaKitDevice implements PlaybackDevice {
     }
   }
 
-  Future<void> _checkEnded(int epoch) async {
+  Future<void> _checkEnded(int epoch) {
+    if (_disposed) return Future.value();
+    return _callbacks.run(() => _checkEndedWhileOpen(epoch));
+  }
+
+  Future<void> _checkEndedWhileOpen(int epoch) async {
     final binding = _ranges.armed;
     final platform = _player?.platform;
     if (!nativeRanges ||
@@ -873,21 +982,41 @@ class MediaKitDevice implements PlaybackDevice {
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> dispose() => _disposeFuture ??= _disposeAttempt();
+
+  Future<void> _disposeAttempt() async {
+    try {
+      await _dispose();
+    } catch (_) {
+      _disposeFuture = null;
+      rethrow;
+    }
+  }
+
+  Future<void> _dispose() async {
+    if (_playerDisposal != null) {
+      // A native free is never issued twice, including an uncertain failure.
+      // Retry only re-observes that same release fact, not a guessed success.
+      await _playerDisposal;
+      return;
+    }
     _disposed = true;
+    _callbacks.seal();
     final epoch = _commands.invalidate();
     _clock?.cancel();
     await _nativeLog?.cancel();
     await _completed?.cancel();
     await _errors?.cancel();
     await _serial.catchError((Object _) {});
+    await _callbacks.drain();
     try {
       await _commands.pause(epoch);
     } on NativePauseUnconfirmed catch (error) {
       onError?.call(error);
     }
     await _commands.drain();
-    await _player?.dispose();
+    _playerDisposal = Future<void>.sync(() => _player?.dispose());
+    await _playerDisposal;
   }
 }
 

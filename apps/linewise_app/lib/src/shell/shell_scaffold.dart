@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,10 +26,19 @@ import 'widgets.dart';
 /// 导航红线 2：栈深 ≤ 2——一级页互为平级，跨页跳转（演示路径）只入
 /// 一层；Android 返回键（PopScope）与 Esc 同效，至多一次回到上级。
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key, this.bridge, this.nav, this.workspace});
+  const ShellPage({
+    super.key,
+    this.bridge,
+    this.nav,
+    this.workspace,
+    this.workspaceFactory,
+  });
   final BridgeController? bridge;
   final ShellNav? nav;
   final WorkspaceController? workspace;
+
+  /// Factory-created workspaces have the same ownership as the default one.
+  final Future<WorkspaceController> Function()? workspaceFactory;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -38,6 +49,9 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   late final ShellNav _nav;
   bool _paletteOpen = false;
   WorkspaceController? _workspace;
+  late final Future<WorkspaceController> _workspaceCreation;
+  Future<AppExitResponse>? _exitFuture;
+  bool _exitRequested = false;
 
   @override
   void initState() {
@@ -47,6 +61,9 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     _bridge.start();
     WidgetsBinding.instance.addObserver(this);
     FocusManager.instance.addListener(_focusChanged);
+    _workspaceCreation = widget.workspace == null
+        ? Future.sync(widget.workspaceFactory ?? createLocalWorkspace)
+        : Future.value(widget.workspace!);
     _openWorkspace();
   }
 
@@ -56,15 +73,51 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
 
   Future<void> _openWorkspace() async {
     try {
-      final workspace = widget.workspace ?? await createLocalWorkspace();
+      final workspace = await _workspaceCreation;
       if (!mounted) {
-        if (widget.workspace == null) workspace.dispose();
+        if (widget.workspace == null) {
+          await workspace.close();
+          workspace.dispose();
+        }
         return;
       }
       setState(() => _workspace = workspace);
+      if (_exitRequested) return;
       await workspace.start();
     } catch (_) {
       /* The shell remains browsable if native storage is unavailable. */
+    }
+  }
+
+  @override
+  Future<AppExitResponse> didRequestAppExit() {
+    // Home/Back on Android retain the process-owned session and FGS lifetime.
+    if (defaultTargetPlatform != TargetPlatform.windows) {
+      return super.didRequestAppExit();
+    }
+    _exitRequested = true;
+    return _exitFuture ??= _closeForExit();
+  }
+
+  Future<AppExitResponse> _closeForExit() async {
+    final WorkspaceController workspace;
+    try {
+      // The factory constructs an owner but does not open native storage. If
+      // support-directory lookup itself fails there is no session to close.
+      workspace = await _workspaceCreation;
+    } catch (_) {
+      return AppExitResponse.exit;
+    }
+    try {
+      // Await only creation, not start()/configure which may wait on a running
+      // worker's App lock. close() stops that worker before joining start().
+      await workspace.close();
+      return AppExitResponse.exit;
+    } catch (_) {
+      // WidgetsBinding catches observer exceptions and can then allow exit.
+      // A cleanup failure must explicitly veto it here, not escape this method.
+      _exitFuture = null;
+      return AppExitResponse.cancel;
     }
   }
 
