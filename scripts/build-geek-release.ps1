@@ -12,15 +12,18 @@ $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $app = Join-Path $repo 'apps/linewise_app'
 $output = Join-Path $repo 'target/geek-release'
 $mediaSupport = Join-Path $repo 'crates/linewise-media/android/release_support.py'
+$releaseSupport = Join-Path $repo 'scripts/release_support.py'
 function Invoke-Checked([string]$Executable, [string[]]$Arguments) {
     & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Executable failed with exit code $LASTEXITCODE" }
 }
-function Read-MediaProof([string[]]$Arguments) {
-    $proof = & $Python $mediaSupport @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "Media release check failed with exit code $LASTEXITCODE" }
+function Read-Proof([string]$Script, [string[]]$Arguments) {
+    $proof = & $Python $Script @Arguments
+    if ($LASTEXITCODE -ne 0) { throw ("Release check failed with exit code $LASTEXITCODE : " + ($proof -join "`n")) }
     return (($proof -join "`n") | ConvertFrom-Json)
 }
+function Read-MediaProof([string[]]$Arguments) { Read-Proof $mediaSupport $Arguments }
+function Read-ReleaseProof([string[]]$Arguments) { Read-Proof $releaseSupport $Arguments }
 Push-Location $repo
 try {
     $dirty = @(& git status --porcelain)
@@ -55,9 +58,9 @@ try {
         if ($Target -in @('Windows', 'Both')) {
             Invoke-Checked $Flutter @('build', 'windows', '--release', '--no-pub')
             $release = Join-Path $app 'build/windows/x64/runner/Release'
-            foreach ($required in @('linewise_app.exe', 'linewise_ffi.dll', 'flutter_windows.dll', 'data')) {
-                if (!(Test-Path -LiteralPath (Join-Path $release $required))) { throw "Missing Windows release component: $required" }
-            }
+            $null = Read-ReleaseProof @('verify-windows-contents',
+                '--release-dir', $release,
+                '--manifest', (Join-Path $app 'build/windows/x64/install_manifest.txt'))
             $null = Read-MediaProof @('copy-windows-notice', '--directory', $release)
             $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
