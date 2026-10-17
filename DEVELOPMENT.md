@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+异常分支补修：平台可能已启动服务再在 JNI 注册时报错，`NativeRuntimeLifetime.prepare` 因此在调用前记录清理责任；异常仍阻止业务派发，后续完整空闲投影通过真实停止回执清理，不把失败当成“什么都没发生”。9 项生命周期回归与定向 analyze 通过，提交 d8d5b57。旧直接媒体取消也在任何 await 前捕获原 native job，旧回执晚到后不读取后来任务的编号；共享队列取消仍使用其原 UUID/CAS 协议。
+
 06 真机短流程已完整通过：真实 EOF 三次回跳、Rust 已处理 Ended 后丢一次回执并按原代恢复、暂停整句不复播、取消循环/倍率、听写复习和关闭重开均通过；人工试听仍未验收。独立观察同时发现默认清理缺口：制课完成、App/播放器仍活着时，NativeMediaService 仍在前台，不能用诊断 finally 的显式 stop 改记自动收尾成功。证据 `crates/linewise-media/android/validation/android-native-ranges-20261017-06.json` 分列两项结论。
 
 本批补齐旧媒体入口的服务归属：默认学习流程的 `attach` 仍调用直接解码，原先可在队列服务停止后重新启动未登记清理责任的服务。`attach/import_audio` 现在保护完整本地操作，仅实际 decode/transcribe 前取得并登记平台服务，缓存复用不多启动；解码返回到 Rust 挂接完成之间不允许空闲队列清理，结束后旧空闲快照失效，下次完整空闲观察再收尾。15 项生命周期/Android 传输定向回归和 analyze 通过；首轮受限环境无法打开 Flutter SDK lockfile，正常权限复跑通过。此修复尚待 07 新包自动收尾验证，不将 06 失败回改。

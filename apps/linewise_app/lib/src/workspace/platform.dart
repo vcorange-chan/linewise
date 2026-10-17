@@ -68,9 +68,11 @@ class NativeWorkspaceApi implements WorkspaceApi {
   }
 
   Future<void> cancel() async {
+    // A prior cancel reply can arrive after this operation has finished and a
+    // different native job has started. Never retarget that request after await.
+    final job = _activeJob;
     _cancelRequested = true;
     await native.cancelCurrent();
-    final job = _activeJob;
     if (job != null) {
       await _mediaChannel.invokeMethod<bool>('cancel', {'jobId': job});
     }
