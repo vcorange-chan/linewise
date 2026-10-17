@@ -200,3 +200,5 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 独立`tool/pause_boundary_validation.dart`已准备，产品main不引入；定向analyze终态无问题（6.5s），尚未完整构建或运行。现有onPause观察点先确认broker已停、未seek，工具重新读一次原生pause=yes后立即读audio-pts，确认来源/UTC/单调时刻/取样延迟与耗时/原始属性/同代Rust目标分别记；旧hook预读值不用于v2。原生范围启用，fresh handle冷路径与同handle热路径各30次，空值/无同代证据/超时保留不可计量，后300/480ms仅诊断。执行与一次环回捕获的待办见`PAUSE_VALIDATION.md`；数字loopback tap与实际物理输出严格分开，未完成环回不能把旧70–90ms解释写成已验证drain。本工具不修改产品默认buffer/AB/范围开关。
 
 06l准备批：Rust owner已用1a7e4f3修正Ambiguous→NeedsManual。工具现在先按failure.kind和共享停态取得原失败事实，再明确断言NeedsManual；不会只等名字超时而丢掉失败对象，也不放宽成错误AwaitingRetry可通过。HTTP接收事件在响应前立即写入proof（序号/时刻/操作/夹具响应状态），即使后续断言失败仍可看到实际503到达。进度页对ambiguous单独呈现“结果未知，需核对原任务”，实际按钮继续只按allowed_actions与原UUID/CAS处理，没有在Dart增加派发许可。工具/该文案/独立probe合计3目标analyze终态无问题（5.8s），06l实际负例尚待最新完整包，不能由共享回归推断界面零重发通过。
+
+独立WASAPI/QPC loopback工具已写入tool，未挂产品：原生采样器MSVC `/W4`编译链接exit0（7.42s，无警告），Python编排语法通过，4项离线frame/time oracle通过（0.336s）。记录同endpoint数字捕获点、原始包/样本、暂停确认QPC与实际引擎停止不确定区间，使用已知合成信号/实测静音基线及明确阈值敏感性，负值不截0。尚未运行采样器/播放器，不声称环回或扬声器实证完成；执行与限制见PAUSE_VALIDATION。当前只完成代码与离线验证，等06l→v2→loopback独占运行窗口。
