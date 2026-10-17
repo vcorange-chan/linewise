@@ -68,3 +68,9 @@ progress_dirty 是 Rust 的单次保存提示；设备 apply 后异步串行写 
 本批客户端相关回归17项通过（16项组件/边界/日志测试，加1项加载05e真实DLL的本地HTTP字幕导入与共享课程JSON实际写盘校验）。JSON包含真实material_id、两句及raw_text；此文件写盘验证仍不替代系统保存对话框的实际点击。
 
 静态检查本轮完整扫描166.2s，仅workspace_test.dart旧单行if缺大括号1项info；纯格式修复后定向analyze该文件9.5s无问题。未把首次静默或有info的退出当作全量成功。
+
+## 原生范围终点探针（功能通过，精度未证明）
+
+`scripts/probe-mpv-range.py` 直接加载现有 Windows libmpv，不改业务句界、缓冲值或独占模式。`target/mpv-range-proof/20261017T100526Z-2cdfcefe545f/probe.json`：真实 WASAPI、彩色视频和外部 raw.wav，运行时依次设置 end=0.4/0.8/0.4 并精确 seek=0/0.4/0，每次都得到 eof-reached=yes、pause=yes，errors为空。300ms后time-pos为0.400000/0.799979/0.400000；EOF后audio-pts不可用，final_error_ms为null，**不能以这三个time-pos值宣称音频暂停NFR通过**。首个探针因精简libmpv未编译ytdl可选开关被拒，已独立保留失败记录，后续移除该无关开关。
+
+按 [官方mpv手册](https://mpv.io/manual/stable/#playback-control)，end为停止终点，keep-open使EOF暂停；运行时写options是否对动态换句生效必须实测，本探针只确认这个能力。若后续采用，唯一边界仍由Rust投影，adapter只执行明确stop_at_ms；EOF后的目标反馈不能由Dart自行按mode/loop推断。物理停止精度仍需要音频环回或进一步输出样本验证。
