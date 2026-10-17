@@ -23,10 +23,15 @@ import 'package:linewise_app/src/workspace/platform.dart';
 import 'native_validation.dart'
     show frame, invokeActualButton, require, waitIdle;
 import 'processing_action_wait.dart';
+import 'native_range_functional_validation.dart';
 
 const base = String.fromEnvironment('LINEWISE_SMOKE_ROOT');
 const repo = String.fromEnvironment('LINEWISE_REPO');
 const source = String.fromEnvironment('LINEWISE_SPEECH_SOURCE');
+const nativeRanges = bool.fromEnvironment(
+  'LINEWISE_NATIVE_RANGES',
+  defaultValue: false,
+);
 
 /// Audio-only screenshot presentation: real player stays active, no Texture is
 /// submitted to RepaintBoundary. This cannot prove visible-video rendering.
@@ -58,10 +63,11 @@ Future<void> main() async {
     'playback_acceptance': {
       'metric_version': 'functional_v3',
       'status': 'not_accepted',
-      'reason':
-          'nativeRanges remains off; five-material human listening absent',
+      'reason': nativeRanges
+          ? 'Opt-in range diagnostic; five-material human listening absent'
+          : 'nativeRanges remains off; five-material human listening absent',
     },
-    'native_ranges': false,
+    'native_ranges': nativeRanges,
     'phase': 'startup',
     'external_semantic_service': false,
     'import_trigger':
@@ -178,22 +184,31 @@ Future<void> main() async {
     serve(server);
     await RustLib.init();
     late WorkspaceController controller;
-    final player = MediaKitDevice(
+    final rangeValidation = nativeRanges
+        ? NativeRangeFunctionalValidation(report: report, save: save)
+        : null;
+    final rawPlayer = MediaKitDevice(
+      nativeRanges: nativeRanges,
       onEvent: (event) => controller.playbackEvent(event),
       onInvalidate: () => controller.invalidateDevicePlayback(),
-      onError: (error) => (report['errors'] as List).add(
-        'Player during ${report['phase']}: $error',
-      ),
+      onError: (error) {
+        if (rangeValidation?.recordExpectedError(error) != true) {
+          (report['errors'] as List).add(
+            'Player during ${report['phase']}: $error',
+          );
+        }
+        save();
+      },
     );
     controller = WorkspaceController(
-      api: NativeWorkspaceApi(),
+      api: rangeValidation?.createApi(rawPlayer) ?? NativeWorkspaceApi(),
       root: root,
       queueProcessing: true,
       outbox: RequestOutbox(
         Directory('${root.path}/outbox'),
         newId: const Uuid().v7,
       ),
-      device: AudioDiagnosticDevice(player),
+      device: AudioDiagnosticDevice(rawPlayer),
     );
     workspace = controller;
     await controller.start();
@@ -409,16 +424,24 @@ Future<void> main() async {
     nav.selectRoot(ShellPageId.study);
     report['phase'] = 'playback';
     await frame();
-    await invokeActualButton(capture, const ValueKey('play-pause'));
-    await waitIdle(controller);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    require(
-      (controller.playback?['position_ms'] as num? ?? 0) > 0,
-      'Actual playback clock did not advance',
-    );
-    if (controller.playback?['playing'] == true) {
+    if (nativeRanges) {
+      await rangeValidation!.run(
+        controller: controller,
+        rawPlayer: rawPlayer,
+        capture: capture,
+      );
+    } else {
       await invokeActualButton(capture, const ValueKey('play-pause'));
       await waitIdle(controller);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      require(
+        (controller.playback?['position_ms'] as num? ?? 0) > 0,
+        'Actual playback clock did not advance',
+      );
+      if (controller.playback?['playing'] == true) {
+        await invokeActualButton(capture, const ValueKey('play-pause'));
+        await waitIdle(controller);
+      }
     }
     report['playback_after_pause'] = controller.playback;
     report['phase'] = 'dictation';
