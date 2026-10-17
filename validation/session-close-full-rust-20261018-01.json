@@ -1,0 +1,62 @@
+{
+  "started_utc": "2026-10-17T23:24:25.894604+00:00",
+  "source_head": "8d5fb5bc3987a3c4be220b7b9f811a0b0c162f90",
+  "scope": "Full Rust automatic regression; no model, GUI or device acceptance",
+  "phases": [
+    {
+      "phase": "full-rust-test",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--all-features",
+        "--offline",
+        "-j",
+        "1",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "log": "target/windows-graceful-close-review-20261018-01/full-rust-test-01.log",
+      "log_sha256": "4405faf54756eb704f265604c35070903467586d7f316dbafe475e017b7b33b1",
+      "passed": 599,
+      "failed": 0,
+      "ignored": 20,
+      "suites": 99
+    },
+    {
+      "phase": "full-rust-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--offline",
+        "-j",
+        "1",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log": "target/windows-graceful-close-review-20261018-01/full-rust-clippy-01.log",
+      "log_sha256": "4d3157b7e989e98308b6949c436cf400d90ef8060b86f54598b19605a35f21f2"
+    }
+  ],
+  "inputs_before_after_equal": true,
+  "input_count": 424,
+  "changed_inputs": [],
+  "exit_code": 0,
+  "validation_id": "session-close-full-rust-20261018-01",
+  "status": "passed_full_rust_and_strict_clippy_not_gui_device_or_model_acceptance",
+  "source_physical_inputs": {
+    "path": "target/windows-graceful-close-review-20261018-01/full-rust-inputs-before.json",
+    "sha256": "495849b37fecf0c998bbe995d0ceac323af8b792d19b726f36e29c75e434a3b3"
+  },
+  "limitations": [
+    "Client close wiring and full Flutter tests are a separate in-progress batch.",
+    "No real model, Windows visible GUI, Android installation or external semantic service in this command.",
+    "This receipt records the physical main-worktree Rust inputs. A later fresh checkout may normalize line endings; binary source identity and actual packaged interfaces must be verified independently."
+  ]
+}
