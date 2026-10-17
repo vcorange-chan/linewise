@@ -5,6 +5,9 @@ Flutter Windows/Android 客户端。页面读取共享 Rust app/SQLite 的实际
 当前平台验收与未完成项分别见 `UI_HANDOFF.md` 和仓库根 `PROGRESS.md`，
 代码已接线、受控测试通过与实际设备验收不能互相替代。
 
+使用候选包前先读 [极客版安装与首次制课](../../GEEK_QUICKSTART.md)：两端模型格式、
+Windows 外部工具设置、服务配置及取消恢复步骤集中在该文档；不会自动安装依赖或下载模型。
+
 ## 结构
 
 - `lib/src/shell/` — 左轨六页导航（导入/进度/审查/学习/复习/设置），
