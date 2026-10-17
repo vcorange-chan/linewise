@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+Android 首新包 `20261017T153937Z-bef97c58d2a9` 完整构建/安装校验通过，但公开界面开工作区失败、尚未调用 JNI 注册/模型。SQLite 17 迁移已齐、worker 未登记；APK ELF `.comment` 确认 Rust 1.95.0 / 59807616e，与该精确官方 std 源码相核，Android 的 `File::try_lock` 路径为 Unsupported（新版 dev-doc 已支持，不能混作当前工具链）。修复仅在 Android 使用固定 fs2 0.4.3 的非阻塞 flock，worker 与 decode-cache 两入口共用函数；File 生命周期和进程退出释放规则保留，其他平台仍 std 锁。不将取消当退出，不删除锁文件伪造释放。宿主实际句柄独占/关闭后释放测试、bootstrap 严格 Clippy、Android target 的 factory-media 交叉检查通过；修复包启动/实际识别仍待真机复验。独立 Java 入口另由 d44c1ee 在 FGS 许可后显式加载已打包 Rust 库再注册，先前包没到该步，不能追认为已实测 JNI 异常。
+
 VTT 可见正文升级以 processing_version=2 纳入新任务身份；旧 UUID 仅在 v2 存储冲突后尝试相同输入/服务的原 v1 指纹，沿精确 legacy 解析重建原 payload/task。旧未知 Intent 不会改成新付费任务；旧 raw 与完成结果继续原样重放，v2 重试保持新解析。四项真实 SQLite 升级回归及 core/app/test 严格 Clippy 通过。原件 source hash 不变，已完成旧课程不静默改正文；新 UUID 遇旧处理版本按既有规则要求显式重建。
 
 用户 ADR-CODEX-06 已登记 02/06/09/16 正文与相应 HTML：当前极客版先完成本地模型文件导入/必要校验/私有保存/重启，完整 OTA 留到后续。现有 `pickPrivateModel` 与设置页文件夹入口已实现，下一步是最新真机验证，不重复建设。下载目录一小时与两小时课程的只读清单及自然 33.8 秒派生音频身份见 `validation/course-test-materials-20261018.json`；原视频/MP3/VTT 未修改、个人课件不入 Git。上述源码/夹具工作不提高 37/60，真机流程和正式包仍分别验收。

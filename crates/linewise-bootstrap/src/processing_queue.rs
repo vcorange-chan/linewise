@@ -379,8 +379,13 @@ impl ProcessingWorker {
             .truncate(false)
             .open(path)
             .map_err(|_| "queue worker lock cannot be opened")?;
-        lock.try_lock()
-            .map_err(|_| "a processing worker already owns this database")?;
+        crate::file_lock::try_lock_exclusive(&lock).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::WouldBlock {
+                "a processing worker already owns this database".to_owned()
+            } else {
+                format!("processing worker lock unavailable: {error}")
+            }
+        })?;
         let proof = ExclusiveWorkerProof::after_acquiring_process_lock(owner_id);
         let lease = ingress
             .repo

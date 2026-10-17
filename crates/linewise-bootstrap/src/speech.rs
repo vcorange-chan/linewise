@@ -164,8 +164,13 @@ pub(crate) fn prepare_source(
         .open(directory.join("decode.lock"))
         .map_err(error)?;
     // OS文件锁随进程退出释放，不会留下“崩溃后的永久busy”状态。
-    lock.try_lock()
-        .map_err(|_| "this media source is already being decoded".to_string())?;
+    crate::file_lock::try_lock_exclusive(&lock).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::WouldBlock {
+            "this media source is already being decoded".to_owned()
+        } else {
+            format!("media cache lock unavailable: {error}")
+        }
+    })?;
     let pcm = directory.join("decoded.wav");
     let manifest = directory.join("source.json");
     let verified = (|| -> Option<()> {

@@ -11,6 +11,8 @@ pub mod chunked_asr_provider;
 #[cfg(feature = "factory-media")]
 pub mod file_commands;
 #[cfg(feature = "factory-media")]
+mod file_lock;
+#[cfg(feature = "factory-media")]
 pub mod local_transcript;
 #[cfg(feature = "factory-media")]
 pub mod media;

@@ -8,7 +8,7 @@ license.workspace = true
 default = []
 factory-sqlite = ["dep:linewise-storage"]
 factory-http = ["linewise-providers/http"]
-factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process"]
+factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process", "dep:fs2"]
 
 [dependencies]
 linewise-app.workspace = true
@@ -31,3 +31,6 @@ rusqlite = { version = "0.32.1", features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 linewise-windows-process = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+fs2 = { version = "=0.4.3", optional = true }
