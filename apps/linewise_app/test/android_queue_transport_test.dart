@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
@@ -19,6 +21,90 @@ const intent = PendingWrite(
 );
 
 void main() {
+  test('idle cleanup never hides completed work and never stops active or unknown state', () async {
+    var state = 'active';
+    var stops = 0;
+    final api = NativeWorkspaceApi(
+      platformIsAndroid: true,
+      prepareNativeRuntime: () async {},
+      stopNativeRuntime: () async {
+        stops++;
+        if (stops == 1) throw StateError('service reply unavailable');
+        return stops > 2;
+      },
+      readCommand: (command) async {
+        if (command.containsKey('queue_get')) return null;
+        if (command.containsKey('queue_submit')) return {'request_id': id};
+        return {
+          'queue_depth': 0,
+          'jobs': [
+            {'state': state},
+          ],
+        };
+      },
+    );
+    await api.write(intent);
+    for (final active in [
+      'active',
+      'cancelling',
+      'restoring',
+      'future_state',
+    ]) {
+      state = active;
+      await api.query({'queue_snapshot': <String, dynamic>{}});
+      expect(stops, 0);
+    }
+    state = 'completed';
+    for (var i = 0; i < 4; i++) {
+      final result =
+          await api.query({'queue_snapshot': <String, dynamic>{}}) as Map;
+      expect((result['jobs'] as List).single['state'], 'completed');
+    }
+    expect(
+      stops,
+      3,
+    ); // throw, false, actual stop; later idle reads do not repeat.
+  });
+
+  test('an old idle queue response cannot stop a newer admission', () async {
+    final delayed = Completer<Map<String, dynamic>>();
+    var starts = 0;
+    var stops = 0;
+    final api = NativeWorkspaceApi(
+      platformIsAndroid: true,
+      prepareNativeRuntime: () async {
+        starts++;
+      },
+      stopNativeRuntime: () async {
+        stops++;
+        return true;
+      },
+      readCommand: (command) async {
+        if (command.containsKey('queue_get')) return null;
+        if (command.containsKey('queue_snapshot')) return delayed.future;
+        return {
+          'request_id':
+              command['queue_submit']['command']['native_audio_source']['request']['idempotency_key'],
+        };
+      },
+    );
+    await api.write(intent);
+    final stale = api.query({'queue_snapshot': <String, dynamic>{}});
+    await api.write(
+      PendingWrite(
+        '019abcde-1234-7123-8123-0123456789ac',
+        intent.route,
+        intent.payload,
+        intent.createdAt,
+        receiptKind: intent.receiptKind,
+      ),
+    );
+    delayed.complete({'queue_depth': 0, 'jobs': <dynamic>[]});
+    await stale;
+    expect(starts, 2); // Existing cleanup ownership is not cached OS admission.
+    expect(stops, 0);
+  });
+
   test('Android source admission starts FGS only after original ACK lookup, with one native command', () async {
     final sequence = <String>[];
     final commands = <Map<String, dynamic>>[];

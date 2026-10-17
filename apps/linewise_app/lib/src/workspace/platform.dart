@@ -19,6 +19,7 @@ import 'playback_events.dart';
 import 'queue_transport.dart';
 import 'local_model_import.dart';
 import 'native_range_events.dart';
+import 'native_runtime_lifetime.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -39,17 +40,26 @@ Future<void> _prepareNativeRuntime() async {
   }
 }
 
+Future<bool> _stopNativeRuntime() async =>
+    await _mediaChannel.invokeMethod<bool>('stopNativeRuntime') == true;
+
 class NativeWorkspaceApi implements WorkspaceApi {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
     this.prepareNativeRuntime = _prepareNativeRuntime,
+    this.stopNativeRuntime = _stopNativeRuntime,
     this.platformIsAndroid,
   });
 
   final Future<dynamic> Function(Map<String, dynamic>) readCommand;
   final Future<void> Function() prepareNativeRuntime;
+  final Future<bool> Function() stopNativeRuntime;
   final bool? platformIsAndroid;
   bool get _androidRuntime => platformIsAndroid ?? Platform.isAndroid;
+  late final _runtime = NativeRuntimeLifetime(
+    start: prepareNativeRuntime,
+    stop: stopNativeRuntime,
+  );
   String? _activeJob;
   bool _cancelRequested = false;
 
@@ -99,16 +109,52 @@ class NativeWorkspaceApi implements WorkspaceApi {
   Future<dynamic> query(Map<String, dynamic> command) async {
     final resume = command['queue_resume'];
     if (_androidRuntime && resume is Map) {
-      final job = await readCommand({
-        'queue_get': {'request_id': resume['request_id']},
+      return _runtime.protectSubmission(() async {
+        final job = await readCommand({
+          'queue_get': {'request_id': resume['request_id']},
+        });
+        if (job is Map &&
+            job['operation'] == 'audio_source' &&
+            (job['allowed_actions'] as List? ?? []).contains('resume')) {
+          await _runtime.prepare();
+        }
+        return readCommand(command);
       });
-      if (job is Map &&
-          job['operation'] == 'audio_source' &&
-          (job['allowed_actions'] as List? ?? []).contains('resume')) {
-        await prepareNativeRuntime();
+    }
+    final observedEpoch = _androidRuntime ? _runtime.epoch : 0;
+    final value = await readCommand(command);
+    if (_androidRuntime &&
+        command.containsKey('queue_snapshot') &&
+        _activeJob == null &&
+        value is Map) {
+      // Only a complete, idle Rust projection can request service cleanup.
+      // Unknown/future states remain conservative; native gate is also checked.
+      final jobs = value['jobs'];
+      final idle =
+          value['queue_depth'] == 0 &&
+          jobs is List &&
+          jobs.every(
+            (dynamic job) =>
+                job is Map &&
+                const {
+                  'completed',
+                  'cancelled',
+                  'awaiting_retry',
+                  'needs_manual',
+                }.contains(job['state']),
+          );
+      try {
+        await _runtime.stopIfIdle(
+          queueIdle: idle,
+          observedEpoch: observedEpoch,
+        );
+      } catch (_) {
+        // Cleanup cannot erase a successful queue read or its completed work.
+        // Retained ownership allows the next idle observation to try cleanup.
+        debugPrint('Local processing service cleanup is still pending.');
       }
     }
-    return readCommand(command);
+    return value;
   }
 
   @override
@@ -125,13 +171,14 @@ class NativeWorkspaceApi implements WorkspaceApi {
     if (isQueueSubmission(request.route)) {
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
-      return submitProcessing(
+      final needsRuntime =
+          _androidRuntime && request.payload['native_config'] is Map;
+      Future<dynamic> submit() => submitProcessing(
         request,
         query,
-        beforeSubmit: _androidRuntime && request.payload['native_config'] is Map
-            ? prepareNativeRuntime
-            : null,
+        beforeSubmit: needsRuntime ? _runtime.prepare : null,
       );
+      return needsRuntime ? _runtime.protectSubmission(submit) : submit();
     }
     if (request.route != 'save_playback') {
       _cancelRequested = false;

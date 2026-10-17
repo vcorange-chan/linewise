@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+默认队列的FGS生命周期接线已实现，尚待06新包：`NativeRuntimeLifetime`只串行平台start/stop，不串行整个业务请求；原ACK查询到提交/Resume ACK全过程保护pending，并在开始和结束使旧空闲快照失效。每次可见admission都真实核系统许可，owned只记清理责任，不缓存FGS有效性。只有Rust完整空闲投影、无旧legacy活动以及本机gate不busy时请求清理；stop失败不覆盖成功查询/业务结果，保留清理责任供下次空闲观察。原生stopNativeRuntime改等对应service.onDestroy实际完成（超时仍拒新start），未将该生命周期回执混成JNI资源退出证明；不在decode→ASR间隙停止。最新全Flutter93 passed/2原生环境skip、全项目analyze无问题；Kotlin实际Activity/Service源码编译及原40+服务收条13项通过，后续Native next观察联合回归同样通过。旧非queue legacy入口不据此宣称生命周期统一验收。
+
 05实际模型设置已通过：默认product route系统选择59,707,625B模型、基础校验后私有复制、实际保存、force-stop/默认重启回填同路径/hash；取消选择和坏magic文件均不改旧设置/模型，0残留part。证据 `crates/linewise-media/android/validation/android-default-model-20261017-05.json`，未导出凭据；仅证明基础格式/复制与设置，不假称整权重加载。05范围分支的三轮真实EOF重启、已处理Ended丢ACK后同代重放、暂停整句不复播、取消循环/倍率已取得分项证据，但最后暂停因诊断按钮Element跨await失效导致整轮失败，保留 `android-native-ranges-20261017-05.json`。`invokeActualButton` 已改等待后按Key重新查找当前控件，替换/禁用两项widget反例及analyze通过；不回改05整轮结论。
 
 默认FGS收尾审查发现：目前资源gate在真实close后释放，但停止前台服务仅在诊断finally调用，不能证明默认App自动收尾。正在接短平台transition队列和实际onDestroy回执；必须等共享队列空闲、无在途admission且原生gate不busy才能停止，不能在decode→ASR的临时间隙自动停。新的start需等旧service实际停止，不能把stopService返回或取消受理当退出。
