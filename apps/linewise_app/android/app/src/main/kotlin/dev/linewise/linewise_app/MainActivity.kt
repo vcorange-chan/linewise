@@ -41,7 +41,9 @@ class MainActivity : FlutterActivity() {
                         if (registered) result.success(true)
                         else result.error("native_registration_failed", "Local processing bridge is unavailable", null)
                     }
-                    "stopNativeRuntime" -> result.success(NativeMediaService.stopIfIdle(this))
+                    "stopNativeRuntime" -> NativeMediaService.stopWhenIdle(this) { stopped ->
+                        result.success(stopped)
+                    }
                     "cancel" -> result.success(call.argument<String>("jobId")?.let(LegacyMediaOwner::cancel) ?: false)
                     "decode" -> {
                         val id = call.argument<String>("jobId")

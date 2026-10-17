@@ -135,6 +135,31 @@ default product **route** inside the identified diagnostic package, not a
 formal default-main release. See
 `validation/android-default-model-20261017-05.json`.
 
+## Asynchronous foreground-service stop receipt
+
+`MainActivity.stopNativeRuntime` now delegates to
+`NativeMediaService.stopWhenIdle(context, ready)` instead of returning the
+`stopService` request Boolean. Busy rejects without revoking admission. Known
+absence is idempotent true; otherwise a stop barrier rejects startVisible and
+seals old admission while destruction is pending. Only the matching instance's
+actual `onDestroy`, after generation revocation, old start-callback settlement
+and `super.onDestroy`, completes the stop callback true. A 10-second timeout or
+request exception returns false and retains the barrier until actual destruction.
+An old instance's delayed destruction cannot clear a newer owner. A late first
+onStart after all callers timed out publishes no new admission.
+
+The synchronous `stopIfIdle` remains compatibility request-only behavior for
+component fixtures. No gate-release callback automatically stops the service:
+the gap between decode and ASR still belongs to the same user job. This service
+lifecycle receipt does not constitute a native model/resource stop proof.
+
+Source-bound host run `20261017T164415Z-e88914c72896` compiled the actual
+MainActivity/Service and passed the original 40 coordination/envelope/aggregation
+cases plus 13 stop-receipt cases. These use injected lifecycle events and time;
+actual Android `onDestroy` receipt and Dart start/stop serialization still need
+the next complete package/device test. See
+`validation/native-stage-coordination-20261017T164415Z-e88914c72896.json`.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI
