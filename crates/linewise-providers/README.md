@@ -1,0 +1,25 @@
+# 真实服务适配器
+
+`ProviderConfig` 只保存配置引用，密钥由 `SecretResolver` 在业务调用时取得。`MemorySecrets` 供原生壳从安全存储读出后注入；`EnvSecrets` 供 headless 显式读取环境变量。初始化不读取凭据、不连接服务器、不预检余额或密钥。
+
+`http` 为可选 feature，默认 trait 依赖闭包不含 HTTP/runtime。组合根启用后构造 `HttpRegistry`，注册 OpenAI-compatible JSON chat endpoint。四类操作按配置集中选择模型；清理与语义核对不得使用同一端点的同一模型充当独立核对。当前未实现 Azure 独有鉴权、Anthropic/Gemini 原生协议；兼容网关可以直接配置，未硬编码模型名单。
+
+```json
+{
+  "profiles": [
+    {"id":"work","endpoint":"https://provider.example/v1/chat/completions","model":"configured-model","credential_ref":"OMP_WORK_KEY","timeout_ms":120000},
+    {"id":"verify","endpoint":"https://provider.example/v1/chat/completions","model":"independent-model","credential_ref":"OMP_VERIFY_KEY","timeout_ms":120000}
+  ],
+  "routes":{"group_fragments":"work","rewrite_sentence":"work","verify_equivalence":"verify","translate":"work"}
+}
+```
+
+输入 JSON 须包含 `operation`：`group_fragments`、`rewrite_sentence`、`verify_equivalence`、`translate`。其他输入字段作为隔离的数据载荷交给相应提示词。返回分别是分组 `{groups: number[][]}`、core `EditScript` v2、core `EquivalenceVerdict`、`{translation: string}`。
+
+`RawProvider::send` 返回完整 wire response，app 先保存原件与摘要，然后调用 `decode_response` 解出 message.content，再解析领域 DTO。格式损坏、拒绝、截断均在保存后拒绝；不猜测修复，不因为解包失败重新派发。当前使用非流式接口，尚未实现逐包录制。HTTP 错误仅返回脱敏六态错误，当前不提供错误响应正文存档。
+
+每个 registry 最多四个在途请求，各请求独立 worker 和超时；不在 Flutter/Tokio 线程建立阻塞运行时。只允许 HTTPS，回环地址可 HTTP 测试；禁 URL 内凭据/查询参数及自动重定向。无自动重试：连接失败能证明未发送时 `NotSent`；429 尊重秒数型 Retry-After；明确 4xx 为 `RejectedPermanent`；408/未知 5xx/收到响应前中断为 `Ambiguous`，禁止猜测重发。
+
+验证：`cargo test -p linewise-providers --features http`；回环网络测试在 Windows 受限沙箱需允许本地网络。覆盖四操作路由、原件保存边界、UTF-8、无启动探测、凭据脱敏、独立模型、连接/超时/429/4xx/5xx/重定向、拒绝与截断、并发许可释放。通过本地 HTTP 契约回归不等于通过真实付费服务认证。
+
+协议依据：[Chat Completions 创建](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)、[JSON mode](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat)；2026-10-17 核对。使用 OpenAI Docs 技能核对官方协议。

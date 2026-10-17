@@ -7,6 +7,10 @@ pub trait RawProvider: Send + Sync {
     /// 稳定非机密模型/协议标识，绑定恢复身份；禁止含 Key。
     fn identity(&self) -> &str;
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError>;
+    /// 仅在 app 保存并校验完整 wire 原件后调用；解析失败不可导致重新派发。
+    fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+        Ok(raw.to_vec())
+    }
 }
 
 /// 无配置可启动；仅真实业务调用时报缺配置，不做预检。

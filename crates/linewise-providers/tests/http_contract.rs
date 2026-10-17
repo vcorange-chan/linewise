@@ -1,0 +1,268 @@
+#![cfg(feature = "http")]
+use futures::executor::block_on;
+use linewise_providers::{
+    config::{ChatProfile, MemorySecrets, OperationRoutes, ProviderConfig},
+    http::{decode_chat_response, HttpRegistry},
+    transport::RawProvider,
+    NotSentCause, ProviderError,
+};
+use serde_json::{json, Value};
+use std::{
+    io::{Read, Write},
+    net::TcpListener,
+    sync::{mpsc, Arc},
+    time::Duration,
+};
+
+fn server(
+    status: u16,
+    headers: &str,
+    body: Vec<u8>,
+    delay_ms: u64,
+) -> (String, mpsc::Receiver<Vec<u8>>, std::thread::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!(
+        "http://{}/v1/chat/completions",
+        listener.local_addr().unwrap()
+    );
+    let headers = headers.to_string();
+    let (tx, rx) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut incoming = Vec::new();
+        let mut buf = [0; 4096];
+        loop {
+            let n = socket.read(&mut buf).unwrap();
+            if n == 0 {
+                break;
+            }
+            incoming.extend_from_slice(&buf[..n]);
+            if let Some(end) = incoming.windows(4).position(|w| w == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&incoming[..end]);
+                let length = head
+                    .lines()
+                    .find_map(|line| {
+                        let (key, value) = line.split_once(':')?;
+                        key.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().ok())
+                            .flatten()
+                    })
+                    .unwrap_or(0);
+                if incoming.len() >= end + 4 + length {
+                    break;
+                }
+            }
+        }
+        let _ = tx.send(incoming);
+        std::thread::sleep(Duration::from_millis(delay_ms));
+        let response = format!("HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n{headers}\r\n", body.len());
+        let _ = socket.write_all(response.as_bytes());
+        let _ = socket.write_all(&body);
+    });
+    (url, rx, handle)
+}
+fn config(endpoint: String) -> ProviderConfig {
+    ProviderConfig {
+        profiles: vec![
+            ChatProfile {
+                id: "cheap".into(),
+                endpoint: endpoint.clone(),
+                model: "cheap-model".into(),
+                credential_ref: "test-ref".into(),
+                timeout_ms: 2000,
+            },
+            ChatProfile {
+                id: "independent".into(),
+                endpoint,
+                model: "independent-model".into(),
+                credential_ref: "test-ref".into(),
+                timeout_ms: 2000,
+            },
+        ],
+        routes: OperationRoutes {
+            group_fragments: Some("cheap".into()),
+            rewrite_sentence: Some("cheap".into()),
+            verify_equivalence: Some("independent".into()),
+            translate: Some("cheap".into()),
+        },
+    }
+}
+fn registry(config: ProviderConfig) -> HttpRegistry {
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets
+        .insert("test-ref".into(), "non-production-contract-secret".into())
+        .unwrap();
+    HttpRegistry::new(config, secrets).unwrap()
+}
+fn request(operation: &str) -> Vec<u8> {
+    serde_json::to_vec(&json!({"operation":operation,"text":"原文🙂 source"})).unwrap()
+}
+fn envelope(content: &str) -> Vec<u8> {
+    serde_json::to_vec(&json!({"choices":[{"finish_reason":"stop","message":{"content":content}}]}))
+        .unwrap()
+}
+
+#[test]
+fn wire_bytes_survive_and_each_operation_uses_configured_model() {
+    for operation in [
+        "group_fragments",
+        "rewrite_sentence",
+        "verify_equivalence",
+        "translate",
+    ] {
+        let raw = envelope("{\"groups\":[[0]],\"text\":\"汉字🙂\"}");
+        let (url, incoming, server) = server(200, "", raw.clone(), 0);
+        let provider = registry(config(url));
+        let response = block_on(provider.send("task-1", &request(operation))).unwrap();
+        assert_eq!(response, raw); // HTTP envelope原样，不能仅返回解析后的content。
+        assert_eq!(
+            decode_chat_response(&response).unwrap(),
+            "{\"groups\":[[0]],\"text\":\"汉字🙂\"}".as_bytes()
+        );
+        let incoming = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = incoming.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let body: Value = serde_json::from_slice(&incoming[end + 4..]).unwrap();
+        assert_eq!(
+            body["model"],
+            if operation == "verify_equivalence" {
+                "independent-model"
+            } else {
+                "cheap-model"
+            }
+        );
+        assert_eq!(body["response_format"]["type"], "json_object");
+        assert_eq!(body["stream"], false);
+        assert!(body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("JSON"));
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn explicit_http_outcomes_do_not_leak_body_or_credentials_or_retry() {
+    for (status, headers) in [
+        (401, ""),
+        (429, "Retry-After: 2\r\n"),
+        (503, ""),
+        (408, ""),
+        (307, "Location: https://example.invalid/\r\n"),
+    ] {
+        let (url, incoming, server) =
+            server(status, headers, b"sensitive provider body".to_vec(), 0);
+        let provider = registry(config(url));
+        let error = block_on(provider.send("task-original", &request("translate"))).unwrap_err();
+        let rendered = format!("{error:?}");
+        assert!(!rendered.contains("sensitive provider body"));
+        assert!(!rendered.contains("non-production-contract-secret"));
+        match status {
+            401 => assert!(matches!(
+                error,
+                ProviderError::RejectedPermanent { code: 401, .. }
+            )),
+            429 => assert_eq!(
+                error,
+                ProviderError::RateLimited {
+                    retry_after: Some(2000)
+                }
+            ),
+            _ => assert_eq!(
+                error,
+                ProviderError::Ambiguous {
+                    task_ref: "task-original".into()
+                }
+            ),
+        }
+        incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn connect_failure_is_not_sent_but_response_timeout_is_ambiguous() {
+    let unused = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/chat", unused.local_addr().unwrap());
+    drop(unused);
+    let mut closed_port_config = config(url);
+    closed_port_config.profiles[0].timeout_ms = 10_000;
+    let provider = registry(closed_port_config);
+    assert!(matches!(
+        block_on(provider.send("t", &request("translate"))),
+        Err(ProviderError::NotSent {
+            cause: NotSentCause::TransportBeforeSend { .. }
+        })
+    ));
+    let (url, incoming, server) = server(200, "", envelope("{}"), 100);
+    let mut cfg = config(url);
+    cfg.profiles[0].timeout_ms = 20;
+    let provider = registry(cfg);
+    assert_eq!(
+        block_on(provider.send("t-timeout", &request("translate"))).unwrap_err(),
+        ProviderError::Ambiguous {
+            task_ref: "t-timeout".into()
+        }
+    );
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn malformed_and_truncated_successes_are_retained_before_decode_failure() {
+    for raw in [
+        b"not json".to_vec(),
+        serde_json::to_vec(
+            &json!({"choices":[{"finish_reason":"length","message":{"content":"{}"}}]}),
+        )
+        .unwrap(),
+    ] {
+        let (url, _, server) = server(200, "", raw.clone(), 0);
+        let provider = registry(config(url));
+        let result = block_on(provider.send("t", &request("translate"))).unwrap();
+        assert_eq!(raw, result);
+        assert!(provider.decode_response(&result).is_err());
+        server.join().unwrap();
+    }
+    assert!(decode_chat_response(&envelope("")).is_err());
+    assert!(decode_chat_response(
+        br#"{"choices":[{"finish_reason":"stop","message":{"content":"{}","refusal":"no"}}]}"#
+    )
+    .is_err());
+}
+
+#[test]
+fn configuration_is_non_secret_and_zero_network_and_rejects_fake_independence() {
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets
+        .insert("test-ref".into(), "redact-this-value".into())
+        .unwrap();
+    assert!(!format!("{secrets:?}").contains("redact-this-value"));
+    let empty = HttpRegistry::new(ProviderConfig::default(), secrets.clone()).unwrap();
+    assert!(matches!(
+        block_on(empty.send("t", &request("translate"))),
+        Err(ProviderError::NotSent { .. })
+    ));
+    let cfg = config("https://provider.invalid/v1/chat/completions".into());
+    assert!(!serde_json::to_string(&cfg)
+        .unwrap()
+        .contains("redact-this-value"));
+    assert!(HttpRegistry::new(cfg.clone(), secrets.clone()).is_ok()); // No DNS or key probes.
+    let mut same_model = cfg.clone();
+    same_model.profiles[1].model = same_model.profiles[0].model.clone();
+    assert!(HttpRegistry::new(same_model, secrets.clone()).is_err());
+    for endpoint in [
+        "http://external.invalid/chat",
+        "https://user:password@example.invalid/chat",
+        "https://example.invalid/chat?api_key=secret",
+    ] {
+        let mut invalid = cfg.clone();
+        invalid.profiles[0].endpoint = endpoint.into();
+        assert!(HttpRegistry::new(invalid, secrets.clone()).is_err());
+    }
+    let mut unknown = serde_json::to_value(&cfg).unwrap();
+    unknown["api_key"] = "should-not-be-here".into();
+    assert!(serde_json::from_value::<ProviderConfig>(unknown).is_err());
+}

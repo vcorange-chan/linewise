@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 description = "linewise L2 能力适配层：AsrProvider / LlmProvider / MtProvider / ProgressStore trait"
 
+[features]
+default = []
+http = ["dep:reqwest", "dep:futures-channel"]
+
 [dependencies]
 linewise-core = { workspace = true }
 
@@ -12,3 +16,8 @@ async-trait = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+reqwest = { version = "0.12", optional = true, default-features = false, features = ["blocking", "json", "rustls-tls"] }
+futures-channel = { version = "0.3", optional = true }
+
+[dev-dependencies]
+futures = "0.3"
