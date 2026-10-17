@@ -74,6 +74,20 @@ run `20261017T101709Z-90c31a4d187a` 的15词全文、每词起止时间和概率
 
 此项以 Instrumentation 直接调用 JNI 测量界面与模型同时存在的进程峰值；界面导入 → 共用业务命令 → SQLite 原件持久化的完整用户流程另行验收。
 
+## 2026-10-17 完整原件与取消边界修补
+
+`LocalWhisper` 通过同一 `LocalSpeechCall` 协调同步 JNI 和取消 watcher。JNI 已返回完整 bytes 后不再因晚到取消抛弃响应；现有 MainActivity 仍先写 `.part`、flush/fsync、发布原始 JSON，Dart 再阻止下一处理阶段。取消通知不等于退出：协调器仍等待同步 native 调用实际返回，并在成功/失败两路 join watcher。join 被线程中断时继续等待，最后恢复调用线程中断位，避免丢失完整响应或让旧 watcher 活到后续任务。
+
+可使用已安装 JDK 与 Gradle 缓存离线验证：
+
+```powershell
+python crates/linewise-media/android/verify_speech_coordination.py --java '<JDK>/bin/java.exe' --gradle-cache '<Gradle缓存>/modules-2/files-2.1'
+```
+
+JVM run `20261017T120237Z-859284173945` 实际编译 LocalWhisper/LocalSpeechCall，5 个受控 native 边界场景通过：预取消零调用、晚取消完整 Unicode bytes 可落盘、通知已到但同步调用未退出时继续等待、原异常保留与 watcher 退出、中断 join 仍返回原件并恢复中断位。不可变摘要见 `validation/speech-coordination-20261017T120237Z-859284173945.json`。该验证没有加载 JNI、模型、Android Activity 或安装 APK，不替代新包/设备推理和生命周期验收。
+
+本批尚未将 Activity 所有权迁入前台服务，`onDestroy.shutdownNow` 和 MethodChannel cancel 的布尔回执仍不能作为可信停止证明。持久任务的原生许可/独立回报通道继续按 bootstrap/NATIVE_STAGE_PLAN.md 实施，不因这 5 项协调测试宣称全链取消闭环。
+
 ## 发行准备与媒体许可
 
 `release_support.py` 是构建入口共用的媒体打包检查，不下载模型，不读取私钥，也不调用签名操作：

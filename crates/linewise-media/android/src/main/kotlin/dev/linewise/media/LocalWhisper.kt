@@ -22,21 +22,10 @@ object LocalWhisper {
         if (cancelled.get()) throw CancellationException("Local ASR cancelled")
         initialized
         val job = nextJob.incrementAndGet()
-        val running = AtomicBoolean(true)
-        val watcher = Thread {
-            try {
-                while (running.get()) {
-                    if (cancelled.get()) cancelNative(job)
-                    Thread.sleep(20)
-                }
-            } catch (_: InterruptedException) { /* task finished */ }
-        }.apply { isDaemon = true; name = "linewise-asr-cancellation"; start() }
-        try {
-            val raw = transcribeNative(File(modelPath).canonicalPath, File(audioPath).canonicalPath, language.substringBefore('-'), Runtime.getRuntime().availableProcessors().coerceIn(1, 4), job)
-            if (cancelled.get()) throw CancellationException("Local ASR cancelled")
-            return raw
-        } finally {
-            running.set(false); watcher.interrupt(); watcher.join()
-        }
+        return LocalSpeechCall.run(
+            cancelled,
+            { transcribeNative(File(modelPath).canonicalPath, File(audioPath).canonicalPath, language.substringBefore('-'), Runtime.getRuntime().availableProcessors().coerceIn(1, 4), job) },
+            { cancelNative(job) },
+        )
     }
 }
