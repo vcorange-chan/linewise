@@ -1,0 +1,303 @@
+{
+  "validation_id": "windows-release-03-native",
+  "status": "native_bridge_and_import_passed_default_ui_not_verified",
+  "default_bundle": {
+    "target": "lib/main.dart",
+    "diagnostic_target": false,
+    "path": "target/windows-release-build-03/app",
+    "build_exit_code": 0,
+    "elapsed_ms": 180141,
+    "head_at_start": "b57bc64b18b16bb8d286bb40cfbbe99c3ebd6c29",
+    "head_at_finish": "626fdc0f3813533d07c52826610d00d9c1eb25b3",
+    "source_inputs": 191,
+    "changed_inputs": [],
+    "artifact_count": 26,
+    "artifacts_reverified": {
+      "d3dcompiler_47.dll": {
+        "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a",
+        "bytes": 4891080
+      },
+      "data/app.so": {
+        "sha256": "3d6d06b9d412f6cc0aa74d85a7afc00ec6c43d3e84fcf16b2e663f02400b05ba",
+        "bytes": 6751112
+      },
+      "data/flutter_assets/AssetManifest.bin": {
+        "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4",
+        "bytes": 313
+      },
+      "data/flutter_assets/FontManifest.json": {
+        "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21",
+        "bytes": 208
+      },
+      "data/flutter_assets/fonts/MaterialIcons-Regular.otf": {
+        "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9",
+        "bytes": 3632
+      },
+      "data/flutter_assets/NativeAssetsManifest.json": {
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+        "bytes": 45
+      },
+      "data/flutter_assets/NOTICES.Z": {
+        "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70",
+        "bytes": 112771
+      },
+      "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": {
+        "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c",
+        "bytes": 257628
+      },
+      "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js": {
+        "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38",
+        "bytes": 374690
+      },
+      "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js": {
+        "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e",
+        "bytes": 13669
+      },
+      "data/flutter_assets/shaders/ink_sparkle.frag": {
+        "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af",
+        "bytes": 21856
+      },
+      "data/flutter_assets/shaders/stretch_effect.frag": {
+        "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f",
+        "bytes": 17616
+      },
+      "data/icudtl.dat": {
+        "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7",
+        "bytes": 864880
+      },
+      "flutter_secure_storage_windows_plugin.dll": {
+        "sha256": "36cb69dcd5d99c5df97198462b56f2ce39bdb1d2091b596a4893b4aa7cb7b6b8",
+        "bytes": 159744
+      },
+      "flutter_windows.dll": {
+        "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3",
+        "bytes": 21274112
+      },
+      "libEGL.dll": {
+        "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac",
+        "bytes": 472904
+      },
+      "libGLESv2.dll": {
+        "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39",
+        "bytes": 7414088
+      },
+      "libmpv-2.dll": {
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+        "bytes": 29764622
+      },
+      "linewise_app.exe": {
+        "sha256": "cc90ce0003ad3117ae5317d6ddd01e926e9e6d52867906e343eb27d783e7a750",
+        "bytes": 92160
+      },
+      "linewise_ffi.dll": {
+        "sha256": "897b56573ab044c329ed575cae351145c8a4dc256049530f7cdc92b0cbcf8c5d",
+        "bytes": 10256896
+      },
+      "media_kit_libs_windows_video_plugin.dll": {
+        "sha256": "578a19aefc96d14a9a796b122617d1bdf5dc09d52842b3b713f892524c55a0f6",
+        "bytes": 12800
+      },
+      "media_kit_video_plugin.dll": {
+        "sha256": "625446e25934890149fd450e973cb822f9b596335150e5bd6a79efa28a2fbfe4",
+        "bytes": 151040
+      },
+      "native_assets.json": {
+        "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+        "bytes": 45
+      },
+      "vk_swiftshader.dll": {
+        "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2",
+        "bytes": 4808008
+      },
+      "vulkan-1.dll": {
+        "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566",
+        "bytes": 872776
+      },
+      "zlib.dll": {
+        "sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+        "bytes": 203264
+      }
+    }
+  },
+  "prior_build_02": {
+    "path": "target/windows-release-build-02",
+    "exit_code": 1,
+    "elapsed_ms": 12875,
+    "changed_inputs": [],
+    "observed_log_failure": "MSB8066: linewise_ffi_cargokit custom build exited code 3",
+    "root_diagnosis": "FLUTTER_ROOT absent from the build environment",
+    "diagnosis_basis": "root reported the environment fix; build.log independently preserves MSB8066/exit 3, not the full environment cause",
+    "original_evidence_retained": true
+  },
+  "runtime_gate": {
+    "exit_code": 0,
+    "core_files": 10,
+    "manifest_entries": 25,
+    "proof": "target/windows-native-current-03/runtime-contents.json"
+  },
+  "fresh_test_artifacts": {
+    "cargo_command": [
+      "cargo",
+      "build",
+      "--offline",
+      "-p",
+      "linewise-headless",
+      "-p",
+      "linewise_ffi"
+    ],
+    "exit_code": 0,
+    "reported_build_seconds": 43.16,
+    "rust_inputs": 203,
+    "changed_rust_inputs": [],
+    "artifact_paths_root": "target/windows-native-current-03",
+    "artifacts": {
+      "linewise-headless.exe": {
+        "sha256": "759923d728be0d3a3692355f5f90e91976b9b94ff355a39761868a959119e366",
+        "bytes": 17682432
+      },
+      "linewise_ffi.dll": {
+        "sha256": "051d7945113e73123f1418931b7efa9749e5da66965bd0239b257a2cb8276955",
+        "bytes": 18874880
+      }
+    },
+    "ffi_used_in_tests": "target/windows-release-build-03/app/linewise_ffi.dll",
+    "debug_ffi_not_substituted_into_release": true,
+    "release_rust_source_comparison_before_build": "All Rust/Cargo files tracked by Release03 source map matched current files before the fresh build."
+  },
+  "native_tests": {
+    "command": [
+      "flutter",
+      "test",
+      "--no-pub",
+      "test/native_bridge_test.dart",
+      "test/native_import_test.dart",
+      "--reporter",
+      "expanded"
+    ],
+    "exit_code": 0,
+    "passed": 2,
+    "skipped": 0,
+    "ffi_sha256": "897b56573ab044c329ed575cae351145c8a4dc256049530f7cdc92b0cbcf8c5d",
+    "headless_sha256": "759923d728be0d3a3692355f5f90e91976b9b94ff355a39761868a959119e366",
+    "test_source_sha256": {
+      "test/native_bridge_test.dart": "8f7699d5eddc9b4478108d370f223c41c73622e3ca0a4b9548676ea690f02110",
+      "test/native_import_test.dart": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d"
+    },
+    "checks": [
+      "Actual SRT file import through Release FFI dispatches configured loopback HTTP grouping once, then exports two sentences with expected raw text.",
+      "Fresh headless imports one SRT sentence using the same loopback configuration as Release FFI.",
+      "Release FFI verifies Unicode UTF-8 echo and precision DTO mapping, opens the persisted headless database twice, and reads its material.",
+      "Same UUID completed-result replay returns the original material and leaves total received fixture HTTP calls at one.",
+      "Closing the FFI session rejects later reads and permits database rename."
+    ],
+    "services": "explicit loopback HTTP fixtures with synthetic credentials; no external semantic provider",
+    "scope": "Native API integration, not actual default UI interaction",
+    "raw_db_counts": {
+      "materials": 1,
+      "sentences": 1,
+      "processing_jobs": 1,
+      "idempotency_keys": 1
+    }
+  },
+  "not_claimed": [
+    "Rendered default UI first-frame contents",
+    "Native file picker operation",
+    "Default UI full learning flow",
+    "ASR or model quality",
+    "Human listening or functional_v3 complete acceptance",
+    "Release signing/distribution approval"
+  ],
+  "resource_cleanup": {
+    "cargo_and_flutter_test_sessions_terminal": true,
+    "no_model_or_player_started": true,
+    "default_workspace_modified_by_these_tests": false,
+    "release_bundle_unchanged": true
+  },
+  "proof_files": [
+    {
+      "path": "target/windows-release-build-03/build.json",
+      "bytes": 49726,
+      "sha256": "1bee6680acd7ad8f9c286bc45ee99b8ea72175460d94bac017b72ec9f40f431c"
+    },
+    {
+      "path": "target/windows-release-build-02/build.json",
+      "bytes": 45636,
+      "sha256": "b201b9440526dfa47e6cdcef60444fe523b8eb99c07136aa6e7dc397cf75b6b1"
+    },
+    {
+      "path": "target/windows-release-build-02/build.log",
+      "bytes": 749,
+      "sha256": "63eda5bbf62e9bd1ed3833c523f86abcf8aede4322cd8d43bf73a17dc2f1a9fa"
+    },
+    {
+      "path": "target/windows-native-current-03/artifacts.json",
+      "bytes": 284,
+      "sha256": "bf2a8bbc720d52671cbdd4ec5665ab3662f75bfc2f2f6f40a0852fbbf1602a9d"
+    },
+    {
+      "path": "target/windows-native-current-03/cargo-result.json",
+      "bytes": 75,
+      "sha256": "31e1cb3c9d6542665a8bc5412894c732ffd9fbcd30d164db3d8def680daac31c"
+    },
+    {
+      "path": "target/windows-native-current-03/native-tests-result.json",
+      "bytes": 75,
+      "sha256": "88abb28558c24288859cd18ce6467076dac473009f23cb4b380147eeab281c12"
+    },
+    {
+      "path": "target/windows-native-current-03/runtime-contents.json",
+      "bytes": 3698,
+      "sha256": "97c14be6aaaae95de62c9f5673e8b60f0aea28f2505dc50bfa5ae2cd99c35fa2"
+    },
+    {
+      "path": "target/windows-native-current-03/source-after.json",
+      "bytes": 24279,
+      "sha256": "c4ce4efdfc19e08dd4906d27bb2bd9b0b1fa36b3ca6eed0ae3b88ad857ecbcb2"
+    },
+    {
+      "path": "target/windows-native-current-03/source-before.json",
+      "bytes": 24316,
+      "sha256": "53781e02244081618d031542808d937a82a95600a881a815897aa56d1ce6c543"
+    },
+    {
+      "path": "target/windows-native-current-03/cargo-build.log",
+      "bytes": 974,
+      "sha256": "119fe984ec82ce77bc020fb11cf1803a4e8084d6b6a7d3e8c62f97236bc6c966"
+    },
+    {
+      "path": "target/windows-native-current-03/native-tests.log",
+      "bytes": 460,
+      "sha256": "d25451cb5e14f47f26b203020a2baccc04ad3076906e78df6378205715148577"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/ops.jsonl",
+      "bytes": 327,
+      "sha256": "dfa0dfc8c3596eb2a8a5fc919df535a6580a7c06affcb54c24b3940b11188cfa"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/services.json",
+      "bytes": 233,
+      "sha256": "68db249604285612b842afcc903174b06a9ec14dc41af4a93733a04af228c1bb"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/state.sqlite.closed",
+      "bytes": 299008,
+      "sha256": "868f1646524d93a600df05ea4ac0dbb4b10b20bd8ce23667b5ef13464e848329"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/state.sqlite.closed-shm",
+      "bytes": 32768,
+      "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/state.sqlite.closed-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-native-current-03/native-bridge-workspace/state.sqlite.processing-worker.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
