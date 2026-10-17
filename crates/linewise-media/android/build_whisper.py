@@ -53,13 +53,32 @@ def publish_library(staged, destination, metadata, expected_inputs, abi, overlay
     os.replace(proof, destination.with_suffix(".json"))
 
 
-def main():
+def positive_jobs(value):
+    try:
+        jobs = int(value)
+    except ValueError as failure:
+        raise argparse.ArgumentTypeError("jobs must be a positive integer") from failure
+    if jobs < 1:
+        raise argparse.ArgumentTypeError("jobs must be a positive integer")
+    return jobs
+
+
+def parse_args(arguments=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--abi", choices=["x86_64", "arm64-v8a"], action="append", required=True)
     parser.add_argument("--quantizer", action="store_true")
     parser.add_argument("--decoder-init-overlay", action="store_true", help="Explicit experimental batch32 initializer; default remains unmodified upstream")
-    args = parser.parse_args()
+    parser.add_argument("--jobs", type=positive_jobs, default=4, help="Parallel native compile jobs (default: 4)")
+    return parser.parse_args(arguments)
+
+
+def build_target(cmake, build, target, jobs, environment):
+    subprocess.run([str(cmake), "--build", str(build), "--target", target, "-j", str(jobs)], check=True, env=environment)
+
+
+def main():
+    args = parse_args()
     module = Path(__file__).resolve().parent
     workspace = module.parents[2]
     subprocess.run([sys.executable, str(module / "prepare_whisper.py")], check=True)
@@ -78,7 +97,7 @@ def main():
     environment = os.environ.copy()
     (run / "tmp").mkdir()
     environment["TEMP"] = environment["TMP"] = str(run / "tmp")
-    record = {"run_id": run_id, "status": "building", "models_run": 0, "abis": abis,
+    record = {"run_id": run_id, "status": "building", "models_run": 0, "abis": abis, "build_jobs": args.jobs,
               "adapter_base_inputs": initial_base, "artifacts": [], "previous": []}
     write_json_sync(run / "summary.json", record)
     try:
@@ -100,7 +119,7 @@ def main():
             overlay_metadata = json.loads(overlay.with_suffix(".json").read_text(encoding="utf-8")) if args.decoder_init_overlay else None
             expected_inputs = adapter_inputs(abi, overlay_metadata)
             subprocess.run([str(cmake), "-S", str(module), "-B", str(build), "-G", "Ninja", "-DCMAKE_MAKE_PROGRAM=" + str(ninja), "-DCMAKE_TOOLCHAIN_FILE=" + str(ndk / "build/cmake/android.toolchain.cmake"), "-DANDROID_ABI=" + abi, "-DANDROID_PLATFORM=android-23", "-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release", "-DLINEWISE_BUILD_MODEL_TOOLS=" + ("ON" if args.quantizer else "OFF"), "-DLINEWISE_DECODER_SOURCE_OVERLAY=" + (str(overlay) if args.decoder_init_overlay else "")], check=True, env=environment)
-            subprocess.run([str(cmake), "--build", str(build), "--target", "linewise_whisper", "-j", "4"], check=True, env=environment)
+            build_target(cmake, build, "linewise_whisper", args.jobs, environment)
             staged = run / "built" / abi / "liblinewise_whisper.so"
             staged.parent.mkdir(parents=True, exist_ok=False)
             shutil.copyfile(build / "liblinewise_whisper.so", staged)
@@ -115,7 +134,7 @@ def main():
             write_json_sync(run / "summary.json", record)
             print("LOCAL_WHISPER_JNI_BUILT " + json.dumps(proof))
             if args.quantizer:
-                subprocess.run([str(cmake), "--build", str(build), "--target", "whisper-quantize", "-j", "4"], check=True, env=environment)
+                build_target(cmake, build, "whisper-quantize", args.jobs, environment)
                 tool = workspace / "target/media-android-tools" / abi / "whisper-quantize"
                 tool.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(build / "bin/whisper-quantize", tool)
