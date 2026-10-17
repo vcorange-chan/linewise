@@ -177,3 +177,11 @@ NativeStage 第一批实现 core typed Decode/Transcribe、严格 DTO、只增 S
 Android 阶段通道选择 Rust worker 同步调用 Kotlin，不再增设 Dart mailbox 或 Kotlin Executor。FFI 新增固定 jni 0.21.1、JavaVM/类 GlobalRef 注册、每线程 scoped attach/local frame、同原始 stage key 的 execute/cancel/release；不跨线程保存 JNIEnv，不持 Activity 或跨长调用持注册锁。Java 异常清除但不记录正文，异常、取消通知和 release 均不构造停止证明。业务阶段 driver、前台服务及新 Android 路由另批接入。
 
 真实宿主 JVM 在 -Xcheck:jni 下验证同步调用所有权、取消后仍未退出、提前 release 拒绝、真正返回后释放、重复注册和异常后 Unicode 调用，显式测试通过；普通测试保留显式 ignore，不以跳过当通过。Android x86_64 与 aarch64 NDK 交叉检查、FFI all-targets 严格 Clippy、FFI 与 headless 入口回归均终态通过。NDK 初次工具路径与受限临时目录失败已保留诊断，允许正常编译目录后通过；以上不是新 APK、JNI 模型、前台生命周期或进程死亡恢复验收。详见 ffi/NATIVE_JVM.md，进度仍 36/60。
+
+## 2026-10-17 共享原生驱动与新用户裁定
+
+bootstrap 同步 NativeStageDriver 已落：独占目录预留、原 job/worker/generation 检查、取消转发与 join、完整原件先保存、真实退出后再收集晚到文件、同 UUID 复用、未派发许可独立回收。原件/停止/许可回收的临时本地数据库错误保留原 owner 和证明，仅重试同一本地幂等写，不重跑 JNI。超限/无效产物保存完整 owned 文件及版本化拒绝收条，确认真实退出后收口，不冒称已解析或已将超限 body 存入 SQLite；失败 FIFO 头仍需用户正常处理，不偷跳队列。12 项真实 SQLite/受控线程/OS 锁专项及 bootstrap 严格检查通过；整合 workspace/all-features 已终态通过，最后补的许可读取/回收故障另有定向回归。受限环境硬链接探针明确 Access Denied，测试保留失败/中断事实，允许正常本机文件权限后所有专项通过；不降低 no-replace 规则绕过。driver 尚未装配到完整 Android 导入、服务或进程死亡恢复。
+
+06j 的实际复查按钮与旧 SQLite 已保存结果现已独立只读核验，复查 diff/还原/采纳计入新检查点，总 37/60。新 NFR 裁定 ADR-CODEX-03 已提交 1fcd931，当前 engine_boundary_v2 为确认 pause 后即时 audio-pts 最大绝对偏差 ≤30ms、原生范围 N≥30 冷热分列，旧80ms报告保留原失败结论。一次环回分布只作诊断；当前未用旧8样本冒充新门通过。
+
+用户另新增 A 类 ASR 30 秒 chunk 持久检查点和 4h 流式内存趋势验收，计划见 NATIVE_STAGE_PLAN §8；此前 task 级恢复、C++ 前缀保全和新双 ABI .so 不等于 chunk 续推已实现。实体 SM-X520 已经 ADB 授权，只读识别 Android16/API36、arm64-v8a、4KiB 实际页、MemTotal 7,839,888kB；新库/新 APK/真机执行分别验证，模拟器结果不得移记实体。400MB 仍按用户决定仅作优化目标。

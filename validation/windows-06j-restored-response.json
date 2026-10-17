@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "run_id": "windows-native-proof-06j",
+  "scope": "readonly_existing_sqlite_saved_review_response",
+  "request_id": "01a149eb-7d7e-7912-9798-96d41e998711",
+  "result_sha256": "3cd6bb2cbaebf5fe2d2b9ed9e88c70015d9e32b0072458b9306d3de210e7db15",
+  "material_id": "fe855375376f8b08ff0b3d45ba0537619c00aec809f4237e86891530fb8855ab",
+  "first_sentence": {
+    "restored": true,
+    "adopted_ungrounded": false,
+    "has_ungrounded": false,
+    "fallback_reason": null,
+    "diff": [],
+    "sentence_id": "fe855375376f8b08ff0b3d45ba0537619c00aec809f4237e86891530fb8855ab:0-0:0",
+    "start_ms": 0,
+    "end_ms": 400,
+    "raw_text": "hello world",
+    "clean_text": "hello world",
+    "translation": null
+  },
+  "stored_choice": {
+    "sentence_id": "fe855375376f8b08ff0b3d45ba0537619c00aec809f4237e86891530fb8855ab:0-0:0",
+    "restored": true,
+    "adopted_ungrounded": false
+  },
+  "query_only": true,
+  "business_requests_sent": 0
+}

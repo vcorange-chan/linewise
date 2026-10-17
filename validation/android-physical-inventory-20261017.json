@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "scope": "adb_readonly_physical_device_inventory",
+  "captured_at": "2026-10-17T13:06:35.1713120Z",
+  "device_alias": "physical-arm64-sm-x520",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "model": "SM_X520",
+  "android_release": "16",
+  "api": 36,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "page_size_bytes": 4096,
+  "mem_total_kib": 7839888,
+  "ac_powered": true,
+  "battery_percent": 95,
+  "adb_authorized": true,
+  "app_validation": "not_run_in_this_inventory",
+  "checkpoint_resume_validation": "not_run",
+  "physical_audio_validation": "not_run"
+}

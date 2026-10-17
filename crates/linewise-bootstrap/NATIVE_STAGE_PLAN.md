@@ -1,12 +1,12 @@
 # Android 原生阶段与共享处理队列实施方案
 
-2026-10-17。**分阶段实施方案；完整 Android 接线尚未验收。** core/SQLite 第一批见 storage/NATIVE_STAGE.md；私有同步 JVM 传输见 ffi/NATIVE_JVM.md。本文依据当前代码及产品 06 §10.5、09 §7；不新增账号、云端、付费服务、启动模型下载或初始化推理。
+2026-10-17。**分阶段实施方案；完整 Android 接线尚未验收。** core/SQLite 见 storage/NATIVE_STAGE.md；共享同步驱动见 NATIVE_STAGE_DRIVER.md；私有同步 JVM 传输与可信适配见 ffi/NATIVE_JVM.md。本文依据当前代码及产品 06 §10.5、09 §7；不新增账号、云端、付费服务、启动模型下载或初始化推理。
 
 ## 1. 当前缺口和实施目标
 
 `apps/linewise_app/lib/src/workspace/platform.dart` 的 Android `import_audio` 先调用 Kotlin decode/transcribe，最后才调用 Rust `import_local_transcript`。现有持久队列只串行最后一段，不能证明整条导入至多一个 active，也不能从原始输入恢复前面的原生步骤。
 
-`MainActivity.kt` 的 `cancel` 只设置 AtomicBoolean 并立即返回；`onDestroy` 的 `shutdownNow()` 也不等待实际任务退出。这两者均不是 JNI 已停止的证据。当前 `LocalWhisper.kt` 在 JNI 已返回完整原始 JSON 后仍可因取消标记抛异常，丢弃这份完整响应，需随实施修正。
+旧 `MainActivity.kt` 的 `cancel` 只设置 AtomicBoolean 并立即返回；`onDestroy` 的 `shutdownNow()` 也不等待实际任务退出。这两者均不是 JNI 已停止的证据。Kotlin 和 C++ 晚取消保全现已分别修复，并重建双 ABI 本机库；旧 Activity 路由、完整 APK、前台服务和共享队列全链仍须单独接入验证。
 
 目标：Rust 先接收完整用户命令、封存原件并认领唯一 job，再决定是否解码、识别或继续分组。Dart 只传输命令；Kotlin/JNI 只执行已获许可的本机 IO。所有阶段属于同一 request_id、worker 任期和 job generation。原生步骤结束并交回可信停止证明前，Rust 不释放活动槽或 OS worker 锁。
 
@@ -16,27 +16,23 @@
 - `core::ports::NativeStageRepo`、SQLite 只增迁移：持久记录许可、认领、取消请求、原件引用及实际停止收条。它不修改旧 provider checkpoint 或给旧任务补造派发证明。
 - `bootstrap::native_stage`：`NativeStagePort` 与共享 driver；由组合根注入 Android 实现，测试注入受控本机夹具。Dart/输入 payload 无权声明 LocalReadOnly。
 - `bootstrap::processing_queue/processing_runtime`：新 Android 原源文件命令先入既有 FIFO；worker 内执行 NativeStagePort，不再由调用制课前的 Dart 链独自执行。独立 stage reader/control 不等待长 App 锁。
-- Android `NativeStageBroker`：持有 Executor、实际 Future、取消标记和运行时实例，复用 `LocalMediaDecoder`/`LocalWhisper`。MainActivity 只转发，不再拥有处理任务生命周期。
+- Android `NativeStageRunner`：在 Rust worker 同一调用栈执行，持取消墓碑和去重记录，复用 `LocalMediaDecoder`/`LocalWhisper`，不增设 Executor。MainActivity 后续只转发和注册 applicationContext，不拥有处理任务生命周期。
 - FFI 和 `platform.dart`：严格类型 JSON 的薄传输，不解释正文/词戳，不构建第二套队列，不选择下一工序。
 
-建议内部端口：
+已经实现的同步内部端口（完整类型见 `src/native_stage.rs`）：
 
 ```rust
-// 设计签名；错误、证明及字段的最终 Rust 类型尚未落代码。
 trait NativeStagePort: Send + Sync {
-    async fn execute(&self, request: NativeStageRequest,
-                     control: NativeStageControl)
-        -> Result<NativeStageOutcome, NativeStageError>;
-    async fn request_cancel(&self, key: &NativeStageKey)
-        -> Result<(), NativeStageError>;
-    async fn drain(&self, session: &NativeBrokerSession)
-        -> Result<NativeStopProof, NativeStageError>;
+    fn execute(&self, permit: &NativeStageRecord) -> NativeCall;
+    fn request_cancel(&self, key: &NativeStageKey);
+    fn wait_for_exit(&self, key: &NativeStageKey) -> NativeStopProof;
+    fn release(&self, key: &NativeStageKey);
 }
 ```
 
 `NativeStageKey` 至少绑定 request_id、worker owner/term、job generation、stage_id、stage attempt、stage request_hash、native broker session nonce。`stage_id` 由逻辑输入/模型/阶段身份形成；临时目录、代次不进入既有业务 processing fingerprint。attempt 只表示新的本机运行尝试，不替换用户 UUID。
 
-`NativeStageRequest` 是 Decode/Transcribe 严格枚举：输入只能是 Rust 接收的自持文件；目标路径由 Rust 在当前 attempt 目录以 create_new 预留；包含已核验的源摘要、模型引用/摘要及语言。Native 不接受 Dart 自定目标覆盖原件或替换请求身份。
+`NativeStageRequest` 是 Decode/Transcribe 严格枚举：输入只能是 Rust 接收的自持文件；Rust 以独占创建新 attempt 目录预留目标，最终文件由可信 adapter 原子 no-replace 发布（不预建最终空文件）；包含已核验的源摘要、模型引用/摘要及语言。Native 不接受 Dart 自定目标覆盖原件或替换请求身份。
 
 `NativeStageOutcome` 区分完整原件与无完整响应的真实停止。`NativeStopProof` 是可信 adapter 内部构造的证明类型，**不能通过公开 JSON 的 `stopped: true` 反序列化得到**。
 
@@ -102,3 +98,11 @@ Android 09 §7 已要求前台服务与通知，因此 broker/处理所有者应
 第三批：完整 APK 与真实媒体验收：双导入只有一个 Native active；queued cancel 零调用；活 JNI 取消后确认退出才执行下一项；Activity 重建与 close/open 不双跑；原件完成前后 kill；识别完成后取消仍保全 JSON；旧代次回报被拒；源删除后恢复；后续 HTTP unknown 零重发。保留 RAM/耗时/真机/前台通知实际证据，不用 mock 宣称模型或后台能力已通过。
 
 本方案没有新的必需产品问题：单 active、默认排队、重启恢复、前台服务、视频不上云及不捏造未知结果都已确定。传输/证明/阶段表是实现决策。此前队列容量阈值未定仍保持 None，不借本方案添加新默认数字。
+
+## 8. 2026-10-17 用户新增：A 类 ASR 的 30 秒 chunk 检查点
+
+该项已经授权，实施设计继续沿共用 Rust 规则及平台 IO 边界。每个完整 30 秒推理 chunk 追加保存原始结果、准确游标与输入/模型/参数身份；恢复读取最后一个完整且可核验的 chunk 后续推，不能重新推理已落盘部分。中途取消保留此前完整前缀，部分结果不能冒称整课成功。同 UUID 改输入仍冲突，外部任务级 Ambiguous 仍不重发；本机可续推的证据不能替代未知外部派发的审计凭据。
+
+Windows、Android 及多个入口共用检查点身份和恢复决策，不给 C++ 另造业务旁路。平台只执行授权的本机分块 IO；具体是否由 Rust 逐块协调或私有原生回传正在核对跨 chunk 上下文、时间戳偏移、重采样边界与旧任务身份兼容。每块结果先落盘再解包，游标只能覆盖完整原件；发布完成但游标 ACK 丢失的窗口须先核验原件而不能重复推理。
+
+新增验收为任意 chunk 边界 kill/重启续推、chunk N 中途取消时 1..N-1 可查，以及 4 小时级真实本机推理冒烟的内存趋势无增长。该功能不宣称降低常驻模型峰值；400MB 继续只是优化目标。当前双 ABI 重建和受控 C++ 13 项测试不等于这些新验收已完成，用户已连接的实体设备另记实测证据。
