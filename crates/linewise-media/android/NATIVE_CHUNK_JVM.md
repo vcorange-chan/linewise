@@ -49,6 +49,28 @@ service stopped and the process exited after this run. Immutable partial-success
 and retained-failure summary:
 `validation/android-public-native-20261017-02.json`.
 
+After fixing the diagnostic's wait for the actual resume action, fresh run
+`android-short-20261017-03` completed the whole scoped flow on the same physical
+device with complete profile build `20261017T160942Z-54088f5d4633` (APK SHA
+`dc8d26b8d360dd94f145a188c72e3c98795c8e580a50e4c7ee1e3ec814916222`).
+The 237 guarded source inputs stayed unchanged. In this run, the **same** prepare
+UUID `01a14aa2-bf31-73f8-94f2-53f70e128459` went from AwaitingRetry/revision 3/
+generation 1 to Completed/revision 7/generation 2. Its durable dispatch audit
+records attempt 1 intent/NotSent and attempt 2 intent/response-persisted. This
+does not recover or replace run 02's separate retained task.
+
+The host independently rechecked the native raw/PCM/plan/stop invariants and the
+SQLite completion facts. Actual player start/pause, deliberately wrong dictation
+scoring (15 saved wrong words), one SRS row, export, workspace reopen and original
+completed-job replay passed. The service stopped and the app process exited.
+Six actual page captures are hashed in the receipt. No claim is made about
+speaker timing, human listening, active-ASR cancellation, kill recovery, natural
+speech quality or formal release acceptance. The 15-word synthetic text still
+matched while word timestamps remained empty and failed that separate quality
+check. This is a diagnostic build using actual product pages, shared Rust logic,
+local JNI ASR and explicit on-device HTTP semantic fixtures.
+See `validation/android-public-native-20261017-03.json`.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI
