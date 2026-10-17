@@ -1,0 +1,80 @@
+{
+  "run_id": "release-window-input-20261018-02",
+  "scope": "same_signature_standard_release_test_fixed_Task7_input_hashes_only",
+  "target_apk_sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1",
+  "target_reinstalled": false,
+  "model_run_or_resume": false,
+  "test_apk_sha256": "7ee410ceac936516327f0462b3c7b5dac3bf49abedfe31e70c004a58ff551e23",
+  "test_apk_bytes": 14408,
+  "exact_target_source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "all_tracked_checkout_sources_unchanged": true,
+  "original_app_window": {
+    "index": 94,
+    "start_frame": 45120000,
+    "end_frame": 45600000,
+    "sample_rate": 16000,
+    "channels": 1,
+    "bits": 16,
+    "total_frames": 230398396,
+    "payload_bytes": 960000,
+    "payload_sha256": "040efdd1579cea1bc72034e84e775b6dfed88c5823f276ac993f908f14d5ed01",
+    "pcm_file_sha256": "5720fdb60fbcc951432d6c976f262641c825d20795c46efbb46c47c33d516727",
+    "model_file_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+    "engine_recipe_hash": "62ae856c8bb7c6fbded665d4d2834b29874b80636d244b3dc1feff3023cb985e",
+    "language": "en",
+    "context_policy": "independent",
+    "model_and_pcm_content_unchanged": true
+  },
+  "host_derived_clip": {
+    "source_sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+    "start_frame": 45120000,
+    "end_frame": 45600000,
+    "frames": 480000,
+    "sample_rate": 16000,
+    "payload_sha256": "040efdd1579cea1bc72034e84e775b6dfed88c5823f276ac993f908f14d5ed01",
+    "wav_sha256": "36aa3e9ecc7a28a4eab92b489513a49f1fbcc102a3180f6f515c97cbe57b39ea",
+    "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+  },
+  "actual_App_and_host_PCM_payload_identical": true,
+  "actual_App_and_host_model_identical": true,
+  "container_hashes_not_claimed_equal": true,
+  "job": {
+    "state": "needs_manual",
+    "stage": "asr",
+    "revision": 3,
+    "generation": 1,
+    "failure_kind": "manual",
+    "failure_code": "local_processing_requires_review",
+    "failure_blob_sha256": "78c3eabd8dcec3621c339f68643b467e9d6679b7e8dd1cd5255ec91826190da4"
+  },
+  "cursor": {
+    "plan_id": "f3527784ed9fa947f74338000c587f981d0b5276d5509ea31ed722eb08d73604",
+    "next_index": 94,
+    "next_frame": 45120000,
+    "revision": 94,
+    "manifest_present": false,
+    "chain_hash": "f2f2c2168e39ce899b0bff6625055fbdfcb35e3db554fb0421ef6b2aea0b9e05"
+  },
+  "accepted_count": 94,
+  "DB_WAL_content_unchanged": true,
+  "SHM_unchanged": true,
+  "all_94_published_raw_unchanged": true,
+  "input_model_and_PCM_unchanged": true,
+  "PID_before": "",
+  "instrumentation_PID": 27455,
+  "component_probe_started_at_this_receipt": false,
+  "test_sources": {
+    "crates/linewise-media/android/src/releaseReceiptTest/java/dev/linewise/media/ReleaseReceiptInstrumentation.java": "944edb3beab93e1ed75da02dda912ecc3b6063a5d209375a68e7df1025dad2b5",
+    "crates/linewise-media/android/verify_release_receipt.py": "bd262e7d1716fba83f3faec020a6d89f0b8ac15392b02b7eb019d47f98eed5e2"
+  },
+  "evidence": {
+    "target/release-receipt-device/20261018-02/summary.json": "dd7ad8047a440b4e3994be5b00f05c7f7c772ea084ea91b3a019450e0b6fe7be",
+    "target/release-receipt-device/20261018-02/read-only-receipt.json": "62cfdea0b711638d005df8d90097dab62c39223d20fae5a186953c7afa5d613e",
+    "target/release-receipt-device/20261018-02/instrumentation.txt": "0661980906690cd2250a8ce7e7202a4e9e00355bc5009eb9d6215b9b1cbea0be",
+    "target/release-receipt-device/20261018-02/test-public-signature.txt": "7d267a5afd815572872ce4d9ab1ae622fd4152c8c865caeb8577922b89e63030",
+    "target/release-receipt-device/20261018-02/test-manifest.xmltree.txt": "8ff523b71a47c2da3b751958a7ed12e8927543f7fd2f88b0d6ac2176f7dbdb9d",
+    "target/release-readonly-source-01/target/release-receipt-test/20261017T191317Z/summary.json": "d219ebe6d1a0a6e2bdf49d6c9944c3fad60f226092ecab9d46b9ddb6d75e40a9",
+    "target/release-readonly-source-01/target/release-receipt-test/20261017T191317Z/build.log": "0fcaec498dbe0ce1b09d5ab635dd11066d845502d2198aedaee23f127b05ca45",
+    "target/course-test-media-20261018/math2302-window-000094.json": "365a860b51c698c46d0fa2ad7a93aceb1146fbcf91e5f5b99239c7cbf2f2d439"
+  }
+}

@@ -89,7 +89,9 @@ def main():
         before_service = shell("dumpsys", "activity", "services", TARGET)
         (out / "before-instrument-services.txt").write_text(before_service)
         assert "NativeMediaService" not in before_service
-        proof["PID_before"] = shell("pidof", TARGET).strip()
+        previous_pid = adb("shell", "pidof", TARGET, check=False)
+        assert previous_pid.returncode in (0, 1)
+        proof["PID_before"] = previous_pid.stdout.decode().strip()
         print("STANDARD_RELEASE_TEST_PREFLIGHT_PASSED", flush=True)
         result = adb("install", "-r", str(args.test_apk))
         (out / "test-install.txt").write_bytes(result.stdout + result.stderr)

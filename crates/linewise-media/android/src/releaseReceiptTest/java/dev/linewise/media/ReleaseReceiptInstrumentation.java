@@ -14,6 +14,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
@@ -71,9 +74,12 @@ public final class ReleaseReceiptInstrumentation extends Instrumentation {
                     report.put("job", job); require(!row.moveToNext());
                 }
                 String planId;
-                try (Cursor row = db.rawQuery("SELECT plan_id,next_index,next_frame,revision,manifest,chain_hash FROM asr_plans WHERE request_id=?",
+                JSONObject planInput;
+                try (Cursor row = db.rawQuery("SELECT plan_id,next_index,next_frame,revision,manifest,chain_hash,plan,plan_hash FROM asr_plans WHERE request_id=?",
                     new String[]{REQUEST})) {
                     require(row.moveToFirst()); planId = row.getString(0);
+                    require(hash(row.getBlob(6)).equals(row.getString(7)));
+                    planInput = new JSONObject(new String(row.getBlob(6), StandardCharsets.UTF_8));
                     report.put("plan", new JSONObject().put("plan_id", planId)
                         .put("next_index", row.getLong(1)).put("next_frame", row.getLong(2))
                         .put("revision", row.getLong(3)).put("manifest_present", !row.isNull(4))
@@ -96,6 +102,23 @@ public final class ReleaseReceiptInstrumentation extends Instrumentation {
                             File output = new File(rows.getString(5)).getCanonicalFile();
                             require(output.getPath().startsWith(root.getPath() + File.separator));
                             require(parent == null); parent = output.getParent();
+                            File pcm = new File(operation.getJSONObject("pcm").getString("path")).getCanonicalFile();
+                            File model = new File(operation.getJSONObject("model").getString("path")).getCanonicalFile();
+                            require(pcm.getPath().startsWith(root.getPath() + File.separator)
+                                && model.getPath().startsWith(root.getPath() + File.separator));
+                            String pcmBefore = fileHash(pcm), modelBefore = fileHash(model);
+                            require(pcmBefore.equals(planInput.getString("source_pcm_hash"))
+                                && modelBefore.equals(planInput.getString("model_hash"))
+                                && pcmBefore.equals(operation.getJSONObject("pcm").getString("sha256"))
+                                && modelBefore.equals(operation.getJSONObject("model").getString("sha256")));
+                            JSONObject binding = pcmWindow(pcm).put("pcm_file_sha256", pcmBefore)
+                                .put("model_file_sha256", modelBefore)
+                                .put("engine_recipe_hash", planInput.getString("engine_recipe_hash"))
+                                .put("language", planInput.getString("language"))
+                                .put("context_policy", planInput.getString("context_policy"));
+                            require(fileHash(pcm).equals(pcmBefore) && fileHash(model).equals(modelBefore));
+                            binding.put("model_and_pcm_content_unchanged", true);
+                            report.put("original_window_94_input_binding", binding);
                         }
                     }
                 }
@@ -190,6 +213,48 @@ public final class ReleaseReceiptInstrumentation extends Instrumentation {
         return out;
     }
     private static Object finite(double n) { return Double.isFinite(n) ? n : JSONObject.NULL; }
+    private static JSONObject pcmWindow(File pcm) throws Exception {
+        try (RandomAccessFile input = new RandomAccessFile(pcm, "r")) {
+            byte[] header = new byte[12]; input.readFully(header);
+            require(new String(header, 0, 4, StandardCharsets.US_ASCII).equals("RIFF")
+                && new String(header, 8, 4, StandardCharsets.US_ASCII).equals("WAVE"));
+            long containerEnd = unsigned32(header, 4) + 8, dataOffset = -1, dataSize = 0;
+            int channels = 0, rate = 0, bits = 0;
+            require(containerEnd <= input.length());
+            while (input.getFilePointer() + 8 <= containerEnd) {
+                byte[] chunk = new byte[8]; input.readFully(chunk);
+                long size = unsigned32(chunk, 4), offset = input.getFilePointer();
+                require(offset + size <= containerEnd);
+                String kind = new String(chunk, 0, 4, StandardCharsets.US_ASCII);
+                if (kind.equals("fmt ")) {
+                    require(size >= 16); byte[] format = new byte[16]; input.readFully(format);
+                    ByteBuffer f = ByteBuffer.wrap(format).order(ByteOrder.LITTLE_ENDIAN);
+                    require(Short.toUnsignedInt(f.getShort()) == 1);
+                    channels = Short.toUnsignedInt(f.getShort()); rate = f.getInt();
+                    bits = Short.toUnsignedInt(f.getShort(14));
+                } else if (kind.equals("data")) {
+                    require(dataOffset < 0); dataOffset = offset; dataSize = size;
+                }
+                input.seek(offset + size + size % 2);
+            }
+            require(channels == 1 && rate == 16000 && bits == 16 && dataOffset >= 0
+                && dataSize == 230398396L * 2);
+            long start = 45120000L, end = 45600000L, bytes = (end - start) * 2;
+            input.seek(dataOffset + start * 2);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256"); byte[] buffer = new byte[65536];
+            for (long remaining = bytes; remaining > 0;) {
+                int n = input.read(buffer, 0, (int) Math.min(remaining, buffer.length)); require(n > 0);
+                digest.update(buffer, 0, n); remaining -= n;
+            }
+            return new JSONObject().put("index", 94).put("start_frame", start).put("end_frame", end)
+                .put("sample_rate", rate).put("channels", channels).put("bits", bits)
+                .put("total_frames", dataSize / 2).put("payload_bytes", bytes)
+                .put("payload_sha256", hex(digest.digest()));
+        }
+    }
+    private static long unsigned32(byte[] bytes, int offset) {
+        return Integer.toUnsignedLong(ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getInt(offset));
+    }
     private static byte[] readBounded(File file) throws Exception {
         require(file.length() > 0 && file.length() <= 16 * 1024 * 1024);
         byte[] bytes = new byte[(int) file.length()];

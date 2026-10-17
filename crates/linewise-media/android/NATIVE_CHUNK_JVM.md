@@ -517,3 +517,19 @@ the fixed target APK identity, device alias hash, certificate, no active media
 service and test class definitions before installing/running the test APK.
 Platform denial stops the procedure. It never installs a target APK or relaxes
 Android permissions.
+
+Before any isolated window reproduction, a subsequent 16-second incremental
+standard Release test build added only fixed-Task7 input identity reads. The
+target APK remained unchanged and no model/Resume was called. The actual private
+PCM window 94 is exactly 480000 mono PCM16 frames at 16 kHz, original range
+`[45120000,45600000)`, payload SHA-256
+`040efdd1579cea1bc72034e84e775b6dfed88c5823f276ac993f908f14d5ed01`.
+It matches the host's original-frame slice byte for byte. The actual model's
+SHA-256 matches the host resource `422f1ae4...1a8898`; the persisted plan requests
+`en / independent`, recipe `62ae856c...3cb985e`. The private decoded WAV's full
+container SHA is `5720fdb6...d516727`; it is not claimed equal to the host source
+WAV or the slice container. Model/PCM, DB/WAL, and all 94 published raw bytes
+remained unchanged across the read, with SHM reported separately. Task7 still
+has 94 accepted chunks and no manifest. See
+`validation/release-window-input-20261018-02.json`. This input identity result
+does not yet establish a component reproduction or original failure cause.
