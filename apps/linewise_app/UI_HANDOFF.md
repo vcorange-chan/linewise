@@ -4,9 +4,9 @@
 
 ## 当前客户端交接（2026-10-18）
 
-总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。生产源固定 14e011d，完整 Flutter 100 passed/8 个原生环境 skips、全项目 analyze 通过；新 Windows 候选的 8 项真实原生测试另轮全部通过，见 `validation/windows-entry-expanded-14e011d5-20261018-01.json`。完整多入口仍缺 direct processing 对照，正在补测，不据这 8 项直接计分。
+总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。业务源仍与 14e011d 一致，完整 Flutter 100 passed/8 个原生环境 skips、全项目 analyze 通过；14e Windows 候选的 8 项真实原生测试另轮全部通过，见 `validation/windows-entry-expanded-14e011d5-20261018-01.json`。另补六项处理入口实际对照见 `validation/windows-processing-contract-14e011d5-20261018-01.json`，输出路径对应等边界在继续收口，不自动计完整检查点。新 Windows 构建源 0c1f0b3 补 PE/Debug CRT 打包守门，须另验新包。
 
-实体 Android 当前安装的是 ecd5bc5 Release：同进程 Activity 销毁/重建保留原任务与 Dart 进度页、后台完成服务自动退出、新 SAF 重绑已通过；默认 TXT 阅读稿原文/无播放听写也通过。两端 14e 候选均已构建，摘要在 `validation/releases/geek-candidate-14e011d5.md`；新 APK 尚不安装，不中断已启动的默认 App 四小时后台识别。Windows 四小时 small 模型也在继续，两端长任务均未提前记为通过。用户休息期间不要求其操作，API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+实体 Android 当前安装的是 ecd5bc5 Release：同进程 Activity 销毁/重建保留原任务与 Dart 进度页、后台完成服务自动退出、新 SAF 重绑已通过；默认 TXT 阅读稿原文/无播放听写也通过。两端 14e 候选均已构建，摘要在 `validation/releases/geek-candidate-14e011d5.md`，新 APK 尚未安装。Android 四小时测试在 95 个顺序入口后停为 ASR NeedsManual，进程活着/服务退出，原任务保留并用标准只读测试继续诊断；不把 next 入口当最后块已完成。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间不要求其操作，API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 

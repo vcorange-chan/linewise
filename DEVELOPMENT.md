@@ -3,10 +3,11 @@
 ## 当前接续快照（2026-10-18）
 
 - 固定检查点 **41/60=68.3%**，分阶段 **80/70/70/60/90/40%**，以 `PROGRESS.md` 为唯一计分清单。用户休息期间继续自动项，API 填写、五段实际试听及需用户操作的测试留待醒后。
-- 当前生产源固定 **14e011d**；之后提交仅为文档与验证记录。最新完整回归是 Rust **590 passed/20 ignored/0 failed**、严格全功能全目标 Clippy、Flutter **100 passed/8 环境 skips** 与项目 analyze，见 `validation/current-regression-20261018-05.json`。
+- 业务 Rust 源仍与 **14e011d** 一致；新 Windows 构建源固定 **0c1f0b3**，新增 PE 守门和 CMake 打包修正。业务完整回归为 Rust **590 passed/20 ignored/0 failed**、严格全功能全目标 Clippy、Flutter **100 passed/8 环境 skips** 与项目 analyze，见 `validation/current-regression-20261018-05.json`。后续新增六项处理入口实际测试见 `validation/windows-processing-contract-14e011d5-20261018-01.json`，不能回写旧默认命令的跳过数。
+- 新处理测试纳入后，默认全量 Flutter **100 passed/14 环境 skips**、全项目 analyze 通过，见 `validation/current-client-regression-20261018-10.json`。新增六项有独立真实 DLL/headless 通过与 Assets 文件身份加强验证，不把默认跳过当通过。实际请求、旧时间戳、原资产路径与文件身份均保留，两个新分配输出路径只按实际 SHA/长度/WAV 合同对应，其余 Assets 字段完全一致；不声称两次独立重渲染。
 - 14e Windows 候选的新 DLL 与同 Rust 源 headless 已实际 **8/8 通过、0 skip**，六组数据库/原件对照通过，见 `validation/windows-entry-expanded-14e011d5-20261018-01.json`。这仍有 direct processing 契约缺口，正在独立补测；未勾完整多入口检查点。最终包、Windows 默认 GUI 与干净机仍另验。
 - 两端 **14e011d 候选均已构建**，文件、哈希和边界见 `validation/releases/geek-candidate-14e011d5.md`。已安装实体设备的是 **ecd5bc5 Release**，新 14e Android 包尚未安装。同 PID Activity 真销毁/重建、原任务连续执行、后台完成自动服务退出、返回原 Dart 页面及 SAF 重绑已过，见 `android-release-lifecycle-20261018-02.json`；默认无音频 TXT 阅读稿另见 `android-release-reading-20261018-02.json`（两者均在 `crates/linewise-media/android/validation/`）。不为更新中断在跑的测试。
-- 两端真实四小时素材推理均在运行。Windows 沿同 UUID 重放已存原件后继续缺块，Android 使用默认入口/后台完整 App；尚无全程或长期内存通过结论。当前私有状态分别为 `target/windows-4h-asr-20261018/20261017T180722Z/status.json` 与 `target/android-release-4h/20261018-01/working.json`。源是重复自然课程素材，不是独立录制四小时。
+- Windows 真实四小时素材仍沿同 UUID 继续缺块，状态在 `target/windows-4h-asr-20261018/20261017T180722Z/status.json`。Android 默认入口/后台 App 已在连续 95 个 native next 入口后停为 ASR NeedsManual；进程活着、服务自动退出，尚不能由入口推断最后块完成或 accepted 数。负结果见 `crates/linewise-media/android/validation/android-release-4h-20261018-01.json`，原任务不重跑；标准同签名 Release Instrumentation 正在构建，仅只读固定任务元数据，不安装主包或变更 debuggable。两端均无四小时全程/长期内存通过结论，源是重复自然课程素材，不是独立录制四小时。
 - 自配工具与首次操作见 `GEEK_QUICKSTART.md`，醒后操作见 `validation/MANUAL_GEEK_ACCEPTANCE.md`。400MB 为优化目标；现行句末暂停按 functional_v3，不恢复毫秒专项。开发签名及媒体许可交付仍分别待收口。
 - Windows PE 静态盘点发现 EXE 需要包外 VC v14 x64 运行库（MSVC 14.44 工具链），官方前置已补入指南；固定上游 ANGLE 另带导入 Debug CRT 的辅助 `zlib.dll`，14e ZIP 保留为旧问题候选。新增普通/延迟 PE 导入守门已真实拒绝该包。精确插件路径+已知 SHA 的 non-Debug 排除已实现，未知源码/旧输出拒绝且不删除，Debug 保留，厂商缓存不改。独立副本去除此库后五种 EGL/GLES 离屏像素实测通过；真实 CMake 六种配置/边界通过，见 `validation/windows-angle-auxiliary-20261018-01.json`。仍需新 Release 构建/PE 守门，不宣称完整 GUI、纹理共享或干净机通过。
 

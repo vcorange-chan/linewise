@@ -1,0 +1,44 @@
+{
+  "validation_id": "current-client-regression-20261018-10",
+  "production_business_source": "14e011d5fa2caef307751d53306af1080fa9c543",
+  "packaging_source": "0c1f0b3f09ecb7a16108e3e0bc05da6ab275c47b",
+  "test_execution_head": "7fc62357c8d6a3e268b88bd0da6a1975324950aa",
+  "flutter": {
+    "command": "flutter test --reporter expanded",
+    "exit_code": 0,
+    "passed": 100,
+    "failed": 0,
+    "skipped": 14,
+    "skip_scope": "8 earlier native bridge/import/entry tests plus 6 new processing cases require actual DLL/headless and explicit inputs. They have independent native runs, not default-command passes."
+  },
+  "dart_analyze": {
+    "command": "dart analyze",
+    "exit_code": 0,
+    "result": "No issues found!"
+  },
+  "logs": [
+    {
+      "path": "apps/linewise_app/build/current-flutter-tests-10.log",
+      "sha256": "2f609b197aa4694316363b340c97beb47343ccd67f30ca6c8a8b61a1dd252c67"
+    },
+    {
+      "path": "apps/linewise_app/build/current-dart-analyze-10.log",
+      "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+    }
+  ],
+  "processing_test_source_sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3",
+  "separate_actual_processing_proof": [
+    "validation/windows-processing-contract-14e011d5-20261018-01.json",
+    "validation/windows-processing-assets-contract-14e011d5-20261018-01.json"
+  ],
+  "unchanged_rust_full_regression": "validation/current-regression-20261018-05.json",
+  "limits": [
+    "New PE-clean 0c candidate native runtime evidence is archived separately",
+    "No GUI file picker, semantic API, listening or long inference acceptance from default component tests"
+  ],
+  "progress_at_record_creation": {
+    "completed": 41,
+    "total": 60,
+    "percent": 68.3
+  }
+}
