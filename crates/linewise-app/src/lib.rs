@@ -60,17 +60,23 @@ pub struct App {
 impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
     pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
+        let cancellation = cancellation::CancellationToken::default();
+        let provider = cancellation::guard_provider(provider, cancellation.clone());
         Self {
             file_context: Arc::default(),
             stores,
             provider,
             events: Arc::default(),
-            cancellation: cancellation::CancellationToken::default(),
+            cancellation,
             playback: Arc::default(),
         }
     }
     pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) {
-        self.provider = provider;
+        self.provider = cancellation::guard_provider(provider, self.cancellation.clone());
+    }
+    /// Independent admission/status access; never waits for a processing App lock.
+    pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {
+        self.stores.queue.clone()
     }
     fn emit(&mut self, event: Event) {
         self.events.emit(event);

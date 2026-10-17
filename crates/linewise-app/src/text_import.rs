@@ -59,6 +59,9 @@ impl App {
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
+        let alignment = alignment.map(|provider| {
+            crate::cancellation::guard_provider(provider, self.cancellation_token())
+        });
         if !valid_request_id(&request.idempotency_key)
             || request.source.is_empty()
             || request.source.len() > 16 * 1024 * 1024

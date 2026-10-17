@@ -1,0 +1,697 @@
+//! Shared durable admission and an OS-exclusive synchronous worker. Transport
+//! roots decide how to schedule this worker; provider retries remain in App.
+use crate::{
+    alignment::{CtcAlignmentConfig, TextFileRequest},
+    file_commands::{accept_with_reader, AcceptedFiles},
+    local_transcript::LocalTranscriptRequest,
+    speech::{AudioFileRequest, WhisperConfig},
+};
+use linewise_app::{
+    contract::ProcessSubtitleRequest, file_commands::FileCommandReader,
+    preparation::PrepareCourseRequest, App, AppError,
+};
+use linewise_core::{
+    cachekey::content_hash,
+    ports::ProcessingQueueRepo,
+    processing_queue::{
+        ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob, ProcessingJob,
+        ProcessingOperation, QueueSnapshot, WorkerLease,
+    },
+    TaskLifecycle,
+};
+use linewise_media::process::ProcessControl;
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::File,
+    sync::{Arc, Condvar, Mutex},
+    time::Duration,
+};
+
+/// Only non-secret typed requests are persisted. Runtime credentials stay in
+/// the provider registry; a changed registry stops the original job explicitly.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum ProcessingCommand {
+    Subtitle {
+        request: ProcessSubtitleRequest,
+    },
+    TextFile {
+        request: TextFileRequest,
+        config: Option<CtcAlignmentConfig>,
+    },
+    AudioSource {
+        request: AudioFileRequest,
+        config: WhisperConfig,
+    },
+    AudioPcm {
+        request: AudioFileRequest,
+        config: WhisperConfig,
+    },
+    LocalTranscript {
+        request: LocalTranscriptRequest,
+    },
+    Prepare {
+        request: PrepareCourseRequest,
+    },
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Payload {
+    version: u32,
+    command: ProcessingCommand,
+}
+impl ProcessingCommand {
+    pub fn request_id(&self) -> &str {
+        match self {
+            Self::Subtitle { request } => &request.idempotency_key,
+            Self::TextFile { request, .. } => &request.idempotency_key,
+            Self::AudioSource { request, .. } | Self::AudioPcm { request, .. } => {
+                &request.idempotency_key
+            }
+            Self::LocalTranscript { request } => &request.idempotency_key,
+            Self::Prepare { request } => &request.request_id,
+        }
+    }
+    pub fn operation(&self) -> ProcessingOperation {
+        match self {
+            Self::Subtitle { .. } => ProcessingOperation::Subtitle,
+            Self::TextFile { .. } => ProcessingOperation::TextFile,
+            Self::AudioSource { .. } => ProcessingOperation::AudioSource,
+            Self::AudioPcm { .. } => ProcessingOperation::AudioPcm,
+            Self::LocalTranscript { .. } => ProcessingOperation::LocalTranscript,
+            Self::Prepare { .. } => ProcessingOperation::Prepare,
+        }
+    }
+    fn decode(job: &ProcessingJob) -> Result<Self, String> {
+        job.command.validate().map_err(str::to_owned)?;
+        let payload: Payload =
+            serde_json::from_slice(&job.command.payload).map_err(|_| "invalid queue payload")?;
+        if payload.version != 1
+            || payload.command.request_id() != job.command.request_id
+            || payload.command.operation() != job.command.operation
+        {
+            return Err("queue payload identity mismatch".into());
+        }
+        Ok(payload.command)
+    }
+}
+
+/// Clone before a long App operation. Capture and seal all original file roles
+/// before acknowledging enqueue; the worker keeps the original request paths.
+#[derive(Clone)]
+pub struct QueueIngress {
+    repo: Arc<dyn ProcessingQueueRepo>,
+    files: FileCommandReader,
+    service_identity: String,
+}
+impl QueueIngress {
+    pub fn from_app(app: &App) -> Self {
+        Self {
+            repo: app.processing_queue_repo(),
+            files: app.file_command_reader(),
+            service_identity: app.processing_provider_identity().to_owned(),
+        }
+    }
+    pub fn snapshot(&self) -> Result<QueueSnapshot, String> {
+        self.repo
+            .snapshot()
+            .map_err(|_| "queue snapshot unavailable".into())
+    }
+    pub fn get(&self, key: &str) -> Result<Option<ProcessingJob>, String> {
+        self.repo
+            .get(key)
+            .map_err(|_| "queue job unavailable".into())
+    }
+    pub fn cancel(&self, key: &str, revision: u64) -> Result<ProcessingJob, String> {
+        self.repo
+            .cancel(key, revision)
+            .map_err(|_| "queue cancellation conflicted or could not be saved".into())
+    }
+    pub fn enqueue(
+        &self,
+        command: ProcessingCommand,
+        now_ms: i64,
+        control: &ProcessControl,
+    ) -> Result<ProcessingJob, String> {
+        if !linewise_core::execution::valid_request_id(command.request_id()) {
+            return Err("request UUID v7 required".into());
+        }
+        let payload = serde_json::to_vec(&Payload {
+            version: 1,
+            command: command.clone(),
+        })
+        .map_err(|_| "invalid processing command")?;
+        let payload_hash = content_hash(&payload);
+        // Preserve first admission time on replay. The repository still compares
+        // the complete request, input envelope and service identity atomically.
+        let existing = self.get(command.request_id())?;
+        if let Some(old) = &existing {
+            if old.command.payload_hash != payload_hash
+                || old.command.payload != payload
+                || old.command.operation != command.operation()
+                || old.command.service_identity != self.service_identity
+            {
+                return Err(
+                    "queue request UUID conflicts with its original command or service".into(),
+                );
+            }
+            return Ok(old.clone());
+        }
+        let mut accepted = self.accept_files(&command, now_ms)?;
+        if let Some(files) = accepted.as_mut() {
+            if files.result.is_none() {
+                capture_files(files, &command, control)?;
+            }
+        }
+        let envelope = accepted
+            .as_mut()
+            .map(|files| files.seal().map(|proof| proof.envelope().to_owned()))
+            .transpose()?;
+        let job = NewProcessingJob {
+            request_id: command.request_id().into(),
+            operation: command.operation(),
+            payload,
+            payload_hash,
+            service_identity: self.service_identity.clone(),
+            file_envelope: envelope,
+            created_at_ms: now_ms,
+        };
+        self.repo
+            .enqueue(&job, None)
+            .map_err(|_| "queue admission conflicted or could not be saved".into())
+    }
+    fn accept_files(
+        &self,
+        command: &ProcessingCommand,
+        now: i64,
+    ) -> Result<Option<AcceptedFiles>, String> {
+        let key = command.request_id();
+        let reader = self.files.clone();
+        let identity = &self.service_identity;
+        let value = match command {
+            ProcessingCommand::TextFile { request, config } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                "process_text_file",
+                request,
+                config,
+                now,
+            )?,
+            ProcessingCommand::AudioSource { request, config } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                "process_source_file",
+                request,
+                config,
+                now,
+            )?,
+            ProcessingCommand::AudioPcm { request, config } => {
+                let asr = crate::speech::whisper_provider(config.clone())?;
+                accept_with_reader(
+                    reader,
+                    identity,
+                    key,
+                    "process_pcm_audio",
+                    request,
+                    &asr.identity(),
+                    now,
+                )?
+            }
+            ProcessingCommand::LocalTranscript { request } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                "import_local_transcript",
+                request,
+                &(),
+                now,
+            )?,
+            _ => return Ok(None),
+        };
+        Ok(Some(value))
+    }
+}
+fn capture_files(
+    files: &mut AcceptedFiles,
+    command: &ProcessingCommand,
+    control: &ProcessControl,
+) -> Result<(), String> {
+    match command {
+        ProcessingCommand::TextFile { request, .. } => {
+            files
+                .capture(
+                    "text",
+                    Some(&request.source_path),
+                    Some(16 * 1024 * 1024),
+                    control,
+                )?
+                .ok_or("text input missing")?;
+            let audio = request.audio_path.as_deref().filter(|path| path.is_file());
+            files.capture("audio", audio, None, control)?;
+        }
+        ProcessingCommand::AudioSource { request, .. }
+        | ProcessingCommand::AudioPcm { request, .. } => {
+            files
+                .capture("source", Some(&request.pcm_path), None, control)?
+                .ok_or("source input missing")?;
+        }
+        ProcessingCommand::LocalTranscript { request } => {
+            files
+                .capture("pcm", Some(&request.pcm_path), None, control)?
+                .ok_or("PCM input missing")?;
+            files.capture("origin", request.source_path.as_deref(), None, control)?;
+            files
+                .capture(
+                    "response",
+                    Some(&request.raw_response_path),
+                    Some(16 * 1024 * 1024),
+                    control,
+                )?
+                .ok_or("response input missing")?;
+        }
+        _ => return Err("command has no file roles".into()),
+    }
+    Ok(())
+}
+
+/// Keep this object on the worker thread for its entire life. run_next/resume
+/// are synchronous so dropping an abandoned async future cannot release the OS
+/// lock while a spawned decoder still runs. No wall clock or TTL steals it.
+pub struct ProcessingWorker {
+    repo: Arc<dyn ProcessingQueueRepo>,
+    lease: WorkerLease,
+    _lock: File,
+}
+impl ProcessingWorker {
+    pub fn open(ingress: &QueueIngress, owner_id: String) -> Result<Self, String> {
+        let path = ingress
+            .repo
+            .worker_lock_path()
+            .map_err(|_| "queue lock location unavailable")?;
+        let lock = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+            .map_err(|_| "queue worker lock cannot be opened")?;
+        lock.try_lock()
+            .map_err(|_| "a processing worker already owns this database")?;
+        let proof = ExclusiveWorkerProof::after_acquiring_process_lock(owner_id);
+        let lease = ingress
+            .repo
+            .start_worker(&proof)
+            .map_err(|_| "queue worker could not be registered")?;
+        ingress
+            .repo
+            .recover(&lease)
+            .map_err(|_| "queue recovery could not be saved")?;
+        Ok(Self {
+            repo: ingress.repo.clone(),
+            lease,
+            _lock: lock,
+        })
+    }
+    pub fn run_next(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
+        self.check_database(app)?;
+        let Some(job) = self
+            .repo
+            .claim_next(&self.lease)
+            .map_err(|_| "queue claim could not be saved")?
+        else {
+            return Ok(None);
+        };
+        self.execute(app, job).map(Some)
+    }
+    pub fn resume(
+        &mut self,
+        app: &mut App,
+        key: &str,
+        revision: u64,
+    ) -> Result<ProcessingJob, String> {
+        self.check_database(app)?;
+        let job = self
+            .repo
+            .resume(&self.lease, key, revision)
+            .map_err(|_| "queue resume conflicted or could not be saved")?;
+        self.execute(app, job)
+    }
+    fn check_database(&self, app: &App) -> Result<(), String> {
+        let owned = self
+            .repo
+            .worker_lock_path()
+            .map_err(|_| "queue database identity unavailable")?;
+        let executing = app
+            .processing_queue_repo()
+            .worker_lock_path()
+            .map_err(|_| "App database identity unavailable")?;
+        if owned != executing {
+            return Err("worker and App belong to different databases".into());
+        }
+        Ok(())
+    }
+    fn execute(&mut self, app: &mut App, job: ProcessingJob) -> Result<ProcessingJob, String> {
+        let key = &job.command.request_id;
+        if job.state == TaskLifecycle::Cancelling {
+            return self
+                .repo
+                .settle_cancel(&self.lease, key, job.generation, job.revision)
+                .map_err(|_| "queue cancellation settlement failed".into());
+        }
+        let command = match ProcessingCommand::decode(&job) {
+            Ok(c) => c,
+            Err(_) => return self.manual(&job, "invalid_payload"),
+        };
+        if app.processing_provider_identity() != job.command.service_identity {
+            return self.manual(&job, "service_context_changed");
+        }
+        // Only the one claimed command may reset the shared signal. Enqueue and
+        // queries never touch it. Every App cancellation gate synchronously
+        // checks durable cancellation; polling only interrupts in-flight IO.
+        app.reset_cancellation();
+        let repo = self.repo.clone();
+        let probe_key = key.clone();
+        let generation = job.generation;
+        let lease = self.lease.clone();
+        let token = app.cancellation_token();
+        let _probe=token.install_probe(Arc::new(move || {
+            !matches!(repo.get(&probe_key),Ok(Some(current)) if current.generation==generation && current.worker.as_ref()==Some(&lease) && !current.cancel_requested && matches!(current.state,TaskLifecycle::Active|TaskLifecycle::Restoring))
+        }));
+        if token.is_cancelled() {
+            return self.manual(&job, "operation_cancelled");
+        }
+        let watcher =
+            match CancelWatcher::start(self.repo.clone(), key.clone(), job.generation, token) {
+                Ok(watcher) => watcher,
+                Err(_) => return self.manual(&job, "cancellation_monitor_unavailable"),
+            };
+        let result =
+            futures::executor::block_on(execute_command(app, command, job.command.created_at_ms));
+        watcher.finish()?;
+        self.settle(&job, result)
+    }
+    fn manual(&self, job: &ProcessingJob, code: &str) -> Result<ProcessingJob, String> {
+        self.settle(
+            job,
+            Err(JobFailure {
+                kind: FailureKind::Manual,
+                code: code.into(),
+                task_id: None,
+            }),
+        )
+    }
+    fn settle(
+        &self,
+        job: &ProcessingJob,
+        result: Result<Vec<u8>, JobFailure>,
+    ) -> Result<ProcessingJob, String> {
+        let key = &job.command.request_id;
+        loop {
+            let current = self
+                .repo
+                .get(key)
+                .map_err(|_| "queue result unavailable")?
+                .ok_or("queue job disappeared")?;
+            if current.generation != job.generation || current.worker.as_ref() != Some(&self.lease)
+            {
+                return Err("queue execution ownership changed".into());
+            }
+            if current.state.is_terminal() {
+                return Ok(current);
+            }
+            let saved = if current.state == TaskLifecycle::Cancelling {
+                // settle_cancel also checks already committed business facts.
+                self.repo
+                    .settle_cancel(&self.lease, key, current.generation, current.revision)
+            } else {
+                match &result {
+                    Ok(bytes) => self.repo.complete(
+                        &self.lease,
+                        key,
+                        current.generation,
+                        current.revision,
+                        bytes,
+                    ),
+                    Err(failure) => self.repo.fail(
+                        &self.lease,
+                        key,
+                        current.generation,
+                        current.revision,
+                        failure,
+                    ),
+                }
+            };
+            match saved {
+                Ok(next) => return Ok(next),
+                Err(linewise_core::ports::StorageError::Conflict(_)) => {
+                    let refreshed = self
+                        .repo
+                        .get(key)
+                        .map_err(|_| "queue settlement unavailable")?
+                        .ok_or("queue job disappeared")?;
+                    if refreshed.revision != current.revision
+                        && refreshed.generation == job.generation
+                        && refreshed.worker.as_ref() == Some(&self.lease)
+                    {
+                        continue;
+                    }
+                    return Err("queue settlement conflicted".into());
+                }
+                Err(_) => return Err("queue settlement could not be saved".into()),
+            }
+        }
+    }
+}
+
+fn app_failure(error: AppError) -> JobFailure {
+    let (kind, code, task_id) = match error {
+        AppError::Ambiguous(task) => (FailureKind::Ambiguous, "dispatch_ambiguous", Some(task)),
+        AppError::Provider(linewise_providers::ProviderError::Ambiguous { task_ref }) => {
+            (FailureKind::Ambiguous, "dispatch_ambiguous", Some(task_ref))
+        }
+        AppError::Provider(linewise_providers::ProviderError::RateLimited { .. }) => {
+            (FailureKind::Retryable, "provider_rate_limited", None)
+        }
+        AppError::Provider(linewise_providers::ProviderError::NotSent { .. }) => {
+            (FailureKind::Retryable, "provider_not_sent", None)
+        }
+        AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
+        _ => (FailureKind::Manual, "processing_requires_review", None),
+    };
+    JobFailure {
+        kind,
+        code: code.into(),
+        task_id,
+    }
+}
+async fn execute_command(
+    app: &mut App,
+    command: ProcessingCommand,
+    now: i64,
+) -> Result<Vec<u8>, JobFailure> {
+    let local_failure = |_: String| JobFailure {
+        kind: FailureKind::Manual,
+        code: "local_processing_requires_review".into(),
+        task_id: None,
+    };
+    match command {
+        ProcessingCommand::Subtitle { request } => serde_json::to_vec(
+            &app.process_subtitle(request, now)
+                .await
+                .map_err(app_failure)?,
+        ),
+        ProcessingCommand::Prepare { request } => serde_json::to_vec(
+            &app.prepare_course(request, now)
+                .await
+                .map_err(app_failure)?,
+        ),
+        ProcessingCommand::TextFile { request, config } => serde_json::to_vec(
+            &crate::alignment::import_text(app, request, config, now)
+                .await
+                .map_err(local_failure)?,
+        ),
+        ProcessingCommand::AudioSource { request, config } => serde_json::to_vec(
+            &crate::speech::process_source_file(app, request, config, now)
+                .await
+                .map_err(local_failure)?,
+        ),
+        ProcessingCommand::AudioPcm { request, config } => {
+            let provider =
+                crate::speech::whisper_provider_with_cancel(config, app.cancellation_token())
+                    .map_err(local_failure)?;
+            serde_json::to_vec(
+                &crate::speech::process_audio(app, request, provider, now)
+                    .await
+                    .map_err(local_failure)?,
+            )
+        }
+        ProcessingCommand::LocalTranscript { request } => serde_json::to_vec(
+            &crate::local_transcript::import_local_transcript(app, request, now)
+                .await
+                .map_err(local_failure)?,
+        ),
+    }
+    .map_err(|_| JobFailure {
+        kind: FailureKind::Manual,
+        code: "invalid_business_result".into(),
+        task_id: None,
+    })
+}
+
+struct WatchState {
+    done: bool,
+    failed: bool,
+}
+struct CancelWatcher {
+    state: Arc<(Mutex<WatchState>, Condvar)>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl CancelWatcher {
+    fn start(
+        repo: Arc<dyn ProcessingQueueRepo>,
+        key: String,
+        generation: u64,
+        token: linewise_app::cancellation::CancellationToken,
+    ) -> Result<Self, String> {
+        let state = Arc::new((
+            Mutex::new(WatchState {
+                done: false,
+                failed: false,
+            }),
+            Condvar::new(),
+        ));
+        let shared = state.clone();
+        let thread = std::thread::Builder::new()
+            .name("linewise-queue-cancel".into())
+            .spawn(move || {
+                let (mutex, wake) = &*shared;
+                loop {
+                    let guard = mutex.lock().unwrap_or_else(|p| p.into_inner());
+                    if guard.done {
+                        break;
+                    }
+                    drop(guard);
+                    match repo.get(&key) {
+                        Ok(Some(job)) if job.generation == generation => {
+                            if job.cancel_requested {
+                                token.cancel();
+                            }
+                        }
+                        _ => {
+                            token.cancel();
+                            mutex.lock().unwrap_or_else(|p| p.into_inner()).failed = true;
+                            break;
+                        }
+                    }
+                    let guard = mutex.lock().unwrap_or_else(|p| p.into_inner());
+                    if guard.done {
+                        break;
+                    }
+                    drop(
+                        wake.wait_timeout(guard, Duration::from_millis(20))
+                            .unwrap_or_else(|p| p.into_inner()),
+                    );
+                }
+            })
+            .map_err(|_| "queue cancellation monitor cannot start")?;
+        Ok(Self {
+            state,
+            thread: Some(thread),
+        })
+    }
+    fn finish(mut self) -> Result<(), String> {
+        self.stop();
+        if self
+            .state
+            .0
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .failed
+        {
+            Err("queue cancellation state could not be read; work stopped".into())
+        } else {
+            Ok(())
+        }
+    }
+    fn stop(&mut self) {
+        self.state.0.lock().unwrap_or_else(|p| p.into_inner()).done = true;
+        self.state.1.notify_all();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+impl Drop for CancelWatcher {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+#[cfg(test)]
+mod cancellation_races {
+    use super::*;
+    use linewise_providers::transport::UnconfiguredProvider;
+
+    fn setup() -> (App, QueueIngress, ProcessingWorker, ProcessingJob) {
+        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "linewise-preflight-{}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+            SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let app = crate::assemble(crate::WiringSpec {
+            stores: linewise_storage::SqliteStores::open(root.join("state.sqlite")).unwrap(),
+            provider: Arc::new(UnconfiguredProvider),
+        });
+        let ingress = QueueIngress::from_app(&app);
+        ingress
+            .enqueue(
+                ProcessingCommand::Subtitle {
+                    request: ProcessSubtitleRequest {
+                        idempotency_key: "019a0000-0000-7000-8000-000000000809".into(),
+                        source: b"1\n00:00:00,000 --> 00:00:01,000\nMust not dispatch.\n".to_vec(),
+                        format: linewise_core::SubtitleFormat::Srt,
+                        language: "en".into(),
+                        media_duration_ms: None,
+                    },
+                },
+                100,
+                &ProcessControl::default(),
+            )
+            .unwrap();
+        let worker = ProcessingWorker::open(&ingress, "preflight-worker".into()).unwrap();
+        let claimed = worker.repo.claim_next(&worker.lease).unwrap().unwrap();
+        (app, ingress, worker, claimed)
+    }
+    #[test]
+    fn cancellation_before_watcher_start_is_synchronously_settled_without_business_begin() {
+        let (mut app, ingress, mut worker, claimed) = setup();
+        ingress
+            .cancel(&claimed.command.request_id, claimed.revision)
+            .unwrap();
+        // No cancellation watcher exists yet. The claimed stale snapshot must
+        // not admit processing, even though the App's old flag is still false.
+        assert!(!app.cancellation_token().is_cancelled());
+        let done = worker.execute(&mut app, claimed).unwrap();
+        assert_eq!(done.state, TaskLifecycle::Cancelled);
+        assert!(app.event_log().since(0).is_empty());
+    }
+    #[test]
+    fn cancelled_preflight_failure_settles_using_current_revision() {
+        let (app, ingress, worker, claimed) = setup();
+        let _ = app;
+        ingress
+            .cancel(&claimed.command.request_id, claimed.revision)
+            .unwrap();
+        let done = worker.manual(&claimed, "service_context_changed").unwrap();
+        assert_eq!(done.state, TaskLifecycle::Cancelled);
+        assert!(worker.repo.claim_next(&worker.lease).unwrap().is_none());
+    }
+}

@@ -8,7 +8,7 @@ license.workspace = true
 default = []
 factory-sqlite = ["dep:linewise-storage"]
 factory-http = ["linewise-providers/http"]
-factory-media = ["dep:linewise-media", "dep:futures-channel"]
+factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures"]
 
 [dependencies]
 linewise-app.workspace = true
@@ -20,6 +20,7 @@ async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 futures-channel = { version="0.3",optional=true }
+futures = { version="0.3",optional=true }
 
 [dev-dependencies]
 linewise-storage.workspace = true

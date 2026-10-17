@@ -38,6 +38,7 @@ impl App {
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
+        let asr = crate::cancellation::guard_provider(asr, self.cancellation_token());
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }

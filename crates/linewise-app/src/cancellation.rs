@@ -1,23 +1,157 @@
 //! 独立读取端供FFI取消使用；不等待持有App的长处理锁。
+use linewise_providers::{
+    transport::{DispatchCapability, RawProvider},
+    ProviderError,
+};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc,
+    Arc, Mutex,
 };
-#[derive(Debug, Clone, Default)]
-pub struct CancellationToken(Arc<AtomicBool>);
+type CancellationProbe = Arc<dyn Fn() -> bool + Send + Sync>;
+#[derive(Clone)]
+struct ScopedProbe {
+    generation: Arc<()>,
+    callback: CancellationProbe,
+}
+#[derive(Clone, Default)]
+pub struct CancellationToken {
+    flag: Arc<AtomicBool>,
+    probe: Arc<Mutex<Option<ScopedProbe>>>,
+}
+impl std::fmt::Debug for CancellationToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CancellationToken")
+            .field("cancelled", &self.flag.load(Ordering::Acquire))
+            .finish_non_exhaustive()
+    }
+}
+/// Installing a newer scope replaces the previous probe; dropping an older
+/// guard cannot remove it. The flag remains latched until an explicit reset.
+pub struct CancellationProbeGuard {
+    probe: Arc<Mutex<Option<ScopedProbe>>>,
+    generation: Arc<()>,
+}
+
+struct CancellationGuardProvider {
+    provider: Arc<dyn RawProvider>,
+    token: CancellationToken,
+}
+/// Preserve provider identity, request/raw bytes and decoding. This last local
+/// gate cannot withdraw a request whose underlying send has already started.
+pub(crate) fn guard_provider(
+    provider: Arc<dyn RawProvider>,
+    token: CancellationToken,
+) -> Arc<dyn RawProvider> {
+    Arc::new(CancellationGuardProvider { provider, token })
+}
+#[async_trait::async_trait]
+impl RawProvider for CancellationGuardProvider {
+    fn identity(&self) -> &str {
+        self.provider.identity()
+    }
+    fn capability(&self) -> DispatchCapability {
+        self.provider.capability()
+    }
+    async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        if self.token.is_cancelled() {
+            return Err(ProviderError::Cancelled);
+        }
+        self.provider.send(task_id, request).await
+    }
+    fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+        self.provider.decode_response(raw)
+    }
+    fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        self.provider.decode_response_for(request, raw)
+    }
+}
+impl std::fmt::Debug for CancellationProbeGuard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CancellationProbeGuard")
+            .finish_non_exhaustive()
+    }
+}
+impl Drop for CancellationProbeGuard {
+    fn drop(&mut self) {
+        let mut slot = self.probe.lock().unwrap_or_else(|e| e.into_inner());
+        if slot
+            .as_ref()
+            .is_some_and(|p| Arc::ptr_eq(&p.generation, &self.generation))
+        {
+            *slot = None;
+        }
+    }
+}
 impl CancellationToken {
     pub fn cancel(&self) {
-        self.0.store(true, Ordering::Release);
+        self.flag.store(true, Ordering::Release);
     }
     pub fn reset(&self) {
-        self.0.store(false, Ordering::Release);
+        self.flag.store(false, Ordering::Release);
     }
     pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::Acquire)
+        loop {
+            if self.flag.load(Ordering::Acquire) {
+                return true;
+            }
+            let current = match self.probe.lock() {
+                Ok(slot) => slot.clone(),
+                Err(_) => {
+                    self.cancel();
+                    return true;
+                }
+            };
+            let Some(current) = current else {
+                return self.flag.load(Ordering::Acquire);
+            };
+            // Never hold the scope mutex across a repository read or callback.
+            // A dropped/replaced old callback is not allowed to cancel a new job.
+            let cancelled = (current.callback)();
+            let slot = match self.probe.lock() {
+                Ok(slot) => slot,
+                Err(_) => {
+                    self.cancel();
+                    return true;
+                }
+            };
+            if slot
+                .as_ref()
+                .is_some_and(|p| Arc::ptr_eq(&p.generation, &current.generation))
+            {
+                if cancelled {
+                    self.cancel();
+                }
+                return self.flag.load(Ordering::Acquire);
+            }
+            // Scope changed while probing: ignore its stale answer and inspect
+            // the current scope. Arc identity cannot wrap or be reused while
+            // either its guard or this in-flight read still holds a reference.
+        }
+    }
+    /// The composition root supplies an exact request/generation check. Its
+    /// repository errors must return true (fail closed); do not call this token
+    /// recursively from the callback. No callback/credentials enter Debug.
+    pub fn install_probe(&self, callback: CancellationProbe) -> CancellationProbeGuard {
+        let generation = Arc::new(());
+        let mut slot = match self.probe.lock() {
+            Ok(slot) => slot,
+            Err(error) => {
+                self.cancel();
+                error.into_inner()
+            }
+        };
+        *slot = Some(ScopedProbe {
+            generation: generation.clone(),
+            callback,
+        });
+        CancellationProbeGuard {
+            probe: self.probe.clone(),
+            generation,
+        }
     }
     /// 仅组合根传入本地运行时；不序列化、不暴露给业务配置。
     pub fn shared_flag(&self) -> Arc<AtomicBool> {
-        self.0.clone()
+        self.flag.clone()
     }
 }
 impl crate::App {
@@ -34,5 +168,74 @@ impl crate::App {
         } else {
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+    struct Fixture {
+        calls: AtomicUsize,
+        token: CancellationToken,
+    }
+    #[async_trait::async_trait]
+    impl RawProvider for Fixture {
+        fn identity(&self) -> &str {
+            "unchanged-provider-v1"
+        }
+        fn capability(&self) -> DispatchCapability {
+            DispatchCapability::LocalReadOnly
+        }
+        async fn send(&self, task: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            assert_eq!(task, "task");
+            assert_eq!(request, b"request");
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            self.token.cancel();
+            Ok(b"raw-response".to_vec())
+        }
+        fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+            Ok([b"decoded:".as_slice(), raw].concat())
+        }
+        fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+            Ok([request, b":", raw].concat())
+        }
+    }
+    #[test]
+    fn provider_gate_checks_persistent_probe_at_send_without_changing_identity_or_decode() {
+        let token = CancellationToken::default();
+        let provider = Arc::new(Fixture {
+            calls: AtomicUsize::new(0),
+            token: token.clone(),
+        });
+        let guarded = guard_provider(provider.clone(), token.clone());
+        let _scope = token.install_probe(Arc::new(|| true));
+        assert!(matches!(
+            futures::executor::block_on(guarded.send("task", b"request")),
+            Err(ProviderError::Cancelled)
+        ));
+        assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(guarded.identity(), provider.identity());
+        assert_eq!(guarded.capability(), DispatchCapability::LocalReadOnly);
+        assert_eq!(guarded.decode_response(b"raw").unwrap(), b"decoded:raw");
+        assert_eq!(
+            guarded.decode_response_for(b"original", b"raw").unwrap(),
+            b"original:raw"
+        );
+    }
+    #[test]
+    fn cancellation_during_send_does_not_discard_a_received_raw_response() {
+        let token = CancellationToken::default();
+        let provider = Arc::new(Fixture {
+            calls: AtomicUsize::new(0),
+            token: token.clone(),
+        });
+        let guarded = guard_provider(provider.clone(), token.clone());
+        assert_eq!(
+            futures::executor::block_on(guarded.send("task", b"request")).unwrap(),
+            b"raw-response"
+        );
+        assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+        assert!(token.is_cancelled());
     }
 }
