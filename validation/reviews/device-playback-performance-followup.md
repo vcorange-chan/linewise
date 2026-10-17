@@ -21,6 +21,10 @@
 
 ## 执行边界
 
-Android API3桥接Profile诊断当前先占用设备/SDK窗口；完成并恢复96 Release后再安排上述运行。不得修改用户资料库、清除App数据、增加生产诊断路由或放宽Release保护。Windows可见GUI/干净机、真实兼容API、至少五段人工试听及完整4h性能仍独立跟踪，不由本记录自动通过。
+Android API3桥接Profile诊断尚未通过；修正版Profile已构建但未部署，96 Release已恢复。标准测试包安装触发Play Protect本人安全选择，因此所有设备操作暂停，等用户醒后处理；不代选或绕过保护。见 `../android-api3-bridge-profile-20261018-01.json`。源代码、离线控制及原Windows长任务继续。
+
+新增声明词戳夹具已通过Windows真实共享FFI预检，5 passed/0 skip。独立样本核对确认短/长raw与clean帧数一致、字节不同，静音区为零、fade之外样本一致，原视频未改，见 `../android-media-fixture-host-preflight-20261018-01.json`。这是处理链证据，不能代替手机播放器或真实语义质量；显式Profile入口与host采集仍在准备。
+
+不得修改用户资料库、清除App数据、增加生产诊断路由或放宽Release保护。Windows可见GUI/干净机、真实兼容API、至少五段人工试听及完整4h性能仍独立跟踪，不由本记录自动通过。
 
 关联代码：`apps/linewise_app/tool/native_validation.dart`、`tool/android_short_flow.dart`、`tool/windows_short_flow.dart`、`lib/src/workspace/platform.dart`。关联依据：ADR-CODEX-02、ADR-CODEX-05、`Productmanager/docs/09-非功能需求NFR.md`。

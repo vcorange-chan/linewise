@@ -10,7 +10,9 @@
 
 Windows AudioSource/AudioPcm × FFI/RPC 四次真实短音频识别已完成，独立数据库、两块原件/收条、完整 Material、重放无新模型派发均通过，见 `validation/windows-audio-success-contract-e503f615-20261018-01.json`。语义是明确夹具，不能替代真实兼容 API。原四小时同 UUID 继续断点推理，尚未全程通过。e503 新包显式 DLL/同源 headless 的一次命令 23 passed/0 skip、39 个独立数据库事实保留；非空词 getter 96 个 f32 confidence 位核对另有独立报告，不加算同一命令。
 
-96候选复用字节身份一致的2cf两ABI新JNI。实际默认UI取消旧任务后94原件/游标/链均完整，未Resume旧recipe；随后独立30秒坏窗口仅执行一次index0，原始4段和非空零宽段保全为1299B原件，DB/文件SHA一致，严格NeedsManual、accepted0/cursor0/noManifest。两个native stage均Stopped，前台服务在取证前自动退出；这是坏投影证据保全，不是整课成功。真机报告见 `crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json`。Android API3 getter/业务推送诊断现在接续独立Profile执行，尚无结果；最后恢复96 Release。
+96候选复用字节身份一致的2cf两ABI新JNI。实际默认UI取消旧任务后94原件/游标/链均完整，未Resume旧recipe；随后独立30秒坏窗口仅执行一次index0，原始4段和非空零宽段保全为1299B原件，DB/文件SHA一致，严格NeedsManual、accepted0/cursor0/noManifest。两个native stage均Stopped，前台服务在取证前自动退出；这是坏投影证据保全，不是整课成功。真机报告见 `crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json`。Android API3诊断仍未通过；两次失败未进入业务，已修正显式构建参数并取得未部署的Profile。96 Release已恢复，但标准测试包安装遇到Play Protect本人选择，界面未重新验收；所有设备部署暂停，用户醒后处理，见 `validation/android-api3-bridge-profile-20261018-01.json`。
+
+旧播放档案raw/clean字节相同的覆盖缺口已单列。新夹具通过真实共享FFI/渲染器预检，短/长音轨raw/clean不同、同帧数、静音及fade外样本核对通过，5 passed/0 skip；见 `validation/android-media-fixture-host-preflight-20261018-01.json`。声明词戳不算真实模型质量，手机实际视频、处理轨、真实推理中播放/取消及资源释放尚待设备执行；不增加41/60。
 
 最近完整 Rust 基线 595 passed/20 ignored、严格 Clippy；原默认 Flutter 105 passed/25 环境 skips见 `validation/current-regression-20261018-07.json`；新默认加载修复后完整 Flutter105 passed/26环境skips、analyze NoIssues，默认加载独立1 passed/0 skip，见startup-fix记录。开发签名、媒体对应源/通知交付、真实语义、人工试听、完整 GUI/干净机与长课仍各自待收口，不据模块通过提前加分。
 
