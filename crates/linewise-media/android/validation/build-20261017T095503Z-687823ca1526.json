@@ -1,0 +1,12 @@
+{
+  "build_id": "20261017T095503Z-687823ca1526",
+  "build_mode": "profile",
+  "scope": "x64 AOT/profile full app and instrumentation; numeric-only JNI allocations; no excluded tasks",
+  "git_head_at_start": "ef6a382a40a302bde461eb393c44f2f28c13f6a5",
+  "source_dirty": true,
+  "command": "gradlew :app:assembleProfile :app:assembleDebugAndroidTest -Ptarget-platform=android-x64 -Ptarget=lib/main.dart --console=plain",
+  "started_utc": "2026-10-17T09:55:03.7277386Z",
+  "apk_sha256": "c27d95c5810ad6897856026482f9edf92ff14f9cbffea44f8efc94a013b85126",
+  "apk_bytes": 57730744,
+  "finished_utc": "2026-10-17T09:58:28.1032164Z"
+}

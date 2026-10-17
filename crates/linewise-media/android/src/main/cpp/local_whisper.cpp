@@ -1,10 +1,14 @@
 #include <jni.h>
 #include <whisper.h>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cctype>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <locale>
@@ -21,6 +25,59 @@ namespace {
 std::mutex jobs_mutex;
 std::map<jlong, std::shared_ptr<std::atomic_bool>> jobs;
 std::once_flag logger_once;
+
+struct AllocationMetric { const char *name; const char *prefix; };
+constexpr AllocationMetric allocation_metrics[] = {
+    {"model", "whisper_model_load: model size"},
+    {"kv_self", "whisper_init_state: kv self size"},
+    {"kv_cross", "whisper_init_state: kv cross size"},
+    {"kv_pad", "whisper_init_state: kv pad  size"},
+    {"conv", "whisper_init_state: compute buffer (conv)"},
+    {"encode", "whisper_init_state: compute buffer (encode)"},
+    {"cross", "whisper_init_state: compute buffer (cross)"},
+    {"decode", "whisper_init_state: compute buffer (decode)"},
+};
+using AllocationValues = std::array<double, sizeof(allocation_metrics) / sizeof(allocation_metrics[0])>;
+thread_local AllocationValues *active_allocation_values = nullptr;
+
+// Never log raw Whisper messages. Only exact numeric allocation lines from the
+// pinned implementation are admitted, without paths, audio or transcript text.
+void capture_allocation(ggml_log_level, const char *text, void *) noexcept {
+    if (!active_allocation_values || !text) return;
+    for (size_t index = 0; index < active_allocation_values->size(); ++index) {
+        const char *prefix = allocation_metrics[index].prefix;
+        const size_t length = std::strlen(prefix);
+        if (std::strncmp(text, prefix, length) != 0) continue;
+        const char *cursor = text + length;
+        while (std::isspace(static_cast<unsigned char>(*cursor))) ++cursor;
+        if (*cursor++ != '=') continue;
+        char *end = nullptr; const double value = std::strtod(cursor, &end);
+        if (end == cursor || !std::isfinite(value) || value < 0) continue;
+        while (std::isspace(static_cast<unsigned char>(*end))) ++end;
+        if (std::strncmp(end, "MB", 2) != 0) continue;
+        end += 2;
+        while (std::isspace(static_cast<unsigned char>(*end))) ++end;
+        if (*end != '\0') continue;
+        (*active_allocation_values)[index] = value;
+        return;
+    }
+}
+struct AllocationCapture {
+    AllocationValues values;
+    AllocationValues *previous;
+    AllocationCapture() : previous(active_allocation_values) { values.fill(-1); active_allocation_values = &values; }
+    ~AllocationCapture() { active_allocation_values = previous; }
+    std::string json() const {
+        std::ostringstream output; output.imbue(std::locale::classic()); output << '{';
+        bool first = true;
+        for (size_t index = 0; index < values.size(); ++index) if (values[index] >= 0) {
+            if (!first) output << ',';
+            first = false;
+            output << '"' << allocation_metrics[index].name << "\":" << values[index];
+        }
+        output << '}'; return output.str();
+    }
+};
 
 std::string utf8(JNIEnv *env, jstring source) {
     const jchar *characters = env->GetStringChars(source, nullptr);
@@ -172,6 +229,7 @@ std::vector<float> resample(std::vector<float> input, uint32_t rate, const std::
 struct Word { std::string text; int64_t start = -1, end = -1; double probability = 0; int tokens = 0; };
 
 std::string transcribe(const std::string &model, const std::string &audio, const std::string &language, int threads, const std::shared_ptr<std::atomic_bool> &cancelled) {
+    AllocationCapture allocations;
     if (whisper_lang_id(language.c_str()) < 0) throw std::runtime_error("Unsupported ASR language");
     Wave wave(audio);
     auto configuration = whisper_context_default_params(); configuration.use_gpu = false; configuration.flash_attn = false;
@@ -234,12 +292,12 @@ std::string transcribe(const std::string &model, const std::string &audio, const
         consumed += chunk_frames;
     }
     struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
-    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
+    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"initial_allocated_mb\":" + allocations.json() + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
 }
 }  // namespace
 
 extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_linewise_media_LocalWhisper_transcribeNative(JNIEnv *env, jobject, jstring model, jstring audio, jstring language, jint threads, jlong job) {
-    std::call_once(logger_once, [] { whisper_log_set([](ggml_log_level, const char *, void *) {}, nullptr); });
+    std::call_once(logger_once, [] { whisper_log_set(capture_allocation, nullptr); });
     auto cancelled = std::make_shared<std::atomic_bool>(false);
     { std::lock_guard<std::mutex> lock(jobs_mutex); jobs[job] = cancelled; }
     struct Cleanup { jlong job; ~Cleanup() { std::lock_guard<std::mutex> lock(jobs_mutex); jobs.erase(job); } } cleanup{job};

@@ -1,0 +1,46 @@
+{
+  "run_id": "20261017T095919Z-d9e55c0b17bb",
+  "scope": "full_app",
+  "run_directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-android-proof\\asr-runs\\20261017T095919Z-d9e55c0b17bb",
+  "model_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\models\\whisper-base\\ggml-base-q5_1.bin",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "model_bytes": 59707625,
+  "audio_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+  "device": "emulator-5554",
+  "segments": 1,
+  "words": 15,
+  "runtime": {
+    "max_rss_kb": 498424,
+    "initial_allocated_mb": {
+      "model": 59.12,
+      "kv_self": 6.29,
+      "kv_cross": 18.87,
+      "kv_pad": 3.15,
+      "conv": 16.28,
+      "encode": 85.88,
+      "cross": 4.66,
+      "decode": 96.37
+    },
+    "chunk_seconds": 30,
+    "flash_attention": false,
+    "engine": "whisper.cpp-1.9.5"
+  },
+  "installed_apk_sha256": {
+    "/data/app/~~B-9GdOU0utyNtPECG46aZw==/dev.linewise.linewise_app-_CuRtnGctQMzFPGFhWij3w==/base.apk": "c27d95c5810ad6897856026482f9edf92ff14f9cbffea44f8efc94a013b85126"
+  },
+  "installed_apk_bytes": {
+    "/data/app/~~B-9GdOU0utyNtPECG46aZw==/dev.linewise.linewise_app-_CuRtnGctQMzFPGFhWij3w==/base.apk": 57730744
+  },
+  "flutter_first_frame": true,
+  "rust_library_loaded": true,
+  "debuggable": true,
+  "build_mode": "profile",
+  "build_id": "20261017T095503Z-687823ca1526",
+  "build_record_sha256": "d85f4d623582007bae1c396d6aa3d979604c40352393618f233771a48b860a4e",
+  "jni_sha256": "9ba78b4867e6425d518f461190878f29877a5ae2d84d1c2b7be6bbb7d45732ce",
+  "elapsed_ms": 8186,
+  "cancel_elapsed_ms": 6788,
+  "baseline_rss_kb": 252376,
+  "baseline_peak_rss_kb": 268024,
+  "process_peak_rss_kb": 500456
+}

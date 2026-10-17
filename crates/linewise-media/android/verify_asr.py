@@ -2,6 +2,7 @@
 import argparse
 import json
 import hashlib
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -18,6 +19,7 @@ def main():
     parser.add_argument("--audio", type=Path, default=Path(__file__).resolve().parent / "src/androidTest/assets/hello.fixture.wav", help="Fixed synthetic English PCM fixture; optional explicit override must match the test oracle")
     parser.add_argument("--with-ui", action="store_true", help="Start installed full Flutter app and require its first frame before ASR")
     parser.add_argument("--build-record", type=Path, help="Immutable build.json with build_mode/build_id/apk_sha256; must match installed APK")
+    parser.add_argument("--require-allocation-metrics", action="store_true", help="Require all eight numeric-only initialization allocation counters")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_.]+", args.package):
         raise ValueError("Invalid application package")
@@ -27,6 +29,15 @@ def main():
 
     def adb(*arguments, timeout=180):
         return subprocess.run([*base, *arguments], check=True, capture_output=True, timeout=timeout).stdout
+
+    build = None
+    if args.build_record:
+        build = json.loads(args.build_record.read_text(encoding="utf-8-sig"))
+        installed = adb("shell", "pm", "path", args.package).decode("utf-8").splitlines()
+        installed_hashes = [adb("shell", "sha256sum", path.removeprefix("package:")).split()[0].decode("ascii")
+                            for path in installed if path.startswith("package:")]
+        if build["apk_sha256"] not in installed_hashes:
+            raise RuntimeError("Build record does not match installed APK; refusing model run")
 
     adb("shell", "run-as", args.package, "mkdir", "-p", "files/media-proof")
     remote_model = "files/media-proof/ggml-model.bin"
@@ -63,6 +74,11 @@ def main():
     raw = adb("exec-out", "run-as", args.package, "cat", "files/media-proof/asr-response.json")
     response = json.loads(raw)
     (run / "response.json").write_bytes(raw)
+    if args.require_allocation_metrics:
+        allocations = response.get("runtime", {}).get("initial_allocated_mb", {})
+        expected_keys = {"model", "kv_self", "kv_cross", "kv_pad", "conv", "encode", "cross", "decode"}
+        if set(allocations) != expected_keys or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0 for value in allocations.values()):
+            raise RuntimeError("Initialization allocation metrics incomplete or non-numeric; raw retained: " + str(run))
     proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
     apk_paths = adb("shell", "pm", "path", args.package).decode("utf-8").splitlines()
     proof["installed_apk_sha256"] = {
@@ -78,7 +94,6 @@ def main():
         proof["rust_library_loaded"] = True
         proof["debuggable"] = "debuggable=true" in result
     if args.build_record:
-        build = json.loads(args.build_record.read_text(encoding="utf-8-sig"))
         if build["apk_sha256"] not in proof["installed_apk_sha256"].values():
             raise RuntimeError("Build record does not match the actually installed APK")
         proof["build_mode"] = build["build_mode"]

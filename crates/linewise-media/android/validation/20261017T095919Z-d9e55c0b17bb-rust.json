@@ -1,0 +1,8 @@
+{
+  "run_id": "20261017T095919Z-d9e55c0b17bb",
+  "test": "actual_android_asr_response_passes_shared_rust_validation",
+  "result": "passed",
+  "test_binary_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\debug\\deps\\media_pipeline-5f8e504f415bb3af.exe",
+  "test_binary_sha256": "f17929d13b9a88d0b75853db17173d4483cbb0922e2d3479d3a365986e0eec43",
+  "raw_response_sha256": "0306adbe11d0c63f046f1d5773ec7bf62fd06451c4b65e426e70feca83ef99fb"
+}
