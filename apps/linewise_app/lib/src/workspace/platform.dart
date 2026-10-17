@@ -339,7 +339,8 @@ Future<Uri?> saveCourseToUser(WorkspaceController workspace) async {
 class MediaKitDevice implements PlaybackDevice {
   MediaKitDevice({required this.onPosition, this.onPause});
   final Future<void> Function(int) onPosition;
-  final void Function(int? audioClockMs, Map<String, dynamic> view)? onPause;
+  final FutureOr<void> Function(int? audioClockMs, Map<String, dynamic> view)?
+  onPause;
   Player? _player;
   VideoController? _video;
   Timer? _clock;
@@ -388,7 +389,7 @@ class MediaKitDevice implements PlaybackDevice {
       if (view['playing'] != true || changed || trackChanged) {
         await player.pause();
         if (wasPlaying && view['playing'] != true && onPause != null) {
-          onPause!(await readAudioClockMs(), view);
+          await onPause!(await readAudioClockMs(), view);
         }
       }
       if (changed) {
@@ -442,7 +443,11 @@ class MediaKitDevice implements PlaybackDevice {
   Future<int?> readAudioClockMs() async {
     final platform = _player?.platform;
     if (platform is! NativePlayer) return null;
-    final seconds = double.tryParse(await platform.getProperty('time-pos'));
+    // mpv time-pos updates once per video frame; audio-pts updates at audio
+    // cadence and includes the output driver's delay. A negative preroll is
+    // deliberately not sent to the unsigned shared timeline.
+    // https://mpv.io/manual/stable/#property-list
+    final seconds = double.tryParse(await platform.getProperty('audio-pts'));
     return seconds != null && seconds.isFinite && seconds >= 0
         ? (seconds * 1000).round()
         : null;
@@ -457,6 +462,8 @@ class MediaKitDevice implements PlaybackDevice {
     final platform = _player?.platform;
     return platform is NativePlayer ? platform.getProperty(name) : null;
   }
+
+  Future<void> flushCommands() => _serial;
 
   @override
   Widget buildVideo() {

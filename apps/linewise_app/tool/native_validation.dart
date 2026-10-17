@@ -31,6 +31,7 @@ final report = <String, dynamic>{
   'errors': <String>[],
   'screenshots': <String>[],
   'pause_samples_ms': <int>[],
+  'clock_property': 'audio-pts',
 };
 
 Future<void> frame() async {
@@ -102,14 +103,21 @@ Future<void> main() async {
     });
     await RustLib.init();
     final pauses = <int>[];
+    final immediatePauses = <int>[];
     late WorkspaceController controller;
-    final device = MediaKitDevice(
+    late final MediaKitDevice device;
+    device = MediaKitDevice(
       onPosition: (position) => controller.playbackIntent({
         'tick': {'position_ms': position},
       }),
-      onPause: (clock, view) {
+      onPause: (clock, view) async {
         if (clock != null && view['mode'] == 'intensive') {
-          pauses.add(clock - 400);
+          immediatePauses.add(clock - 400);
+          // Keep seek behind this acceptance hook so it cannot disguise queued
+          // output draining. Production does not install a pause hook.
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          final settled = await device.readAudioClockMs();
+          if (settled != null) pauses.add(settled - 400);
         }
       },
     );
@@ -216,14 +224,17 @@ Future<void> main() async {
         controller.playback?['playing'] != true,
         'Player never paused at sentence end',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await device.flushCommands();
     }
     report['pause_samples_ms'] = List<int>.of(pauses);
+    report['pause_immediate_samples_ms'] = List<int>.of(immediatePauses);
     require(pauses.length >= 8, 'Missing actual frozen audio-clock samples');
-    require(
-      pauses.every((delta) => delta <= 80 && delta >= -50),
-      'Sentence pause exceeded 80ms: $pauses',
+    report['sentence_pause_within_80_ms'] = pauses.every(
+      (delta) => delta <= 80 && delta >= -50,
     );
+    if (report['sentence_pause_within_80_ms'] != true) {
+      (report['errors'] as List).add('Sentence pause exceeded 80ms: $pauses');
+    }
     await controller.playbackIntent({
       'mode': {'mode': 'continuous'},
     });
@@ -287,9 +298,24 @@ Future<void> main() async {
         switchClock.elapsedMilliseconds < 3000) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
-    final externalTrack = await device.readPlaybackProperty(
+    await device.flushCommands();
+    report['boundary_projection'] = Map<String, dynamic>.from(
+      controller.playback!,
+    );
+    var externalTrack = await device.readPlaybackProperty(
       'current-tracks/audio/external-filename',
     );
+    final trackSettle = Stopwatch()..start();
+    while (externalTrack != null &&
+        !Uri.decodeFull(externalTrack)
+            .replaceAll('\\', '/')
+            .endsWith('/clean.wav') &&
+        trackSettle.elapsedMilliseconds < 1000) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      externalTrack = await device.readPlaybackProperty(
+        'current-tracks/audio/external-filename',
+      );
+    }
     require(
       controller.playback?['mode'] == 'intensive' &&
           controller.playback?['audio_track'] == 'clean' &&
@@ -484,11 +510,27 @@ Future<void> main() async {
     await controller.playbackIntent({'play': <String, dynamic>{}});
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await device.apply({'audio_path': null, 'playing': false});
+    await device.flushCommands();
+    final paused = await device.readPlaybackProperty('pause');
+    final atPause = await device.readAudioClockMs();
+    // audio-pts includes device output delay: already queued samples can drain
+    // after pause. Test both the native pause flag and a settled audio clock,
+    // recording that drain instead of treating time-pos as the audio clock.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     final frozen = await device.readAudioClockMs();
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final later = await device.readAudioClockMs();
+    report['invalidated_audio_pause'] = {
+      'native_pause': paused,
+      'at_pause_ms': atPause,
+      'after_300_ms': frozen,
+      'after_480_ms': later,
+    };
     require(
-      frozen != null && later != null && (later - frozen).abs() <= 1,
+      paused == 'yes' &&
+          frozen != null &&
+          later != null &&
+          (later - frozen).abs() <= 1,
       'Invalidated media kept playing: $frozen -> $later',
     );
     report['invalidated_audio_clock_delta_ms'] = later! - frozen!;

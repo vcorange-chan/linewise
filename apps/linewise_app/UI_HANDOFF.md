@@ -20,7 +20,7 @@
 
 - Flutter 组件/真实磁盘日志回归：13 项通过。包含真实 launch 加载失败、延迟握手后销毁、系统返回/命令面板、无配置六页、IME 组词、数字输入不导航、Rust 投影展示、UUID/时间重启复用和输入改变另起请求、reading 投影不触发音频/听写写入，以及 320px 窄屏/横屏六页无溢出。
 - 最新 Windows DLL 原生专项另设实际 DLL/Headless 路径执行，Unicode/整数精度、SQLite 重放与关闭释放 1 项通过。
-- `flutter analyze --no-pub` 无问题。完整 Windows debug runner 构建通过；真实插件加载、视频原件与独立音轨、本地 FFmpeg 准备、Rust 听写保存/复习入队/自评、安全存储实际写读删除均通过。`target/windows-native-proof-02/native_validation.json` errors 为空，8 次句末暂停在实际 mpv 暂停后、seek 前读取冻结音频时钟，误差为 23/11/22/20/11/21/19/9 ms，最大 23ms（目标 50ms、上限 80ms）。六页 PNG 已逐张查看；学习页随后限制视频高度，避免控制和正文被挤出首屏。
+- `flutter analyze --no-pub` 无问题。完整 Windows debug runner 构建通过；真实插件加载、视频原件与独立音轨、本地 FFmpeg 准备、Rust 听写保存/复习入队/自评、安全存储实际写读删除均通过。`target/windows-native-proof-02/native_validation.json` errors 为空，8 次句末暂停在实际 mpv 暂停后、seek 前读取 time-pos 媒体位置（随视频帧更新，不能证明真实音频时钟），误差为 23/11/22/20/11/21/19/9 ms，最大 23ms（目标 50ms、上限 80ms）。六页 PNG 已逐张查看；学习页随后限制视频高度，避免控制和正文被挤出首屏。
 - runner 分组输入明确采用离线 replay 夹具，只证明真实客户端/共享学习/媒体接线，不能充作真实服务商、完整素材、全部复习档位或发行包验收。Android 本地解码/JNI 专项证据另见仓库 `ANDROID_VALIDATION.md` 及媒体模块记录，不能代替全应用验收。
 
 ## 复现
@@ -50,3 +50,21 @@ runner 使用全新验证目录，不覆盖已有学习库；仅建立独立的�
 progress_dirty 是 Rust 的单次保存提示；设备 apply 后异步串行写 outbox，不阻塞 Tick。保存 payload 捕获返回 view 的 material_id/sentence_id/position/mode/pending_mode/rate，切课不会写错归属。后台 save_playback 不调用 beginOperation、不清理取消标志；失败保留原 UUID，可从进度页重试。对应真实磁盘及受阻 API 测试已通过：书签尚在保存时下一 Tick 仍返回，原课程及原请求保持不变。设置、nullable 日安排、时区输入、IME/阅读稿和两种小屏六页等本批 9 项组件检查通过。
 
 原生 runner 已移除 Windows headless.exe 依赖，用应用内 loopback HTTP 的明确分组夹具经真实 Native importSubtitle 导入。新增 tool/fixtures/video-clock.mp4 为彩色 testsrc2，旧黑色解码夹具保持原样。第五轮将验证实际倍速/AB音频时钟/句末外部音轨、数据库关闭重开书签、彩色解码帧、保持率与每日安排重开；运行前不得将这些新增项记为通过。系统保存对话框的实际点击仍不由此 runner 证明。
+
+### 时钟证据更正（重要）
+
+第二至第五 b 轮旧实现读取的是 mpv `time-pos`，视频时只随帧更新；因此旧 23/54/17ms 和旧字段 audio_clock_delta 等，只能称媒体位置/暂停证据，不能称真实音频驱动时钟精度通过。按 [mpv 官方手册](https://mpv.io/manual/stable/#property-list)，后续改读更高频且包含音频驱动延迟的 `audio-pts`，短暂负值或无值不提交到 unsigned 时间轴，不用墙钟猜测。新报告必须带 clock_property=audio-pts，并独立通过 50ms 目标/80ms 硬门，旧报告保留原样。第五 b 轮另已验证实际 1.25x 和 AB 时钟回跳，但在切轨原生异步命令尚未完成时提前取 property，仍未记为完整通过；工具现增加设备命令队列 barrier 和有界轨道稳定等待，下一轮复测。
+
+## 第五轮：彩色视频、真实音频位置与有界暂停证据
+
+`target/windows-native-proof-05e/native_validation.json`（Windows debug 全量构建47.9s）已运行至 completed_at。分组为应用内 loopback HTTP 明确夹具，经真实 FFI/原始响应保存链导入；不等同外部服务商验收。实际 mpv 1.25x、AB 两次回跳（最大205ms，B=200ms）、句边界 continuous→intensive 后真实 external audio track 为 clean.wav、数据库关闭重开书签始终暂停均通过。原视频字节未变；独立160x90彩条帧有1896种采样颜色，六页 Texture 遮罩截图已逐张查看。保持率93%、日安排0/0及普通设置在新 controller 重开后保留；密钥安全存储写读删除、四档自评、零配额仍允许显式练习、已练习还原产生新修订且保留旧课、原PCM复用重建、TXT阅读稿均通过。
+
+**暂停精度未通过。** 此轮 `clock_property=audio-pts`，验收 hook 只在工具内注入：真正 pause 后先记录即时位置，再等待300ms，最后才允许后续 seek，避免 seek 把输出尾部位置藏掉。即时误差为15/11/5/9/18/17/16/18ms；等待后的最终位置误差70/70/70/80/90/80/80/90ms，两次超过80ms硬门，50ms目标均未达。报告 errors 保留该失败，不能称本轮全部通过，也不能将即时值当最终停止位置。原生属性是软件时钟证据；实际扬声器停止仍需音频环回等进一步测量。
+
+空音轨失效单独验证 native pause=yes，即刻audio-pts=7ms，300ms及480ms均为70ms；排空后增量0，旧媒体不持续播放。第五c轮原先用即时读数与180ms后读数要求差<=1，57→130ms触发失败；现明确记录设备尾部排空，保留旧报告不覆写。第五b轮 raw.wav 误报已通过等待设备命令队列和有界原生属性稳定修正，未改变业务换源规则。
+
+未把 mpv testing-only audio-buffer 或独占设备模式直接加到产品。后续需研究由 core 给定句终点、adapter 执行播放器原生范围边界的能力，并复测音频环回/平台延迟；不提前修改句边界或猜测固定延迟。系统保存对话框的实际点击、Android完整学习流和正式发行包仍待验收。
+
+本批客户端相关回归17项通过（16项组件/边界/日志测试，加1项加载05e真实DLL的本地HTTP字幕导入与共享课程JSON实际写盘校验）。JSON包含真实material_id、两句及raw_text；此文件写盘验证仍不替代系统保存对话框的实际点击。
+
+静态检查本轮完整扫描166.2s，仅workspace_test.dart旧单行if缺大括号1项info；纯格式修复后定向analyze该文件9.5s无问题。未把首次静默或有info的退出当作全量成功。

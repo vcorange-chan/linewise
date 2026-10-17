@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:linewise_app/src/rust/api/session.dart' as native;
 import 'package:linewise_app/src/rust/frb_generated.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 import 'package:uuid/uuid.dart';
@@ -67,12 +68,35 @@ void main() {
         );
         expect(result['material_id'], isA<String>());
         expect(calls, 1);
+        final client = WorkspaceController(
+          api: api,
+          root: root,
+          outbox: RequestOutbox(
+            Directory('${root.path}/outbox'),
+            newId: const Uuid().v7,
+          ),
+        );
+        try {
+          client.course = Map<String, dynamic>.from(
+            await api.query({
+              'course': {'material_id': result['material_id']},
+            }) as Map,
+          );
+          final exported = await client.exportCourse();
+          final data = jsonDecode(await exported.readAsString()) as Map;
+          expect(data['material_id'], result['material_id']);
+          expect((data['sentences'] as List).length, 2);
+          expect((data['sentences'] as List).first['raw_text'], 'hello world');
+        } finally {
+          client.dispose();
+        }
       } finally {
         await native.closeSession();
         RustLib.dispose();
         await server.close(force: true);
-        if (root.parent.absolute.path != parent.absolute.path)
+        if (root.parent.absolute.path != parent.absolute.path) {
           throw StateError('Invalid cleanup path');
+        }
         await root.delete(recursive: true);
       }
     },

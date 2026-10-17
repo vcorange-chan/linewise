@@ -32,7 +32,7 @@ class _Api implements WorkspaceApi {
     if (command.containsKey('learning_settings')) {
       return {'desired_retention': retention, 'study_limits': limits};
     }
-    if (command.containsKey('review_queue_summary'))
+    if (command.containsKey('review_queue_summary')) {
       return {
         'entries': <Map<String, dynamic>>[],
         'completed': {'new_cards': 0, 'review_cards': 0},
@@ -41,6 +41,7 @@ class _Api implements WorkspaceApi {
         'deferred_new': 0,
         'deferred_reviews': 0,
       };
+    }
     if (command.containsKey('library') ||
         command.containsKey('review_queue') ||
         command.containsKey('events_since')) {
