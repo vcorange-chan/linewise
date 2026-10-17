@@ -58,6 +58,7 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> library = [];
   List<Map<String, dynamic>> reviews = [];
   List<PendingWrite> pending = [];
+  List<CompletedWrite> completedWrites = [];
   Map<String, dynamic>? course;
   Map<String, dynamic>? playback;
   Map<String, dynamic>? score;
@@ -146,6 +147,7 @@ class WorkspaceController extends ChangeNotifier {
     );
     reviews = (reviewSummary['entries'] as List).cast<Map<String, dynamic>>();
     pending = await outbox.pending();
+    completedWrites = await outbox.completed();
     _notify();
   }
 
@@ -319,7 +321,12 @@ class WorkspaceController extends ChangeNotifier {
       );
       playback = null;
       score = null;
-      await refresh();
+      try {
+        await refresh();
+      } catch (_) {
+        notice = '文稿已保存，资料列表暂时无法刷新。请稍后刷新资料；无需重新执行修改。';
+        return;
+      }
       notice = materialId != previousMaterial
           ? '已打开文稿的新修订，旧课程和练习记录仍然保留。请重新准备音频后学习。'
           : '文稿已更新，请重新准备音频后播放。';
@@ -411,8 +418,16 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> retry(PendingWrite request) async {
     await run(() async {
       _checkServiceState(request.route);
-      final result = await api.write(request);
-      await outbox.finish(request);
+      final known = await outbox.completion(request);
+      if (known == null &&
+          !(await outbox.pending()).any((value) => value.id == request.id)) {
+        // A stale widget cannot turn a removed intent into a fresh dispatch.
+        // Successful cleanup keeps no unbounded cache of business results.
+        await refresh();
+        notice = '该请求已不在待确认记录中，请查看本地资料。';
+        return;
+      }
+      final result = await _dispatch(request);
       await refresh();
       if (request.route == 'import' || request.route == 'import_audio') {
         course = Map<String, dynamic>.from(
@@ -435,9 +450,49 @@ class WorkspaceController extends ChangeNotifier {
   Future<dynamic> _write(String route, Map<String, dynamic> payload) async {
     _checkServiceState(route);
     final request = await outbox.begin(route, payload);
-    final result = await api.write(request);
-    await outbox.finish(request);
+    return _dispatch(request);
+  }
+
+  Future<dynamic> _dispatch(PendingWrite request) async {
+    final previous = await outbox.completion(request);
+    final result = previous == null
+        ? await api.write(request)
+        : previous.result;
+    try {
+      await outbox.finish(request, result: result);
+    } on OutboxCleanupPending catch (error) {
+      _rememberCompletion(error.completion);
+    } on OutboxReceiptNotSaved catch (error) {
+      _rememberCompletion(error.completion);
+    }
     return result;
+  }
+
+  void _rememberCompletion(CompletedWrite completion) {
+    completedWrites = [
+      ...completedWrites.where(
+        (value) => value.request.id != completion.request.id,
+      ),
+      completion,
+    ];
+    pending = pending
+        .where((value) => value.id != completion.request.id)
+        .toList();
+    _notify();
+  }
+
+  /// Only journal IO is retried. No API or native business operation is called.
+  Future<void> cleanupCompleted(CompletedWrite completion) async {
+    await run(() async {
+      try {
+        await outbox.finish(completion.request, result: completion.result);
+      } on OutboxCleanupPending catch (error) {
+        _rememberCompletion(error.completion);
+      } on OutboxReceiptNotSaved catch (error) {
+        _rememberCompletion(error.completion);
+      }
+      await refresh();
+    });
   }
 
   void _checkServiceState(String route) {

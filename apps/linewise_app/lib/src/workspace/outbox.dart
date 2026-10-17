@@ -24,50 +24,200 @@ class PendingWrite {
   );
 }
 
+class CompletedWrite {
+  CompletedWrite(this.request, this.result);
+  final PendingWrite request;
+  final dynamic result;
+  bool receiptPersisted = false;
+  bool cleanupPending = true;
+}
+
+class OutboxCleanupPending implements Exception {
+  const OutboxCleanupPending(this.completion);
+  final CompletedWrite completion;
+}
+
+class OutboxReceiptNotSaved implements Exception {
+  const OutboxReceiptNotSaved(this.completion);
+  final CompletedWrite completion;
+}
+
+class _OutboxState {
+  Future<void> io = Future.value();
+  final Map<String, CompletedWrite> known = {};
+}
+
 class RequestOutbox {
-  RequestOutbox(this.directory, {required this.newId});
+  RequestOutbox(this.directory, {required this.newId, this.deleteIntent});
   final Directory directory;
   final String Function() newId;
 
-  Future<List<PendingWrite>> pending() async {
+  /// Injectable filesystem boundary; never invokes or retries business work.
+  final Future<void> Function(File file)? deleteIntent;
+  static final Map<String, WeakReference<_OutboxState>> _directories = {};
+  static _OutboxState _stateFor(Directory directory) {
+    _directories.removeWhere((_, value) => value.target == null);
+    final key = Platform.isWindows
+        ? directory.absolute.uri.normalizePath().toString().toLowerCase()
+        : directory.absolute.uri.normalizePath().toString();
+    final existing = _directories[key]?.target;
+    if (existing != null) return existing;
+    final state = _OutboxState();
+    _directories[key] = WeakReference(state);
+    return state;
+  }
+
+  late final _OutboxState _state = _stateFor(directory);
+  Map<String, CompletedWrite> get _known => _state.known;
+
+  Future<T> _serial<T>(Future<T> Function() action) {
+    final result = _state.io.then((_) => action());
+    _state.io = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
+  }
+
+  File _intent(PendingWrite request) =>
+      File('${directory.path}/${request.id}.json');
+  File _receipt(PendingWrite request) =>
+      File('${directory.path}/${request.id}.ack');
+
+  bool _same(PendingWrite left, PendingWrite right) =>
+      jsonEncode(left.toJson()) == jsonEncode(right.toJson());
+
+  Future<void> _loadReceipts() async {
     await directory.create(recursive: true);
+    await for (final file in directory.list()) {
+      if (file is! File || !file.path.endsWith('.ack')) continue;
+      final value = jsonDecode(await file.readAsString()) as Map;
+      final request = PendingWrite.fromJson(
+        Map<String, dynamic>.from(value['request'] as Map),
+      );
+      if (value['version'] != 1 ||
+          file.uri.pathSegments.last != '${request.id}.ack') {
+        throw const FormatException('Invalid completion receipt');
+      }
+      final known = _known[request.id];
+      if (known != null && !_same(known.request, request)) {
+        throw const FormatException('Completion identity conflicts');
+      }
+      _known[request.id] = (known ?? CompletedWrite(request, value['result']))
+        ..receiptPersisted = true;
+    }
+  }
+
+  Future<List<PendingWrite>> pending() => _serial(_pending);
+  Future<List<PendingWrite>> _pending() async {
+    await _loadReceipts();
     final result = <PendingWrite>[];
     await for (final file in directory.list()) {
       if (file is! File || !file.path.endsWith('.json')) continue;
       // A crash before flush can leave an incomplete intent. It must never be
       // dispatched silently, and is kept for inspection instead of discarded.
-      result.add(
-        PendingWrite.fromJson(
-          jsonDecode(await file.readAsString()) as Map<String, dynamic>,
-        ),
+      final request = PendingWrite.fromJson(
+        jsonDecode(await file.readAsString()) as Map<String, dynamic>,
       );
+      final completed = _known[request.id];
+      if (completed != null) {
+        if (!_same(completed.request, request)) {
+          throw const FormatException('Completion identity conflicts');
+        }
+      } else {
+        result.add(request);
+      }
     }
     result.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return result;
   }
 
-  Future<PendingWrite> begin(String route, Map<String, dynamic> payload) async {
-    for (final previous in await pending()) {
-      if (previous.route == route &&
-          jsonEncode(previous.payload) == jsonEncode(payload)) {
-        return previous;
-      }
-    }
-    final request = PendingWrite(
-      newId(),
-      route,
-      payload,
-      DateTime.now().millisecondsSinceEpoch,
-    );
-    final file = File('${directory.path}/${request.id}.json');
-    final unpublished = File('${directory.path}/${request.id}.tmp');
-    await unpublished.writeAsString(jsonEncode(request.toJson()), flush: true);
-    await unpublished.rename(file.path);
-    return request;
-  }
+  Future<PendingWrite> begin(String route, Map<String, dynamic> payload) =>
+      _serial(() async {
+        for (final previous in await _pending()) {
+          if (previous.route == route &&
+              jsonEncode(previous.payload) == jsonEncode(payload)) {
+            return previous;
+          }
+        }
+        final request = PendingWrite(
+          newId(),
+          route,
+          payload,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+        final file = File('${directory.path}/${request.id}.json');
+        final unpublished = File('${directory.path}/${request.id}.tmp');
+        await unpublished.writeAsString(
+          jsonEncode(request.toJson()),
+          flush: true,
+        );
+        await unpublished.rename(file.path);
+        return request;
+      });
 
-  Future<void> finish(PendingWrite request) async {
-    final file = File('${directory.path}/${request.id}.json');
-    if (await file.exists()) await file.delete();
-  }
+  Future<CompletedWrite?> completion(PendingWrite request) => _serial(() async {
+    await _loadReceipts();
+    final known = _known[request.id];
+    if (known != null && !_same(known.request, request)) {
+      throw const FormatException('Completion identity conflicts');
+    }
+    return known;
+  });
+
+  Future<List<CompletedWrite>> completed() => _serial(() async {
+    await _loadReceipts();
+    return _known.values.where((value) => value.cleanupPending).toList();
+  });
+
+  /// A response is known before cleanup. Persist that fact separately so a
+  /// sharing violation cannot turn a completed operation into a retry offer.
+  Future<void> finish(PendingWrite request, {dynamic result}) => _serial(
+    () async {
+      var completed = _known[request.id];
+      if (completed != null && !_same(completed.request, request)) {
+        throw const FormatException('Completion identity conflicts');
+      }
+      completed ??= CompletedWrite(request, result);
+      _known[request.id] = completed;
+      try {
+        await _loadReceipts();
+      } catch (_) {
+        // Even a failed receipt scan cannot discard the response just received.
+        throw OutboxReceiptNotSaved(completed);
+      }
+      if (!completed.receiptPersisted) {
+        try {
+          final temporary = File('${_receipt(request).path}.tmp');
+          await temporary.writeAsString(
+            jsonEncode({
+              'version': 1,
+              'request': request.toJson(),
+              'result': completed.result,
+            }),
+            flush: true,
+          );
+          await temporary.rename(_receipt(request).path);
+          completed.receiptPersisted = true;
+        } catch (_) {
+          // The response stays known in this process. Restart safety is unknown
+          // until the receipt is actually published, and the UI says so.
+          throw OutboxReceiptNotSaved(completed);
+        }
+      }
+      try {
+        final file = _intent(request);
+        if (await file.exists()) {
+          if (deleteIntent case final remove?) {
+            await remove(file);
+          } else {
+            await file.delete();
+          }
+        }
+        final receipt = _receipt(request);
+        if (await receipt.exists()) await receipt.delete();
+        completed.cleanupPending = false;
+        _known.remove(request.id);
+      } catch (_) {
+        throw OutboxCleanupPending(completed);
+      }
+    },
+  );
 }

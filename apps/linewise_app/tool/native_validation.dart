@@ -89,8 +89,11 @@ class _ObservedOutbox extends RequestOutbox {
   _ObservedOutbox(super.directory, {required super.newId});
 
   @override
-  Future<void> finish(PendingWrite request) =>
-      _observeWrite('outbox_finish', request, () => super.finish(request));
+  Future<void> finish(PendingWrite request, {dynamic result}) => _observeWrite(
+    'outbox_finish',
+    request,
+    () => super.finish(request, result: result),
+  );
 }
 
 /// Flutter's Windows Texture readback can wait indefinitely. Page evidence

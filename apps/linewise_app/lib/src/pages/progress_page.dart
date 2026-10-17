@@ -62,6 +62,26 @@ class ProgressPage extends StatelessWidget {
               ],
             ),
           ),
+        if (workspace?.completedWrites.isNotEmpty == true) ...[
+          const SizedBox(height: 20),
+          const Text('结果已完成，记录待整理', style: TextStyle(fontSize: 17)),
+          for (final completion in workspace!.completedWrites)
+            ListTile(
+              key: ValueKey('completed-${completion.request.id}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                completion.receiptPersisted
+                    ? '完成收条已保存，待清理请求文件。'
+                    : '结果已收到，完成收条尚未保存。请保持应用打开后重试保存。',
+              ),
+              trailing: OutlinedButton(
+                onPressed: workspace.busy
+                    ? null
+                    : () => workspace.cleanupCompleted(completion),
+                child: const Text('仅整理记录'),
+              ),
+            ),
+        ],
         if (workspace?.pending.isNotEmpty == true) ...[
           const SizedBox(height: 20),
           const Text('待确认的请求', style: TextStyle(fontSize: 17)),

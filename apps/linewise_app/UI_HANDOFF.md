@@ -142,3 +142,13 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 工具单独增加api_write与outbox_finish的started/returned/error/stack观测及复查后notice/pending IDs，仅记合成夹具请求的route/UUID，不保存凭据或原始请求正文；不修改业务处理或重试行为。定向Flutter analyze终态无问题，下一全新工作区运行才可定位真实异常层。原06e证据不覆盖。
 
 队列界面下一批顺序已由根代理确认：先完成06f定位，再同步接Windows字幕/TXT/Prepare的持久入队ACK与完成分离、快照/查询、按原request_id与expected_revision取消/明确恢复。持久ACK只表示已接收，不表示课程完成；新出站队列意图与旧“等待业务结果”的日志必须区分，旧记录保留原语义，不能统一在ACK时finish。页面展示Rust任务投影，不从错误文本猜重试许可，不把晚完成结果自动覆盖当前所选课程。Android JNI仍按当前路径运行并明确待NativeStage整链许可，不能把最后import入队当全流程单active完成；本诊断批没有实现上述队列UI。
+
+### Windows06f定位与完成收条修复
+
+06f完整Windowsdebug构建72.1s，DLL SHA256=`cc7aaca5f520d895528c15fc8d37a3a1915eb4265cc3f636191c9dc4f4bfa5f3`。新工作区`target/windows-native-proof-06f`保留api_write/outbox_finish观测：复查UUID`01a149ba-3170-7faf-9f02-9c26796b11e3`已由API成功返回新修订`5c20e91c47aef321ddb9167607c7d472acad7b2d2d1947b7b9d1afe8eaad49b8`，随后RequestOutbox.finish删除原JSON遇Windows PathAccessException errno32（文件被占用），cleanup异常挡住controller赋值。占用者未确认；不能凭此断定一定是本应用扫描，也不是Rust取消/响应丢失。原UUID/日志/结果未改或重派。终态音频误差80/90/80/70/80/80/70/70ms，最大90ms仍失败，后半场景未运行。
+
+修复使同一目录的多个RequestOutbox实例共享IO串行门；完成响应先保存独立`.ack`收条（原request身份与结果、临时写flush后原子发布），再尝试删除intent。cleanup失败独立保留为“已完成、记录待整理”，controller照常采用已确认结果；过期retry先读同UUID收条，不再调用业务API。重启读取已发布收条时将其与未知intent区分，进度页提供只整理文件的动作。收条发布自身失败则明确标记本进程已知结果、持久化未确认，提示保持应用打开；不能声称此时重启安全。未知intent不删除，原日志语义不变，不复制Rust业务幂等或把完成收条当新的业务去重规则。
+
+成功cleanup后立即释放完整result；已不在pending/未清理收条中的旧界面动作只刷新，不重派。目录共享门通过WeakReference关联仍存活的outbox，不静态永久保留每次CourseView或播放保存响应；没有添加产品容量阈值。复查先应用已确认CourseView，再刷新列表；后续读取失败独立提示“文稿已保存”，不回滚课程或重派。
+
+新增6项故障回归终态通过，含实际Windows FileShare.Read拒删除锁、独立Dart isolate从真实目录重读收条、两个实例并发扫描/finish、收条发布失败、controller采用新修订及旧retry零API、确认成功后刷新失败。与旧outbox1项/workspace5项合跑12项通过。后续全新原生整包仍须验证修复，不能用组件回归代替。

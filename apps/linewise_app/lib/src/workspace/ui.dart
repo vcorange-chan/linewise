@@ -33,6 +33,11 @@ class WorkspacePage extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: Text(notice),
           ),
+        if (workspace?.completedWrites.isNotEmpty == true)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 14),
+            child: Text('操作结果已收到，确认记录尚待整理。请到处理进度页查看；不会重新执行已确认的操作。'),
+          ),
         ...children,
       ],
     );
