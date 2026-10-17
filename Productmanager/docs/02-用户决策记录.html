@@ -25,124 +25,525 @@ hr{border:0;border-top:1px solid var(--bd);margin:26px 0}
 strong{color:#fff}
 .banner{border:1px solid var(--green);background:rgba(63,185,80,.08);border-radius:10px;padding:10px 14px;font-size:13px;margin:16px 0}
 </style></head><body><main class="wrap">
-<div class="banner">本页由 <code>02-用户决策记录.md</code> 生成；Markdown 为唯一事实源（2026-10-17）。</div>
-<h1>02 用户决策记录</h1>
-<blockquote>按时间线记录三轮反馈（0004/0005、0011、0015）中的全部用户决策，标注来源轮次。</blockquote>
-<h2>第一轮反馈后（0004、0005）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>1</td><td>JSON mode 三道校验：同意</td><td>0004 / 0005</td></tr>
-<tr><td>2</td><td>shadowing（跟读）不做；改为听写语音输入（打字 + 语音双输入）</td><td>0004</td></tr>
-<tr><td>3</td><td>听写语音输入 UI 参考 ChatGPT/Claude 输入框 + 麦克风图标</td><td>0004</td></tr>
-<tr><td>4</td><td>目标平台：Windows 客户端 + Android 客户端；核心业务逻辑必须可复用（Windows/Android/Linux/macOS/iOS 业务相同，不重复写代码）</td><td>0004</td></tr>
-<tr><td>5</td><td>云端处理都可接受，但视频不上传云服务器（存储成本高）；音频、文字可上云</td><td>0004</td></tr>
-<tr><td>6</td><td>商业模式双轨：开源版（免费、客户端 only、自配 API、无账号、不持久化进度）+ 商业版（订阅制、服务端闭源、打包 AI 服务、额度计费、有账号、进度持久化）</td><td>0004</td></tr>
-<tr><td>7</td><td>ASR：Whisper 兜底进 MVP（用户本机已验证）；无 Whisper 用户可调大模型 API 生成初始字幕</td><td>0004</td></tr>
-<tr><td>8</td><td>译文缓存复用：同意</td><td>0004</td></tr>
-<tr><td>9</td><td>语言 12 种（中/英/法/韩/意/西/葡/日/印地语/阿拉伯语/乌尔都语/俄语），验收口径：全链路</td><td>0004</td></tr>
-<tr><td>10</td><td>字幕格式 SRT/VTT/ASS/LRC/TXT；不支持位图字幕（PGS）</td><td>0004</td></tr>
-<tr><td>11</td><td>听写评分：标点、大小写不判；同音词不判错但标注显示原文词；缩写/快读（I am/I&#x27;m、want to/wanna 等）不判错但标注显示原文词</td><td>0004</td></tr>
-<tr><td>12</td><td>过长句需要二次切分</td><td>0004</td></tr>
-<tr><td>13</td><td>视频最长 4 小时</td><td>0004</td></tr>
-<tr><td>14</td><td>LLM 重写文本：允许在「极大尊重原文」基础上重写（修错词、去结巴/语气词），不能凭空创造</td><td>0005</td></tr>
+<h1 id="section">02 用户决策记录</h1>
+<blockquote>
+<p>按时间线记录三轮反馈（0004/0005、0011、0015）中的全部用户决策，标注来源轮次。</p>
+</blockquote>
+<h2 id="section-1">第一轮反馈后（0004、0005）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>JSON mode 三道校验：同意</td>
+<td>0004 / 0005</td>
+</tr>
+<tr>
+<td>2</td>
+<td>shadowing（跟读）不做；改为听写语音输入（打字 + 语音双输入）</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>3</td>
+<td>听写语音输入 UI 参考 ChatGPT/Claude 输入框 + 麦克风图标</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>4</td>
+<td>目标平台：Windows 客户端 + Android 客户端；核心业务逻辑必须可复用（Windows/Android/Linux/macOS/iOS 业务相同，不重复写代码）</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>5</td>
+<td>云端处理都可接受，但视频不上传云服务器（存储成本高）；音频、文字可上云</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>6</td>
+<td>商业模式双轨：开源版（免费、客户端 only、自配 API、无账号、不持久化进度）+ 商业版（订阅制、服务端闭源、打包 AI 服务、额度计费、有账号、进度持久化）</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>7</td>
+<td>ASR：Whisper 兜底进 MVP（用户本机已验证）；无 Whisper 用户可调大模型 API 生成初始字幕</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>8</td>
+<td>译文缓存复用：同意</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>9</td>
+<td>语言 12 种（中/英/法/韩/意/西/葡/日/印地语/阿拉伯语/乌尔都语/俄语），验收口径：全链路</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>10</td>
+<td>字幕格式 SRT/VTT/ASS/LRC/TXT；不支持位图字幕（PGS）</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>11</td>
+<td>听写评分：标点、大小写不判；同音词不判错但标注显示原文词；缩写/快读（I am/I'm、want to/wanna 等）不判错但标注显示原文词</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>12</td>
+<td>过长句需要二次切分</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>13</td>
+<td>视频最长 4 小时</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>14</td>
+<td>LLM 重写文本：允许在「极大尊重原文」基础上重写（修错词、去结巴/语气词），不能凭空创造</td>
+<td>0005</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第二轮反馈后（0011）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>15</td><td>双文本轨道（原始版 + 清洗版）：同意；只显示清洗版给用户（回写注：限精听/听写/判分语境；连续播放显示原始字幕——见 PRD §2 与 04 §1 双基准总则，2026-10-15 评审回写）</td><td>0011</td></tr>
-<tr><td>16</td><td>三层护栏（白名单编辑 + 语义保真交叉校验 + diff 可视化可还原）：同意</td><td>0011</td></tr>
-<tr><td>17</td><td>工序顺序（无损切句 → 二次切分 → 句内重写）：同意</td><td>0011</td></tr>
-<tr><td>18</td><td>判分锚定清洗版：同意</td><td>0011</td></tr>
-<tr><td>19</td><td>有据 vs 无据修正：有据直接应用，无据默认不应用仅标注</td><td>0011</td></tr>
-<tr><td>20</td><td>无据修正边界：说者未纠正的口误必须是完整单词（非结巴），可能需 LLM 判断</td><td>0011</td></tr>
-<tr><td>21</td><td>重写校验：人工制造夹具（test fixtures）验证；接受「无自动化硬保证」，依赖 LLM 可靠性 + 用户判断 + 人工夹具</td><td>0011</td></tr>
-<tr><td>22</td><td><strong>音频静音预处理（重大新设计）</strong>：连续播放=原始音频+原始字幕；精听/听写=处理版音频+清洗版文本；结巴/泛滥语气词静音，预处理生成新文件（非实时）；模式自动绑定、无需切换还原</td><td>0011</td></tr>
-<tr><td>23</td><td>Rust 核心 + Flutter(media_kit/libmpv) 双端架构：同意；Flutter 单壳方案最优</td><td>0011</td></tr>
-<tr><td>24</td><td>全 AI 写代码：GLM-5.2/5.3 / DeepSeek v4 Pro / GPT-6.1 Sol / Claude Opus 5.5；豆包多模态画图识图、不写代码</td><td>0011</td></tr>
-<tr><td>25</td><td>Rust 核心 L1–L5 分层：同意；商业版服务端复用 L1 同一批 core crate</td><td>0011</td></tr>
-<tr><td>26</td><td>12 语种 T1/T2/T3 分档：同意；T3 的 ASR 和语音听写标 Beta，按实测门槛转正</td><td>0011</td></tr>
-<tr><td>27</td><td>双类 ASR（A 类整片转写 / B 类短句听写）：同意；双 ASR 误差叠加不用考虑（主流语言几乎可信）</td><td>0011</td></tr>
-<tr><td>28</td><td>韩语考虑接入韩国大模型</td><td>0011</td></tr>
-<tr><td>29</td><td>开源版 = 极客版（自配 API、有门槛、无账号、本地进度保存）；商业版 = 订阅制</td><td>0011</td></tr>
-<tr><td>30</td><td>开源版本地进度：允许仅本地保存（不云同步）</td><td>0011</td></tr>
-<tr><td>31</td><td>口语规范化：保留 gonna/wanna/I&#x27;m，不做开关</td><td>0011</td></tr>
-<tr><td>32</td><td>听写语音输入：P1（MVP 先做打字听写）</td><td>0011</td></tr>
-<tr><td>33</td><td>过长句阈值：&gt;25 秒 或 CJK&gt;24 字符 / 拉丁&gt;180 字符</td><td>0011</td></tr>
-<tr><td>34</td><td>服务端音频：处理完即删、72h TTL</td><td>0011</td></tr>
-<tr><td>35</td><td>保留学习记录：错题、复习记录、用户兴趣、学习内容画像</td><td>0011</td></tr>
-<tr><td>36</td><td>视频不上云，音频/文字可上云</td><td>0011</td></tr>
-<tr><td>37</td><td>Whisper 进 MVP（用户本地已验证）</td><td>0011</td></tr>
+<h2 id="section-2">第二轮反馈后（0011）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td>双文本轨道（原始版 + 清洗版）：同意；只显示清洗版给用户（回写注：限精听/听写/判分语境；连续播放显示原始字幕——见 PRD §2 与 04 §1 双基准总则，2026-10-15 评审回写）</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>16</td>
+<td>三层护栏（白名单编辑 + 语义保真交叉校验 + diff 可视化可还原）：同意</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>17</td>
+<td>工序顺序（无损切句 → 二次切分 → 句内重写）：同意</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>18</td>
+<td>判分锚定清洗版：同意</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>19</td>
+<td>有据 vs 无据修正：有据直接应用，无据默认不应用仅标注</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>20</td>
+<td>无据修正边界：说者未纠正的口误必须是完整单词（非结巴），可能需 LLM 判断</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>21</td>
+<td>重写校验：人工制造夹具（test fixtures）验证；接受「无自动化硬保证」，依赖 LLM 可靠性 + 用户判断 + 人工夹具</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>音频静音预处理（重大新设计）</strong>：连续播放=原始音频+原始字幕；精听/听写=处理版音频+清洗版文本；结巴/泛滥语气词静音，预处理生成新文件（非实时）；模式自动绑定、无需切换还原</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Rust 核心 + Flutter(media_kit/libmpv) 双端架构：同意；Flutter 单壳方案最优</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>24</td>
+<td>全 AI 写代码：GLM-5.2/5.3 / DeepSeek v4 Pro / GPT-6.1 Sol / Claude Opus 5.5；豆包多模态画图识图、不写代码</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Rust 核心 L1–L5 分层：同意；商业版服务端复用 L1 同一批 core crate</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>26</td>
+<td>12 语种 T1/T2/T3 分档：同意；T3 的 ASR 和语音听写标 Beta，按实测门槛转正</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>27</td>
+<td>双类 ASR（A 类整片转写 / B 类短句听写）：同意；双 ASR 误差叠加不用考虑（主流语言几乎可信）</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>28</td>
+<td>韩语考虑接入韩国大模型</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>29</td>
+<td>开源版 = 极客版（自配 API、有门槛、无账号、本地进度保存）；商业版 = 订阅制</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>30</td>
+<td>开源版本地进度：允许仅本地保存（不云同步）</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>31</td>
+<td>口语规范化：保留 gonna/wanna/I'm，不做开关</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>32</td>
+<td>听写语音输入：P1（MVP 先做打字听写）</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>33</td>
+<td>过长句阈值：&gt;25 秒 或 CJK&gt;24 字符 / 拉丁&gt;180 字符</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>34</td>
+<td>服务端音频：处理完即删、72h TTL</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>35</td>
+<td>保留学习记录：错题、复习记录、用户兴趣、学习内容画像</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>36</td>
+<td>视频不上云，音频/文字可上云</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>37</td>
+<td>Whisper 进 MVP（用户本地已验证）</td>
+<td>0011</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第三轮反馈后（0015）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>38</td><td>20–50ms fade、连续静音段合并优化：同意</td><td>0015</td></tr>
-<tr><td>39</td><td>forced alignment 补齐：强烈同意</td><td>0015</td></tr>
-<tr><td>40</td><td>接口定义先行 + 跨 AI review + FFI 集成测试：强烈同意，先规定统一契约规范</td><td>0015</td></tr>
-<tr><td>41</td><td>T3 语种母语者评测资源：先做产品，母语者慢慢找，总会有志愿者</td><td>0015</td></tr>
-<tr><td>42</td><td>严格模式（原始音频+原始文本）P2 预留：没必要保留，移除</td><td>0015</td></tr>
-<tr><td>43</td><td>&gt;25 秒过长句：不标注「超长句」提示（极少遇到且有字符限制）</td><td>0015</td></tr>
-<tr><td>44</td><td>flutter_rust_bridge / media_kit / sherpa-onnx 成熟度：认为成熟</td><td>0015</td></tr>
-<tr><td>45</td><td>文档产出：Markdown + HTML 双格式；GLM 写 HTML 代码、Doubao 审校、GLM 修正（可保留意见征求用户）</td><td>0015</td></tr>
+<h2 id="section-3">第三轮反馈后（0015）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>38</td>
+<td>20–50ms fade、连续静音段合并优化：同意</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>39</td>
+<td>forced alignment 补齐：强烈同意</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>40</td>
+<td>接口定义先行 + 跨 AI review + FFI 集成测试：强烈同意，先规定统一契约规范</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>41</td>
+<td>T3 语种母语者评测资源：先做产品，母语者慢慢找，总会有志愿者</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>42</td>
+<td>严格模式（原始音频+原始文本）P2 预留：没必要保留，移除</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>43</td>
+<td>&gt;25 秒过长句：不标注「超长句」提示（极少遇到且有字符限制）</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>44</td>
+<td>flutter_rust_bridge / media_kit / sherpa-onnx 成熟度：认为成熟</td>
+<td>0015</td>
+</tr>
+<tr>
+<td>45</td>
+<td>文档产出：Markdown + HTML 双格式；GLM 写 HTML 代码、Doubao 审校、GLM 修正（可保留意见征求用户）</td>
+<td>0015</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第四轮（架构评审会，5 轮评审 + 用户终裁 14 项）（0014、0016）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>46</td><td>组织原则定稿：核心逻辑全部沉到 Rust 契约层，UI 是可替换的语义状态渲染器；第一架构驱动力=UI 可能随时改变</td><td>架构评审会黑板</td></tr>
-<tr><td>47</td><td>A1 批准：SQLite 出 L1 归 storage 层（修复 v1 自相矛盾：L1 零平台承诺 vs SQLite 画在框内）</td><td>0016</td></tr>
-<tr><td>48</td><td><strong>A2 改判 B：消息队列第一天即用 Redis Streams</strong>；JobQueue trait 保留以留换库自由。用户理由：为将来推荐系统/用户画像预置基础设施——Redis 同时服务任务队列、热点缓存与实时特征存储</td><td>0016</td></tr>
-<tr><td>49</td><td>A3 批准：领域类型+算法+黄金夹具单源共享；DDL 分方言自维护（SQLite/PG 各自维护）；行为靠同输入同输出对照 CI 锁定</td><td>0016</td></tr>
-<tr><td>50</td><td>A4 批准：L5→core(pipeline_spec) 端云双 driver，撤 L5→pipeline；三把防漂移锁（算法层共享/spec 层契约锁定/driver 层 trace 断言）作强制附件</td><td>0016</td></tr>
-<tr><td>51</td><td>B1–B6 全按推荐：命令/查询/事件三通道独立；EditOp v2 中 Strip 不静音、免音频 ts；TXT 归 segment 族退化形态；单任务并发=排队为主+保留 TASK-BUSY 拒绝码；回放归一化规则独立成节；ViewState 字段双消费者准入（两独立代码库、至少一个人机 UI 壳、provisional 上限 3）</td><td>0016</td></tr>
-<tr><td>52</td><td>C1–C3 全按推荐：开源/商业双 workspace 物理隔离 + cargo tree 零闭源 CI 断言；API 面预算告警不卡线（命令 56/80、事件预算 20，验收门槛只认 ViewContract 追溯+golden）；trait 演进只增不删+默认 Unsupported、拒 #[non_exhaustive]</td><td>0016</td></tr>
-<tr><td>53</td><td>D1 确认：隐私同意交互契约——set_cloud_consent 命令 + LW-CORE-CONSENT-REQUIRED 错误码分流 + consent 进 ViewState + CloudConsentChanged 事件 + 拒绝后本地降级路径</td><td>0016</td></tr>
-<tr><td>54</td><td>契约三件套（命令/事件/ViewState）同为一等契约各自 golden；三层版本号正交（api/domain_schema/provider_contract）；headless 第三壳为架构组件（两 UI 壳+一 headless 同脚本 diff=0 验收）</td><td>架构评审会黑板</td></tr>
-<tr><td>55</td><td>验收体系=五层证据金字塔（L0 golden 快照→L5 静态守门）+ 变异生成器负例夹具（种子=评审发现的 4 处真实漂移）</td><td>架构评审会黑板</td></tr>
-<tr><td>56</td><td>SRS 选型定稿 FSRS（ADR），调度器纯逻辑归 core、进契约 v1；模型 OTA 七态状态机（激活失败原子回滚保旧模型）为 pipeline_spec 第二实例</td><td>架构评审会黑板</td></tr>
-<tr><td>57</td><td>落地次序门：契约冻结与 4 个 spike 并行先行（frb 事件流/句末暂停/Android 静音渲染/韩语归一化 PoC）；headless 壳与 app crate 同日创建</td><td>架构评审会黑板</td></tr>
-<tr><td>58</td><td>架构铁律八条生效（契约三件套/headless 组件/版本号正交/双层裁剪/ADR-CHANGELOG 登记制/SRS+quota 进 v1/次序门/负例夹具）；任何与 06 的偏离必须登记、用户裁定后才生效</td><td>架构评审会黑板</td></tr>
-<tr><td>59</td><td>06-技术架构.md 重写为 v2 定稿版；文档链：Kimi 写文档 → GLM 初审 → DeepSeek 二审 → Doubao 绘图（md+html）</td><td>0016</td></tr>
+<h2 id="section-4">第四轮（架构评审会，5 轮评审 + 用户终裁 14 项）（0014、0016）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>46</td>
+<td>组织原则定稿：核心逻辑全部沉到 Rust 契约层，UI 是可替换的语义状态渲染器；第一架构驱动力=UI 可能随时改变</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>47</td>
+<td>A1 批准：SQLite 出 L1 归 storage 层（修复 v1 自相矛盾：L1 零平台承诺 vs SQLite 画在框内）</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>48</td>
+<td><strong>A2 改判 B：消息队列第一天即用 Redis Streams</strong>；JobQueue trait 保留以留换库自由。用户理由：为将来推荐系统/用户画像预置基础设施——Redis 同时服务任务队列、热点缓存与实时特征存储</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>49</td>
+<td>A3 批准：领域类型+算法+黄金夹具单源共享；DDL 分方言自维护（SQLite/PG 各自维护）；行为靠同输入同输出对照 CI 锁定</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>50</td>
+<td>A4 批准：L5→core(pipeline_spec) 端云双 driver，撤 L5→pipeline；三把防漂移锁（算法层共享/spec 层契约锁定/driver 层 trace 断言）作强制附件</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>51</td>
+<td>B1–B6 全按推荐：命令/查询/事件三通道独立；EditOp v2 中 Strip 不静音、免音频 ts；TXT 归 segment 族退化形态；单任务并发=排队为主+保留 TASK-BUSY 拒绝码；回放归一化规则独立成节；ViewState 字段双消费者准入（两独立代码库、至少一个人机 UI 壳、provisional 上限 3）</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>52</td>
+<td>C1–C3 全按推荐：开源/商业双 workspace 物理隔离 + cargo tree 零闭源 CI 断言；API 面预算告警不卡线（命令 56/80、事件预算 20，验收门槛只认 ViewContract 追溯+golden）；trait 演进只增不删+默认 Unsupported、拒 #[non_exhaustive]</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>53</td>
+<td>D1 确认：隐私同意交互契约——set_cloud_consent 命令 + LW-CORE-CONSENT-REQUIRED 错误码分流 + consent 进 ViewState + CloudConsentChanged 事件 + 拒绝后本地降级路径</td>
+<td>0016</td>
+</tr>
+<tr>
+<td>54</td>
+<td>契约三件套（命令/事件/ViewState）同为一等契约各自 golden；三层版本号正交（api/domain_schema/provider_contract）；headless 第三壳为架构组件（两 UI 壳+一 headless 同脚本 diff=0 验收）</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>55</td>
+<td>验收体系=五层证据金字塔（L0 golden 快照→L5 静态守门）+ 变异生成器负例夹具（种子=评审发现的 4 处真实漂移）</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>56</td>
+<td>SRS 选型定稿 FSRS（ADR），调度器纯逻辑归 core、进契约 v1；模型 OTA 七态状态机（激活失败原子回滚保旧模型）为 pipeline_spec 第二实例</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>57</td>
+<td>落地次序门：契约冻结与 4 个 spike 并行先行（frb 事件流/句末暂停/Android 静音渲染/韩语归一化 PoC）；headless 壳与 app crate 同日创建</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>58</td>
+<td>架构铁律八条生效（契约三件套/headless 组件/版本号正交/双层裁剪/ADR-CHANGELOG 登记制/SRS+quota 进 v1/次序门/负例夹具）；任何与 06 的偏离必须登记、用户裁定后才生效</td>
+<td>架构评审会黑板</td>
+</tr>
+<tr>
+<td>59</td>
+<td>06-技术架构.md 重写为 v2 定稿版；文档链：Kimi 写文档 → GLM 初审 → DeepSeek 二审 → Doubao 绘图（md+html）</td>
+<td>0016</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第五轮（U0 契约变更单批准＋执行指令）（0021）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>60</td><td>ADR-U0-01 静音语义：删段公式作废，硬不变量改为「不删时双断言」（渲染前后解码域 PCM 样本数相等＋静音段样本全零，不以压缩帧计，容差 ≤1 编码帧归 spike#3）；三级降级无条件式；seek 落静音段按 mute_spans 一次性前跳到段尾、禁裁剪/变速/时间轴重映射</td><td>0021</td></tr>
-<tr><td>61</td><td>ADR-U0-02 FSRS 单一事实源：自评四档＝FSRS rating（忘了→again／困难→hard／良好→good／简单→easy），间隔由 FSRS 调度器按记忆模型计算，废弃固定倍增及十五天上限旧规则；设置项＝desired retention 等 FSRS 参数</td><td>0021</td></tr>
-<tr><td>62</td><td>ADR-U0-03 取消结算三态：CancelSettlement = KnownUsage{billable_ms, 凭证}／PendingSettlement{查询凭证}／Unknown；只落供应商真实提供的数字，Unknown 不估算</td><td>0021</td></tr>
-<tr><td>63</td><td>ADR-U0-04 练习历史三策略：答题记录＝append-only 事件流、偏好＝LWW(updated_at)、课程修订＝版本并存；fold 终案（分区键 material_id+sentence_id，排序键 device_id+local_seq+event_id 字典序，HLC 仅为推荐实现，server_seq 不参与 fold）</td><td>0021</td></tr>
-<tr><td>64</td><td>ADR-U0-05 冻结门枚举包：Q13 scope 无枚举一揽子＋付费时一次性告知、功能触发零打扰；Q14 Reason 六值冻结（op 组合约束）；Q15 TokenVerdict 四值（Correct/Marked/Wrong/Extra）＋渲染三分法；Q16 外层七值定名＋Dispatched 落盘偏序；Q21 export＝学习数据导出（错题/复习 JSON）</td><td>0021</td></tr>
-<tr><td>65</td><td>ADR-U0-06 ProviderError 六态（NotSent／RejectedPermanent／RateLimited／Unavailable／Ambiguous／Cancelled）＋contract test 同错同码同 retry_class；红线 1 双断言夹具（首事件＝业务事件＋preflight/quota-check/price 调用计数=0）</td><td>0021</td></tr>
-<tr><td>66</td><td>ADR-U0-07 缓存键五元组冻结（规范化算法版本, 源语言, 目标语言, 句规范化哈希, context: Option）；公共域 context 恒 None；私域课程/付费教材/明示私密内容物理不入公共缓存</td><td>0021</td></tr>
-<tr><td>67</td><td>ADR-U0-08 命令防抖与计费身份三层分离：idempotency_keys（24h 防抖）／task_id 任务身份（Dispatched 派发事实）／ledger 计费账本（长期不过期）；禁承诺「绝不重复计费」</td><td>0021</td></tr>
-<tr><td>68</td><td><strong>FSRS A 案（Q17「两层」定案）</strong>：复习卡片 v1＝句级卡＋错词记录——错词入错题表 wrong_words 供画像/推荐，不做独立 FSRS 调度；服务端全记、UI 不显</td><td>0021</td></tr>
-<tr><td>69</td><td>改图环节模型：豆包→volcano-coding/ark-code-latest（用户指定）；执行链＝md 手术→改图→html 再生成→schema 落代码→golden→spike</td><td>0021</td></tr>
+<h2 id="u0-0021">第五轮（U0 契约变更单批准＋执行指令）（0021）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>60</td>
+<td>ADR-U0-01 静音语义：删段公式作废，硬不变量改为「不删时双断言」（渲染前后解码域 PCM 样本数相等＋静音段样本全零，不以压缩帧计，容差 ≤1 编码帧归 spike#3）；三级降级无条件式；seek 落静音段按 mute_spans 一次性前跳到段尾、禁裁剪/变速/时间轴重映射</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>61</td>
+<td>ADR-U0-02 FSRS 单一事实源：自评四档＝FSRS rating（忘了→again／困难→hard／良好→good／简单→easy），间隔由 FSRS 调度器按记忆模型计算，废弃固定倍增及十五天上限旧规则；设置项＝desired retention 等 FSRS 参数</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>62</td>
+<td>ADR-U0-03 取消结算三态：CancelSettlement = KnownUsage{billable_ms, 凭证}／PendingSettlement{查询凭证}／Unknown；只落供应商真实提供的数字，Unknown 不估算</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>63</td>
+<td>ADR-U0-04 练习历史三策略：答题记录＝append-only 事件流、偏好＝LWW(updated_at)、课程修订＝版本并存；fold 终案（分区键 material_id+sentence_id，排序键 device_id+local_seq+event_id 字典序，HLC 仅为推荐实现，server_seq 不参与 fold）</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>64</td>
+<td>ADR-U0-05 冻结门枚举包：Q13 scope 无枚举一揽子＋付费时一次性告知、功能触发零打扰；Q14 Reason 六值冻结（op 组合约束）；Q15 TokenVerdict 四值（Correct/Marked/Wrong/Extra）＋渲染三分法；Q16 外层七值定名＋Dispatched 落盘偏序；Q21 export＝学习数据导出（错题/复习 JSON）</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>65</td>
+<td>ADR-U0-06 ProviderError 六态（NotSent／RejectedPermanent／RateLimited／Unavailable／Ambiguous／Cancelled）＋contract test 同错同码同 retry_class；红线 1 双断言夹具（首事件＝业务事件＋preflight/quota-check/price 调用计数=0）</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>66</td>
+<td>ADR-U0-07 缓存键五元组冻结（规范化算法版本, 源语言, 目标语言, 句规范化哈希, context: Option）；公共域 context 恒 None；私域课程/付费教材/明示私密内容物理不入公共缓存</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>67</td>
+<td>ADR-U0-08 命令防抖与计费身份三层分离：idempotency_keys（24h 防抖）／task_id 任务身份（Dispatched 派发事实）／ledger 计费账本（长期不过期）；禁承诺「绝不重复计费」</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>68</td>
+<td><strong>FSRS A 案（Q17「两层」定案）</strong>：复习卡片 v1＝句级卡＋错词记录——错词入错题表 wrong_words 供画像/推荐，不做独立 FSRS 调度；服务端全记、UI 不显</td>
+<td>0021</td>
+</tr>
+<tr>
+<td>69</td>
+<td>改图环节模型：豆包→volcano-coding/ark-code-latest（用户指定）；执行链＝md 手术→改图→html 再生成→schema 落代码→golden→spike</td>
+<td>0021</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第六轮（L1 算法填充·第四批：字幕解析）（2026-10-17）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>70</td><td>ADR-L1-P4 编码探测范围：core v1 探测链＝BOM（UTF-8/UTF-16 LE/BE）→ UTF-16 LE/BE 零字节奇偶猜测 → UTF-8 严格验证 → UTF-8 lossy 兜底；<strong>GBK 等旧编码以 <code>linewise_core::parse::LegacyCharset</code> trait 挂点留装配层注入</strong>（<code>decode_bytes_with</code>），core 不引 encoding_rs/chardetng 等编码表重依赖——04 §0「编码探测（UTF-8/GBK/UTF-16）」中 GBK 延后实现，探测顺序契约不变</td><td>L1 第四批任务指令（2026-10-17）</td></tr>
-<tr><td>71</td><td>ADR-L1-P5 无 BOM 的 CJK 主导 UTF-16 已知假阴（零依赖不修）：奇偶猜测不认（双字节位均非零，与 GBK 零依赖不可区分），按链序落 UTF-8 严格验证——低字节恰为合法 ASCII（CJK BMP 常见）时<strong>验证成功</strong>产出无信号乱码（非 lossy 兜底）；同族变体：零字节过阈但端别判反（错端乱码）、字节面非法 UTF-8 时落 <code>LegacyCharset</code> 挂点/lossy（U+FFFD）——三种坏结局均无失败信号。探测链契约不变（#70），core 不加编码表重依赖；装配层可经挂点注入 charset-normalizer 类探测缓解（挂点排在 UTF-8 严格验证之后，恰好合法 UTF-8 的旧编码流同样到不了，先后顺序属装配层设计题）；风险登记 10-R5</td><td>L1 第四批自检自改（2026-10-17）</td></tr>
+<h2 id="l1-2026-10-17">第六轮（L1 算法填充·第四批：字幕解析）（2026-10-17）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>70</td>
+<td>ADR-L1-P4 编码探测范围：core v1 探测链＝BOM（UTF-8/UTF-16 LE/BE）→ UTF-16 LE/BE 零字节奇偶猜测 → UTF-8 严格验证 → UTF-8 lossy 兜底；<strong>GBK 等旧编码以 <code>linewise_core::parse::LegacyCharset</code> trait 挂点留装配层注入</strong>（<code>decode_bytes_with</code>），core 不引 encoding_rs/chardetng 等编码表重依赖——04 §0「编码探测（UTF-8/GBK/UTF-16）」中 GBK 延后实现，探测顺序契约不变</td>
+<td>L1 第四批任务指令（2026-10-17）</td>
+</tr>
+<tr>
+<td>71</td>
+<td>ADR-L1-P5 无 BOM 的 CJK 主导 UTF-16 已知假阴（零依赖不修）：奇偶猜测不认（双字节位均非零，与 GBK 零依赖不可区分），按链序落 UTF-8 严格验证——低字节恰为合法 ASCII（CJK BMP 常见）时<strong>验证成功</strong>产出无信号乱码（非 lossy 兜底）；同族变体：零字节过阈但端别判反（错端乱码）、字节面非法 UTF-8 时落 <code>LegacyCharset</code> 挂点/lossy（U+FFFD）——三种坏结局均无失败信号。探测链契约不变（#70），core 不加编码表重依赖；装配层可经挂点注入 charset-normalizer 类探测缓解（挂点排在 UTF-8 严格验证之后，恰好合法 UTF-8 的旧编码流同样到不了，先后顺序属装配层设计题）；风险登记 10-R5</td>
+<td>L1 第四批自检自改（2026-10-17）</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第七轮（Flutter 壳三环终审·接线门登记）（2026-10-17）</h2>
+<h2 id="flutter-2026-10-17">第七轮（Flutter 壳三环终审·接线门登记）（2026-10-17）</h2>
 <p>三环终审（<code>flutter-shell-review-ark.md</code>）裁定 M1–M6 必修本轮已落地（红线 3 文案 5 处、重建风暴零风险三刀、degraded 不订阅、RustLib.init 兜底、误导注释修正）；R1–R5 登记为接线门——本轮不改实现，接入对应功能时必须按下表落地（代码侧已以 <code>TODO(Rx)</code> 标注）。</p>
-<div style="overflow-x:auto"><table>
-<tr><th>编号</th><th>接线门（触发时机）</th><th>规格</th><th>来源</th></tr>
-<tr><td>R1</td><td>写命令幂等信封（接入首个写命令时）</td><td><strong>2026-10-17 由 ADR-CODEX-01 替代旧例外</strong>：发送前保存 UUID v7，重试/重放复用；内容哈希、draft_id 分别为独立的材料/听写业务去重键。Rust 负责大文件哈希，响应丢失仍可沿发送前 UUID 恢复；24h 防抖、长期 task_id、ledger 三层不混用</td><td>用户本次明确批准</td></tr>
-<tr><td>R2</td><td>demoStages canonical id 换源（接线真实 TaskStageChanged 时）</td><td><code>stageById</code> 键、<code>stageName</code> 查表整体改用 canonical 8 id（asr/segment/refill/resegment/rewrite/mute/translate/export，06 §3.1）；用户语展示名下沉为 canonical id→展示文案的呈现层映射（ViewContract 映射，非枚举本身，08 数据流图主流程 8 步可作参照；export＝学习数据导出而非「保存进度」，ADR-U0-05）。壳侧合成 overall 公式（<code>done + (running&gt;0?0.5:0)</code>，progress_page）同批删除，改事件 <code>percent</code> 单调非减下发。demo 8 id 中 4 个与 canonical 相同（segment/rewrite/mute/translate），不同 4 个，canonical 缺席 3 个（refill/resegment/export）</td><td>三环终审 R2／M6</td></tr>
-<tr><td>R3</td><td>语义元素稳定锚点（ViewContract 验收基建）</td><td>六页语义元素现状全部为内联字符串字面量拼装（Panel/SettingRow/AppChip/StatCard），无常量/Key 层，ViewContract 追溯只能文案匹配、文案一改追溯即断。接线时每页语义元素建稳定标识（元素常量或 ValueKey），golden/契约测试按 (page, element, canonical 枚举) 断言，与 06 §4.1 ViewContract 及 <code>linewise-core</code> golden（<code>view_state_semantics.json</code>）对齐。属验收基建，非骨架缺陷</td><td>三环终审 R3</td></tr>
-<tr><td>R4</td><td>学习页模式→文本轨壳内 switch 必须删除（ViewState 接入时，反转门）</td><td><code>study_page.dart</code> 两处 <code>_mode == StudyMode.continuous ? raw : clean</code> ＋ <code>StudyModeX.trackLabel</code> 在壳内决定文本轨源，违反 06 §3.1:78「模式自动绑定由 Rust 状态机决定源，UI 绝不自己 switch；换源只在句边界」。接线时是反转：删壳内绑定，文本轨改由 ViewState 下发字段；模式开关本身保留（开关是用户意图，源选择不是）；<code>_mode</code> 驱动的文案分支同批审视</td><td>三环终审 R4</td></tr>
-<tr><td>R5</td><td>六页注入方式统一（ViewState 接入时）</td><td>构造签名现状六种接法：<code>ImportPage(nav)</code>／<code>ProgressPage(bridge, nav)</code>／<code>ReviewPage(nav)</code>／<code>RecallPage(nav)</code>／<code>StudyPage()</code> 全裸／<code>SettingsPage()</code> 全裸。ViewState 接入时六页要加同类依赖，须统一注入方式（单一 InheritedWidget/Provider 或统一切面参数，二选一在接线设计时定），避免六种接法扩散（不提前重构，YAGNI）</td><td>三环终审 R5</td></tr>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>接线门（触发时机）</th>
+<th>规格</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>写命令幂等信封（接入首个写命令时）</td>
+<td><strong>2026-10-17 由 ADR-CODEX-01 替代旧例外</strong>：发送前保存 UUID v7，重试/重放复用；内容哈希、draft_id 分别为独立的材料/听写业务去重键。Rust 负责大文件哈希，响应丢失仍可沿发送前 UUID 恢复；24h 防抖、长期 task_id、ledger 三层不混用</td>
+<td>用户本次明确批准</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>demoStages canonical id 换源（接线真实 TaskStageChanged 时）</td>
+<td><code>stageById</code> 键、<code>stageName</code> 查表整体改用 canonical 8 id（asr/segment/refill/resegment/rewrite/mute/translate/export，06 §3.1）；用户语展示名下沉为 canonical id→展示文案的呈现层映射（ViewContract 映射，非枚举本身，08 数据流图主流程 8 步可作参照；export＝学习数据导出而非「保存进度」，ADR-U0-05）。壳侧合成 overall 公式（<code>done + (running&gt;0?0.5:0)</code>，progress_page）同批删除，改事件 <code>percent</code> 单调非减下发。demo 8 id 中 4 个与 canonical 相同（segment/rewrite/mute/translate），不同 4 个，canonical 缺席 3 个（refill/resegment/export）</td>
+<td>三环终审 R2／M6</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>语义元素稳定锚点（ViewContract 验收基建）</td>
+<td>六页语义元素现状全部为内联字符串字面量拼装（Panel/SettingRow/AppChip/StatCard），无常量/Key 层，ViewContract 追溯只能文案匹配、文案一改追溯即断。接线时每页语义元素建稳定标识（元素常量或 ValueKey），golden/契约测试按 (page, element, canonical 枚举) 断言，与 06 §4.1 ViewContract 及 <code>linewise-core</code> golden（<code>view_state_semantics.json</code>）对齐。属验收基建，非骨架缺陷</td>
+<td>三环终审 R3</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>学习页模式→文本轨壳内 switch 必须删除（ViewState 接入时，反转门）</td>
+<td><code>study_page.dart</code> 两处 <code>_mode == StudyMode.continuous ? raw : clean</code> ＋ <code>StudyModeX.trackLabel</code> 在壳内决定文本轨源，违反 06 §3.1:78「模式自动绑定由 Rust 状态机决定源，UI 绝不自己 switch；换源只在句边界」。接线时是反转：删壳内绑定，文本轨改由 ViewState 下发字段；模式开关本身保留（开关是用户意图，源选择不是）；<code>_mode</code> 驱动的文案分支同批审视</td>
+<td>三环终审 R4</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>六页注入方式统一（ViewState 接入时）</td>
+<td>构造签名现状六种接法：<code>ImportPage(nav)</code>／<code>ProgressPage(bridge, nav)</code>／<code>ReviewPage(nav)</code>／<code>RecallPage(nav)</code>／<code>StudyPage()</code> 全裸／<code>SettingsPage()</code> 全裸。ViewState 接入时六页要加同类依赖，须统一注入方式（单一 InheritedWidget/Provider 或统一切面参数，二选一在接线设计时定），避免六种接法扩散（不提前重构，YAGNI）</td>
+<td>三环终审 R5</td>
+</tr>
+</tbody>
 </table></div>
-<h2>第八轮（Codex 接替编码，2026-10-17）</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>#</th><th>决策</th><th>来源</th></tr>
-<tr><td>72</td><td>ADR-CODEX-01：分离请求重放 UUID 与材料内容哈希/draft_id 业务去重键，修订 06 §10.8 和 R1；UUID 发送前保存，响应丢失后复用</td><td>用户明确回复“同意，分开请求重放键与业务去重键”</td></tr>
-<tr><td>73</td><td>每批改动验证后即时 Git 提交，交接记录同步；覆盖旧 GLM 任务书的不提交要求</td><td>用户本次指示</td></tr>
-<tr><td>74</td><td>ADR-CODEX-02：Android 400MB 保留为优化目标，暂不阻挡六阶段推进；先完成完整功能和正式包，目标真机验证长任务、播放并行、取消后的内存释放及是否被系统终止，据此确定发布门槛；停止围绕 400MB 反复试模型，不将超标改记为通过</td><td>用户明确回复“同意”（2026-10-17）</td></tr>
-<tr><td>75</td><td>ADR-CODEX-03：句末暂停 NFR 采用方案 A「引擎边界时刻」：原生 pause 确认后立即读取 audio-pts，与句边界目标的绝对偏差 ≤30ms；原生范围路径下 N≥30 取最大值、冷/热路径分列。扬声器静音延迟/drain 只作设备诊断、不设门；一次环回捕获 drain 分布。audio-buffer 不进产品设置、不分级；未来收紧另立变更单。旧80ms报告与各轮结论保留，不混算新旧口径</td><td>用户明确裁定（2026-10-17）</td></tr>
+<h2 id="codex-2026-10-17">第八轮（Codex 接替编码，2026-10-17）</h2>
+<div class="tablebox"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>72</td>
+<td>ADR-CODEX-01：分离请求重放 UUID 与材料内容哈希/draft_id 业务去重键，修订 06 §10.8 和 R1；UUID 发送前保存，响应丢失后复用</td>
+<td>用户明确回复“同意，分开请求重放键与业务去重键”</td>
+</tr>
+<tr>
+<td>73</td>
+<td>每批改动验证后即时 Git 提交，交接记录同步；覆盖旧 GLM 任务书的不提交要求</td>
+<td>用户本次指示</td>
+</tr>
+<tr>
+<td>74</td>
+<td>ADR-CODEX-02：Android 400MB 保留为优化目标，暂不阻挡六阶段推进；先完成完整功能和正式包，目标真机验证长任务、播放并行、取消后的内存释放及是否被系统终止，据此确定发布门槛；停止围绕 400MB 反复试模型，不将超标改记为通过</td>
+<td>用户明确回复“同意”（2026-10-17）</td>
+</tr>
+<tr>
+<td>75</td>
+<td>ADR-CODEX-03：句末暂停 NFR 采用方案 A「引擎边界时刻」：原生 pause 确认后立即读取 audio-pts，与句边界目标的绝对偏差 ≤30ms；原生范围路径下 N≥30 取最大值、冷/热路径分列。扬声器静音延迟/drain 只作设备诊断、不设门；一次环回捕获 drain 分布。audio-buffer 不进产品设置、不分级；未来收紧另立变更单。旧80ms报告与各轮结论保留，不混算新旧口径</td>
+<td>用户明确裁定（2026-10-17）</td>
+</tr>
+<tr>
+<td>76</td>
+<td>ADR-CODEX-04：A 类本机 ASR 每完成 30 秒原 PCM chunk 追加保存完整原件和连续游标；崩溃恢复先核验已保存原件，再从最后完整块继续，不重复推理已落盘部分。取消第 N 块时保留 1..N-1，原 UUID 改输入仍冲突；外部任务级 Ambiguous 不重发。本变更不解决模型常驻内存，400MB 继续为不阻塞的优化目标</td>
+<td>用户明确变更（2026-10-17）</td>
+</tr>
+</tbody>
 </table></div>
-<h3>ADR-CODEX-03 裁定理由与证据边界</h3>
+<h3 id="adr-codex-03">ADR-CODEX-03 裁定理由与证据边界</h3>
 <p>用户基于「drain 为物理下限，验收口径与可测物理量对齐」选择方案 A，替代 NFR-T1 原有最终时钟 ≤80ms、目标 ≤50ms 的验收口径。新指标版本为 <code>engine_boundary_v2</code>，<code>clock_property</code> 固定 <code>audio-pts</code>，先确认 <code>pause=yes</code> 再立即取快照；采样时刻、读取耗时和后续诊断快照分别保存。原生 EOF 下时钟为空时不可计量，不以 <code>time-pos</code>、事件目标或 0ms 替代实测。</p>
 <p>N≥30 的最大值按冷/热路径分列；原生范围路径（<code>b4ef1f1</code> 系）需实际验证后才能计入通过。一次环回捕获按「最后非零样本时刻 − 引擎停止时刻」报告 drain 分布，并交代时间对齐/检测方法；不把原生暂停确认等同扬声器静默。此前 70–90ms 差值全部由物理 drain 造成是本次理由中的待验证解释，尚无独立输出测量，不写成已证实根因。<code>audio-buffer</code> 维持非产品参数，不加入设置或分级；若未来需收紧输出诊断指标，另提变更单。</p>
 <p>新旧指标须带版本标识，旧报告不回改、不删除、失败结论不重标通过。实际采样/环回与新门槛的验收另记证据，文档更新本身不算实现或性能达标。完整规格见 09「NFR-T1 验收与诊断口径」。</p>
+<h3 id="adr-codex-04">ADR-CODEX-04 分块恢复边界</h3>
+<p>Windows、Android 及多个业务入口共用 Rust 计划、原件日志、连续游标与恢复裁决；平台只执行授权的原 PCM 整数帧窗口。原件先保存后解析，原件已发布但游标确认丢失时先读取核验，不能重新推理。模型会话可保持一次加载，分块不代表模型权重峰值下降。</p>
+<p>验收包括任意块边界 kill 后按原 UUID 续推且已保存块推理计数不增加、第 N 块中途取消后的完整前缀可查，以及低配模型的真实 4h 素材流式内存趋势。仓库测试、受控 native 会话与完整真机链分别记证据；外部请求未知结果不能借用本机分块恢复权限。</p>
+
 </main></body></html>
+
