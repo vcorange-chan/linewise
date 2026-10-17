@@ -1,0 +1,217 @@
+{
+  "validation_id": "windows-short-02",
+  "status": "scoped_real_local_asr_and_learning_flow_passed",
+  "default_product_entry": false,
+  "source_head": "ac67ea139e25bd8c07c00ad509f65fb3afef8090",
+  "compilation_input_count": 305,
+  "compilation_inputs_unchanged": true,
+  "source_snapshot_sha256": {
+    "before": "6af40e0c56e73b9619154cd7b4729ac8d8693df72ce501f13510b4af2defc9d3",
+    "after": "037655c8484be05ff03d6be50761f708c9558c998983cd41ca974f40987773f3"
+  },
+  "build": {
+    "exit_code": 0,
+    "elapsed_ms": 114225,
+    "changed_inputs": [],
+    "target": "tool/windows_short_flow.dart",
+    "default_product_entry": false
+  },
+  "run": {
+    "exit_code": 0,
+    "pid": 16876,
+    "elapsed_ms": 119847,
+    "completed_utc": "2026-10-17T17:01:35.4030020Z"
+  },
+  "artifacts": {
+    "d3dcompiler_47.dll": {
+      "bytes": 4891080,
+      "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+    },
+    "flutter_secure_storage_windows_plugin.dll": {
+      "bytes": 1236992,
+      "sha256": "39c73afdb15ca50fa42b17c3b64b08b4591e617f0d67440ff9ee2a7135007f54"
+    },
+    "flutter_windows.dll": {
+      "bytes": 46621696,
+      "sha256": "b60f6940fdabeca7ea9688448852c705e76dbe6513902651dfb1e92bc1db9fd2"
+    },
+    "libEGL.dll": {
+      "bytes": 472904,
+      "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+    },
+    "libGLESv2.dll": {
+      "bytes": 7414088,
+      "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+    },
+    "libmpv-2.dll": {
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    "linewise_app.exe": {
+      "bytes": 1031168,
+      "sha256": "9935ce4bde8e7fb78ddf653c085cc721631e7fa33f91a393ac2e770dccb9bda1"
+    },
+    "linewise_app.pdb": {
+      "bytes": 8040448,
+      "sha256": "5c672c0c3ead4f2e18dc1f9aafee59072f970f6a7ff08e5b79f6a3109474d133"
+    },
+    "linewise_ffi.dll": {
+      "bytes": 18894336,
+      "sha256": "a7c40ec0dbd12e72299cf39d36ae42b83773be0e163c67243e1a0cb2c7e4d082"
+    },
+    "media_kit_libs_windows_video_plugin.dll": {
+      "bytes": 58880,
+      "sha256": "fc5b230fbdd7c1520f10fd49e0f040e6beaf554e46e862dfeecadd24dea57269"
+    },
+    "media_kit_video_plugin.dll": {
+      "bytes": 1335296,
+      "sha256": "a6d4a0f54b9411505ae8233ce1949ea69a42b939ab7c90e86f0861753e96808b"
+    },
+    "native_assets.json": {
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    "smoke_screenshot.png": {
+      "bytes": 60405,
+      "sha256": "056108f79b7e207cc355553a6b92e78613c633ec964d5a09f5d95a7a9311bcfd"
+    },
+    "smoke_stderr.log": {
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    "smoke_stdout.log": {
+      "bytes": 943,
+      "sha256": "7905480314578e5587d4286cc6ef97b0f7afaad354ae10802750ce45c1ae0e46"
+    },
+    "vk_swiftshader.dll": {
+      "bytes": 4808008,
+      "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+    },
+    "vulkan-1.dll": {
+      "bytes": 872776,
+      "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+    },
+    "zlib.dll": {
+      "bytes": 203264,
+      "sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4"
+    },
+    "data\\icudtl.dat": {
+      "bytes": 864880,
+      "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+    },
+    "data\\flutter_assets\\AssetManifest.bin": {
+      "bytes": 313,
+      "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+    },
+    "data\\flutter_assets\\FontManifest.json": {
+      "bytes": 208,
+      "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+    },
+    "data\\flutter_assets\\kernel_blob.bin": {
+      "bytes": 81051672,
+      "sha256": "c317a6612127ca4eaa77ca1fbab3352fd7a397d8c39e5f766c2a0704ba8744ff"
+    },
+    "data\\flutter_assets\\NativeAssetsManifest.json": {
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    "data\\flutter_assets\\NOTICES.Z": {
+      "bytes": 112771,
+      "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+    },
+    "data\\flutter_assets\\fonts\\MaterialIcons-Regular.otf": {
+      "bytes": 1645184,
+      "sha256": "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453"
+    },
+    "data\\flutter_assets\\packages\\cupertino_icons\\assets\\CupertinoIcons.ttf": {
+      "bytes": 257628,
+      "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+    },
+    "data\\flutter_assets\\packages\\media_kit\\assets\\web\\hls1.4.10.js": {
+      "bytes": 374690,
+      "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+    },
+    "data\\flutter_assets\\packages\\wakelock_plus\\assets\\no_sleep.js": {
+      "bytes": 13669,
+      "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+    },
+    "data\\flutter_assets\\shaders\\ink_sparkle.frag": {
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    "data\\flutter_assets\\shaders\\stretch_effect.frag": {
+      "bytes": 17616,
+      "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+    }
+  },
+  "report_path": "target/windows-short-proof-02/short_flow.json",
+  "report_sha256": "8b4408b6977c9752fbeb6c09d5079715b74ae08ed14e31b69ec727cf3c493ce9",
+  "logs_sha256": {
+    "build.log": "169db44d2fe92f3710f6d5957e0ca10fb5e14718a5c4bb2391e43a8f0f2b02e1",
+    "run.stdout.log": "d74711fc1e8dc7173335271dd3c5bf59af598c297afee710dd0977275e80ffb4",
+    "run.stderr.log": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+  },
+  "errors": [],
+  "original_01_failed_cleanup_preserved": true,
+  "confirmed_actions": {
+    "real_local_whisper_small_and_15_words": true,
+    "queued_cancel_actual_button": true,
+    "same_uuid_prepare_not_sent_resume": true,
+    "play_pause_and_real_clock_advanced": true,
+    "dictation_actual_field_and_button": true,
+    "review_actual_good_button": true,
+    "fresh_native_session_original_course_job": true,
+    "single_player_cleanup_normal_process_exit": true
+  },
+  "asr": {
+    "request_id": "01a14ace-0b23-7a6e-93ef-a5a76e85ba3e",
+    "word_count": 15,
+    "raw_sha256": "a2e523cf6befa404824e28d5a5edd174bd575a4c591e2e211b27ee47d0757b9d",
+    "receipt_sha256": "c3a570daa9b1bb78cad3476a5a82dab66bcefe97864a160423ae637fbfa9e295",
+    "raw_file": "speech\\16876-1792256410343845100-0\\chunk-000000.json",
+    "accepted": true,
+    "next_index": 1,
+    "next_frame": 149135,
+    "sample_rate": 22050,
+    "manifest_sha256": "08579e5ec1f444d501cf93b41570312d18b58e8837b2b7064b310bfaf7f4f900"
+  },
+  "prepare": {
+    "request_id": "01a14acf-98e6-735a-b463-34c9b804fef7",
+    "before_revision_generation": [
+      3,
+      1
+    ],
+    "after_revision_generation": [
+      7,
+      2
+    ],
+    "each_received_input_once": true
+  },
+  "sqlite_quick_check": "ok",
+  "persisted_counts": {
+    "processing_jobs": 3,
+    "processing_commands": 2,
+    "asr_chunks": 1,
+    "practice_events": 2,
+    "srs_records": 1,
+    "wrong_words": 15
+  },
+  "observed_asr_stage_to_group_ms": 100383,
+  "observed_duration_is_not_isolated_inference_benchmark": true,
+  "screenshots_sha256": {
+    "01-real-asr-stage.png": "01e1cde14b882cd57b09b928a84483180643dbb28fd781c94a3d6b7eab039102",
+    "02-queued-cancelled.png": "ba918914d19e0dc337ed71a2f8372d4f74baf5efc4f148b757a806b8f5d5808f",
+    "03-real-asr-review.png": "fc54186e5d21e1d07983f8ff4d6bce5bb3674eaec37a786199938a3274a247ca",
+    "04-prepare-not-sent.png": "b558038b6ec0b55fdc188085b28e960a76301d9d759eb64fe25402195d906d02",
+    "05-prepared-review.png": "f1380f4b48dd891f63208f8480fa518aa1fa5f4c4a9e49943b208b84e1dfbcb5",
+    "06-review-queue.png": "8a5522ad49b0ab72a572b49edb4652253aee3db6072a697bb2cb405b80cd2c35"
+  },
+  "limits": [
+    "Public controller import, not a real Windows file picker acceptance",
+    "Explicit loopback semantic fixtures, not external model quality",
+    "Queued cancellation only, no active ASR cancellation or real model kill recovery",
+    "Native ranges off; no sentence range or five-material human listening acceptance",
+    "Audio diagnostic presentation does not prove visible video rendering",
+    "Diagnostic debug target is not the final default Release package"
+  ]
+}
