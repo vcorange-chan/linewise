@@ -404,7 +404,7 @@ fn four_hour_streaming_render_keeps_every_frame() {
         PcmWavRenderer::render(&source, &target, &mute, 30, &ProcessControl::default()).unwrap();
     let elapsed = start.elapsed();
     eprintln!(
-        "4h PCM render + independent zero verification: {elapsed:?}, {} frames, {} zero frames",
+        "4h PCM render + independent zero verification + SHA256: {elapsed:?}, {} frames, {} zero frames",
         report.contract.rendered_pcm_samples, report.verified_zero_frames
     );
     assert_eq!(report.contract.rendered_pcm_samples, frames as u64);
