@@ -1,0 +1,1 @@
+CREATE TABLE learning_settings(id INTEGER PRIMARY KEY CHECK(id=1),json TEXT NOT NULL);

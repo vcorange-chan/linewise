@@ -31,6 +31,55 @@ fn result(
     }
 }
 impl LearningRepo for SqliteStores {
+    fn settings(&self) -> Result<linewise_core::learning::LearningSettings, StorageError> {
+        let json: Option<String> = self
+            .lock()?
+            .query_row("SELECT json FROM learning_settings WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(io)?;
+        json.map(|s| serde_json::from_str(&s).map_err(corrupt))
+            .transpose()
+            .map(|v| v.unwrap_or_default())
+    }
+    fn save_settings(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        settings: &linewise_core::learning::LearningSettings,
+    ) -> Result<linewise_core::learning::LearningSettings, StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        let envelope: Option<(String, Option<Vec<u8>>)> = tx
+            .query_row(
+                "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+                [request_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let Some((saved_hash, result)) = envelope else {
+            return Err(StorageError::Conflict(
+                "missing settings command envelope".into(),
+            ));
+        };
+        if saved_hash != fingerprint {
+            return Err(StorageError::Conflict("settings UUID input changed".into()));
+        }
+        if let Some(result) = result {
+            return serde_json::from_slice(&result).map_err(corrupt);
+        }
+        let json = serde_json::to_string(settings).map_err(corrupt)?;
+        tx.execute("INSERT INTO learning_settings(id,json) VALUES(1,?1) ON CONFLICT(id) DO UPDATE SET json=excluded.json",[&json]).map_err(io)?;
+        tx.execute(
+            "UPDATE idempotency_keys SET result=?2 WHERE key=?1",
+            params![request_id, json.as_bytes()],
+        )
+        .map_err(io)?;
+        tx.commit().map_err(io)?;
+        Ok(settings.clone())
+    }
     fn result(&self, id: &str, fingerprint: &str) -> Result<Option<Vec<u8>>, StorageError> {
         result(&*self.lock()?, id, fingerprint)
     }

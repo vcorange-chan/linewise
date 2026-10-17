@@ -16,6 +16,52 @@
 
 use serde::{Deserialize, Serialize};
 
+/// User-facing learning preference; scheduler weights and card state stay private.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "RawLearningSettings")]
+pub struct LearningSettings {
+    desired_retention: f32,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawLearningSettings {
+    desired_retention: f32,
+}
+impl LearningSettings {
+    pub fn new(desired_retention: f32) -> Result<Self, crate::fsrs::InvalidFsrsParams> {
+        crate::fsrs::FsrsParams::new(
+            crate::fsrs::DEFAULT_WEIGHTS,
+            desired_retention,
+            crate::fsrs::DEFAULT_MAXIMUM_INTERVAL_DAYS,
+        )?;
+        Ok(Self { desired_retention })
+    }
+    pub fn desired_retention(&self) -> f32 {
+        self.desired_retention
+    }
+    pub fn fsrs_params(&self) -> crate::fsrs::FsrsParams {
+        crate::fsrs::FsrsParams::new(
+            crate::fsrs::DEFAULT_WEIGHTS,
+            self.desired_retention,
+            crate::fsrs::DEFAULT_MAXIMUM_INTERVAL_DAYS,
+        )
+        .expect("validated learning settings")
+    }
+}
+impl Default for LearningSettings {
+    fn default() -> Self {
+        Self {
+            desired_retention: crate::fsrs::DEFAULT_DESIRED_RETENTION,
+        }
+    }
+}
+impl TryFrom<RawLearningSettings> for LearningSettings {
+    type Error = crate::fsrs::InvalidFsrsParams;
+    fn try_from(raw: RawLearningSettings) -> Result<Self, Self::Error> {
+        Self::new(raw.desired_retention)
+    }
+}
+
 /// 句级复习卡（srs_records 行形态；sentence_id 单主键）。
 /// ER 列形态映射（R6 注）：ER `srs_records.fsrs_state` 为单列 text 内嵌
 /// `{stability,difficulty,lapses,reps,last_review_at}`；core 扁平化为顶层

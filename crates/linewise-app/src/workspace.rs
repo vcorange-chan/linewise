@@ -3,7 +3,7 @@ use crate::{App, AppError};
 use linewise_core::{
     cachekey::content_hash,
     execution::valid_request_id,
-    fsrs::{self, FsrsParams, Rating},
+    fsrs::{self, Rating},
     learning::SentenceCard,
     ports::LearningMutation,
     practice::PracticeEvent,
@@ -29,6 +29,13 @@ pub struct RatingRequest {
     pub material_id: String,
     pub sentence_id: String,
     pub rating: Rating,
+    pub now_ms: i64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetLearningSettingsRequest {
+    pub request_id: String,
+    pub desired_retention: f32,
     pub now_ms: i64,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,6 +82,8 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    LearningSettings {},
+    SetLearningSettings(SetLearningSettingsRequest),
     Review(crate::review::ReviewRequest),
     EventsSince {
         seq: u64,
@@ -172,6 +181,31 @@ pub(crate) fn course_from_snapshot(
     })
 }
 impl App {
+    pub fn learning_settings(&self) -> Result<linewise_core::learning::LearningSettings, AppError> {
+        Ok(self.stores.learning.settings()?)
+    }
+    pub fn set_learning_settings(
+        &self,
+        request: SetLearningSettingsRequest,
+    ) -> Result<linewise_core::learning::LearningSettings, AppError> {
+        valid_command(&request.request_id, request.now_ms)?;
+        let settings = linewise_core::learning::LearningSettings::new(request.desired_retention)
+            .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let fingerprint = content_hash(
+            &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
+        );
+        if let linewise_core::ports::IdemBegin::Replayed(bytes) =
+            self.stores
+                .idempotency
+                .begin(&request.request_id, &fingerprint, request.now_ms)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        Ok(self
+            .stores
+            .learning
+            .save_settings(&request.request_id, &fingerprint, &settings)?)
+    }
     pub fn library(&self) -> Result<Vec<CourseSummary>, AppError> {
         let mut library: Vec<_> = self
             .stores
@@ -388,7 +422,8 @@ impl App {
                 "review clock is older than saved review".into(),
             ));
         }
-        let next = FsrsParams::default()
+        let parameters = self.learning_settings()?.fsrs_params();
+        let next = parameters
             .schedule(
                 &expected
                     .clone()
@@ -411,8 +446,7 @@ impl App {
             material_id: request.material_id,
             sentence_id: request.sentence_id,
             kind: "srs_rating".into(),
-            payload: serde_json::to_string(&request.rating)
-                .map_err(|e| AppError::Invalid(e.to_string()))?,
+            payload: serde_json::json!({"schema_version":1,"rating":request.rating,"fsrs_params":parameters}).to_string(),
             client_ts: request.now_ms,
             server_seq: None,
         };
@@ -453,6 +487,12 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::LearningSettings {} => {
+                serde_json::to_value(self.learning_settings()?)
+            }
+            WorkspaceCommand::SetLearningSettings(request) => {
+                serde_json::to_value(self.set_learning_settings(request)?)
+            }
             WorkspaceCommand::Review(request) => {
                 serde_json::to_value(self.review_sentence(request)?)
             }

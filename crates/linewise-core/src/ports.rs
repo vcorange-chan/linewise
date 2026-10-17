@@ -97,6 +97,14 @@ pub struct LearningMutation {
     pub wrong_words: Vec<crate::learning::WrongWordRecord>,
 }
 pub trait LearningRepo: Send + Sync {
+    fn settings(&self) -> Result<crate::learning::LearningSettings, StorageError>;
+    /// Preference and command response are committed atomically.
+    fn save_settings(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        settings: &crate::learning::LearningSettings,
+    ) -> Result<crate::learning::LearningSettings, StorageError>;
     fn result(&self, event_id: &str, fingerprint: &str) -> Result<Option<Vec<u8>>, StorageError>;
     fn card(
         &self,
