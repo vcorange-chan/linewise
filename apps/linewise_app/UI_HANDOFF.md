@@ -14,6 +14,8 @@ Windows AudioSource/AudioPcm × FFI/RPC 四次真实短音频识别已完成，�
 
 旧播放档案raw/clean字节相同的覆盖缺口已单列。新夹具通过真实共享FFI/渲染器预检，短/长音轨raw/clean不同、同帧数、静音及fade外样本核对通过，5 passed/0 skip；见 `validation/android-media-fixture-host-preflight-20261018-01.json`。声明词戳不算真实模型质量，手机实际视频、处理轨、真实推理中播放/取消及资源释放尚待设备执行；不增加41/60。
 
+新诊断入口6项定向实际FFI/协议回归和analyze通过，主机38项离线控制通过；最新分别见 `validation/android-media-memory-entry-controls-20261018-02.json`、`validation/android-media-memory-host-controls-20261018-02.json`，新Profile尚未编译部署。四个准备任务的UUID/类型已按实际共享队列纠正绑定，不能再沿用旧“只会有1个任务”的前提。新的独立四小时复验目录为 `target/windows-4h-asr-20261018/20261017T213802Z`，UUID `01a14bcc-ea2b-7d07-b284-c8b7b1ff1885`，新任务从零执行全部480窗口，不是旧Cancelled任务恢复；未完整结束前不计通过。
+
 最近完整 Rust 基线 595 passed/20 ignored、严格 Clippy；原默认 Flutter 105 passed/25 环境 skips见 `validation/current-regression-20261018-07.json`；新默认加载修复后完整 Flutter105 passed/26环境skips、analyze NoIssues，默认加载独立1 passed/0 skip，见startup-fix记录。开发签名、媒体对应源/通知交付、真实语义、人工试听、完整 GUI/干净机与长课仍各自待收口，不据模块通过提前加分。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
