@@ -1,0 +1,249 @@
+{
+  "validation_id": "windows-transport-contract-0c1f0b3f-20261018-01",
+  "recorded_at": "2026-10-17T19:24:46.442612+00:00",
+  "status": "failed_real_public_get_material_DTO_mismatch",
+  "candidate_commit": "0c1f0b3f09ecb7a16108e3e0bc05da6ab275c47b",
+  "native_artifacts": {
+    "ffi": {
+      "path": "target/geek-windows-unpacked-0c1f0b3f-01/linewise_ffi.dll",
+      "sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3"
+    },
+    "headless": {
+      "path": "target/windows-4h-headless-02/linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    }
+  },
+  "actual_test": {
+    "passed": 2,
+    "failed": 1,
+    "skipped": 0,
+    "exit_code": 1,
+    "log": {
+      "path": "target/native-transport-contract-0c1f-01/actual-test-01.log",
+      "sha256": "97c7f378810970e51c028f51e954a255a8f837c2adf832431bf46c9f87ee78c6"
+    },
+    "as_run_source": {
+      "path": "target/native-transport-contract-0c1f-01/native_transport_contract_test.as-run-reconstructed.dart",
+      "sha256": "ca1272654093b3edab8116bdf26756f96cd73ad3448bb414a390397297a6e08a",
+      "reconstructed": true,
+      "method": "Reversed only the known post-run diagnostic-retention patch; same business assertions. No independent pre-run hash guard was captured, so this is not claimed as such."
+    },
+    "post_run_diagnostic_retention_source": {
+      "path": "target/native-transport-contract-0c1f-01/native_transport_contract_test.diagnostic-retention.dart",
+      "sha256": "da0f303defb0a8068b4180dab02a4185a9794c627b51234f63450fc10f644006"
+    },
+    "target_analyze_after_diagnostic_patch": "No issues found!",
+    "old_DLL_not_retested_after_failure": true
+  },
+  "failure": {
+    "operation": "get_material",
+    "ffi_return": "Option<CommandResult>{material_id,sentence_count}",
+    "rpc_return": "Option<core::Material>{material_id,source_hash,processing_fingerprint,raw,linear,sentences}",
+    "same_material_id": true,
+    "full_original_expected_and_actual": "Preserved verbatim in actual-test-01.log; no projection normalization, no schema change to force passing.",
+    "failed_at": "Exact full-object equality between independent FFI/RPC result objects.",
+    "runtime_error_code": null,
+    "code_note": "This is a data-contract assertion mismatch, not a provider or RPC error."
+  },
+  "passed_subchecks": [
+    "Matching handshake API2 capabilities, mismatch API999 original Anyhow business message, ping sequence strictly increases.",
+    "Closed begin_operation/cancel_current/get_material/workspace all return original session-not-open error; invalid UUID rejected.",
+    "Both independent alias DBs import successfully; missing get_material returns null; RPC top-level events_since exactly matches workspace alias for full and incremental event lists. Six actual business events match FFI polling, although the encompassing aliases test fails on Material DTO.",
+    "First legacy import is actually active in blocked local HTTP; cancel_current marks originalA, begin/admissionB does not erase cancellationA. Releasing response leaves A cancelled and B completed.",
+    "Original B UUID replay sends zero new HTTP. C cancelled before admission creates no job/no dispatch; explicit begin of same C UUID then succeeds. Total three actual HTTP business requests."
+  ],
+  "private_evidence": {
+    "path": "target/native-transport-contract-0c1f-01/actual-evidence/evidence.json",
+    "sha256": "3780f825b69d9b44b01b6248a5c987ba84f96c79bb1341a20b54a08441db66a2",
+    "note": "Old alias case appended only after its equality assertion, so that failed case is absent from old evidence.json; its complete mismatch is retained in actual-test log. A later diagnostic-only patch records partial aliases before assertions, without rerunning old DLL."
+  },
+  "independent_db_oracle": [
+    {
+      "path": "target/native-transport-contract-0c1f-01/actual-evidence/aliases/ffi.sqlite",
+      "sha256": "7311aebaa039668b7c32bb58ee9a46adfea6dcac72ea09f7817c5525e3068016",
+      "integrity": "ok",
+      "counts": {
+        "asr_chunks": 0,
+        "asr_plans": 0,
+        "checkpoints": 5,
+        "course_revisions": 0,
+        "dispatch_attempt_audit": 2,
+        "file_commands": 0,
+        "idempotency_keys": 1,
+        "learning_results": 0,
+        "learning_settings": 0,
+        "ledger": 0,
+        "material_media": 0,
+        "materials": 1,
+        "native_execution_processes": 0,
+        "native_process_deaths": 0,
+        "native_stages": 0,
+        "playback_bookmarks": 0,
+        "practice_events": 0,
+        "processing_commands": 1,
+        "processing_jobs": 1,
+        "processing_worker": 1,
+        "raw_responses": 1,
+        "reading_drafts": 0,
+        "sentence_analysis": 0,
+        "sentence_choices": 0,
+        "sentences": 1,
+        "srs_records": 0,
+        "study_daily_usage": 0,
+        "task_dispatch": 1,
+        "tasks": 1,
+        "translation_cache_local": 0,
+        "wrong_words": 0
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000005011",
+          "state": "completed",
+          "cancel_requested": 0,
+          "generation": 1
+        }
+      ],
+      "raw_hashes_verified": [
+        {
+          "task_id": "ca1e9cb559f82f3e5d6bdacff63eccd99f9ace79b02b9c42ec50e183859b62b1",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "bytes": 81
+        }
+      ]
+    },
+    {
+      "path": "target/native-transport-contract-0c1f-01/actual-evidence/aliases/rpc.sqlite",
+      "sha256": "64e5995b701f81198e2adf5453800205cc5846e68912c2eb4b3104eac51242c9",
+      "integrity": "ok",
+      "counts": {
+        "asr_chunks": 0,
+        "asr_plans": 0,
+        "checkpoints": 5,
+        "course_revisions": 0,
+        "dispatch_attempt_audit": 2,
+        "file_commands": 0,
+        "idempotency_keys": 1,
+        "learning_results": 0,
+        "learning_settings": 0,
+        "ledger": 0,
+        "material_media": 0,
+        "materials": 1,
+        "native_execution_processes": 0,
+        "native_process_deaths": 0,
+        "native_stages": 0,
+        "playback_bookmarks": 0,
+        "practice_events": 0,
+        "processing_commands": 1,
+        "processing_jobs": 1,
+        "processing_worker": 1,
+        "raw_responses": 1,
+        "reading_drafts": 0,
+        "sentence_analysis": 0,
+        "sentence_choices": 0,
+        "sentences": 1,
+        "srs_records": 0,
+        "study_daily_usage": 0,
+        "task_dispatch": 1,
+        "tasks": 1,
+        "translation_cache_local": 0,
+        "wrong_words": 0
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000005011",
+          "state": "completed",
+          "cancel_requested": 0,
+          "generation": 1
+        }
+      ],
+      "raw_hashes_verified": [
+        {
+          "task_id": "ca1e9cb559f82f3e5d6bdacff63eccd99f9ace79b02b9c42ec50e183859b62b1",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "bytes": 81
+        }
+      ]
+    },
+    {
+      "path": "target/native-transport-contract-0c1f-01/actual-evidence/cancellation/state.sqlite",
+      "sha256": "283392ec8ba9b6732545962fb5fcaac51bf9c3ba093ed54a2cd37e9b55439b8b",
+      "integrity": "ok",
+      "counts": {
+        "asr_chunks": 0,
+        "asr_plans": 0,
+        "checkpoints": 15,
+        "course_revisions": 0,
+        "dispatch_attempt_audit": 6,
+        "file_commands": 0,
+        "idempotency_keys": 3,
+        "learning_results": 0,
+        "learning_settings": 0,
+        "ledger": 0,
+        "material_media": 0,
+        "materials": 2,
+        "native_execution_processes": 0,
+        "native_process_deaths": 0,
+        "native_stages": 0,
+        "playback_bookmarks": 0,
+        "practice_events": 0,
+        "processing_commands": 3,
+        "processing_jobs": 3,
+        "processing_worker": 1,
+        "raw_responses": 3,
+        "reading_drafts": 0,
+        "sentence_analysis": 0,
+        "sentence_choices": 0,
+        "sentences": 2,
+        "srs_records": 0,
+        "study_daily_usage": 0,
+        "task_dispatch": 3,
+        "tasks": 3,
+        "translation_cache_local": 0,
+        "wrong_words": 0
+      },
+      "jobs": [
+        {
+          "request_id": "019a0000-0000-7000-8000-000000005021",
+          "state": "cancelled",
+          "cancel_requested": 1,
+          "generation": 1
+        },
+        {
+          "request_id": "019a0000-0000-7000-8000-000000005022",
+          "state": "completed",
+          "cancel_requested": 0,
+          "generation": 1
+        },
+        {
+          "request_id": "019a0000-0000-7000-8000-000000005023",
+          "state": "completed",
+          "cancel_requested": 0,
+          "generation": 1
+        }
+      ],
+      "raw_hashes_verified": [
+        {
+          "task_id": "6d4e4ce7c628dd16a3ab780036c9d504bf3947a4efa4dccd139f3928d9216830",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "bytes": 81
+        },
+        {
+          "task_id": "5c5453f472d02f12ca46f30aa4ce66fe05829bd4c3f1124043bc5353f05fc876",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "bytes": 81
+        },
+        {
+          "task_id": "b743d8054620feccc05ba1e0ceacc4bc343b30b2e308a835700c21d3343b1be6",
+          "sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+          "bytes": 81
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "No business event stream is subscribed. events_since is the real shared EventLog polling API; Echo subscription remains a separate implementation gap.",
+    "No model inference, player, GUI, Android device, external semantic provider or new package build.",
+    "This old API2 failure is immutable. Root will unify the full Material DTO and bump API version before a new binary test run.",
+    "No complete contract or progress acceptance is claimed."
+  ]
+}
