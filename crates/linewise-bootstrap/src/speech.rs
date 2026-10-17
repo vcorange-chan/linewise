@@ -2,6 +2,7 @@
 use async_trait::async_trait;
 use linewise_app::{
     audio_import::{LocalAsrRequest, ProcessAudioRequest},
+    cancellation::CancellationToken,
     contract::CommandResult,
     App,
 };
@@ -11,7 +12,10 @@ use linewise_media::{
     speech::{parse_whisper_response, LocalSpeechRuntime, WhisperPythonRuntime},
     wav,
 };
-use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
+use linewise_providers::{
+    transport::{DispatchCapability, RawProvider},
+    NotSentCause, ProviderError,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     io::Write,
@@ -43,13 +47,16 @@ pub async fn process_source_file(
     config: WhisperConfig,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
-    let asr = whisper_provider(config.clone())?;
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    let cancel = app.cancellation_token();
+    let asr = whisper_provider_with_cancel(config.clone(), cancel.clone())?;
+    let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     let source = request.pcm_path.clone();
     let (tx, rx) = futures_channel::oneshot::channel();
     std::thread::Builder::new()
         .name("linewise-source-decode".into())
         .spawn(move || {
-            let _ = tx.send(prepare_source(&source, &config));
+            let _ = tx.send(prepare_source(&source, &config, &control));
         })
         .map_err(|_| "cannot start media decoding worker".to_string())?;
     let prepared = rx
@@ -67,9 +74,16 @@ pub async fn process_source_file(
     )
     .await
 }
-fn prepare_source(source: &Path, config: &WhisperConfig) -> Result<PreparedSource, String> {
+fn prepare_source(
+    source: &Path,
+    config: &WhisperConfig,
+    control: &ProcessControl,
+) -> Result<PreparedSource, String> {
     use linewise_media::runtime::{FfmpegRuntime, MediaRuntime};
     let error = |e: std::io::Error| e.to_string();
+    if control.is_cancelled() {
+        return Err("media operation cancelled".into());
+    }
     let source = std::fs::canonicalize(source).map_err(error)?;
     if let Ok(info) = wav::inspect(&source) {
         if info.duration_ms() == 0 || info.duration_ms() > 14_400_000 {
@@ -80,8 +94,7 @@ fn prepare_source(source: &Path, config: &WhisperConfig) -> Result<PreparedSourc
             origin_hash: None,
         });
     }
-    let control = ProcessControl::default();
-    let source_hash = file_sha256(&source, &control).map_err(|e| e.to_string())?;
+    let source_hash = file_sha256(&source, control).map_err(|e| e.to_string())?;
     let root = config.job_root.join("imports");
     std::fs::create_dir_all(&root).map_err(error)?;
     let root = std::fs::canonicalize(root).map_err(error)?;
@@ -119,7 +132,7 @@ fn prepare_source(source: &Path, config: &WhisperConfig) -> Result<PreparedSourc
         {
             return None;
         }
-        if file_sha256(&pcm, &control).ok()? != stored.pcm_hash {
+        if file_sha256(&pcm, control).ok()? != stored.pcm_hash {
             return None;
         }
         Some(())
@@ -140,13 +153,13 @@ fn prepare_source(source: &Path, config: &WhisperConfig) -> Result<PreparedSourc
             ffprobe: ffprobe.clone(),
         };
         let info = runtime
-            .extract_pcm(&source, &partial, &control)
+            .extract_pcm(&source, &partial, control)
             .map_err(|e| e.to_string())?;
         let result = (|| -> Result<(), String> {
-            if file_sha256(&source, &control).map_err(|e| e.to_string())? != source_hash {
+            if file_sha256(&source, control).map_err(|e| e.to_string())? != source_hash {
                 return Err("source media changed while decoding".into());
             }
-            let pcm_hash = file_sha256(&partial, &control).map_err(|e| e.to_string())?;
+            let pcm_hash = file_sha256(&partial, control).map_err(|e| e.to_string())?;
             std::fs::OpenOptions::new()
                 .write(true)
                 .open(&partial)
@@ -254,20 +267,20 @@ mod source_tests {
             assert!(output.status.success(), "fixture generation failed");
             let control = ProcessControl::default();
             let source_hash = file_sha256(&input, &control).unwrap();
-            let first = prepare_source(&input, &config).unwrap();
+            let first = prepare_source(&input, &config, &control).unwrap();
             assert_eq!(first.origin_hash.as_deref(), Some(source_hash.as_str()));
             let pcm_hash = file_sha256(&first.path, &control).unwrap();
             assert_ne!(pcm_hash, source_hash);
             assert!(wav::inspect(&first.path).unwrap().duration_ms() > 1000);
             let moved = root.join(format!("renamed.{format}"));
             std::fs::rename(&input, &moved).unwrap();
-            let second = prepare_source(&moved, &config).unwrap();
+            let second = prepare_source(&moved, &config, &control).unwrap();
             assert_eq!(first.path, second.path);
             assert_eq!(file_sha256(&second.path, &control).unwrap(), pcm_hash);
             // 模拟PCM已落盘但manifest事务尚未完成时中断；必须重建而非猜测已完成。
             let manifest = first.path.parent().unwrap().join("source.json");
             std::fs::remove_file(&manifest).unwrap();
-            let third = prepare_source(&moved, &config).unwrap();
+            let third = prepare_source(&moved, &config, &control).unwrap();
             assert_eq!(third.path, first.path);
             assert_eq!(file_sha256(&third.path, &control).unwrap(), pcm_hash);
             assert_eq!(file_sha256(&moved, &control).unwrap(), source_hash);
@@ -311,6 +324,12 @@ pub struct AudioFileRequest {
     pub language: String,
 }
 pub fn whisper_provider(config: WhisperConfig) -> Result<Arc<dyn RawProvider>, String> {
+    whisper_provider_with_cancel(config, CancellationToken::default())
+}
+pub fn whisper_provider_with_cancel(
+    config: WhisperConfig,
+    cancellation: CancellationToken,
+) -> Result<Arc<dyn RawProvider>, String> {
     if config.model.is_empty()
         || config.model.contains(['/', '\\'])
         || config.executable.as_os_str().is_empty()
@@ -335,12 +354,14 @@ pub fn whisper_provider(config: WhisperConfig) -> Result<Arc<dyn RawProvider>, S
         config,
         identity,
         busy: Arc::new(AtomicBool::new(false)),
+        cancellation,
     }))
 }
 struct WhisperProvider {
     config: WhisperConfig,
     identity: String,
     busy: Arc<AtomicBool>,
+    cancellation: CancellationToken,
 }
 struct Permit(Arc<AtomicBool>);
 impl Drop for Permit {
@@ -360,6 +381,9 @@ impl RawProvider for WhisperProvider {
     fn identity(&self) -> &str {
         &self.identity
     }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
         let input: LocalAsrRequest = serde_json::from_slice(request)
             .map_err(|_| not_sent("invalid local speech request"))?;
@@ -375,6 +399,7 @@ impl RawProvider for WhisperProvider {
             })?;
         let permit = Permit(self.busy.clone());
         let config = self.config.clone();
+        let cancellation = self.cancellation.clone();
         let task = task_id.to_string();
         let interrupted = task.clone();
         let (tx, rx) = futures_channel::oneshot::channel();
@@ -382,7 +407,7 @@ impl RawProvider for WhisperProvider {
             .name("linewise-local-speech".into())
             .spawn(move || {
                 let _permit = permit;
-                let result = transcribe(&config, &input, &task);
+                let result = transcribe(&config, &input, &task, &cancellation);
                 let _ = tx.send(result);
             })
             .map_err(|_| ProviderError::NotSent {
@@ -398,16 +423,33 @@ impl RawProvider for WhisperProvider {
         let subtitle = parse_whisper_response(raw).map_err(|e| e.to_string())?;
         serde_json::to_vec(&subtitle).map_err(|_| "cannot decode local speech response".into())
     }
+    fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        let input: LocalAsrRequest =
+            serde_json::from_slice(request).map_err(|_| "invalid saved local speech request")?;
+        // 完整raw已保存，即使取消也先验证/保留原件，不把其丢回未知结果。
+        let hash = file_sha256(Path::new(&input.audio_path), &ProcessControl::default())
+            .map_err(|_| "local audio cannot be verified after inference")?;
+        if hash != input.source_hash {
+            return Err("local audio content changed during inference".into());
+        }
+        self.decode_response(raw)
+    }
 }
 fn transcribe(
     config: &WhisperConfig,
     input: &LocalAsrRequest,
     task_id: &str,
+    cancellation: &CancellationToken,
 ) -> Result<Vec<u8>, ProviderError> {
-    let control = ProcessControl::default();
+    let control = ProcessControl::from_shared_cancel(cancellation.shared_flag());
     let path = Path::new(&input.audio_path);
-    let hash =
-        file_sha256(path, &control).map_err(|_| not_sent("local audio file cannot be read"))?;
+    let hash = file_sha256(path, &control).map_err(|error| {
+        if matches!(error, linewise_media::MediaError::Cancelled) {
+            ProviderError::Cancelled
+        } else {
+            not_sent("local audio file cannot be read")
+        }
+    })?;
     if hash != input.source_hash {
         return Err(not_sent("local audio content changed"));
     }
@@ -455,14 +497,6 @@ fn transcribe(
     }
     let _ = std::fs::remove_dir(&job);
     let raw = result?;
-    if file_sha256(path, &control).map_err(|_| ProviderError::Ambiguous {
-        task_ref: task_id.into(),
-    })? != input.source_hash
-    {
-        return Err(ProviderError::Ambiguous {
-            task_ref: task_id.into(),
-        });
-    }
     Ok(raw)
 }
 
@@ -473,6 +507,7 @@ pub async fn process_audio(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
+    app.check_cancelled().map_err(|e| e.to_string())?;
     process_audio_with_origin(app, request, asr, now_ms, None).await
 }
 async fn process_audio_with_origin(
@@ -482,6 +517,8 @@ async fn process_audio_with_origin(
     now_ms: i64,
     origin_hash: Option<String>,
 ) -> Result<CommandResult, String> {
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let (tx, rx) = futures_channel::oneshot::channel();
     let source = request.pcm_path;
     std::thread::Builder::new()
@@ -495,8 +532,7 @@ async fn process_audio_with_origin(
                 if duration == 0 || duration > 14_400_000 {
                     return Err("audio must be at most four hours".into());
                 }
-                let hash =
-                    file_sha256(&path, &ProcessControl::default()).map_err(|e| e.to_string())?;
+                let hash = file_sha256(&path, &control).map_err(|e| e.to_string())?;
                 Ok((path, hash, duration))
             })();
             let _ = tx.send(result);

@@ -1,10 +1,12 @@
 //! 端侧 driver：调用 core 单源算法与注入端口。无具体存储/provider 实现。
 #![forbid(unsafe_code)]
 pub mod audio_import;
+pub mod cancellation;
 pub mod contract;
 pub mod executor;
 pub mod playback;
 pub mod preparation;
+pub mod review;
 pub mod workspace;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
@@ -27,6 +29,7 @@ pub enum AppError {
     Provider(ProviderError),
     Invalid(String),
     Ambiguous(String),
+    Cancelled,
 }
 impl From<StorageError> for AppError {
     fn from(e: StorageError) -> Self {
@@ -44,9 +47,9 @@ pub struct App {
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
     events: Arc<contract::EventLog>,
-    playback: std::sync::Mutex<
-        std::collections::BTreeMap<String, linewise_core::playback::PlaybackState>,
-    >,
+    cancellation: cancellation::CancellationToken,
+    playback:
+        std::sync::Mutex<std::collections::BTreeMap<String, crate::playback::PlaybackSession>>,
 }
 impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
@@ -55,6 +58,7 @@ impl App {
             stores,
             provider,
             events: Arc::default(),
+            cancellation: cancellation::CancellationToken::default(),
             playback: std::sync::Mutex::new(std::collections::BTreeMap::new()),
         }
     }
@@ -81,6 +85,7 @@ impl App {
         request: ProcessSubtitleRequest,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }
@@ -138,6 +143,7 @@ impl App {
         source_hash: &str,
         now_ms: i64,
     ) -> Result<Option<CommandResult>, AppError> {
+        self.check_cancelled()?;
         if let IdemBegin::Replayed(bytes) =
             self.stores.idempotency.begin(key, fingerprint, now_ms)?
         {
@@ -169,6 +175,7 @@ impl App {
         raw: Subtitle,
         derived: Subtitle,
     ) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
         if raw.cues.is_empty() {
             return Err(AppError::Invalid("no subtitle cues".into()));
         }
@@ -201,6 +208,7 @@ impl App {
             )
             .as_bytes(),
         );
+        self.check_cancelled()?;
         let grouping: SentenceGrouping = executor::execute(
             self.stores.checkpoints.as_ref(),
             self.provider.as_ref(),
@@ -208,6 +216,8 @@ impl App {
             &request_bytes,
         )
         .await?;
+        // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
+        self.check_cancelled()?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
         self.emit(Event::TaskStageChanged {
@@ -225,6 +235,7 @@ impl App {
             percent: 100,
         });
         let count = sentences.len();
+        self.check_cancelled()?;
         self.stores.materials.put(&Material {
             material_id: source_hash.into(),
             source_hash: source_hash.into(),
@@ -240,6 +251,7 @@ impl App {
         Ok(result)
     }
     fn finish(&mut self, key: &str, hash: &str, result: &CommandResult) -> Result<(), AppError> {
+        self.check_cancelled()?;
         let bytes = serde_json::to_vec(result).map_err(|e| AppError::Invalid(e.to_string()))?;
         self.stores.idempotency.finish(key, hash, &bytes)?;
         self.emit(Event::MaterialReady {

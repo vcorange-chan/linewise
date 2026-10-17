@@ -13,13 +13,23 @@ pub enum NotSentProof {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum DispatchAuditEvent {
     Intent,
-    NotSent { proof: NotSentProof },
-    RateLimited { retry_at_ms: i64 },
-    PermanentRejected { code: u32 },
+    NotSent {
+        proof: NotSentProof,
+    },
+    RateLimited {
+        retry_at_ms: i64,
+    },
+    PermanentRejected {
+        code: u32,
+    },
     Unavailable,
     Ambiguous,
     Cancelled,
-    ResponsePersisted { response_hash: String },
+    /// 可信本地只读adapter确认停止，无外部付费/写副作用；仅用户命令可再试。
+    LocalCancelled,
+    ResponsePersisted {
+        response_hash: String,
+    },
 }
 impl<'de> Deserialize<'de> for DispatchAuditEvent {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -78,12 +88,13 @@ impl<'de> Deserialize<'de> for DispatchAuditEvent {
                     response_hash: value.response_hash,
                 })
             }
-            "intent" | "unavailable" | "ambiguous" | "cancelled" => {
+            "intent" | "unavailable" | "ambiguous" | "cancelled" | "local_cancelled" => {
                 let _: Empty = serde_json::from_value(fields).map_err(D::Error::custom)?;
                 Ok(match kind.as_str() {
                     "intent" => Self::Intent,
                     "unavailable" => Self::Unavailable,
                     "ambiguous" => Self::Ambiguous,
+                    "local_cancelled" => Self::LocalCancelled,
                     _ => Self::Cancelled,
                 })
             }
@@ -132,7 +143,9 @@ pub fn validate_append(
         Some(last)
             if matches!(
                 last.event,
-                DispatchAuditEvent::NotSent { .. } | DispatchAuditEvent::RateLimited { .. }
+                DispatchAuditEvent::NotSent { .. }
+                    | DispatchAuditEvent::RateLimited { .. }
+                    | DispatchAuditEvent::LocalCancelled
             ) && last.attempt.checked_add(1) == Some(next.attempt)
                 && next.event == DispatchAuditEvent::Intent =>
         {
@@ -146,7 +159,7 @@ pub fn retry_decision(entries: &[DispatchAuditEntry], now_ms: i64) -> RetryDecis
     match entries.last() {
         None => RetryDecision::Ambiguous,
         Some(last) => match last.event {
-            DispatchAuditEvent::NotSent { .. } => last
+            DispatchAuditEvent::NotSent { .. } | DispatchAuditEvent::LocalCancelled => last
                 .attempt
                 .checked_add(1)
                 .map(|attempt| RetryDecision::Allowed { attempt })
@@ -193,6 +206,23 @@ mod tests {
         assert!(validate_append(&entries, &entry(2, DispatchAuditEvent::Intent)).is_ok());
         assert!(validate_append(&entries, &entry(1, DispatchAuditEvent::Intent)).is_err());
         assert!(validate_append(&entries, &entry(2, DispatchAuditEvent::Ambiguous)).is_err());
+        let local = vec![
+            entry(1, DispatchAuditEvent::Intent),
+            entry(1, DispatchAuditEvent::LocalCancelled),
+        ];
+        assert_eq!(
+            retry_decision(&local, 0),
+            RetryDecision::Allowed { attempt: 2 }
+        );
+        assert!(validate_append(&local, &entry(2, DispatchAuditEvent::Intent)).is_ok());
+        assert_eq!(
+            serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"local_cancelled"}"#).unwrap(),
+            DispatchAuditEvent::LocalCancelled
+        );
+        assert!(serde_json::from_str::<DispatchAuditEvent>(
+            r#"{"kind":"local_cancelled","proof":"ui-claim"}"#
+        )
+        .is_err());
         assert!(
             serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"intent","proof":"fake"}"#)
                 .is_err()

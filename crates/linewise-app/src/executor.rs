@@ -8,7 +8,10 @@ use linewise_core::{
     ports::CheckpointRepo,
     DispatchStep,
 };
-use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
+use linewise_providers::{
+    transport::{DispatchCapability, RawProvider},
+    NotSentCause, ProviderError,
+};
 use serde::de::DeserializeOwned;
 
 /// 真实持久化驱动；不存在响应时不能补写已保存/已解析。
@@ -83,7 +86,11 @@ pub async fn execute<T: DeserializeOwned>(
             Ok(bytes) => bytes,
             Err(error) => {
                 if audit.is_some() {
-                    journal.append_dispatch_audit(&entry(error_disposition(&error, now_ms())))?;
+                    journal.append_dispatch_audit(&entry(error_disposition(
+                        &error,
+                        now_ms(),
+                        provider.capability(),
+                    )))?;
                 }
                 return Err(AppError::Provider(error));
             }
@@ -109,7 +116,7 @@ pub async fn execute<T: DeserializeOwned>(
         return Err(AppError::Invalid("response changed".into()));
     }
     let decoded = provider
-        .decode_response(&bytes)
+        .decode_response_for(request, &bytes)
         .map_err(|e| AppError::Invalid(format!("response envelope: {e}")))?;
     let parsed = serde_json::from_slice(&decoded)
         .map_err(|e| AppError::Invalid(format!("response schema: {e}")))?;
@@ -130,7 +137,11 @@ fn now_ms() -> i64 {
         .map(|d| d.as_millis().min(i64::MAX as u128) as i64)
         .unwrap_or(0)
 }
-fn error_disposition(error: &ProviderError, now: i64) -> DispatchAuditEvent {
+fn error_disposition(
+    error: &ProviderError,
+    now: i64,
+    capability: DispatchCapability,
+) -> DispatchAuditEvent {
     match error {
         ProviderError::NotSent { cause } => DispatchAuditEvent::NotSent {
             proof: match cause {
@@ -147,6 +158,9 @@ fn error_disposition(error: &ProviderError, now: i64) -> DispatchAuditEvent {
         }
         ProviderError::Unavailable { .. } => DispatchAuditEvent::Unavailable,
         ProviderError::Ambiguous { .. } => DispatchAuditEvent::Ambiguous,
+        ProviderError::Cancelled if capability == DispatchCapability::LocalReadOnly => {
+            DispatchAuditEvent::LocalCancelled
+        }
         ProviderError::Cancelled => DispatchAuditEvent::Cancelled,
     }
 }

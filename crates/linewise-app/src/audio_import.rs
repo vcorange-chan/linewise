@@ -37,6 +37,7 @@ impl App {
         asr: Arc<dyn RawProvider>,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }
@@ -103,8 +104,10 @@ impl App {
         let task_id =
             content_hash(format!("{}:{}", asr.identity(), content_hash(&bytes)).as_bytes());
         // decoder只在executor完成原始响应事务与摘要校验后执行。
+        self.check_cancelled()?;
         let mut raw: Subtitle =
             executor::execute(&*self.stores.checkpoints, &*asr, &task_id, &bytes).await?;
+        self.check_cancelled()?;
         if raw.lang.split('-').next() != request.language.split('-').next() {
             return Err(AppError::Invalid(
                 "speech language does not match requested language".into(),
