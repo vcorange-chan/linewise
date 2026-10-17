@@ -88,6 +88,8 @@ class ProcessingJobsPanel extends StatelessWidget {
                   Text(
                     job['failure']['kind'] == 'ambiguous'
                         ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
+                        : job['stage'] == 'asr'
+                        ? '本地语音识别未完成。原任务与已保存的结果保留，请检查本地工具、音频和模型。'
                         : '原任务记录保留，请核对服务设置或继续原任务查看结果。',
                   ),
                 Wrap(

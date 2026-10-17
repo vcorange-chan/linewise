@@ -4,9 +4,11 @@
 
 ## 当前客户端交接（2026-10-18）
 
-总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。当前源码补共享 EventLog 的 typed 业务推送/增量补拉，并修 `get_material` 与 RPC 不一致为完整共享 Material，桥接双方分别升 **API 3**。Rust 完整回归 **594 passed/20 ignored/0 failed**、严格 Clippy、默认 Flutter **105 passed/23 个环境 skips**、全项目 analyze NoIssues，见 `validation/current-regression-20261018-06.json`。新 dev pair 分三轮 **4+2+17=23 项真实通过、0 skip**，17 项补验见 `validation/windows-native-compatibility-api3-dev-17-20261018-01.json`；不把默认 skip 当通过。慢队列查询先以反例复现，已避免后台 tick/push 持续抢占在途读取。现存 0c1f0b3 是旧 API 候选，其 14 原生测试、26 文件/12 PE 无 Debug CRT 事实保留，见 `validation/releases/geek-candidate-0c1f0b3f.md`；不能混新 Dart 或冒充新源码已打包。完整多入口、Android 新包、默认 GUI 与干净机仍待验。
+总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。当前源码补共享 EventLog 的 typed 业务推送/增量补拉，并修 `get_material` 与 RPC 不一致为完整共享 Material，桥接双方分别升 **API 3**。API 3 e503 固定源回归基线 **594 passed/20 ignored/0 failed**、严格 Clippy、默认 Flutter **105 passed/23 个环境 skips**、全项目 analyze NoIssues，见 `validation/current-regression-20261018-06.json`。新 dev pair 分三轮 **4+2+17=23 项真实通过、0 skip**，17 项补验见 `validation/windows-native-compatibility-api3-dev-17-20261018-01.json`；不把默认 skip 当通过。慢队列查询先以反例复现，已避免后台 tick/push 持续抢占在途读取。现存 0c1f0b3 是旧 API 候选，其 14 原生测试、26 文件/12 PE 无 Debug CRT 事实保留，见 `validation/releases/geek-candidate-0c1f0b3f.md`；不能混新 Dart 或冒充新源码已打包。完整多入口、Android 新包、默认 GUI 与干净机仍待验。
 
-实体 Android 当前安装的是 ecd5bc5 Release：生命周期/后台收尾/SAF 与 TXT 阅读稿证据保留。四小时失败任务 **94 段 accepted 且原件完整，游标 94，第 94 段无 raw**；相同模型与窗口 payload 的一次独立组件重现非空零宽句段，引擎成功但严格校验拒收。见 `crates/linewise-media/android/validation/release-window-component-20261018-01.json`，不外推原进程累计 context 根因。只规划坏投影原件保全，JNI/recipe 与原任务均未改、不 Resume；新 recipe 不可直接续推旧94段。14e APK 尚未安装，当前源码 API3 须另构建新包。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间 API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+实体 Android 当前安装的是 ecd5bc5 Release：生命周期/后台收尾/SAF 与 TXT 阅读稿证据保留。四小时失败任务 **94 段 accepted 且原件完整，游标 94，第 94 段无 raw**；相同模型与窗口 payload 的一次独立组件重现非空零宽句段，引擎成功但严格校验拒收。见 `crates/linewise-media/android/validation/release-window-component-20261018-01.json`，不外推原进程累计 context 根因。坏投影原件保全已提交 `5ea945e`，控制 C++/Kotlin/SQLite 测试通过，尚未重新发布两 ABI JNI/真机验证；新 recipe 不可直接续推旧94段，原任务不 Resume。e503 API3 Android 新包构建门已通过但未安装，也不含这批后续 C++ 修复；当前设备仍 ecd5。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间 API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+
+非空词 getter 后续补验见 `validation/windows-material-evidence-contract-api3-dev-20261018-01.json`，96 个 confidence 字段保持 f32 位，三方原值保留；dev 分批合计 24 项通过，不伪称 e503 默认命令跑了新增 case。当前本地 ASR 失败提示也已区分本地工具与云端服务，定向 analyze 通过；这处后续文案不在已固定 e503 包中。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 
