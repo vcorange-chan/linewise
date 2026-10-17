@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,11 @@ import 'package:linewise_app/src/workspace/outbox.dart';
 
 class _Api implements WorkspaceApi {
   bool reading = false;
+  bool dirty = false;
+  double retention = 0.9;
+  Map<String, dynamic> limits = {'new_per_day': null, 'review_per_day': null};
+  Completer<void>? bookmarkGate;
+  final bookmarkStarted = Completer<void>();
   final writes = <PendingWrite>[];
   final queries = <Map<String, dynamic>>[];
   @override
@@ -23,6 +29,18 @@ class _Api implements WorkspaceApi {
   @override
   Future<dynamic> query(Map<String, dynamic> command) async {
     queries.add(command);
+    if (command.containsKey('learning_settings')) {
+      return {'desired_retention': retention, 'study_limits': limits};
+    }
+    if (command.containsKey('review_queue_summary'))
+      return {
+        'entries': <Map<String, dynamic>>[],
+        'completed': {'new_cards': 0, 'review_cards': 0},
+        'remaining_new': null,
+        'remaining_reviews': null,
+        'deferred_new': 0,
+        'deferred_reviews': 0,
+      };
     if (command.containsKey('library') ||
         command.containsKey('review_queue') ||
         command.containsKey('events_since')) {
@@ -48,7 +66,8 @@ class _Api implements WorkspaceApi {
     }
     if (command.containsKey('playback')) {
       return {
-        'material_id': 'course',
+        'material_id': (command['playback'] as Map)['material_id'],
+        'progress_dirty': dirty,
         'sentence_id': 'sentence',
         'mode': 'continuous',
         'playing': false,
@@ -65,6 +84,19 @@ class _Api implements WorkspaceApi {
   @override
   Future<dynamic> write(PendingWrite write) async {
     writes.add(write);
+    if (write.route == 'save_playback') {
+      if (!bookmarkStarted.isCompleted) bookmarkStarted.complete();
+      await bookmarkGate?.future;
+      return <String, dynamic>{};
+    }
+    if (write.route == 'set_learning_settings') {
+      retention = (write.payload['desired_retention'] as num).toDouble();
+      return {'desired_retention': retention, 'study_limits': limits};
+    }
+    if (write.route == 'set_study_limits') {
+      limits = Map<String, dynamic>.from(write.payload);
+      return {'desired_retention': retention, 'study_limits': limits};
+    }
     return {
       'outcome': 'scored',
       'sentence_id': 'sentence',
@@ -81,6 +113,96 @@ class _Api implements WorkspaceApi {
 }
 
 void main() {
+  test('settings writes preserve retention, nullable daily limits and local-clock inputs', () async {
+    final parent = await Directory('build/test-workspace')
+        .create(recursive: true);
+    final directory = await parent.createTemp('settings-');
+    var id = 0;
+    final api = _Api();
+    final workspace = WorkspaceController(
+      api: api,
+      root: directory,
+      outbox: RequestOutbox(
+        Directory('${directory.path}/outbox'),
+        newId: () =>
+            '019a0000-0000-7000-8000-${(++id).toString().padLeft(12, '0')}',
+      ),
+    );
+    try {
+      await workspace.start();
+      await workspace.saveLearningTarget('93');
+      await workspace.saveStudyLimits('', '5');
+      expect(api.writes.map((request) => request.route), [
+        'set_learning_settings',
+        'set_study_limits',
+      ]);
+      expect(api.writes[0].payload, {'desired_retention': 0.93});
+      expect(api.writes[1].payload, {'new_per_day': null, 'review_per_day': 5});
+      expect(api.writes[0].id, isNot(api.writes[1].id));
+      expect(workspace.desiredRetention, 0.93);
+      expect(workspace.studyLimits['review_per_day'], 5);
+      expect(
+        api.queries.last['review_queue_summary']['utc_offset_minutes'],
+        isA<int>(),
+      );
+      expect(await workspace.outbox.pending(), isEmpty);
+    } finally {
+      workspace.dispose();
+      if (directory.parent.absolute.path != parent.absolute.path) {
+        throw StateError('Invalid cleanup path');
+      }
+      await directory.delete(recursive: true);
+    }
+  });
+  test(
+    'durable bookmark IO never blocks ticks and captures the original course',
+    () async {
+      final parent = await Directory('build/test-workspace')
+          .create(recursive: true);
+      final directory = await parent.createTemp('progress-');
+      final api = _Api()
+        ..dirty = true
+        ..bookmarkGate = Completer<void>();
+      final workspace = WorkspaceController(
+        api: api,
+        root: directory,
+        outbox: RequestOutbox(
+          Directory('${directory.path}/outbox'),
+          newId: () => '019a0000-0000-7000-8000-000000000001',
+        ),
+      );
+      try {
+        workspace.course = {'material_id': 'original'};
+        await workspace
+            .playbackIntent({'pause': <String, dynamic>{}})
+            .timeout(const Duration(seconds: 1));
+        await api.bookmarkStarted.future.timeout(const Duration(seconds: 5));
+        expect(
+          (await workspace.outbox.pending()).single.payload['material_id'],
+          'original',
+        );
+        workspace.course = {'material_id': 'other'};
+        api.dirty = false;
+        await workspace
+            .playbackIntent({
+              'tick': {'position_ms': 300},
+            })
+            .timeout(const Duration(seconds: 1));
+        expect(api.writes.single.payload['material_id'], 'original');
+        api.bookmarkGate!.complete();
+        await workspace.flushPlaybackProgress();
+        expect(await workspace.outbox.pending(), isEmpty);
+      } finally {
+        if (!api.bookmarkGate!.isCompleted) api.bookmarkGate!.complete();
+        await workspace.flushPlaybackProgress();
+        workspace.dispose();
+        if (directory.parent.absolute.path != parent.absolute.path) {
+          throw StateError('Invalid cleanup path');
+        }
+        await directory.delete(recursive: true);
+      }
+    },
+  );
   test('background pause bypasses an in-flight user command', () async {
     final api = _Api();
     final workspace = WorkspaceController(

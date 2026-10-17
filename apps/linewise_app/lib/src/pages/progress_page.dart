@@ -77,6 +77,9 @@ class ProgressPage extends StatelessWidget {
                 'attach' => '音频准备',
                 'dictation' => '听写记录',
                 'rate' => '复习记录',
+                'save_playback' => '播放位置',
+                'set_learning_settings' => '学习目标',
+                'set_study_limits' => '每日安排',
                 _ => '处理请求',
               }),
               trailing: OutlinedButton(

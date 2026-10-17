@@ -74,10 +74,10 @@ class _ReviewPageState extends State<ReviewPage> {
                 onPressed: !available
                     ? null
                     : () => showActionError(context, () async {
-                        final file = await workspace.exportCourse();
-                        if (context.mounted) {
+                        final destination = await saveCourseToUser(workspace);
+                        if (destination != null && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('课程已导出：${file.path}')),
+                            SnackBar(content: Text('课程已保存：$destination')),
                           );
                         }
                       }),

@@ -54,3 +54,7 @@
 ## 2026-10-17 完整客户端打包复核补充
 
 媒体专项代理完成不排除 Cargokit/Flutter 的完整 Android x64 debug 构建与首帧/FFI握手，但 ZIP 复核发现 arm64 的 Rust/Whisper 库混入，只有 x64 Flutter engine。此前 Gradle 的 `abiFilters +=` 未清除 Flutter 插件预设的三个 ABI，故不能将此 APK 称为可分发包。现改为先 clear 再指定目标；APK 校验脚本也扩大为每一个 native `.so` 所属 ABI 都必须有对应 Flutter engine 与 Rust bridge，并支持 `-RequireWhisper` 检查本地 ASR JNI。修复后的 APK 仍需重新打包、校验和实际安装，当前只保留既有 x64 专项证据，不补记 ARM 真机通过。
+
+修复后完整 x64 debug main/test 已重新构建并安装：111653302 bytes，SHA-256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`。增强校验 `-RequiredAbis x86_64 -RequireWhisper` 通过（所有 native ABI 均有 Flutter/Rust 配套，FFI LOAD 16 KiB，Whisper JNI 存在）；首帧和实际 Rust 映射通过。它仍不是 ARM 真机或正式 release 证明。媒体代理的全 App ASR 内存另有未达 400MB 的记录，以其证据为准。
+
+Cargokit debug 之前无条件追加 i686/x64，显式单 ABI 构建也会做无关编译。后续脚本已改为仅无显式 target-platform 时添加模拟器 ABI，并去重；具体单 ABI debug 构建仍需下一次构建日志确认，不根据 profile 构建提前认定这条 debug 分支验证通过。

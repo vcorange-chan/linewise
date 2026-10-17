@@ -42,3 +42,11 @@ runner 使用全新验证目录，不覆盖已有学习库；仅建立独立的�
 工具/模型路径由用户设置；不自动下载模型。Android `target/media-android-jniLibs` 的本地 Whisper 库由媒体模块构建脚本生成，不把模型放进安装包。正式签名和发行验收以发布阶段结果为准。
 
 第四轮 `target/windows-native-proof-04/native_validation.json`：完整 runner 构建 121.6s，`errors=[]`。独立 mpv 解码帧 PNG 32x32，六页截图明确标注 Texture 遮罩，另有阅读稿截图；均已查看。黑帧本身不能证明肉眼可辨的视频内容正确。四档 again/hard/good/easy、设置保存后新 controller 重开与密钥分离、空音轨实际暂停（180ms 后时钟增量 0ms）、已练习还原生成新 id 且旧课程保留、按新 id 复用已有 raw 音频，以及真实 TXT 阅读降级均通过。原课程 `045c5ae5…`、修订 `b2326409…`。8 次暂停误差 15/51/47/50/54/13/50/46ms，最大 54ms，硬门 80ms 全部通过，50ms 目标两次超出；不得只报告早先 23ms 最好轮次。
+
+## 保持率、每日安排与播放位置接线
+
+设置页使用共享 learning_settings/set_learning_settings/set_study_limits，百分比仅做单位换算并 round 显示；留空日安排传 null。复习页展示 review_queue_summary 的完成、剩余及延后数量，rate 和队列查询携带当前系统 UTC 分钟偏移；Dart 不计日、不算配额或间隔。系统课程保存调用 file_picker.saveFile 并保留返回 URI，不把 Android content URI 当本地路径。
+
+progress_dirty 是 Rust 的单次保存提示；设备 apply 后异步串行写 outbox，不阻塞 Tick。保存 payload 捕获返回 view 的 material_id/sentence_id/position/mode/pending_mode/rate，切课不会写错归属。后台 save_playback 不调用 beginOperation、不清理取消标志；失败保留原 UUID，可从进度页重试。对应真实磁盘及受阻 API 测试已通过：书签尚在保存时下一 Tick 仍返回，原课程及原请求保持不变。设置、nullable 日安排、时区输入、IME/阅读稿和两种小屏六页等本批 9 项组件检查通过。
+
+原生 runner 已移除 Windows headless.exe 依赖，用应用内 loopback HTTP 的明确分组夹具经真实 Native importSubtitle 导入。新增 tool/fixtures/video-clock.mp4 为彩色 testsrc2，旧黑色解码夹具保持原样。第五轮将验证实际倍速/AB音频时钟/句末外部音轨、数据库关闭重开书签、彩色解码帧、保持率与每日安排重开；运行前不得将这些新增项记为通过。系统保存对话框的实际点击仍不由此 runner 证明。

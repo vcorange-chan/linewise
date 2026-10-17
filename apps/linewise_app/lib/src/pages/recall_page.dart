@@ -23,6 +23,19 @@ class RecallPage extends StatelessWidget {
             ),
           ],
         ),
+        if (workspace?.reviewSummary.isNotEmpty == true) ...[
+          Text(
+            '今日已完成：新句 ${(workspace!.reviewSummary['completed'] as Map)['new_cards']} · 复习 ${(workspace.reviewSummary['completed'] as Map)['review_cards']}',
+          ),
+          Text(
+            '今日剩余安排：新句 ${workspace.reviewSummary['remaining_new'] ?? '不限'} · 复习 ${workspace.reviewSummary['remaining_reviews'] ?? '不限'}',
+          ),
+          if (workspace.reviewSummary['deferred_new'] != 0 ||
+              workspace.reviewSummary['deferred_reviews'] != 0)
+            Text(
+              '未纳入今日自动安排：新句 ${workspace.reviewSummary['deferred_new']} · 复习 ${workspace.reviewSummary['deferred_reviews']}',
+            ),
+        ],
         if (workspace?.reviews.isEmpty != false)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),

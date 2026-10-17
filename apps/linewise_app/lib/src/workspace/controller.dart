@@ -63,10 +63,17 @@ class WorkspaceController extends ChangeNotifier {
     'routes': <String, dynamic>{},
   };
   Map<String, dynamic> preferences = {};
+  double desiredRetention = 0.9;
+  Map<String, dynamic> studyLimits = {
+    'new_per_day': null,
+    'review_per_day': null,
+  };
+  Map<String, dynamic> reviewSummary = {};
   final List<Map<String, dynamic>> events = [];
   int _sequence = 0;
   Timer? _eventPoll;
   bool _polling = false;
+  Future<void> _progressWrites = Future.value();
 
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -116,11 +123,20 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
+    final learning =
+        await api.query({'learning_settings': <String, dynamic>{}}) as Map;
+    _applyLearningSettings(learning);
     library = (await api.query({'library': <String, dynamic>{}}) as List)
         .cast<Map<String, dynamic>>();
-    reviews = (await api.query({
-      'review_queue': {'now_ms': DateTime.now().millisecondsSinceEpoch},
-    }) as List).cast<Map<String, dynamic>>();
+    reviewSummary = Map<String, dynamic>.from(
+      await api.query({
+        'review_queue_summary': {
+          'now_ms': DateTime.now().millisecondsSinceEpoch,
+          'utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
+        },
+      }) as Map,
+    );
+    reviews = (reviewSummary['entries'] as List).cast<Map<String, dynamic>>();
     pending = await outbox.pending();
     _notify();
   }
@@ -170,6 +186,7 @@ class WorkspaceController extends ChangeNotifier {
         'material_id': materialId,
         'sentence_id': currentSentence!['sentence_id'],
         'rating': rating,
+        'utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
       });
       await refresh();
       notice = '复习记录已保存。';
@@ -218,7 +235,7 @@ class WorkspaceController extends ChangeNotifier {
       } else {
         await playbackIntent({'snapshot': <String, dynamic>{}});
       }
-      notice = course?['reading_notice'] as String? ?? '字幕已导入，可审查原文或继续整理文稿。';
+      notice = readingOnly ? '阅读稿已保存在本机。' : '字幕已导入，可审查原文或继续整理文稿。';
     });
   }
 
@@ -319,6 +336,55 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
+  Future<void> saveLearningTarget(String percentText) async {
+    final percent = double.tryParse(percentText.trim());
+    if (percent == null || !percent.isFinite) {
+      notice = '请输入目标保持率的百分比。';
+      _notify();
+      return;
+    }
+    await run(() async {
+      final value = await _write('set_learning_settings', {
+        'desired_retention': percent / 100,
+      }) as Map;
+      _applyLearningSettings(value);
+      notice = '学习目标已保存，之后的复习安排使用这一目标。';
+    });
+  }
+
+  void _applyLearningSettings(Map value) {
+    desiredRetention = (value['desired_retention'] as num).toDouble();
+    studyLimits = Map<String, dynamic>.from(
+      value['study_limits'] as Map? ??
+          {'new_per_day': null, 'review_per_day': null},
+    );
+  }
+
+  Future<void> saveStudyLimits(String newText, String reviewText) async {
+    int? parse(String text) =>
+        text.trim().isEmpty ? null : int.tryParse(text.trim());
+    final fresh = parse(newText), review = parse(reviewText);
+    if ((newText.trim().isNotEmpty && fresh == null) ||
+        (reviewText.trim().isNotEmpty && review == null) ||
+        [
+          fresh,
+          review,
+        ].whereType<int>().any((value) => value < 0 || value > 0xffffffff)) {
+      notice = '请输入非负整数，留空表示不限。';
+      _notify();
+      return;
+    }
+    await run(() async {
+      final value = await _write('set_study_limits', {
+        'new_per_day': fresh,
+        'review_per_day': review,
+      }) as Map;
+      _applyLearningSettings(value);
+      await refresh();
+      notice = '每日安排已保存，手动练习仍可继续。';
+    });
+  }
+
   Future<void> retry(PendingWrite request) async {
     await run(() async {
       final result = await api.write(request);
@@ -374,8 +440,42 @@ class WorkspaceController extends ChangeNotifier {
     playback = value;
     await device?.apply(value);
     await onPlayback?.call(value);
+    if (value['progress_dirty'] == true) _savePlaybackLater(value);
     if (changed) _notify();
   }
+
+  void _savePlaybackLater(Map<String, dynamic> view) {
+    final payload = <String, dynamic>{
+      for (final field in const [
+        'material_id',
+        'sentence_id',
+        'position_ms',
+        'mode',
+        'pending_mode',
+        'rate',
+      ])
+        field: view[field],
+    };
+    _progressWrites = _progressWrites
+        .then((_) async {
+          try {
+            await _write('save_playback', payload);
+          } catch (_) {
+            if (!_disposed) {
+              notice ??= '播放位置暂未保存，可在进度页使用原请求重试。';
+              try {
+                pending = await outbox.pending();
+              } catch (_) {}
+              _notify();
+            }
+          }
+        })
+        .catchError((Object _) {});
+    unawaited(_progressWrites);
+  }
+
+  /// Graceful close/acceptance can await IO; audio ticks never wait for it.
+  Future<void> flushPlaybackProgress() => _progressWrites;
 
   Future<void> pollEvents() async {
     if (_disposed || _polling || !ready) return;

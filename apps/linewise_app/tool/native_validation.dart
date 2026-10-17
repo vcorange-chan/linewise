@@ -1,5 +1,5 @@
-/// Runs inside the real Windows runner with its actual plugins and Rust DLL.
-/// The grouping replay is an explicit offline fixture, never provider evidence.
+/// Runs inside the real platform runner with its actual plugins and Rust.
+/// The loopback grouping route is a fixture, never external-provider evidence.
 library;
 
 import 'dart:async';
@@ -11,8 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:linewise_app/src/rust/frb_generated.dart';
+import 'package:linewise_app/src/rust/api/session.dart' as native;
 import 'package:linewise_app/src/shell/nav_model.dart';
 import 'package:linewise_app/src/shell/shell_scaffold.dart';
 import 'package:linewise_app/src/theme.dart';
@@ -22,6 +24,7 @@ import 'package:linewise_app/src/workspace/platform.dart';
 
 const base = String.fromEnvironment('LINEWISE_SMOKE_ROOT');
 const repo = String.fromEnvironment('LINEWISE_REPO');
+const mediaPath = String.fromEnvironment('LINEWISE_SMOKE_MEDIA');
 final report = <String, dynamic>{
   'platform': Platform.operatingSystem,
   'grouping_fixture': true,
@@ -58,8 +61,14 @@ class _CaptureDevice implements PlaybackDevice {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (base.isEmpty || repo.isEmpty) throw StateError('Set both smoke paths');
-  final root = await Directory(base).create(recursive: true);
+  if (Platform.isWindows && (base.isEmpty || repo.isEmpty)) {
+    throw StateError('Set both smoke paths');
+  }
+  final root = await Directory(
+    base.isNotEmpty
+        ? base
+        : '${(await getApplicationSupportDirectory()).path}/native-proof-${DateTime.now().millisecondsSinceEpoch}',
+  ).create(recursive: true);
   final proof = File('${root.path}/native_validation.json');
   FlutterError.onError = (details) {
     (report['errors'] as List).add(details.exceptionAsString());
@@ -71,34 +80,26 @@ Future<void> main() async {
     exit(2);
   });
   WorkspaceController? workspace;
+  HttpServer? fixture;
   try {
-    final script = File('${root.path}/seed.jsonl');
-    await script.writeAsString(
-      '${jsonEncode({
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'process_subtitle',
-        'params': {'idempotency_key': const Uuid().v7(), 'source': utf8.encode('1\n00:00:00,000 --> 00:00:00,400\nhello world\n\n2\n00:00:00,400 --> 00:00:00,800\ngood morning\n'), 'format': 'srt', 'language': 'en', 'media_duration_ms': 1000},
-      })}\n',
-    );
-    final replay = File('${root.path}/groups.json');
-    await replay.writeAsString('[{"groups":[[0],[1]]}]');
-    final seeded = await Process.run(
-      '$repo/target/debug/linewise-headless.exe',
-      [
-        '--db',
-        '${root.path}/linewise.sqlite',
-        '--script',
-        script.path,
-        '--replay',
-        replay.path,
-      ],
-    );
-    require(seeded.exitCode == 0, 'Fixture import: ${seeded.stderr}');
-    final imported =
-        jsonDecode((seeded.stdout as String).trim())['result'] as Map;
-    final material = imported['material_id'] as String;
-    report['material_id'] = material;
+    fixture = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var fixtureCalls = 0;
+    fixture.listen((request) async {
+      await utf8.decoder.bind(request).join();
+      fixtureCalls++;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'choices': [
+            {
+              'finish_reason': 'stop',
+              'message': {'content': '{"groups":[[0],[1]]}'},
+            },
+          ],
+        }),
+      );
+      await request.response.close();
+    });
     await RustLib.init();
     final pauses = <int>[];
     late WorkspaceController controller;
@@ -125,16 +126,47 @@ Future<void> main() async {
     workspace = controller;
     await controller.start();
     require(controller.ready, 'Native database did not open');
-    await controller.openCourse(material);
+    final fixtureConfig = {
+      'profiles': [
+        {
+          'id': 'fixture-group',
+          'endpoint': 'http://127.0.0.1:${fixture.port}/chat/completions',
+          'model': 'offline-fixture-only',
+          'credential_ref': 'fixture-key',
+          'timeout_ms': 10000,
+        },
+      ],
+      'routes': {'group_fragments': 'fixture-group'},
+    };
+    await controller.api.configure(fixtureConfig, {
+      'fixture-key': 'synthetic-fixture-credential',
+    });
+    controller.serviceConfig = fixtureConfig;
+    final subtitle = File('${root.path}/selected.srt');
+    await subtitle.writeAsString(
+      '1\n00:00:00,000 --> 00:00:00,400\nhello world\n\n2\n00:00:00,400 --> 00:00:00,800\ngood morning\n',
+    );
+    await controller.importSubtitle(subtitle.path, 'en');
+    final material = controller.materialId;
+    report['local_fixture_requests'] = fixtureCalls;
+    report['import_notice'] = controller.notice;
+    require(
+      material != null && fixtureCalls > 0,
+      'Actual subtitle import did not use the explicit local fixture route',
+    );
+    report['material_id'] = material;
     require(
       controller.sentences.length == 2,
       'Native course projection missing',
     );
-    controller.preferences = {
-      'ffmpeg_path': r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffmpeg.exe',
-      'ffprobe_path':
-          r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffprobe.exe',
-    };
+    controller.preferences = Platform.isWindows
+        ? {
+            'ffmpeg_path':
+                r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffmpeg.exe',
+            'ffprobe_path':
+                r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffprobe.exe',
+          }
+        : {};
     final nav = ShellNav();
     final capture = GlobalKey();
     runApp(
@@ -148,9 +180,17 @@ Future<void> main() async {
       ),
     );
     await frame();
-    await controller.attachMedia(
-      '$repo/crates/linewise-media/android/src/androidTest/assets/media-local-video.mp4',
+    final chosenMedia = mediaPath.isNotEmpty
+        ? mediaPath
+        : '$repo/apps/linewise_app/tool/fixtures/video-clock.mp4';
+    final sourceBytes = await File(chosenMedia).readAsBytes();
+    await controller.attachMedia(chosenMedia);
+    require(
+      base64Encode(sourceBytes) ==
+          base64Encode(await File(chosenMedia).readAsBytes()),
+      'Source video was changed during audio preparation',
     );
+    report['source_video_unchanged'] = true;
     report['after_attach_playback'] = controller.playback;
     require(
       controller.playback?['audio_path'] != null,
@@ -184,6 +224,94 @@ Future<void> main() async {
       pauses.every((delta) => delta <= 80 && delta >= -50),
       'Sentence pause exceeded 80ms: $pauses',
     );
+    await controller.playbackIntent({
+      'mode': {'mode': 'continuous'},
+    });
+    await controller.playbackIntent({
+      'select': {'sentence_id': first},
+    });
+    await controller.playbackIntent({
+      'rate': {'rate': 1.25},
+    });
+    final nativeRate = double.tryParse(
+      await device.readPlaybackProperty('speed') ?? '',
+    );
+    require(nativeRate == 1.25, 'Native playback speed did not change');
+    report['native_rate'] = nativeRate;
+    await controller.playbackIntent({
+      'loop': {'start_ms': 0, 'end_ms': 200},
+    });
+    await controller.playbackIntent({'play': <String, dynamic>{}});
+    final loopClock = Stopwatch()..start();
+    int? priorPosition;
+    var wraps = 0;
+    var maxLoopPosition = 0;
+    while (loopClock.elapsedMilliseconds < 700) {
+      final position = await device.readAudioClockMs();
+      if (position != null) {
+        if (priorPosition != null && position < priorPosition - 60) wraps++;
+        if (position > maxLoopPosition) maxLoopPosition = position;
+        priorPosition = position;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    require(
+      wraps >= 2 && maxLoopPosition <= 280,
+      'Native AB loop failed: $wraps wraps, max=$maxLoopPosition',
+    );
+    report['native_ab_loop'] = {
+      'wraps': wraps,
+      'maximum_position_ms': maxLoopPosition,
+    };
+    await controller.playbackIntent({
+      'loop': {'start_ms': null, 'end_ms': null},
+    });
+    await controller.playbackIntent({
+      'rate': {'rate': 1.0},
+    });
+    await controller.playbackIntent({
+      'select': {'sentence_id': first},
+    });
+    await controller.playbackIntent({'play': <String, dynamic>{}});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await controller.playbackIntent({
+      'mode': {'mode': 'intensive'},
+    });
+    require(
+      controller.playback?['pending_mode'] == 'intensive',
+      'Mode switch did not defer to sentence boundary',
+    );
+    final switchClock = Stopwatch()..start();
+    while (controller.playback?['playing'] == true &&
+        switchClock.elapsedMilliseconds < 3000) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final externalTrack = await device.readPlaybackProperty(
+      'current-tracks/audio/external-filename',
+    );
+    require(
+      controller.playback?['mode'] == 'intensive' &&
+          controller.playback?['audio_track'] == 'clean' &&
+          externalTrack != null &&
+          Uri.decodeFull(externalTrack)
+              .replaceAll('\\', '/')
+              .endsWith('/clean.wav'),
+      'Sentence-boundary switch did not select the real clean audio track: $externalTrack',
+    );
+    report['native_boundary_audio_track'] = externalTrack;
+    await controller.flushPlaybackProgress();
+    final bookmarkPosition = controller.playback?['position_ms'];
+    await native.closeSession();
+    await controller.api.open('${root.path}/linewise.sqlite');
+    await controller.openCourse(material!);
+    require(
+      controller.playback?['position_ms'] == bookmarkPosition &&
+          controller.playback?['playing'] == false &&
+          controller.playback?['mode'] == 'intensive',
+      'Fresh Rust session did not restore the paused bookmark',
+    );
+    report['playback_bookmark_restart'] = true;
     await controller.submit('a different answer', false);
     require(
       controller.score?['outcome'] == 'scored',
@@ -204,6 +332,25 @@ Future<void> main() async {
     await File('${root.path}/native-video-frame.png')
         .writeAsBytes(decodedFrame!, flush: true);
     report['native_video_frame'] = '${root.path}/native-video-frame.png';
+    final codec = await ui.instantiateImageCodec(decodedFrame);
+    final videoFrame = (await codec.getNextFrame()).image;
+    final pixels = (await videoFrame.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    ))!.buffer.asUint8List();
+    final colors = <int>{};
+    for (var pixel = 0; pixel + 3 < pixels.length; pixel += 16) {
+      colors.add(
+        (pixels[pixel] << 16) | (pixels[pixel + 1] << 8) | pixels[pixel + 2],
+      );
+    }
+    require(colors.length > 8, 'Video frame has no recognizable color pattern');
+    report['video_frame_pixels'] = {
+      'width': videoFrame.width,
+      'height': videoFrame.height,
+      'sample_colors': colors.length,
+    };
+    videoFrame.dispose();
+    codec.dispose();
     captureDevice.maskTexture = true;
     report['study_texture_masked'] = true;
     for (final page in ShellPageId.values) {
@@ -257,6 +404,18 @@ Future<void> main() async {
       final settings = settingsClient();
       try {
         await settings.start();
+        await settings.saveLearningTarget('93');
+        require(
+          (settings.desiredRetention * 100).round() == 93,
+          'Native retention target did not save',
+        );
+        await settings.saveStudyLimits('0', '0');
+        require(
+          settings.studyLimits['new_per_day'] == 0 &&
+              settings.studyLimits['review_per_day'] == 0 &&
+              (settings.desiredRetention * 100).round() == 93,
+          'Daily limits changed the retention target',
+        );
         await settings.saveSettings(
           {'profiles': <dynamic>[], 'routes': <String, dynamic>{}},
           {'smoke-credential': 'smoke-secret-value'},
@@ -281,19 +440,43 @@ Future<void> main() async {
         try {
           await reopened.start();
           require(
-            reopened.ready && reopened.preferences['smoke_setting'] == true,
+            reopened.ready &&
+                reopened.preferences['smoke_setting'] == true &&
+                (reopened.desiredRetention * 100).round() == 93 &&
+                reopened.studyLimits['new_per_day'] == 0 &&
+                reopened.studyLimits['review_per_day'] == 0,
             'Settings restart failed',
+          );
+          report['daily_limits_restart'] = Map<String, dynamic>.from(
+            reopened.studyLimits,
           );
         } finally {
           reopened.dispose();
         }
         report['settings_restart_and_secret_separation'] = true;
+        report['retention_target_restart_percent'] = 93;
       } finally {
         settings.dispose();
       }
     } finally {
       await secure.delete(key: key);
     }
+    final second = controller.sentences[1]['sentence_id'] as String;
+    await controller.playbackIntent({
+      'select': {'sentence_id': second},
+    });
+    await controller.submit('another wrong answer', false);
+    require(
+      controller.reviews.isEmpty &&
+          (controller.reviewSummary['deferred_new'] as int) >= 1,
+      'Zero daily limit did not defer the new automatic card',
+    );
+    await controller.rate('again');
+    require(
+      controller.notice == '复习记录已保存。',
+      'Daily limit incorrectly blocked explicit practice',
+    );
+    report['daily_limits_manual_practice_allowed'] = true;
     // Measure null-track invalidation while playing, not an already paused view.
     await controller.playbackIntent({
       'select': {'sentence_id': first},
@@ -365,6 +548,8 @@ Future<void> main() async {
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');
   } finally {
+    await fixture?.close(force: true);
+    await workspace?.flushPlaybackProgress();
     workspace?.dispose();
     watchdog.cancel();
     await proof.writeAsString(

@@ -80,9 +80,11 @@ class NativeWorkspaceApi implements WorkspaceApi {
 
   @override
   Future<dynamic> write(PendingWrite request) async {
-    _cancelRequested = false;
-    await native.beginOperation(requestId: request.id);
-    _continueOperation();
+    if (request.route != 'save_playback') {
+      _cancelRequested = false;
+      await native.beginOperation(requestId: request.id);
+      _continueOperation();
+    }
     final payload = request.payload;
     switch (request.route) {
       case 'import_audio':
@@ -202,6 +204,10 @@ class NativeWorkspaceApi implements WorkspaceApi {
               'request_id': request.id,
               'source_path': source,
               'source_media_path': original,
+              'ffmpeg_path': Platform.isAndroid ? null : payload['ffmpeg_path'],
+              'ffprobe_path': Platform.isAndroid
+                  ? null
+                  : payload['ffprobe_path'],
             }),
             nowMs: request.createdAt,
           ),
@@ -209,6 +215,9 @@ class NativeWorkspaceApi implements WorkspaceApi {
       case 'dictation':
       case 'rate':
       case 'review':
+      case 'set_learning_settings':
+      case 'set_study_limits':
+      case 'save_playback':
         return query({
           request.route: {
             ...payload,
@@ -315,6 +324,16 @@ Future<String> _copyPicked(
 Future<String?> pickExecutable() async {
   final result = await FilePicker.pickFile();
   return result?.path;
+}
+
+Future<Uri?> saveCourseToUser(WorkspaceController workspace) async {
+  final exported = await workspace.exportCourse();
+  return FilePicker.saveFile(
+    fileName: 'linewise-course-${workspace.materialId}.json',
+    bytes: await exported.readAsBytes(),
+    mimeType: 'application/json',
+    dialogTitle: '保存课程',
+  );
 }
 
 class MediaKitDevice implements PlaybackDevice {
@@ -433,6 +452,11 @@ class MediaKitDevice implements PlaybackDevice {
   /// Texture through RepaintBoundary. Used for explicit platform acceptance.
   Future<Uint8List?> captureVideoFrame() async =>
       _player?.screenshot(format: 'image/png');
+
+  Future<String?> readPlaybackProperty(String name) async {
+    final platform = _player?.platform;
+    return platform is NativePlayer ? platform.getProperty(name) : null;
+  }
 
   @override
   Widget buildVideo() {

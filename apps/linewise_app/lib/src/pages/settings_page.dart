@@ -37,6 +37,9 @@ class _SettingsPageState extends State<SettingsPage> {
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
   final _paths = <String, TextEditingController>{};
+  final _retention = TextEditingController();
+  final _newPerDay = TextEditingController();
+  final _reviewPerDay = TextEditingController();
   static const _operations = {
     'group_fragments': '整理句子',
     'rewrite_sentence': '文稿整理',
@@ -55,6 +58,10 @@ class _SettingsPageState extends State<SettingsPage> {
   };
   void _load(WorkspaceController workspace) {
     _loaded = true;
+    _retention.text = (workspace.desiredRetention * 100).round().toString();
+    _newPerDay.text = workspace.studyLimits['new_per_day']?.toString() ?? '';
+    _reviewPerDay.text =
+        workspace.studyLimits['review_per_day']?.toString() ?? '';
     for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
       _profiles.add(
         _Profile(
@@ -90,6 +97,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
+    _retention.dispose();
+    _newPerDay.dispose();
+    _reviewPerDay.dispose();
     for (final profile in _profiles) {
       profile.dispose();
     }
@@ -198,6 +208,53 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         const SizedBox(height: 10),
         const Text('独立核对请选择与文稿整理不同的模型。'),
+        const SizedBox(height: 24),
+        const Text('学习目标', style: TextStyle(fontSize: 17)),
+        const Text('目标保持率用于安排之后的复习，已有学习记录会保留。'),
+        TextField(
+          key: const ValueKey('desired-retention'),
+          controller: _retention,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: '目标保持率（%）'),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            key: const ValueKey('save-learning-target'),
+            onPressed: !available
+                ? null
+                : () => workspace!.saveLearningTarget(_retention.text),
+            child: const Text('保存学习目标'),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text('每日安排', style: TextStyle(fontSize: 17)),
+        const Text('留空表示不限；只影响自动复习队列，手动练习可以继续。'),
+        TextField(
+          key: const ValueKey('new-per-day'),
+          controller: _newPerDay,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: '每日新句'),
+        ),
+        TextField(
+          key: const ValueKey('review-per-day'),
+          controller: _reviewPerDay,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: '每日复习句'),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            key: const ValueKey('save-study-limits'),
+            onPressed: !available
+                ? null
+                : () => workspace!.saveStudyLimits(
+                    _newPerDay.text,
+                    _reviewPerDay.text,
+                  ),
+            child: const Text('保存每日安排'),
+          ),
+        ),
         const SizedBox(height: 24),
         const Text('本地工具', style: TextStyle(fontSize: 17)),
         const Text(
