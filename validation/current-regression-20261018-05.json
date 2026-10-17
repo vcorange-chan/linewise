@@ -1,0 +1,69 @@
+{
+  "validation_id": "current-regression-20261018-05",
+  "source_commit": "14e011d5fa2caef307751d53306af1080fa9c543",
+  "execution_head": "98f6215ce17ddf566c72f55463bb54ed36f592e5",
+  "execution_head_diff_is_validation_only": [
+    "validation/releases/geek-candidate-ecd5bc5e-build.json",
+    "validation/windows-entry-expanded-ecd5-20261018-01.json"
+  ],
+  "scope": [
+    "Empty text, empty word list, exact zero-duration decoder markers omitted from cue projection only",
+    "Every original segment still checked against exact chunk frames before marker projection",
+    "Visible cue source indices retained; successful legacy word projection unchanged",
+    "CTC settings label specifies an actual model file"
+  ],
+  "rust": {
+    "command": "cargo test --workspace --all-features --quiet",
+    "exit_code": 0,
+    "suites": 98,
+    "passed": 590,
+    "failed": 0,
+    "ignored": 20
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-features --all-targets -- -D warnings",
+    "exit_code": 0
+  },
+  "flutter": {
+    "command": "flutter test --reporter expanded",
+    "exit_code": 0,
+    "passed": 100,
+    "failed": 0,
+    "skipped": 8,
+    "skips": "Two native bridge/import plus six entry tests require explicit binary paths; actual artifact tests recorded separately."
+  },
+  "dart_analyze": {
+    "exit_code": 0,
+    "result": "No issues found!"
+  },
+  "artifacts": {
+    "rust": {
+      "path": "target/current-rust-tests-05.log",
+      "sha256": "12bbd742b8b72bf16a28b91983c62ee47aae89e5b05f8842a875a5d9d454d27e"
+    },
+    "clippy": {
+      "path": "target/current-clippy-05.log",
+      "sha256": "e484812dffcb45782aaa04052d8457a09f78877f7bdb5a5d220192362397634d"
+    },
+    "flutter": {
+      "path": "apps/linewise_app/build/current-flutter-tests-09.log",
+      "sha256": "6088e069c8f6c44e989176fa058b7ef73d54442972bc227bb5b45a94d5ef42bd"
+    },
+    "analyze": {
+      "path": "apps/linewise_app/build/current-dart-analyze-09.log",
+      "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+    }
+  },
+  "actual_previous_candidate_proof": "validation/windows-entry-expanded-ecd5-20261018-01.json",
+  "android_lifecycle_proof": "crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json",
+  "limits": [
+    "Newest 14e011d Windows native artifact verification is separate and pending at record creation",
+    "No real semantic API or human listening acceptance",
+    "No four-hour inference completion or full-App memory pass from these tests"
+  ],
+  "progress": {
+    "completed": 41,
+    "total": 60,
+    "percent": 68.3
+  }
+}
