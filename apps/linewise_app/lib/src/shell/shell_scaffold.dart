@@ -1,0 +1,376 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../bridge/commands.dart';
+import '../bridge/bridge.dart';
+import '../pages/import_page.dart';
+import '../pages/progress_page.dart';
+import '../pages/recall_page.dart';
+import '../pages/review_page.dart';
+import '../pages/settings_page.dart';
+import '../pages/study_page.dart';
+import '../theme.dart';
+import 'command_palette.dart';
+import 'nav_model.dart';
+import 'widgets.dart';
+
+/// 壳骨架：左轨（6 页）+ 面包屑顶栏 + 视图区 + 状态栏。
+///
+/// 导航红线 2：栈深 ≤ 2——一级页互为平级，跨页跳转（演示路径）只入
+/// 一层；Android 返回键（PopScope）与 Esc 同效，至多一次回到上级。
+class ShellPage extends StatefulWidget {
+  const ShellPage({super.key});
+
+  @override
+  State<ShellPage> createState() => _ShellPageState();
+}
+
+class _ShellPageState extends State<ShellPage> {
+  final BridgeController _bridge = BridgeController();
+  final ShellNav _nav = ShellNav();
+  bool _paletteOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bridge.start();
+  }
+
+  @override
+  void dispose() {
+    _bridge.dispose();
+    _nav.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_nav, _bridge]),
+      builder: (context, _) => _buildFrame(),
+    );
+  }
+
+  Widget _buildFrame() {
+    // 快捷键：1–6 切页（左轨同序）、Esc 返回（与 Android 返回键同效，红线 2）、
+    // ⌘K / Ctrl+K 命令面板。全部为导航转发，无业务。
+    final bindings = <ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.digit1): () => _nav.selectRoot(ShellPageId.import),
+      const SingleActivator(LogicalKeyboardKey.digit2): () => _nav.selectRoot(ShellPageId.progress),
+      const SingleActivator(LogicalKeyboardKey.digit3): () => _nav.selectRoot(ShellPageId.review),
+      const SingleActivator(LogicalKeyboardKey.digit4): () => _nav.selectRoot(ShellPageId.study),
+      const SingleActivator(LogicalKeyboardKey.digit5): () => _nav.selectRoot(ShellPageId.recall),
+      const SingleActivator(LogicalKeyboardKey.digit6): () => _nav.selectRoot(ShellPageId.settings),
+      const SingleActivator(LogicalKeyboardKey.escape): () {
+        if (_paletteOpen) {
+          setState(() => _paletteOpen = false);
+        } else {
+          _nav.pop();
+        }
+      },
+      const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+          setState(() => _paletteOpen = !_paletteOpen),
+      const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+          setState(() => _paletteOpen = !_paletteOpen),
+    };
+
+    return PopScope(
+      canPop: _nav.depth == 1, // 根层交给系统返回（退出）；跳转层壳内消化
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _nav.pop();
+      },
+      child: CallbackShortcuts(
+        bindings: bindings,
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: Stack(
+              children: [
+                Row(
+                  children: [
+                    _Rail(nav: _nav, onPalette: () => setState(() => _paletteOpen = true)),
+                    const VerticalDivider(width: 1, thickness: 1, color: ShellColors.line),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          _TopBar(bridge: _bridge, nav: _nav, onPalette: () => setState(() => _paletteOpen = true)),
+                          if (_bridge.engine == EngineStatus.degraded)
+                            _DegradedBanner(notice: _bridge.degradeNotice),
+                          Expanded(child: _buildPage()),
+                          _StatusBar(nav: _nav),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (_paletteOpen)
+                  CommandPalette(
+                    nav: _nav,
+                    onClose: () => setState(() => _paletteOpen = false),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // TODO(R5)：六页注入方式现状不统一（六种接法）；ViewState 接入时
+  // 统一注入方式（单一 InheritedWidget/Provider 或统一切面参数），
+  // 避免接法扩散。
+  Widget _buildPage() => switch (_nav.current) {
+        ShellPageId.import => ImportPage(nav: _nav),
+        ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
+        ShellPageId.review => ReviewPage(nav: _nav),
+        ShellPageId.study => const StudyPage(),
+        ShellPageId.recall => RecallPage(nav: _nav),
+        ShellPageId.settings => const SettingsPage(),
+      };
+}
+
+/// 左轨：图标 + 页名 + 数字键位。
+class _Rail extends StatelessWidget {
+  const _Rail({required this.nav, required this.onPalette});
+
+  final ShellNav nav;
+  final VoidCallback onPalette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      color: ShellColors.bg1,
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: ShellColors.bg3,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: ShellColors.line2),
+            ),
+            child: const Text(
+              '逐',
+              style: TextStyle(
+                fontFamily: 'Consolas',
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: ShellColors.accent,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final page in ShellPageId.values)
+            _RailButton(
+              page: page,
+              selected: nav.current == page,
+              onTap: () => nav.selectRoot(page),
+            ),
+          const Spacer(),
+          _RailButton(
+            glyph: '⌘',
+            label: '命令',
+            hint: 'K',
+            selected: false,
+            onTap: onPalette,
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _RailButton extends StatelessWidget {
+  const _RailButton({
+    required this.selected,
+    required this.onTap,
+    this.page,
+    this.glyph,
+    this.label,
+    this.hint,
+  }) : assert(page != null || (glyph != null && label != null && hint != null));
+
+  final ShellPageId? page;
+  final String? glyph;
+  final String? label;
+  final String? hint;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? ShellColors.accent : ShellColors.fg2;
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    page?.glyph ?? glyph!,
+                    style: TextStyle(
+                      fontFamily: 'Consolas',
+                      fontSize: 16,
+                      height: 1.1,
+                      color: color,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    page?.label ?? label!,
+                    style: TextStyle(fontSize: 10, color: color),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 6,
+            child: Text(page?.hint ?? hint!, style: mono(9)),
+          ),
+          if (selected)
+            Positioned(
+              left: 0,
+              top: 12,
+              bottom: 12,
+              child: Container(width: 2, color: ShellColors.accent),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 顶栏：面包屑 + 引擎状态 + 命令入口。
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.bridge, required this.nav, required this.onPalette});
+
+  final BridgeController bridge;
+  final ShellNav nav;
+  final VoidCallback onPalette;
+
+  @override
+  Widget build(BuildContext context) {
+    final (dot, label, color) = switch (bridge.engine) {
+      EngineStatus.connecting => ('○', '连接中…', ShellColors.fg2),
+      // serverVersion（crate 版本串）不进 UI——红线 3 禁技术术语，
+      // 字段保留供未来诊断面。
+      EngineStatus.ready => ('●', '已就绪', ShellColors.ok),
+      EngineStatus.degraded => ('●', '未就绪 · 仅浏览', ShellColors.warn),
+    };
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: const BoxDecoration(
+        color: ShellColors.bg1,
+        border: Border(bottom: BorderSide(color: ShellColors.line)),
+      ),
+      child: Row(
+        children: [
+          Text.rich(
+            TextSpan(
+              text: '逐句',
+              style: const TextStyle(fontSize: 12, color: ShellColors.fg2),
+              children: [
+                const TextSpan(text: '  /  '),
+                TextSpan(
+                  text: nav.current.label,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ShellColors.fg,
+                  ),
+                ),
+                if (nav.isPushed)
+                  TextSpan(
+                    text: '  ·  来自${nav.root.label}',
+                    style: mono(11.5, ShellColors.fg2),
+                  ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          AppChip(
+            '$dot $label',
+            color: color,
+            onTap: bridge.engine == EngineStatus.ready
+                ? () async {
+                    // 命令通道探针：点按发送一次探针命令（壳只转发）。
+                    try {
+                      await bridge.commands.send(const PingCommand());
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('连接正常')),
+                        );
+                      }
+                    } catch (_) {}
+                  }
+                : null,
+          ),
+          const SizedBox(width: 8),
+          AppChip('⌘K 命令', onTap: onPalette),
+        ],
+      ),
+    );
+  }
+}
+
+/// 握手失败降级条（Q9：降级不阻塞浏览）。
+class _DegradedBanner extends StatelessWidget {
+  const _DegradedBanner({required this.notice});
+
+  final String notice;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: const BoxDecoration(
+        color: Color(0xFF2A230F),
+        border: Border(bottom: BorderSide(color: Color(0xFF5A4A1F))),
+      ),
+      child: Text(notice, style: const TextStyle(fontSize: 12, color: ShellColors.warn)),
+    );
+  }
+}
+
+/// 底部状态栏：当前页 | 隐私三则。
+class _StatusBar extends StatelessWidget {
+  const _StatusBar({required this.nav});
+
+  final ShellNav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        color: ShellColors.bg1,
+        border: Border(top: BorderSide(color: ShellColors.line)),
+      ),
+      child: Row(
+        children: [
+          Text(nav.current.label, style: mono(11)),
+          const Spacer(),
+          Text(
+            '数据仅存本机 · 无需账号 · 视频不出设备',
+            style: mono(11),
+          ),
+        ],
+      ),
+    );
+  }
+}
