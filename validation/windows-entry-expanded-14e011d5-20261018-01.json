@@ -23,7 +23,8 @@
   "candidate_schema_source_sha256": {
     "crates/linewise-app/src/workspace.rs": "a3f9bf75ec7fa40630e21961076adb9dca8872921fff2c88ea488b6e1e8d5b66",
     "crates/linewise-app/src/playback.rs": "17875938fcba8f1f7f8217d185d464a2b400aead373dec8b21e91d54e229c1d9",
-    "crates/linewise-bootstrap/src/processing_api.rs": "1782e69b62226942426b908c16ddbf1f3d02129212793c5377dbd2165f57f96b"
+    "crates/linewise-bootstrap/src/processing_api.rs": "1782e69b62226942426b908c16ddbf1f3d02129212793c5377dbd2165f57f96b",
+    "crates/linewise-bootstrap/src/processing_queue.rs": "04bc7889044d0e1a51f529c4e2783f98ce2f3672e04cee480c94be3783ff2260"
   },
   "test": {
     "path": "apps/linewise_app/test/native_entry_contract_test.dart",
@@ -105,7 +106,27 @@
     "review_choices_scope": "restore after actual practice forks revision, old course preserved; use_clean resets selection on unpracticed revision; adopt_ungrounded rejects absent speculation, no fabricated grounded analysis",
     "legacy_direct_entry_success_exercised": [
       "process_subtitle (headless seed then FFI same request/service replay)"
-    ]
+    ],
+    "processing_command_variants": [
+      "native_audio_source",
+      "subtitle",
+      "text",
+      "text_file",
+      "audio_source",
+      "audio_pcm",
+      "local_transcript",
+      "prepare"
+    ],
+    "processing_variant_count": 8,
+    "processing_payload_variants_not_exercised": [
+      "native_audio_source",
+      "text_file",
+      "audio_source",
+      "audio_pcm",
+      "local_transcript",
+      "prepare"
+    ],
+    "direct_entry_counterpart_note": "FFI process_text maps to queued TextFile and RPC process_text_file; RPC process_text is in-memory Text. attach_audio is a direct legacy entry, not a ProcessingCommand variant."
   },
   "comparison_rules": {
     "ordinary_business_fields": "exact deep JSON equality, including original revisions/stages/allowed_actions/failures/results/timestamps and reopen projections",
@@ -613,10 +634,9 @@
     "JSON/SQLite entry parity only; no GUI or file picker, real model, media decoding, player, physical output, external semantic quality or end-to-end hardware acceptance.",
     "No successful live playback Clock/Ended/AB is claimed: candidate has no media assets in this test.",
     "No speculative rewrite/grounded adoption success fixture was fabricated; only genuine absent-speculation rejection plus restore/use_clean tested.",
-    "Processing AudioSource/AudioPcm/NativeAudioSource/Prepare/Attach and their media/model work remain outside this bounded suite.",
     "No project checkpoint or percentage is changed by this evidence.",
     "This fixed14e production source includes the empty-marker compatibility fix. Its 203 Rust/Cargo inputs match the new headless; subsequent changes checked here are documentation/validation only. This is source identity, not binary reproducibility, default GUI or complete end-to-end acceptance.",
-    "Full entry contract acceptance remains incomplete: direct prepare_course/attach_audio/process_audio/import_local_transcript/process_text and queued AudioSource/AudioPcm/NativeAudioSource/Prepare/Attach need meaningful independent contract cases. No project checkpoint is claimed from enum-tag coverage."
+    "Full entry contract acceptance remains incomplete: direct prepare_course/attach_audio/process_audio/import_local_transcript/process_text(TextFile) and six explicitly listed untested ProcessingCommand payload variants need meaningful independent cases. No complete acceptance or checkpoint follows from enum-tag coverage."
   ],
   "native_full_run": {
     "passed": 8,

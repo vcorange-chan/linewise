@@ -1,0 +1,152 @@
+{
+  "validation_id": "geek-candidate-14e011d5-build",
+  "status": "both_separate_platform_packages_fixed",
+  "candidate_commit": "14e011d5fa2caef307751d53306af1080fa9c543",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_dart_target": false,
+  "clean_detached_worktree": "target/geek-release-source-01",
+  "source_proof": {
+    "tracked_files_hashed": 719,
+    "all_bytes_unchanged_across_both_builds": true,
+    "git_clean_before_and_after_each_packaging": true,
+    "source_map_path": "target/geek-rebuild-14e0-01/source-before.json",
+    "source_map_sha256": "d92f2a4e893bfa9070b1588a37aea11d9e49cef062183133f273a840a211ae1e",
+    "preserved_prior_d724_and_ecd5_artifacts": 7
+  },
+  "builds": [
+    {
+      "platform": "Windows",
+      "invocation_target": "Windows",
+      "checks_skipped": true,
+      "exit_code": 0,
+      "flutter_reported_build_seconds": 119.7,
+      "log": "target/geek-rebuild-14e0-01/windows-build-01.log",
+      "log_sha256": "2a0fb18003dfab8aacd77b2f3f18947da3f25ae938bc3cbad7a0d2358f56ac48",
+      "manifest": "target/geek-release-source-01/target/geek-release/manifest-14e011d5-Windows.json",
+      "manifest_sha256": "f18e1c5ac3c301c75b63a876bc775fdec258c6567fd8323d4c835b4882516402",
+      "artifacts": [
+        {
+          "name": "OMP-geek-windows-x64-14e011d5.zip",
+          "bytes": 37681491,
+          "sha256": "ddc23235dc13abd22d002985914b2dc9f89a8adeec871c7b15431626793a387c"
+        }
+      ],
+      "media_notices": [
+        {
+          "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "bytes": 1078
+        }
+      ],
+      "android_signing": null
+    },
+    {
+      "platform": "Android",
+      "invocation_target": "Android",
+      "checks_skipped": true,
+      "exit_code": 0,
+      "flutter_reported_build_seconds": 245.9,
+      "log": "target/geek-rebuild-14e0-01/android-build-01.log",
+      "log_sha256": "e7ec9f012b72c356df144526292d8c8bf577c9e1d99557dc3ce6c55a8c2ae7a1",
+      "manifest": "target/geek-release-source-01/target/geek-release/manifest-14e011d5-Android.json",
+      "manifest_sha256": "e3fbeb85917a1ccdeba9783d385a1f7408b5ac53eace93df3d7c23c4abf77edb",
+      "artifacts": [
+        {
+          "name": "OMP-geek-android-14e011d5.apk",
+          "bytes": 88383369,
+          "sha256": "8941220b3a0fdab6f6b7e621def8ffd49d0f6bd71358c8fa8e716c3e3751eecd"
+        }
+      ],
+      "media_notices": [
+        {
+          "entry": "assets/whisper.cpp-LICENSE.txt",
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "bytes": 1078
+        }
+      ],
+      "android_signing": {
+        "signature_verified": true,
+        "certificate_sha256": [
+          "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+        ],
+        "debug_signing_certificate": true,
+        "distribution_identity_confirmed": false
+      }
+    }
+  ],
+  "windows_runtime": {
+    "unpacked_dir": "target/geek-windows-unpacked-14e011d5-01",
+    "files": 27,
+    "zip_entry_sha256_verified": true,
+    "core_files": 10,
+    "install_manifest_entries": 25,
+    "gate_receipt": "target/geek-rebuild-14e0-01/windows-runtime-gate.json",
+    "install_manifest_copy": "target/geek-rebuild-14e0-01/windows-install-manifest.txt",
+    "ffi_sha256": "87b850e89842461f2c5483a53fa9ff0b532bcb24fcdb98c29f46560f6f78aeb3",
+    "aot_sha256": "80a12f57d004fb781506d9c3b3696e5421dad26e5e94167a7c347781650dc132",
+    "all_27_files_unchanged_after_eight_native_tests": true,
+    "temporary_W_mapping_verified_removed": true
+  },
+  "native_regression": {
+    "evidence": "validation/windows-entry-expanded-14e011d5-20261018-01.json",
+    "passed": 8,
+    "skipped": 0,
+    "exit_code": 0,
+    "six_independent_sqlite_pairs_and_raw_hash_oracle": "passed",
+    "new_candidate_dll_and_203_source_matched_new_headless": true,
+    "complete_processing_contract_claimed": false
+  },
+  "separate_full_regression": {
+    "evidence": "validation/current-regression-20261018-05.json",
+    "production_source_commit": "14e011d5fa2caef307751d53306af1080fa9c543",
+    "rust_passed": 590,
+    "rust_ignored": 20,
+    "clippy": "passed",
+    "flutter_default_passed": 100,
+    "flutter_default_environment_skips": 8,
+    "dart_analyze": "No issues found!",
+    "scope": "Root-owned separate commands, not executed by SkipChecks packaging; the eight binary-dependent skipped tests have the independent actual artifact run linked above."
+  },
+  "boundaries": [
+    "Android latest14e APK is built and statically verified only; it was not installed or run on the physical device. Ongoing phone tests remain attached to the earlier ecd5 APK.",
+    "Packaging invocations explicitly used -SkipChecks, each single platform produced a complete manifest; no Both invocation is claimed.",
+    "Default development signing is verified, distribution certificate identity is not confirmed.",
+    "No legal media distribution clearance, real external semantic quality, default Windows GUI/file-picker acceptance or five-piece manual listening is claimed.",
+    "Full processing entry contract remains incomplete; enum-tag/JSON parity does not claim complete end-to-end acceptance or automatically change project progress.",
+    "Prior d724/ecd5 artifacts and failed historical evidence are retained; JNI binaries were not rebuilt or altered."
+  ],
+  "android_native_entries": [
+    {
+      "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+      "bytes": 8508656,
+      "sha256": "da8ea856c1b83ade4af85ba12a9f0026c86d20b5c4cdca4650fe4941e1087e08"
+    },
+    {
+      "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+      "bytes": 1781104,
+      "sha256": "8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79"
+    },
+    {
+      "entry": "lib/x86_64/liblinewise_ffi.so",
+      "bytes": 9431016,
+      "sha256": "870ee61019096c54438082a047c7bcd87d68353b9fd5dab0fc43b1c77e1eb6f9"
+    },
+    {
+      "entry": "lib/x86_64/liblinewise_whisper.so",
+      "bytes": 2074152,
+      "sha256": "4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52"
+    }
+  ],
+  "jni": {
+    "rebuilt_this_batch": false,
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "adapter_source_inputs_per_abi": 6,
+    "source_bound_gate": "target/geek-rebuild-14e0-01/jni-inputs-before.json",
+    "gate_sha256": "db7ebe95391ca5cae3a5b9dcfe62206d29b9f54a01972c7046b3dc287376333c",
+    "decoder_init_overlay": null,
+    "packaged_native_identity_matches_frozen_default_inputs": true
+  }
+}
