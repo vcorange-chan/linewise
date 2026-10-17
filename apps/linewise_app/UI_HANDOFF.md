@@ -128,3 +128,5 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 暂停失败诊断另保留首次phase（command/confirmation）与总耗时；后续被阻的play复用同一失败对象，不用“已锁住”遮蔽最初原因。耗时仅为应用命令/确认诊断，非音频停止精度。对应command超时/confirmation拒绝/同一原因复用回归已加，超时和执行控制流未改变。
 
 下一Android队列接线批待处理：NativeWorkspaceApi.cancel目前若Rust cancelCurrent在已关闭session抛错，会跳过Kotlin job取消；须确保两端都尝试取消并保留真实错误，不能因Rust先失败漏停JNI。本broker批未改该入口，不能称此风险已修。
+
+启动恢复接缝：FFI组合根先suspended打开持久worker，controller.start在无settings.json时明确configure空profiles/routes与空secrets（不读取无引用密钥）；有文件仅configure其原值。JSON/配置加载失败不以默认值覆盖，保持本地浏览并阻新制课/旧请求重试，待设置成功修复后activate。新工作区/保存配置/坏JSON三场景启动回归通过；实际最新FFI/runtime联调仍待06e。

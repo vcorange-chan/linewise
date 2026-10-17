@@ -110,8 +110,11 @@ class WorkspaceController extends ChangeNotifier {
             value['preferences'] as Map? ?? {},
           );
           await api.configure(serviceConfig, await loadSecrets?.call() ?? {});
+        } else {
+          await api.configure(serviceConfig, {});
         }
       } catch (_) {
+        _serviceConfigurationUncertain = true;
         notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
       }
       await refresh();
