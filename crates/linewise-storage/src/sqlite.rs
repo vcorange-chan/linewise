@@ -1,0 +1,288 @@
+use linewise_core::{
+    cachekey::content_hash,
+    execution::{validate_checkpoint, Checkpoint, Material},
+    ports::{CheckpointRepo, IdemBegin, IdempotencyStore, MaterialRepo, StorageError, StoreBundle},
+    DispatchStep,
+};
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex, MutexGuard},
+};
+
+pub struct SqliteStores {
+    connection: Mutex<Connection>,
+}
+fn io(e: rusqlite::Error) -> StorageError {
+    StorageError::Io(e.to_string())
+}
+fn corrupt(e: impl ToString) -> StorageError {
+    StorageError::Corrupt(e.to_string())
+}
+
+impl SqliteStores {
+    pub fn open(path: impl AsRef<Path>) -> Result<StoreBundle, StorageError> {
+        Self::from_connection(Connection::open(path).map_err(io)?)
+    }
+    pub fn memory() -> Result<StoreBundle, StorageError> {
+        Self::from_connection(Connection::open_in_memory().map_err(io)?)
+    }
+    fn from_connection(mut connection: Connection) -> Result<StoreBundle, StorageError> {
+        connection
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .map_err(io)?;
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;",
+            )
+            .map_err(io)?;
+        let version: u32 = connection
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .map_err(io)?;
+        if version > 1 {
+            return Err(corrupt("database version newer than supported"));
+        }
+        if version == 0 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0001.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 1).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        let store = Arc::new(Self {
+            connection: Mutex::new(connection),
+        });
+        Ok(StoreBundle {
+            checkpoints: store.clone(),
+            materials: store.clone(),
+            idempotency: store,
+        })
+    }
+    fn lock(&self) -> Result<MutexGuard<'_, Connection>, StorageError> {
+        self.connection
+            .lock()
+            .map_err(|_| corrupt("storage lock poisoned"))
+    }
+}
+
+fn raw(connection: &Connection, id: &str) -> Result<Option<Vec<u8>>, StorageError> {
+    let record: Option<(String, Vec<u8>)> = connection
+        .query_row(
+            "SELECT hash,bytes FROM raw_responses WHERE task_id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    match record {
+        Some((hash, bytes)) if content_hash(&bytes) == hash => Ok(Some(bytes)),
+        Some(_) => Err(corrupt("raw response checksum mismatch")),
+        None => Ok(None),
+    }
+}
+fn trace(connection: &Connection, id: &str) -> Result<Vec<Checkpoint>, StorageError> {
+    let mut statement = connection
+        .prepare("SELECT ordinal,json FROM checkpoints WHERE task_id=?1 ORDER BY ordinal")
+        .map_err(io)?;
+    let rows = statement
+        .query_map([id], |r| {
+            Ok((r.get::<_, usize>(0)?, r.get::<_, String>(1)?))
+        })
+        .map_err(io)?;
+    let bytes = raw(connection, id)?;
+    let mut checkpoints = vec![];
+    for row in rows {
+        let (ordinal, json) = row.map_err(io)?;
+        let cp: Checkpoint = serde_json::from_str(&json).map_err(corrupt)?;
+        if cp.task_id != id || ordinal != checkpoints.len() || ordinal != cp.step.rank() as usize {
+            return Err(corrupt("checkpoint identity or ordinal mismatch"));
+        }
+        let evidence = if cp.step.rank() >= 2 {
+            bytes.as_deref()
+        } else {
+            None
+        };
+        validate_checkpoint(checkpoints.last(), &cp, evidence).map_err(corrupt)?;
+        checkpoints.push(cp);
+    }
+    if bytes.is_some() && checkpoints.last().is_none_or(|c| c.step.rank() < 2) {
+        return Err(corrupt("orphan response"));
+    }
+    Ok(checkpoints)
+}
+fn append(
+    tx: &Transaction<'_>,
+    cp: &Checkpoint,
+    response: Option<&[u8]>,
+) -> Result<(), StorageError> {
+    let previous = trace(tx, &cp.task_id)?;
+    let stored = raw(tx, &cp.task_id)?;
+    validate_checkpoint(previous.last(), cp, response.or(stored.as_deref()))
+        .map_err(|e| StorageError::Conflict(e.into()))?;
+    if previous.is_empty() {
+        tx.execute(
+            "INSERT INTO tasks(task_id,request_hash) VALUES(?1,?2)",
+            params![cp.task_id, cp.request_hash],
+        )
+        .map_err(io)?;
+        tx.execute(
+            "INSERT INTO task_dispatch(task_id,request_hash) VALUES(?1,?2)",
+            params![cp.task_id, cp.request_hash],
+        )
+        .map_err(io)?;
+    }
+    if let Some(bytes) = response {
+        if cp.step != DispatchStep::ResponsePersisted {
+            return Err(corrupt("raw response at wrong step"));
+        }
+        tx.execute(
+            "INSERT INTO raw_responses(task_id,hash,bytes) VALUES(?1,?2,?3)",
+            params![cp.task_id, content_hash(bytes), bytes],
+        )
+        .map_err(io)?;
+    }
+    let json = serde_json::to_string(cp).map_err(corrupt)?;
+    tx.execute(
+        "INSERT INTO checkpoints(task_id,ordinal,json) VALUES(?1,?2,?3)",
+        params![cp.task_id, cp.step.rank(), json],
+    )
+    .map_err(io)?;
+    Ok(())
+}
+impl CheckpointRepo for SqliteStores {
+    fn latest(&self, id: &str) -> Result<Option<Checkpoint>, StorageError> {
+        Ok(trace(&*self.lock()?, id)?.pop())
+    }
+    fn trace(&self, id: &str) -> Result<Vec<Checkpoint>, StorageError> {
+        trace(&*self.lock()?, id)
+    }
+    fn raw_response(&self, id: &str) -> Result<Option<Vec<u8>>, StorageError> {
+        raw(&*self.lock()?, id)
+    }
+    fn save(&self, cp: &Checkpoint) -> Result<(), StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        append(&tx, cp, None)?;
+        tx.commit().map_err(io)
+    }
+    fn save_response(&self, cp: &Checkpoint, bytes: &[u8]) -> Result<(), StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        append(&tx, cp, Some(bytes))?;
+        tx.commit().map_err(io)
+    }
+}
+impl MaterialRepo for SqliteStores {
+    fn put(&self, material: &Material) -> Result<String, StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        let history: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM practice_events WHERE material_id=?1) OR EXISTS(SELECT 1 FROM srs_records JOIN sentences USING(sentence_id) WHERE material_id=?1)",
+            [&material.material_id], |r| r.get(0)).map_err(io)?;
+        let json = serde_json::to_string(material).map_err(corrupt)?;
+        if history {
+            let old: Option<String> = tx
+                .query_row(
+                    "SELECT json FROM materials WHERE material_id=?1",
+                    [&material.material_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(io)?;
+            if old.as_deref() != Some(&json) {
+                return Err(StorageError::Conflict(
+                    "cannot replace learned sentences".into(),
+                ));
+            }
+            return Ok(material.material_id.clone());
+        }
+        tx.execute("INSERT INTO materials(material_id,source_hash,json) VALUES(?1,?2,?3) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",
+            params![material.material_id,material.source_hash,json]).map_err(io)?;
+        tx.execute(
+            "DELETE FROM sentences WHERE material_id=?1",
+            [&material.material_id],
+        )
+        .map_err(io)?;
+        let mut ordinals = std::collections::BTreeMap::new();
+        for sentence in &material.sentences {
+            let ordinal = ordinals
+                .entry((sentence.first_cue_index, sentence.last_cue_index))
+                .or_insert(0);
+            let id = sentence.stable_id(&material.material_id, *ordinal).0;
+            *ordinal += 1;
+            tx.execute(
+                "INSERT INTO sentences(sentence_id,material_id,json) VALUES(?1,?2,?3)",
+                params![
+                    id,
+                    material.material_id,
+                    serde_json::to_string(sentence).map_err(corrupt)?
+                ],
+            )
+            .map_err(io)?;
+        }
+        tx.commit().map_err(io)?;
+        Ok(material.material_id.clone())
+    }
+    fn get(&self, id: &str) -> Result<Option<Material>, StorageError> {
+        let connection = self.lock()?;
+        let json: Option<String> = connection
+            .query_row(
+                "SELECT json FROM materials WHERE material_id=?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        json.map(|s| serde_json::from_str(&s).map_err(corrupt))
+            .transpose()
+    }
+}
+impl IdempotencyStore for SqliteStores {
+    fn begin(&self, key: &str, fingerprint: &str, now: i64) -> Result<IdemBegin, StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        tx.execute(
+            "DELETE FROM idempotency_keys WHERE key=?1 AND expires_at<=?2",
+            params![key, now],
+        )
+        .map_err(io)?;
+        let old: Option<(String, Option<Vec<u8>>)> = tx
+            .query_row(
+                "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+                [key],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let result = match old {
+            Some((hash, _)) if hash != fingerprint => {
+                return Err(StorageError::Conflict(
+                    "UUID reused for different command".into(),
+                ))
+            }
+            Some((_, Some(bytes))) => IdemBegin::Replayed(bytes),
+            Some((_, None)) => IdemBegin::InProgress,
+            None => {
+                tx.execute(
+                    "INSERT INTO idempotency_keys(key,fingerprint,expires_at) VALUES(?1,?2,?3)",
+                    params![key, fingerprint, now.saturating_add(86_400_000)],
+                )
+                .map_err(io)?;
+                IdemBegin::Fresh
+            }
+        };
+        tx.commit().map_err(io)?;
+        Ok(result)
+    }
+    fn finish(&self, key: &str, fingerprint: &str, result: &[u8]) -> Result<(), StorageError> {
+        let connection = self.lock()?;
+        let n = connection.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",
+            params![key,fingerprint,result]).map_err(io)?;
+        if n != 1 {
+            return Err(StorageError::Conflict(
+                "missing or conflicting command envelope".into(),
+            ));
+        }
+        Ok(())
+    }
+}

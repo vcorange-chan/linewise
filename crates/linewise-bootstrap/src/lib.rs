@@ -1,0 +1,28 @@
+//! Q9：两端入口共用装配路径，具体实现只由 feature 工厂构造。
+#![forbid(unsafe_code)]
+use linewise_app::App;
+use linewise_core::ports::StoreBundle;
+use linewise_providers::transport::RawProvider;
+use std::sync::Arc;
+
+pub struct WiringSpec {
+    pub stores: StoreBundle,
+    pub provider: Arc<dyn RawProvider>,
+}
+pub fn assemble(spec: WiringSpec) -> App {
+    App::new(spec.stores, spec.provider)
+}
+
+#[cfg(feature = "factory-sqlite")]
+pub mod defaults {
+    use super::*;
+    pub fn sqlite(
+        path: impl AsRef<std::path::Path>,
+        provider: Arc<dyn RawProvider>,
+    ) -> Result<WiringSpec, linewise_core::ports::StorageError> {
+        Ok(WiringSpec {
+            stores: linewise_storage::SqliteStores::open(path)?,
+            provider,
+        })
+    }
+}

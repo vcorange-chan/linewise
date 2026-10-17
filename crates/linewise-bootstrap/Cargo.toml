@@ -1,0 +1,21 @@
+[package]
+name = "linewise-bootstrap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+factory-sqlite = ["dep:linewise-storage"]
+
+[dependencies]
+linewise-app.workspace = true
+linewise-core.workspace = true
+linewise-providers.workspace = true
+linewise-storage = { workspace = true, optional = true }
+
+[dev-dependencies]
+linewise-storage.workspace = true
+futures = "0.3"
+async-trait.workspace = true
+serde_json.workspace = true

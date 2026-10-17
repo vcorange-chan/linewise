@@ -1,0 +1,102 @@
+//! 实际执行器的完整前置条件，与只校偏序的 task 助手分离。零 IO。
+use crate::{cachekey::content_hash, DispatchStep, Sentence, Subtitle};
+use serde::{Deserialize, Serialize};
+
+/// 原始材料和派生结果一起保留；当前最小消费者为字幕处理链。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Material {
+    pub material_id: String,
+    pub source_hash: String,
+    pub processing_fingerprint: String,
+    pub raw: Subtitle,
+    pub linear: Subtitle,
+    pub sentences: Vec<Sentence>,
+}
+
+/// 一次请求身份内的最后持久步骤，响应引用必须由真实字节验证。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Checkpoint {
+    pub task_id: String,
+    pub request_hash: String,
+    pub step: DispatchStep,
+    pub response_hash: Option<String>,
+}
+
+/// 完整执行步骤：只允许连续前缀，不允许跳过响应证据。
+pub fn validate_checkpoint(
+    previous: Option<&Checkpoint>,
+    next: &Checkpoint,
+    raw: Option<&[u8]>,
+) -> Result<(), &'static str> {
+    if next.task_id.is_empty() || next.request_hash.len() != 64 {
+        return Err("invalid task identity");
+    }
+    match previous {
+        None if next.step != DispatchStep::Dispatched => return Err("missing dispatch intent"),
+        Some(prev) if prev.task_id != next.task_id || prev.request_hash != next.request_hash => {
+            return Err("request identity conflict")
+        }
+        Some(prev) if next.step.rank() != prev.step.rank() + 1 => {
+            return Err("execution steps must be contiguous")
+        }
+        _ => {}
+    }
+    if next.step.rank() >= DispatchStep::ResponsePersisted.rank() {
+        let bytes = raw.ok_or("missing raw response evidence")?;
+        if next.response_hash.as_deref() != Some(content_hash(bytes).as_str()) {
+            return Err("raw response digest mismatch");
+        }
+    } else if next.response_hash.is_some() || raw.is_some() {
+        return Err("response evidence precedes response persistence");
+    }
+    if let Some(prev) = previous {
+        if prev.response_hash.is_some() && prev.response_hash != next.response_hash {
+            return Err("response evidence changed");
+        }
+    }
+    Ok(())
+}
+
+/// 请求 UUID v7 是传输身份；不接受内容哈希或 draft_id 冒充。
+pub fn valid_request_id(id: &str) -> bool {
+    id.len() == 36
+        && id.as_bytes().iter().enumerate().all(|(i, b)| {
+            if [8, 13, 18, 23].contains(&i) {
+                *b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
+        && id.as_bytes()[14] == b'7'
+        && matches!(
+            id.as_bytes()[19].to_ascii_lowercase(),
+            b'8' | b'9' | b'a' | b'b'
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn execution_rejects_skip_and_missing_or_changed_response() {
+        let a = Checkpoint {
+            task_id: "task".into(),
+            request_hash: content_hash(b"req"),
+            step: DispatchStep::Dispatched,
+            response_hash: None,
+        };
+        let mut b = a.clone();
+        b.step = DispatchStep::StateAdvanced;
+        assert!(validate_checkpoint(Some(&a), &b, None).is_err());
+        b.step = DispatchStep::Sent;
+        assert!(validate_checkpoint(Some(&a), &b, None).is_ok());
+        let mut c = b.clone();
+        c.step = DispatchStep::ResponsePersisted;
+        c.response_hash = Some(content_hash(b"actual"));
+        assert!(validate_checkpoint(Some(&b), &c, None).is_err());
+        assert!(validate_checkpoint(Some(&b), &c, Some(b"other")).is_err());
+        assert!(validate_checkpoint(Some(&b), &c, Some(b"actual")).is_ok());
+    }
+}

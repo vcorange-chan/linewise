@@ -6,3 +6,4 @@
 pub mod echo;
 pub mod events;
 pub mod handshake;
+pub mod session;

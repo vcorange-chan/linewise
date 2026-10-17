@@ -1,0 +1,16 @@
+[package]
+name = "linewise-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+linewise-core.workspace = true
+linewise-providers.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+linewise-storage.workspace = true
+async-trait.workspace = true
+futures = "0.3"

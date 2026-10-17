@@ -20,7 +20,7 @@ pub const NORMALIZE_ALGO_VERSION: u32 = 1;
 /// 单字符归一映射（规则 2/3；规则 1 的 trim 在句子级处理）。
 fn map_char(c: char) -> char {
     match c {
-        '\u{3000}' => ' ',                                   // 全角空格 → 半角
+        '\u{3000}' => ' ',                                              // 全角空格 → 半角
         '\u{FF01}'..='\u{FF5E}' => ((c as u32 - 0xFEE0) as u8) as char, // 全角 ASCII/标点 → 半角
         '\u{FF61}' => '。',
         '\u{FF62}' => '「',
@@ -39,6 +39,11 @@ pub fn normalize_sentence(input: &str) -> String {
 /// 句规范化哈希：normalize 后 UTF-8 字节的 SHA-256 hex（64 字符）。
 pub fn sentence_hash(sentence: &str) -> String {
     hex(&sha256(normalize_sentence(sentence).as_bytes()))
+}
+
+/// 原始字节指纹，不进行文本归一化；供材料与响应证据寻址。
+pub fn content_hash(bytes: &[u8]) -> String {
+    hex(&sha256(bytes))
 }
 
 /// 公共域缓存键（五元组；context 恒 `None` 冻结条款，算法版本自动盖章）。
@@ -156,17 +161,38 @@ mod tests {
     fn sha256_matches_reference_vectors() {
         // FIPS/NIST 参考向量＋跨块/尾部两种填充形态（向量由独立实现核对）
         let cases: [(&[u8], &str); 7] = [
-            (b"", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
-            (b"abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+            (
+                b"",
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            ),
+            (
+                b"abc",
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            ),
             // 余量恰 56：0x80+长度放不下 → 双块尾部
-            (&[b'a'; 56][..], "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"),
-            (&[b'a'; 63][..], "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"),
+            (
+                &[b'a'; 56][..],
+                "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
+            ),
+            (
+                &[b'a'; 63][..],
+                "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34",
+            ),
             // 整块无余量：纯填充块
-            (&[b'a'; 64][..], "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"),
+            (
+                &[b'a'; 64][..],
+                "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
+            ),
             // 整块+55 余量（单块尾部边界）
-            (&[b'a'; 119][..], "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"),
+            (
+                &[b'a'; 119][..],
+                "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb",
+            ),
             // 多块长输入
-            (&[b'x'; 1000][..], "44f8354494a5ba03ba1792a8d3e9c534c47a9181980fde7a3f44b06ef2ae7c7f"),
+            (
+                &[b'x'; 1000][..],
+                "44f8354494a5ba03ba1792a8d3e9c534c47a9181980fde7a3f44b06ef2ae7c7f",
+            ),
         ];
         for (input, expected) in cases {
             assert_eq!(hex(&sha256(input)), expected, "len={}", input.len());
@@ -177,16 +203,29 @@ mod tests {
     fn normalize_applies_v1_rule_set() {
         // 规则 1：首尾 Unicode 空白（含全角空格）
         assert_eq!(normalize_sentence("  Hello world  "), "Hello world");
-        assert_eq!(normalize_sentence("\u{3000}\u{3000}句首尾\u{3000}"), "句首尾");
+        assert_eq!(
+            normalize_sentence("\u{3000}\u{3000}句首尾\u{3000}"),
+            "句首尾"
+        );
         // 规则 2：全角 ASCII/标点 → 半角（FF01..FF5E）
-        assert_eq!(normalize_sentence("Ｈｅｌｌｏ Ｗｏｒｌｄ１２３！？"), "Hello World123!?");
+        assert_eq!(
+            normalize_sentence("Ｈｅｌｌｏ Ｗｏｒｌｄ１２３！？"),
+            "Hello World123!?"
+        );
         // 句内全角空格 → 半角空格（trim 不触及句内）
         assert_eq!(normalize_sentence("a\u{3000}b"), "a b");
         // 规则 3：半角 CJK 标点 → 全角
-        assert_eq!(normalize_sentence("終わった｡｢本｣､そう"), "終わった。「本」、そう");
+        assert_eq!(
+            normalize_sentence("終わった｡｢本｣､そう"),
+            "終わった。「本」、そう"
+        );
         // 不动内容：既半角形态原样；。（CJK 规范形，不在 FF01..FF5E）保留
         assert_eq!(normalize_sentence("Hello! 123."), "Hello! 123.");
-        assert_eq!(normalize_sentence("你好，世界。"), "你好,世界。", "，(FF0C) 在 FF01..FF5E 内 → 半角逗号；。保留");
+        assert_eq!(
+            normalize_sentence("你好，世界。"),
+            "你好,世界。",
+            "，(FF0C) 在 FF01..FF5E 内 → 半角逗号；。保留"
+        );
     }
 
     #[test]
@@ -221,6 +260,10 @@ mod tests {
         // 键任一分量变 → 必不命中（ADR-U0-07 命中判据）
         assert_ne!(public_cache_key("en", "zh-TW", "Hello."), key);
         assert_ne!(public_cache_key("ja", "zh-CN", "Hello."), key);
-        assert_ne!(public_cache_key("en", "zh-CN", "Hello!"), key, "句内容变必不命中");
+        assert_ne!(
+            public_cache_key("en", "zh-CN", "Hello!"),
+            key,
+            "句内容变必不命中"
+        );
     }
 }

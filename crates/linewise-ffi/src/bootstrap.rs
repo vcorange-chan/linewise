@@ -1,0 +1,88 @@
+//! 根 A：唯一具体工厂调用点；与 headless 共用 assemble。
+use futures::lock::Mutex;
+use linewise_app::{
+    contract::{CommandResult, ProcessSubtitleRequest},
+    App,
+};
+use linewise_bootstrap::{assemble, defaults};
+use linewise_providers::transport::UnconfiguredProvider;
+use std::sync::{Arc, OnceLock};
+
+struct Session {
+    path: String,
+    app: App,
+}
+fn session() -> &'static Mutex<Option<Session>> {
+    static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
+    SESSION.get_or_init(|| Mutex::new(None))
+}
+pub async fn open(path: String) -> anyhow::Result<()> {
+    let mut lock = session().lock().await;
+    if let Some(existing) = lock.as_ref() {
+        anyhow::ensure!(
+            existing.path == path,
+            "session already open with a different database"
+        );
+        return Ok(());
+    }
+    let spec = defaults::sqlite(&path, Arc::new(UnconfiguredProvider))?;
+    *lock = Some(Session {
+        path,
+        app: assemble(spec),
+    });
+    Ok(())
+}
+pub async fn close() {
+    *session().lock().await = None;
+}
+pub async fn process(
+    request: ProcessSubtitleRequest,
+    now_ms: i64,
+) -> anyhow::Result<CommandResult> {
+    let mut lock = session().lock().await;
+    let state = lock
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    Ok(state.app.process_subtitle(request, now_ms).await?)
+}
+pub async fn material(id: String) -> anyhow::Result<Option<CommandResult>> {
+    let lock = session().lock().await;
+    let state = lock
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    Ok(state.app.material(&id)?.map(|m| CommandResult {
+        material_id: m.material_id,
+        sentence_count: m.sentences.len(),
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db() {
+        futures::executor::block_on(async {
+            close().await;
+            let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/ffi-session-tests");
+            std::fs::create_dir_all(&root).unwrap();
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let bad = root.join(format!("missing-{stamp}/state.sqlite"));
+            assert!(open(bad.to_string_lossy().into_owned()).await.is_err());
+            let path = root
+                .join(format!("state-{stamp}.sqlite"))
+                .to_string_lossy()
+                .into_owned();
+            open(path.clone()).await.unwrap();
+            open(path.clone()).await.unwrap();
+            assert!(material("missing".into()).await.unwrap().is_none());
+            assert!(open(format!("{path}.other")).await.is_err());
+            close().await;
+            assert!(material("missing".into()).await.is_err());
+            std::fs::rename(&path, format!("{path}.closed")).unwrap();
+        });
+    }
+}

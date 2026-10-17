@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod error;
+pub mod transport;
 
 pub use error::{NotSentCause, ProviderError, ProviderRetryPolicy, RetryClass};
 

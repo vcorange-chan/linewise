@@ -21,6 +21,7 @@ pub mod cache;
 pub mod cachekey;
 pub mod consent;
 pub mod edit_script;
+pub mod execution;
 pub mod fold;
 pub mod fsrs;
 pub mod guard;
@@ -29,6 +30,7 @@ pub mod linearize;
 pub mod lww;
 pub mod mute;
 pub mod parse;
+pub mod ports;
 pub mod practice;
 pub mod resegment;
 pub mod scoring;
@@ -61,8 +63,8 @@ pub use lww::{
 };
 pub use mute::{MuteReason, MuteSpan, MuteSpans, ProcessedAudioContract};
 pub use parse::{
-    decode_bytes, decode_bytes_with, parse_cues, LegacyCharset, SubtitleFormat,
-    ENC_UTF_16BE, ENC_UTF_16LE, ENC_UTF_8, LRC_LAST_CUE_TAIL_MS,
+    decode_bytes, decode_bytes_with, parse_cues, LegacyCharset, SubtitleFormat, ENC_UTF_16BE,
+    ENC_UTF_16LE, ENC_UTF_8, LRC_LAST_CUE_TAIL_MS,
 };
 pub use practice::{
     sort_for_fold, sort_for_fold_checked, FoldDuplicateKey, FoldInput, FoldPartitionKey,

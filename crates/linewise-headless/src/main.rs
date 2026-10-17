@@ -1,0 +1,129 @@
+//! JSON-RPC 第二传输面。只解码、转发；分组回放明确为离线夹具。
+use async_trait::async_trait;
+use linewise_app::contract::ProcessSubtitleRequest;
+use linewise_bootstrap::{assemble, defaults};
+use linewise_providers::{
+    transport::{RawProvider, UnconfiguredProvider},
+    ProviderError,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::{
+    io::{self, BufRead},
+    sync::{Arc, Mutex},
+};
+
+struct ReplayProvider {
+    responses: Mutex<std::collections::VecDeque<Vec<u8>>>,
+}
+#[async_trait]
+impl RawProvider for ReplayProvider {
+    fn identity(&self) -> &str {
+        "offline-fixture-v1"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.responses
+            .lock()
+            .unwrap()
+            .pop_front()
+            .ok_or(ProviderError::RejectedPermanent {
+                code: 0,
+                detail: "fixture exhausted".into(),
+            })
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Rpc {
+    jsonrpc: String,
+    id: Value,
+    method: String,
+    #[serde(default)]
+    params: Value,
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args().skip(1);
+    let mut db = None;
+    let mut script = None;
+    let mut replay = None;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--db" => db = args.next(),
+            "--script" => script = args.next(),
+            "--replay" => replay = args.next(),
+            _ => return Err(format!("unknown argument: {arg}").into()),
+        }
+    }
+    let provider: Arc<dyn RawProvider> = if let Some(path) = replay {
+        let responses: Vec<Value> = serde_json::from_slice(&std::fs::read(path)?)?;
+        Arc::new(ReplayProvider {
+            responses: Mutex::new(
+                responses
+                    .into_iter()
+                    .map(|v| serde_json::to_vec(&v).unwrap())
+                    .collect(),
+            ),
+        })
+    } else {
+        Arc::new(UnconfiguredProvider)
+    };
+    let mut app = assemble(defaults::sqlite(db.ok_or("--db required")?, provider)?);
+    let input: Box<dyn BufRead> = if let Some(path) = script {
+        Box::new(io::BufReader::new(std::fs::File::open(path)?))
+    } else {
+        Box::new(io::BufReader::new(io::stdin()))
+    };
+    for line in input.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let rpc: Rpc = match serde_json::from_str(&line) {
+            Ok(v) => v,
+            Err(_) => {
+                println!(
+                    "{}",
+                    json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}})
+                );
+                continue;
+            }
+        };
+        let result: Result<Value, String> = if rpc.jsonrpc != "2.0" {
+            Err("invalid JSON-RPC version".into())
+        } else {
+            match rpc.method.as_str() {
+                "process_subtitle" => {
+                    match serde_json::from_value::<ProcessSubtitleRequest>(rpc.params) {
+                        Ok(request) => {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)?
+                                .as_millis() as i64;
+                            futures::executor::block_on(app.process_subtitle(request, now))
+                                .map(|r| json!(r))
+                                .map_err(|e| e.to_string())
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                "get_material" => app
+                    .material(rpc.params["material_id"].as_str().unwrap_or(""))
+                    .map(|m| json!(m))
+                    .map_err(|e| e.to_string()),
+                "events_since" => Ok(json!(
+                    app.events_since(rpc.params["seq"].as_u64().unwrap_or(0))
+                )),
+                _ => Err("method not found".into()),
+            }
+        };
+        println!(
+            "{}",
+            match result {
+                Ok(value) => json!({"jsonrpc":"2.0","id":rpc.id,"result":value}),
+                Err(message) =>
+                    json!({"jsonrpc":"2.0","id":rpc.id,"error":{"code":-32000,"message":message}}),
+            }
+        );
+    }
+    Ok(())
+}

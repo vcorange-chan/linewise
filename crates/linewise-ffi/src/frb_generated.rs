@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1742282957;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1597508165;
 
 // Section: executor
 
@@ -47,6 +47,43 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__session__close_session_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "close_session",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::session::close_session().await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__echo__echo_subtitle_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -76,6 +113,42 @@ fn wire__crate__api__echo__echo_subtitle_impl(
                     let output_ok = Ok::<_, ()>(crate::api::echo::echo_subtitle(api_req))?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__session__get_material_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_material",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_material_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::session::get_material(api_material_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -149,6 +222,42 @@ fn wire__crate__api__handshake__init_app_impl(
         },
     )
 }
+fn wire__crate__api__session__open_session_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "open_session",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_db_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::session::open_session(api_db_path).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__handshake__ping_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -177,6 +286,45 @@ fn wire__crate__api__handshake__ping_impl(
                     let output_ok = Ok::<_, ()>(crate::api::handshake::ping())?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__session__process_subtitle_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "process_subtitle",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_request =
+                <crate::api::session::ProcessSubtitleRequest>::sse_decode(&mut deserializer);
+            let api_now_ms = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::session::process_subtitle(api_request, api_now_ms).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -224,6 +372,19 @@ fn wire__crate__api__events__subscribe_events_impl(
 
 #[allow(clippy::unnecessary_literal_unwrap)]
 const _: fn() = || {
+    {
+        let CommandResult = None::<crate::api::session::CommandResult>.unwrap();
+        let _: String = CommandResult.material_id;
+        let _: usize = CommandResult.sentence_count;
+    }
+    {
+        let ProcessSubtitleRequest = None::<crate::api::session::ProcessSubtitleRequest>.unwrap();
+        let _: String = ProcessSubtitleRequest.idempotency_key;
+        let _: Vec<u8> = ProcessSubtitleRequest.source;
+        let _: crate::api::session::SubtitleFormat = ProcessSubtitleRequest.format;
+        let _: String = ProcessSubtitleRequest.language;
+        let _: Option<u64> = ProcessSubtitleRequest.media_duration_ms;
+    }
     {
         let Subtitle = None::<crate::api::echo::Subtitle>.unwrap();
         let _: Vec<crate::api::echo::SubtitleCue> = Subtitle.cues;
@@ -302,6 +463,18 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::session::CommandResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_materialId = <String>::sse_decode(deserializer);
+        let mut var_sentenceCount = <usize>::sse_decode(deserializer);
+        return crate::api::session::CommandResult {
+            material_id: var_materialId,
+            sentence_count: var_sentenceCount,
+        };
+    }
+}
+
 impl SseDecode for crate::api::echo::EchoSubtitleRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -316,6 +489,20 @@ impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
     }
 }
 
@@ -391,11 +578,53 @@ impl SseDecode for Vec<crate::api::echo::WordSpan> {
     }
 }
 
+impl SseDecode for Option<crate::api::session::CommandResult> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::session::CommandResult>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::handshake::Pong {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_seq = <u64>::sse_decode(deserializer);
         return crate::api::handshake::Pong { seq: var_seq };
+    }
+}
+
+impl SseDecode for crate::api::session::ProcessSubtitleRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_idempotencyKey = <String>::sse_decode(deserializer);
+        let mut var_source = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_format = <crate::api::session::SubtitleFormat>::sse_decode(deserializer);
+        let mut var_language = <String>::sse_decode(deserializer);
+        let mut var_mediaDurationMs = <Option<u64>>::sse_decode(deserializer);
+        return crate::api::session::ProcessSubtitleRequest {
+            idempotency_key: var_idempotencyKey,
+            source: var_source,
+            format: var_format,
+            language: var_language,
+            media_duration_ms: var_mediaDurationMs,
+        };
     }
 }
 
@@ -431,6 +660,21 @@ impl SseDecode for crate::api::echo::SubtitleCue {
     }
 }
 
+impl SseDecode for crate::api::session::SubtitleFormat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::session::SubtitleFormat::Srt,
+            1 => crate::api::session::SubtitleFormat::Vtt,
+            2 => crate::api::session::SubtitleFormat::Ass,
+            3 => crate::api::session::SubtitleFormat::Lrc,
+            4 => crate::api::session::SubtitleFormat::Txt,
+            _ => unreachable!("Invalid variant for SubtitleFormat: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -457,6 +701,13 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for usize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap() as _
+    }
+}
+
 impl SseDecode for crate::api::echo::WordSpan {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -473,13 +724,6 @@ impl SseDecode for crate::api::echo::WordSpan {
     }
 }
 
-impl SseDecode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -489,11 +733,15 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__echo__echo_subtitle_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__handshake__init_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__handshake__init_app_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__handshake__ping_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__events__subscribe_events_impl(port, ptr, rust_vec_len, data_len),
+        1 => wire__crate__api__session__close_session_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__echo__echo_subtitle_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__session__get_material_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__handshake__init_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__handshake__init_app_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__session__open_session_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__handshake__ping_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__session__process_subtitle_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__events__subscribe_events_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -534,6 +782,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::events::AppEvent>
 {
     fn into_into_dart(self) -> crate::api::events::AppEvent {
         self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::CommandResult> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.material_id.into_into_dart().into_dart(),
+            self.0.sentence_count.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::CommandResult>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::CommandResult>>
+    for crate::api::session::CommandResult
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::CommandResult> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -607,6 +876,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::handshake::Pong>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::ProcessSubtitleRequest> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.idempotency_key.into_into_dart().into_dart(),
+            self.0.source.into_into_dart().into_dart(),
+            self.0.format.into_into_dart().into_dart(),
+            self.0.language.into_into_dart().into_dart(),
+            self.0.media_duration_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::ProcessSubtitleRequest>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::ProcessSubtitleRequest>>
+    for crate::api::session::ProcessSubtitleRequest
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::ProcessSubtitleRequest> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::echo::Subtitle> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -649,6 +942,30 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::echo::SubtitleCue>
     for crate::api::echo::SubtitleCue
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::echo::SubtitleCue> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::SubtitleFormat> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::session::SubtitleFormat::Srt => 0.into_dart(),
+            crate::api::session::SubtitleFormat::Vtt => 1.into_dart(),
+            crate::api::session::SubtitleFormat::Ass => 2.into_dart(),
+            crate::api::session::SubtitleFormat::Lrc => 3.into_dart(),
+            crate::api::session::SubtitleFormat::Txt => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::session::SubtitleFormat>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::SubtitleFormat>>
+    for crate::api::session::SubtitleFormat
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::session::SubtitleFormat> {
         self.into()
     }
 }
@@ -722,6 +1039,14 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::session::CommandResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.material_id, serializer);
+        <usize>::sse_encode(self.sentence_count, serializer);
+    }
+}
+
 impl SseEncode for crate::api::echo::EchoSubtitleRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -733,6 +1058,20 @@ impl SseEncode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -792,10 +1131,41 @@ impl SseEncode for Vec<crate::api::echo::WordSpan> {
     }
 }
 
+impl SseEncode for Option<crate::api::session::CommandResult> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::session::CommandResult>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::handshake::Pong {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u64>::sse_encode(self.seq, serializer);
+    }
+}
+
+impl SseEncode for crate::api::session::ProcessSubtitleRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.idempotency_key, serializer);
+        <Vec<u8>>::sse_encode(self.source, serializer);
+        <crate::api::session::SubtitleFormat>::sse_encode(self.format, serializer);
+        <String>::sse_encode(self.language, serializer);
+        <Option<u64>>::sse_encode(self.media_duration_ms, serializer);
     }
 }
 
@@ -816,6 +1186,25 @@ impl SseEncode for crate::api::echo::SubtitleCue {
         <bool>::sse_encode(self.end_estimated, serializer);
         <String>::sse_encode(self.text, serializer);
         <Vec<crate::api::echo::WordSpan>>::sse_encode(self.words, serializer);
+    }
+}
+
+impl SseEncode for crate::api::session::SubtitleFormat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::session::SubtitleFormat::Srt => 0,
+                crate::api::session::SubtitleFormat::Vtt => 1,
+                crate::api::session::SubtitleFormat::Ass => 2,
+                crate::api::session::SubtitleFormat::Lrc => 3,
+                crate::api::session::SubtitleFormat::Txt => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -845,6 +1234,16 @@ impl SseEncode for () {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
 }
 
+impl SseEncode for usize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer
+            .cursor
+            .write_u64::<NativeEndian>(self as _)
+            .unwrap();
+    }
+}
+
 impl SseEncode for crate::api::echo::WordSpan {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -852,13 +1251,6 @@ impl SseEncode for crate::api::echo::WordSpan {
         <u64>::sse_encode(self.end_ms, serializer);
         <String>::sse_encode(self.text, serializer);
         <f32>::sse_encode(self.confidence, serializer);
-    }
-}
-
-impl SseEncode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 

@@ -1,0 +1,213 @@
+//! 端侧 driver：调用 core 单源算法与注入端口。无具体存储/provider 实现。
+#![forbid(unsafe_code)]
+pub mod contract;
+pub mod executor;
+
+use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
+use linewise_core::{
+    cachekey::content_hash,
+    decode_bytes,
+    execution::{valid_request_id, Material},
+    linearize,
+    parse::resolve_lrc_tail,
+    parse_cues,
+    ports::{IdemBegin, StorageError, StoreBundle},
+    resegment, segment_cues, Stage, Subtitle, SubtitleFormat,
+};
+use linewise_providers::{transport::RawProvider, ProviderError};
+use std::sync::Arc;
+
+#[derive(Debug)]
+pub enum AppError {
+    Storage(StorageError),
+    Provider(ProviderError),
+    Invalid(String),
+    Ambiguous(String),
+}
+impl From<StorageError> for AppError {
+    fn from(e: StorageError) -> Self {
+        Self::Storage(e)
+    }
+}
+impl std::fmt::Display for AppError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+impl std::error::Error for AppError {}
+
+pub struct App {
+    stores: StoreBundle,
+    provider: Arc<dyn RawProvider>,
+    events: Vec<AppEvent>,
+}
+impl App {
+    /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
+    pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
+        Self {
+            stores,
+            provider,
+            events: vec![],
+        }
+    }
+    fn emit(&mut self, event: Event) {
+        self.events.push(AppEvent {
+            seq: self.events.len() as u64 + 1,
+            event,
+        });
+    }
+    pub fn events_since(&self, seq: u64) -> Vec<AppEvent> {
+        self.events
+            .iter()
+            .filter(|e| e.seq > seq)
+            .cloned()
+            .collect()
+    }
+    pub fn material(&self, id: &str) -> Result<Option<Material>, AppError> {
+        Ok(self.stores.materials.get(id)?)
+    }
+
+    /// 第一条实际链：UTF 字幕→派生线性轨→录制分组→无损切句→二切→SQLite。
+    /// 无音频/TXT 对齐能力时明确报错，不伪装完整制课。
+    pub async fn process_subtitle(
+        &mut self,
+        request: ProcessSubtitleRequest,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        if !valid_request_id(&request.idempotency_key) {
+            return Err(AppError::Invalid("request UUID v7 required".into()));
+        }
+        if request.source.len() > 16 * 1024 * 1024 || request.language.is_empty() {
+            return Err(AppError::Invalid(
+                "invalid subtitle size or language".into(),
+            ));
+        }
+        let mut identity = request.clone();
+        identity.idempotency_key.clear();
+        #[derive(serde::Serialize)]
+        struct ProcessingInput<'a> {
+            processing_version: u32,
+            request: &'a ProcessSubtitleRequest,
+        }
+        let serialized = serde_json::to_vec(&ProcessingInput {
+            processing_version: 1,
+            request: &identity,
+        })
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let fingerprint = content_hash(&serialized);
+        if let IdemBegin::Replayed(bytes) =
+            self.stores
+                .idempotency
+                .begin(&request.idempotency_key, &fingerprint, now_ms)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        self.emit(Event::ImportStarted);
+        let source_hash = content_hash(&request.source);
+        let material_id = source_hash.clone();
+        if let Some(existing) = self.stores.materials.get(&material_id)? {
+            if existing.processing_fingerprint != fingerprint {
+                return Err(AppError::Invalid(
+                    "processing options differ; explicit reprocessing required".into(),
+                ));
+            }
+            let result = CommandResult {
+                material_id,
+                sentence_count: existing.sentences.len(),
+            };
+            self.finish(&request.idempotency_key, &fingerprint, &result)?;
+            return Ok(result);
+        }
+        if request.format == SubtitleFormat::Txt {
+            return Err(AppError::Invalid("TXT requires audio alignment".into()));
+        }
+        let (text, _) = decode_bytes(&request.source);
+        let raw = Subtitle {
+            cues: parse_cues(request.format, &text),
+            lang: request.language,
+        };
+        if raw.cues.is_empty() {
+            return Err(AppError::Invalid("no subtitle cues".into()));
+        }
+        let mut derived = raw.clone();
+        if request.format == SubtitleFormat::Lrc {
+            resolve_lrc_tail(&mut derived.cues, request.media_duration_ms)
+                .map_err(|e| AppError::Invalid(e.into()))?;
+        }
+        let linear = linearize(&derived)
+            .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Segment,
+            percent: 0,
+        });
+        #[derive(serde::Serialize)]
+        struct GroupRequest<'a> {
+            operation: &'static str,
+            processing_version: u32,
+            language: &'a str,
+            cues: &'a [linewise_core::SubtitleCue],
+        }
+        let request_bytes = serde_json::to_vec(&GroupRequest {
+            operation: "group_fragments",
+            processing_version: 1,
+            language: &linear.lang,
+            cues: &linear.cues,
+        })
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        // 同业务输入 + provider/model 身份固定请求任务；UUID 不参与内容去重。
+        let task_id = content_hash(
+            format!(
+                "{}:{}",
+                self.provider.identity(),
+                content_hash(&request_bytes)
+            )
+            .as_bytes(),
+        );
+        let grouping: SentenceGrouping = executor::execute(
+            self.stores.checkpoints.as_ref(),
+            self.provider.as_ref(),
+            &task_id,
+            &request_bytes,
+        )
+        .await?;
+        let sentences = segment_cues(&linear.cues, &grouping.groups)
+            .map_err(|e| AppError::Invalid(e.to_string()))?;
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Segment,
+            percent: 100,
+        });
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Resegment,
+            percent: 0,
+        });
+        let sentences =
+            resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?;
+        self.emit(Event::TaskStageChanged {
+            stage: Stage::Resegment,
+            percent: 100,
+        });
+        let count = sentences.len();
+        self.stores.materials.put(&Material {
+            material_id: material_id.clone(),
+            source_hash,
+            processing_fingerprint: fingerprint.clone(),
+            raw,
+            linear,
+            sentences,
+        })?;
+        let result = CommandResult {
+            material_id,
+            sentence_count: count,
+        };
+        self.finish(&request.idempotency_key, &fingerprint, &result)?;
+        Ok(result)
+    }
+    fn finish(&mut self, key: &str, hash: &str, result: &CommandResult) -> Result<(), AppError> {
+        let bytes = serde_json::to_vec(result).map_err(|e| AppError::Invalid(e.to_string()))?;
+        self.stores.idempotency.finish(key, hash, &bytes)?;
+        self.emit(Event::MaterialReady {
+            material_id: result.material_id.clone(),
+        });
+        Ok(())
+    }
+}

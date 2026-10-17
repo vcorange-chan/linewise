@@ -18,6 +18,9 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NotSentCause {
+    /// 传输层证明请求未发送；可以安全重试。
+    #[error("transport failed before sending: {detail}")]
+    TransportBeforeSend { detail: String },
     /// 输入不合法（文件不存在、参数缺失等）。
     #[error("invalid input: {detail}")]
     InvalidInput {
@@ -90,6 +93,11 @@ impl<'de> Deserialize<'de> for NotSentCause {
         let value = serde_json::Value::deserialize(deserializer)?;
         let (kind, fields) = split_tagged(value).map_err(D::Error::custom)?;
         match kind.as_str() {
+            "transport_before_send" => {
+                let f: InvalidInputFields =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::TransportBeforeSend { detail: f.detail })
+            }
             "invalid_input" => {
                 let f: InvalidInputFields =
                     serde_json::from_value(fields).map_err(D::Error::custom)?;
@@ -114,7 +122,7 @@ impl<'de> Deserialize<'de> for NotSentCause {
 /// | [`NotSent`](ProviderError::NotSent) | 未发出（本地失败，无副作用） | 可安全重试/改道 |
 /// | [`RejectedPermanent`](ProviderError::RejectedPermanent) | 明确拒绝（4xx）；key 无效属此类 | 不重试；引导设置页 |
 /// | [`RateLimited`](ProviderError::RateLimited) | 限流 | 守 retry-after 退避 |
-/// | [`Unavailable`](ProviderError::Unavailable) | 5xx/超时/服务忙 | 可重试（退避） |
+/// | [`Unavailable`](ProviderError::Unavailable) | 明确安全可重试的 5xx/服务忙 | 可重试（退避） |
 /// | [`Ambiguous`](ProviderError::Ambiguous) | 已发送、结果未知 | 只沿原 task_id/幂等键查账（ledger），禁直接重发 |
 /// | [`Cancelled`](ProviderError::Cancelled) | 用户/系统取消 | 终态 |
 #[derive(Debug, Clone, PartialEq, Eq, Error, Serialize)]
@@ -144,7 +152,7 @@ pub enum ProviderError {
         retry_after: Option<u64>,
     },
 
-    /// 5xx/超时/服务忙——可重试（退避）。
+    /// 已明确未执行的 5xx/服务忙——可重试（退避）；发送后超时必须 Ambiguous。
     #[error("unavailable: {source_detail}")]
     Unavailable {
         /// 源错误详情——**线上名＝`source`**（ADR-U0-06 冻结名

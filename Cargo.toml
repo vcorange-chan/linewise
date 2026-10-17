@@ -6,6 +6,9 @@ members = [
     "crates/linewise-media",
     "crates/linewise-storage",
     "crates/linewise-ffi",
+    "crates/linewise-app",
+    "crates/linewise-bootstrap",
+    "crates/linewise-headless",
 ]
 
 [workspace.package]
@@ -31,6 +34,9 @@ async-trait = "0.1"
 # workspace 内部 crate
 linewise-core = { path = "crates/linewise-core" }
 linewise-providers = { path = "crates/linewise-providers" }
+linewise-app = { path = "crates/linewise-app" }
+linewise-bootstrap = { path = "crates/linewise-bootstrap", default-features = false }
+linewise-storage = { path = "crates/linewise-storage" }
 
 [profile.release]
 lto = "thin"

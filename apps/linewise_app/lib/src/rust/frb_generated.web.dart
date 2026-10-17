@@ -9,6 +9,7 @@
 import 'api/echo.dart';
 import 'api/events.dart';
 import 'api/handshake.dart';
+import 'api/session.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -41,16 +42,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  CommandResult dco_decode_box_autoadd_command_result(dynamic raw);
+
+  @protected
   EchoSubtitleRequest dco_decode_box_autoadd_echo_subtitle_request(dynamic raw);
 
   @protected
   InitRequest dco_decode_box_autoadd_init_request(dynamic raw);
 
   @protected
+  ProcessSubtitleRequest dco_decode_box_autoadd_process_subtitle_request(
+    dynamic raw,
+  );
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  CommandResult dco_decode_command_result(dynamic raw);
+
+  @protected
   EchoSubtitleRequest dco_decode_echo_subtitle_request(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   InitRequest dco_decode_init_request(dynamic raw);
@@ -71,13 +92,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WordSpan> dco_decode_list_word_span(dynamic raw);
 
   @protected
+  CommandResult? dco_decode_opt_box_autoadd_command_result(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   Pong dco_decode_pong(dynamic raw);
+
+  @protected
+  ProcessSubtitleRequest dco_decode_process_subtitle_request(dynamic raw);
 
   @protected
   Subtitle dco_decode_subtitle(dynamic raw);
 
   @protected
   SubtitleCue dco_decode_subtitle_cue(dynamic raw);
+
+  @protected
+  SubtitleFormat dco_decode_subtitle_format(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -90,6 +123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  BigInt dco_decode_usize(dynamic raw);
 
   @protected
   WordSpan dco_decode_word_span(dynamic raw);
@@ -112,6 +148,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  CommandResult sse_decode_box_autoadd_command_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EchoSubtitleRequest sse_decode_box_autoadd_echo_subtitle_request(
     SseDeserializer deserializer,
   );
@@ -120,12 +161,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InitRequest sse_decode_box_autoadd_init_request(SseDeserializer deserializer);
 
   @protected
+  ProcessSubtitleRequest sse_decode_box_autoadd_process_subtitle_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  CommandResult sse_decode_command_result(SseDeserializer deserializer);
+
+  @protected
   EchoSubtitleRequest sse_decode_echo_subtitle_request(
     SseDeserializer deserializer,
   );
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   InitRequest sse_decode_init_request(SseDeserializer deserializer);
@@ -146,13 +204,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WordSpan> sse_decode_list_word_span(SseDeserializer deserializer);
 
   @protected
+  CommandResult? sse_decode_opt_box_autoadd_command_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   Pong sse_decode_pong(SseDeserializer deserializer);
+
+  @protected
+  ProcessSubtitleRequest sse_decode_process_subtitle_request(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Subtitle sse_decode_subtitle(SseDeserializer deserializer);
 
   @protected
   SubtitleCue sse_decode_subtitle_cue(SseDeserializer deserializer);
+
+  @protected
+  SubtitleFormat sse_decode_subtitle_format(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -167,10 +241,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  WordSpan sse_decode_word_span(SseDeserializer deserializer);
+  BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  WordSpan sse_decode_word_span(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -194,6 +268,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_command_result(
+    CommandResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_echo_subtitle_request(
     EchoSubtitleRequest self,
     SseSerializer serializer,
@@ -206,6 +286,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_process_subtitle_request(
+    ProcessSubtitleRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_command_result(CommandResult self, SseSerializer serializer);
+
+  @protected
   void sse_encode_echo_subtitle_request(
     EchoSubtitleRequest self,
     SseSerializer serializer,
@@ -213,6 +305,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_init_request(InitRequest self, SseSerializer serializer);
@@ -239,13 +337,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_word_span(List<WordSpan> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_command_result(
+    CommandResult? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pong(Pong self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_process_subtitle_request(
+    ProcessSubtitleRequest self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_subtitle(Subtitle self, SseSerializer serializer);
 
   @protected
   void sse_encode_subtitle_cue(SubtitleCue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_subtitle_format(
+    SubtitleFormat self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -260,10 +379,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
-  void sse_encode_word_span(WordSpan self, SseSerializer serializer);
+  void sse_encode_usize(BigInt self, SseSerializer serializer);
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+  void sse_encode_word_span(WordSpan self, SseSerializer serializer);
 }
 
 // Section: wire_class

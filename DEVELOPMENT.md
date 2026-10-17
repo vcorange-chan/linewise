@@ -19,7 +19,20 @@
    - `cargo clippy --workspace --all-targets -- -D warnings` 通过；沙箱文件系统有 incremental hard-link 环境警告，无代码 lint。
    - Flutter 8 个测试通过，`flutter analyze --no-pub` 无问题。新增延迟握手成功/失败、根页/跳转页系统返回、空搜索恢复及真实 launch 加载器失败回归。
    - 未验证：Android 实机、真实音频渲染、发布产物；不能把组件测试当作实机验收。
-3. 按既有路线的下一批：app + bootstrap + headless 同日落地，共用最小处理链；逐步接存储、媒体、真实 provider。
+3. 已按路线同批创建 app + bootstrap + headless，FFI 根与 headless 根共用 `assemble(WiringSpec)`。真实 SQLite：WAL+FULL、只增迁移、三端口（MaterialRepo / CheckpointRepo 派发子协议 / IdempotencyStore）。Q4 全 13 端口尚未全部实现；当前不引入未消费的空实现。
+4. 已打通：UTF 字幕解析→重叠簇保正文→原始响应录制/分组回放→无损切句/二切→SQLite 材料和句子保存→JSON-RPC 查询。相同 UUID 重放不重做；异 UUID 同内容命中业务去重；同 UUID 改输入报冲突；处理参数不同必须显式重建，不能静默复用旧结果。
+5. 恢复实证：`recovery_process` 启动真实子进程，六个断点由父进程 kill。无响应时保持 Ambiguous，不重发；有真实响应时从 SQLite BLOB 原件与 SHA-256 校验继续解析。`durability` 覆盖检查点写失败使响应同事务回滚、存档篡改被拒、24h 键过期不删除 task_dispatch、拒绝未来版本数据库。旧 core S4 仅保留顺序说明，不再算恢复实证。
+6. FFI 新增类型化会话入口 open/close/process/get；DTO 单源在 app，绑定已生成。会话失败可重试、重复 init 不双开、close 释放文件句柄有测试。GUI 六页仍使用 mock 数据，尚未接这些新业务入口及完整 ViewState/事件；不能宣布三壳 diff=0 已通过。
+7. 本批验证：workspace 全测通过（含 core 217、app 事件严格负例、六断点进程恢复、bootstrap 2、headless 独立预期 JSON-RPC 1、SQLite 3、FFI 3）；Clippy 严格检查通过。bootstrap 最小 feature 的普通依赖树不含 SQLite/媒体/模型运行库。
+
+## 下一步与接线门
+
+- 下一批优先：真实 provider/adapters 注册配置与 RawProvider 接线（保留现有 LlmProvider 方法，只增不删，补 group/rewrite/verify/cancel 等欠缺面）；目前无配置 provider 在实际调用时才报错，不在启动时验证。
+- 当前 RawProvider 是**整段原始响应**边界，尚非流式逐包录制；真实适配器须按协议补逐包保存、发送阶段证据、明确拒绝/安全可重试映射。当前执行器对任何无响应的既有派发保守停为 Ambiguous；已知 NotSent/RateLimited 的自动重试与审计证明尚未装配，不能宣称恢复/重试全部商业验收完成，也不假设服务商有单笔查询能力。
+- Flutter R2–R5 仍在门上：canonical stage/percent、稳定语义锚点、Rust ViewState 换源、统一注入。引入真实 UI 命令时在客户端发送前保存 UUID，再复用本批同一 app 实现。
+- 补媒体 trait 与真实抽轨/对齐/渲染/播放，完成四个原架构 spike 的平台实测。TXT 当前显式返回需音频对齐；真实 ASR、重写/交叉校验、静音、翻译尚未进入本批最小链。
+- 首迁移已含句级 SRS、练习事件、错词与长期派发/账本承载；学习写入口、其余 Q4 端口、迁移升级夹具、跨设备 FSRS 时钟/迟到政策、商业 quota/账号/支付/同步仍待对应批次，不能用空表认定功能验收。
+- 原 03-PRD 后置登记项（ElevenLabs/Supadata/MCP/录音等）不在本批扩展；无旧产品，不做迁移适配层。
 
 验收口径：设计、实现、模拟验证、真实平台验证分别记录；尚未实机验证的四个架构 spike 不因已有演示被视为通过。
 

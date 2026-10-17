@@ -116,8 +116,9 @@ class _CommandPaletteState extends State<CommandPalette> {
                           filled: true,
                         ),
                         onSubmitted: (_) {
-                          if (matches.isNotEmpty)
+                          if (matches.isNotEmpty) {
                             _run(matches[_sel.clamp(0, matches.length - 1)]);
+                          }
                         },
                       ),
                       Divider(height: 1, color: ShellColors.line),

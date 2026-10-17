@@ -15,4 +15,5 @@
 //! `domain_schema_version`/`provider_contract_version` 正交，握手各报各号。
 
 pub mod api;
+mod bootstrap;
 mod frb_generated;
