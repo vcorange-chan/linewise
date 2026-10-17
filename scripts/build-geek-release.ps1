@@ -24,6 +24,16 @@ function Read-Proof([string]$Script, [string[]]$Arguments) {
 }
 function Read-MediaProof([string[]]$Arguments) { Read-Proof $mediaSupport $Arguments }
 function Read-ReleaseProof([string[]]$Arguments) { Read-Proof $releaseSupport $Arguments }
+function Get-ReleaseDigest([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($hasher.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $hasher.Dispose()
+        $stream.Dispose()
+    }
+}
 Push-Location $repo
 try {
     $dirty = @(& git status --porcelain)
@@ -113,7 +123,7 @@ try {
             # confirmed distribution identity; the script never reads a key.
             android_signing = $androidSigning
             artifacts = @($artifacts | ForEach-Object {
-                [ordered]@{ name = [IO.Path]::GetFileName($_); bytes = (Get-Item -LiteralPath $_).Length; sha256 = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() }
+                [ordered]@{ name = [IO.Path]::GetFileName($_); bytes = (Get-Item -LiteralPath $_).Length; sha256 = Get-ReleaseDigest $_ }
             })
         }
         $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output "manifest-$($commit.Substring(0, 8))-$Target.json") -Encoding utf8
