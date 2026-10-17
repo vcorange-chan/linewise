@@ -60,9 +60,21 @@ fn review(id: &str, request_id: &str, action: ReviewAction) -> ReviewRequest {
     }
 }
 #[test]
-fn explicit_adoption_does_not_upgrade_grounding_and_practice_freezes_selected_baseline() {
-    let stores = SqliteStores::memory().unwrap();
+fn explicit_review_forks_learned_baselines_atomically_and_survives_restart() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/review-revisions")
+        .join(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+                .to_string(),
+        );
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("state.sqlite");
+    let stores = SqliteStores::open(&path).unwrap();
     let repo = stores.materials.clone();
+    let learning = stores.learning.clone();
     let raw = "I like my cat a lot";
     let start = raw.find("cat").unwrap() as u32;
     let keep = |start, end| EditOp {
@@ -136,14 +148,131 @@ fn explicit_adoption_does_not_upgrade_grounding_and_practice_freezes_selected_ba
         now_ms: 101,
     })
     .unwrap();
+    let saved_card = learning.card(&id).unwrap();
+    let revision_request = review(
+        &id,
+        "019a0000-0000-7000-8000-000000000034",
+        ReviewAction::AdoptUngrounded,
+    );
+    let connection = rusqlite::Connection::open(&path).unwrap();
+    connection.execute_batch("CREATE TRIGGER fail_revision BEFORE INSERT ON course_revisions BEGIN SELECT RAISE(ABORT,'revision rollback'); END;").unwrap();
+    assert!(app.review_sentence(revision_request.clone()).is_err());
+    assert_eq!(app.library().unwrap().len(), 1);
+    assert_eq!(learning.card(&id).unwrap(), saved_card);
+    let orphaned: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sentences WHERE material_id!='c'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(orphaned, 0);
+    connection
+        .execute_batch("DROP TRIGGER fail_revision")
+        .unwrap();
+    let revised = app.review_sentence(revision_request.clone()).unwrap();
+    assert_ne!(revised.material_id, "c");
+    assert_ne!(revised.sentences[0].sentence_id, id);
+    assert_eq!(revised.sentences[0].clean_text, "I like my dog a lot");
+    assert_eq!(learning.card(&id).unwrap(), saved_card);
+    assert!(learning
+        .card(&revised.sentences[0].sentence_id)
+        .unwrap()
+        .is_none());
+    assert_eq!(app.library().unwrap().len(), 2);
+    let revised_script = repo
+        .analysis(&revised.sentences[0].sentence_id)
+        .unwrap()
+        .unwrap()
+        .script
+        .unwrap();
+    assert!(revised_script
+        .ops
+        .iter()
+        .any(|op| op.grounded == Some(false)));
     assert!(app
-        .review_sentence(review(
-            &id,
-            "019a0000-0000-7000-8000-000000000034",
-            ReviewAction::AdoptUngrounded
-        ))
-        .is_err());
+        .audio_plan(&revised.material_id)
+        .unwrap()
+        .spans
+        .is_empty());
+    assert_eq!(
+        serde_json::to_value(app.review_sentence(revision_request.clone()).unwrap()).unwrap(),
+        serde_json::to_value(&revised).unwrap()
+    );
     assert_eq!(app.course("c").unwrap().sentences[0].clean_text, raw);
+    drop(connection);
+    drop(repo);
+    drop(learning);
+    drop(app);
+    let restarted = assemble(WiringSpec {
+        stores: SqliteStores::open(&path).unwrap(),
+        provider: Arc::new(UnconfiguredProvider),
+    });
+    assert_eq!(
+        serde_json::to_value(restarted.review_sentence(revision_request).unwrap()).unwrap(),
+        serde_json::to_value(&revised).unwrap()
+    );
+    assert_eq!(restarted.library().unwrap().len(), 2);
+    assert_eq!(restarted.course("c").unwrap().sentences[0].clean_text, raw);
+}
+#[test]
+fn stale_review_snapshot_cannot_overwrite_a_newer_choice_or_commit_a_response() {
+    let stores = SqliteStores::memory().unwrap();
+    let id = seed(
+        &stores,
+        "hello world",
+        EditScript {
+            schema_version: 2,
+            ops: vec![EditOp {
+                op: EditOpKind::Keep,
+                src_span: Span { start: 0, end: 11 },
+                new_text: None,
+                ts: None,
+                grounded: None,
+                reason: None,
+            }],
+        },
+    );
+    let expected = stores.materials.review_snapshot("c").unwrap().unwrap();
+    let chosen = linewise_core::execution::SentenceChoice {
+        sentence_id: id,
+        restored: true,
+        adopted_ungrounded: false,
+    };
+    stores.materials.save_sentence_choice(&chosen).unwrap();
+    let request = "019a0000-0000-7000-8000-000000000035";
+    stores
+        .idempotency
+        .begin(request, "stale-review", 100)
+        .unwrap();
+    assert!(stores
+        .materials
+        .commit_sentence_review(&linewise_core::execution::SentenceReviewMutation {
+            request_id: request.into(),
+            fingerprint: "stale-review".into(),
+            expected,
+            choice: chosen.clone(),
+            revision_id: "new-revision".into(),
+            original_result: b"must not commit".to_vec(),
+            revision_result: vec![],
+            now_ms: 100,
+        })
+        .is_err());
+    assert_eq!(
+        stores
+            .materials
+            .sentence_choice(&chosen.sentence_id)
+            .unwrap(),
+        Some(chosen)
+    );
+    assert_eq!(
+        stores
+            .idempotency
+            .begin(request, "stale-review", 101)
+            .unwrap(),
+        linewise_core::ports::IdemBegin::InProgress
+    );
+    assert_eq!(stores.materials.list().unwrap().len(), 1);
 }
 #[test]
 fn five_component_translation_cache_uses_private_context_and_first_committed_value() {

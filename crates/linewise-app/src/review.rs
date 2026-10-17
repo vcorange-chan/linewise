@@ -53,7 +53,9 @@ impl App {
         &self,
         request: ReviewRequest,
     ) -> Result<crate::workspace::CourseView, AppError> {
-        if !valid_request_id(&request.request_id) {
+        if !valid_request_id(&request.request_id)
+            || !(0..=253_402_214_400_000).contains(&request.now_ms)
+        {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }
         let fingerprint = content_hash(
@@ -66,20 +68,21 @@ impl App {
         {
             return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
         }
-        let course = self.course(&request.material_id)?;
-        if !course
-            .sentences
+        let snapshot = self
+            .stores
+            .materials
+            .review_snapshot(&request.material_id)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let ids = snapshot.material.sentence_ids();
+        let index = ids
             .iter()
-            .any(|s| s.sentence_id == request.sentence_id)
-        {
-            return Err(AppError::Invalid("sentence not in course".into()));
-        }
-        let analysis = self.stores.materials.analysis(&request.sentence_id)?;
+            .position(|id| *id == request.sentence_id)
+            .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
+        let analysis = snapshot.analyses[index].as_ref();
         if matches!(request.action, ReviewAction::AdoptUngrounded)
             && !analysis
-                .as_ref()
                 .and_then(|a| a.script.as_ref())
-                .is_some_and(|s| s.ops.iter().any(|op| op.grounded == Some(false)))
+                .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false)))
         {
             return Err(AppError::Invalid(
                 "sentence has no speculative suggestion".into(),
@@ -90,14 +93,37 @@ impl App {
             restored: matches!(request.action, ReviewAction::Restore),
             adopted_ungrounded: matches!(request.action, ReviewAction::AdoptUngrounded),
         };
-        self.stores.materials.save_sentence_choice(&choice)?;
-        self.invalidate_playback(&request.material_id)?;
-        let result = self.course(&request.material_id)?;
-        self.stores.idempotency.finish(
-            &request.request_id,
-            &fingerprint,
-            &serde_json::to_vec(&result).map_err(|e| AppError::Invalid(e.to_string()))?,
+        let mut changed = snapshot.clone();
+        changed.choices[index] = choice.clone();
+        let original_result =
+            serde_json::to_vec(&crate::workspace::course_from_snapshot(&changed)?)
+                .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let revision_id = content_hash(
+            format!("review-revision-v1:{}:{}", request.material_id, fingerprint).as_bytes(),
+        );
+        changed.material.material_id = revision_id.clone();
+        for (ordinal, id) in changed.material.sentence_ids().into_iter().enumerate() {
+            changed.choices[ordinal].sentence_id = id.clone();
+            if let Some(analysis) = changed.analyses[ordinal].as_mut() {
+                analysis.sentence_id = id;
+            }
+        }
+        let revision_result =
+            serde_json::to_vec(&crate::workspace::course_from_snapshot(&changed)?)
+                .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let bytes = self.stores.materials.commit_sentence_review(
+            &linewise_core::execution::SentenceReviewMutation {
+                request_id: request.request_id,
+                fingerprint,
+                expected: snapshot,
+                choice,
+                revision_id,
+                original_result,
+                revision_result,
+                now_ms: request.now_ms,
+            },
         )?;
-        Ok(result)
+        self.invalidate_playback(&request.material_id)?;
+        serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))
     }
 }

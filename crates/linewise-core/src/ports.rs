@@ -39,6 +39,14 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn review_snapshot(
+        &self,
+        material_id: &str,
+    ) -> Result<Option<crate::execution::MaterialReviewSnapshot>, StorageError>;
+    fn commit_sentence_review(
+        &self,
+        mutation: &crate::execution::SentenceReviewMutation,
+    ) -> Result<Vec<u8>, StorageError>;
     fn put_reading(&self, draft: &crate::execution::ReadingDraft) -> Result<String, StorageError>;
     fn get_reading(&self, id: &str)
         -> Result<Option<crate::execution::ReadingDraft>, StorageError>;

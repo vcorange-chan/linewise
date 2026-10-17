@@ -116,6 +116,61 @@ fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
     }
     Ok(())
 }
+pub(crate) fn course_from_snapshot(
+    snapshot: &linewise_core::execution::MaterialReviewSnapshot,
+) -> Result<CourseView, AppError> {
+    let material = &snapshot.material;
+    if snapshot.analyses.len() != material.sentences.len()
+        || snapshot.choices.len() != material.sentences.len()
+    {
+        return Err(AppError::Invalid("incomplete review snapshot".into()));
+    }
+    let sentences = material
+        .sentences
+        .iter()
+        .zip(material.sentence_ids())
+        .enumerate()
+        .map(|(index, (sentence, id))| {
+            let analysis = snapshot.analyses[index].as_ref();
+            let choice = &snapshot.choices[index];
+            let clean_text = crate::review::selected_text(
+                &sentence.raw_text,
+                analysis.and_then(|a| a.script.as_ref()),
+                choice,
+            );
+            SentenceView {
+                restored: choice.restored,
+                adopted_ungrounded: choice.adopted_ungrounded,
+                has_ungrounded: analysis
+                    .and_then(|a| a.script.as_ref())
+                    .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false))),
+                fallback_reason: analysis.and_then(|a| a.fallback_reason.clone()),
+                diff: analysis
+                    .and_then(|a| a.script.as_ref())
+                    .map(|script| linewise_core::guard::token_diff(&sentence.raw_text, script))
+                    .unwrap_or_default(),
+                sentence_id: id,
+                start_ms: Some(sentence.start_ms),
+                end_ms: Some(sentence.end_ms),
+                raw_text: sentence.raw_text.clone(),
+                translation: analysis
+                    .filter(|a| {
+                        a.translation_source_hash.as_deref()
+                            == Some(content_hash(clean_text.as_bytes()).as_str())
+                    })
+                    .map(|a| a.translation.clone()),
+                clean_text,
+            }
+        })
+        .collect();
+    Ok(CourseView {
+        reading_only: false,
+        reading_notice: None,
+        material_id: material.material_id.clone(),
+        language: material.raw.lang.clone(),
+        sentences,
+    })
+}
 impl App {
     pub fn library(&self) -> Result<Vec<CourseSummary>, AppError> {
         let mut library: Vec<_> = self
@@ -146,8 +201,8 @@ impl App {
         Ok(library)
     }
     pub fn course(&self, id: &str) -> Result<CourseView, AppError> {
-        let m = match self.material(id)? {
-            Some(material) => material,
+        let snapshot = match self.stores.materials.review_snapshot(id)? {
+            Some(snapshot) => snapshot,
             None => {
                 let draft = self
                     .stores
@@ -183,59 +238,7 @@ impl App {
                 });
             }
         };
-        let mut ordinals = std::collections::BTreeMap::new();
-        let sentences = m
-            .sentences
-            .iter()
-            .map(|s| {
-                let ordinal = ordinals
-                    .entry((s.first_cue_index, s.last_cue_index))
-                    .or_insert(0);
-                let sentence_id = s.stable_id(id, *ordinal).0;
-                *ordinal += 1;
-                let analysis = self.stores.materials.analysis(&sentence_id)?;
-                let choice = self.sentence_choice(&sentence_id)?;
-                let clean_text = crate::review::selected_text(
-                    &s.raw_text,
-                    analysis.as_ref().and_then(|a| a.script.as_ref()),
-                    &choice,
-                );
-                let translation = analysis
-                    .as_ref()
-                    .filter(|a| {
-                        a.translation_source_hash.as_deref()
-                            == Some(content_hash(clean_text.as_bytes()).as_str())
-                    })
-                    .map(|a| a.translation.clone());
-                Ok(SentenceView {
-                    restored: choice.restored,
-                    adopted_ungrounded: choice.adopted_ungrounded,
-                    has_ungrounded: analysis
-                        .as_ref()
-                        .and_then(|a| a.script.as_ref())
-                        .is_some_and(|s| s.ops.iter().any(|op| op.grounded == Some(false))),
-                    fallback_reason: analysis.as_ref().and_then(|a| a.fallback_reason.clone()),
-                    diff: analysis
-                        .as_ref()
-                        .and_then(|a| a.script.as_ref())
-                        .map(|script| linewise_core::guard::token_diff(&s.raw_text, script))
-                        .unwrap_or_default(),
-                    sentence_id,
-                    start_ms: Some(s.start_ms),
-                    end_ms: Some(s.end_ms),
-                    raw_text: s.raw_text.clone(),
-                    clean_text,
-                    translation,
-                })
-            })
-            .collect::<Result<Vec<_>, AppError>>()?;
-        Ok(CourseView {
-            reading_only: false,
-            reading_notice: None,
-            material_id: id.into(),
-            language: m.raw.lang,
-            sentences,
-        })
+        course_from_snapshot(&snapshot)
     }
     fn sentence(
         &self,

@@ -45,7 +45,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 7 {
+        if version > 8 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -95,6 +95,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0007.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 7).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 8 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0008.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 8).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let store = Arc::new(Self {
@@ -234,6 +241,20 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn review_snapshot(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::MaterialReviewSnapshot>, StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        review::snapshot(&tx, id)
+    }
+    fn commit_sentence_review(
+        &self,
+        mutation: &linewise_core::execution::SentenceReviewMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        review::commit_review(&mut *self.lock()?, mutation)
+    }
     fn put_reading(
         &self,
         draft: &linewise_core::execution::ReadingDraft,
@@ -399,13 +420,7 @@ impl MaterialRepo for SqliteStores {
             [&material.material_id],
         )
         .map_err(io)?;
-        let mut ordinals = std::collections::BTreeMap::new();
-        for sentence in &material.sentences {
-            let ordinal = ordinals
-                .entry((sentence.first_cue_index, sentence.last_cue_index))
-                .or_insert(0);
-            let id = sentence.stable_id(&material.material_id, *ordinal).0;
-            *ordinal += 1;
+        for (sentence, id) in material.sentences.iter().zip(material.sentence_ids()) {
             tx.execute(
                 "INSERT INTO sentences(sentence_id,material_id,json) VALUES(?1,?2,?3)",
                 params![

@@ -145,4 +145,33 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         .unwrap()
         .is_none());
     assert!(app.playback("c", PlaybackIntent::Play {}).unwrap().playing);
+    let original_id = app.course("c").unwrap().sentences[0].sentence_id.clone();
+    app.submit_dictation(linewise_app::workspace::DictationRequest {
+        request_id: "019a0000-0000-7000-8000-000000000091".into(),
+        material_id: "c".into(),
+        sentence_id: original_id.clone(),
+        input: "different".into(),
+        composition_active: false,
+        now_ms: 200,
+    })
+    .unwrap();
+    let revised = app
+        .review_sentence(linewise_app::review::ReviewRequest {
+            request_id: "019a0000-0000-7000-8000-000000000092".into(),
+            material_id: "c".into(),
+            sentence_id: original_id,
+            action: linewise_app::review::ReviewAction::Restore,
+            now_ms: 201,
+        })
+        .unwrap();
+    assert_ne!(revised.material_id, "c");
+    let revised_assets = app.media_assets(&revised.material_id).unwrap().unwrap();
+    assert_eq!(revised_assets.raw_audio_path, assets.raw_audio_path);
+    assert_eq!(revised_assets.clean_audio_path, assets.clean_audio_path);
+    assert_eq!(app.media_assets("c").unwrap().unwrap(), assets);
+    assert!(
+        app.playback(&revised.material_id, PlaybackIntent::Play {})
+            .unwrap()
+            .playing
+    );
 }

@@ -13,6 +13,42 @@ pub struct Material {
     pub linear: Subtitle,
     pub sentences: Vec<Sentence>,
 }
+impl Material {
+    pub fn sentence_ids(&self) -> Vec<String> {
+        let mut ordinals = std::collections::BTreeMap::new();
+        self.sentences
+            .iter()
+            .map(|sentence| {
+                let ordinal = ordinals
+                    .entry((sentence.first_cue_index, sentence.last_cue_index))
+                    .or_insert(0);
+                let id = sentence.stable_id(&self.material_id, *ordinal).0;
+                *ordinal += 1;
+                id
+            })
+            .collect()
+    }
+}
+
+/// A consistent review baseline; analysis and choices follow material sentence order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MaterialReviewSnapshot {
+    pub material: Material,
+    pub analyses: Vec<Option<SentenceAnalysis>>,
+    pub choices: Vec<SentenceChoice>,
+}
+/// Choice, optional revision fork and command response commit in one transaction.
+pub struct SentenceReviewMutation {
+    pub request_id: String,
+    pub fingerprint: String,
+    pub expected: MaterialReviewSnapshot,
+    pub choice: SentenceChoice,
+    pub revision_id: String,
+    pub original_result: Vec<u8>,
+    pub revision_result: Vec<u8>,
+    pub now_ms: i64,
+}
 
 /// 每句的持久清洗证据与译文；清洗文本始终从原句和脚本派生。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -1,5 +1,176 @@
 use super::*;
 use linewise_core::{cache::TranslationCacheKey, execution::SentenceChoice};
+pub(super) fn snapshot(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<linewise_core::execution::MaterialReviewSnapshot>, StorageError> {
+    let json: Option<String> = connection
+        .query_row(
+            "SELECT json FROM materials WHERE material_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    let Some(json) = json else { return Ok(None) };
+    let material: Material = serde_json::from_str(&json).map_err(corrupt)?;
+    let mut analyses = Vec::new();
+    let mut choices = Vec::new();
+    for id in material.sentence_ids() {
+        let analysis: Option<String> = connection
+            .query_row(
+                "SELECT json FROM sentence_analysis WHERE sentence_id=?1",
+                [&id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        analyses.push(
+            analysis
+                .map(|s| serde_json::from_str(&s).map_err(corrupt))
+                .transpose()?,
+        );
+        choices.push(choice(connection, &id)?.unwrap_or(SentenceChoice {
+            sentence_id: id,
+            ..Default::default()
+        }));
+    }
+    Ok(Some(linewise_core::execution::MaterialReviewSnapshot {
+        material,
+        analyses,
+        choices,
+    }))
+}
+pub(super) fn commit_review(
+    connection: &mut Connection,
+    mutation: &linewise_core::execution::SentenceReviewMutation,
+) -> Result<Vec<u8>, StorageError> {
+    let tx = connection.transaction().map_err(io)?;
+    let envelope: Option<(String, Option<Vec<u8>>)> = tx
+        .query_row(
+            "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+            [&mutation.request_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    let Some((fingerprint, result)) = envelope else {
+        return Err(StorageError::Conflict(
+            "missing review command envelope".into(),
+        ));
+    };
+    if fingerprint != mutation.fingerprint {
+        return Err(StorageError::Conflict("review UUID input changed".into()));
+    }
+    if let Some(result) = result {
+        return Ok(result);
+    }
+    let original = &mutation.expected.material;
+    if snapshot(&tx, &original.material_id)?.as_ref() != Some(&mutation.expected) {
+        return Err(StorageError::Conflict(
+            "review baseline changed; retry command".into(),
+        ));
+    }
+    let ids = original.sentence_ids();
+    let index = ids
+        .iter()
+        .position(|id| *id == mutation.choice.sentence_id)
+        .ok_or_else(|| corrupt("review sentence ownership mismatch"))?;
+    if mutation.choice.restored && mutation.choice.adopted_ungrounded {
+        return Err(corrupt("invalid review choice"));
+    }
+    let learned: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM practice_events WHERE sentence_id=?1) OR EXISTS(SELECT 1 FROM srs_records WHERE sentence_id=?1)", [&mutation.choice.sentence_id], |r|r.get(0)).map_err(io)?;
+    let fork = learned && mutation.expected.choices[index] != mutation.choice;
+    let result = if fork {
+        if mutation.revision_id == original.material_id || mutation.revision_id.is_empty() {
+            return Err(corrupt("invalid revision identity"));
+        }
+        let mut revised = original.clone();
+        revised.material_id = mutation.revision_id.clone();
+        tx.execute(
+            "INSERT INTO materials(material_id,source_hash,json) VALUES(?1,?2,?3)",
+            params![
+                revised.material_id,
+                revised.source_hash,
+                serde_json::to_string(&revised).map_err(corrupt)?
+            ],
+        )
+        .map_err(io)?;
+        for (ordinal, (sentence, new_id)) in revised
+            .sentences
+            .iter()
+            .zip(revised.sentence_ids())
+            .enumerate()
+        {
+            tx.execute(
+                "INSERT INTO sentences(sentence_id,material_id,json) VALUES(?1,?2,?3)",
+                params![
+                    new_id,
+                    revised.material_id,
+                    serde_json::to_string(sentence).map_err(corrupt)?
+                ],
+            )
+            .map_err(io)?;
+            if let Some(mut analysis) = mutation.expected.analyses[ordinal].clone() {
+                analysis.sentence_id = new_id.clone();
+                tx.execute(
+                    "INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2)",
+                    params![new_id, serde_json::to_string(&analysis).map_err(corrupt)?],
+                )
+                .map_err(io)?;
+            }
+            let mut next = if ordinal == index {
+                mutation.choice.clone()
+            } else {
+                mutation.expected.choices[ordinal].clone()
+            };
+            next.sentence_id = new_id;
+            tx.execute(
+                "INSERT INTO sentence_choices(sentence_id,json) VALUES(?1,?2)",
+                params![
+                    next.sentence_id,
+                    serde_json::to_string(&next).map_err(corrupt)?
+                ],
+            )
+            .map_err(io)?;
+        }
+        // Media is immutable and shared by reference. A changed mute plan is
+        // rejected by playback until a new clean file is rendered.
+        let media: Option<String> = tx
+            .query_row(
+                "SELECT json FROM material_media WHERE material_id=?1",
+                [&original.material_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        if let Some(json) = media {
+            let mut media: linewise_core::execution::MediaAssets =
+                serde_json::from_str(&json).map_err(corrupt)?;
+            media.material_id = revised.material_id.clone();
+            tx.execute(
+                "INSERT INTO material_media(material_id,json) VALUES(?1,?2)",
+                params![
+                    media.material_id,
+                    serde_json::to_string(&media).map_err(corrupt)?
+                ],
+            )
+            .map_err(io)?;
+        }
+        tx.execute("INSERT INTO course_revisions(material_id,parent_material_id,request_id,created_at) VALUES(?1,?2,?3,?4)", params![revised.material_id,original.material_id,mutation.request_id,mutation.now_ms]).map_err(io)?;
+        &mutation.revision_result
+    } else {
+        tx.execute("INSERT INTO sentence_choices(sentence_id,json) VALUES(?1,?2) ON CONFLICT(sentence_id) DO UPDATE SET json=excluded.json",params![mutation.choice.sentence_id,serde_json::to_string(&mutation.choice).map_err(corrupt)?]).map_err(io)?;
+        &mutation.original_result
+    };
+    tx.execute(
+        "UPDATE idempotency_keys SET result=?2 WHERE key=?1",
+        params![mutation.request_id, result],
+    )
+    .map_err(io)?;
+    tx.commit().map_err(io)?;
+    Ok(result.clone())
+}
 pub(super) fn reading(
     connection: &Connection,
     id: &str,

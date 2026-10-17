@@ -91,4 +91,6 @@
 
 短英文 TXT 已实际完成 CTC → 共用 App → SQLite → 重启（3 句、15 词），长媒体、中文、Android 对齐及播放仍待验证，阶段 2/3 对应项暂不勾选。
 
+Windows 第三轮原生运行已建立真实视频纹理，暂停误差最大 53ms（8 次中 1 次超过 50ms 目标，均在 80ms 硬门内）；活动 Texture 的页面截图等待触发测试 watchdog，该轮不是完整通过。第二轮的黑色视频截图不能证明可见视频；原音频播放、听写证据仍有效。视频帧和页面截图将分开验证。
+
 Android 不可变证据：`target/media-android-proof/asr-runs/20261017T084257Z-e539bafff7b8/`，base-q5_1 模型 SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`，15 词真值一致、8.835 秒、目标进程峰值 394,256,384 bytes。该测试未启动 FlutterEngine，不能代替完整 App 前台并发内存验收。small F16 和 Q4 均仍超过 400MB；旧 latest 别名会被后续运行更新，引用实测时使用不可变 run 目录。
