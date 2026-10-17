@@ -164,3 +164,22 @@ The six offline guards passed in
 Gradle, R8, a model, or a device. A diagnostic APK remains development evidence
 even when its complete Flutter/Rust/JNI packaging and real-page flow pass. The
 formal geek release package must still be built with the default entrypoint.
+
+Actual ARM profile/debugTest build `20261017T153937Z-bef97c58d2a9` completed
+without excluded tasks. Its 235 source inputs stayed unchanged and packaged JNI
+matched the source-bound default ARM library. The diagnostic APK SHA is
+`f51f458da9f8e9418bb6d5570c8e0d7d5d456b21e4edd6afa2f544764cdce0a1`.
+Signature checks and update installation with both installed APK hashes passed
+on `physical-arm64-01`; existing application data was retained.
+
+The first public route `android-short-20261017-01` stopped at opening the Rust
+workspace, before foreground admission/JNI registration, job submission or model
+inference. This is a retained failure, not Android pipeline acceptance. The APK's
+Rust ELF `.comment` identifies Rust 1.95.0 / commit
+`59807616e1fa2540724bfbac14d7976d7e4a3860`. That exact upstream `std` version
+excludes Android from `File::try_lock` support and returns `Unsupported`; the
+current development documentation has different platform support and cannot
+identify this binary. The caught runtime error text was not retained by the old
+Dart entry, so this diagnosis binds the actual compiler and its source rather
+than claiming an observed Throwable. A JNI ClassLoader error was not observed.
+See `validation/android-public-startup-20261017T153937Z-bef97c58d2a9.json`.

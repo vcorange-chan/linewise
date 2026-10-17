@@ -1,0 +1,106 @@
+{
+  "run_id": "20261017T153937Z-bef97c58d2a9-public-startup-01",
+  "scope": "complete_profile_diagnostic_apk_update_install_and_public_route_startup_failure",
+  "default_main_or_release_acceptance": false,
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T153937Z-bef97c58d2a9",
+  "build_mode": "profile",
+  "dart_entrypoint": {
+    "path": "tool/android_short_flow.dart",
+    "sha256": "634e1d31cd45dbc75f99b526c006f0436e829ff4106a7a08c88d9ae546ade5f4",
+    "default_product_entrypoint": false
+  },
+  "main_apk_sha256": "f51f458da9f8e9418bb6d5570c8e0d7d5d456b21e4edd6afa2f544764cdce0a1",
+  "main_apk_bytes": 59152140,
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1780672,
+      "sha256": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T140022Z-8a2c97ed1a55"
+    }
+  ],
+  "signatures": [
+    {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    }
+  ],
+  "installed": [
+    {
+      "package": "dev.linewise.linewise_app",
+      "sha256": "f51f458da9f8e9418bb6d5570c8e0d7d5d456b21e4edd6afa2f544764cdce0a1"
+    },
+    {
+      "package": "dev.linewise.linewise_app.test",
+      "sha256": "2df8b9e325f314482d7be1486d0ad69e2d8b6bbc4a093613d705a98db1ef94f2"
+    }
+  ],
+  "source_guard": {
+    "inputs": 235,
+    "unchanged": true,
+    "changed_inputs": [],
+    "start_head": "1c48ee8df679477757cfbce1edf99729820b9a57",
+    "finish_head": "577433d8ed1357c64b20eb59b3797397521ecab8",
+    "head_change_scope": "release_packaging_script_outside_compile_guard",
+    "receipt_sha256": "bd5b00317e8b87fc4ad96b1321ec380a0d23bf5ec5c9cfcdc9e5397fde32cc19"
+  },
+  "build_receipt_sha256": "cb0c8ad1ba7aeba4c87ef852e43823c0ae19f352ce0d71d4a4ee11bd4678697e",
+  "install_receipt_sha256": "22127adbe78156f141383d5c80bdf603f5691081269ad4fcea7b5f8aabbc6d26",
+  "installed_rust_elf_comment": "String dump of section '.comment':\n[     0] rustc version 1.95.0 (59807616e 2026-04-14)\n[    2d] Android (13624864, +pgo, +bolt, +lto, +mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)\n[    e5] Linker: LLD 19.0.1\n[    f8] Android (13624864, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)",
+  "rust_elf_comment_sha256": "3609b4109fce805acce4806c9c433395efc50ddcba669418835cb6c5cb266c27",
+  "public_route": {
+    "run_id": "android-short-20261017-01",
+    "phase": "startup",
+    "terminal": true,
+    "failure": "Rust workspace failed to open",
+    "source_kind": "synthetic_tts",
+    "receipt_sha256": "15bc13ab1a10f7447c9a2dfaa24f20d3df33356caf4d9db951dd347084930d95",
+    "prepare_native_runtime_reached": false,
+    "jni_registration_attempted": false,
+    "jobs_submitted": 0,
+    "model_runs": 0
+  },
+  "data_preserved": true,
+  "diagnosis": {
+    "basis": "installed_ELF_compiler_identity_and_exact_upstream_source_not_runtime_Throwable",
+    "rust_commit": "59807616e1fa2540724bfbac14d7976d7e4a3860",
+    "source": "https://raw.githubusercontent.com/rust-lang/rust/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/fs/unix.rs",
+    "finding": "This exact Rust std File.try_lock implementation excludes Android and returns Unsupported",
+    "runtime_exception_text_available": false,
+    "jni_classloader_failure_confirmed": false
+  },
+  "remaining": [
+    "Actual Android-compatible worker lock fix and same public-route rerun",
+    "Public FGS and Rust JNI registration",
+    "Shared native short flow",
+    "Independent cancel and two-chunk physical validation"
+  ]
+}
