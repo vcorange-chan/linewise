@@ -65,6 +65,8 @@ struct Native {
     decode: AtomicUsize,
     load: AtomicUsize,
     current: Mutex<Option<(NativeStageRecord, AsrChunkPlan)>>,
+    calls: Mutex<Vec<u64>>,
+    stop_gate: Option<Arc<StopGate>>,
 }
 fn domain() -> NativeExecutionProcesses {
     let p = ProcessIncarnation {
@@ -133,6 +135,13 @@ impl ChunkSessionIo for Native {
         w: &AsrChunkWindow,
         path: &Path,
     ) -> Result<(), ChunkSessionError> {
+        self.calls.lock().unwrap().push(w.index);
+        if let Some(gate) = &self.stop_gate {
+            if w.index == 1 && !gate.blocked.swap(true, Ordering::SeqCst) {
+                wait_until(|| gate.stop_requested.load(Ordering::SeqCst));
+                return Err(ChunkSessionError::Cancelled);
+            }
+        }
         let (r, p) = self.current.lock().unwrap().clone().unwrap();
         let response = serde_json::json!({"language":"en","segments":[{"start":0,"end":0.5,"text":"hello","words":[]}]});
         let raw=serde_json::to_vec(&serde_json::json!({"version":2,"plan_id":p.id().unwrap(),"execution":r.key,"window":w,"complete":true,"response_sha256":content_hash(&serde_json::to_vec(&response).unwrap()),"response":response})).unwrap();
@@ -143,8 +152,18 @@ impl ChunkSessionIo for Native {
         publish(Path::new(&r.output_path), b);
         Ok(())
     }
-    fn request_cancel(&self, _: &NativeStageKey) {}
+    fn request_cancel(&self, _: &NativeStageKey) {
+        if let Some(gate) = &self.stop_gate {
+            gate.stop_requested.store(true, Ordering::SeqCst);
+        }
+    }
     fn close(&self, k: &NativeStageKey) -> Option<NativeStopProof> {
+        if let Some(gate) = &self.stop_gate {
+            if gate.blocked.load(Ordering::SeqCst) {
+                gate.closing.store(true, Ordering::SeqCst);
+                wait_until(|| gate.allow_exit.load(Ordering::SeqCst));
+            }
+        }
         Some(NativeStopProof::after_actual_exit(k.clone()))
     }
     fn wait_for_exit(&self, k: &NativeStageKey) -> NativeStopProof {
@@ -337,4 +356,235 @@ fn run_pipeline(fail_after_asr: bool) {
             .result,
         completed.result
     );
+}
+
+#[derive(Default)]
+struct StopGate {
+    blocked: AtomicBool,
+    stop_requested: AtomicBool,
+    closing: AtomicBool,
+    allow_exit: AtomicBool,
+}
+fn wait_until(mut ready: impl FnMut() -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    while !ready() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "controlled native gate timed out"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+struct TwoGroups;
+#[async_trait]
+impl RawProvider for TwoGroups {
+    fn identity(&self) -> &str {
+        "two-chunk-groups-fixture"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        Ok(br#"{"groups":[[0],[1]]}"#.to_vec())
+    }
+}
+#[test]
+fn native_shutdown_preserves_prefix_and_reopen_resumes_without_repeating_saved_chunk() {
+    stop_second_chunk(false);
+}
+#[test]
+fn explicit_native_cancel_waits_for_exit_and_remains_terminal_after_reopen() {
+    stop_second_chunk(true);
+}
+fn stop_second_chunk(user_cancel: bool) {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/native-audio-shutdown-tests")
+        .join(format!(
+            "{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+    std::fs::create_dir_all(&root).unwrap();
+    let root = root.canonicalize().unwrap();
+    let source = root.join("31-seconds.wav");
+    let frames = 8_000u32 * 31;
+    let mut pcm = Vec::new();
+    pcm.extend(b"RIFF");
+    pcm.extend((36 + frames * 2).to_le_bytes());
+    pcm.extend(b"WAVEfmt ");
+    pcm.extend(16u32.to_le_bytes());
+    pcm.extend(1u16.to_le_bytes());
+    pcm.extend(1u16.to_le_bytes());
+    pcm.extend(8_000u32.to_le_bytes());
+    pcm.extend(16_000u32.to_le_bytes());
+    pcm.extend(2u16.to_le_bytes());
+    pcm.extend(16u16.to_le_bytes());
+    pcm.extend(b"data");
+    pcm.extend((frames * 2).to_le_bytes());
+    pcm.resize(44 + frames as usize * 2, 0);
+    std::fs::write(&source, pcm).unwrap();
+    let model = root.join("controlled-model.bin");
+    std::fs::write(&model, b"controlled model identity only; not loaded").unwrap();
+    let path = root.join("state.sqlite");
+    let reader = linewise_storage::SqliteStores::open(&path).unwrap();
+    let gate = Arc::new(StopGate::default());
+    let native = Arc::new(Native {
+        stop_gate: Some(gate.clone()),
+        ..Default::default()
+    });
+    let open = |owner: &str| {
+        let stores = linewise_storage::SqliteStores::open(&path).unwrap();
+        let runtime = ProcessingRuntime::start_suspended_with_native(
+            App::new(stores, Arc::new(TwoGroups)),
+            owner.into(),
+            Arc::new(Platform(native.clone())),
+        )
+        .unwrap();
+        futures::executor::block_on(runtime.handle().replace_provider(Arc::new(TwoGroups)))
+            .unwrap();
+        runtime
+    };
+    let runtime = open("before-close");
+    let handle = runtime.handle();
+    let key = "019a0000-0000-7000-8000-000000007655";
+    handle
+        .enqueue(
+            ProcessingCommand::NativeAudioSource {
+                request: AudioFileRequest {
+                    idempotency_key: key.into(),
+                    pcm_path: source,
+                    language: "en".into(),
+                },
+                config: NativeAudioConfig {
+                    model_path: model,
+                    job_root: root.join("jobs"),
+                },
+            },
+            0,
+            &ProcessControl::default(),
+        )
+        .unwrap();
+    wait_until(|| gate.blocked.load(Ordering::SeqCst));
+    let stages = reader.native_stages.list_for_job(key).unwrap();
+    let stage = stages
+        .iter()
+        .find(|s| {
+            s.request.operation.kind() == linewise_core::native_stage::NativeStageKind::Transcribe
+        })
+        .unwrap();
+    let stage_key = stage.key.clone();
+    let plan_id = native
+        .current
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .1
+        .id()
+        .unwrap();
+    let plan = reader.asr_chunks.journal(&plan_id).unwrap().unwrap();
+    let prefix = reader.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap();
+    assert_eq!(plan.cursor.next_index, 1);
+    if user_cancel {
+        let job = handle.get(key).unwrap().unwrap();
+        assert_eq!(
+            handle.cancel(key, job.revision).unwrap().state,
+            TaskLifecycle::Cancelling
+        );
+    }
+    let (done, complete) = std::sync::mpsc::channel();
+    let closing = std::thread::spawn(move || {
+        let mut runtime = runtime;
+        done.send(runtime.shutdown()).unwrap();
+    });
+    wait_until(|| gate.closing.load(Ordering::SeqCst));
+    assert!(matches!(
+        complete.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    ));
+    let stopping = reader.queue.get(key).unwrap().unwrap();
+    assert_eq!(stopping.cancel_requested, user_cancel);
+    assert_eq!(
+        stopping.state,
+        if user_cancel {
+            TaskLifecycle::Cancelling
+        } else {
+            TaskLifecycle::Active
+        }
+    );
+    assert_ne!(
+        reader.native_stages.get(&stage_key).unwrap().unwrap().state,
+        NativeStageState::Stopped
+    );
+    let competitor = ProcessingRuntime::start(
+        App::new(
+            linewise_storage::SqliteStores::open(&path).unwrap(),
+            Arc::new(TwoGroups),
+        ),
+        "too-early".into(),
+    );
+    assert!(
+        competitor.is_err(),
+        "the OS worker lock must remain held until actual exit"
+    );
+    gate.allow_exit.store(true, Ordering::SeqCst);
+    complete
+        .recv_timeout(std::time::Duration::from_secs(15))
+        .unwrap()
+        .unwrap();
+    closing.join().unwrap();
+    let stopped = reader.native_stages.get(&stage_key).unwrap().unwrap();
+    assert_eq!(stopped.state, NativeStageState::Stopped);
+    assert!(stopped.stop.is_some());
+    let paused = reader.queue.get(key).unwrap().unwrap();
+    assert_eq!(paused.cancel_requested, user_cancel);
+    assert_eq!(
+        paused.state,
+        if user_cancel {
+            TaskLifecycle::Cancelled
+        } else {
+            TaskLifecycle::NeedsManual
+        }
+    );
+    assert_eq!(
+        reader.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap(),
+        prefix
+    );
+    let mut reopened = open("after-close");
+    let fresh = reopened.handle();
+    if user_cancel {
+        assert!(fresh.resume(key, paused.revision).is_err());
+        assert_eq!(*native.calls.lock().unwrap(), vec![0, 1]);
+        assert_eq!(
+            fresh.get(key).unwrap().unwrap().state,
+            TaskLifecycle::Cancelled
+        );
+    } else {
+        fresh.resume(key, paused.revision).unwrap();
+        wait_until(|| {
+            matches!(
+                fresh.get(key).unwrap().unwrap().state,
+                TaskLifecycle::Completed
+                    | TaskLifecycle::NeedsManual
+                    | TaskLifecycle::AwaitingRetry
+                    | TaskLifecycle::Cancelled
+            )
+        });
+        let completed = fresh.get(key).unwrap().unwrap();
+        assert_eq!(
+            completed.state,
+            TaskLifecycle::Completed,
+            "{:?}",
+            completed.failure
+        );
+        assert_eq!(*native.calls.lock().unwrap(), vec![0, 1, 1]);
+        assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            reader.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap(),
+            prefix
+        );
+        let journal = reader.asr_chunks.journal(&plan_id).unwrap().unwrap();
+        assert_eq!(journal.cursor.next_index, 2);
+    }
+    reopened.shutdown().unwrap();
 }

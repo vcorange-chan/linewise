@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-17T21:51:18.553346+00:00",
+  "scope": "Controlled native IO through real ProcessingRuntime, SQLite queue, native stage/stop receipts and ASR chunk journal. No model, device or UI run.",
+  "base_head_at_final_checks": "334135800ae9e0f881caea3b9e17bb6bde70d006",
+  "source_binding": "The two changed files below were tested as working-tree inputs. This is not a fixed Release build or a complete independent before/after build-input attestation.",
+  "sources": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-bootstrap\\src\\native_stage.rs",
+      "bytes": 29196,
+      "sha256": "2853cc6d2a2a2088c2f155468f7fc748f9e08900cbe802cbb14952997738a784"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-bootstrap\\tests\\native_audio.rs",
+      "bytes": 20706,
+      "sha256": "65ab78d897e8483aff5f0793447762c8b6fbfe807a278f9e88df9740063fe946"
+    }
+  ],
+  "defect": {
+    "requirement": "NFR09 P2 / section7: closing the application preserves resumable work; explicit user cancellation is terminal.",
+    "chain": [
+      "FFI close_session -> bootstrap::close -> ProcessingRuntime::shutdown; headless input EOF -> same shutdown",
+      "runtime stop sets shutdown probe and generic CancellationToken",
+      "CancelForwarder previously promoted generic token/ownership stop into durable queue.cancel",
+      "queue.cancel set cancel_requested/Cancelling; after actual native exit settle_cancel made the unfinished job Cancelled",
+      "Cancelled has no Resume transition; already committed business results still reconcile as Completed"
+    ],
+    "affected_paths": "NativeStageDriver is used by Android native_audio and Windows chunked ASR factory.",
+    "repair": "Remove generic stop -> queue.cancel promotion. Forward low-level stop to the original-key native port. Keep the existing stage request_cancel attempt, which may persist only when the queue already carries explicit user cancel intent; it does not create generic shutdown intent. Existing Manual/NeedsManual/Resume and actual-exit barriers remain unchanged."
+  },
+  "verification": {
+    "logical_tests_passed": 50,
+    "failed_in_final_runs": 0,
+    "ignored_helper_entry": 1,
+    "ignored_helper_explanation": "atomic_publisher_child is invoked as a real child by its passing parent process-kill regression; it is not a skipped product assertion.",
+    "targets": {
+      "native_audio": 4,
+      "asr_chunk_stage": 9,
+      "chunked_asr_provider": 4,
+      "native_stage_driver": 18,
+      "processing_runtime": 15
+    },
+    "strict_clippy": {
+      "exit_code": 0,
+      "jobs": 1,
+      "warnings_denied": true,
+      "same_five_test_targets": true
+    },
+    "logs": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-shutdown-regression-01\\native-audio-01.log",
+        "bytes": 1361,
+        "sha256": "23264d13d4e3ff148e2b563e2bcc0480d765d409f03d8d20ee1403668969e1ad"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-shutdown-regression-01\\related-01.log",
+        "bytes": 3776,
+        "sha256": "bfccfc9560f45088510397f8f2ac1e4ba9938e5a3a6583cfb7b8193630543c32"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-shutdown-regression-01\\related-02.log",
+        "bytes": 2082,
+        "sha256": "a465930ef1b379256d11a9e16a71a812ae1958d36195ea4a57e1ee3fd00a724c"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-shutdown-regression-01\\related-03.log",
+        "bytes": 4255,
+        "sha256": "d95640b9a2080078cb21acaaad2df7500bb6c61881fd7f7ed00f692fc61a5df7"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-shutdown-regression-01\\clippy-01.log",
+        "bytes": 780,
+        "sha256": "63ad2aa97dd62bb2fc82eef1b6223a24549204d26b1f64af19d47bf1a6f736fb"
+      }
+    ],
+    "restricted_attempts": [
+      {
+        "log": "related-01.log",
+        "outcome": "PermissionDenied OS5 at Windows hard_link fixture and sidecar tests; own session46809 interrupted, exit1. asr_chunk_stage9 and chunked_asr_provider4 had completed successfully."
+      },
+      {
+        "log": "related-02.log",
+        "outcome": "Owned TEMP/TMP alone did not resolve OS5; own session70465 interrupted, exit1."
+      }
+    ],
+    "permission_adjustment": "Same no-model tests were then run with approved escalated execution over owned fixture directories. related-03 exit0; assertions were not loosened or ignored.",
+    "no_red_green_pair": "Implementation was changed before the new regression first ran; no claim of a source-bound failing-before test run.",
+    "shutdown_case": {
+      "interrupted_chunk_call_order": [
+        0,
+        1,
+        1
+      ],
+      "meaning": "Chunk0 accepted before stop was not repeated. Incomplete chunk1 may be inferred again after explicit same-UUID Resume.",
+      "checks": [
+        "shutdown waits for actual native close",
+        "no early OS worker-lock release",
+        "native stop receipt precedes quiescence",
+        "cancel_requested remains false",
+        "NeedsManual after shutdown",
+        "same UUID resumes and completes",
+        "raw prefix receipt and bytes unchanged"
+      ]
+    },
+    "explicit_cancel_case": {
+      "checks": [
+        "Cancelling until real close gate opens",
+        "Cancelled persists after reopen",
+        "Resume rejected",
+        "same completed prefix retained"
+      ]
+    },
+    "existing_regressions": [
+      "late complete raw during close retained",
+      "atomic final before receipt recovered without re-inference",
+      "native stop commit/actual exit barriers",
+      "external Ambiguous same UUID Resume never redispatches"
+    ],
+    "stage_stop_distinction": "SQLite NativeStageRepo::request_cancel requires the owning queue job already cancel_requested. During ordinary shutdown the stage mutation is rejected/ignored and native stage cancel_requested remains false; original-key port.request_cancel stops the execution. Actual-stop proof is still durably acknowledged after exit."
+  },
+  "independent_readonly_sqlite_oracles": [
+    {
+      "case": "explicit_user_cancel_then_reopen",
+      "database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-audio-shutdown-tests\\19816-1792273798285032100\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "10fcc1d194e608057e1057d64b8e6863ca6645fbfe51468cd00ca89a30554f12"
+      },
+      "readonly_database_sha256_unchanged": true,
+      "request_id": "019a0000-0000-7000-8000-000000007655",
+      "state": "cancelled",
+      "cancel_requested": true,
+      "generation": 1,
+      "plan_id": "25e3b9d10ef500e4517f0337cf00864f24962a0c5821d19e26d2220c864f33a7",
+      "next_index": 1,
+      "next_frame": 240000,
+      "chunks": [
+        {
+          "index": 0,
+          "bytes": 736,
+          "sha256": "b952b395164909818f58b9fac2a150fe5b80d77deea1c3cfffce0a02bf7b231d",
+          "accepted": true,
+          "receipt_sha256": "2bbc3d83f0f8fe6184b99e078e39f2f181263d3bd7328a712d6eba83552b83b7",
+          "original_execution": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "0cb1d9d48be6f67ff13093d2f07f9a030fa009effb69d3992f04bef343df3ef8",
+            "attempt": 1,
+            "request_hash": "f51c6d8db0d9e56e6ddff84518d3faf69791e6fb72f1a1608b6f9de55e47ea7b",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          }
+        }
+      ],
+      "native_stages": [
+        {
+          "key": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+            "attempt": 1,
+            "request_hash": "1a7353559f0081b3071eaac4cfd16d90d2c6655e02c91d0e67e5e4028eca170b",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          },
+          "state": "stopped",
+          "cancel_requested": false,
+          "stop_receipt": {
+            "key": {
+              "request_id": "019a0000-0000-7000-8000-000000007655",
+              "worker": {
+                "owner_id": "before-close",
+                "term": 1
+              },
+              "generation": 1,
+              "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+              "attempt": 1,
+              "request_hash": "1a7353559f0081b3071eaac4cfd16d90d2c6655e02c91d0e67e5e4028eca170b",
+              "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+            }
+          },
+          "record_sha256": "50c3d230012cfa6a09fecce80bc21941355451910f5cf7e5a4f8b2173e9b689b"
+        },
+        {
+          "key": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "0cb1d9d48be6f67ff13093d2f07f9a030fa009effb69d3992f04bef343df3ef8",
+            "attempt": 1,
+            "request_hash": "f51c6d8db0d9e56e6ddff84518d3faf69791e6fb72f1a1608b6f9de55e47ea7b",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          },
+          "state": "stopped",
+          "cancel_requested": true,
+          "stop_receipt": {
+            "key": {
+              "request_id": "019a0000-0000-7000-8000-000000007655",
+              "worker": {
+                "owner_id": "before-close",
+                "term": 1
+              },
+              "generation": 1,
+              "stage_id": "0cb1d9d48be6f67ff13093d2f07f9a030fa009effb69d3992f04bef343df3ef8",
+              "attempt": 1,
+              "request_hash": "f51c6d8db0d9e56e6ddff84518d3faf69791e6fb72f1a1608b6f9de55e47ea7b",
+              "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+            }
+          },
+          "record_sha256": "3965fdfd0e4320e7d650614efc0df0e71dcdbf64f5f2c815c4061b6add1757fd"
+        }
+      ]
+    },
+    {
+      "case": "lifecycle_shutdown_then_same_uuid_resume",
+      "database": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-audio-shutdown-tests\\19816-1792273798285168400\\state.sqlite",
+        "bytes": 311296,
+        "sha256": "5ff757d709e7e53561d3436464f60828869bde7cb416b946aec90064a73a037d"
+      },
+      "readonly_database_sha256_unchanged": true,
+      "request_id": "019a0000-0000-7000-8000-000000007655",
+      "state": "completed",
+      "cancel_requested": false,
+      "generation": 2,
+      "plan_id": "c68c572ec7ac7392720ce5bee96e6bfbe1cd115ebba0b77c77de2102be12ab39",
+      "next_index": 2,
+      "next_frame": 248000,
+      "chunks": [
+        {
+          "index": 0,
+          "bytes": 736,
+          "sha256": "b6b636d13f5a302e4ce32ffb67867bc0d9d932fc39f499b81db37f5a6344ba8f",
+          "accepted": true,
+          "receipt_sha256": "c2e923521e6974e41d787d91a7b34354617e72f9450026dbf9485d3837422b99",
+          "original_execution": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+            "attempt": 1,
+            "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          }
+        },
+        {
+          "index": 1,
+          "bytes": 740,
+          "sha256": "68dbb4d1fab61d939d73292afda6271bd604af675ca8caceedc73921190e1fe3",
+          "accepted": true,
+          "receipt_sha256": "7f8badd68e0ce6206b362b2c2a015a98d678fecbc4e5e9e6662d931386a4e4b7",
+          "original_execution": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "after-close",
+              "term": 2
+            },
+            "generation": 2,
+            "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+            "attempt": 2,
+            "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+            "broker_session": "native-audio-v1:a0154158960e46c2f13494de285b7515aa454cbcbd03b82bbb02945153864257"
+          }
+        }
+      ],
+      "native_stages": [
+        {
+          "key": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+            "attempt": 1,
+            "request_hash": "9749848dd9123ad6ff03fe67ae28e83f035db9630f0a9e550c66fc540c293016",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          },
+          "state": "stopped",
+          "cancel_requested": false,
+          "stop_receipt": {
+            "key": {
+              "request_id": "019a0000-0000-7000-8000-000000007655",
+              "worker": {
+                "owner_id": "before-close",
+                "term": 1
+              },
+              "generation": 1,
+              "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+              "attempt": 1,
+              "request_hash": "9749848dd9123ad6ff03fe67ae28e83f035db9630f0a9e550c66fc540c293016",
+              "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+            }
+          },
+          "record_sha256": "0ed8194a3eb5cd61bd2e236c5a3f3660e63d09553a8bcfaac34c8ed05b0291a3"
+        },
+        {
+          "key": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "before-close",
+              "term": 1
+            },
+            "generation": 1,
+            "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+            "attempt": 1,
+            "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+            "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+          },
+          "state": "stopped",
+          "cancel_requested": false,
+          "stop_receipt": {
+            "key": {
+              "request_id": "019a0000-0000-7000-8000-000000007655",
+              "worker": {
+                "owner_id": "before-close",
+                "term": 1
+              },
+              "generation": 1,
+              "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+              "attempt": 1,
+              "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+              "broker_session": "native-audio-v1:c2caffab486ddcde4313ac055fadab76f2e3cbedae47894f09863106ef2c31a0"
+            }
+          },
+          "record_sha256": "ed8497a73e68a6210c62a1c89d543e0a23eef6a726f2a5bdeef7cd5b9b364f32"
+        },
+        {
+          "key": {
+            "request_id": "019a0000-0000-7000-8000-000000007655",
+            "worker": {
+              "owner_id": "after-close",
+              "term": 2
+            },
+            "generation": 2,
+            "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+            "attempt": 2,
+            "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+            "broker_session": "native-audio-v1:a0154158960e46c2f13494de285b7515aa454cbcbd03b82bbb02945153864257"
+          },
+          "state": "stopped",
+          "cancel_requested": false,
+          "stop_receipt": {
+            "key": {
+              "request_id": "019a0000-0000-7000-8000-000000007655",
+              "worker": {
+                "owner_id": "after-close",
+                "term": 2
+              },
+              "generation": 2,
+              "stage_id": "07dee57ad26952899c47b2ccc5400c7c69087f2ab8ab01460ca8e979fab8d224",
+              "attempt": 2,
+              "request_hash": "50943bdf176b515585595c0c145f6a478ab759399680c2496fdca369271d4014",
+              "broker_session": "native-audio-v1:a0154158960e46c2f13494de285b7515aa454cbcbd03b82bbb02945153864257"
+            }
+          },
+          "record_sha256": "f297c2136668878a41cb7e1865d2be590ebed20c86c2fc4a1188d4126a29834e"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Controlled fixture time/word/group evidence is not recognition or semantic quality acceptance.",
+    "No Android installation, model inference, GUI, current long-task interaction, or new candidate artifact built.",
+    "Existing user-Cancelled rows are not migrated; the patch prevents future lifecycle shutdown from recording false user intent.",
+    "Original long-task and all prior failure evidence remain unchanged.",
+    "Old 96e/e503 candidate packages and the ongoing old-binary long task do not contain or verify this source repair; new candidate rebuild and actual device/model verification are pending."
+  ]
+}

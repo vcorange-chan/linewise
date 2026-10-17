@@ -683,10 +683,11 @@ impl CancelForwarder {
                 if cancel {
                     if let Ok(Some(job)) = current {
                         if job.worker.as_ref() == Some(&key.worker) && job.generation == key.generation {
-                            let durable = if job.cancel_requested { Some(job) } else { queue.cancel(&key.request_id, job.revision).ok() };
-                            if durable.is_some_and(|j| j.cancel_requested) {
-                                if let Ok(Some(record)) = stages.get(&key) { let _ = stages.request_cancel(&key, record.revision); }
-                            }
+                            // The shared token also signals runtime shutdown and
+                            // lost execution ownership. Stop this native attempt,
+                            // but only an explicit queue cancellation may persist
+                            // the user's intent to abandon the whole request.
+                            if let Ok(Some(record)) = stages.get(&key) { let _ = stages.request_cancel(&key, record.revision); }
                         }
                     }
                     port.request_cancel(&key);
