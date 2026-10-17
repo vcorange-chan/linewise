@@ -115,9 +115,15 @@ classDiagram
         Extra
     }
     class SrsQueueSnapshot {
+        <<struct · ViewState 准入收窄（Q17：UI 不显 stability/difficulty）>>
         +due_new: u32
         +due_review: u32
-        +records: Vec~SentenceCard~
+        +records: Vec~SrsQueueEntry~
+    }
+    class SrsQueueEntry {
+        <<struct · SentenceCard 对外投影（快照桥接待 ViewState 批）>>
+        +sentence_id: String
+        +due_at: i64
     }
     class SentenceCard {
         <<struct · srs_records 行形态；句级卡 sentence_id 单主键（ADR-U0-02）>>
@@ -217,7 +223,7 @@ classDiagram
         +verify_mute_spans() "断言②静音段样本全零（解码域）"
     }
     class Verdict {
-        <<enum · LlmProvider::verify_equivalence 返回（06 §3.6 契约目标；scoring.rs 另有 Verdict＝Correct/Partial/Incorrect 单条打分判定，勿混）>>
+        <<enum · LlmProvider::verify_equivalence 返回（06 §3.6 契约目标）>>
         Pass
         Mismatch(locations)
     }
@@ -278,7 +284,8 @@ classDiagram
     ViewState --> SrsQueueSnapshot
     ViewState --> QuotaSnapshot : provisional ≤3
     ViewState --> ConsentState
-    SrsQueueSnapshot *-- SentenceCard
+    SrsQueueSnapshot *-- SrsQueueEntry
+    SrsQueueEntry ..> SentenceCard : 投影（stability/difficulty 等内部字段留 core）
     SentenceCard ..> PracticeEvent : 由事件流 fold 重放（ADR-U0-02/04）
     WrongWordRecord --> SentenceId
     TaskState --> Stage
@@ -321,6 +328,7 @@ classDiagram
 |---|---|---|
 | EditScript/EditOp/EditOpKind/Reason/Span | edit_script.rs（EDIT_SCRIPT_SCHEMA_VERSION=2，serde deny_unknown_fields） | ADR-U0-05 Q14 |
 | SentenceCard/WrongWordRecord | learning.rs | ADR-U0-02（定案 A：句级卡＋错词记录入 wrong_words 表，非 FSRS 卡） |
+| SrsQueueSnapshot/SrsQueueEntry | fsrs.rs（DailyQueue 为纯调度中间量；快照对外只露 sentence_id/due_at/档位统计，桥接待 ViewState 批） | ADR-U0-02 Q17（ViewState 准入：无 stability/difficulty） |
 | PracticeEvent/FoldPartitionKey/FoldSortKey | practice.rs（sort_for_fold；server_seq 不参与排序） | ADR-U0-04 |
 | TaskLifecycle（七值＋两终态）/Stage（八值）/DispatchStep/CancelSettlement | task.rs（validate_dispatch_order） | ADR-U0-03／ADR-U0-05 Q16/Q21 |
 | TranslationCacheKey/CacheEntryClass | cache.rs（public_key 恒 context=None） | ADR-U0-07 |
