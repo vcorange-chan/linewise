@@ -24,6 +24,7 @@ linewise-providers.workspace = true
 linewise-media.workspace = true
 futures = "0.3"
 serde_json.workspace = true
+serde.workspace = true
 
 # FFI 面错误兜底（握手版本不符等传输层错误）
 anyhow = { workspace = true }
