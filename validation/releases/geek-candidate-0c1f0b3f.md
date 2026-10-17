@@ -2,6 +2,8 @@
 
 2026-10-18，新 Windows 候选已构建并通过 14 项实际原生测试。总进度仍为 **41/60=68.3%**；完整 GUI、干净机及用户试听仍待验，不算最终发布包。
 
+后续源码已升级 API 3（业务事件流及完整 Material 查询），本候选仍为升级前固定版本。其当轮结果保留；不要手动混入新 Dart/DLL，也不代表新增功能已在此包运行。API 3 安装包另构建验收。
+
 | 平台 | 文件 | 大小 | SHA256 |
 | --- | --- | ---: | --- |
 | Windows x64 | [ZIP](../../target/geek-release-source-01/target/geek-release/OMP-geek-windows-x64-0c1f0b3f.zip) | 37,603,317 B | `a270962fba50dc76abbe06f34e17f7409469f667cd922c7af99d18dc4c426c87` |

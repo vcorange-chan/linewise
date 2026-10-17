@@ -182,7 +182,7 @@ return materialReady(_that.materialId);case _:
 
 class WorkspaceEventKind_ImportStarted extends WorkspaceEventKind {
   const WorkspaceEventKind_ImportStarted(): super._();
-  
+
 
 
 
@@ -214,7 +214,7 @@ String toString() {
 
 class WorkspaceEventKind_TaskStageChanged extends WorkspaceEventKind {
   const WorkspaceEventKind_TaskStageChanged({required this.stage, required this.percent}): super._();
-  
+
 
  final  ProcessingStage stage;
  final  int percent;
@@ -282,7 +282,7 @@ as int,
 
 class WorkspaceEventKind_MaterialReady extends WorkspaceEventKind {
   const WorkspaceEventKind_MaterialReady({required this.materialId}): super._();
-  
+
 
  final  String materialId;
 
