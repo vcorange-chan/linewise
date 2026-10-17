@@ -4,13 +4,15 @@
 
 ## 当前客户端交接（2026-10-18）
 
-总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。当前源码补共享 EventLog 的 typed 业务推送/增量补拉，并修 `get_material` 与 RPC 不一致为完整共享 Material，桥接双方分别升 **API 3**。API 3 e503 固定源回归基线 **594 passed/20 ignored/0 failed**、严格 Clippy、默认 Flutter **105 passed/23 个环境 skips**、全项目 analyze NoIssues，见 `validation/current-regression-20261018-06.json`。新 dev pair 分三轮 **4+2+17=23 项真实通过、0 skip**，17 项补验见 `validation/windows-native-compatibility-api3-dev-17-20261018-01.json`；不把默认 skip 当通过。慢队列查询先以反例复现，已避免后台 tick/push 持续抢占在途读取。现存 0c1f0b3 是旧 API 候选，其 14 原生测试、26 文件/12 PE 无 Debug CRT 事实保留，见 `validation/releases/geek-candidate-0c1f0b3f.md`；不能混新 Dart 或冒充新源码已打包。完整多入口、Android 新包、默认 GUI 与干净机仍待验。
+总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
-实体 Android 当前安装的是 ecd5bc5 Release：生命周期/后台收尾/SAF 与 TXT 阅读稿证据保留。四小时失败任务 **94 段 accepted 且原件完整，游标 94，第 94 段无 raw**；相同模型与窗口 payload 的一次独立组件重现非空零宽句段，引擎成功但严格校验拒收。见 `crates/linewise-media/android/validation/release-window-component-20261018-01.json`，不外推原进程累计 context 根因。坏投影原件保全已提交 `5ea945e`，控制 C++/Kotlin/SQLite 测试通过，尚未重新发布两 ABI JNI/真机验证；新 recipe 不可直接续推旧94段，原任务不 Resume。e503 API3 Android 新包构建门已通过但未安装，也不含这批后续 C++ 修复；当前设备仍 ecd5。Windows 四小时 small 模型仍在继续，两端均未记长任务通过。用户休息期间 API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+**当前默认加载修复已通过 Windows 生产 launch() 测试，新包/Android 默认启动仍待验证。** 2cf Android APK 已实际保数据更新，94 段旧原件/游标完整，但默认加载器尝试 `libUNKNOWN.so` 导致只读降级，见 `crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json`。此前显式 DLL 测试绕过了默认库名，不能覆盖此缺陷。FRB 在完整 Cargo 元数据失败时静默生成 UNKNOWN；补依赖缓存后重新生成 `linewise_ffi`，Rust/API3 内容哈希未变。实际默认启动反例先红后绿、共享打包守门及后续客户端回归见 `validation/default-loader-startup-fix-20261018-01.json` 和 `validation/default-loader-release-gate-20261018-01.json`；没有可见 GUI/新 Android 启动通过结论。
 
-非空词 getter 后续补验见 `validation/windows-material-evidence-contract-api3-dev-20261018-01.json`，96 个 confidence 字段保持 f32 位，三方原值保留；dev 分批合计 24 项通过，不伪称 e503 默认命令跑了新增 case。当前本地 ASR 失败提示也已区分本地工具与云端服务，定向 analyze 通过；这处后续文案不在已固定 e503 包中。
+Windows AudioSource/AudioPcm × FFI/RPC 四次真实短音频识别已完成，独立数据库、两块原件/收条、完整 Material、重放无新模型派发均通过，见 `validation/windows-audio-success-contract-e503f615-20261018-01.json`。语义是明确夹具，不能替代真实兼容 API。原四小时同 UUID 继续断点推理，尚未全程通过。e503 新包显式 DLL/同源 headless 的一次命令 23 passed/0 skip、39 个独立数据库事实保留；非空词 getter 96 个 f32 confidence 位核对另有独立报告，不加算同一命令。
 
-后续自动回归为 Rust **595 passed/20 ignored**、默认 Flutter **105 passed/25 环境 skips**、严格 Clippy 和完整 analyze NoIssues，见 `validation/current-regression-20261018-07.json`。e503 新 Windows ZIP/同源 headless 已一次实际跑过 23 项，独立 39 个数据库和原件核验通过；e503 Android 新 APK 也已构建但未安装。两端 e503 不包含后续坏投影保全和本地 ASR 提示修复；含修复的 2cf 新 JNI 正在独立构建，不能把旧包测试移记给新包。新增真实短音频首调 case 目前仅准备完成，默认命令跳过，不计识别成功。
+2cf 新 JNI 已实际完成两 ABI 构建并装入新 APK，坏投影原件保全已实现；手机该路径仍被默认启动缺陷挡住，尚未取消旧94段任务或运行新坏窗口。修复默认启动后按只读确认→取消旧任务→再次核对94原件→独立30秒新任务验证，不迁移/Resume旧 recipe。Android API3 getter/业务推送诊断当前仅准备完成，等待上述 Release 流程后独立运行，再恢复 Release。
+
+最近完整 Rust 基线 595 passed/20 ignored、严格 Clippy；原默认 Flutter 105 passed/25 环境 skips、完整 analyze 通过，见 `validation/current-regression-20261018-07.json`，新默认加载测试另记。开发签名、媒体对应源/通知交付、真实语义、人工试听、完整 GUI/干净机与长课仍各自待收口，不据模块通过提前加分。
 
 下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
 

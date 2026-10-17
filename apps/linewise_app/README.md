@@ -63,6 +63,20 @@ flutter test test/native_bridge_test.dart --no-pub
 
 该测试实际加载 DLL，验证 Unicode/RTL 与 endEstimated 往返，以及 headless 写入的真实 SQLite 材料通过 FFI 查询/命令重放。没有设置环境变量时明确跳过原生测试，普通组件测试仍运行；跳过不能记作原生通过。
 
+默认加载还需独立验证：显式 `LINEWISE_FFI_LIBRARY` 会绕过生成的库名，不能证明产品启动正常。
+在 Windows 将下面的目录指向真实候选包解压目录，再运行生产 `launch()` 测试；仅指定目录，
+不覆盖库名或 Rust 初始化函数。测试执行默认加载、API 握手及独立 SQLite 查询，不代替可见 GUI 验收。
+
+```powershell
+$env:LINEWISE_DEFAULT_LOADER_NATIVE = '1'
+$env:FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR = (Resolve-Path '../../target/geek-windows-unpacked-e503f615-01').Path
+flutter test test/native_default_startup_test.dart --no-pub --reporter expanded
+```
+
+生成桥接后应运行仓库的 `scripts/release_support.py verify-default-loader --repo <仓库绝对路径>`。
+代码生成器的成功退出并不保证默认库名有效：依赖元数据失败可能写入 `UNKNOWN`；发布构建会
+将生成库名与 Cargo 实际 cdylib 名核对，含 `SkipChecks` 的构建也不能跳过此检查。
+
 `tool/windows_short_flow.dart` 是独立实际短语音验证入口，运行时需要全新 proof 目录、
 已有 Whisper 程序/模型和真实口语 WAV；它使用明确标注的本机 HTTP 语义夹具，
 不证明外部语义服务质量或文件选择器操作。首次实际运行及退出缺陷原件见
