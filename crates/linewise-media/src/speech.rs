@@ -143,6 +143,11 @@ pub fn parse_whisper_response(raw: &[u8]) -> Result<Subtitle> {
     for (index, segment) in response.segments.into_iter().enumerate() {
         let start_ms = milliseconds(segment.start)?;
         let end_ms = milliseconds(segment.end)?;
+        // Whisper may emit decoder markers with no text, words or duration.
+        // They supply no cue evidence. Keep original indices for visible cues.
+        if segment.text.is_empty() && segment.words.is_empty() && segment.start == segment.end {
+            continue;
+        }
         let mut words = Vec::with_capacity(segment.words.len());
         let mut previous_ms = start_ms;
         for word in segment.words {

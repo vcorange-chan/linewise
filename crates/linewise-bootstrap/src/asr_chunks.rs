@@ -447,12 +447,6 @@ fn validate_wire(
     raw: &[u8],
 ) -> Result<Subtitle, ChunkError> {
     let wire = parse_wire(plan, execution, window, raw)?;
-    let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
-        .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
-    if subtitle.lang.split('-').next() != plan.language.split('-').next() {
-        return Err(ChunkError::Invalid("ASR chunk language mismatch"));
-    }
-    subtitle.lang = plan.language.clone();
     let value: serde_json::Value = serde_json::from_str(wire.response.get())
         .map_err(|_| ChunkError::Invalid("invalid Whisper JSON"))?;
     if value
@@ -465,35 +459,48 @@ fn validate_wire(
         ));
     }
     let seconds = (window.end_frame - window.start_frame) as f64 / f64::from(plan.sample_rate);
-    for (index, segment) in value["segments"]
+    let raw_segments = value["segments"]
         .as_array()
-        .ok_or(ChunkError::Invalid("missing ASR segments"))?
-        .iter()
-        .enumerate()
-    {
-        // Cue bounds always use original seconds, never rounded milliseconds.
-        let within_window = |item: &serde_json::Value| {
-            ["start", "end"].into_iter().all(|field| {
-                item[field]
-                    .as_f64()
-                    .is_some_and(|stamp| stamp.is_finite() && stamp >= 0.0 && stamp <= seconds)
-            })
+        .ok_or(ChunkError::Invalid("missing ASR segments"))?;
+    let within_window = |item: &serde_json::Value| {
+        ["start", "end"].into_iter().all(|field| {
+            item[field]
+                .as_f64()
+                .is_some_and(|stamp| stamp.is_finite() && stamp >= 0.0 && stamp <= seconds)
+        })
+    };
+    // Check every original segment before projecting away decoder markers;
+    // an empty marker must not hide an exact-frame overrun through rounding.
+    if !raw_segments.iter().all(within_window) {
+        return Err(ChunkError::Invalid(
+            "ASR evidence exceeds exact chunk frames",
+        ));
+    }
+    let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
+        .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
+    if subtitle.lang.split('-').next() != plan.language.split('-').next() {
+        return Err(ChunkError::Invalid("ASR chunk language mismatch"));
+    }
+    subtitle.lang = plan.language.clone();
+    let mut projected_cues = subtitle.cues.iter_mut().peekable();
+    for (index, segment) in raw_segments.iter().enumerate() {
+        let Some(cue) = projected_cues.peek_mut() else {
+            continue;
         };
-        if !within_window(segment) {
-            return Err(ChunkError::Invalid(
-                "ASR evidence exceeds exact chunk frames",
-            ));
+        if cue.id != index as u64 {
+            continue;
         }
         // A formerly rejected frame-overrun word must not sneak through
         // millisecond rounding. Drop this whole list, preserving the raw.
-        if !subtitle.cues[index].words.is_empty()
+        if !cue.words.is_empty()
             && segment
                 .get("words")
                 .and_then(|words| words.as_array())
                 .is_none_or(|words| !words.iter().all(within_window))
         {
-            subtitle.cues[index].words.clear();
+            cue.words.clear();
         }
+        projected_cues.next();
     }
     let offset = ((u128::from(window.start_frame) * 1000 + u128::from(plan.sample_rate / 2))
         / u128::from(plan.sample_rate)) as u64;

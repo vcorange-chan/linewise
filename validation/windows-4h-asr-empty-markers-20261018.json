@@ -1,0 +1,95 @@
+{
+  "validation_id": "windows-4h-asr-empty-markers-20261018",
+  "scope": "second actual local-model run failure; no whole 4h completion claim",
+  "request_id": "01a14b0c-091c-7e0c-9f42-3bcc9664f779",
+  "headless_source_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "headless_sha256": "0017dce78a27ebb2c86377d5bc7a03f8ed9ba3591926c1d9e43cb3e9b294f099",
+  "same_model_and_input_as": "validation/windows-4h-asr-20261018.json",
+  "prior_recovery_passed": "validation/windows-4h-asr-recovery-20261018.json",
+  "generation": 3,
+  "accepted_chunks": 8,
+  "accepted_frame": 3840000,
+  "persisted_raw_chunks": 9,
+  "job_state": "needs_manual",
+  "failure_code": "local_processing_requires_review",
+  "rejected_raw": {
+    "chunk": 8,
+    "bytes": 10429,
+    "sha256": "031be0ecd9b8c0296b34aa61f66a6f9d7e6bc68eb07575a506ea7d747ed35068",
+    "segments": 29,
+    "valid_visible_segments": 10,
+    "exact_empty_text_empty_words_zero_width_markers": 19,
+    "marker_seconds": [
+      6.26,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98,
+      29.98
+    ],
+    "all_original_segment_bounds_within_0_to_30_seconds": true,
+    "raw_not_edited": true
+  },
+  "safe_exit": {
+    "headless_pid": 544,
+    "headless_exit_code": 0,
+    "headless_reader_joined": true,
+    "python_pid": 37972,
+    "python_same_handle_signalled": true,
+    "python_actual_cpu_seconds": 197.984375,
+    "all_native_stages_stopped": true
+  },
+  "python_memory_samples": {
+    "working_set_max_bytes": 3176525824,
+    "private_bytes_max": 5129125888,
+    "OS_peak_working_set_seen_bytes": 3234582528,
+    "scope": "one Python component; not full GUI; not long-run stability"
+  },
+  "evidence": [
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\second-attempt\\final-database-metadata.json",
+      "bytes": 14432,
+      "sha256": "1ba73fe8585cf13bfc446f1b92757e454481741466f7bc3b2771296bc14e1918"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\second-attempt\\observations.jsonl",
+      "bytes": 147864,
+      "sha256": "d2e7c0e11b73447aafa176f61371ef5c24cadcabaaa35a0a943485189a55906b"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\second-attempt\\second-failure-diagnosis.json",
+      "bytes": 2727,
+      "sha256": "9fb327872020a3bf9147767f556778eac74885fa14570038d0da0471d453cc6a"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\second-attempt\\state.sqlite",
+      "bytes": 393216,
+      "sha256": "39a28a4bf3dac7c097a9f50f1a3d2980aa0457196d8a49532a3ebb705261f3a3"
+    },
+    {
+      "path": "target\\windows-4h-asr-20261018\\20261017T180722Z\\second-attempt\\status.json",
+      "bytes": 1820,
+      "sha256": "d45e7da397f891c28b2ce1f01b03155c6c9bd93bd05e9e13b542c05f49237282"
+    }
+  ],
+  "not_claimed": [
+    "4h inference complete",
+    "long-term no-growth memory trend",
+    "full GUI memory",
+    "nonempty invalid cue accepted",
+    "external semantic service or full course complete"
+  ]
+}

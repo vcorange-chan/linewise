@@ -225,6 +225,58 @@ fn rounded_word_overrun_is_dropped_but_not_retained_as_exact_frame_evidence() {
 }
 
 #[test]
+fn original_frame_bounds_are_checked_before_empty_markers_are_projected_out() {
+    for marker in [6.26, 30.000_001] {
+        let fixture = Fixture::new();
+        let coordinator = fixture.coordinator();
+        let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+        let mut wire = fixture.wire(0);
+        wire["response"]["segments"] = json!([
+            {"start":0.0,"end":0.5,"text":"a","words":[{"start":0.1,"end":0.4,"word":"a","probability":0.9}]},
+            {"start":marker,"end":marker,"text":"","words":[]},
+            {"start":8.0,"end":9.0,"text":"b","words":[{"start":8.5,"end":8.5,"word":"b","probability":0.9}]},
+            {"start":10.0,"end":11.0,"text":"c","words":[{"start":10.1,"end":10.5,"word":"c","probability":0.9}]}
+        ]);
+        let raw = encode(wire);
+        let result = coordinator.preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(0).unwrap(),
+            &raw,
+        );
+        if marker > 30.0 {
+            assert!(matches!(
+                result,
+                Err(ChunkError::Invalid(
+                    "ASR evidence exceeds exact chunk frames"
+                ))
+            ));
+            assert_eq!(state.cursor().next_index, 0);
+        } else {
+            let subtitle = result.unwrap();
+            assert_eq!(
+                subtitle.cues.iter().map(|cue| cue.id).collect::<Vec<_>>(),
+                vec![0, 2, 3]
+            );
+            assert_eq!(subtitle.cues[0].words.len(), 1);
+            assert!(subtitle.cues[1].words.is_empty());
+            assert_eq!(subtitle.cues[2].words.len(), 1);
+            assert_eq!(state.cursor().next_index, 1);
+        }
+        assert_eq!(
+            fixture
+                .stores
+                .asr_chunks
+                .raw_chunk(&fixture.plan.id().unwrap(), 0)
+                .unwrap()
+                .unwrap()
+                .1,
+            raw
+        );
+    }
+}
+
+#[test]
 fn parser_rejection_retains_exact_raw_and_does_not_advance_or_replace_it() {
     for bad in [
         "language",

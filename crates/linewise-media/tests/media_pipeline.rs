@@ -301,6 +301,26 @@ fn legacy_successful_projection_bytes_remain_identical() {
 }
 
 #[test]
+fn empty_zero_width_decoder_markers_do_not_renumber_visible_cues() {
+    let raw = br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"a","words":[{"word":"a","start":0.1,"end":0.7,"probability":0.9}]},{"start":6.26,"end":6.26,"text":"","words":[]},{"start":8.0,"end":9.0,"text":"b","words":[]},{"start":29.98,"end":29.98,"text":"","words":[]}]}"#;
+    let subtitle = parse_whisper_response(raw).unwrap();
+    assert_eq!(subtitle.cues.len(), 2);
+    assert_eq!(subtitle.cues[0].id, 0);
+    assert_eq!(subtitle.cues[1].id, 2);
+    assert_eq!(subtitle.cues[0].words.len(), 1);
+    assert_eq!(subtitle.cues[1].text, "b");
+    assert_eq!(subtitle.cues[1].start_ms, 8000);
+    assert_eq!(subtitle.cues[1].end_ms, 9000);
+    for value in [
+        serde_json::json!({"language":"en","segments":[{"start":6.26,"end":6.26,"text":"x","words":[]}]}),
+        serde_json::json!({"language":"en","segments":[{"start":6.26,"end":6.26,"text":" ","words":[]}]}),
+        serde_json::json!({"language":"en","segments":[{"start":6.26,"end":6.26,"text":"","words":[{"start":6.26,"end":6.26,"word":"x","probability":0.9}]}]}),
+    ] {
+        assert!(parse_whisper_response(&serde_json::to_vec(&value).unwrap()).is_err());
+    }
+}
+
+#[test]
 #[ignore = "requires explicit local FFmpeg executable paths"]
 fn actual_ffmpeg_extracts_local_audio_and_rendered_output_decodes() {
     let executable = std::env::var_os("LINEWISE_FFMPEG").expect("set ffmpeg executable");
