@@ -1,0 +1,58 @@
+{
+  "kind": "prepared_4h_class_ASR_input_not_inference_acceptance",
+  "source": {
+    "filename": "0910[MATH2302_S2_2026_ST-audio.mp3",
+    "sha256": "d9d11a43aa2ff0c30c1c204d2c7de8c2ad36e3596f10e59b957ad084166da866",
+    "original_untouched_identity_matches_inventory": true
+  },
+  "derived": {
+    "path": "target/course-test-media-20261018/math2302-repeated-4h.wav",
+    "sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+    "bytes": 460796870,
+    "sample_rate": 16000,
+    "channels": 1,
+    "sample_width": 2,
+    "frames": 230398396,
+    "actual_duration_seconds": 14399.89975,
+    "requested_duration_seconds": 14400,
+    "natural_source_repeated_to_reach_duration": true,
+    "unique_4h_recording_claimed": false,
+    "chunk_frames": 480000,
+    "chunk_count": 480,
+    "last_window": {
+      "index": 479,
+      "start_frame": 229920000,
+      "end_frame": 230398396
+    }
+  },
+  "conversion": {
+    "executable_sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85",
+    "arguments": [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-n",
+      "-stream_loop",
+      "-1",
+      "-i",
+      "<approved original MP3>",
+      "-t",
+      "14400",
+      "-map",
+      "0:a:0",
+      "-ac",
+      "1",
+      "-ar",
+      "16000",
+      "-c:a",
+      "pcm_s16le",
+      "-threads",
+      "1",
+      "<unique owned WAV>"
+    ],
+    "exit_code": 0
+  },
+  "inference_started": false,
+  "memory_trend_accepted": false,
+  "media_not_committed": true
+}
