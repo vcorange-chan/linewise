@@ -193,7 +193,8 @@ pub struct StoreBundle {
 /// Trusted native adapter port. Never expose its mutation methods directly as
 /// public JSON commands. File containment/format validation happens in the
 /// adapter; raw transcription bytes and their SHA are committed here together.
-/// A permit is already possibly executing until a real NativeStopProof arrives.
+/// A permit remains possibly executing until actual-exit or closed-dispatch-gate
+/// reclaim proof arrives. Neither is accepted from public JSON.
 pub trait NativeStageRepo: Send + Sync {
     #[allow(clippy::too_many_arguments)]
     fn permit(
@@ -237,6 +238,16 @@ pub trait NativeStageRepo: Send + Sync {
         key: &crate::native_stage::NativeStageKey,
         expected_revision: u64,
         proof: &crate::native_stage::NativeStopProof,
+    ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
+    /// Only the exact Permitted revision with no raw/artifact/stop may be
+    /// reclaimed. Cancellation may already be recorded without dispatching.
+    /// Running/Interrupted/previously Stopped cannot be retrospectively adopted
+    /// as never delivered. Read get() after a lost successful reclaim ACK.
+    fn reclaim_unstarted(
+        &self,
+        key: &crate::native_stage::NativeStageKey,
+        expected_revision: u64,
+        proof: &crate::native_stage::NativePermitReclaimProof,
     ) -> Result<crate::native_stage::NativeStageRecord, StorageError>;
     /// Only marks old permits Interrupted after a new exclusive worker takes
     /// ownership. It does NOT certify native exit or permit another attempt.

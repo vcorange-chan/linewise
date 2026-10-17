@@ -141,6 +141,7 @@ pub enum NativeStageEvent {
     Cancel,
     PersistArtifact,
     ConfirmStop,
+    ReclaimUnstarted,
     Recover,
 }
 pub fn transition(
@@ -151,7 +152,11 @@ pub fn transition(
     use NativeStageState as S;
     match (state, event) {
         (S::Permitted, E::Start) => Ok(S::Running),
-        (S::Permitted | S::Running, E::Cancel) => Ok(S::Cancelling),
+        // Retain the pre-dispatch phase. Cancellation is recorded separately;
+        // only a trusted closed-gate proof can reclaim this unstarted permit.
+        (S::Permitted, E::Cancel) => Ok(S::Permitted),
+        (S::Running, E::Cancel) => Ok(S::Cancelling),
+        (S::Permitted, E::ReclaimUnstarted) => Ok(S::Stopped),
         (S::Running | S::Cancelling, E::PersistArtifact) => Ok(S::ArtifactPersisted),
         (S::ArtifactPersisted, E::Cancel) => Ok(S::ArtifactPersisted),
         (S::Permitted | S::Running | S::Cancelling | S::ArtifactPersisted, E::ConfirmStop) => {
@@ -169,8 +174,10 @@ pub struct NativeStageArtifact {
     pub file: NativeFileRef,
 }
 
-/// Read-only receipt. Deserializing this DTO grants no mutation authority;
-/// NativeStageRepo only accepts the non-deserializable NativeStopProof below.
+/// Read-only quiescence receipt: either a real invocation exited, or a trusted
+/// adapter reclaimed an undelivered permit after closing its dispatch gate.
+/// It does NOT claim every stage actually ran. Deserialization grants no
+/// mutation authority; the two mutation paths require separate proof types.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NativeStopReceipt {
@@ -192,6 +199,34 @@ pub struct NativeStopProof {
 }
 impl NativeStopProof {
     pub fn after_actual_exit(key: NativeStageKey) -> Self {
+        Self { key }
+    }
+    pub fn key(&self) -> &NativeStageKey {
+        &self.key
+    }
+}
+/// Trusted assertion of NEVER delivered work, distinct from an actual exit.
+/// Construct only after closing this exact permit's dispatch gate, preventing
+/// any delayed delivery, and confirming no native invocation/Future received
+/// it. A cancellation flag, missing start ACK or transport error is NOT proof.
+/// There is deliberately no conversion from NativeStopProof or Deserialize.
+///
+/// ```compile_fail
+/// use linewise_core::native_stage::NativePermitReclaimProof;
+/// let _: NativePermitReclaimProof = serde_json::from_str(r#"{"reclaimed":true}"#).unwrap();
+/// ```
+/// ```compile_fail
+/// use linewise_core::native_stage::{NativeStopProof, NativePermitReclaimProof};
+/// fn cannot_substitute_actual_exit(exit: NativeStopProof) -> NativePermitReclaimProof {
+///     exit
+/// }
+/// ```
+#[derive(Debug)]
+pub struct NativePermitReclaimProof {
+    key: NativeStageKey,
+}
+impl NativePermitReclaimProof {
+    pub fn after_dispatch_gate_closed_before_delivery(key: NativeStageKey) -> Self {
         Self { key }
     }
     pub fn key(&self) -> &NativeStageKey {
@@ -247,6 +282,14 @@ mod tests {
         use NativeStageEvent as E;
         use NativeStageState as S;
         assert_eq!(transition(S::Running, E::Cancel), Ok(S::Cancelling));
+        assert_eq!(transition(S::Permitted, E::Cancel), Ok(S::Permitted));
+        assert_eq!(
+            transition(S::Permitted, E::ReclaimUnstarted),
+            Ok(S::Stopped)
+        );
+        for state in [S::Running, S::Cancelling, S::ArtifactPersisted] {
+            assert!(transition(state, E::ReclaimUnstarted).is_err());
+        }
         assert_eq!(
             transition(S::Cancelling, E::PersistArtifact),
             Ok(S::ArtifactPersisted)
@@ -260,6 +303,7 @@ mod tests {
             E::Cancel,
             E::PersistArtifact,
             E::ConfirmStop,
+            E::ReclaimUnstarted,
             E::Recover,
         ] {
             assert!(transition(S::Stopped, event).is_err());

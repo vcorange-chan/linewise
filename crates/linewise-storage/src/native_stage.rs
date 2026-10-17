@@ -2,9 +2,9 @@
 use super::*;
 use linewise_core::{
     native_stage::{
-        transition, NativeStageArtifact, NativeStageEvent, NativeStageKey, NativeStageKind,
-        NativeStageRecord, NativeStageRequest, NativeStageState, NativeStopProof,
-        NativeStopReceipt,
+        transition, NativePermitReclaimProof, NativeStageArtifact, NativeStageEvent,
+        NativeStageKey, NativeStageKind, NativeStageRecord, NativeStageRequest, NativeStageState,
+        NativeStopProof, NativeStopReceipt,
     },
     ports::NativeStageRepo,
     processing_queue::WorkerLease,
@@ -399,6 +399,32 @@ impl NativeStageRepo for SqliteStores {
                 next.stop = Some(NativeStopReceipt { key: key.clone() });
             }
             Ok((next, raw.map(<[u8]>::to_vec)))
+        })
+    }
+    fn reclaim_unstarted(
+        &self,
+        key: &NativeStageKey,
+        revision: u64,
+        proof: &NativePermitReclaimProof,
+    ) -> Result<NativeStageRecord, StorageError> {
+        if proof.key() != key {
+            return Err(conflict("native reclaim proof belongs to another permit"));
+        }
+        self.mutate_native(key, revision, |job, old, raw| {
+            if old.revision != revision
+                || old.state != NativeStageState::Permitted
+                || old.artifact.is_some()
+                || raw.is_some()
+                || old.stop.is_some()
+            {
+                return Err(conflict("only the exact unstarted permit can be reclaimed"));
+            }
+            let mut next = old.clone();
+            next.state =
+                transition(old.state, NativeStageEvent::ReclaimUnstarted).map_err(conflict)?;
+            next.cancel_requested |= job.cancelled;
+            next.stop = Some(NativeStopReceipt { key: key.clone() });
+            Ok((next, None))
         })
     }
     fn recover(&self, worker: &WorkerLease) -> Result<Vec<NativeStageRecord>, StorageError> {

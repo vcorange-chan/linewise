@@ -2,8 +2,9 @@
 use linewise_core::{
     cachekey::content_hash,
     native_stage::{
-        NativeFileRef, NativeStageArtifact, NativeStageKey, NativeStageOperation,
-        NativeStageRecord, NativeStageRequest, NativeStageState, NativeStopProof,
+        NativeFileRef, NativePermitReclaimProof, NativeStageArtifact, NativeStageKey,
+        NativeStageOperation, NativeStageRecord, NativeStageRequest, NativeStageState,
+        NativeStopProof,
     },
     ports::{IdemBegin, StoreBundle},
     processing_queue::{
@@ -111,6 +112,284 @@ fn fixture_exit(key: &NativeStageKey) -> NativeStopProof {
     let key = key.clone();
     let exited_key = std::thread::spawn(move || key).join().unwrap();
     NativeStopProof::after_actual_exit(exited_key)
+}
+
+/// Controlled trusted adapter fixture: the same mutex closes dispatch and
+/// checks handoff, so a delayed sender cannot execute after proof construction.
+struct DispatchGate {
+    key: NativeStageKey,
+    closed: bool,
+    delivered: bool,
+}
+impl DispatchGate {
+    fn new(key: NativeStageKey) -> Self {
+        Self {
+            key,
+            closed: false,
+            delivered: false,
+        }
+    }
+    fn deliver(&mut self) -> bool {
+        if self.closed || self.delivered {
+            return false;
+        }
+        self.delivered = true;
+        true
+    }
+    fn close_before_delivery(&mut self) -> Option<NativePermitReclaimProof> {
+        self.closed = true;
+        if self.delivered {
+            return None;
+        }
+        Some(NativePermitReclaimProof::after_dispatch_gate_closed_before_delivery(self.key.clone()))
+    }
+}
+
+#[test]
+fn predispatch_cancel_keeps_permitted_and_closed_gate_reclaim_blocks_late_delivery() {
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let (lease, job) = start(&stores, 20);
+    let stage = permit(&stores, &lease, &job, true);
+    let gate = Arc::new(std::sync::Mutex::new(DispatchGate::new(stage.key.clone())));
+    let barrier = Arc::new(Barrier::new(2));
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let delayed = {
+        let gate = gate.clone();
+        let barrier = barrier.clone();
+        let calls = calls.clone();
+        std::thread::spawn(move || {
+            barrier.wait();
+            if gate.lock().unwrap().deliver() {
+                calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        })
+    };
+    let cancelled = stores
+        .queue
+        .cancel(&job.command.request_id, job.revision)
+        .unwrap();
+    let permit_cancelled = stores
+        .native_stages
+        .request_cancel(&stage.key, stage.revision)
+        .unwrap();
+    assert_eq!(permit_cancelled.state, NativeStageState::Permitted);
+    assert!(permit_cancelled.cancel_requested);
+    assert!(stores
+        .native_stages
+        .mark_running(&stage.key, permit_cancelled.revision)
+        .is_err());
+    assert!(stores
+        .queue
+        .settle_cancel(
+            &lease,
+            &job.command.request_id,
+            job.generation,
+            cancelled.revision
+        )
+        .is_err());
+    let proof = gate.lock().unwrap().close_before_delivery().unwrap();
+    assert!(stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, stage.revision, &proof)
+        .is_err());
+    let reclaimed = stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, permit_cancelled.revision, &proof)
+        .unwrap();
+    assert_eq!(reclaimed.state, NativeStageState::Stopped);
+    assert!(reclaimed.cancel_requested);
+    assert!(reclaimed.stop.is_some());
+    assert!(reclaimed.artifact.is_none());
+    barrier.wait();
+    delayed.join().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert!(stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, reclaimed.revision, &proof)
+        .is_err());
+    stores
+        .queue
+        .settle_cancel(
+            &lease,
+            &job.command.request_id,
+            job.generation,
+            cancelled.revision,
+        )
+        .unwrap();
+    drop(stores);
+    let reopened = SqliteStores::open(&path).unwrap();
+    assert_eq!(
+        reopened.native_stages.get(&stage.key).unwrap(),
+        Some(reclaimed)
+    );
+    assert_eq!(reopened.native_stages.raw(&stage.key).unwrap(), None);
+}
+
+#[test]
+fn reclaim_proof_does_not_release_started_raw_stopped_or_interrupted_work() {
+    for phase in 0..5 {
+        let stores = SqliteStores::memory().unwrap();
+        let (lease, job) = start(&stores, 21 + phase);
+        let stage = permit(&stores, &lease, &job, true);
+        let mut gate = DispatchGate::new(stage.key.clone());
+        let proof = gate.close_before_delivery().unwrap();
+        // A real adapter must not mark running after closing its gate. Even if
+        // an internal caller races that write, storage refuses to reclassify
+        // the Started phase using a never-delivered proof.
+        let running = stores
+            .native_stages
+            .mark_running(&stage.key, stage.revision)
+            .unwrap();
+        let record = match phase {
+            0 => running,
+            1 => {
+                stores
+                    .queue
+                    .cancel(&job.command.request_id, job.revision)
+                    .unwrap();
+                stores
+                    .native_stages
+                    .request_cancel(&stage.key, running.revision)
+                    .unwrap()
+            }
+            2 => stores
+                .native_stages
+                .persist_artifact(
+                    &stage.key,
+                    running.revision,
+                    &artifact(&stage, b"complete raw"),
+                    Some(b"complete raw"),
+                )
+                .unwrap(),
+            3 => stores
+                .native_stages
+                .acknowledge_stop(&stage.key, running.revision, &fixture_exit(&stage.key))
+                .unwrap(),
+            _ => {
+                let next = worker(&stores, "new-owner");
+                stores.queue.recover(&next).unwrap();
+                stores.native_stages.recover(&next).unwrap().remove(0)
+            }
+        };
+        assert!(stores
+            .native_stages
+            .reclaim_unstarted(&stage.key, record.revision, &proof)
+            .is_err());
+        assert_eq!(stores.native_stages.get(&stage.key).unwrap(), Some(record));
+        assert_eq!(
+            stores.native_stages.raw(&stage.key).unwrap(),
+            if phase == 2 {
+                Some(b"complete raw".to_vec())
+            } else {
+                None
+            }
+        );
+    }
+    let stores = SqliteStores::memory().unwrap();
+    let (lease, job) = start(&stores, 27);
+    let stage = permit(&stores, &lease, &job, false);
+    let mut gate = DispatchGate::new(stage.key.clone());
+    assert!(gate.deliver());
+    assert!(gate.close_before_delivery().is_none());
+}
+
+#[test]
+fn reclaim_is_fenced_by_full_key_and_old_permit_cannot_release_new_attempt() {
+    let stores = SqliteStores::memory().unwrap();
+    let (lease, job) = start(&stores, 28);
+    let stage = permit(&stores, &lease, &job, true);
+    let mut gate = DispatchGate::new(stage.key.clone());
+    let proof = gate.close_before_delivery().unwrap();
+    for changed in [
+        NativeStageKey {
+            broker_session: "other".into(),
+            ..stage.key.clone()
+        },
+        NativeStageKey {
+            generation: stage.key.generation + 1,
+            ..stage.key.clone()
+        },
+        NativeStageKey {
+            request_hash: content_hash(b"changed"),
+            ..stage.key.clone()
+        },
+        NativeStageKey {
+            attempt: stage.key.attempt + 1,
+            ..stage.key.clone()
+        },
+    ] {
+        assert!(stores
+            .native_stages
+            .reclaim_unstarted(&changed, stage.revision, &proof)
+            .is_err());
+        let forged =
+            NativePermitReclaimProof::after_dispatch_gate_closed_before_delivery(changed.clone());
+        assert!(stores
+            .native_stages
+            .reclaim_unstarted(&changed, stage.revision, &forged)
+            .is_err());
+    }
+    let reclaimed = stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, stage.revision, &proof)
+        .unwrap();
+    let second = stores
+        .native_stages
+        .permit(
+            &lease,
+            &job.command.request_id,
+            job.generation,
+            &request(true),
+            "next-session",
+            "attempt/two/output",
+        )
+        .unwrap();
+    assert_eq!(second.key.attempt, 2);
+    assert!(stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, reclaimed.revision, &proof)
+        .is_err());
+    assert_eq!(stores.native_stages.get(&second.key).unwrap(), Some(second));
+}
+
+#[test]
+fn start_reclaim_cas_race_only_one_path_can_commit() {
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let (lease, job) = start(&stores, 29);
+    let stage = permit(&stores, &lease, &job, false);
+    let mut gate = DispatchGate::new(stage.key.clone());
+    let proof = gate.close_before_delivery().unwrap();
+    let barrier = Arc::new(Barrier::new(2));
+    let started = {
+        let path = path.clone();
+        let stage = stage.clone();
+        let barrier = barrier.clone();
+        std::thread::spawn(move || {
+            let stores = SqliteStores::open(path).unwrap();
+            barrier.wait();
+            stores
+                .native_stages
+                .mark_running(&stage.key, stage.revision)
+        })
+    };
+    barrier.wait();
+    let reclaimed = stores
+        .native_stages
+        .reclaim_unstarted(&stage.key, stage.revision, &proof);
+    let started = started.join().unwrap();
+    assert_ne!(started.is_ok(), reclaimed.is_ok());
+    let saved = stores.native_stages.get(&stage.key).unwrap().unwrap();
+    assert_eq!(saved.revision, stage.revision + 1);
+    assert_eq!(
+        saved.state,
+        if started.is_ok() {
+            NativeStageState::Running
+        } else {
+            NativeStageState::Stopped
+        }
+    );
 }
 
 #[test]
