@@ -94,8 +94,91 @@ fn semantic_guard_and_translation_share_recorded_driver_and_survive_replay() {
             );
             app.prepare_course(request, 101).await.unwrap();
             assert_eq!(provider.calls.load(Ordering::SeqCst), 3);
-            let scored=app.submit_dictation(linewise_app::workspace::DictationRequest {request_id:"019a0000-0000-7000-8000-000000000011".into(),material_id:"c".into(),sentence_id:result.sentences[0].sentence_id.clone(),input:original.into(),composition_active:false,now_ms:102}).unwrap();
-            assert!(matches!(scored,linewise_core::scoring::ScoreOutcome::Scored(s) if !s.has_wrong() && !s.needs_review()));
+            let scored = app
+                .submit_dictation(linewise_app::workspace::DictationRequest {
+                    request_id: "019a0000-0000-7000-8000-000000000011".into(),
+                    material_id: "c".into(),
+                    sentence_id: result.sentences[0].sentence_id.clone(),
+                    input: original.into(),
+                    composition_active: false,
+                    now_ms: 102,
+                })
+                .unwrap();
+            assert!(
+                matches!(scored,linewise_core::scoring::ScoreOutcome::Scored(s) if !s.has_wrong() && !s.needs_review())
+            );
+        }
+    });
+}
+
+#[test]
+fn production_preparation_rejects_literal_edits_before_semantic_dispatch() {
+    futures::executor::block_on(async {
+        for (literal, symbol) in [
+            ("https://example.org/path", '/'),
+            ("x + y = z", '+'),
+            ("sin(θ)", 'θ'),
+            ("\\[\\frac{a}{b}\\]", '{'),
+        ] {
+            let stores = SqliteStores::memory().unwrap();
+            let original = format!("we carefully keep {literal} intact while ordinary words around it can still be cleaned today");
+            let raw = Subtitle {
+                lang: "en".into(),
+                cues: vec![SubtitleCue {
+                    id: 1,
+                    start_ms: 0,
+                    end_ms: 3000,
+                    end_estimated: false,
+                    text: original.clone(),
+                    words: vec![],
+                }],
+            };
+            stores
+                .materials
+                .put(&Material {
+                    material_id: "literal".into(),
+                    source_hash: "s".into(),
+                    processing_fingerprint: "p".into(),
+                    sentences: linewise_core::segment_cues(&raw.cues, &[vec![0]]).unwrap(),
+                    raw: raw.clone(),
+                    linear: raw,
+                })
+                .unwrap();
+            let begin = original.chars().position(|c| c == symbol).unwrap();
+            let mut ops = vec![];
+            if begin > 0 {
+                ops.push(serde_json::json!({"op":"keep","src_span":{"start":0,"end":begin},"new_text":null,"ts":null,"grounded":null,"reason":null}));
+            }
+            ops.push(serde_json::json!({"op":"substitute","src_span":{"start":begin,"end":begin+1},"new_text":"Q","ts":null,"grounded":null,"reason":"asr_error"}));
+            ops.push(serde_json::json!({"op":"keep","src_span":{"start":begin+1,"end":original.chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}));
+            let provider = Arc::new(Recorded {
+                responses: Mutex::new(
+                    vec![
+                        serde_json::json!({"schema_version":2,"ops":ops}),
+                        serde_json::json!({"translation":"原句译文"}),
+                    ]
+                    .into(),
+                ),
+                calls: AtomicUsize::new(0),
+            });
+            let mut app = assemble(WiringSpec {
+                stores,
+                provider: provider.clone(),
+            });
+            let request = PrepareCourseRequest {
+                request_id: "019a0000-0000-7000-8000-000000000060".into(),
+                material_id: "literal".into(),
+                target_language: "zh".into(),
+            };
+            let view = app.prepare_course(request.clone(), 100).await.unwrap();
+            assert_eq!(view.sentences[0].clean_text, original);
+            assert!(view.sentences[0]
+                .fallback_reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains("允许范围")));
+            assert_eq!(provider.calls.load(Ordering::SeqCst),2,"only rewrite and translation; a rule failure must never call semantic verification");
+            app.prepare_course(request, 101).await.unwrap();
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
         }
     });
 }

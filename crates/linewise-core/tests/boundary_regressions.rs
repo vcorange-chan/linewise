@@ -37,6 +37,48 @@ impl ProperNounLexicon for Names {
 }
 
 #[test]
+fn links_and_formulas_lock_symbols_and_partial_operands_with_scalar_offsets() {
+    for literal in [
+        "https://example.org/path?q=cat&lang=zh#part",
+        "(HTTPS://example.org/α/β)",
+        "www.example.org/help",
+        "mailto:learner@example.org",
+        "learner@example.org",
+        "x + y = z",
+        "α × β ≠ γ",
+        "(x + y) / z",
+        "f(x)",
+        "sin(θ)",
+        "√x",
+        "$x + y$",
+        "\\(x\\)",
+        "\\[\\frac{a}{b}\\]",
+    ] {
+        let prefix = "🧭 e\u{301} we carefully preserve this exact source literal here ";
+        let source = format!("{prefix}{literal} while all the ordinary surrounding words remain available for normal cleaning");
+        let start = prefix.chars().count() as u32;
+        for offset in 0..literal.chars().count() as u32 {
+            let script = changed(&source, start + offset, start + offset + 1);
+            // Test through the public rule boundary; an empty entity dictionary
+            // must not make literal punctuation editable.
+            assert!(
+                enforce_rule_lock(&source, &script, &NoProperNouns)
+                    .unwrap_err()
+                    .iter()
+                    .any(|v| v.rule == GuardRule::ImmutableToken),
+                "unprotected scalar {offset} in {literal:?}"
+            );
+        }
+    }
+    let source = "um we study x + y = z in this longer mathematical example today";
+    let mut filler = changed(source, 0, 3);
+    filler.ops[0].op = EditOpKind::Delete;
+    filler.ops[0].new_text = None;
+    filler.ops[0].reason = Some(Reason::Filler);
+    assert!(enforce_rule_lock(source, &filler, &NoProperNouns).is_ok());
+}
+
+#[test]
 fn partial_protected_token_edits_are_blocked_below_change_rate_threshold() {
     for source in [
         "London is a very big city and I enjoy visiting it",

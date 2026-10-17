@@ -3,7 +3,7 @@
 //! - 护栏① [`enforce_rule_lock`]（规则锁，04 层一）：白名单编辑类型
 //!   （[`Reason`] 枚举即白名单——非 Keep 操作必携合法 reason）、
 //!   不可变 token 硬锁（数字/日期/金额字符类检测＋英文数字词＋
-//!   [`ProperNounLexicon`] 专名接口）、句边界不可变（操作序列必须恰好
+//!   [`ProperNounLexicon`] 专名接口，以及链接/显式公式的完整源区间）、句边界不可变（操作序列必须恰好
 //!   铺满 `[0, len)`）、单句改动率 >20% 整句回退（token 口径＝非 Keep
 //!   （含 Strip）操作覆盖的词数/句词总数，04 §3「token 占比」）。
 //! - 护栏② [`SemanticVerifier`]（语义保真交叉校验，04 层二）：
@@ -30,6 +30,9 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::edit_script::{EditOpKind, EditScript, Span};
 use crate::task::split_tagged;
 
+#[path = "guard_literals.rs"]
+mod literals;
+
 /// 护栏①规则清单（规则 ↔ 负例一一对应，13 §1.2 夹具行「不可变 token」
 /// 「大改句」即后两行规则的负例来源）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -42,7 +45,7 @@ pub enum GuardRule {
     /// 货币符即不可变；日期/金额必含数字，一并覆盖；英文数字词
     /// 「three/first…」以词面判，见 [`EN_NUMBER_WORDS`]。CJK 数字词
     /// 「一/二/百」与日常词同形、词面不可判，归后续语种插件）与
-    /// 专名（[`ProperNounLexicon`]）被删/改/剥即回退。
+    /// 专名（[`ProperNounLexicon`]）、链接与显式公式被删/改/剥即回退。
     ImmutableToken,
     /// 句边界不可变：操作序列必须恰好铺满句文本 `[0, len)`——首起 0、
     /// 无缝衔接、尾收 len；缺口/越界＝动了句边界。
@@ -81,8 +84,9 @@ fn violation(rule: GuardRule, detail: String) -> GuardViolation {
 
 /// 专名词典接口（不可变 token 的专名半边）。
 ///
-/// 字符类检测覆盖数字/日期/金额；专名（人名/专有名词/公式/URL）无字符
-/// 类特征，经本接口注入——实现归 L2（NER 结果或用户词表），core 只定
+/// 字符类检测覆盖数字/日期/金额，结构化源区间覆盖显式公式/URL。
+/// 人名/专有名词无可靠字符类特征，经本接口注入——实现归 L2
+/// （NER 结果或用户词表），core 只定
 /// 协议。[`NoProperNouns`] 为空词典兜底（全部放行）。
 pub trait ProperNounLexicon {
     /// 该词是否为专名（不可变）。
@@ -265,6 +269,9 @@ pub fn enforce_rule_lock(
         })
         .map(|word| word.span)
         .collect();
+    // Structured literals include punctuation: a word-only dictionary cannot
+    // protect a URL slash, an equation operator, or a formula's delimiters.
+    protected.extend(literals::protected_spans(source));
     // 数字的符号、小数点、日期分隔符、金额符同属整个数值。
     let chars: Vec<char> = source.chars().collect();
     let numeric = |c: char| {
