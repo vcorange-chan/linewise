@@ -46,6 +46,32 @@ void require(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+Future<void> invokeActualButton(GlobalKey capture, Key key) async {
+  Element? target;
+  void visit(Element element) {
+    if (element.widget is ButtonStyleButton && element.widget.key == key) {
+      target = element;
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(capture.currentContext! as Element);
+  require(target != null, 'Actual widget button missing: $key');
+  await Scrollable.ensureVisible(target!, duration: Duration.zero);
+  await frame();
+  final button = target!.widget as ButtonStyleButton;
+  require(button.onPressed != null, 'Actual widget button is disabled: $key');
+  button.onPressed!();
+}
+
+Future<void> waitIdle(WorkspaceController controller) async {
+  final waiting = Stopwatch()..start();
+  while (controller.busy && waiting.elapsedMilliseconds < 5000) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  require(!controller.busy, 'Client action did not complete');
+}
+
 /// Tool-only transport observation. A post-commit error must retain its UUID;
 /// observing it never retries, edits, or acknowledges the original request.
 Future<T> _observeWrite<T>(
@@ -159,6 +185,8 @@ Future<void> main() async {
   try {
     fixture = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var fixtureCalls = 0;
+    Completer<void>? queueGroupGate;
+    Completer<void>? queueGroupEntered;
     final fixtureOperations = <String, int>{};
     fixture.listen((request) async {
       final envelope =
@@ -173,6 +201,11 @@ Future<void> main() async {
         ifAbsent: () => 1,
       );
       fixtureCalls++;
+      final gate = queueGroupGate;
+      if (operation == 'group_fragments' && gate != null) {
+        if (!queueGroupEntered!.isCompleted) queueGroupEntered.complete();
+        await gate.future;
+      }
       final dynamic content;
       if (operation == 'rewrite_sentence') {
         final raw = input['sentence']['raw_text'] as String;
@@ -834,7 +867,11 @@ Future<void> main() async {
     // Keep an independent known failure in the report and finish the remaining
     // review/export checks under an explicit shared pause.
     await controller.playbackIntent({'pause': <String, dynamic>{}});
-    await controller.reviewSentence(first, 'restore');
+    nav.selectRoot(ShellPageId.review);
+    await frame();
+    await invokeActualButton(capture, ValueKey('restore-$first'));
+    report['actual_review_restore_button'] = true;
+    await waitIdle(controller);
     final revision = controller.materialId;
     report['practiced_review_response'] = {
       'original_id': material,
@@ -1107,6 +1144,216 @@ Future<void> main() async {
         (report['errors'] as List).add(
           'Short native $milliseconds ms failed: $error\n$stack',
         );
+      }
+    }
+    if (Platform.isWindows) {
+      final queueProof = <String, dynamic>{
+        'scope': 'explicit_loopback_fixture',
+      };
+      report['native_queue'] = queueProof;
+      WorkspaceController? queued;
+      final queueNav = ShellNav();
+      final queueCapture = GlobalKey();
+      try {
+        await controller.flushPlaybackProgress();
+        final queueRoot = await Directory('${root.path}/queue-workspace')
+            .create(recursive: true);
+        queued = WorkspaceController(
+          api: _ObservedApi(),
+          root: queueRoot,
+          queueProcessing: true,
+          outbox: _ObservedOutbox(
+            Directory('${queueRoot.path}/outbox'),
+            newId: const Uuid().v7,
+          ),
+        );
+        await queued.start();
+        await queued.api.configure(fixtureConfig, {
+          'fixture-key': 'synthetic-fixture-credential',
+        });
+        final firstFile = await File('${queueRoot.path}/first.srt')
+            .writeAsString(
+              '1\n00:00:00,000 --> 00:00:00,400\nqueue alpha first local sentence\n\n2\n00:00:00,400 --> 00:00:00,800\nqueue alpha second local sentence\n',
+            );
+        final secondFile = await File('${queueRoot.path}/second.srt')
+            .writeAsString(
+              '1\n00:00:00,000 --> 00:00:00,400\nqueue beta first cancelled sentence\n\n2\n00:00:00,400 --> 00:00:00,800\nqueue beta second cancelled sentence\n',
+            );
+        queueGroupGate = Completer<void>();
+        queueGroupEntered = Completer<void>();
+        final callsBeforeQueue = fixtureOperations['group_fragments'] ?? 0;
+        final admissionClock = Stopwatch()..start();
+        await queued.importSubtitle(firstFile.path, 'en');
+        final firstId = queued.lastSubmittedJobId;
+        require(
+          firstId != null && !queued.busy && queued.materialId == null,
+          'Queue ACK blocked or opened an unfinished result',
+        );
+        queueProof['first_ack_ms'] = admissionClock.elapsedMilliseconds;
+        queueProof['first_request_id'] = firstId;
+        await queueGroupEntered.future.timeout(const Duration(seconds: 5));
+        await queued.importSubtitle(secondFile.path, 'en');
+        final secondId = queued.lastSubmittedJobId;
+        require(
+          secondId != null && secondId != firstId && !queued.busy,
+          'Second user command did not receive its own queue ACK',
+        );
+        await queued.refreshProcessing();
+        final active = queued.processingJobs.firstWhere(
+          (value) => value['request_id'] == firstId,
+        );
+        final waiting = queued.processingJobs.firstWhere(
+          (value) => value['request_id'] == secondId,
+        );
+        queueProof['before_cancel'] = {'first': active, 'second': waiting};
+        require(
+          active['state'] == 'active' && waiting['state'] == 'queued',
+          'Held first provider did not leave second command queued',
+        );
+        require(
+          (waiting['allowed_actions'] as List).contains('cancel'),
+          'Shared queue did not grant cancellation of the waiting command',
+        );
+        queueNav.selectRoot(ShellPageId.progress);
+        runApp(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ShellTheme.dark(),
+            home: RepaintBoundary(
+              key: queueCapture,
+              child: ShellPage(
+                key: const ValueKey('queue-native-proof'),
+                workspace: queued,
+                nav: queueNav,
+              ),
+            ),
+          ),
+        );
+        await frame();
+        await invokeActualButton(
+          queueCapture,
+          ValueKey('cancel-job-$secondId'),
+        );
+        final cancelWait = Stopwatch()..start();
+        while (queued.queueActionsInFlight.contains(secondId) &&
+            cancelWait.elapsedMilliseconds < 5000) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        final cancelled = await queued.api.query({
+          'queue_get': {'request_id': secondId},
+        }) as Map;
+        queueProof['cancelled_second'] = cancelled;
+        queueProof['actual_cancel_button'] = true;
+        final groupCallsWhileHeld =
+            (fixtureOperations['group_fragments'] ?? 0) - callsBeforeQueue;
+        queueProof['group_dispatches_while_first_held'] = groupCallsWhileHeld;
+        require(
+          cancelled['state'] == 'cancelled' && groupCallsWhileHeld == 1,
+          'Queued cancellation dispatched the second provider operation',
+        );
+        await frame();
+        final queueImage =
+            await (queueCapture.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
+        final queueBytes = await queueImage.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        await File('${root.path}/queue.png')
+            .writeAsBytes(queueBytes!.buffer.asUint8List(), flush: true);
+        queueImage.dispose();
+        queueGroupGate.complete();
+        queueGroupGate = null;
+
+        Future<Map> awaitCompleted(String id) async {
+          final clock = Stopwatch()..start();
+          while (clock.elapsedMilliseconds < 10000) {
+            final value = await queued!.api.query({
+              'queue_get': {'request_id': id},
+            }) as Map;
+            if (value['state'] == 'completed') return value;
+            require(
+              ![
+                'needs_manual',
+                'awaiting_retry',
+                'cancelled',
+                'interrupted',
+              ].contains(value['state']),
+              'Original queued command requires attention: $value',
+            );
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          throw StateError('Original queued command did not finish: $id');
+        }
+
+        queueProof['completed_first'] = await awaitCompleted(firstId!);
+        require(
+          queued.materialId == null,
+          'Background completion replaced the selected course',
+        );
+        await queued.refreshProcessing();
+        await frame();
+        await invokeActualButton(queueCapture, ValueKey('open-job-$firstId'));
+        await waitIdle(queued);
+        require(
+          queued.materialId != null && queued.sentences.length == 2,
+          'Explicit queue result did not open the saved course',
+        );
+        queueProof['actual_open_result_button'] = true;
+        await frame();
+        await invokeActualButton(
+          queueCapture,
+          const ValueKey('prepare-course'),
+        );
+        await waitIdle(queued);
+        final prepareId = queued.lastSubmittedJobId;
+        require(
+          prepareId != null && prepareId != firstId && prepareId != secondId,
+          'Prepare did not use a separate queued request',
+        );
+        queueProof['completed_prepare'] = await awaitCompleted(prepareId!);
+        queueNav.selectRoot(ShellPageId.progress);
+        await queued.refreshProcessing();
+        await frame();
+        await invokeActualButton(queueCapture, ValueKey('open-job-$prepareId'));
+        await waitIdle(queued);
+        require(
+          queued.sentences.every((value) => value['translation'] == '明确夹具译文'),
+          'Queued prepare result lost its actual translations',
+        );
+        final selectedBeforeText = queued.materialId;
+        final readingFile = await File('${queueRoot.path}/queued.txt')
+            .writeAsString('A queued local reading manuscript.');
+        await queued.importSubtitle(readingFile.path, 'en');
+        final textId = queued.lastSubmittedJobId;
+        require(
+          textId != null && queued.materialId == selectedBeforeText,
+          'TXT admission changed selected course before explicit open',
+        );
+        queueProof['completed_text'] = await awaitCompleted(textId!);
+        queueNav.selectRoot(ShellPageId.progress);
+        await queued.refreshProcessing();
+        await frame();
+        await invokeActualButton(queueCapture, ValueKey('open-job-$textId'));
+        await waitIdle(queued);
+        require(
+          queued.readingOnly,
+          'Queued TXT did not open its saved reading fallback',
+        );
+        queueProof['subtitle_prepare_text_and_cancel_passed'] = true;
+        queueProof['active_resume_native_verified'] = false;
+      } catch (error, stack) {
+        (report['errors'] as List).add('Queue scenario: $error\n$stack');
+        queueProof['subtitle_prepare_text_and_cancel_passed'] = false;
+      } finally {
+        if (queueGroupGate != null && !queueGroupGate.isCompleted) {
+          queueGroupGate.complete();
+        }
+        queueGroupGate = null;
+        runApp(const SizedBox.shrink());
+        await frame();
+        queued?.dispose();
+        queueNav.dispose();
       }
     }
     report['completed_at'] = DateTime.now().toUtc().toIso8601String();

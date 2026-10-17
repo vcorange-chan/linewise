@@ -3,24 +3,37 @@ import 'dart:io';
 
 /// Immutable, flushed before dispatch. A failed call retains its original UUID
 /// and timestamp across process restarts; credentials never enter this journal.
+enum WriteReceiptKind { businessResult, queueAdmission }
+
 class PendingWrite {
-  const PendingWrite(this.id, this.route, this.payload, this.createdAt);
+  const PendingWrite(
+    this.id,
+    this.route,
+    this.payload,
+    this.createdAt, {
+    this.receiptKind = WriteReceiptKind.businessResult,
+  });
   final String id;
   final String route;
   final Map<String, dynamic> payload;
   final int createdAt;
+  final WriteReceiptKind receiptKind;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'route': route,
     'payload': payload,
     'created_at': createdAt,
+    'receipt_kind': receiptKind.name,
   };
   factory PendingWrite.fromJson(Map<String, dynamic> value) => PendingWrite(
     value['id'] as String,
     value['route'] as String,
     Map<String, dynamic>.from(value['payload'] as Map),
     value['created_at'] as int,
+    receiptKind: value['receipt_kind'] == null
+        ? WriteReceiptKind.businessResult
+        : WriteReceiptKind.values.byName(value['receipt_kind'] as String),
   );
 }
 
@@ -129,29 +142,31 @@ class RequestOutbox {
     return result;
   }
 
-  Future<PendingWrite> begin(String route, Map<String, dynamic> payload) =>
-      _serial(() async {
-        for (final previous in await _pending()) {
-          if (previous.route == route &&
-              jsonEncode(previous.payload) == jsonEncode(payload)) {
-            return previous;
-          }
-        }
-        final request = PendingWrite(
-          newId(),
-          route,
-          payload,
-          DateTime.now().millisecondsSinceEpoch,
-        );
-        final file = File('${directory.path}/${request.id}.json');
-        final unpublished = File('${directory.path}/${request.id}.tmp');
-        await unpublished.writeAsString(
-          jsonEncode(request.toJson()),
-          flush: true,
-        );
-        await unpublished.rename(file.path);
-        return request;
-      });
+  Future<PendingWrite> begin(
+    String route,
+    Map<String, dynamic> payload, {
+    WriteReceiptKind receiptKind = WriteReceiptKind.businessResult,
+  }) => _serial(() async {
+    for (final previous in await _pending()) {
+      if (previous.route == route &&
+          previous.receiptKind == receiptKind &&
+          jsonEncode(previous.payload) == jsonEncode(payload)) {
+        return previous;
+      }
+    }
+    final request = PendingWrite(
+      newId(),
+      route,
+      payload,
+      DateTime.now().millisecondsSinceEpoch,
+      receiptKind: receiptKind,
+    );
+    final file = File('${directory.path}/${request.id}.json');
+    final unpublished = File('${directory.path}/${request.id}.tmp');
+    await unpublished.writeAsString(jsonEncode(request.toJson()), flush: true);
+    await unpublished.rename(file.path);
+    return request;
+  });
 
   Future<CompletedWrite?> completion(PendingWrite request) => _serial(() async {
     await _loadReceipts();

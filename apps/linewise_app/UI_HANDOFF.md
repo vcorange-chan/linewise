@@ -160,3 +160,11 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 06h完整36.2s构建后实际到completed_at，脱敏摘要固定于`validation/windows-06h-summary.json`。DLL与06g相同（Android-only未使用jni依赖不改变Windows二进制），dirty Cargo依赖SHA另在摘要保存。复查UUID`01a149cc-fc56-74d9-9d73-073cb96b5d9b`的API与finish均returned，controller采用新修订`8ca9a6a9…fd28`；旧课保留、attach(null)重建后有效音轨断言通过。复查后瞬时另一个pending是后台save_playback，随后API/finish也returned，最终outbox目录0文件。本轮真实采纳widget callback、可见diff、raw保留/clean删um、2rewrite+1独立verify+2translate、共享JSON写盘及TXT阅读稿均完成；还原是同一controller handler直接调用，未触发实际还原widget按钮，不能把该范围扩写为三个UI按钮全部实点。六页、diff/阅读稿与独立160x90彩色原生帧已亲读。
 
 本轮可测模式请求PTS8ms、第一句playing=true，原始Mode响应generation43/pending=intensive，后续clean真外轨及精听暂停通过；不覆盖06g未定位瞬时失败。AB两回跳/最大209ms、书签重启/听写/四档/设置/安全存储及null轨pause=yes均通过。**唯一errors仍是终态audio-pts 80/110/90/80/80/80/80/80ms，最大110ms硬门失败；不能称Windows整体验收或物理音频精度通过。** 原生范围实验仍关闭，超短测试明确跳过。随后开始Windows字幕/TXT/Prepare共享队列接线，Android整链NativeStage另批。
+
+## Windows任务队列UI接线（原生验收待跑）
+
+生产Windows组合根启用queueProcessing，字幕/TXT/Prepare使用新queue_import/queue_prepare出站route及receipt_kind=queueAdmission；原无字段日志默认businessResult，旧请求不迁义。入队确认清发送intent仅表示命令已持久接收，不开课程、不等待业务完成、不自动切走当前课程。未知ACK先按原UUID查询queue_get，已有记录不再读取可能删除的源或重新接收；无记录才传输同UUID/时间/原payload的共享ProcessingCommand。原生取消重置不参与队列提交，任务取消/恢复归Rust队列所有。
+
+进度页展示queue_snapshot，按Rust allowed_actions数组显示停止/继续原任务，只传原request_id+expected_revision；冲突后刷新，不推断安全重发，也不在Dart复刻FIFO/生命周期许可表。控制旁路不受另一App读取的busy门阻塞。结果由用户明确打开，才查询队列保存的material_id和共享课程；快照晚返回有epoch保护，普通无变化轮询不反复重建页面。启动先展示ready/队列并开始旁路轮询，本地资料列表可在后台等待长任务App锁，读取失败不捏造列表或阻进度。
+
+新8项queue回归覆盖两次ACK/旧课程保留、源删除后的原UUID只读恢复、字幕实际字节/TXT配置/Prepare传输、旧日志业务结果语义、受阻App读期间CAS取消/无冲突重试、恢复启动、乱序快照及真实widget按allowed_actions触发；与既有完成日志/启动/学习回归合跑23项终态通过，相关9文件analyze无问题。尚未把受控测试视为真实队列整包通过。下一Windows工具独立验证首任务HTTP夹具被闸住时第二ACK、排队项实际停止按钮零第二派发、完成后实际打开结果与Prepare/TXT，并真正调用绑定原第一句的还原widget按钮；实际resume/跨进程恢复与Android NativeStage/前台服务仍另验。

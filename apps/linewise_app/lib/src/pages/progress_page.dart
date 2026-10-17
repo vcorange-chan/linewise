@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../bridge/bridge.dart';
 import '../shell/nav_model.dart';
 import '../workspace/ui.dart';
+import '../workspace/outbox.dart';
+import '../workspace/processing_jobs.dart';
 
 const _stageNames = {
   'asr': '识别语音',
@@ -33,8 +35,12 @@ class ProgressPage extends StatelessWidget {
     return WorkspacePage(
       title: '处理进度',
       children: [
+        if (workspace?.queueProcessing == true)
+          ProcessingJobsPanel(workspace: workspace!, nav: nav),
         const Text('工序阶段', style: TextStyle(fontSize: 17)),
-        if (workspace?.busy == true && workspace?.cancelCurrent != null)
+        if (workspace?.queueProcessing != true &&
+            workspace?.busy == true &&
+            workspace?.cancelCurrent != null)
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton(
@@ -64,13 +70,18 @@ class ProgressPage extends StatelessWidget {
           ),
         if (workspace?.completedWrites.isNotEmpty == true) ...[
           const SizedBox(height: 20),
-          const Text('结果已完成，记录待整理', style: TextStyle(fontSize: 17)),
+          const Text('确认记录待整理', style: TextStyle(fontSize: 17)),
           for (final completion in workspace!.completedWrites)
             ListTile(
               key: ValueKey('completed-${completion.request.id}'),
               contentPadding: EdgeInsets.zero,
               title: Text(
-                completion.receiptPersisted
+                completion.request.receiptKind ==
+                        WriteReceiptKind.queueAdmission
+                    ? (completion.receiptPersisted
+                          ? '入队确认已保存，待整理记录。'
+                          : '入队确认已收到，尚未保存。请保持应用打开后重试保存。')
+                    : completion.receiptPersisted
                     ? '完成收条已保存，待清理请求文件。'
                     : '结果已收到，完成收条尚未保存。请保持应用打开后重试保存。',
               ),
@@ -92,6 +103,8 @@ class ProgressPage extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(switch (request.route) {
                 'import' => '字幕导入',
+                'queue_import' => '字幕或文稿 · 入队确认待核对',
+                'queue_prepare' => '整理文稿 · 入队确认待核对',
                 'import_audio' => '语音识别',
                 'prepare' => '文稿整理',
                 'attach' => '音频准备',

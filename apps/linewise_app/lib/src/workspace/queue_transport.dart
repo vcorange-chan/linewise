@@ -1,0 +1,64 @@
+import 'dart:io';
+
+import 'outbox.dart';
+
+/// Typed JSON transport only. Lifecycle, FIFO, cancellation, provider identity
+/// and permission to resume are decided by shared Rust.
+bool isQueueSubmission(String route) =>
+    route == 'queue_import' || route == 'queue_prepare';
+
+Future<dynamic> submitProcessing(
+  PendingWrite request,
+  Future<dynamic> Function(Map<String, dynamic>) query,
+) async {
+  final accepted = await query({
+    'queue_get': {'request_id': request.id},
+  });
+  if (accepted != null) return accepted;
+  return query({
+    'queue_submit': {
+      'command': await processingCommand(request),
+      'now_ms': request.createdAt,
+    },
+  });
+}
+
+Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
+  final payload = request.payload;
+  switch (request.route) {
+    case 'queue_import':
+      if (payload['format'] == 'txt') {
+        return {
+          'text_file': {
+            'request': {
+              'idempotency_key': request.id,
+              'source_path': payload['source_path'],
+              'language': payload['language'],
+              'audio_path': payload['audio_path'],
+            },
+            'config': payload['alignment_config'],
+          },
+        };
+      }
+      return {
+        'subtitle': {
+          'request': {
+            'idempotency_key': request.id,
+            'source': await File(payload['source_path'] as String)
+                .readAsBytes(),
+            'format': payload['format'],
+            'language': payload['language'],
+            'media_duration_ms': null,
+          },
+        },
+      };
+    case 'queue_prepare':
+      return {
+        'prepare': {
+          'request': {...payload, 'request_id': request.id},
+        },
+      };
+    default:
+      throw UnsupportedError('Unknown queue submission route');
+  }
+}

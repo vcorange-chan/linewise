@@ -126,6 +126,7 @@ class _ReviewPageState extends State<ReviewPage> {
               runSpacing: 8,
               children: [
                 OutlinedButton(
+                  key: ValueKey('restore-${sentence['sentence_id']}'),
                   onPressed: !available
                       ? null
                       : () => workspace.reviewSentence(
@@ -135,6 +136,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   child: const Text('还原本句'),
                 ),
                 OutlinedButton(
+                  key: ValueKey('use-clean-${sentence['sentence_id']}'),
                   onPressed: !available
                       ? null
                       : () => workspace.reviewSentence(
@@ -145,6 +147,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 ),
                 if (sentence['has_ungrounded'] == true)
                   OutlinedButton(
+                    key: ValueKey('adopt-${sentence['sentence_id']}'),
                     onPressed: !available
                         ? null
                         : () => workspace.reviewSentence(

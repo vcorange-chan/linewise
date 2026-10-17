@@ -16,6 +16,7 @@ import 'controller.dart';
 import 'outbox.dart';
 import 'native_commands.dart';
 import 'playback_events.dart';
+import 'queue_transport.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -82,6 +83,11 @@ class NativeWorkspaceApi implements WorkspaceApi {
 
   @override
   Future<dynamic> write(PendingWrite request) async {
+    if (isQueueSubmission(request.route)) {
+      // Unknown ACK recovery queries the original ID before reading a source
+      // that may already have been sealed or removed. It never starts a new job.
+      return submitProcessing(request, query);
+    }
     if (request.route != 'save_playback') {
       _cancelRequested = false;
       await native.beginOperation(requestId: request.id);
@@ -246,6 +252,7 @@ Future<WorkspaceController> createLocalWorkspace() async {
   );
   controller = WorkspaceController(
     api: api,
+    queueProcessing: Platform.isWindows,
     cancelCurrent: api.cancel,
     root: root,
     device: output,

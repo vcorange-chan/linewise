@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+
+import '../shell/nav_model.dart';
+import 'controller.dart';
+
+const _names = {
+  'subtitle': '字幕导入',
+  'text_memory': '文稿导入',
+  'text_file': '文稿导入',
+  'audio_source': '本地语音识别',
+  'audio_pcm': '本地语音识别',
+  'local_transcript': '识别文稿整理',
+  'prepare': '整理文稿与翻译',
+};
+const _states = {
+  'queued': '排队中',
+  'active': '处理中',
+  'awaiting_retry': '等待确认或继续',
+  'needs_manual': '需要处理',
+  'cancelling': '正在停止',
+  'interrupted': '上次处理已中断',
+  'restoring': '正在恢复',
+  'completed': '已完成',
+  'cancelled': '已停止',
+};
+
+/// Labels only. All task actions come from the Rust allowed_actions projection.
+class ProcessingJobsPanel extends StatelessWidget {
+  const ProcessingJobsPanel({super.key, required this.workspace, this.nav});
+  final WorkspaceController workspace;
+  final ShellNav? nav;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '本机任务 · ${workspace.queueDepth} 项待完成',
+              style: const TextStyle(fontSize: 17),
+            ),
+          ),
+          IconButton(
+            tooltip: '刷新处理进度',
+            onPressed: workspace.refreshProcessing,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      const Text('新素材先保存到队列。完成后选择打开结果，不会切走当前课程。'),
+      if (workspace.queueNotice case final message?) Text(message),
+      for (final job in workspace.processingJobs)
+        Card(
+          key: ValueKey('processing-${job['request_id']}'),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
+                ),
+                Text(_states[job['state']] ?? '状态待确认'),
+                if (job['cancel_requested'] == true &&
+                    job['state'] != 'cancelled')
+                  const Text('停止请求已保存，等待实际处理结束。'),
+                if (job['failure'] is Map)
+                  const Text('原任务记录保留，请核对服务设置或继续原任务查看结果。'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    if ((job['allowed_actions'] as List? ?? []).contains(
+                      'cancel',
+                    ))
+                      OutlinedButton(
+                        key: ValueKey('cancel-job-${job['request_id']}'),
+                        onPressed:
+                            workspace.queueActionsInFlight.contains(
+                              job['request_id'],
+                            )
+                            ? null
+                            : () => workspace.processingAction(job, 'cancel'),
+                        child: const Text('停止此任务'),
+                      ),
+                    if ((job['allowed_actions'] as List? ?? []).contains(
+                      'resume',
+                    ))
+                      OutlinedButton(
+                        key: ValueKey('resume-job-${job['request_id']}'),
+                        onPressed:
+                            workspace.queueActionsInFlight.contains(
+                              job['request_id'],
+                            )
+                            ? null
+                            : () => workspace.processingAction(job, 'resume'),
+                        child: const Text('继续原任务'),
+                      ),
+                    if (job['state'] == 'completed')
+                      FilledButton(
+                        key: ValueKey('open-job-${job['request_id']}'),
+                        onPressed: workspace.busy
+                            ? null
+                            : () async {
+                                await workspace.openProcessingResult(
+                                  job['request_id'] as String,
+                                );
+                                if (context.mounted &&
+                                    workspace.notice == '已打开任务保存的课程结果。') {
+                                  nav?.push(ShellPageId.review);
+                                }
+                              },
+                        child: const Text('打开结果'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 18),
+    ],
+  );
+}

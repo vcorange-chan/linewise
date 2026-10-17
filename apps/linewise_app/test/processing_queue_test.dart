@@ -1,0 +1,313 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/processing_jobs.dart';
+import 'package:linewise_app/src/workspace/queue_transport.dart';
+
+Map<String, dynamic> job(
+  String id, {
+  String state = 'queued',
+  List<String> actions = const ['cancel'],
+}) => {
+  'request_id': id,
+  'operation': 'subtitle',
+  'enqueue_seq': 1,
+  'state': state,
+  'stage': null,
+  'revision': 7,
+  'generation': 0,
+  'cancel_requested': false,
+  'created_at_ms': 1,
+  'failure': null,
+  'allowed_actions': actions,
+};
+
+class _Api implements WorkspaceApi {
+  final writes = <PendingWrite>[];
+  final queries = <Map<String, dynamic>>[];
+  List<Map<String, dynamic>> jobs = [];
+  Completer<void>? localGate, courseGate;
+  bool rejectAction = false;
+  Future<dynamic> Function()? snapshot;
+  @override
+  Future<void> open(String path) async {}
+  @override
+  Future<void> configure(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) async {}
+  @override
+  Future<dynamic> write(PendingWrite request) async {
+    writes.add(request);
+    if (isQueueSubmission(request.route)) {
+      final value = job(request.id);
+      jobs = [...jobs, value];
+      return {...value, 'result': null};
+    }
+    return {'material_id': 'legacy-result'};
+  }
+
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    queries.add(command);
+    if (command.containsKey('queue_snapshot')) {
+      if (snapshot != null) return snapshot!();
+      return {'jobs': jobs, 'queue_depth': jobs.length};
+    }
+    if (command.containsKey('queue_get')) {
+      return {
+        ...job(
+          command['queue_get']['request_id'],
+          state: 'completed',
+          actions: [],
+        ),
+        'result': {'material_id': 'finished-course'},
+      };
+    }
+    if (command.containsKey('queue_cancel') ||
+        command.containsKey('queue_resume')) {
+      if (rejectAction) throw StateError('revision conflict');
+      return {};
+    }
+    if (command.containsKey('learning_settings')) {
+      await localGate?.future;
+      return {'desired_retention': .9};
+    }
+    if (command.containsKey('review_queue_summary')) {
+      return {'entries': <dynamic>[]};
+    }
+    if (command.containsKey('course')) {
+      await courseGate?.future;
+      return {
+        'material_id': command['course']['material_id'],
+        'reading_only': true,
+        'sentences': <dynamic>[],
+      };
+    }
+    return <dynamic>[];
+  }
+}
+
+void main() {
+  late Directory root;
+  late _Api api;
+  late WorkspaceController controller;
+  var ids = 0;
+  setUp(() async {
+    root = await Directory('build/test-processing-ui').create(recursive: true);
+    root = await root.createTemp('case-');
+    api = _Api();
+    controller = WorkspaceController(
+      api: api,
+      root: root,
+      queueProcessing: true,
+      outbox: RequestOutbox(
+        Directory('${root.path}/outbox'),
+        newId: () => 'request-${ids++}',
+      ),
+    );
+  });
+  tearDown(() async {
+    controller.dispose();
+    await root.delete(recursive: true);
+  });
+
+  test('admission frees UI for second input and never switches the selected course', () async {
+    controller.course = {'material_id': 'selected', 'sentences': <dynamic>[]};
+    await controller.importSubtitle('first.srt', 'en');
+    expect(controller.busy, false);
+    expect(controller.lastSubmittedJobId, api.writes.first.id);
+    expect(api.writes.first.receiptKind, WriteReceiptKind.queueAdmission);
+    await controller.importSubtitle('second.txt', 'en');
+    expect(api.writes.length, 2);
+    expect(controller.processingJobs.length, 2);
+    expect(controller.pending, isEmpty);
+    await controller.prepare('zh');
+    expect(api.writes.last.route, 'queue_prepare');
+    expect(controller.materialId, 'selected');
+    expect(api.queries.where((value) => value.containsKey('course')), isEmpty);
+  });
+
+  test(
+    'lost ACK queries the original ID before opening a removed source',
+    () async {
+      final request = PendingWrite(
+        'original',
+        'queue_import',
+        {
+          'source_path': '${root.path}/removed.srt',
+          'format': 'srt',
+          'language': 'en',
+        },
+        123,
+        receiptKind: WriteReceiptKind.queueAdmission,
+      );
+      final calls = <Map<String, dynamic>>[];
+      final response = await submitProcessing(request, (command) async {
+        calls.add(command);
+        return job('original');
+      });
+      expect(response['request_id'], 'original');
+      expect(calls, [
+        {
+          'queue_get': {'request_id': 'original'},
+        },
+      ]);
+    },
+  );
+
+  test('subtitle bytes and TXT/prepare transport preserve UUID and explicit configuration', () async {
+    final source = await File('${root.path}/source.srt').writeAsString('原文😀');
+    final request = PendingWrite('original', 'queue_import', {
+      'source_path': source.path,
+      'format': 'srt',
+      'language': 'zh',
+    }, 123);
+    final calls = <Map<String, dynamic>>[];
+    await submitProcessing(request, (command) async {
+      calls.add(command);
+      return command.containsKey('queue_get') ? null : job('original');
+    });
+    final submitted = calls.last['queue_submit'] as Map;
+    expect(submitted['now_ms'], 123);
+    final subtitle = submitted['command']['subtitle']['request'] as Map;
+    expect(subtitle['idempotency_key'], 'original');
+    expect(utf8.decode((subtitle['source'] as List).cast<int>()), '原文😀');
+    final config = {'model_path': 'explicit-model'};
+    final text = await processingCommand(
+      PendingWrite('txt-id', 'queue_import', {
+        'format': 'txt',
+        'source_path': 'original.txt',
+        'language': 'en',
+        'alignment_config': config,
+      }, 1),
+    );
+    expect(text['text_file']['config'], config);
+    expect(text['text_file']['request']['idempotency_key'], 'txt-id');
+    final prepare = await processingCommand(
+      PendingWrite('prepare-id', 'queue_prepare', {
+        'material_id': 'current',
+        'target_language': 'zh',
+      }, 1),
+    );
+    expect(prepare['prepare']['request']['request_id'], 'prepare-id');
+  });
+
+  test(
+    'legacy intent without receipt kind keeps business-result semantics',
+    () async {
+      final raw = {
+        'id': 'old-id',
+        'route': 'import',
+        'payload': {'source_path': 'original.srt'},
+        'created_at': 1,
+      };
+      await controller.outbox.directory.create(recursive: true);
+      await File('${controller.outbox.directory.path}/old-id.json')
+          .writeAsString(jsonEncode(raw));
+      final original = (await controller.outbox.pending()).single;
+      expect(original.receiptKind, WriteReceiptKind.businessResult);
+      await controller.retry(original);
+      expect(api.writes.single.route, 'import');
+      expect(controller.materialId, 'legacy-result');
+      expect(controller.lastSubmittedJobId, isNull);
+    },
+  );
+
+  test('queue control bypasses blocked App reads, keeps CAS and never retries a conflict', () async {
+    api.courseGate = Completer<void>();
+    final opening = controller.openProcessingResult('finished');
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.busy, true);
+    await controller.processingAction(job('only-this-job'), 'cancel');
+    expect(
+      api.queries.where((value) => value.containsKey('queue_cancel')).single,
+      {
+        'queue_cancel': {'request_id': 'only-this-job', 'expected_revision': 7},
+      },
+    );
+    api.courseGate!.complete();
+    await opening;
+    api.rejectAction = true;
+    await controller.processingAction(
+      job('same-id', actions: ['resume']),
+      'resume',
+    );
+    expect(
+      api.queries.where((value) => value.containsKey('queue_resume')).length,
+      1,
+    );
+    expect(controller.notice, contains('原任务编号保留'));
+    expect(api.writes, isEmpty);
+  });
+
+  test(
+    'startup exposes restored queue while local App reads are still blocked',
+    () async {
+      api.localGate = Completer<void>();
+      api.jobs = [job('restored-active', state: 'active')];
+      await controller.start().timeout(const Duration(seconds: 1));
+      expect(controller.ready, true);
+      expect(controller.processingJobs.single['request_id'], 'restored-active');
+      api.localGate!.complete();
+      await controller.refresh();
+    },
+  );
+
+  test(
+    'late queue snapshot cannot overwrite a newer cancellation projection',
+    () async {
+      final old = Completer<dynamic>();
+      var calls = 0;
+      api.snapshot = () async {
+        if (calls++ == 0) return old.future;
+        return {
+          'jobs': [job('same-id', state: 'cancelled', actions: [])],
+          'queue_depth': 0,
+        };
+      };
+      final delayed = controller.refreshProcessing();
+      await Future<void>.delayed(Duration.zero);
+      await controller.refreshProcessing();
+      old.complete({
+        'jobs': [job('same-id', state: 'queued')],
+        'queue_depth': 1,
+      });
+      await delayed;
+      expect(controller.processingJobs.single['state'], 'cancelled');
+      expect(controller.queueDepth, 0);
+    },
+  );
+
+  testWidgets('UI follows allowed_actions, not a second permission table', (
+    tester,
+  ) async {
+    controller.processingJobs = [
+      job('shared-permission', state: 'active', actions: ['resume']),
+    ];
+    controller.busy = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ProcessingJobsPanel(workspace: controller)),
+      ),
+    );
+    expect(find.text('停止此任务'), findsNothing);
+    await tester.tap(find.text('继续原任务'));
+    await tester.pump();
+    expect(
+      api.queries.where((value) => value.containsKey('queue_resume')).single,
+      {
+        'queue_resume': {
+          'request_id': 'shared-permission',
+          'expected_revision': 7,
+        },
+      },
+    );
+    controller.busy = false;
+  });
+}

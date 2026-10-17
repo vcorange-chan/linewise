@@ -8,6 +8,7 @@ import 'outbox.dart';
 import 'native_commands.dart';
 import 'playback_events.dart';
 import 'settings_store.dart';
+import 'queue_transport.dart';
 
 /// One transport façade for every page. It forwards Rust projections and never
 /// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
@@ -41,6 +42,7 @@ class WorkspaceController extends ChangeNotifier {
     this.loadSecrets,
     this.saveSecrets,
     this.cancelCurrent,
+    this.queueProcessing = false,
   });
   final WorkspaceApi api;
   final Directory root;
@@ -50,6 +52,7 @@ class WorkspaceController extends ChangeNotifier {
   final Future<Map<String, String>> Function()? loadSecrets;
   final Future<void> Function(Map<String, String>)? saveSecrets;
   final Future<void> Function()? cancelCurrent;
+  final bool queueProcessing;
   bool ready = false;
   bool busy = false;
   bool _disposed = false;
@@ -59,6 +62,13 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> reviews = [];
   List<PendingWrite> pending = [];
   List<CompletedWrite> completedWrites = [];
+  List<Map<String, dynamic>> processingJobs = [];
+  int queueDepth = 0;
+  String? queueNotice;
+  String? lastSubmittedJobId;
+  final Set<String> queueActionsInFlight = {};
+  int _queueEpoch = 0;
+  String? _queueProjection;
   Map<String, dynamic>? course;
   Map<String, dynamic>? playback;
   Map<String, dynamic>? score;
@@ -118,7 +128,13 @@ class WorkspaceController extends ChangeNotifier {
         _serviceConfigurationUncertain = true;
         notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
       }
-      await refresh();
+      if (queueProcessing) {
+        await refreshProcessing();
+        _notify();
+        unawaited(_refreshLocalInitially());
+      } else {
+        await refresh();
+      }
       if (!_disposed) {
         _eventPoll = Timer.periodic(
           const Duration(milliseconds: 250),
@@ -129,6 +145,106 @@ class WorkspaceController extends ChangeNotifier {
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
+  }
+
+  Future<void> _refreshLocalInitially() async {
+    try {
+      await refresh();
+    } catch (_) {
+      if (!_disposed) {
+        notice ??= '本地资料列表暂时无法刷新，处理进度仍可查看。';
+        _notify();
+      }
+    }
+  }
+
+  Future<void> refreshProcessing() async {
+    if (!queueProcessing || _disposed) return;
+    final epoch = ++_queueEpoch;
+    try {
+      final value =
+          await api.query({'queue_snapshot': <String, dynamic>{}}) as Map;
+      if (_disposed || epoch != _queueEpoch) return;
+      final projection = jsonEncode(value);
+      if (projection == _queueProjection && queueNotice == null) return;
+      _queueProjection = projection;
+      processingJobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
+      queueDepth = (value['queue_depth'] as num).toInt();
+      queueNotice = null;
+    } catch (_) {
+      if (_disposed || epoch != _queueEpoch) return;
+      queueNotice = '处理进度暂时无法读取，原任务保留。请刷新查看。';
+    }
+    _notify();
+  }
+
+  Future<void> _accepted(Map receipt) async {
+    lastSubmittedJobId = receipt['request_id'] as String;
+    notice = '命令已保存在本机队列，完成后可在进度页打开结果。';
+    try {
+      pending = await outbox.pending();
+    } catch (_) {
+      queueNotice = '入队确认已收到，发送记录暂时无法读取。请刷新处理进度。';
+    }
+    await refreshProcessing();
+  }
+
+  Future<void> processingAction(Map<String, dynamic> job, String action) async {
+    final id = job['request_id'] as String;
+    if (_disposed ||
+        queueActionsInFlight.contains(id) ||
+        !(job['allowed_actions'] as List? ?? []).contains(action)) {
+      return;
+    }
+    if (action != 'cancel' && action != 'resume') return;
+    queueActionsInFlight.add(id);
+    _notify();
+    try {
+      await api.query({
+        'queue_$action': {
+          'request_id': id,
+          'expected_revision': job['revision'],
+        },
+      });
+      notice = action == 'cancel'
+          ? '停止请求已保存，请等待任务的实际结束状态。'
+          : '已请求继续原任务，请查看处理进度。';
+    } catch (_) {
+      notice = '任务状态可能已变化，请查看最新进度；原任务编号保留。';
+    } finally {
+      queueActionsInFlight.remove(id);
+      await refreshProcessing();
+      _notify();
+    }
+  }
+
+  Future<void> openProcessingResult(String requestId) async {
+    await run(() async {
+      final value = await api.query({
+        'queue_get': {'request_id': requestId},
+      }) as Map?;
+      final result = value?['result'];
+      if (result is! Map || result['material_id'] is! String) {
+        notice = '任务尚无可打开的课程结果，请查看最新进度。';
+        await refreshProcessing();
+        return;
+      }
+      final id = result['material_id'] as String;
+      course = Map<String, dynamic>.from(
+        await api.query({
+          'course': {'material_id': id},
+        }) as Map,
+      );
+      score = null;
+      if (readingOnly) {
+        playback = null;
+        await device?.apply({'audio_path': null, 'playing': false});
+      } else {
+        await playbackIntent({'snapshot': <String, dynamic>{}});
+      }
+      await refresh();
+      notice = '已打开任务保存的课程结果。';
+    });
   }
 
   Future<void> refresh() async {
@@ -209,7 +325,7 @@ class WorkspaceController extends ChangeNotifier {
     String? audioPath,
   }) async {
     await run(() async {
-      final result = await _write('import', {
+      final result = await _write(queueProcessing ? 'queue_import' : 'import', {
         'source_path': path,
         'language': language,
         'format': path.split('.').last.toLowerCase(),
@@ -232,6 +348,10 @@ class WorkspaceController extends ChangeNotifier {
                 },
         },
       });
+      if (queueProcessing) {
+        await _accepted(result as Map);
+        return;
+      }
       final id = (result as Map)['material_id'] as String;
       await refresh();
       course = Map<String, dynamic>.from(
@@ -279,6 +399,14 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> prepare(String targetLanguage) async {
     if (materialId == null) return;
     await run(() async {
+      if (queueProcessing) {
+        final receipt = await _write('queue_prepare', {
+          'material_id': materialId,
+          'target_language': targetLanguage,
+        });
+        await _accepted(receipt as Map);
+        return;
+      }
       course = Map<String, dynamic>.from(
         await _write('prepare', {
           'material_id': materialId,
@@ -428,6 +556,10 @@ class WorkspaceController extends ChangeNotifier {
         return;
       }
       final result = await _dispatch(request);
+      if (request.receiptKind == WriteReceiptKind.queueAdmission) {
+        await _accepted(result as Map);
+        return;
+      }
       await refresh();
       if (request.route == 'import' || request.route == 'import_audio') {
         course = Map<String, dynamic>.from(
@@ -449,7 +581,13 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<dynamic> _write(String route, Map<String, dynamic> payload) async {
     _checkServiceState(route);
-    final request = await outbox.begin(route, payload);
+    final request = await outbox.begin(
+      route,
+      payload,
+      receiptKind: isQueueSubmission(route)
+          ? WriteReceiptKind.queueAdmission
+          : WriteReceiptKind.businessResult,
+    );
     return _dispatch(request);
   }
 
@@ -497,7 +635,13 @@ class WorkspaceController extends ChangeNotifier {
 
   void _checkServiceState(String route) {
     if (_serviceConfigurationUncertain &&
-        const {'import', 'import_audio', 'prepare'}.contains(route)) {
+        const {
+          'import',
+          'import_audio',
+          'prepare',
+          'queue_import',
+          'queue_prepare',
+        }.contains(route)) {
       throw const SettingsPublicationFailure(runtimeUncertain: true);
     }
   }
@@ -624,6 +768,7 @@ class WorkspaceController extends ChangeNotifier {
       // The command result remains authoritative; a transient event read cannot
       // turn an unfinished operation into success or synthesize percentages.
     } finally {
+      if (queueProcessing) await refreshProcessing();
       _polling = false;
     }
   }
