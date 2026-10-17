@@ -1,0 +1,36 @@
+{
+  "run_id": "projection-receipt-controls-20261018-01",
+  "passed": true,
+  "scope": "New test-only runner pure Java/Python control validation; no Android runtime",
+  "java_cases": 21,
+  "python_tests": 3,
+  "sources": {
+    "crates\\linewise-media\\android\\src\\projectionReceiptTest\\java\\dev\\linewise\\media\\ProjectionReceiptInstrumentation.java": "a8d582f31b9c64643b794378066350b8d4c6ad2875a24262cc60b56327a4d1b6",
+    "crates\\linewise-media\\android\\tests\\ProjectionReceiptTest.java": "5a6166d067db399d57cae075c8fcfa29f578855afe338eabb473eccffc7697ec",
+    "crates\\linewise-media\\android\\verify_projection_receipt_controls.py": "82e94fe390f0db2ea37f4dd6d88f94244ed8e37b3c3fd40fdf35514ac1cdc587",
+    "crates\\linewise-media\\android\\build_projection_receipt_test.py": "75b40c5d6506c3a890f75e06ece00fed752ab83b9a0acf284ecb78cd2959435b",
+    "crates\\linewise-media\\android\\verify_projection_receipt.py": "215c069581b9b0543e74b57641f428a2fcc2a90a8ededf1c1b3c6b22fa32d39d",
+    "crates\\linewise-media\\android\\tests\\test_projection_receipt.py": "1c7b9e1a395fd0a55845e0b19b895a27aa0cf78d6aae84a618126fb75c2fac0f"
+  },
+  "old_archived_sources_unchanged": {
+    "crates\\linewise-media\\android\\src\\releaseReceiptTest\\java\\dev\\linewise\\media\\ReleaseReceiptInstrumentation.java": "944edb3beab93e1ed75da02dda912ecc3b6063a5d209375a68e7df1025dad2b5",
+    "crates\\linewise-media\\android\\build_release_receipt_test.py": "7a204a6f498c318e0943fc72060c49e2264cdb9842eddb091ce142595ee53ffb",
+    "crates\\linewise-media\\android\\verify_release_receipt.py": "bd262e7d1716fba83f3faec020a6d89f0b8ac15392b02b7eb019d47f98eed5e2"
+  },
+  "sources_unchanged": true,
+  "host_input_fixtures_unchanged": {
+    "target\\course-test-media-20261018\\math2302-window-000094.wav": "36aa3e9ecc7a28a4eab92b489513a49f1fbcc102a3180f6f515c97cbe57b39ea",
+    "target\\models\\whisper-base\\ggml-base-q5_1.bin": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+  },
+  "android_api_sha256": "d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a",
+  "org_json_sha256": "518080049ba83181914419d11a25d9bc9833a2d729b6a6e7469fa52851356da8",
+  "test_apk_built": false,
+  "device_used": false,
+  "models_run": 0,
+  "limits": "No SQLite/private data or standard Android Instrumentation was exercised by these host controls.",
+  "proof_path": "target/projection-receipt-controls/20261017T201754Z-339c1958fff2/summary.json",
+  "proof_sha256": "a9aed268508efbd9c582e751fef7393bf414d7a9bfbcd44f23aa04f4db9cad7c",
+  "source_commit_for_future_test_apk": "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53",
+  "new_target_apk_identity_pending": true,
+  "installation_or_business_actions": false
+}
