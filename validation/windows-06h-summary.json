@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "run_id": "windows-native-proof-06h",
+  "scope": "full_windows_debug_local_grouping_fixture",
+  "overall_status": "failed_audio_stop_precision",
+  "completed_at": "2026-10-17T12:18:55.456909Z",
+  "build_seconds": 36.2,
+  "build_head": "38694ee213800b09b1880109397e72cd671011ac",
+  "dirty_dependencies": [
+    {
+      "sha256": "97489d967f3d647981411b0fa5ecdc870ef06dc97d65228d7ba8a755d742d4c9",
+      "file": "Cargo.lock"
+    },
+    {
+      "sha256": "f55120256ed83f5a388f0e982de5aa682ba4c7a8b5c88b18737f776a14738bca",
+      "file": "crates/linewise-ffi/Cargo.toml"
+    }
+  ],
+  "dirty_dependency_note": "Parent-authorized Android-only pinned jni 0.21.1 dependency is present in working tree, not yet used; no Windows JNI hook.",
+  "dll_sha256": "17e317cc8ff1abb8c7ccdb3f1ecc01150cbf598d2239e7f600766d9b6ec1e7b1",
+  "checks": {
+    "source_video_unchanged": true,
+    "native_rate": 1.25,
+    "native_ab_loop": {
+      "wraps": 2,
+      "maximum_position_ms": 209,
+      "passed": true
+    },
+    "boundary_scenario_passed": true,
+    "mode_request_inside_sentence": true,
+    "mode_request_audio_pts_ms": 8,
+    "mode_response_pending_mode": "intensive",
+    "playback_bookmark_restart": true,
+    "native_dictation_and_review": true,
+    "native_rating_choices": [
+      "again",
+      "hard",
+      "good",
+      "easy"
+    ],
+    "secure_storage_roundtrip": true,
+    "settings_restart_and_secret_separation": true,
+    "invalidated_audio_pause": {
+      "native_pause": "yes",
+      "at_pause_ms": 9,
+      "after_300_ms": 80,
+      "after_480_ms": 80
+    },
+    "invalidated_audio_stopped": true,
+    "review_restore_via_controller": true,
+    "actual_review_restore_button_invoked": false,
+    "practiced_review_transport": [
+      {
+        "request_id": "01a149cc-fc56-74d9-9d73-073cb96b5d9b",
+        "outcome": "returned",
+        "material_id": "8ca9a6a9a60fa9edd801ee98d1e4f842f784a1e01bb6196d3698619f1b32fd28",
+        "phase": "api_write"
+      },
+      {
+        "request_id": "01a149cc-fc56-74d9-9d73-073cb96b5d9b",
+        "outcome": "returned",
+        "material_id": null,
+        "phase": "outbox_finish"
+      }
+    ],
+    "practiced_revision": {
+      "original_id": "045c5ae543edb88aad9fa55f72dcf74d007adc37558f74b50d65f57d9ae4ebdd",
+      "revision_id": "8ca9a6a9a60fa9edd801ee98d1e4f842f784a1e01bb6196d3698619f1b32fd28",
+      "original_retained": true
+    },
+    "attach_null_rebuild_projection_passed": true,
+    "review_fixture_operations": {
+      "group_fragments": 2,
+      "rewrite_sentence": 2,
+      "verify_equivalence": 1,
+      "translate": 2
+    },
+    "actual_review_adoption_button": true,
+    "review_export_completed": true,
+    "adopted_export_first_sentence": {
+      "adopted_ungrounded": true,
+      "clean_text": "hello world welcome to this local practice",
+      "diff": [
+        {
+          "kind": "removed",
+          "src_span": {
+            "end": 2,
+            "start": 0
+          },
+          "word": "um"
+        }
+      ],
+      "end_ms": 400,
+      "fallback_reason": null,
+      "has_ungrounded": true,
+      "raw_text": "um hello world welcome to this local practice",
+      "restored": false,
+      "sentence_id": "21238aad5b97aeb9071cbd4048325b11d20d27f176d8e546a60cd0d86666ba0d:0-0:0",
+      "start_ms": 0,
+      "translation": null
+    },
+    "reading_only_native": true,
+    "final_outbox_file_count": 0
+  },
+  "clock_property": "audio-pts",
+  "pause_samples_ms": [
+    80,
+    110,
+    90,
+    80,
+    80,
+    80,
+    80,
+    80
+  ],
+  "errors": [
+    "Sentence pause exceeded 80ms: [80, 110, 90, 80, 80, 80, 80, 80]"
+  ],
+  "limitations": [
+    "Explicit synthetic loopback providers; no external-provider semantic-quality conclusion",
+    "Windows debug runner; no Android or release-package conclusion",
+    "Texture masked in page images; independent actual native frame captured",
+    "Restore invoked through controller, not actual restore widget callback",
+    "Mode transient failure in 06g remains unclassified and is not erased by this passing sample",
+    "Audio clock and native pause confirmation do not prove physical speaker silence",
+    "Native range experiment disabled; no ultrashort or EOF acceptance"
+  ],
+  "evidence_files": {
+    "native_validation_sha256": "bf1477e38567bad9ec21bf4056c542a427cffbd30f4de3bc66c9d78fc863f77d",
+    "exported_course_sha256": "4008d1533b06f03ae43796fae252f13ebe2133164644ea5d2f2069a1b2700fa2",
+    "review_diff_png_sha256": "8b026a6ce4dd87248cedfc0eed323c90eb6d393fcd2ed0e3e4b04cf2db3b7a9a",
+    "native_video_frame_sha256": "07c0977361dcd9de077cef61f6747685325f5dc740f6e78e615803a6c50dc18d"
+  },
+  "progress_credit": "Pending root checkpoint review; do not credit stage 3 precision or full platform completion"
+}

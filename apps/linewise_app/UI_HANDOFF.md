@@ -156,3 +156,7 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 06g完整Windowsdebug构建103.1s，DLL SHA256=`17e317cc8ff1abb8c7ccdb3f1ecc01150cbf598d2239e7f600766d9b6ec1e7b1`，归档`target/windows-native-proof-06g`。实际1.25x与AB两次回跳/最大216ms通过；终态音频80/80/80/80/70/70/70/90ms仍超硬门。之后在复查前的模式场景被“pending_mode瞬时不是intensive”断言中止，未存命令前后PTS/投影，不能据此判断是产品未延后还是请求已跨边界；本轮没有跑到收条修复的原生验证，保持未完成。
 
 工具下一轮增加Core Mode原始返回投影、命令前后audio-pts/完整投影/generation及句内可测前提；不可读时钟、已出第一句或不在播放中明确不可计量，不算通过。原pending_mode严格断言保留。独立模式场景失败先记errors，再经共享pause及原生pause=yes确认后继续书签/听写/复查，书签若另设已暂停精听状态会单独标明，不把该设置当边界换轨通过。06g报告不修改。
+
+06h完整36.2s构建后实际到completed_at，脱敏摘要固定于`validation/windows-06h-summary.json`。DLL与06g相同（Android-only未使用jni依赖不改变Windows二进制），dirty Cargo依赖SHA另在摘要保存。复查UUID`01a149cc-fc56-74d9-9d73-073cb96b5d9b`的API与finish均returned，controller采用新修订`8ca9a6a9…fd28`；旧课保留、attach(null)重建后有效音轨断言通过。复查后瞬时另一个pending是后台save_playback，随后API/finish也returned，最终outbox目录0文件。本轮真实采纳widget callback、可见diff、raw保留/clean删um、2rewrite+1独立verify+2translate、共享JSON写盘及TXT阅读稿均完成；还原是同一controller handler直接调用，未触发实际还原widget按钮，不能把该范围扩写为三个UI按钮全部实点。六页、diff/阅读稿与独立160x90彩色原生帧已亲读。
+
+本轮可测模式请求PTS8ms、第一句playing=true，原始Mode响应generation43/pending=intensive，后续clean真外轨及精听暂停通过；不覆盖06g未定位瞬时失败。AB两回跳/最大209ms、书签重启/听写/四档/设置/安全存储及null轨pause=yes均通过。**唯一errors仍是终态audio-pts 80/110/90/80/80/80/80/80ms，最大110ms硬门失败；不能称Windows整体验收或物理音频精度通过。** 原生范围实验仍关闭，超短测试明确跳过。随后开始Windows字幕/TXT/Prepare共享队列接线，Android整链NativeStage另批。
