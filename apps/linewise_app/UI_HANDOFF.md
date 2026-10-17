@@ -152,3 +152,7 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 成功cleanup后立即释放完整result；已不在pending/未清理收条中的旧界面动作只刷新，不重派。目录共享门通过WeakReference关联仍存活的outbox，不静态永久保留每次CourseView或播放保存响应；没有添加产品容量阈值。复查先应用已确认CourseView，再刷新列表；后续读取失败独立提示“文稿已保存”，不回滚课程或重派。
 
 新增6项故障回归终态通过，含实际Windows FileShare.Read拒删除锁、独立Dart isolate从真实目录重读收条、两个实例并发扫描/finish、收条发布失败、controller采用新修订及旧retry零API、确认成功后刷新失败。与旧outbox1项/workspace5项合跑12项通过。后续全新原生整包仍须验证修复，不能用组件回归代替。
+
+06g完整Windowsdebug构建103.1s，DLL SHA256=`17e317cc8ff1abb8c7ccdb3f1ecc01150cbf598d2239e7f600766d9b6ec1e7b1`，归档`target/windows-native-proof-06g`。实际1.25x与AB两次回跳/最大216ms通过；终态音频80/80/80/80/70/70/70/90ms仍超硬门。之后在复查前的模式场景被“pending_mode瞬时不是intensive”断言中止，未存命令前后PTS/投影，不能据此判断是产品未延后还是请求已跨边界；本轮没有跑到收条修复的原生验证，保持未完成。
+
+工具下一轮增加Core Mode原始返回投影、命令前后audio-pts/完整投影/generation及句内可测前提；不可读时钟、已出第一句或不在播放中明确不可计量，不算通过。原pending_mode严格断言保留。独立模式场景失败先记errors，再经共享pause及原生pause=yes确认后继续书签/听写/复查，书签若另设已暂停精听状态会单独标明，不把该设置当边界换轨通过。06g报告不修改。

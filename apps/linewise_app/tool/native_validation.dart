@@ -81,6 +81,28 @@ Future<T> _observeWrite<T>(
 
 class _ObservedApi extends NativeWorkspaceApi {
   @override
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    final playback = command['playback'];
+    final modeCommand =
+        playback is Map &&
+        playback['intent'] is Map &&
+        (playback['intent'] as Map).containsKey('mode');
+    final result = await super.query(command);
+    if (modeCommand) {
+      final events = report.putIfAbsent(
+        'mode_command_responses',
+        () => <dynamic>[],
+      ) as List;
+      events.add({
+        'command': command,
+        'response': result,
+        'received_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    }
+    return result;
+  }
+
+  @override
   Future<dynamic> write(PendingWrite request) =>
       _observeWrite('api_write', request, () => super.write(request));
 }
@@ -435,51 +457,103 @@ Future<void> main() async {
     await controller.playbackIntent({
       'rate': {'rate': 1.0},
     });
-    await controller.playbackIntent({
-      'select': {'sentence_id': first},
-    });
-    await controller.playbackIntent({'play': <String, dynamic>{}});
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    await controller.playbackIntent({
-      'mode': {'mode': 'intensive'},
-    });
-    require(
-      controller.playback?['pending_mode'] == 'intensive',
-      'Mode switch did not defer to sentence boundary',
-    );
-    final switchClock = Stopwatch()..start();
-    while (controller.playback?['playing'] == true &&
-        switchClock.elapsedMilliseconds < 3000) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    await device.flushCommands();
-    report['boundary_projection'] = Map<String, dynamic>.from(
-      controller.playback!,
-    );
-    var externalTrack = await device.readPlaybackProperty(
-      'current-tracks/audio/external-filename',
-    );
-    final trackSettle = Stopwatch()..start();
-    while (externalTrack != null &&
-        !Uri.decodeFull(externalTrack)
-            .replaceAll('\\', '/')
-            .endsWith('/clean.wav') &&
-        trackSettle.elapsedMilliseconds < 1000) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      externalTrack = await device.readPlaybackProperty(
+    var boundaryPassed = false;
+    try {
+      await controller.playbackIntent({
+        'select': {'sentence_id': first},
+      });
+      await controller.playbackIntent({'play': <String, dynamic>{}});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final beforeProjection = Map<String, dynamic>.from(controller.playback!);
+      final beforeClock = await device.readAudioClockMs();
+      final requestedAt = DateTime.now().toUtc().toIso8601String();
+      final sentence = controller.sentences.first;
+      final start = sentence['start_ms'] as int;
+      final end = sentence['end_ms'] as int;
+      final observation = <String, dynamic>{
+        'requested_at': requestedAt,
+        'before_audio_pts_ms': beforeClock,
+        'before_projection': beforeProjection,
+        'request_observed_inside_sentence':
+            beforeClock != null &&
+            beforeClock >= start &&
+            beforeClock < end &&
+            beforeProjection['sentence_id'] == first &&
+            beforeProjection['playing'] == true,
+      };
+      report['boundary_mode_observation'] = observation;
+      require(
+        observation['request_observed_inside_sentence'] == true,
+        'Boundary sample not measurable: request was not observed inside the first sentence',
+      );
+      await controller.playbackIntent({
+        'mode': {'mode': 'intensive'},
+      });
+      observation.addAll({
+        'after_audio_pts_ms': await device.readAudioClockMs(),
+        'after_projection': Map<String, dynamic>.from(controller.playback!),
+        'native_mode_response': (report['mode_command_responses'] as List).last,
+      });
+      require(
+        controller.playback?['pending_mode'] == 'intensive',
+        'Mode switch did not defer to sentence boundary',
+      );
+      final switchClock = Stopwatch()..start();
+      while (controller.playback?['playing'] == true &&
+          switchClock.elapsedMilliseconds < 3000) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await device.flushCommands();
+      report['boundary_projection'] = Map<String, dynamic>.from(
+        controller.playback!,
+      );
+      var externalTrack = await device.readPlaybackProperty(
         'current-tracks/audio/external-filename',
       );
-    }
-    require(
-      controller.playback?['mode'] == 'intensive' &&
-          controller.playback?['audio_track'] == 'clean' &&
-          externalTrack != null &&
-          Uri.decodeFull(externalTrack)
+      final trackSettle = Stopwatch()..start();
+      while (externalTrack != null &&
+          !Uri.decodeFull(externalTrack)
               .replaceAll('\\', '/')
-              .endsWith('/clean.wav'),
-      'Sentence-boundary switch did not select the real clean audio track: $externalTrack',
+              .endsWith('/clean.wav') &&
+          trackSettle.elapsedMilliseconds < 1000) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        externalTrack = await device.readPlaybackProperty(
+          'current-tracks/audio/external-filename',
+        );
+      }
+      require(
+        controller.playback?['mode'] == 'intensive' &&
+            controller.playback?['audio_track'] == 'clean' &&
+            externalTrack != null &&
+            Uri.decodeFull(externalTrack)
+                .replaceAll('\\', '/')
+                .endsWith('/clean.wav'),
+        'Sentence-boundary switch did not select the real clean audio track: $externalTrack',
+      );
+      report['native_boundary_audio_track'] = externalTrack;
+      boundaryPassed = true;
+    } catch (error, stack) {
+      (report['errors'] as List).add('Boundary scenario: $error\n$stack');
+    }
+    report['boundary_scenario_passed'] = boundaryPassed;
+    // Isolate the bookmark/dictation/review scenarios from a strict boundary
+    // failure. Explicit Core pause remains required before continuing.
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    await device.flushCommands();
+    require(
+      await device.readPlaybackProperty('pause') == 'yes',
+      'Shared pause was not confirmed after the boundary scenario',
     );
-    report['native_boundary_audio_track'] = externalTrack;
+    if (!boundaryPassed) {
+      report['bookmark_setup'] =
+          'Explicit paused intensive state after failed boundary scenario';
+      await controller.playbackIntent({
+        'mode': {'mode': 'intensive'},
+      });
+      await controller.playbackIntent({
+        'select': {'sentence_id': first},
+      });
+    }
     await controller.flushPlaybackProgress();
     final bookmarkPosition = controller.playback?['position_ms'];
     await native.closeSession();
