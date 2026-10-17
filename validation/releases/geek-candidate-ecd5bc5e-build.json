@@ -1,0 +1,121 @@
+{
+  "validation_id": "geek-candidate-ecd5bc5e-build",
+  "status": "both_separate_platform_packages_fixed",
+  "candidate_commit": "ecd5bc5e66751f5a282c656a413ba3d1c3a23480",
+  "default_entrypoint": "lib/main.dart",
+  "diagnostic_dart_target": false,
+  "clean_detached_worktree": "target/geek-release-source-01",
+  "source_proof": {
+    "tracked_files_hashed": 714,
+    "all_bytes_unchanged_across_both_builds": true,
+    "git_clean_before_and_after_each_packaging": true,
+    "source_map_path": "target/geek-rebuild-ecd5-01/tracked-source-during-build.json",
+    "source_map_sha256": "997f2c5918e22d40fca53f4c39688eaebe2e890568b6d982a7c46d5002ff0f15",
+    "prior_d724_apk_zip_and_manifest_unchanged": true
+  },
+  "builds": [
+    {
+      "platform": "Android",
+      "invocation_target": "Android",
+      "checks_skipped": true,
+      "exit_code": 0,
+      "flutter_reported_build_seconds": 234.1,
+      "log": "target/geek-rebuild-ecd5-01/android-build-01.log",
+      "log_sha256": "61676be5f27d0db9b1a00ba18b1707a236c9483b4e98301a51623c3930c919c4",
+      "manifest": "target/geek-release-source-01/target/geek-release/manifest-ecd5bc5e-Android.json",
+      "manifest_sha256": "30ffaa30cdd17b9077ceb6cb8b5de8f8f9478d2431025f75797a73134df78df1",
+      "artifacts": [
+        {
+          "name": "OMP-geek-android-ecd5bc5e.apk",
+          "bytes": 88383369,
+          "sha256": "2c4af3b2a1e6f9bcb72e5d9c687ba3b1073ee2e15f66bdb715acbc8664912cc1"
+        }
+      ],
+      "media_notices": [
+        {
+          "entry": "assets/whisper.cpp-LICENSE.txt",
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "bytes": 1078
+        }
+      ],
+      "android_signing": {
+        "signature_verified": true,
+        "certificate_sha256": [
+          "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+        ],
+        "debug_signing_certificate": true,
+        "distribution_identity_confirmed": false
+      }
+    },
+    {
+      "platform": "Windows",
+      "invocation_target": "Windows",
+      "checks_skipped": true,
+      "exit_code": 0,
+      "flutter_reported_build_seconds": 127.0,
+      "log": "target/geek-rebuild-ecd5-01/windows-build-01.log",
+      "log_sha256": "0c152027e403128c90a921b5fc597190772dd092b91f5db14524f8353aafe037",
+      "manifest": "target/geek-release-source-01/target/geek-release/manifest-ecd5bc5e-Windows.json",
+      "manifest_sha256": "380176e5937bc65e9cb76455d10adb3fa1b766758e78726d2c1f3f85f1827520",
+      "artifacts": [
+        {
+          "name": "OMP-geek-windows-x64-ecd5bc5e.zip",
+          "bytes": 37681398,
+          "sha256": "2fb690695a24569fb759c81ad61e6e28ad43edca144d1ddbb43356ad568565e6"
+        }
+      ],
+      "media_notices": [
+        {
+          "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "bytes": 1078
+        }
+      ],
+      "android_signing": null
+    }
+  ],
+  "windows_runtime": {
+    "unpacked_dir": "target/geek-windows-unpacked-ecd5-01",
+    "files": 27,
+    "zip_entries_sha256_verified": true,
+    "core_files": 10,
+    "install_manifest_entries": 25,
+    "additional_generated_file_from_prior_candidate": "native_assets.json (empty native-assets map; present in actual install_manifest)",
+    "gate_receipt": "target/geek-rebuild-ecd5-01/windows-runtime-gate.json",
+    "install_manifest_copy": "target/geek-rebuild-ecd5-01/windows-install-manifest.txt",
+    "ffi_sha256": "0c5889aef61c97489f15d370db892582c94fb6f30126c4fdd4d39d56f168cf83",
+    "aot_sha256": "e6603e3ca24f1e26b9b9c3b9ee61b27df63368e4363b5afd3ff95f9b733b6232",
+    "all_27_files_unchanged_after_eight_native_tests": true
+  },
+  "jni": {
+    "rebuilt_this_batch": false,
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "adapter_source_inputs_per_abi": 6,
+    "source_bound_gate": "target/geek-rebuild-ecd5-01/jni-inputs-before.json",
+    "decoder_init_overlay": null,
+    "gate_sha256": "db7ebe95391ca5cae3a5b9dcfe62206d29b9f54a01972c7046b3dc287376333c",
+    "packaged_identity_matches_default_frozen_inputs": true
+  },
+  "native_regression": {
+    "evidence": "validation/windows-entry-expanded-ecd5-20261018-01.json",
+    "passed": 8,
+    "skipped": 0,
+    "exit_code": 0,
+    "independent_sqlite_and_raw_hash_oracle": "passed",
+    "new_candidate_dll_and_same_source_new_headless_used": true
+  },
+  "diagnostic_history": [
+    "Independent unpack verifier initially assumed old26 fixed file count and rejected actual27 before copying manifest. Corrected verifier follows actual ZIP entries and generated manifest. No product output or release gate changed; target/geek-rebuild-ecd5-01/unpack-count-diagnostic.json retained."
+  ],
+  "boundaries": [
+    "Packaging explicitly used -SkipChecks; separate root-owned full Rust/Clippy and Flutter receipts are not claimed as executed by these packaging invocations.",
+    "Separate Android and Windows invocations produced separate complete manifests; no Both invocation is claimed.",
+    "Android certificate is verified development signing, not confirmed distribution identity.",
+    "Not legal media distribution clearance, real external semantic quality, default GUI/file-picker verification or five-piece manual listening.",
+    "No project progress/checkpoint update is implied. Later source changes require a new candidate and binary regression.",
+    "Old d724 artifacts and historical failure records remain untouched."
+  ]
+}
