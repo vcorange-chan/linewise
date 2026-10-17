@@ -74,6 +74,18 @@ impl RawProvider for LocalPathProvider<'_> {
         }
         self.provider.send(task, self.execution_request).await
     }
+    async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
+        if request != self.logical_request {
+            return Err(ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput {
+                    detail: "local request mapping changed".into(),
+                },
+            });
+        }
+        self.provider
+            .preflight_fresh_local(self.execution_request)
+            .await
+    }
     async fn send_fresh_local(
         &self,
         task: &str,

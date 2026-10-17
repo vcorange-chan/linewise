@@ -58,6 +58,12 @@ impl RawProvider for CancellationGuardProvider {
         }
         self.provider.send(task_id, request).await
     }
+    async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
+        if self.token.is_cancelled() {
+            return Err(ProviderError::Cancelled);
+        }
+        self.provider.preflight_fresh_local(request).await
+    }
     async fn send_fresh_local(
         &self,
         task_id: &str,

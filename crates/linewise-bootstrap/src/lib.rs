@@ -3,23 +3,33 @@
 #[cfg(feature = "factory-media")]
 pub mod alignment;
 #[cfg(feature = "factory-media")]
+pub mod asr_chunk_stage;
+#[cfg(feature = "factory-media")]
 pub mod asr_chunks;
+#[cfg(feature = "factory-media")]
+pub mod chunked_asr_provider;
 #[cfg(feature = "factory-media")]
 pub mod file_commands;
 #[cfg(feature = "factory-media")]
 pub mod local_transcript;
 #[cfg(feature = "factory-media")]
+pub mod media;
+#[cfg(feature = "factory-media")]
+pub mod native_audio;
+#[cfg(feature = "factory-media")]
 pub mod native_stage;
 #[cfg(feature = "factory-media")]
-pub mod media;
+pub mod processing_api;
 #[cfg(feature = "factory-media")]
 pub mod processing_queue;
 #[cfg(feature = "factory-media")]
 pub mod processing_runtime;
-#[cfg(feature="factory-media")]
-pub mod processing_api;
 #[cfg(feature = "factory-media")]
 pub mod speech;
+#[cfg(all(windows, feature = "factory-media"))]
+pub mod windows_chunk_factory;
+#[cfg(all(windows, feature = "factory-media"))]
+pub mod windows_chunk_session;
 use linewise_app::App;
 use linewise_core::ports::StoreBundle;
 use linewise_providers::transport::RawProvider;

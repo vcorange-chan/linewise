@@ -1,0 +1,289 @@
+#![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
+//! Controlled native IO through the actual durable runtime/course pipeline.
+//! This is not Android device, JNI, or model-quality acceptance.
+use async_trait::async_trait;
+use linewise_app::App;
+use linewise_bootstrap::{
+    asr_chunk_stage::{ChunkSessionError, ChunkSessionIo},
+    native_audio::{NativeAudioConfig, NativeAudioPlatform},
+    native_stage::{NativeCall, NativeOutcome, NativeStagePort},
+    processing_queue::ProcessingCommand,
+    processing_runtime::ProcessingRuntime,
+    speech::AudioFileRequest,
+};
+use linewise_core::{
+    asr_chunks::{AsrChunkPlan, AsrChunkWindow},
+    cachekey::content_hash,
+    native_stage::{
+        NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeProcessPlatform,
+        NativeStageArtifact, NativeStageKey, NativeStageOperation, NativeStageRecord,
+        NativeStageState, NativeStopProof, ProcessIncarnation,
+    },
+    ports::StoreBundle,
+    TaskLifecycle,
+};
+use linewise_media::process::ProcessControl;
+use linewise_providers::{transport::RawProvider, ProviderError};
+use std::{
+    io::Write,
+    path::Path,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
+};
+struct Groups;
+#[async_trait]
+impl RawProvider for Groups {
+    fn identity(&self) -> &str {
+        "native-pipeline-groups-fixture"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        Ok(br#"{"groups":[[0]]}"#.to_vec())
+    }
+}
+#[derive(Default)]
+struct Native {
+    decode: AtomicUsize,
+    load: AtomicUsize,
+    current: Mutex<Option<(NativeStageRecord, AsrChunkPlan)>>,
+}
+fn domain() -> NativeExecutionProcesses {
+    let p = ProcessIncarnation {
+        platform: NativeProcessPlatform::Android,
+        boot_identity: "controlled-boot".into(),
+        pid: 12,
+        start_token: "controlled-start".into(),
+    };
+    NativeExecutionProcesses {
+        coordinator: p.clone(),
+        runner: p,
+    }
+}
+fn publish(path: &Path, raw: &[u8]) {
+    let mut f = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(path)
+        .unwrap();
+    f.write_all(raw).unwrap();
+    f.sync_all().unwrap();
+}
+impl NativeStagePort for Native {
+    fn execute(&self, r: &NativeStageRecord) -> NativeCall {
+        self.decode.fetch_add(1, Ordering::SeqCst);
+        let NativeStageOperation::Decode { source } = &r.request.operation else {
+            panic!("decode only")
+        };
+        let raw = std::fs::read(&source.path).unwrap();
+        publish(Path::new(&r.output_path), &raw);
+        NativeCall {
+            artifact: Some(NativeStageArtifact {
+                file: NativeFileRef {
+                    path: r.output_path.clone(),
+                    sha256: content_hash(&raw),
+                    byte_len: raw.len() as u64,
+                },
+            }),
+            outcome: NativeOutcome::Artifact,
+            exit: Some(NativeStopProof::after_actual_exit(r.key.clone())),
+        }
+    }
+    fn request_cancel(&self, _: &NativeStageKey) {}
+    fn wait_for_exit(&self, k: &NativeStageKey) -> NativeStopProof {
+        NativeStopProof::after_actual_exit(k.clone())
+    }
+    fn release(&self, _: &NativeStageKey) {}
+}
+impl ChunkSessionIo for Native {
+    fn prepare(
+        &self,
+        r: &NativeStageRecord,
+        p: &AsrChunkPlan,
+        _: u64,
+    ) -> Result<NativeExecutionProcesses, ChunkSessionError> {
+        *self.current.lock().unwrap() = Some((r.clone(), p.clone()));
+        Ok(domain())
+    }
+    fn load(&self, _: &NativeStageKey) -> Result<(), ChunkSessionError> {
+        self.load.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+    fn next(
+        &self,
+        _: &NativeStageKey,
+        w: &AsrChunkWindow,
+        path: &Path,
+    ) -> Result<(), ChunkSessionError> {
+        let (r, p) = self.current.lock().unwrap().clone().unwrap();
+        let response = serde_json::json!({"language":"en","segments":[{"start":0,"end":0.5,"text":"hello","words":[]}]});
+        let raw=serde_json::to_vec(&serde_json::json!({"version":2,"plan_id":p.id().unwrap(),"execution":r.key,"window":w,"complete":true,"response_sha256":content_hash(&serde_json::to_vec(&response).unwrap()),"response":response})).unwrap();
+        publish(path, &raw);
+        Ok(())
+    }
+    fn publish_manifest(&self, r: &NativeStageRecord, b: &[u8]) -> Result<(), ChunkSessionError> {
+        publish(Path::new(&r.output_path), b);
+        Ok(())
+    }
+    fn request_cancel(&self, _: &NativeStageKey) {}
+    fn close(&self, k: &NativeStageKey) -> Option<NativeStopProof> {
+        Some(NativeStopProof::after_actual_exit(k.clone()))
+    }
+    fn wait_for_exit(&self, k: &NativeStageKey) -> NativeStopProof {
+        NativeStopProof::after_actual_exit(k.clone())
+    }
+    fn release(&self, _: &NativeStageKey) {}
+}
+struct Platform(Arc<Native>);
+impl NativeAudioPlatform for Platform {
+    fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        Ok(self.0.clone())
+    }
+    fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        Ok(self.0.clone())
+    }
+    fn recipe_hash(&self) -> String {
+        content_hash(b"controlled-native-recipe")
+    }
+    fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        Ok(domain())
+    }
+    fn prove_old_exit(
+        &self,
+        _: &NativeStageKey,
+        _: &NativeExecutionProcesses,
+    ) -> Option<NativeProcessDeathProof> {
+        None
+    }
+}
+#[test]
+fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_inputs_removed() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/native-audio-pipeline-tests")
+        .join(format!(
+            "{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+    std::fs::create_dir_all(&root).unwrap();
+    let root = root.canonicalize().unwrap();
+    let source = root.join("input.wav");
+    let model = root.join("model.bin");
+    let mut pcm = Vec::new();
+    pcm.extend(b"RIFF");
+    pcm.extend(16_036u32.to_le_bytes());
+    pcm.extend(b"WAVEfmt ");
+    pcm.extend(16u32.to_le_bytes());
+    pcm.extend(1u16.to_le_bytes());
+    pcm.extend(1u16.to_le_bytes());
+    pcm.extend(8_000u32.to_le_bytes());
+    pcm.extend(16_000u32.to_le_bytes());
+    pcm.extend(2u16.to_le_bytes());
+    pcm.extend(16u16.to_le_bytes());
+    pcm.extend(b"data");
+    pcm.extend(16_000u32.to_le_bytes());
+    pcm.resize(16_044, 0);
+    std::fs::write(&source, &pcm).unwrap();
+    std::fs::write(&model, b"controlled-model").unwrap();
+    let path = root.join("state.sqlite");
+    let stores = linewise_storage::SqliteStores::open(&path).unwrap();
+    let store_reader = linewise_storage::SqliteStores::open(&path).unwrap();
+    let native = Arc::new(Native::default());
+    let provider = Arc::new(Groups);
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        App::new(stores, provider.clone()),
+        "native-pipeline".into(),
+        Arc::new(Platform(native.clone())),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(provider)).unwrap();
+    let command = ProcessingCommand::NativeAudioSource {
+        request: AudioFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000007654".into(),
+            pcm_path: source.clone(),
+            language: "en".into(),
+        },
+        config: NativeAudioConfig {
+            model_path: model.clone(),
+            job_root: root.join("jobs"),
+        },
+    };
+    let job = handle
+        .enqueue(command.clone(), 0, &ProcessControl::default())
+        .unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let waiting = handle.clone();
+    let id = job.command.request_id.clone();
+    std::thread::spawn(move || {
+        tx.send(futures::executor::block_on(waiting.wait(&id)))
+            .unwrap()
+    });
+    let completed = rx
+        .recv_timeout(std::time::Duration::from_secs(15))
+        .unwrap()
+        .unwrap();
+    assert_eq!(completed.state, TaskLifecycle::Completed);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(native.load.load(Ordering::SeqCst), 1);
+    let stages = store_reader
+        .native_stages
+        .list_for_job(&job.command.request_id)
+        .unwrap();
+    assert_eq!(stages.len(), 2);
+    assert!(stages
+        .iter()
+        .all(|s| s.state == NativeStageState::Stopped && s.stop.is_some() && s.artifact.is_some()));
+    let result: serde_json::Value =
+        serde_json::from_slice(completed.result.as_ref().unwrap()).unwrap();
+    let material = store_reader
+        .materials
+        .get(result["material_id"].as_str().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(material.raw.cues[0].text, "hello");
+    for stage in stages {
+        assert!(store_reader
+            .native_stages
+            .execution_process(&stage.key)
+            .unwrap()
+            .is_some());
+    }
+    std::fs::remove_file(source).unwrap();
+    std::fs::remove_file(model).unwrap();
+    let app_handle = handle.app();
+    let mut app = futures::executor::block_on(app_handle.lock());
+    let ProcessingCommand::NativeAudioSource { request, config } = command else {
+        unreachable!()
+    };
+    let replayed = futures::executor::block_on(linewise_bootstrap::native_audio::process_source(
+        &mut app,
+        request,
+        config,
+        &completed,
+        Arc::new(Platform(native.clone())),
+        1,
+    ))
+    .unwrap();
+    assert_eq!(serde_json::to_value(replayed).unwrap(), result);
+    drop(app);
+    let replay = handle.get(&job.command.request_id).unwrap().unwrap();
+    assert_eq!(replay.result, completed.result);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(native.load.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+    drop(store_reader);
+    let reopened: StoreBundle = linewise_storage::SqliteStores::open(path).unwrap();
+    assert_eq!(
+        reopened
+            .queue
+            .get(&job.command.request_id)
+            .unwrap()
+            .unwrap()
+            .result,
+        completed.result
+    );
+}

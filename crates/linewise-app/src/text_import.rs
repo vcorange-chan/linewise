@@ -155,7 +155,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 0,
-        });
+        })?;
         let events = self.event_log();
         let grouped = crate::grouping::segment_text(
             &*self.stores.checkpoints,
@@ -195,11 +195,11 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 100,
-        });
+        })?;
         self.emit(Event::TaskStageChanged {
             stage: Stage::Refill,
             percent: 0,
-        });
+        })?;
         let bytes = serde_json::to_vec(&LocalAlignmentRequest {
             operation: "align_text".into(),
             audio_path: request.audio_path.clone().unwrap_or_default(),
@@ -285,7 +285,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Refill,
             percent: 100,
-        });
+        })?;
         let groups = (0..raw.cues.len()).map(|i| vec![i]).collect();
         let result = self.store_grouped(
             &source_hash,

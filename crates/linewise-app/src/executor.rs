@@ -29,6 +29,14 @@ pub async fn execute<T: DeserializeOwned>(
         Err(error) => return Err(error.into()),
     };
     let first_dispatch = previous.is_none();
+    if first_dispatch && provider.capability() == DispatchCapability::LocalReadOnly {
+        // A missing Python/model must be fixable under the original UUID.
+        // No send intent exists yet; this hook may not run inference or network.
+        provider
+            .preflight_fresh_local(request)
+            .await
+            .map_err(AppError::Provider)?;
+    }
     let mut cp = if let Some(cp) = previous {
         if cp.request_hash != hash {
             return Err(AppError::Invalid("task request changed".into()));

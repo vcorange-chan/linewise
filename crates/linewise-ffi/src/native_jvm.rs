@@ -27,6 +27,30 @@ pub struct JvmStageBridge {
 }
 impl JvmStageBridge {
     pub fn from_class(env: &mut JNIEnv<'_>, class: JClass<'_>) -> Result<Self, JvmTransportError> {
+        // Reject an old/incompatible APK before publishing a bridge that could
+        // dispatch a native owner and then discover its close method is absent.
+        for (name, signature) in [
+            ("executeStage", "(Ljava/lang/String;)Ljava/lang/String;"),
+            ("cancelStage", "(Ljava/lang/String;)V"),
+            ("releaseStage", "(Ljava/lang/String;)V"),
+            ("beginChunkExecution", "(Ljava/lang/String;)V"),
+            (
+                "prepareChunkSession",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+            ),
+            ("loadChunkSession", "(Ljava/lang/String;)Ljava/lang/String;"),
+            ("nextChunkSession", "(Ljava/lang/String;)Ljava/lang/String;"),
+            (
+                "publishChunkManifest",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+            ),
+            ("cancelChunkSession", "(Ljava/lang/String;)V"),
+            ("closeChunkSession", "(Ljava/lang/String;)V"),
+            ("awaitChunkClosed", "(Ljava/lang/String;)V"),
+            ("releaseChunkSession", "(Ljava/lang/String;)V"),
+        ] {
+            env.get_static_method_id(&class, name, signature)?;
+        }
         Ok(Self {
             vm: env.get_java_vm()?,
             class: env.new_global_ref(class)?,
@@ -42,12 +66,15 @@ impl JvmStageBridge {
         }
     }
     pub fn execute(&self, permit_json: &str) -> Result<String, JvmTransportError> {
+        self.string_call("executeStage", permit_json)
+    }
+    fn string_call(&self, method: &str, payload: &str) -> Result<String, JvmTransportError> {
         let mut env = self.vm.attach_current_thread()?;
         let response = env.with_local_frame(16, |env| {
-            let input = env.new_string(permit_json)?;
+            let input = env.new_string(payload)?;
             let value = env.call_static_method(
                 <&JClass>::from(self.class.as_obj()),
-                "executeStage",
+                method,
                 "(Ljava/lang/String;)Ljava/lang/String;",
                 &[JValue::Object(input.as_ref())],
             )?;
@@ -60,6 +87,37 @@ impl JvmStageBridge {
             Ok(result)
         });
         response.map_err(|failure| Self::clear_exception(&mut env, failure))
+    }
+    pub fn chunk_request(
+        &self,
+        operation: ChunkRequest,
+        payload: &str,
+    ) -> Result<String, JvmTransportError> {
+        self.string_call(
+            match operation {
+                ChunkRequest::Prepare => "prepareChunkSession",
+                ChunkRequest::Load => "loadChunkSession",
+                ChunkRequest::Next => "nextChunkSession",
+                ChunkRequest::Publish => "publishChunkManifest",
+            },
+            payload,
+        )
+    }
+    pub fn chunk_control(
+        &self,
+        operation: ChunkControl,
+        key: &str,
+    ) -> Result<(), JvmTransportError> {
+        self.control(
+            match operation {
+                ChunkControl::Begin => "beginChunkExecution",
+                ChunkControl::Cancel => "cancelChunkSession",
+                ChunkControl::Close => "closeChunkSession",
+                ChunkControl::AwaitClosed => "awaitChunkClosed",
+                ChunkControl::Release => "releaseChunkSession",
+            },
+            key,
+        )
     }
     /// The opaque key is encoded once by Rust. Kotlin uses these exact bytes
     /// for execute/cancel/release and never recreates a parallel identity rule.
@@ -99,6 +157,22 @@ impl JvmStageBridge {
         });
         response.map_err(|failure| Self::clear_exception(&mut env, failure))
     }
+}
+
+#[derive(Clone, Copy)]
+pub enum ChunkRequest {
+    Prepare,
+    Load,
+    Next,
+    Publish,
+}
+#[derive(Clone, Copy)]
+pub enum ChunkControl {
+    Begin,
+    Cancel,
+    Close,
+    AwaitClosed,
+    Release,
 }
 
 fn registered() -> &'static Mutex<Option<Arc<JvmStageBridge>>> {
@@ -237,6 +311,82 @@ mod tests {
                 Ok("完整 👩‍💻 e\u{301}".into())
             );
         }
+        assert!(!env.exception_check().unwrap());
+        use linewise_bootstrap::asr_chunk_stage::ChunkSessionIo;
+        use linewise_core::{
+            cachekey::content_hash,
+            native_stage::{
+                NativeFileRef, NativeStageKey, NativeStageOperation, NativeStageRecord,
+                NativeStageRequest, NativeStageState,
+            },
+            processing_queue::WorkerLease,
+        };
+        let request = NativeStageRequest::new(
+            content_hash(b"jvm-chunk"),
+            NativeStageOperation::Decode {
+                source: NativeFileRef {
+                    path: "fixture.wav".into(),
+                    sha256: content_hash(b"pcm"),
+                    byte_len: 3,
+                },
+            },
+        )
+        .unwrap();
+        let key = NativeStageKey {
+            request_id: "019a0000-0000-7000-8000-000000005432".into(),
+            worker: WorkerLease {
+                owner_id: "jvm-test".into(),
+                term: 1,
+            },
+            generation: 1,
+            stage_id: request.stage_id.clone(),
+            attempt: 1,
+            request_hash: request.request_hash.clone(),
+            broker_session: "host-jvm".into(),
+        };
+        let record = NativeStageRecord {
+            key: key.clone(),
+            request,
+            output_path: "fixture.json".into(),
+            state: NativeStageState::Running,
+            revision: 1,
+            cancel_requested: false,
+            artifact: None,
+            stop: None,
+        };
+        let io = Arc::new(
+            crate::native_chunk_adapter::AndroidChunkSessionIo::from_bridge(bridge.clone()),
+        );
+        assert!(
+            io.close(&key).is_none(),
+            "unknown key cannot certify no resources"
+        );
+        io.begin_execution(&record).unwrap();
+        assert_eq!(
+            bridge.chunk_request(ChunkRequest::Prepare, "完整 👩‍💻"),
+            Ok("prepared:完整 👩‍💻".into())
+        );
+        let closing = io.clone();
+        let closing_key = key.clone();
+        let closer = std::thread::spawn(move || closing.close(&closing_key));
+        assert!(env
+            .call_static_method("NativeStageFixture", "awaitChunkCloseEntered", "()Z", &[])
+            .unwrap()
+            .z()
+            .unwrap());
+        io.request_cancel(&key);
+        assert!(
+            !closer.is_finished(),
+            "cancel acknowledgement cannot replace real synchronous close"
+        );
+        env.call_static_method("NativeStageFixture", "releaseChunkClose", "()V", &[])
+            .unwrap();
+        assert_eq!(closer.join().unwrap().unwrap().key(), &key);
+        io.release(&key);
+        assert!(
+            io.close(&key).is_none(),
+            "released entry must not accumulate or mint another proof"
+        );
         assert!(!env.exception_check().unwrap());
         // The process owns its host JVM until test executable exit. No native
         // app JavaVM is destroyed by production transport or this fixture.

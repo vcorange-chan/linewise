@@ -1,5 +1,19 @@
 # OMP 开发交接记录
 
+## 2026-10-18 恢复开发的现行范围
+
+用户确认 ADR-CODEX-05 / `functional_v3`：句末暂停以不截尾词、不串下一句、暂停/播放/AB/换源状态一致及不少于五段真机试听验收。以下历史批次的 80/50/30ms 门槛和失败证据保留，但不作为现行发布门；停止继续投入冷热统计、环回校准、引擎终态锚点或声学测量。既有探针仅供研究，不通过修改历史报告来宣称功能验收通过。
+
+本轮顺序为：统一现行产品正文、图表和 HTML → Windows 短真实素材完成导入、制课、复查、播放、听写、复习 → 实际取消与同 UUID 恢复 → Android 真机同流程、后台及重建恢复。多平台和多入口继续共用 Rust 业务与持久任务，平台只实现文件/模型/播放器/生命周期；账号、支付、云同步仍不提前实现。Android 400MB 为优化目标，不阻塞上述工作。
+
+用户授权 subagent 并行，每批验证后即时 Git；文件写入按模块独占，Git 索引使用精确路径串行提交。提交前复核暂存差异与文档裁定来源，禁止将共享目录中新出现但未经核对的改动一起带入。进度仍以 PROGRESS 的 60 项固定检查点计，当前 37/60，不能因放宽旧门槛自动增加。
+
+本批共享接线：`ChunkStagePort` 一场会话只加载一次，完整块原件保存并确认连续游标后才请求下一块，真实 close 后收集晚到原件并发布小 manifest。`ChunkedAsrProvider` 通过原 App executor 保存 manifest 再解包，旧整体 Whisper JSON 和原 provider identity 保留；未知 Sent 无计划不能自动创建新推理。Windows 队列 AudioSource/AudioPcm 已切懒装配 chunk factory，首次本机环境预检在发送意图前，缺环境可修好后继续原 UUID；历史 raw 不触探测。预检只读 PCM 头，不再重复扫描整段音频；模型摘要属于执行计划身份，预检耗时独立记录，不写入 recipe identity。
+
+真实任务阶段由 App 的作用域写入该 job/worker/generation 的 SQLite 行，落盘失败即阻止下一次业务派发；新任期清空旧阶段，页面不拼接全局事件。新增 `native_audio_source` 与可注入同步平台，源文件封存后才由同一 worker 执行 decode/分块识别/共用制课；Android 私有 JNI 方法在注册时检查签名，close 的同步返回及真实进程观察分别用于正常退出与重启恢复，不把异常或取消回执当退出。Android Dart 默认路由及新 APK 实际流程尚待接入验收。
+
+验证：全 workspace/all-features 离线回归、all-targets 严格 Clippy 终态通过；定向共享分块 18 项、provider/executor 4 项、持久阶段 3 项及 native source 全运行时 1 项通过。新增本机预检反例随 App 本机派发 8 项和物理路径封装 7 项通过。实际宿主 JVM 在 -Xcheck:jni 下验证完整静态签名、取消不能提前结束 close、未知 key 无退出收条及异常清除。上述受控传输不等于 Android 真机或任意块边界 kill 续推；真实 Windows 短流程、新包 Android 流程、4h 推理和发行包仍未验收。组件 small 模型实测与平台批次分别见 bd02180/7905d16，不据此提高 37/60。
+
 2026-10-17：Codex 接替 GLM 5.3 编码。依据产品文档 02/03/04/05/06、Q4/Q9 定稿及本次遗漏评审。
 
 ## 已确认边界

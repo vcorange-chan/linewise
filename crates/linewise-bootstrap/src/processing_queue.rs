@@ -32,6 +32,10 @@ use std::{
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ProcessingCommand {
+    NativeAudioSource {
+        request: AudioFileRequest,
+        config: crate::native_audio::NativeAudioConfig,
+    },
     Subtitle {
         request: ProcessSubtitleRequest,
     },
@@ -69,9 +73,9 @@ impl ProcessingCommand {
             Self::Subtitle { request } => &request.idempotency_key,
             Self::Text { request } => &request.idempotency_key,
             Self::TextFile { request, .. } => &request.idempotency_key,
-            Self::AudioSource { request, .. } | Self::AudioPcm { request, .. } => {
-                &request.idempotency_key
-            }
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => &request.idempotency_key,
             Self::LocalTranscript { request } => &request.idempotency_key,
             Self::Prepare { request } => &request.request_id,
         }
@@ -81,7 +85,9 @@ impl ProcessingCommand {
             Self::Subtitle { .. } => ProcessingOperation::Subtitle,
             Self::Text { .. } => ProcessingOperation::TextMemory,
             Self::TextFile { .. } => ProcessingOperation::TextFile,
-            Self::AudioSource { .. } => ProcessingOperation::AudioSource,
+            Self::AudioSource { .. } | Self::NativeAudioSource { .. } => {
+                ProcessingOperation::AudioSource
+            }
             Self::AudioPcm { .. } => ProcessingOperation::AudioPcm,
             Self::LocalTranscript { .. } => ProcessingOperation::LocalTranscript,
             Self::Prepare { .. } => ProcessingOperation::Prepare,
@@ -106,6 +112,7 @@ impl ProcessingCommand {
 #[derive(Clone)]
 pub struct QueueIngress {
     repo: Arc<dyn ProcessingQueueRepo>,
+    native_stages: Arc<dyn linewise_core::ports::NativeStageRepo>,
     files: FileCommandReader,
     service_identity: String,
 }
@@ -125,6 +132,7 @@ impl QueueIngress {
     pub fn from_app(app: &App) -> Self {
         Self {
             repo: app.processing_queue_repo(),
+            native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
         }
@@ -224,6 +232,15 @@ impl QueueIngress {
                 config,
                 now,
             )?,
+            ProcessingCommand::NativeAudioSource { request, config } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                "process_native_audio_source",
+                request,
+                config,
+                now,
+            )?,
             ProcessingCommand::AudioSource { request, config } => accept_with_reader(
                 reader,
                 identity,
@@ -278,7 +295,8 @@ fn capture_files(
             files.capture("audio", audio, None, control)?;
         }
         ProcessingCommand::AudioSource { request, .. }
-        | ProcessingCommand::AudioPcm { request, .. } => {
+        | ProcessingCommand::AudioPcm { request, .. }
+        | ProcessingCommand::NativeAudioSource { request, .. } => {
             files
                 .capture("source", Some(&request.pcm_path), None, control)?
                 .ok_or("source input missing")?;
@@ -306,6 +324,7 @@ fn capture_files(
 /// are synchronous so dropping an abandoned async future cannot release the OS
 /// lock while a spawned decoder still runs. No wall clock or TTL steals it.
 pub struct ProcessingWorker {
+    native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
     repo: Arc<dyn ProcessingQueueRepo>,
     lease: WorkerLease,
     _lock: File,
@@ -371,12 +390,64 @@ impl ProcessingWorker {
             .repo
             .recover(&lease)
             .map_err(|_| "queue recovery could not be saved")?;
+        let old_stages = ingress
+            .native_stages
+            .recover(&lease)
+            .map_err(|_| "native stage recovery could not be saved")?;
+        #[cfg(windows)]
+        for old in old_stages {
+            if let Some(processes) = ingress
+                .native_stages
+                .execution_process(&old.key)
+                .map_err(|_| "native process domain unavailable")?
+            {
+                if let linewise_windows_process::DomainDeathCheck::Proven(proof) =
+                    linewise_windows_process::verify_execution_domain_dead(
+                        &old.key, &processes, true,
+                    )
+                {
+                    ingress
+                        .native_stages
+                        .reconcile_process_death(&old.key, old.revision, &lease, &proof)
+                        .map_err(|_| "native process death could not be saved")?;
+                }
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = old_stages;
         Ok(Self {
+            native_platform: None,
             repo: ingress.repo.clone(),
             lease,
             _lock: lock,
             shutdown: None,
         })
+    }
+    pub(crate) fn set_native_platform(
+        &mut self,
+        ingress: &QueueIngress,
+        platform: Arc<dyn crate::native_audio::NativeAudioPlatform>,
+    ) -> Result<(), String> {
+        for old in ingress
+            .native_stages
+            .recover(&self.lease)
+            .map_err(|_| "native recovery unavailable")?
+        {
+            if let Some(processes) = ingress
+                .native_stages
+                .execution_process(&old.key)
+                .map_err(|_| "native domain unavailable")?
+            {
+                if let Some(proof) = platform.prove_old_exit(&old.key, &processes) {
+                    ingress
+                        .native_stages
+                        .reconcile_process_death(&old.key, old.revision, &self.lease, &proof)
+                        .map_err(|_| "native process death could not be saved")?;
+                }
+            }
+        }
+        self.native_platform = Some(platform);
+        Ok(())
     }
     pub fn run_next(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
         self.check_database(app)?;
@@ -446,13 +517,22 @@ impl ProcessingWorker {
         if token.is_cancelled() {
             return self.manual(&job, "operation_cancelled");
         }
+        let _progress = match app.enter_processing_progress(&job) {
+            Ok(guard) => guard,
+            Err(_) => return self.manual(&job, "progress_scope_unavailable"),
+        };
         let watcher =
             match CancelWatcher::start(self.repo.clone(), key.clone(), job.generation, token) {
                 Ok(watcher) => watcher,
                 Err(_) => return self.manual(&job, "cancellation_monitor_unavailable"),
             };
-        let result =
-            futures::executor::block_on(execute_command(app, command, job.command.created_at_ms));
+        let result = futures::executor::block_on(execute_command(
+            app,
+            command,
+            &job,
+            self.native_platform.clone(),
+            job.command.created_at_ms,
+        ));
         watcher.finish()?;
         self.settle(&job, result)
     }
@@ -553,6 +633,8 @@ fn app_failure(error: AppError) -> JobFailure {
 async fn execute_command(
     app: &mut App,
     command: ProcessingCommand,
+    job: &ProcessingJob,
+    native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
     now: i64,
 ) -> Result<Vec<u8>, JobFailure> {
     let local_failure = |_: String| JobFailure {
@@ -561,6 +643,19 @@ async fn execute_command(
         task_id: None,
     };
     match command {
+        ProcessingCommand::NativeAudioSource { request, config } => serde_json::to_vec(
+            &crate::native_audio::process_source(
+                app,
+                request,
+                config,
+                job,
+                native_platform
+                    .ok_or_else(|| local_failure("native audio platform unavailable".into()))?,
+                now,
+            )
+            .await
+            .map_err(local_failure)?,
+        ),
         ProcessingCommand::Subtitle { request } => serde_json::to_vec(
             &app.process_subtitle(request, now)
                 .await
@@ -581,15 +676,22 @@ async fn execute_command(
                 .await
                 .map_err(local_failure)?,
         ),
-        ProcessingCommand::AudioSource { request, config } => serde_json::to_vec(
-            &crate::speech::process_source_file(app, request, config, now)
+        ProcessingCommand::AudioSource { request, config } => {
+            let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
+            serde_json::to_vec(
+                &crate::speech::process_source_file_with_provider(
+                    app,
+                    request,
+                    config,
+                    Some(provider),
+                    now,
+                )
                 .await
                 .map_err(local_failure)?,
-        ),
+            )
+        }
         ProcessingCommand::AudioPcm { request, config } => {
-            let provider =
-                crate::speech::whisper_provider_with_cancel(config, app.cancellation_token())
-                    .map_err(local_failure)?;
+            let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_audio(app, request, provider, now)
                     .await
@@ -607,6 +709,22 @@ async fn execute_command(
         code: "invalid_business_result".into(),
         task_id: None,
     })
+}
+
+fn speech_for_job(
+    app: &App,
+    job: &ProcessingJob,
+    config: &WhisperConfig,
+) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
+    #[cfg(windows)]
+    {
+        crate::windows_chunk_factory::provider(app, job, config)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = job;
+        crate::speech::whisper_provider_with_cancel(config.clone(), app.cancellation_token())
+    }
 }
 
 struct WatchState {

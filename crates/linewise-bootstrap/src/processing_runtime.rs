@@ -113,16 +113,31 @@ pub struct ProcessingHandle {
 }
 impl ProcessingRuntime {
     pub fn start(app: App, owner_id: String) -> Result<Self, String> {
-        Self::start_with_ready(app, owner_id, true)
+        Self::start_with_ready(app, owner_id, true, None)
     }
     /// Restore ownership without consuming persisted work before the settings
     /// layer publishes its verified provider configuration.
     pub fn start_suspended(app: App, owner_id: String) -> Result<Self, String> {
-        Self::start_with_ready(app, owner_id, false)
+        Self::start_with_ready(app, owner_id, false, None)
     }
-    fn start_with_ready(app: App, owner_id: String, ready: bool) -> Result<Self, String> {
+    pub fn start_suspended_with_native(
+        app: App,
+        owner_id: String,
+        platform: Arc<dyn crate::native_audio::NativeAudioPlatform>,
+    ) -> Result<Self, String> {
+        Self::start_with_ready(app, owner_id, false, Some(platform))
+    }
+    fn start_with_ready(
+        app: App,
+        owner_id: String,
+        ready: bool,
+        native: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
+    ) -> Result<Self, String> {
         let ingress = QueueIngress::from_app(&app);
         let mut worker = ProcessingWorker::open(&ingress, owner_id)?;
+        if let Some(platform) = native {
+            worker.set_native_platform(&ingress, platform)?;
+        }
         let shutdown = Arc::new(AtomicBool::new(false));
         worker.set_shutdown_signal(shutdown.clone());
         let (stop_tx, stop_rx) = oneshot::channel();

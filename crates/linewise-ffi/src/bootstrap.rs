@@ -218,6 +218,14 @@ pub async fn open(path: String) -> anyhow::Result<()> {
         std::process::id(),
         OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     );
+    #[cfg(target_os = "android")]
+    let runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        owner,
+        Arc::new(crate::android_audio_platform::AndroidAudioPlatform),
+    )
+    .map_err(anyhow::Error::msg)?;
+    #[cfg(not(target_os = "android"))]
     let runtime = ProcessingRuntime::start_suspended(app, owner).map_err(anyhow::Error::msg)?;
     let handle = runtime.handle();
     *playback_reader()

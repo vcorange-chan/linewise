@@ -14,9 +14,13 @@
 //! 版本口径（06 §3.4）：`API_VERSION` 管辖 FFI 传输面，与
 //! `domain_schema_version`/`provider_contract_version` 正交，握手各报各号。
 
+#[cfg(any(target_os = "android", test))]
+pub mod android_audio_platform;
 pub mod api;
 mod bootstrap;
 mod frb_generated;
+#[cfg(any(target_os = "android", test))]
+pub mod native_chunk_adapter;
 #[cfg(any(target_os = "android", test))]
 pub mod native_jvm;
 #[cfg(any(target_os = "android", test))]

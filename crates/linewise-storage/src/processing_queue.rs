@@ -248,6 +248,9 @@ fn claim(
         .ok_or_else(|| corrupt("queue generation exhausted"))?;
     next.worker = Some(worker.clone());
     next.failure = None;
+    // A new generation reports phases it actually executes. Retaining the old
+    // furthest phase would prevent replaying an earlier saved stage on resume.
+    next.stage = None;
     save(tx, old, &mut next)?;
     Ok(next)
 }

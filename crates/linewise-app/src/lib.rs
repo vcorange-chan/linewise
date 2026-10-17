@@ -9,6 +9,7 @@ mod grouping;
 mod local_provider;
 pub mod playback;
 pub mod preparation;
+pub mod processing_progress;
 pub mod review;
 pub mod study;
 pub mod text_import;
@@ -49,6 +50,7 @@ impl std::fmt::Display for AppError {
 impl std::error::Error for AppError {}
 
 pub struct App {
+    processing_progress: processing_progress::ProgressSlot,
     file_context: file_commands::FileContextSlot,
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
@@ -63,6 +65,7 @@ impl App {
         let cancellation = cancellation::CancellationToken::default();
         let provider = cancellation::guard_provider(provider, cancellation.clone());
         Self {
+            processing_progress: Arc::default(),
             file_context: Arc::default(),
             stores,
             provider,
@@ -78,8 +81,20 @@ impl App {
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {
         self.stores.queue.clone()
     }
-    fn emit(&mut self, event: Event) {
+    /// Trusted local composition roots share the same durable native/chunk
+    /// repositories; no platform implementation or public mutation API here.
+    pub fn native_stage_repo(&self) -> Arc<dyn linewise_core::ports::NativeStageRepo> {
+        self.stores.native_stages.clone()
+    }
+    pub fn asr_chunk_repo(&self) -> Arc<dyn linewise_core::ports::AsrChunkRepo> {
+        self.stores.asr_chunks.clone()
+    }
+    fn emit(&mut self, event: Event) -> Result<(), AppError> {
+        if let Event::TaskStageChanged { stage, .. } = &event {
+            self.persist_processing_stage(*stage)?;
+        }
         self.events.emit(event);
+        Ok(())
     }
     pub fn events_since(&self, seq: u64) -> Vec<AppEvent> {
         self.events.since(seq)
@@ -170,14 +185,12 @@ impl App {
         now_ms: i64,
     ) -> Result<Option<CommandResult>, AppError> {
         self.check_cancelled()?;
-        if let IdemBegin::Replayed(bytes) =
-            self.begin_import_command(key, fingerprint, now_ms)?
-        {
+        if let IdemBegin::Replayed(bytes) = self.begin_import_command(key, fingerprint, now_ms)? {
             return serde_json::from_slice(&bytes)
                 .map(Some)
                 .map_err(|e| AppError::Invalid(e.to_string()));
         }
-        self.emit(Event::ImportStarted);
+        self.emit(Event::ImportStarted)?;
         if let Some(existing) = self.stores.materials.get(source_hash)? {
             if existing.processing_fingerprint != fingerprint {
                 return Err(AppError::Invalid(
@@ -210,7 +223,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 0,
-        });
+        })?;
         let events = self.event_log();
         let grouping = grouping::group_cues(
             self.stores.checkpoints.as_ref(),
@@ -245,17 +258,17 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 100,
-        });
+        })?;
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,
             percent: 0,
-        });
+        })?;
         let sentences =
             resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?;
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,
             percent: 100,
-        });
+        })?;
         let count = sentences.len();
         self.check_cancelled()?;
         self.stores.materials.put(&Material {
@@ -278,7 +291,7 @@ impl App {
         self.stores.idempotency.finish(key, hash, &bytes)?;
         self.emit(Event::MaterialReady {
             material_id: result.material_id.clone(),
-        });
+        })?;
         Ok(())
     }
 }

@@ -336,6 +336,42 @@ impl ChunkCoordinator {
             )
             .map_err(ChunkError::Storage)
     }
+
+    /// Decode only an already committed complete manifest. Whole-course text
+    /// joins the existing Subtitle business path; audio/raw remain chunked.
+    pub fn decode_manifest(&self, manifest: &AsrChunkManifest) -> Result<Subtitle, ChunkError> {
+        let saved = self
+            .journal
+            .journal(&manifest.plan_id)?
+            .ok_or(ChunkError::Invalid("ASR manifest plan missing"))?;
+        let state = self.restore(&manifest.plan_id)?;
+        if saved.manifest.as_ref() != Some(manifest)
+            || state.next_window()?.is_some()
+            || manifest.version != 1
+            || manifest.chunk_count != state.cursor.next_index
+            || manifest.total_frames != state.plan.total_frames
+            || manifest.chain_hash != state.cursor.chain_hash
+        {
+            return Err(ChunkError::Invalid(
+                "ASR manifest differs from complete journal",
+            ));
+        }
+        let mut subtitle = Subtitle {
+            lang: state.plan.language.clone(),
+            cues: Vec::new(),
+        };
+        for index in 0..state.cursor.next_index {
+            let (receipt, raw) = self
+                .journal
+                .raw_chunk(&manifest.plan_id, index)?
+                .ok_or(ChunkError::Invalid("ASR manifest raw missing"))?;
+            let chunk = validate_wire(&state.plan, &receipt.execution, &receipt.window, &raw)?;
+            subtitle.cues.extend(chunk.cues);
+        }
+        linewise_core::validate_subtitle(&subtitle)
+            .map_err(|_| ChunkError::Invalid("ASR manifest transcript invalid"))?;
+        Ok(subtitle)
+    }
 }
 
 fn validate_link(
@@ -413,9 +449,10 @@ fn validate_wire(
     let wire = parse_wire(plan, execution, window, raw)?;
     let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
         .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
-    if subtitle.lang != plan.language {
+    if subtitle.lang.split('-').next() != plan.language.split('-').next() {
         return Err(ChunkError::Invalid("ASR chunk language mismatch"));
     }
+    subtitle.lang = plan.language.clone();
     let value: serde_json::Value = serde_json::from_str(wire.response.get())
         .map_err(|_| ChunkError::Invalid("invalid Whisper JSON"))?;
     if value

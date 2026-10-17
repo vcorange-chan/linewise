@@ -900,6 +900,7 @@ dependencies = [
  "linewise-media",
  "linewise-providers",
  "linewise-storage",
+ "linewise-windows-process",
  "rusqlite",
  "serde",
  "serde_json",
@@ -934,6 +935,7 @@ name = "linewise-media"
 version = "0.1.0"
 dependencies = [
  "linewise-core",
+ "linewise-windows-process",
  "serde",
  "serde_json",
  "sha2",

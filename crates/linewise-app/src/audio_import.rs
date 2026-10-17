@@ -94,7 +94,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Asr,
             percent: 0,
-        });
+        })?;
         let bytes = serde_json::to_vec(&LocalAsrRequest {
             operation: "transcribe_audio".into(),
             audio_path: request.audio_path,
@@ -126,7 +126,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Asr,
             percent: 100,
-        });
+        })?;
         let result = self
             .group_and_store(material_hash, &fingerprint, raw.clone(), raw)
             .await?;

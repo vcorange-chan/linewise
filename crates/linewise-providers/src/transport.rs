@@ -17,6 +17,12 @@ pub trait RawProvider: Send + Sync {
         DispatchCapability::External
     }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError>;
+    /// Explicit local-operation preparation, only before a first dispatch is
+    /// recorded. May inspect the installed environment; MUST NOT load a model,
+    /// infer, download, or send a provider request. Historical Sent/raw skips it.
+    async fn preflight_fresh_local(&self, _request: &[u8]) -> Result<(), ProviderError> {
+        Ok(())
+    }
     /// Trusted local-only first entry, after the executor durably records its
     /// first Sent + Intent. The default preserves legacy adapters. A chunked
     /// adapter may bind this ephemeral proof to a NEW immutable local plan;

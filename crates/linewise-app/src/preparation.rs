@@ -93,7 +93,7 @@ impl App {
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Rewrite,
                 percent: (index * 100 / material.sentences.len().max(1)) as u8,
-            });
+            })?;
             let script:EditScript=self.recorded(serde_json::json!({"operation":"rewrite_sentence","language":material.raw.lang,"sentence":sentence})).await?;
             let mut fallback = None;
             let accepted = match linewise_core::validate::validate_edit_script(
@@ -133,13 +133,13 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Rewrite,
             percent: 100,
-        });
+        })?;
         let total = prepared.len().max(1);
         for (index, (id, accepted, fallback, cleaned)) in prepared.into_iter().enumerate() {
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Translate,
                 percent: (index * 100 / total) as u8,
-            });
+            })?;
             let cache_key = linewise_core::cache::TranslationCacheKey {
                 normalize_algo_version: linewise_core::cachekey::NORMALIZE_ALGO_VERSION,
                 src_lang: material.raw.lang.clone(),
@@ -173,7 +173,7 @@ impl App {
         self.emit(Event::TaskStageChanged {
             stage: Stage::Translate,
             percent: 100,
-        });
+        })?;
         self.invalidate_playback(&request.material_id)?;
         self.check_cancelled()?;
         let result = self.course(&request.material_id)?;

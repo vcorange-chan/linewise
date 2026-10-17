@@ -16,7 +16,7 @@ use linewise_providers::{
     ProviderError,
 };
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc,
 };
 
@@ -32,6 +32,8 @@ struct Local {
     send: AtomicUsize,
     fresh: AtomicUsize,
     continuation: AtomicUsize,
+    preflight: AtomicUsize,
+    environment_missing: AtomicBool,
 }
 impl Local {
     fn new(stores: &StoreBundle) -> Self {
@@ -43,6 +45,8 @@ impl Local {
             send: AtomicUsize::new(0),
             fresh: AtomicUsize::new(0),
             continuation: AtomicUsize::new(0),
+            preflight: AtomicUsize::new(0),
+            environment_missing: AtomicBool::new(false),
         }
     }
     fn assert_intent(&self, task: &str, request: &[u8]) {
@@ -65,6 +69,19 @@ impl RawProvider for Local {
     async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
         self.send.fetch_add(1, Ordering::SeqCst);
         Ok(RAW.to_vec())
+    }
+    async fn preflight_fresh_local(&self, _: &[u8]) -> Result<(), ProviderError> {
+        self.preflight.fetch_add(1, Ordering::SeqCst);
+        assert!(self.journal.latest(TASK).unwrap().is_none());
+        assert!(self.journal.dispatch_audit(TASK).unwrap().is_empty());
+        if self.environment_missing.load(Ordering::SeqCst) {
+            return Err(ProviderError::NotSent {
+                cause: linewise_providers::NotSentCause::InvalidInput {
+                    detail: "install explicit local environment".into(),
+                },
+            });
+        }
+        Ok(())
     }
     async fn send_fresh_local(
         &self,
@@ -281,5 +298,28 @@ fn continuation_raw_is_durable_before_decode_and_decode_failure_does_not_rerun_i
     provider.invalid_decode = false;
     run(&stores, &provider, REQUEST).unwrap();
     assert_eq!(provider.continuation.load(Ordering::SeqCst), 1);
+    assert_eq!(provider.send.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn missing_local_environment_has_no_send_intent_and_same_task_can_be_fixed_then_started_once() {
+    let stores = linewise_storage::SqliteStores::memory().unwrap();
+    let provider = Local::new(&stores);
+    provider.environment_missing.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        run(&stores, &provider, REQUEST),
+        Err(AppError::Provider(ProviderError::NotSent { .. }))
+    ));
+    assert!(stores.checkpoints.latest(TASK).unwrap().is_none());
+    assert!(stores.checkpoints.dispatch_audit(TASK).unwrap().is_empty());
+    assert_eq!(provider.fresh.load(Ordering::SeqCst), 0);
+    provider.environment_missing.store(false, Ordering::SeqCst);
+    assert!(run(&stores, &provider, REQUEST).is_err()); // one real fresh intent, fixture loses reply
+    assert_eq!(provider.fresh.load(Ordering::SeqCst), 1);
+    provider.environment_missing.store(true, Ordering::SeqCst);
+    run(&stores, &provider, REQUEST).unwrap(); // continuation skips environment preparation
+    run(&stores, &provider, REQUEST).unwrap(); // saved raw skips it too
+    assert_eq!(provider.preflight.load(Ordering::SeqCst), 2);
+    assert_eq!(provider.fresh.load(Ordering::SeqCst), 1);
     assert_eq!(provider.send.load(Ordering::SeqCst), 0);
 }

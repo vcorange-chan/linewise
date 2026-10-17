@@ -149,6 +149,12 @@ impl RawProvider for ChunkRuntime {
     async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
         panic!("chunk runtime cannot fall back to whole-task send")
     }
+    async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
+        let request: LocalAsrRequest = serde_json::from_slice(bytes).unwrap();
+        assert!(!request.audio_path.starts_with("linewise-local-v1:"));
+        assert_eq!(request.audio_path, "original-physical.wav");
+        Ok(())
+    }
     async fn send_fresh_local(
         &self,
         task: &str,

@@ -64,6 +64,15 @@ pub async fn process_source_file(
     config: WhisperConfig,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
+    process_source_file_with_provider(app, request, config, None, now_ms).await
+}
+pub(crate) async fn process_source_file_with_provider(
+    app: &mut App,
+    request: AudioFileRequest,
+    config: WhisperConfig,
+    asr: Option<Arc<dyn RawProvider>>,
+    now_ms: i64,
+) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err("request UUID v7 required".into());
@@ -80,7 +89,10 @@ pub async fn process_source_file(
         return Ok(result);
     }
     let cancel = app.cancellation_token();
-    let asr = whisper_provider_with_cancel(config.clone(), cancel.clone())?;
+    let asr = match asr {
+        Some(provider) => provider,
+        None => whisper_provider_with_cancel(config.clone(), cancel.clone())?,
+    };
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     let source = request.pcm_path.clone();
     let decode_config = SourceDecodeConfig::from(&config);
@@ -591,7 +603,7 @@ pub async fn process_audio(
     )
     .await
 }
-async fn process_audio_with_origin(
+pub(crate) async fn process_audio_with_origin(
     app: &mut App,
     request: AudioFileRequest,
     asr: Arc<dyn RawProvider>,
