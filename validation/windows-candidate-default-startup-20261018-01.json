@@ -1,0 +1,158 @@
+{
+  "validation_id": "windows-candidate-default-startup-20261018-01",
+  "status": "partial_startup_observed_hidden_instance_required_forced_cleanup",
+  "entrypoint": "default lib/main.dart; ZIP candidate application, not a diagnostic Dart target",
+  "candidate_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+  "candidate_zip_sha256": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0",
+  "candidate_exe_sha256": "fa9b89dc96d2b97268b9cae512877f5409d476e132c4d69e653a6fee4c47ec41",
+  "candidate_directory": "target/geek-windows-unpacked-01",
+  "startup": {
+    "observation": {
+      "pid": 41648,
+      "session_id": 1,
+      "responding": true,
+      "window_handle": 0,
+      "window_title": "",
+      "elapsed_ms": 3361,
+      "modules": [
+        {
+          "name": "libmpv-2.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-windows-unpacked-01\\libmpv-2.dll",
+          "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+        },
+        {
+          "name": "flutter_windows.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-windows-unpacked-01\\flutter_windows.dll",
+          "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3"
+        },
+        {
+          "name": "linewise_ffi.dll",
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-windows-unpacked-01\\linewise_ffi.dll",
+          "sha256": "d665c195fcf35d45b28fca8eb49150327c47bcd737b02fa750ee4368fc0e2af0"
+        }
+      ]
+    },
+    "launch_style": "Hidden",
+    "parent_ffi_override_present_before": false,
+    "child_ffi_override_removed": true,
+    "parent_ffi_override_present_after": false,
+    "close_main_window_requested": false,
+    "normal_exit": false,
+    "forced_own_test_process_cleanup": true,
+    "final_has_exited": true,
+    "exit_code": -1,
+    "total_elapsed_ms": 4875,
+    "finished_utc": "2026-10-17T17:59:48.2500073Z"
+  },
+  "observed_rust_handshake": {
+    "init_ok": true,
+    "ping_observed": true,
+    "no_init_failure_log": true
+  },
+  "default_workspace_safety": {
+    "before": {
+      "workspace_relative_to_roaming": "dev.linewise/linewise_app/workspace",
+      "counts": {
+        "materials": 0,
+        "reading_drafts": 0,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "checkpoints": 0,
+        "raw_responses": 0,
+        "dispatch_attempt_audit": 0,
+        "file_commands": 0,
+        "processing_commands": 0,
+        "processing_jobs": 0,
+        "practice_events": 0,
+        "srs_records": 0,
+        "wrong_words": 0,
+        "learning_results": 0,
+        "idempotency_keys": 0
+      },
+      "active_or_unsettled_jobs": 0,
+      "settings_exists": false,
+      "settings_sha256": null,
+      "safe_to_start": true
+    },
+    "after": {
+      "counts": {
+        "materials": 0,
+        "reading_drafts": 0,
+        "tasks": 0,
+        "task_dispatch": 0,
+        "checkpoints": 0,
+        "raw_responses": 0,
+        "dispatch_attempt_audit": 0,
+        "file_commands": 0,
+        "processing_commands": 0,
+        "processing_jobs": 0,
+        "practice_events": 0,
+        "srs_records": 0,
+        "wrong_words": 0,
+        "learning_results": 0,
+        "idempotency_keys": 0
+      },
+      "active_or_unsettled_jobs": 0,
+      "settings_exists": false,
+      "settings_sha256": null
+    },
+    "business_counts_unchanged": true,
+    "settings_hash_unchanged": true,
+    "existing_workspace_or_credentials_deleted": false,
+    "credential_contents_read": false,
+    "appdata_override_used": false,
+    "worker_registration_metadata_excluded_from_business_counts": true
+  },
+  "candidate_files_unchanged_after_startup": {
+    "checked": 26,
+    "changed": []
+  },
+  "cleanup": {
+    "normal_close_verified": false,
+    "only_own_verified_pid_terminated": true,
+    "own_pid": 41648,
+    "exited_confirmed": true,
+    "forced_exit_code": -1,
+    "scope": "Hidden test window exposed no MainWindowHandle; CloseMainWindow returned false. This forced test cleanup is not evidence of a spontaneous product crash or a normal GUI shutdown."
+  },
+  "not_verified": [
+    "Visible rendered first frame",
+    "GUI Ready state or whether this hidden launch opened the workspace",
+    "Native file picker or user interactions",
+    "Normal window closing behavior",
+    "Model inference or audible playback",
+    "Distribution approval or complete functional_v3 acceptance"
+  ],
+  "no_retries": {
+    "candidate_startups": 1,
+    "computer_use_calls": 0,
+    "models_or_players_started": false
+  },
+  "proof_files": [
+    {
+      "path": "target/windows-candidate-startup-01/after.json",
+      "bytes": 499,
+      "sha256": "a3f89b8030e4dd1d390d8d00249796a4ae0183457646b7023c9a889ac5e33d46"
+    },
+    {
+      "path": "target/windows-candidate-startup-01/before.json",
+      "bytes": 600,
+      "sha256": "caeedb490483f16fa9795cf53988ca96752814eca368111fe7e0d83436a23dab"
+    },
+    {
+      "path": "target/windows-candidate-startup-01/startup.json",
+      "bytes": 1361,
+      "sha256": "cb8f74493e5ce41104a0f54da25786ded4928b71a684ee3019900f99ec3b8715"
+    },
+    {
+      "path": "target/windows-candidate-startup-01/stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    {
+      "path": "target/windows-candidate-startup-01/stdout.log",
+      "bytes": 263,
+      "sha256": "904eab729a392791231aab3aecabc4e373840e14e28f559e2e16ced0ddfb61f4"
+    }
+  ]
+}
