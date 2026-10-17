@@ -1,0 +1,18 @@
+{
+  "device": "emulator-5554",
+  "segments": 1,
+  "words": 15,
+  "runtime": {
+    "max_rss_kb": 746168,
+    "chunk_seconds": 30,
+    "engine": "whisper.cpp-1.9.5"
+  },
+  "run_id": "20261017T083303Z-a70785250bca",
+  "run_directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-android-proof\\asr-runs\\20261017T083303Z-a70785250bca",
+  "snapshot_kind": "captured_after_run",
+  "model_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\models\\whisper-small\\ggml-model.bin",
+  "model_sha256": "80345e749f165c908a4790f13191894c57bae4681872495cf0f4c302639c8076",
+  "model_bytes": 487601967,
+  "observed_elapsed_ms": 39884,
+  "observed_cancel_elapsed_ms": 4821
+}

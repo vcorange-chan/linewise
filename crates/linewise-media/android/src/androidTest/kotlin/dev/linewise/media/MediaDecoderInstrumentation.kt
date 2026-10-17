@@ -10,6 +10,8 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 import android.os.SystemClock
 import org.json.JSONObject
+import java.util.zip.ZipFile
+import android.os.Build
 
 /** Framework-only device test: no external test runner or network dependencies. */
 class MediaDecoderInstrumentation : Instrumentation() {
@@ -65,8 +67,20 @@ class MediaDecoderInstrumentation : Instrumentation() {
                     text += segment.getString("text")
                     words += segment.getJSONArray("words").length()
                 }
-                check(text.lowercase().contains("hello") && words > 0) { "Local ASR fixture text or word evidence missing" }
-                asrProof = "LOCAL_WHISPER_ASR_OK elapsedMs=${SystemClock.elapsedRealtime() - start} words=$words runtime=${replay.getJSONObject("runtime")}\n"
+                val expected = "Hello. This is a local audio test. We keep every word on the same timeline."
+                val normalize = { value: String -> value.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim() }
+                check(normalize(text) == normalize(expected) && words > 0) { "Local ASR fixture transcript or word evidence differs" }
+                val jniHash = ZipFile(targetContext.applicationInfo.sourceDir).use { apk ->
+                    val library = Build.SUPPORTED_ABIS.mapNotNull { apk.getEntry("lib/$it/liblinewise_whisper.so") }.firstOrNull()
+                        ?: error("Installed JNI library missing")
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    apk.getInputStream(library).use { input ->
+                        val buffer = ByteArray(65536)
+                        while (true) { val length = input.read(buffer); if (length < 0) break; digest.update(buffer, 0, length) }
+                    }
+                    digest.digest().joinToString("") { "%02x".format(it) }
+                }
+                asrProof = "LOCAL_WHISPER_ASR_OK elapsedMs=${SystemClock.elapsedRealtime() - start} words=$words jniSha256=$jniHash runtime=${replay.getJSONObject("runtime")}\n"
                 val cancellation = AtomicBoolean(false)
                 val stopper = Thread { Thread.sleep(250); cancellation.set(true) }.apply { start() }
                 val cancelStart = SystemClock.elapsedRealtime()

@@ -1,0 +1,16 @@
+{
+  "run_id": "20261017T083410Z-179ee1db08fb",
+  "run_directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-android-proof\\asr-runs\\20261017T083410Z-179ee1db08fb",
+  "model_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\models\\whisper-small\\ggml-small-q4_0.bin",
+  "model_sha256": "a5cc23e3692fbc9ec4b782480b31f7a50c1e09ec36ed9faac26ca6b687ad748e",
+  "model_bytes": 145458015,
+  "audio_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+  "device": "emulator-5554",
+  "segments": 1,
+  "words": 15,
+  "runtime": {
+    "max_rss_kb": 444588,
+    "chunk_seconds": 30,
+    "engine": "whisper.cpp-1.9.5"
+  }
+}

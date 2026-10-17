@@ -10,6 +10,8 @@ from pathlib import Path
 import subprocess
 import uuid
 import wave
+import shutil
+from datetime import datetime, timezone
 
 
 def main():
@@ -71,7 +73,16 @@ def main():
         host_equal = clean.read_bytes() == host_clean.read_bytes()
         if not host_equal:
             raise RuntimeError("Windows/Android renderer artifacts differ")
-    proof = {"device": args.device, "sample_rate_hz": rate, "channels": channels, "frames": frames, "zero_frames": zero_frames, "file_sha256": checksum, "windows_android_byte_equal": host_equal, "renderer": report}
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
+    run = output / "render-runs" / run_id
+    run.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(source, run / "source.wav")
+    shutil.copyfile(clean, run / "clean.wav")
+    shutil.copyfile(plan, run / "mute-plan.json")
+    with renderer.open("rb") as binary:
+        renderer_hash = hashlib.file_digest(binary, "sha256").hexdigest()
+    proof = {"run_id": run_id, "run_directory": str(run), "renderer_binary_sha256": renderer_hash, "device": args.device, "sample_rate_hz": rate, "channels": channels, "frames": frames, "zero_frames": zero_frames, "file_sha256": checksum, "windows_android_byte_equal": host_equal, "renderer": report}
+    (run / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     (output / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     print("ANDROID_SYSTEM_DECODE_AND_SHARED_RUST_RENDER_OK " + json.dumps(proof))
 

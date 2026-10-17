@@ -174,7 +174,7 @@ struct Word { std::string text; int64_t start = -1, end = -1; double probability
 std::string transcribe(const std::string &model, const std::string &audio, const std::string &language, int threads, const std::shared_ptr<std::atomic_bool> &cancelled) {
     if (whisper_lang_id(language.c_str()) < 0) throw std::runtime_error("Unsupported ASR language");
     Wave wave(audio);
-    auto configuration = whisper_context_default_params(); configuration.use_gpu = false;
+    auto configuration = whisper_context_default_params(); configuration.use_gpu = false; configuration.flash_attn = false;
     std::unique_ptr<whisper_context, decltype(&whisper_free)> context(whisper_init_from_file_with_params(model.c_str(), configuration), whisper_free);
     if (!context) throw std::runtime_error("Local model could not be loaded");
     if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
@@ -234,7 +234,7 @@ std::string transcribe(const std::string &model, const std::string &audio, const
         consumed += chunk_frames;
     }
     struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
-    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"chunk_seconds\":30,\"engine\":\"whisper.cpp-1.9.5\"}}";
+    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
 }
 }  // namespace
 

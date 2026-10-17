@@ -1,0 +1,20 @@
+{
+  "run_id": "20261017T084301Z-19cebd3fc074",
+  "run_directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-android-proof\\render-runs\\20261017T084301Z-19cebd3fc074",
+  "renderer_binary_sha256": "a8e68a87c17a71e76e4cb4e7558ca5183c6b0ec30b6c2e043dd18d449fd0e4b9",
+  "device": "emulator-5554",
+  "sample_rate_hz": 48000,
+  "channels": 1,
+  "frames": 48000,
+  "zero_frames": 19200,
+  "file_sha256": "79b5ca43cf818fdd2dc79ad065b3f4b633ec50de2f3594fdfe3c724059f3ba20",
+  "windows_android_byte_equal": true,
+  "renderer": {
+    "channels": 1,
+    "file_sha256": "79b5ca43cf818fdd2dc79ad065b3f4b633ec50de2f3594fdfe3c724059f3ba20",
+    "rendered_pcm_samples": 48000,
+    "sample_rate_hz": 48000,
+    "source_pcm_samples": 48000,
+    "verified_zero_frames": 19200
+  }
+}

@@ -62,6 +62,10 @@ def main():
     (run / "response.json").write_bytes(raw)
     (run / "instrumentation.txt").write_text(result, encoding="utf-8")
     proof = {"run_id": run_id, "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+    for field, pattern in [("jni_sha256", r"jniSha256=([0-9a-f]{64})"), ("elapsed_ms", r"LOCAL_WHISPER_ASR_OK elapsedMs=(\d+)"), ("cancel_elapsed_ms", r"LOCAL_WHISPER_CANCEL_OK elapsedMs=(\d+)")]:
+        match = re.search(pattern, result)
+        if match:
+            proof[field] = match.group(1) if field == "jni_sha256" else int(match.group(1))
     (run / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     # Compatibility/latest aliases; immutable evidence is always the run directory.
     (output / "asr-response.json").write_bytes(raw)
