@@ -12,13 +12,28 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-pub(crate) struct AcceptedFiles {
+pub struct AcceptedFiles {
     reader: FileCommandReader,
     key: String,
     envelope: String,
     directory: PathBuf,
     manifest: Option<FileInputManifest>,
     pub(crate) result: Option<CommandResult>,
+}
+/// Proof that the accepted manifest was durably sealed. Business validation and
+/// provider dispatch remain the worker's responsibility.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SealedFiles {
+    key: String,
+    envelope: String,
+}
+impl SealedFiles {
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+    pub fn envelope(&self) -> &str {
+        &self.envelope
+    }
 }
 struct PendingCopy {
     file: CapturedFile,
@@ -39,8 +54,28 @@ pub(crate) fn accept<R: Serialize, C: Serialize>(
     config: &C,
     now: i64,
 ) -> Result<AcceptedFiles, String> {
-    let envelope=content_hash(&serde_json::to_vec(&serde_json::json!({"file_envelope_version":1,"operation":operation,"request":request,"config":config,"semantic_provider":app.processing_provider_identity()})).map_err(|e|e.to_string())?);
-    let reader = app.file_command_reader();
+    accept_with_reader(
+        app.file_command_reader(),
+        app.processing_provider_identity(),
+        key,
+        operation,
+        request,
+        config,
+        now,
+    )
+}
+/// Preserve the original request/config bytes when accepting again in a worker.
+/// Owned paths belong to the manifest, never to a rewritten request envelope.
+pub fn accept_with_reader<R: Serialize, C: Serialize>(
+    reader: FileCommandReader,
+    semantic_provider_identity: &str,
+    key: &str,
+    operation: &str,
+    request: &R,
+    config: &C,
+    now: i64,
+) -> Result<AcceptedFiles, String> {
+    let envelope=content_hash(&serde_json::to_vec(&serde_json::json!({"file_envelope_version":1,"operation":operation,"request":request,"config":config,"semantic_provider":semantic_provider_identity})).map_err(|e|e.to_string())?);
     let receipt = reader
         .accept(key, &envelope, now)
         .map_err(|e| e.to_string())?;
@@ -57,10 +92,7 @@ pub(crate) fn accept<R: Serialize, C: Serialize>(
     })
 }
 impl AcceptedFiles {
-    pub(crate) fn bind(
-        &mut self,
-        app: &App,
-    ) -> Result<linewise_app::file_commands::FileCommandGuard, String> {
+    pub fn seal(&mut self) -> Result<SealedFiles, String> {
         let mut next = self
             .manifest
             .clone()
@@ -72,12 +104,22 @@ impl AcceptedFiles {
                 .map_err(|e| e.to_string())?;
             self.manifest = Some(next);
         }
-        app.enter_file_command(&self.key, &self.envelope)
+        Ok(SealedFiles {
+            key: self.key.clone(),
+            envelope: self.envelope.clone(),
+        })
+    }
+    pub(crate) fn bind(
+        &mut self,
+        app: &App,
+    ) -> Result<linewise_app::file_commands::FileCommandGuard, String> {
+        let sealed = self.seal()?;
+        app.enter_file_command(sealed.key(), sealed.envelope())
             .map_err(|e| e.to_string())
     }
     /// A stored input is always checked against its accepted digest. The original
     /// path is not reopened after a role was accepted, including after a crash.
-    pub(crate) fn capture(
+    pub fn capture(
         &mut self,
         role: &str,
         source: Option<&Path>,

@@ -1,5 +1,6 @@
 #![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
 use async_trait::async_trait;
+use linewise_app::file_commands::FileCommandReader;
 use linewise_bootstrap::{
     alignment::{import_text, TextFileRequest},
     assemble, defaults,
@@ -7,6 +8,7 @@ use linewise_bootstrap::{
     speech::{self, AudioFileRequest},
 };
 use linewise_core::{Subtitle, SubtitleCue};
+use linewise_media::process::ProcessControl;
 use linewise_providers::{
     transport::{RawProvider, UnconfiguredProvider},
     NotSentCause, ProviderError,
@@ -181,6 +183,108 @@ impl RawProvider for Groups {
 struct Asr {
     calls: AtomicUsize,
     fail: bool,
+}
+
+#[test]
+fn independent_reader_retains_the_frozen_envelope_format() {
+    let stores = linewise_storage::SqliteStores::open(root().join("state.sqlite")).unwrap();
+    let reader = FileCommandReader::from_store(stores.idempotency);
+    let request = AudioFileRequest {
+        idempotency_key: "019a0000-0000-7000-8000-000000000135".into(),
+        pcm_path: "relative-source.wav".into(),
+        language: "en".into(),
+    };
+    let _accepted = linewise_bootstrap::file_commands::accept_with_reader(
+        reader.clone(),
+        "file-recovery-group-fixture",
+        &request.idempotency_key,
+        "process_pcm_audio",
+        &request,
+        &"file-recovery-asr-fixture",
+        100,
+    )
+    .unwrap();
+    // Fixed pre-extraction canonical JSON v1 digest, independent of the new
+    // delegating implementation and the temporary test directory.
+    let receipt = reader
+        .accept(
+            &request.idempotency_key,
+            "1d6edb4876ba3d0eda7dbd84f83b909ea62bfb106aa89e6b4692c66355679532",
+            101,
+        )
+        .unwrap();
+    assert!(receipt.manifest.is_none());
+    assert!(receipt.result.is_none());
+}
+
+#[test]
+fn independent_reader_seals_before_app_exists_and_worker_uses_original_request_after_source_removal(
+) {
+    futures::executor::block_on(async {
+        let root = root();
+        let db = root.join("independent.sqlite");
+        let source = root.join("原始🧭.wav");
+        let original = wav(&source);
+        let request = AudioFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000136".into(),
+            pcm_path: source.clone(),
+            language: "en".into(),
+        };
+        let groups = Arc::new(Groups(AtomicUsize::new(0)));
+        let asr = Arc::new(Asr {
+            calls: AtomicUsize::new(0),
+            fail: false,
+        });
+        let stores = linewise_storage::SqliteStores::open(&db).unwrap();
+        let reader = FileCommandReader::from_store(stores.idempotency.clone());
+        let mut accepted = linewise_bootstrap::file_commands::accept_with_reader(
+            reader.clone(),
+            groups.identity(),
+            &request.idempotency_key,
+            "process_pcm_audio",
+            &request,
+            &asr.identity(),
+            100,
+        )
+        .unwrap();
+        let owned = accepted
+            .capture("source", Some(&source), None, &ProcessControl::default())
+            .unwrap()
+            .unwrap();
+        let proof = accepted.seal().unwrap();
+        assert_eq!(proof.key(), request.idempotency_key);
+        let receipt = reader.accept(proof.key(), proof.envelope(), 101).unwrap();
+        assert!(receipt.manifest.unwrap().sealed);
+        assert_eq!(accepted.seal().unwrap(), proof);
+        drop((accepted, reader, stores));
+        std::fs::remove_file(&source).unwrap();
+        assert_eq!(std::fs::read(&owned).unwrap(), original);
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
+
+        let mut changed = assemble(defaults::sqlite(&db, Arc::new(UnconfiguredProvider)).unwrap());
+        assert!(
+            speech::process_audio(&mut changed, request.clone(), asr.clone(), 102)
+                .await
+                .unwrap_err()
+                .contains("different file command")
+        );
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
+        drop(changed);
+        let mut app = assemble(defaults::sqlite(&db, groups.clone()).unwrap());
+        let result = speech::process_audio(&mut app, request.clone(), asr.clone(), 103)
+            .await
+            .unwrap();
+        assert_eq!(request.pcm_path, source);
+        assert_eq!(std::fs::read(&owned).unwrap(), original);
+        assert_eq!(
+            speech::process_audio(&mut app, request, asr.clone(), 200_000_000)
+                .await
+                .unwrap(),
+            result
+        );
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(groups.0.load(Ordering::SeqCst), 1);
+    });
 }
 #[async_trait]
 impl RawProvider for Asr {

@@ -33,6 +33,10 @@ impl Drop for FileCommandGuard {
 #[derive(Clone)]
 pub struct FileCommandReader(Arc<dyn IdempotencyStore>);
 impl FileCommandReader {
+    /// Receive and seal owned inputs without acquiring the long-lived App lock.
+    pub fn from_store(store: Arc<dyn IdempotencyStore>) -> Self {
+        Self(store)
+    }
     pub fn accept(
         &self,
         key: &str,
@@ -124,6 +128,6 @@ impl App {
         })
     }
     pub fn file_command_reader(&self) -> FileCommandReader {
-        FileCommandReader(self.stores.idempotency.clone())
+        FileCommandReader::from_store(self.stores.idempotency.clone())
     }
 }
