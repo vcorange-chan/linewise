@@ -17,3 +17,5 @@
 pub mod api;
 mod bootstrap;
 mod frb_generated;
+#[cfg(any(target_os = "android", test))]
+pub mod native_jvm;

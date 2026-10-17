@@ -1,6 +1,6 @@
 # Android 原生阶段与共享处理队列实施方案
 
-2026-10-17。**设计稿，尚未实现或验收。** 本文依据当前代码及产品 06 §10.5、09 §7；不新增账号、云端、付费服务、启动模型下载或初始化推理。
+2026-10-17。**分阶段实施方案；完整 Android 接线尚未验收。** core/SQLite 第一批见 storage/NATIVE_STAGE.md；私有同步 JVM 传输见 ffi/NATIVE_JVM.md。本文依据当前代码及产品 06 §10.5、09 §7；不新增账号、云端、付费服务、启动模型下载或初始化推理。
 
 ## 1. 当前缺口和实施目标
 
@@ -42,19 +42,15 @@ trait NativeStagePort: Send + Sync {
 
 ## 3. 传输选择与可信回执
 
-当前首选：复用已有 `workspace_command` 增加严格的 `native_stage_*` namespace；不在首批引入 FRB DartFn 反向回调。当前桥已有 JSON 命令和 StreamSink 骨架，尚无已装配的长期反向回调执行器。JSON schema 放共享 bootstrap，FFI 只做异步转发；新增异步 next/await 应在 FFI 的队列旁路分发，不能等待 Session/App 长锁。
+实现选择已改为**私有同步 JNI 直连**：Rust 唯一 worker 通过已注册的 JavaVM/GlobalRef 调用 Kotlin 单例，Kotlin 在同一调用栈执行解码或识别。不另建 Kotlin Executor，不用 Dart mailbox、FRB 反向回调或公开 `native_stage_complete`。这样关闭可直接等待整个本机调用栈及两侧取消 watcher 返回；初稿的 JSON mailbox 候选不实现。
 
-可暴露控制：
+JNI 仅传输 `{version:1,stage_key_json:<Rust生成的原串>,record:<完整许可>}`。同一原串用于取消、重复交付和释放；Kotlin 不复制身份生成规则。worker 与取消线程分别 attach 并管理局部引用，不能共享 JNIEnv；长调用期间不持注册 mutex。Activity 只负责 applicationContext/类注册，不拥有执行线程，也不在销毁时替换活动 bridge。
 
-- `native_stage_next{broker_session, after_sequence}`：异步等待 Execute/Cancel/Drain 通知，先订阅后复查，断线可按原许可重取；没有忙轮询或重新分配 job。
-- `native_stage_get{key}`：只查询真实阶段状态和小元数据。
-- `native_stage_offer_artifact{key, artifact_ref}`：提供待核验文件引用，不表示已完成/已停止。仅凭文件存在不推进业务。
+执行许可必须由 Rust 在阶段 intent 持久化后签发，并再次验证同一 active job/generation、未取消、未关闭。重复交付只连接同一 NativeJobRecord，不能再次运行 JNI。取消墓碑覆盖取消先于执行登记的窗口；只有调用返回、Rust 转发 watcher 也 join 后才允许清理该记录，避免永久保留所有任务或丢掉迟到取消。
 
-执行许可必须由 Rust 在阶段 intent 持久化后签发，并再次验证同一 active job/generation、未取消、未关闭。重复交付同许可只连接原 NativeJobRecord；不能创建第二个 JNI Future。取消后收到迟到 Execute 时 broker 的取消墓碑必须拒绝启动；已经获发的当前阶段仍按可能在执行处理，直到实际退出。
+**JNI 返回或异常本身不是停止证明。** 可信 Kotlin wrapper 必须在完整 raw 先保全、实际调用退出、decoder 资源释放及 LocalWhisper watcher join 成功后返回明确的清理收条。JavaException、线程 attach 失败或清理异常是未知，Rust 不打印异常正文，也不据此签 NativeStopProof；已有精确输出上的完整原件仍须核验保存。没有交出且已关闭派发门的许可，需要独立可信未执行/回收证明，不能假称实际运行后退出。
 
-**完成/停止证明不能由通用 workspace JSON 的调用者制造。** 最小可靠补充是一个私有 Android JNI/C ABI broker 回报通道：Kotlin 执行器在自身 Future 真正结束、LocalWhisper watcher 已 join、decoder finally 已释放资源后，向 Rust 的独立 stage reader 回报对应 session/key 的结果。公开 JSON 只触发转发/查询，不直接创建 LocalCancelled 或释放槽位。这样外部 AI 客户端不能借一个 `native_stage_complete{stopped:true}` 请求伪造停止。
-
-如果改用 FRB 反向回调，回调仍只能是同一可信 adapter 的传输，不能把 Dart 返回的 bool 当停止证明；还需处理回调丢失、Flutter isolate 消失和服务重连。这些义务不会被回调机制消除，故当前不建议以它替代持久阶段协议。
+公开队列 JSON 只控制原处理任务，不具备制造停止证明的入口。前台服务的可见启动许可仍是独立平台条件，须在开始本机处理前确认；服务可能被拒绝或被系统终止，不承诺保活。当前同步传输的宿主 JVM 验证与 Android 交叉编译检查不能替代实际 Kotlin runner、前台服务或完整 APK 接线。
 
 ## 4. 同一 job 的执行链与原件纪律
 
@@ -82,11 +78,11 @@ trait NativeStagePort: Send + Sync {
 
 1. Runtime 进入 Draining（内部控制状态，不改冻结 TaskLifecycle），拒绝新接收/恢复/阶段许可，设置独立 shutdown signal。
 2. 通知 broker 取消本机任务并等待真实 drain。期间保留独立 stage reader/回报通道，不能先清空其注册，否则 Native 无法交回停止证明。
-3. 关闭不得持有 Native 回报所需的长 Session/App 锁。当前 FFI close 可保留防止新 open 的 session 互斥，但 Native 回报必须走独立 Arc reader，不能回头获取该互斥。
+3. 保留 JavaVM/GlobalRef 直到整个同步调用和取消转发线程 join。当前 FFI close 可保留防止新 open 的 session 互斥；JNI 执行与取消不得回头获取它，也不得持注册锁跨长调用。
 4. 所有实际 Native Future 和本机资源退出、原件事实完成落盘后，worker 才返回并释放 OS 锁，最后销毁 broker/session。
 5. UI/isolate 断开不等于停止。本机 drain 超时或回执丢失时，显示停止未确认并保留 worker 锁/后台协调器；不能按超时伪报成功并允许下一 job。必要的进程级终止属于操作系统真正杀进程，之后按崩溃恢复处理。
 
-Android 09 §7 已要求前台服务与通知，因此 broker/处理所有者应移到服务生命周期，不能仍归 Activity。v1 保持 Rust worker、broker、JNI 在同一应用进程；Activity 重建不重建第二个执行器。若第一批暂用 Dart mailbox pump，必须由保留的服务/engine 承载，不能从仅前台 Activity 的夹具推断后台保活完成。后续原生直接派发可替换同一 NativeStagePort，不改业务流程。
+Android 09 §7 已要求前台服务与通知，因此 broker/处理所有者应移到服务生命周期，不能仍归 Activity。v1 保持 Rust worker、broker、JNI 在同一应用进程；Activity 重建不重建第二个执行器。前台服务超时/销毁回调不能在主线程等待长识别 join；回调记录取消并及时响应系统，后台 owner 仍等待真实退出，若系统终止则按 Interrupted 恢复。不能从前台 Activity 夹具推断后台保活完成。
 
 ## 6. 崩溃与恢复规则
 

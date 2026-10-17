@@ -171,3 +171,9 @@ Windows 06f 真实错误已定位：Rust review 已返回新 material_id，随�
 Android 修补 f81e7c0 保留 JNI 已返回的完整 raw bytes，晚取消不再丢弃；同步调用返回后 watcher 必须 join，中断 join 仍保留结果并恢复中断位。实际 Kotlin 编译及 5 项协调回归通过，没有运行模型/新 APK，不代替设备生命周期验收。独立单句文件实验 843da6f 的两轮 Python oracle 均验证 42/42 切片完整 payload 与整数帧精确、原轨不变；尚未接默认播放器，不能当作声音停止精度。
 
 NativeStage 第一批实现 core typed Decode/Transcribe、严格 DTO、只增 SQLite 0016 与 CAS/原件记录：完整 ASR raw 和摘要同事务保全；未取得可信实际退出收条时禁止释放处理槽，恢复只能标 Interrupted，不凭取消通知、JSON stopped 或 Rust 锁取得认定停止。新增 10 项真实 SQLite/受控线程回归通过，core/storage 相关全套及严格检查通过，根 workspace/all-features 整合也终态通过。可信停止证明不可反序列化有编译失败测试。仍未接 Android broker、JNI 私有通道、前台服务或界面，且未知原生存续的恢复尚无进程死亡证明，继续按未完成处理；边界见 storage/NATIVE_STAGE.md。六阶段保持 36/60。
+
+## 2026-10-17 私有同步 JVM 传输
+
+Android 阶段通道选择 Rust worker 同步调用 Kotlin，不再增设 Dart mailbox 或 Kotlin Executor。FFI 新增固定 jni 0.21.1、JavaVM/类 GlobalRef 注册、每线程 scoped attach/local frame、同原始 stage key 的 execute/cancel/release；不跨线程保存 JNIEnv，不持 Activity 或跨长调用持注册锁。Java 异常清除但不记录正文，异常、取消通知和 release 均不构造停止证明。业务阶段 driver、前台服务及新 Android 路由另批接入。
+
+真实宿主 JVM 在 -Xcheck:jni 下验证同步调用所有权、取消后仍未退出、提前 release 拒绝、真正返回后释放、重复注册和异常后 Unicode 调用，显式测试通过；普通测试保留显式 ignore，不以跳过当通过。Android x86_64 与 aarch64 NDK 交叉检查、FFI all-targets 严格 Clippy、FFI 与 headless 入口回归均终态通过。NDK 初次工具路径与受限临时目录失败已保留诊断，允许正常编译目录后通过；以上不是新 APK、JNI 模型、前台生命周期或进程死亡恢复验收。详见 ffi/NATIVE_JVM.md，进度仍 36/60。
