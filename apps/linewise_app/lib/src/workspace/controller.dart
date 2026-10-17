@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'outbox.dart';
+import 'settings_store.dart';
 
 /// One transport façade for every page. It forwards Rust projections and never
 /// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
@@ -74,6 +75,7 @@ class WorkspaceController extends ChangeNotifier {
   Timer? _eventPoll;
   bool _polling = false;
   Future<void> _progressWrites = Future.value();
+  bool _serviceConfigurationUncertain = false;
 
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -324,14 +326,29 @@ class WorkspaceController extends ChangeNotifier {
     Map<String, dynamic> prefs,
   ) async {
     await run(() async {
-      await api.configure(config, secrets);
-      await saveSecrets?.call(secrets);
-      await File('${root.path}/settings.json').writeAsString(
-        jsonEncode({'services': config, 'preferences': prefs}),
-        flush: true,
+      final store = SettingsStore(
+        file: File('${root.path}/settings.json'),
+        configure: api.configure,
+        newId: outbox.newId,
+        loadSecrets: loadSecrets,
+        saveSecrets: saveSecrets,
       );
-      serviceConfig = config;
-      preferences = prefs;
+      late SettingsPublication saved;
+      try {
+        saved = await store.save(
+          previousServices: serviceConfig,
+          services: config,
+          secrets: secrets,
+          preferences: prefs,
+        );
+      } on SettingsPublicationFailure catch (error) {
+        _serviceConfigurationUncertain |=
+            error.runtimeUncertain || error.publicationUncertain;
+        rethrow;
+      }
+      serviceConfig = saved.services;
+      preferences = saved.preferences;
+      _serviceConfigurationUncertain = false;
       notice = '设置已保存在这台设备。';
     });
   }
@@ -387,6 +404,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> retry(PendingWrite request) async {
     await run(() async {
+      _checkServiceState(request.route);
       final result = await api.write(request);
       await outbox.finish(request);
       await refresh();
@@ -409,10 +427,18 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<dynamic> _write(String route, Map<String, dynamic> payload) async {
+    _checkServiceState(route);
     final request = await outbox.begin(route, payload);
     final result = await api.write(request);
     await outbox.finish(request);
     return result;
+  }
+
+  void _checkServiceState(String route) {
+    if (_serviceConfigurationUncertain &&
+        const {'import', 'import_audio', 'prepare'}.contains(route)) {
+      throw const SettingsPublicationFailure(runtimeUncertain: true);
+    }
   }
 
   Future<void> playbackIntent(Map<String, dynamic> intent) async {
@@ -519,7 +545,11 @@ class WorkspaceController extends ChangeNotifier {
     try {
       await operation();
     } catch (error) {
-      notice = error is WorkspaceCancelled
+      notice = error is SettingsPublicationFailure
+          ? (_serviceConfigurationUncertain
+                ? '设置未能完整保存。请重新保存服务设置后再进行制课，本地课程仍可浏览。'
+                : '设置未能保存，之前的服务与密钥仍保留。请重试。')
+          : error is WorkspaceCancelled
           ? '已停止当前处理；记录保留，可稍后继续。'
           : '操作未完成。请检查服务设置或连接；未确认的请求保留原编号，可在进度页重试。';
       try {
