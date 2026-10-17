@@ -60,6 +60,12 @@ class CaptureTimingOracle(unittest.TestCase):
         self.assertAlmostEqual(observed[0], 49 / 48, places=7)
         self.assertAlmostEqual(observed[1], -51 / 48, places=7)
         self.assertFalse(report["distribution"]["hard_gate"])
+        sample = report["trials"][0]["analysis"]["sensitivity"][1]
+        self.assertNotIn("engine_stop_uncertainty_interval_ms", sample)
+        self.assertAlmostEqual(sample["pause_call_window_delta_interval_ms"][0],
+                               49 / 48, places=7)
+        self.assertAlmostEqual(sample["pause_call_window_delta_interval_ms"][1],
+                               51 / 48, places=7)
 
     def test_timestamp_error_cannot_turn_into_zero_delay(self):
         report = self.check(flags=4)

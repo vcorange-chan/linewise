@@ -111,7 +111,7 @@ def analyze_capture(directory, report):
         "nonzero_threshold": threshold,
         "threshold_sensitivity_factors": [0.5, 1.0, 2.0],
         "frame_time_resolution_ms": 1000 / rate,
-        "timestamp_uncertainty": "Packet QPC is endpoint timestamp; hardware tap is unknown; pause engine-stop instant is bounded by command-start and pause-confirm-return, not observed directly",
+        "timestamp_uncertainty": "Packet QPC is endpoint timestamp; hardware tap is unknown. Command-start and pause-confirm-return bound only the observed pause call, not the actual render/engine-stop instant",
         "attribution_limit": "System mix may contain other processes; quiet baseline does not prove no later unrelated audio. Inspect retained synthetic capture; do not generalize this threshold to other material.",
     }
     valid = []
@@ -135,7 +135,7 @@ def analyze_capture(directory, report):
                 "last_nonzero_qpc_100ns": last_frame,
                 "delta_from_pause_confirmation_ms": None if last_frame is None else
                     (last_frame - trial["pause_confirmed_qpc_100ns"]) / 10_000,
-                "engine_stop_uncertainty_interval_ms": None if last_frame is None else [
+                "pause_call_window_delta_interval_ms": None if last_frame is None else [
                     (last_frame - trial["pause_confirmed_qpc_100ns"]) / 10_000,
                     (last_frame - trial["pause_command_started_qpc_100ns"]) / 10_000],
             })
@@ -170,8 +170,11 @@ def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     directory = args.output_root.resolve() / run_id
     directory.mkdir(parents=True, exist_ok=False)
-    report = {"schema_version": 1, "run_id": run_id,
+    report = {"schema_version": 2, "run_id": run_id,
               "scope": "wasapi_endpoint_digital_loopback_synthetic_diagnostic",
+              "metric": "last_nonzero_minus_pause_confirmation_proxy",
+              "actual_engine_stop_qpc_observed": False,
+              "requested_actual_engine_stop_drain_measurement_completed": False,
               "physical_speaker_measurement": False, "hard_gate": False,
               "product_buffer_changed": False, "trials": [], "errors": [],
               "synthetic_source": {"frequency_hz": 997, "sample_rate": 48000,
@@ -273,6 +276,7 @@ def main():
             check(mpv.mpv_set_option_string(handle, name.encode(), value.encode()))
         check(mpv.mpv_initialize(handle))
         report["mpv_version"] = get("mpv-version")
+        report["mpv_configuration"] = get("mpv-configuration")
         devices = Node()
         check(mpv.mpv_get_property(handle, b"audio-device-list", 6, ct.byref(devices)))
         try:
