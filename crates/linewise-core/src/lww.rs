@@ -82,6 +82,7 @@ pub fn merge_revisions(local: &[CourseRevision], remote: &[CourseRevision]) -> V
             Some(slot) => {
                 if slot.payload == rev.payload {
                     slot.created_at = slot.created_at.max(rev.created_at);
+                    slot.conflict_flag |= rev.conflict_flag;
                 } else {
                     if (rev.created_at, rev.payload.as_str()) > (slot.created_at, slot.payload.as_str()) {
                         *slot = rev.clone();

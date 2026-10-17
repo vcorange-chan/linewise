@@ -159,7 +159,9 @@ pub fn sort_for_fold_checked(events: &mut [PracticeEvent]) -> Result<(), FoldDup
 /// 漂移）：同 event_id 的两副本合法 ⇔ 负载一致（kind/payload/client_ts
 /// 全等；device_id/local_seq 仅排序键、server_seq 仅审计，皆不参与判定）。
 pub(crate) fn payload_mismatch(a: &PracticeEvent, b: &PracticeEvent) -> bool {
-    a.kind != b.kind || a.payload != b.payload || a.client_ts != b.client_ts
+    a.material_id != b.material_id
+        || a.sentence_id != b.sentence_id
+        || a.kind != b.kind || a.payload != b.payload || a.client_ts != b.client_ts
 }
 
 #[cfg(test)]
