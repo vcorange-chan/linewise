@@ -533,3 +533,46 @@ remained unchanged across the read, with SHM reported separately. Task7 still
 has 94 accepted chunks and no manifest. See
 `validation/release-window-input-20261018-02.json`. This input identity result
 does not yet establish a component reproduction or original failure cause.
+
+### One fresh-context window-94 component reproduction
+
+After the input-identity check above, exactly one independent ARM64 helper call
+reused the clean `ecd5bc5e` adapter translation unit and its actual session
+`open -> next -> close` route. It used the same pinned upstream, model hash,
+480000 PCM-frame payload, language `en`, four threads, greedy strategy and
+independent-context flags. A transparent linker wrapper forwarded the original
+`whisper_full` parameters/callbacks unchanged exactly once. Only numeric times,
+byte lengths and validity flags were recorded; no caption text was emitted.
+
+The helper completed in 9.438 seconds with engine status 0, but the unchanged
+adapter rejected `invalid_segment_evidence` and produced no response bytes.
+Of four engine segments, index 1 had `t0=t1=700` in 10-ms units, ten nonempty
+UTF-8 bytes and five tokens. Other ranges were `[0,700)`, `[700,1500)` and
+`[1500,3000)`. This reproduces a concrete nonempty zero-width segment rejection
+for the matching single-window input. It does not prove what happened inside
+the original long-lived App context, which has no original window-94 raw.
+Nothing was removed, expanded, clamped or fabricated to make the output pass.
+
+The helper was independently linked against separately hashed archives from
+the verified source-bound build directory; it was not a call into the installed
+App SO. A stripped shadow of the original unstripped build SO reproduced the
+published `8ac1a63b...0feb79` SHA, and all six adapter input hashes matched the
+exact checkout. Earlier build-only identity/temporary-directory failures are
+retained as failed receipts, with zero model calls. The original failed identity
+check compared the unstripped build SO with the published stripped SO; only a
+copy inside the probe directory was subsequently stripped to verify that relation.
+
+Before loading the model, the helper waited for a one-shot stdin admission;
+the host first verified its unique executable, PID and process start token.
+Normal close returned, the native session registry was empty, the original PID
+incarnation exited and both output readers joined. Five host-only regressions
+cover normal exit, exact-process kill, reused PID protection, unknown identity
+and a live helper despite an adb-shell exit. There was no App task dispatch,
+Resume, target installation, raw rewrite, additional instrumentation, model
+switch or second inference. App private DB/raw bytes were not reread by this
+component probe. Task7 and its 94 accepted original responses remain preserved;
+the helper observation is separate from that original failure.
+
+The numeric evidence, source/compiler/archive hashes and explicit limits are in
+`validation/release-window-component-20261018-01.json`. This result does not
+change the failed four-hour acceptance or provide a successful recovery.
