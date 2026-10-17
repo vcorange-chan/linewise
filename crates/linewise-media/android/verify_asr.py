@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--adb", required=True)
     parser.add_argument("--device", default="emulator-5554")
+    parser.add_argument("--device-alias", default="android-device", help="Public evidence label; raw serial is never saved")
     parser.add_argument("--package", default="dev.linewise.linewise_app")
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--audio", type=Path, default=Path(__file__).resolve().parent / "src/androidTest/assets/hello.fixture.wav", help="Fixed synthetic English PCM fixture; optional explicit override must match the test oracle")
@@ -83,7 +84,9 @@ def main():
         expected_keys = {"model", "kv_self", "kv_cross", "kv_pad", "conv", "encode", "cross", "decode"}
         if set(allocations) != expected_keys or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0 for value in allocations.values()):
             raise RuntimeError("Initialization allocation metrics incomplete or non-numeric; raw retained: " + str(run))
-    proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device, "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
+    if response.get("runtime", {}).get("complete") is not True:
+        raise RuntimeError("Native response is not explicitly complete; raw retained: " + str(run))
+    proof = {"run_id": run_id, "scope": "full_app" if args.with_ui else "native_component", "run_directory": str(run), "model_path": str(args.model.resolve()), "model_sha256": checksums[remote_model], "model_bytes": args.model.stat().st_size, "audio_sha256": checksums[remote_audio], "device": args.device_alias, "device_serial_sha256": hashlib.sha256(args.device.encode("utf-8")).hexdigest(), "segments": len(response["segments"]), "words": sum(len(segment["words"]) for segment in response["segments"]), "runtime": response["runtime"]}
     if args.reference_response:
         reference_bytes = args.reference_response.read_bytes()
         reference = json.loads(reference_bytes)
@@ -115,6 +118,8 @@ def main():
         match = re.search(pattern, result)
         if match:
             proof[field] = match.group(1) if field == "jni_sha256" else int(match.group(1))
+    cancellation = re.search(r"LOCAL_WHISPER_CANCEL_OK elapsedMs=\d+ outcome=([a-z_]+)", result)
+    proof["cancel_outcome"] = cancellation.group(1) if cancellation else "unrecorded"
     (run / "verification.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
     # Compatibility/latest aliases; immutable evidence is always the run directory.
     (output / "asr-response.json").write_bytes(raw)

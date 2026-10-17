@@ -1,0 +1,11 @@
+{
+  "captured_utc": "2026-10-17T13:34:38.656443+00:00",
+  "scope": "separate_same_app_private_storage_hardlink_diagnostic_after_failed_fixture",
+  "device": "physical-arm64-01",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "exit_code": 1,
+  "output": "ln: cannot create hard link from 'files/media-proof/decoded.wav' to 'files/media-proof/diagnostic-hardlink-5b19d23bcbc943ff91f7f3b69def8b7c.wav': Permission denied\r\n",
+  "source": "files/media-proof/decoded.wav",
+  "new_destination": "files/media-proof/diagnostic-hardlink-5b19d23bcbc943ff91f7f3b69def8b7c.wav",
+  "source_was_not_modified": true
+}

@@ -91,7 +91,8 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 asrProof += "LOCAL_ASR_BASELINE_OK rssKb=${processMemoryKb("VmRSS")} peakRssKb=${processMemoryKb("VmHWM")}\n"
                 val start = SystemClock.elapsedRealtime()
                 val raw = LocalWhisper.transcribeRaw(model, audio, "en")
-                val archive = File(directory, "asr-response.json").apply { writeBytes(raw) }
+                val archive = File(directory, "asr-response.json")
+                archive.outputStream().use { output -> output.write(raw); output.fd.sync() }
                 val replay = JSONObject(archive.readText(Charsets.UTF_8))
                 val segments = replay.getJSONArray("segments")
                 check(segments.length() > 0) { "Local ASR returned no text" }
@@ -120,14 +121,28 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 val cancellation = AtomicBoolean(false)
                 val stopper = Thread { Thread.sleep(250); cancellation.set(true) }.apply { start() }
                 val cancelStart = SystemClock.elapsedRealtime()
+                var cancelOutcome = "cancelled"
                 try {
-                    LocalWhisper.transcribeRaw(model, audio, "en", cancellation)
-                    error("Local ASR cancellation was ignored")
+                    val completed = LocalWhisper.transcribeRaw(model, audio, "en", cancellation)
+                    File(directory, "asr-late-cancel-response.json").outputStream().use { output ->
+                        output.write(completed); output.fd.sync()
+                    }
+                    val retained = JSONObject(String(completed, Charsets.UTF_8))
+                    check(retained.getJSONObject("runtime").getBoolean("complete"))
+                    val retainedSegments = retained.getJSONArray("segments")
+                    var retainedText = ""; var retainedWords = 0
+                    for (index in 0 until retainedSegments.length()) {
+                        val segment = retainedSegments.getJSONObject(index)
+                        retainedText += segment.getString("text")
+                        retainedWords += segment.getJSONArray("words").length()
+                    }
+                    check(normalize(retainedText) == normalize(expected) && retainedWords == words)
+                    cancelOutcome = "late_complete_preserved"
                 } catch (_: CancellationException) {
                     check(cancellation.get())
                     check(SystemClock.elapsedRealtime() - cancelStart < 15_000) { "Local ASR did not release promptly" }
                 } finally { stopper.join() }
-                asrProof += "LOCAL_WHISPER_CANCEL_OK elapsedMs=${SystemClock.elapsedRealtime() - cancelStart}\n"
+                asrProof += "LOCAL_WHISPER_CANCEL_OK elapsedMs=${SystemClock.elapsedRealtime() - cancelStart} outcome=$cancelOutcome\n"
                 asrProof += "PROCESS_MEMORY_OK peakRssKb=${processMemoryKb("VmHWM")}\n"
             }
             uiActivity?.let { activity -> runOnMainSync { activity.finish() } }

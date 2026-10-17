@@ -12,13 +12,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Private synchronous Rust worker adapter. Not registered by the old Activity
  * route. Service admission/lifecycle wiring is a separate integration step. */
 object NativeStageRunner {
+    private val publisherLoaded by lazy { System.loadLibrary("linewise_whisper"); true }
+    @JvmStatic private external fun publishNative(source: String, target: String): Int
     private val coordinator = NativeStageCoordinator(StageWork { permit, cancelled, emit, exited ->
         var enteredPlatform = false
         try {
             val target = File(permit.outputPath)
             require(target.isAbsolute && target.parentFile?.isDirectory == true)
             // The durable Rust permit owns this exact path. This check avoids
-            // wasted work; atomic link, not this check, enforces no replacement.
+            // wasted work; atomic rename, not this check, enforces no replacement.
             check(!target.exists())
             when (val operation = permit.operation) {
                 is StageOperation.Decode -> {
@@ -78,24 +80,27 @@ object NativeStageRunner {
         return StageArtifact(file.path, hash.digest().joinToString("") { "%02x".format(it) }, size)
     }
 
-    /** Keep a complete partial/final on any failure. No exists+rename overwrite.
-     * link is same-directory atomic no-replace; both file and directory sync. */
+    /** Keep a complete partial/final on any failure. The native no-replace
+     * rename is atomic; unsupported kernels/filesystems fail closed. */
     private fun publish(partial: File, target: File): StageArtifact {
         val metadata = identify(partial).copy(path = target.path)
-        var linked = false
+        var published = false
         try {
-            Os.link(partial.path, target.path)
-            linked = true
+            check(publisherLoaded)
+            when (publishNative(partial.path, target.path)) {
+                0 -> published = true
+                1 -> throw StagePublicationFailure(null, "atomic_publish_exists")
+                2 -> throw StagePublicationFailure(null, "atomic_publish_unsupported")
+                else -> throw StagePublicationFailure(null, "atomic_publish_failed")
+            }
             val directory = Os.open(target.parentFile!!.path, OsConstants.O_RDONLY, 0)
             try { Os.fsync(directory) } finally { Os.close(directory) }
-            Os.remove(partial.path)
-            val afterUnlink = Os.open(target.parentFile!!.path, OsConstants.O_RDONLY, 0)
-            try { Os.fsync(afterUnlink) } finally { Os.close(afterUnlink) }
             return metadata
-        } catch (_: Throwable) {
-            // A linked file survives cleanup errors. Do not pretend publication
+        } catch (failure: Throwable) {
+            if (failure is StagePublicationFailure) throw failure
+            // A renamed file survives cleanup errors. Do not pretend publication
             // durability succeeded merely because its bytes can be read back.
-            throw StagePublicationFailure(if (linked) metadata else null)
+            throw StagePublicationFailure(if (published) metadata else null)
         }
     }
 }

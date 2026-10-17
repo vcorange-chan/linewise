@@ -30,7 +30,7 @@ def adapter_inputs(abi, overlay_metadata=None):
     if abi not in {"x86_64", "arm64-v8a"}:
         raise ValueError("Unsupported local speech ABI")
     paths = [MODULE / name for name in (
-        "src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp",
+        "src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp",
         "CMakeLists.txt", "build_whisper.py",
     )]
     if overlay_metadata is not None:

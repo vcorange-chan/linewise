@@ -18,7 +18,7 @@ internal data class StageOutcome(
     val outcome: String,
     val code: String,
 )
-internal class StagePublicationFailure(val candidate: StageArtifact?) : Exception()
+internal class StagePublicationFailure(val candidate: StageArtifact?, val code: String = "artifact_publication_failed") : Exception()
 internal class StageOutputLimitExceeded : Exception()
 
 internal fun interface StageWork {
@@ -127,7 +127,7 @@ internal class NativeStageCoordinator(
         val code = when {
             !exitConfirmed -> "cleanup_unconfirmed"
             invalidArtifact -> "artifact_verification_failed"
-            failure is StagePublicationFailure -> "artifact_publication_failed"
+            failure is StagePublicationFailure -> failure.code
             failure is StageOutputLimitExceeded -> "raw_size_exceeded"
             verified != null -> "artifact_persisted"
             kind == "cancelled" -> "cancelled_after_exit"

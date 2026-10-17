@@ -104,3 +104,11 @@ JVM run `20261017T120237Z-859284173945` 实际编译 LocalWhisper/LocalSpeechCal
 Android05c真实工具APK另验 `20261017T102934Z-d628257108fa`：137,723,690 bytes，SHA `b390ed2c106b4ab08cd95897c887e6a55ff47a9bb0b8939c9e2ef62e668b7f70`；已实际携带正确notice、x86_64默认JNI与本地产物hash完全相同，overlay为空。签名验证成功，但公开证书为Android Debug，`distribution_identity_confirmed=false`。这是debug工具包检查，不是release包或ARM真机验收。
 
 可复现开发release构建准备使用同一 `build_profile_proof.py --mode release --abi arm64-v8a --abi x86_64 --sdk <SDK> --java-home <JDK> --flutter-root <Flutter>`；保留历史文件名兼容profile命令。release默认只构建主包，`--with-tests` 可显式加debug测试包；profile仍默认两包。构建不排除Flutter/Rust任务，打包后核对notice及JNI字节、比较JNI起始身份，再记录公开签名。它按应用现有Gradle签名配置构建，既不生成正式密钥，也不替换配置。新release分支目前只完成工具与依赖检查，尚未实际完整构建；ARM安装、R8下JNI调用、正式签名、目标机稳定性分别验收。根 `scripts/build-geek-release.ps1` 已接共用检查，最终发行从已提交源码构建。
+
+## 首轮 ARM 实体识别：文字正确，词戳验收失败
+
+实体别名 `physical-arm64-01`（SM-X520 / API36 / ARM64）安装新源码完整 profile 主/test 包后，平台发布模块 4 项已真实通过，见 `NATIVE_STAGE_RUNNER.md`。随后 run `20261017T133557Z-4d5090e994a9` 使用已固定 base-q5_1 模型（59,707,625 bytes，SHA `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`）与既有 15 词合成语音（SHA `19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0`），传输后再次核对设备内输入哈希。没有下载、更换模型或启用 overlay。
+
+真实 raw 已先写盘。它的文字完整正确：`Hello. This is a local audio test. We keep every word on the same timeline.`；`runtime.complete=true`，但唯一句段 `words=[]`，严格 15 词/真实词戳校验因此失败。适配器在候选词存在无效区间、重叠、越界或拼接不一致时保留句段原文并清空整段词戳；本次尚无数值拒因诊断，不能臆断具体是哪条条件触发，也不能补造时间。476-byte 原件 SHA `2518491248210db73d7c65e942c900ba17fd70c17855cf1a87c4add6350808a2`，不可变 raw 与 failure-analysis 均在 `validation/` 留存。
+
+本次沿 withUi 路径执行，要求 Flutter 首帧与 Rust 库加载后才调用本地 JNI；质量断言中止了 instrumentation 汇总，不能把缺失的成功 marker 当完整 UI/ASR 验收。它也未进入后续取消测试，取消必须另行验收。raw 数值 `max_rss_kb=564776` 为该进程峰值，不是设备总内存或单模型体积；400MB 保留为已批准的优化目标而非当前阶段阻断，不通过更换模型掩盖结果。本轮不是共享 Rust 队列/FGS/JNI 注册接线验收，也没有启动未完成 checkpoint 的四小时任务。

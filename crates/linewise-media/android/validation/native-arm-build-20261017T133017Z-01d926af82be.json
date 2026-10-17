@@ -1,0 +1,45 @@
+{
+  "build_id": "20261017T133017Z-01d926af82be",
+  "build_mode": "profile",
+  "scope": "complete AOT Android app plus debug instrumentation; no excluded tasks",
+  "requested_abis": [
+    "arm64-v8a"
+  ],
+  "local_speech_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1759760,
+      "sha256": "492b2a445472b5170ebf35655dd1786e0e0cc745ef7c158df3a558423abf15a5",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T132835Z-c92e9eaa925d"
+    }
+  ],
+  "git_head_at_start": "d2404f656b5463d7b3f03885e76b413da8feb372",
+  "source_dirty": true,
+  "command": [
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\android\\gradlew.bat",
+    ":app:assembleProfile",
+    ":app:assembleDebugAndroidTest",
+    "-Ptarget-platform=android-arm64",
+    "-Ptarget=lib/main.dart",
+    "--console=plain"
+  ],
+  "started_utc": "2026-10-17T13:30:17.622436+00:00",
+  "apk_bytes": 52418036,
+  "apk_sha256": "c4a8454d34836eb687b03ebda884aa8ab5a91291c2025fba577e140556311ddc",
+  "finished_utc": "2026-10-17T13:35:02.727768+00:00",
+  "aot_layout": true,
+  "whisper_notice_packaged": true
+}

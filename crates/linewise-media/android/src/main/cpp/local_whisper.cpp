@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <whisper.h>
 #include "native_response.hpp"
+#include "native_publish.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -352,4 +353,15 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_linewise_media_LocalWhisper_tra
 extern "C" JNIEXPORT void JNICALL Java_dev_linewise_media_LocalWhisper_cancelNative(JNIEnv *, jobject, jlong job) {
     std::lock_guard<std::mutex> lock(jobs_mutex);
     auto found = jobs.find(job); if (found != jobs.end()) found->second->store(true);
+}
+
+extern "C" JNIEXPORT jint JNICALL Java_dev_linewise_media_NativeStageRunner_publishNative(JNIEnv *env, jclass, jstring source, jstring target) {
+    try {
+        const std::string from = utf8(env, source), to = utf8(env, target);
+        if (from.find('\0') != std::string::npos || to.find('\0') != std::string::npos)
+            return static_cast<jint>(linewise::PublishResult::Failed);
+        return static_cast<jint>(linewise::publish_no_replace(from.c_str(), to.c_str()));
+    } catch (...) {
+        return static_cast<jint>(linewise::PublishResult::Failed);
+    }
 }

@@ -1,0 +1,94 @@
+{
+  "run_id": "20261017T132835Z-c92e9eaa925d",
+  "status": "complete",
+  "models_run": 0,
+  "abis": [
+    "x86_64",
+    "arm64-v8a"
+  ],
+  "adapter_base_inputs": {
+    "version": 1,
+    "sources": {
+      "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6",
+      "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+      "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+      "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+      "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+    },
+    "decoder_init_overlay": null
+  },
+  "artifacts": [
+    {
+      "abi": "x86_64",
+      "bytes": 2047896,
+      "sha256": "31d3a08771d8473c132de489fc8a3b898919d755f6678e1876c58a4f9d379aa7",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T132835Z-c92e9eaa925d"
+    },
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1759760,
+      "sha256": "492b2a445472b5170ebf35655dd1786e0e0cc745ef7c158df3a558423abf15a5",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T132835Z-c92e9eaa925d"
+    }
+  ],
+  "previous": [
+    {
+      "abi": "x86_64",
+      "files": [
+        {
+          "name": "liblinewise_whisper.so",
+          "bytes": 2047032,
+          "sha256": "4960dd5d0673b9360e3e5d26693c0cf9fe0bbfe85020c0faaf0f91e1e3d70e76"
+        },
+        {
+          "name": "liblinewise_whisper.json",
+          "bytes": 894,
+          "sha256": "fdf6afd5f5968f2cff4a287872beac85dd0b7e9fe248891519c885eeb9cf15b3"
+        }
+      ],
+      "current_source_validation": "rejected_missing_or_stale_build_identity"
+    },
+    {
+      "abi": "arm64-v8a",
+      "files": [
+        {
+          "name": "liblinewise_whisper.so",
+          "bytes": 1758944,
+          "sha256": "4f9a9194fff67ebe2d9aac822a1ebbcc2efc52bd0db0e104c852546ee28ebb45"
+        },
+        {
+          "name": "liblinewise_whisper.json",
+          "bytes": 897,
+          "sha256": "84fe29111d203028ee5fb409af2601590b80a390655a9451c1c154cd1f20ccc0"
+        }
+      ],
+      "current_source_validation": "rejected_missing_or_stale_build_identity"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "run_id": "20261017T132817Z-5b5c4e02add0",
+  "scope": "actual_android_cpp_adapter_controlled_whisper_abi",
+  "passed": true,
+  "cases": 13,
+  "sources": {
+    "crates\\linewise-media\\android\\src\\main\\cpp\\local_whisper.cpp": "c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6",
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+    "crates\\linewise-media\\android\\tests\\cpp\\native_chunk_response.cpp": "19bea7912e9808cbc1067c3c141312027294998cfdb61a9fe6a91bb58765e9da",
+    "target\\vendor\\whisper.cpp\\include\\whisper.h": "43a82a692dccfa8b42cb3f1b5c80ee9d468c2b093a135ad27c11ffd760e07f2e",
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921"
+  },
+  "sources_unchanged": true,
+  "compiler_sha256": "1c7792ef6df195b6af5919071a9ca7850bcb850153f02bed9c7d642e266c4ff3",
+  "binary_sha256": "da660664a3cbd0a9c68bca0f1de7dbf2c8a61278300d2e1e3145f178e13799c4",
+  "abi": "x86_64",
+  "device_sdk": "36",
+  "test_output": "NATIVE_CHUNK_RESPONSE_OK cases=13 models_run=0",
+  "artifacts": {
+    "last_chunk_late_cancel": {
+      "sha256": "fab4efe2b30bb3782797c019cd98cd54e99e3a679432b53ca333bd0cb868209e",
+      "byte_len": 350,
+      "complete": true,
+      "segments": 1,
+      "cancelled_after_completion": true
+    },
+    "cancel_during_last_extract": {
+      "sha256": "fab4efe2b30bb3782797c019cd98cd54e99e3a679432b53ca333bd0cb868209e",
+      "byte_len": 350,
+      "complete": true,
+      "segments": 1,
+      "cancelled_after_completion": true
+    },
+    "complete_two_chunks": {
+      "sha256": "fbc06cde225bae63472f7545c64ce0533f22c068cf346a47f6ba176304c2d5df",
+      "byte_len": 467,
+      "complete": true,
+      "segments": 2,
+      "cancelled_after_completion": false
+    },
+    "last_chunk_late_cancel_two": {
+      "sha256": "4e61f38540bd81a748bb4e900b491db696441b97a302ba5ecfc73f9f1c79cfd8",
+      "byte_len": 466,
+      "complete": true,
+      "segments": 2,
+      "cancelled_after_completion": true
+    },
+    "prefix_cancel": {
+      "sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "byte_len": 427,
+      "complete": false,
+      "segments": 1,
+      "cancelled_after_completion": false
+    },
+    "prefix_engine_abort": {
+      "sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "byte_len": 427,
+      "complete": false,
+      "segments": 1,
+      "cancelled_after_completion": false
+    },
+    "prefix_zero_return_abort": {
+      "sha256": "eeb0fa7a531317fa262d9cb9bdb9c6729090c60ed1739e5830c350d8142c0b4a",
+      "byte_len": 427,
+      "complete": false,
+      "segments": 1,
+      "cancelled_after_completion": false
+    },
+    "prefix_engine_failure": {
+      "sha256": "61c7d9e26223dfa12f7460f00d34cccdcd3b17b7a0aee2264d602b2e87c47e98",
+      "byte_len": 430,
+      "complete": false,
+      "segments": 1,
+      "cancelled_after_completion": false
+    },
+    "prefix_invalid_later_segment": {
+      "sha256": "61c7d9e26223dfa12f7460f00d34cccdcd3b17b7a0aee2264d602b2e87c47e98",
+      "byte_len": 430,
+      "complete": false,
+      "segments": 1,
+      "cancelled_after_completion": false
+    }
+  },
+  "models_run": 0,
+  "actual_whisper_inference": false,
+  "apk_or_rust_queue_validation": false,
+  "size_policy": {
+    "17_mib_admitted_to_jni": true,
+    "int32_max_admitted": true,
+    "int32_overflow_rejected": true
+  }
+}

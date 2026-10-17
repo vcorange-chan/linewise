@@ -1,0 +1,16 @@
+{
+  "run_id": "20261017T132517Z-d58edd8af65f",
+  "passed": true,
+  "cases": 7,
+  "scope": "actual_android_shell_no_replace_syscall_not_application_domain",
+  "device": "physical-arm64-01",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "abi": "arm64-v8a",
+  "sources": {
+    "crates\\linewise-media\\android\\src\\main\\cpp\\native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+    "crates\\linewise-media\\android\\tests\\cpp\\native_publish.cpp": "817de8c9aec418401cf7bef1186dcfd8f461a161e6d693ce93efc3f667f660a1"
+  },
+  "binary_sha256": "d545ef43702d9d06e2dfaaf871db217d3f2972aa8a72b68845bc61483e928494",
+  "models_run": 0,
+  "test_output": "NATIVE_PUBLISH_OK cases=7 atomic_no_replace=true models_run=0"
+}

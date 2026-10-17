@@ -1,0 +1,61 @@
+{
+  "run_id": "20261017T131852Z-14ace9793d3f",
+  "scope": "installed_platform_fixture_not_rust_jni_or_fgs",
+  "device": "physical-arm64-01",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T131212Z-7ee4b0a985ce",
+  "build_mode": "profile",
+  "build_record_sha256": "0f5000a6d06e80ecd5b5da0ca957a5ce99ce8513428c58e33dbc7c185e7e2603",
+  "main_apk_sha256": "d826045ae4361ea2560095a27b38474c27984be94cf8a7d5ae943ac93485a861",
+  "test_apk_sha256": "77c430c69ca0632e5ece677e879b445d56d9a528c59ebb4afef1da46d3cbcb8d",
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1758944,
+      "sha256": "4f9a9194fff67ebe2d9aac822a1ebbcc2efc52bd0db0e104c852546ee28ebb45",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "514054ed0a05e1aa55c481a62517a5ed16435104362fb04fbd8b34d1ac344f76",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T130039Z-7468983281d5"
+    }
+  ],
+  "main_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "test_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "models_run": 0,
+  "flutter_ui_started_by_test": false,
+  "rust_jni_bridge_registered": false,
+  "foreground_service": false,
+  "status": "failed",
+  "passed": false,
+  "device_abis": [
+    "arm64-v8a"
+  ],
+  "device_model": "SM-X520",
+  "device_sdk": "36",
+  "installed_main_apk_sha256": "d826045ae4361ea2560095a27b38474c27984be94cf8a7d5ae943ac93485a861",
+  "installed_test_apk_sha256": "77c430c69ca0632e5ece677e879b445d56d9a528c59ebb4afef1da46d3cbcb8d",
+  "failure_type": "RuntimeError"
+}

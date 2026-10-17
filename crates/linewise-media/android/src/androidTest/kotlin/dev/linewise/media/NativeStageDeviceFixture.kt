@@ -37,6 +37,7 @@ internal object NativeStageDeviceFixture {
         check(hash(source) == original)
         return JSONObject().put("cases", 4).put("source_unchanged", true)
             .put("artifact_sha256", hash(output)).put("artifact_byte_len", output.length())
+            .put("artifact_name", output.name)
             .put("model_run", false).put("jni_rust_bridge", false)
     }
 

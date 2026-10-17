@@ -13,6 +13,7 @@ with fixed workspace-relative SHA-256 entries for:
 
 - `src/main/cpp/local_whisper.cpp`
 - `src/main/cpp/native_response.hpp`
+- `src/main/cpp/native_publish.hpp`
 - `CMakeLists.txt`
 - `build_whisper.py`
 
@@ -106,7 +107,32 @@ rejection facts, and the newly built pairs remain under `built/`.
 Tracked evidence is
 `validation/native-jni-build-20261017T130039Z-7468983281d5.json` and
 `validation/native-jni-build-20261017T130039Z-7468983281d5-postflight.json`.
-The rebuilt ignored defaults can now be used for APK packaging; existing APKs
+At that source snapshot the rebuilt ignored defaults could be used for APK packaging; existing APKs
 were not changed by this build. Actual app/service/JNI execution on the emulator
 or a physical device remains a separate acceptance step. The requested shared
 Rust 30-second checkpoint/recovery protocol is not implemented by this rebuild.
+
+## Atomic-publication adapter rebuild
+
+The physical app-storage hardlink failure led to a new no-replace publisher.
+Its `native_publish.hpp` is a fifth required base source; proofs with the earlier
+four-entry map are rejected rather than backfilled. The five-source guard passed
+all 11 methods in `20261017T132451Z-80f4c19305bf`.
+
+Both default libraries were actually rebuilt in
+`20261017T132835Z-c92e9eaa925d`, preserving the earlier pairs and their stale-source
+rejection facts. The new C++ SHA is
+`c33caf416048835d01148cd6af13455b5e113534fa945e662a3f4435679bcbd6`;
+the publisher header SHA is
+`6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921`.
+
+| ABI | Bytes | New library SHA-256 |
+| --- | ---: | --- |
+| x86_64 | 2,047,896 | `31d3a08771d8473c132de489fc8a3b898919d755f6678e1876c58a4f9d379aa7` |
+| arm64-v8a | 1,759,760 | `492b2a445472b5170ebf35655dd1786e0e0cc745ef7c158df3a558423abf15a5` |
+
+Postflight passed the actual source-bound consumer, ELF machines, every PT_LOAD
+alignment (16 KiB), both existing LocalWhisper exports and the new
+`NativeStageRunner_publishNative` export, and previous-pair archive hashes.
+Both overlays remain null; no model was run. Immutable validation summaries use
+the same run ID, including its `-postflight.json`. APK/device acceptance is separate.

@@ -1,0 +1,35 @@
+{
+  "run_id": "20261017T133557Z-4d5090e994a9",
+  "scope": "physical_full_flutter_process_direct_localwhisper_fixture_failure_not_rust_queue_or_fgs",
+  "status": "failed",
+  "device": "physical-arm64-01",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "raw_sha256": "2518491248210db73d7c65e942c900ba17fd70c17855cf1a87c4add6350808a2",
+  "raw_bytes": 476,
+  "actual_text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+  "actual_word_count": 0,
+  "runtime": {
+    "complete": true,
+    "cancelled_after_completion": false,
+    "max_rss_kb": 564776,
+    "initial_allocated_mb": {
+      "model": 59.12,
+      "kv_self": 6.29,
+      "kv_cross": 18.87,
+      "kv_pad": 3.15,
+      "conv": 16.28,
+      "encode": 85.88,
+      "cross": 4.66,
+      "decode": 96.37
+    },
+    "decoder_init_overlay": "none",
+    "chunk_seconds": 30,
+    "flash_attention": false,
+    "engine": "whisper.cpp-1.9.5"
+  },
+  "cancel_test_reached": false,
+  "expected_text": "Hello. This is a local audio test. We keep every word on the same timeline.",
+  "expected_word_count": 15,
+  "ggml-model.bin_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "hello-🌍.wav_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+}
