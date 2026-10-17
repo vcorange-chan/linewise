@@ -2,7 +2,7 @@
 """check-drift: md↔html 漂移检测（md 为唯一源）
 
 规则：
-  1. md 标题与 ADR-U0-xx 标记，归一化后必须出现在 html 文本中
+  1. md 标题与 ADR-U0-xx / ADR-CODEX-xx 标记，归一化后必须出现在 html 文本中
      （标题匹配取主词前 10 字符子串——html title 常省略括号后缀）
   2. md 与 html 均不得残留作废表述（删段公式/逐帧等长/×2 封顶 15d 等）
   3. 孤儿 html（无对应 md）视为单源破坏
@@ -22,6 +22,7 @@ STALE_PATTERNS = [
     "×2、封顶15d",
     "播放高亮唯一来源",
 ]
+ADR_MARKER = re.compile(r"ADR-(?:U0|CODEX)-\d+")
 
 def norm(s: str) -> str:
     s = s.replace("（", "(").replace("）", ")").replace("：", ":")
@@ -35,7 +36,7 @@ def md_key_lines(md: str) -> list[str]:
             t = s.lstrip("#").strip()
             if t:
                 keys.append(t.split("：")[0].split(":")[0][:30])
-        keys.extend(re.findall(r"ADR-U0-\d+", s))
+        keys.extend(ADR_MARKER.findall(s))
     return [k for k in keys if k]
 
 def strip_tags(html: str) -> str:
@@ -45,14 +46,16 @@ def check_pair(md: Path, html: Path, drifts: list[str]) -> None:
     m = md.read_text(encoding="utf-8")
     h = html.read_text(encoding="utf-8")
     htext = norm(strip_tags(h))
+    html_markers = set(ADR_MARKER.findall(htext))
     for k in md_key_lines(m):
-        if k.startswith("ADR-U0-"):
-            hit = k in htext
+        if ADR_MARKER.fullmatch(k):
+            hit = k in html_markers
         else:
             nk = norm(k)
             hit = nk[:10] in htext or nk in htext
         if not hit:
-            drifts.append(f"[标题缺失] {html.name}: md『{k}』")
+            kind = "裁定缺失" if ADR_MARKER.fullmatch(k) else "标题缺失"
+            drifts.append(f"[{kind}] {html.name}: md『{k}』")
     for pat in STALE_PATTERNS:
         np = norm(pat)
         if np in norm(m) or np in htext:

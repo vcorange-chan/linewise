@@ -45,6 +45,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <body>
 <div class="wrap">
 <h1>08 · Dataflow：主处理流 ＋ 同意门 ＋ OTA 流 ＋ 同步 cursor 流</h1>
+<p>当前发布范围（ADR-CODEX-06，2026-10-18）：本轮极客版验收本地模型文件导入、校验、私有保存及重启使用；图中 OTA 下载、断点续传、更新回滚和 CDN 为后续设计，不是当前实现或本轮发布门。后续云端回退也须有真实已配置能力；当前无模型或无可用服务时明确提示，不虚构自动回退。</p>
 <div class="sub">工序顺序硬约束不可颠倒（05 §1.2）；每步标注契约载体与边界 ｜ <span class="bound b1">①</span>FFI <span class="bound b2">②</span>Provider <span class="bound b3">③</span>Storage <span class="bound b4">④</span>LLM输出 <span class="bound b5">⑤</span>L5 API ｜ <span class="lock">🔒 不出端</span></div>
 
 <h2>8.1 主处理流（工序顺序硬约束，不可颠倒）<span class="h-tag">import → 抽轨/ASR → 切句 → 回填 → 二次切分 → 重写 → 静音 → 翻译 → 入库 → 学习</span></h2>

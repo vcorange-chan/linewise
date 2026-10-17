@@ -41,6 +41,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <body>
 <div class="wrap">
 <h1>06 · Class Diagram：EditOp v2 与核心领域类型（U0Schema 落地结构）</h1>
+<p>当前发布范围（ADR-CODEX-06，2026-10-18）：本轮极客版验收本地模型文件导入、校验、私有保存及重启使用；图中 OTA 下载、断点续传、更新回滚和 CDN 为后续设计，不是当前实现或本轮发布门。后续云端回退也须有真实已配置能力；当前无模型或无可用服务时明确提示，不虚构自动回退。</p>
 <div class="sub">已按 U0Schema 落地代码绘制（<code>crates/linewise-core/src/</code>：edit_script/learning/practice/task/cache/consent/mute；ADR-U0-01…08，2026-10-17），类型名/字段与代码一致｜serde 单源在 core，入站 deny_unknown_fields｜事实源 06 §3.2/§3.4/§3.5/§3.7/§10</div>
 
 <div class="ok">✅ <b>md 单源同步：</b>本页由 <code>06-类图-ClassDiagram.md</code> 手工严格同步（无脚本生成器；逐图 diff 校验）。<b>版本联动：</b>EditOp 升级 → <code>domain_schema_version +1</code> → 触发 storage 迁移；波及 FFI DTO 再升 <code>api_version</code>。SentenceId 贯穿<b>编辑脚本 / 判分 / 复习</b>三表。</div>

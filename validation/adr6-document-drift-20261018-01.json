@@ -1,0 +1,214 @@
+{
+  "status": "passed_scoped_document_alignment_and_drift_controls",
+  "recorded_at_utc": "2026-10-17T21:48:25.401541+00:00",
+  "decision": "ADR-CODEX-06 already approved; no new product decision",
+  "changes": {
+    "documents": [
+      {
+        "path": "Productmanager/docs/02-用户决策记录.html",
+        "before_sha256": "917d9da173fc2b70496542421d07616639ee8236d86e57b4b8c9fd73c92e42c8",
+        "after_sha256": "1d612ad482eebfc1b187852709f9cefaa4a43e9b3f5c2da2c50d104dc1944927"
+      },
+      {
+        "path": "Productmanager/docs/06-技术架构.md",
+        "before_sha256": "fc98ae8451c4c8fc40c6b9a92dc2a0290be78e9ea2e70d7b5cff5322784da7e2",
+        "after_sha256": "13ee1ec476cdb3bf33a4d9781b77c5fe55563fe814c84ef0a9235ac6ed54ae54"
+      },
+      {
+        "path": "Productmanager/docs/06-技术架构.html",
+        "before_sha256": "04f3a7e08099a98ea56a96a3a4c48355d79055bf2837c0da9173312ca9c6b3b2",
+        "after_sha256": "3e725015c8b1b7933757e7dc783e550a4e56369e1c33883f7651c46541761413"
+      },
+      {
+        "path": "Productmanager/docs/07-验收标准与矩阵.md",
+        "before_sha256": "18e3c65dd1c4b9eb2cd8cb3fa0458f22a25b658fd19b54b50eef53a4907bd673",
+        "after_sha256": "abcbc730fdf7cdc565ac2e3fff7d76533b098513f0fbc87cc66404d027396028"
+      },
+      {
+        "path": "Productmanager/docs/07-验收标准与矩阵.html",
+        "before_sha256": "f4b98978008c66fefeab8e282c871e67084088386dceac1a67c0ea295b37c13b",
+        "after_sha256": "8775619b9467e32b5a1609501bf099747f8bd308f4b627a90fa78fd6dca28116"
+      },
+      {
+        "path": "Productmanager/docs/13-测试与夹具.md",
+        "before_sha256": "c10a700d4b2023162bc832ac303e13b90258797645d0ad6a8a28fc4ac6625353",
+        "after_sha256": "c1f175a65f471decd2bc936d7c376fbcf4ab9db5aa9064bda3a08111e148864c"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/00-图集索引.md",
+        "before_sha256": "8726da6ed7df17e80b7b86b3e6791403c026475e9d137805b45a53a03dfb80b2",
+        "after_sha256": "8e09b1207de45ad2a8110210e498f0c60a925fc672ecdec657767198c14c5b6b"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/00-图集索引.html",
+        "before_sha256": "e35c3ab95b5722ff7058782e048cab0fde993f8562be6512e9fdd753b3b637ef",
+        "after_sha256": "95133b50a119ddfbf272d9095074d36c296054f966952fe41f7bf04599d3ba90"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/01-C4-L1-上下文图.md",
+        "before_sha256": "2f826de8139d67c0820ffda2058f926dd294a7f613e2e52aec6c9b3ce145f0fd",
+        "after_sha256": "7ffadc78bd6f67f3d66a9443f96cd786d2864745d13799c43dc254f779ddc5df"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/01-C4-L1-上下文图.html",
+        "before_sha256": "f4d0be13fdb5af3243077a4808efb885414398aeb7e626c528e64d1b2dd4e3a8",
+        "after_sha256": "565547d0750c1a39ea33f3d023316d9c471ddbf3eedf2fac5eab2e922acb3719"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/02-C4-L2-容器图.md",
+        "before_sha256": "6dc383a4f85c1664a90ba3a374b4df3f05641dfcace7ce8ab80eedce23cb025f",
+        "after_sha256": "bc3fde26e88718e600b9d8653c468b4337defec66b5574db1c2274d555b6971d"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/02-C4-L2-容器图.html",
+        "before_sha256": "29bdce4177098bd3e555077e65a73dcb6180a140761c37e8503ae5f006874cb9",
+        "after_sha256": "7408d8bf7928ce3ed1917a006e1d7617ef81bcbde4d730e00db713ed9e1de08e"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/04-单元分工图.md",
+        "before_sha256": "41e145ede60d8511a0043d804755ef9058fa5da44aeacc5bc496d77bfb845d2a",
+        "after_sha256": "73f6332c5ae7d45a2e0dd596512b2e25da69972c5f74a92fcf3fef3166c25e5a"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/04-单元分工图.html",
+        "before_sha256": "4fea2ae1b8c356adb50d736f3271de271696d584770508aa179eb0a8aa52ee53",
+        "after_sha256": "fbc9c6dc34fc74b3c0cae0597ea3a3c7304da1c18d98cb893075e761bad8df10"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/05-总装接线设计图.md",
+        "before_sha256": "c772bfdd4decc195b9a04b3d9d48a52fd37cceb0b2693ebecc66eef4ca925877",
+        "after_sha256": "a4c9e648109b295601c70403964de966f76e7fbdb8953f002e8c8107bd00fe82"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/05-总装接线设计图.html",
+        "before_sha256": "368687f4a5c89d5b2718b4279520a112ee18e9306678782a18a12694d2350e84",
+        "after_sha256": "860a582b63ac418c249e3f78c02cd7f5f607ee8bc69341e04282f43ea0eedbd3"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/06-类图-ClassDiagram.md",
+        "before_sha256": "5dfd09942609b802c2999ef4f091bda4bd982e3e2dacfad7dbb98e849e7cf4d8",
+        "after_sha256": "5a7d77925f378cb5caae0a03127fb4a60ff6ea3c787e784f9eee9a3f93b9c3f7"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/06-类图-ClassDiagram.html",
+        "before_sha256": "13392bbe55e840a27ea21f92f7400f1b077454c62c0985058891d35209c6c4f9",
+        "after_sha256": "de858383a077f62807bc60e1e8c80b89bdfcc0ae5e2f853addd839659ed143e3"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/08-数据流图-Dataflow.md",
+        "before_sha256": "14607fecee46b78f74e6892b576cc331485ca558e00942ee9e112978086b3cb0",
+        "after_sha256": "26d639b86508a0f115431c1690884b8b3d0dd3e4f0af49a3b49349910b2b1d09"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/08-数据流图-Dataflow.html",
+        "before_sha256": "d84aa0d28e9d273bcb99de2e860e4a3d99a3e2487d628f87905739ee7fbb94f4",
+        "after_sha256": "47cf3948f0a61f10c3c417145946a0d5341f2a0ebf2e0e572845e6c869de7a3b"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/09-部署图-Deployment.md",
+        "before_sha256": "bf9fa56db6bbf6bb4023c7fa92299396b322c32330516058c4af103d839436f5",
+        "after_sha256": "f6e692f6d0e7381b8f7b7a2a197c12a084675d923882eb52236fd9f4a361f3a8"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/09-部署图-Deployment.html",
+        "before_sha256": "f55891457c56a77c2aeb9e0b0afdeec050a910ba88fd23b7349c77a830180807",
+        "after_sha256": "f47b98c75916082209921677b9138d4b7b25c560cfd19fff4c80eac2173b2c39"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/10-状态机×2.md",
+        "before_sha256": "dd233beafb94c97d68ffb29bd32556e9adee37746cbdd85602c67c36908cc820",
+        "after_sha256": "987c865813db42acb331d5b112618007571082de80bf7a6f4c7437abb97b3878"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/10-状态机×2.html",
+        "before_sha256": "fc3bb756489e27ad84770d92fe2ed6e7d685fd5f8ff3ecbd06667d7e2d9603c6",
+        "after_sha256": "4e1dee8527a78479b474b3d9f10226b4a62f3838e1f50ff6a17924a8af474f69"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/21-质疑清单.md",
+        "before_sha256": "6a5a9d36be5b7f6e22c4e2c9d6d5a6d9e43aab1d063e491f2b510f82fdd1f210",
+        "after_sha256": "2075705a9cdda621ded27e014e7e6cfa635df5790ba51fd3e7a237a087789ce7"
+      },
+      {
+        "path": "Productmanager/docs/diagrams/21-质疑清单.html",
+        "before_sha256": "b8f374449a744df1d7983a08b43be795664cdd7cc2ebf68e6b8076bae0aef2fa",
+        "after_sha256": "82a59fe08ef15963087f32c37b59c7c9571d6d3a63fe0ccb68ad37a497f0e2bb"
+      }
+    ],
+    "checker_sources": [
+      {
+        "path": "scripts/check-drift.py",
+        "sha256": "6e31fba767ce0970a5a3638f57e6077d329d7e49383f21c0e6c6a4622e23a92c",
+        "snapshot": "target/drift-adr6-20261018-01/source-after/scripts/check-drift.py"
+      },
+      {
+        "path": "scripts/test_check_drift.py",
+        "sha256": "ac358978ef5f3d59355fdfb9c48c46eb6403fa528631e40162b8613824cd13bd",
+        "snapshot": "target/drift-adr6-20261018-01/source-after/scripts/test_check_drift.py"
+      }
+    ]
+  },
+  "observed_failures": [
+    {
+      "log": "controls-before.log",
+      "exit_code": 1,
+      "tests_run": 4,
+      "failures": 2,
+      "meaning": "Original checker missed a CODEX decision and exact numeric identity; two existing directory controls passed."
+    },
+    {
+      "log": "repository-before-doc-fix.log",
+      "exit_code": 1,
+      "reported_missing": 3,
+      "meaning": "First implementation also mistook two ADR-prefixed headings for exact marker-only lines. These two were checker errors; corrected without weakening the missing-CODEX decision check."
+    },
+    {
+      "log": "repository-before-doc-fix-02.log",
+      "exit_code": 1,
+      "reported_missing": 1,
+      "meaning": "After heading fix, actual decision HTML still lacked ADR-CODEX-06."
+    }
+  ],
+  "verification": {
+    "controls_tests": 5,
+    "controls_failed": 0,
+    "controls_skipped": 0,
+    "controls_exit_code": 0,
+    "repository_md_html_pairs": 23,
+    "repository_drift_exit_code": 0,
+    "independent_scope_assertions": "All OTA-containing diagrams have the current-release boundary in MD and existing HTML; acceptance/architecture no longer require unconditional current OTA fallback; rendered decision row78 matches approved text."
+  },
+  "logs": {
+    "controls-before.log": {
+      "path": "target/drift-adr6-20261018-01/controls-before.log",
+      "bytes": 1684,
+      "sha256": "bad0c350d454a353570b58cfe19a9145b11d26b60ac1e829d9aa2aa921ee1821"
+    },
+    "repository-before-doc-fix.log": {
+      "path": "target/drift-adr6-20261018-01/repository-before-doc-fix.log",
+      "bytes": 277,
+      "sha256": "b8b00ec20724d89354bcc1f418bc97ab4aca0cae57418c4ac3656ec62e14b1be"
+    },
+    "repository-before-doc-fix-02.log": {
+      "path": "target/drift-adr6-20261018-01/repository-before-doc-fix-02.log",
+      "bytes": 82,
+      "sha256": "c79048b93ad8933e19ff3e1f1191293322328aa85ed84311d6a9e538b773cff2"
+    },
+    "controls-after.log": {
+      "path": "target/drift-adr6-20261018-01/controls-after.log",
+      "bytes": 521,
+      "sha256": "db21300d8cbb3a4fbef6ba05c019f0b8dc8257343710a796f516d6e5449e146c"
+    },
+    "repository-after.log": {
+      "path": "target/drift-adr6-20261018-01/repository-after.log",
+      "bytes": 114,
+      "sha256": "75a5828c4e7b6a8d42e7daed59e56e539032106e19d6075f704eaeb07246b726"
+    }
+  },
+  "source_binding_limit": "Final checker sources and before/after docs are snapshotted. The earliest test/checker intermediate source versions were not fully snapshotted; do not treat this as a complete source-bound red/green pair.",
+  "limits": [
+    "No full text semantic equivalence proof: checker verifies headings and exact U0/CODEX marker identity only.",
+    "Future OTA designs remain; no downloader, automatic cloud fallback, model substitution or changed scope was implemented.",
+    "No thresholds changed, no model/device/build invoked, no product checkpoint added."
+  ]
+}

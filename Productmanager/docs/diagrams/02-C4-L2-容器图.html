@@ -51,6 +51,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <body>
 <div class="wrap">
 <h1>02 · C4-L2 容器图：双 workspace + L5</h1>
+<p>当前发布范围（ADR-CODEX-06，2026-10-18）：本轮极客版验收本地模型文件导入、校验、私有保存及重启使用；图中 OTA 下载、断点续传、更新回滚和 CDN 为后续设计，不是当前实现或本轮发布门。后续云端回退也须有真实已配置能力；当前无模型或无可用服务时明确提示，不虚构自动回退。</p>
 <div class="sub">五条契约边界：<span class="bdg b1">①</span>FFI(frb) ｜ <span class="bdg b2">②</span>Provider trait ｜ <span class="bdg b3">③</span>Storage 迁移链 ｜ <span class="bdg b4">④</span>LLM 输出校验(EditScript) ｜ <span class="bdg b5">⑤</span>L5 OpenAPI ｜ 事实源 06 v2 §2.3/§2.5/§3.3</div>
 <div class="sub">U0 核对：本图无删段公式/枚举类 U0 影响面（ADR-U0-01..08），渲染细节见 12-LLD1，无变化。</div>
 

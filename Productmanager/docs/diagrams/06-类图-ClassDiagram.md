@@ -1,5 +1,7 @@
 # 06 · Class Diagram：EditOp v2 与核心领域类型（U0Schema 落地结构）
 
+> 当前发布范围（ADR-CODEX-06，2026-10-18）：本轮极客版验收本地模型文件导入、校验、私有保存及重启使用；图中 OTA 下载、断点续传、更新回滚和 CDN 为后续设计，不是当前实现或本轮发布门。后续云端回退也须有真实已配置能力；当前无模型或无可用服务时明确提示，不虚构自动回退。
+
 > 事实源：06 v2 §3.2/§3.4/§3.5/§3.7/§10；03-PRD §5；08 术语表。对应 06 §13 图清单 #4。
 > **已按 U0Schema 落地代码绘制**（`crates/linewise-core/src/`：edit_script/learning/practice/task/cache/consent/mute；ADR-U0-01…08，2026-10-17）；图中类型名/字段与代码一致。
 > Rust 习惯：`struct`/`enum`/newtype；serde 派生单源在 core，`deny_unknown_fields` 入站。
