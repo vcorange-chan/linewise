@@ -34,8 +34,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 六个一级页均在左轨（状态栏左侧同显当前页名，文本非唯一）。
-    for (final label
-        in ['导入', '进度', '审查', '学习', '复习', '设置']) {
+    for (final label in ['导入', '进度', '审查', '学习', '复习', '设置']) {
       expect(find.text(label), findsWidgets);
     }
 
@@ -48,6 +47,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('连续播放'), findsOneWidget);
     expect(find.textContaining('来自导入'), findsOneWidget); // 面包屑示跳转层
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('导入素材'), findsOneWidget);
+    expect(find.textContaining('来自导入'), findsNothing);
 
     // 快捷键切页（数字 1–6）。进度页有演示驱动的周期事件，用 pump 而非
     // pumpAndSettle，避免周期帧导致 settle 超时。

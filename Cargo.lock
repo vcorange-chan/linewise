@@ -475,6 +475,7 @@ dependencies = [
  "linewise-core",
  "linewise-providers",
  "linewise-storage",
+ "rusqlite",
  "serde",
  "serde_json",
 ]

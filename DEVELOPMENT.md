@@ -21,9 +21,23 @@
    - 未验证：Android 实机、真实音频渲染、发布产物；不能把组件测试当作实机验收。
 3. 已按路线同批创建 app + bootstrap + headless，FFI 根与 headless 根共用 `assemble(WiringSpec)`。真实 SQLite：WAL+FULL、只增迁移、三端口（MaterialRepo / CheckpointRepo 派发子协议 / IdempotencyStore）。Q4 全 13 端口尚未全部实现；当前不引入未消费的空实现。
 4. 已打通：UTF 字幕解析→重叠簇保正文→原始响应录制/分组回放→无损切句/二切→SQLite 材料和句子保存→JSON-RPC 查询。相同 UUID 重放不重做；异 UUID 同内容命中业务去重；同 UUID 改输入报冲突；处理参数不同必须显式重建，不能静默复用旧结果。
-5. 恢复实证：`recovery_process` 启动真实子进程，六个断点由父进程 kill。无响应时保持 Ambiguous，不重发；有真实响应时从 SQLite BLOB 原件与 SHA-256 校验继续解析。`durability` 覆盖检查点写失败使响应同事务回滚、存档篡改被拒、24h 键过期不删除 task_dispatch、拒绝未来版本数据库。旧 core S4 仅保留顺序说明，不再算恢复实证。
+5. 恢复实证：`recovery_process` 启动真实子进程，七个断点由父进程 kill（含响应/检查点写了一半、事务未提交的窗口）。无响应时保持 Ambiguous，不重发；有真实响应时从 SQLite BLOB 原件与 SHA-256 校验继续解析。`durability` 覆盖检查点写失败使响应同事务回滚、存档篡改被拒、24h 键过期不删除 task_dispatch、拒绝未来版本数据库。`replay_parse` 证明解析失败保留原件，重复解析及离线重解释不再次派发。旧 core S4 仅保留顺序说明，不再算恢复实证。
 6. FFI 新增类型化会话入口 open/close/process/get；DTO 单源在 app，绑定已生成。会话失败可重试、重复 init 不双开、close 释放文件句柄有测试。GUI 六页仍使用 mock 数据，尚未接这些新业务入口及完整 ViewState/事件；不能宣布三壳 diff=0 已通过。
-7. 本批验证：workspace 全测通过（含 core 217、app 事件严格负例、六断点进程恢复、bootstrap 2、headless 独立预期 JSON-RPC 1、SQLite 3、FFI 3）；Clippy 严格检查通过。bootstrap 最小 feature 的普通依赖树不含 SQLite/媒体/模型运行库。
+7. 本批验证：workspace 全测通过（含 core 217、app 事件严格负例、进程恢复、bootstrap 2、headless 独立预期 JSON-RPC 1、SQLite 3、FFI 3）；最后新增的七断点/重解析/跨设备反例分别重跑通过，Clippy 严格检查通过。bootstrap 最小 feature 的普通依赖树不含 SQLite/媒体/模型运行库。
+8. Windows `flutter build windows --debug --no-pub` 成功；**实际加载本轮 DLL** 的 `native_bridge_test` 通过：Unicode/RTL/emoji/组合字符字节无损、endEstimated 往返、headless SQLite 写入→FFI 查询/重放、重复会话与释放。开启原生环境变量后 Flutter 全套 **9 项通过、0 跳过**，analyze 无问题。此为 Windows 桥接实证，不代表媒体播放/Android 已验收。
+
+## 附件评审收口表
+
+| 评审项 | 本轮状态 | 永久证据/剩余门 |
+|---|---|---|
+| 1–5 数据正确性 | 修复 | linearize 单测、boundary_regressions、merge_regressions |
+| 6–9 切分/词戳/FSRS/脚本版本 | 修复 | boundary_regressions、execution_contracts、schema_version=999 变异 |
+| 10–13 Flutter 边界与 LRC 精度 | 修复 | boundary_test/widget_test/native_bridge_test、LRC 媒体终点回归 |
+| 请求恢复 | 新执行器及真实 SQLite/进程测试落地 | 真实服务商、流式逐包录制和完整业务状态机仍须接入验证 |
+| 超时重试 | 按发送阶段的分类函数与测试落地 | 六态真实 adapter 映射、已知失败审计与自动重试未完成；未知结果无自动重发 |
+| 幂等冲突 | 用户批准分层，代码和文档已落实 | Flutter 实际写入口发送前 UUID 持久化须在接线时完成 |
+| 跨设备复习序 | 保留冻结规范序，补早/午/晚交错反例和明确禁用说明 | 未把 fold 接入 FSRS；因果/时间重放政策待真正接同步时确定 |
+| P3 四项守卫/证据 | 修复 | 显式穷尽 match、目录/零配对负例、类图区间校验纠正、真实 launch 失败测试 |
 
 ## 下一步与接线门
 

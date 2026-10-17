@@ -10,8 +10,9 @@
 //! → 折叠结果字节一致**（[`fold_canonical_bytes`] 即该判据）。server_seq
 //! 仅审计、不进排序键——写回进度不影响**折叠序**；各副本写回进度不同
 //! 即事件集不同，字节一致按「相同未折叠事件集」口径成立（合并层同时
-//! 持有写回前后两份即收敛）。派生快照（含 srs，ADR-U0-02）由 canonical
-//! 序纯函数重放。
+//! 持有写回前后两份即收敛）。本模块只产出事件并集规范序，尚非 FSRS
+//! 状态重放器。ADR-U0-04 设备规范序不是复习时间/因果序，接调度前需
+//! 另定跨设备时钟偏差及迟到政策，不能直接把该序交给 FSRS。
 
 use crate::practice::{
     payload_mismatch, sort_for_fold, FoldDuplicateKey, FoldInput, FoldPartitionKey, PracticeEvent,
@@ -135,7 +136,11 @@ mod tests {
     #[test]
     fn fold_orders_and_partitions_canonically() {
         let snapshot = fold(&base_set()).expect("合法集必折成功");
-        let ids: Vec<&str> = snapshot.events.iter().map(|e| e.event_id.as_str()).collect();
+        let ids: Vec<&str> = snapshot
+            .events
+            .iter()
+            .map(|e| e.event_id.as_str())
+            .collect();
         // canonical 序 = 分区键 → device → local_seq → event_id（延续 practice 用例）
         assert_eq!(ids, ["evt-1", "evt-2", "evt-5", "evt-3", "evt-9"]);
         // 分区视图：两个分区、区间连续且键升序
@@ -152,7 +157,10 @@ mod tests {
             }
         );
         assert_eq!(snapshot.partitions[1].key.sentence_id, "sent-2");
-        assert_eq!((snapshot.partitions[1].start, snapshot.partitions[1].end), (3, 5));
+        assert_eq!(
+            (snapshot.partitions[1].start, snapshot.partitions[1].end),
+            (3, 5)
+        );
         // 分区事件与全序切片一致
         let p = &snapshot.partitions[0];
         assert_eq!(&snapshot.events[p.start..p.end][0].event_id, "evt-1");
@@ -173,10 +181,16 @@ mod tests {
         let reference_bytes = fold_canonical_bytes(&base).expect("bytes base");
         for copy in [reversed, by_client_ts, rotated] {
             assert_eq!(fold(&copy).expect("fold copy"), reference);
-            assert_eq!(fold_canonical_bytes(&copy).expect("bytes copy"), reference_bytes);
+            assert_eq!(
+                fold_canonical_bytes(&copy).expect("bytes copy"),
+                reference_bytes
+            );
         }
         // 幂等：已折叠快照再折一次不变
-        assert_eq!(fold_canonical_bytes(&reference.events).unwrap(), reference_bytes);
+        assert_eq!(
+            fold_canonical_bytes(&reference.events).unwrap(),
+            reference_bytes
+        );
     }
 
     #[test]
@@ -191,7 +205,11 @@ mod tests {
         input.push(superseded);
         let snapshot = fold(&input).expect("合法重复必折成功");
         assert_eq!(snapshot.events.len(), 5, "重复副本折叠为一份");
-        let evt1 = snapshot.events.iter().find(|e| e.event_id == "evt-1").unwrap();
+        let evt1 = snapshot
+            .events
+            .iter()
+            .find(|e| e.event_id == "evt-1")
+            .unwrap();
         assert_eq!(evt1.server_seq, Some(42));
         // 字节一致性不受写回进度影响：无 server_seq 的副本折叠出同样的事件数
         let mut stale = base_set();
@@ -209,10 +227,7 @@ mod tests {
         order_a.push(conflicting.clone());
         let mut order_b = order_a.clone();
         order_b.reverse();
-        let (Err(e1), Err(e2)) = (
-            fold(&order_a).map(|_| ()),
-            fold(&order_b).map(|_| ()),
-        ) else {
+        let (Err(e1), Err(e2)) = (fold(&order_a).map(|_| ()), fold(&order_b).map(|_| ())) else {
             panic!("幂等键违反必须在两种输入序下都被检出");
         };
         assert_eq!(e1.event_id, "evt-1");
@@ -232,7 +247,11 @@ mod tests {
         input.push(migrated);
         let snapshot = fold(&input).expect("同 id 同负载＝合法重复");
         assert_eq!(snapshot.events.len(), 5, "异形副本折叠为一份");
-        let evt1 = snapshot.events.iter().find(|e| e.event_id == "evt-1").unwrap();
+        let evt1 = snapshot
+            .events
+            .iter()
+            .find(|e| e.event_id == "evt-1")
+            .unwrap();
         assert_eq!(evt1.device_id, "device-a", "保留 canonical 序首位副本");
         assert_eq!(evt1.server_seq, Some(5), "并轨较大 server_seq");
         // 负载冲突的异形副本仍显式报错，与输入序无关

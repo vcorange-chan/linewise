@@ -39,6 +39,9 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
       }
+      await tester.tap(find.byType(TextField));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
       expect(closed, isFalse);
       expect(nav.current, ShellPageId.import);
       await tester.enterText(find.byType(TextField), '复习');

@@ -26,3 +26,19 @@ cargo test   # workspace 根，FFI 侧不因壳改动回退
 ```
 
 运行日志以 `SMOKE|` 前缀输出握手 / 事件 / 探针结果。
+
+## 2026-10-17 接续状态
+
+核心已增加 app/bootstrap/headless 与 SQLite；本壳已修复空搜索、延迟握手销毁、系统返回和启动降级。真实业务会话绑定在 `src/rust/api/session.dart`（DTO 单源 app）；六页 mock 和 R2–R5 尚未切到真实 ViewState/事件，不能将骨架视为可用的完整制课软件。
+
+原生桥接测试使用本机调试 DLL 和 headless 构建产物：
+
+```powershell
+cargo build -p linewise-headless # 在 workspace 根执行
+flutter build windows --debug --no-pub
+$env:LINEWISE_FFI_LIBRARY = (Resolve-Path 'build/windows/x64/runner/Debug/linewise_ffi.dll').Path
+$env:LINEWISE_HEADLESS_EXE = (Resolve-Path '../../target/debug/linewise-headless.exe').Path
+flutter test test/native_bridge_test.dart --no-pub
+```
+
+该测试实际加载 DLL，验证 Unicode/RTL 与 endEstimated 往返，以及 headless 写入的真实 SQLite 材料通过 FFI 查询/命令重放。没有设置环境变量时明确跳过原生测试，普通组件测试仍运行；跳过不能记作原生通过。

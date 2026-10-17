@@ -43,6 +43,27 @@ impl CheckpointRepo for Journal {
         Ok(())
     }
     fn save_response(&self, cp: &Checkpoint, bytes: &[u8]) -> Result<(), StorageError> {
+        if !self.resume && self.phase == "PartialTransaction" {
+            // 真正中断未提交的 SQLite 事务：不能把其中任何记录当作持久事实。
+            let mut connection =
+                rusqlite::Connection::open(self.root.join("state.sqlite")).unwrap();
+            let tx = connection.transaction().unwrap();
+            tx.execute(
+                "INSERT INTO raw_responses(task_id,hash,bytes) VALUES(?1,?2,?3)",
+                rusqlite::params![
+                    cp.task_id,
+                    linewise_core::cachekey::content_hash(bytes),
+                    bytes
+                ],
+            )
+            .unwrap();
+            tx.execute(
+                "INSERT INTO checkpoints(task_id,ordinal,json) VALUES(?1,2,?2)",
+                rusqlite::params![cp.task_id, serde_json::to_string(cp).unwrap()],
+            )
+            .unwrap();
+            pause_for_kill(&self.root);
+        }
         self.inner.save_response(cp, bytes)?;
         self.maybe_pause(cp);
         Ok(())
@@ -105,7 +126,9 @@ fn recovery_child() {
         "stable-task",
         b"stable request",
     ));
-    if resume && ["Dispatched", "Sent", "AfterProvider"].contains(&phase.as_str()) {
+    if resume
+        && ["Dispatched", "Sent", "AfterProvider", "PartialTransaction"].contains(&phase.as_str())
+    {
         assert!(matches!(result, Err(AppError::Ambiguous(_))));
         assert!(journal.raw_response("stable-task").unwrap().is_none());
     } else {
@@ -127,6 +150,7 @@ fn killed_process_never_resends_unknown_requests_or_invents_missing_response() {
         "Dispatched",
         "Sent",
         "AfterProvider",
+        "PartialTransaction",
         "ResponsePersisted",
         "Parsed",
         "StateAdvanced",

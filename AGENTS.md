@@ -1,0 +1,10 @@
+# OMP 接续开发
+
+先读 `DEVELOPMENT.md`，再读 `Productmanager/docs/02-用户决策记录.md`、03/04/05/06；装配及端口背景见父目录 `deliverables/q4-repo-ports-draft.md` 与 `deliverables/q9-composition-roots.md`。
+
+- 复用文档中已确认的变化点，只问缺失项；产品未裁定的变化不能作为既定实现。
+- 核心规则只在 Rust；Flutter/headless/未来 MCP 共用 app，两个本地组合根共用 bootstrap。core 零 IO；storage 直接实现 core::ports，不依赖 providers。
+- 用户 2026-10-17 要求每批验证后即时 Git 提交，更新交接记录；旧 GLM 任务书的“不提交”已失效。
+- 发送前保存请求 UUID v7，重试复用；材料哈希和 draft_id 是另一个业务去重层。没有原始响应不能补写已保存/已解析；用户采纳不改变 grounded 证据。
+- 设计、实现、离线验证和真实平台验证分别记。当前 GUI 是演示壳，headless 有 SQLite 字幕处理链；完整制课、真实 provider、播放和三壳 diff=0 尚未通过，不得从测试/演示推断已完成。
+- 根据改动运行相应回归；Rust 全量入口 `cargo test --workspace`，代码守门 `cargo clippy --workspace --all-targets -- -D warnings`，文档守门 `scripts/check-drift.py`。Flutter/原生桥接验证见 `apps/linewise_app/README.md`。

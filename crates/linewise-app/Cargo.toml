@@ -14,3 +14,4 @@ serde_json.workspace = true
 linewise-storage.workspace = true
 async-trait.workspace = true
 futures = "0.3"
+rusqlite = "0.32"
