@@ -58,8 +58,8 @@ pub enum _SubtitleFormatMirror {
 pub async fn open_session(db_path: String) -> anyhow::Result<()> {
     crate::bootstrap::open(db_path).await
 }
-pub async fn close_session() {
-    crate::bootstrap::close().await;
+pub async fn close_session() -> anyhow::Result<()> {
+    crate::bootstrap::close().await
 }
 pub async fn cancel_current() -> anyhow::Result<()> {
     crate::bootstrap::cancel_current()

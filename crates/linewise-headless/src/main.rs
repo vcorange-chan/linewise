@@ -227,24 +227,21 @@ async fn dispatch(
             {
                 return serde_json::from_str(&result).map_err(|_| "invalid queue response".into());
             }
-            let app = handle.app();
-            let app = app.lock().await;
+            let app = handle.lock_app().await?;
             let result = app
                 .workspace_command(&params.to_string())
                 .map_err(|e| e.to_string())?;
             serde_json::from_str(&result).map_err(|e| e.to_string())
         }
         "get_material" => {
-            let app = handle.app();
-            let app = app.lock().await;
+            let app = handle.lock_app().await?;
             app.material(params["material_id"].as_str().unwrap_or(""))
                 .map(|value| json!(value))
                 .map_err(|e| e.to_string())
         }
         "attach_audio" => {
             let request = parse(params)?;
-            let app = handle.app();
-            let app = app.lock().await;
+            let app = handle.lock_app().await?;
             linewise_bootstrap::media::attach_audio_request(&app, request, now_ms()?)
                 .map(|value| json!(value))
         }

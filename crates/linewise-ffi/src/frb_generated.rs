@@ -181,11 +181,9 @@ fn wire__crate__api__session__close_session_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             deserializer.end();
             move |context| async move {
-                transform_result_sse::<_, ()>(
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
-                        let output_ok = Ok::<_, ()>({
-                            crate::api::session::close_session().await;
-                        })?;
+                        let output_ok = crate::api::session::close_session().await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,

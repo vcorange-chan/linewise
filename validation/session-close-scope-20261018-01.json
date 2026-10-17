@@ -1,0 +1,164 @@
+{
+  "validation_id": "session-close-scope-20261018-01",
+  "recorded_at_utc": "2026-10-17T23:23:41.201279+00:00",
+  "status": "passed_targeted_rust_scope_and_generated_error_channel_not_gui_or_model_acceptance",
+  "head_before_commit": "8515fe08d565a7fb6deaf99fc7a146e06674dcbe",
+  "authored_rust_sources": [
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "bytes": 24391,
+      "sha256": "fd2e0ec166abb56012e47c03b2611a7bd474d35ab22757258472cc235944b485"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "bytes": 33100,
+      "sha256": "a4e441ae9bb257e6ae1d4bbef272afb21248b813e20354d2c8069fa113ef684d"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/processing_runtime.rs",
+      "bytes": 35576,
+      "sha256": "c9fbd2107b958a4295b46acd6584b7f68654c29c38f494bd38ab67b1dba1ccaf"
+    },
+    {
+      "path": "crates/linewise-ffi/src/bootstrap.rs",
+      "bytes": 36637,
+      "sha256": "f7594ac5a9f558fe51872dd17d56206fac1d4df83c6f7d880e2a6fe22a5ac777"
+    },
+    {
+      "path": "crates/linewise-ffi/src/api/session.rs",
+      "bytes": 4140,
+      "sha256": "84d6c6e4ef9f62c010198f32b29144adbcbef3383834864eef2d6a32ccf7d711"
+    },
+    {
+      "path": "crates/linewise-headless/src/main.rs",
+      "bytes": 8454,
+      "sha256": "cf9b79a245c8efa9b318d3e794033e1becadfcfde3f053840dbff0dc3f22c67a"
+    }
+  ],
+  "logical_tests": 27,
+  "test_scope": "21 bootstrap/native +1 composite FFI session +5 headless; nested assertions and earlier superseded runs not counted again",
+  "logs": [
+    {
+      "path": "target/session-close-scope-regression-20261018-01/bootstrap-01.log",
+      "bytes": 3734,
+      "sha256": "15a0b8b0bdbd5154eb929f20535d35dc0538a9ec5e22071194841820d11dbe63",
+      "exit_code": 0,
+      "passed_tests": 21,
+      "filtered_out": 0,
+      "scope": "restricted; native_audio4 plus processing_runtime17; before final FFI-only capture refinement"
+    },
+    {
+      "path": "target/session-close-scope-regression-20261018-01/ffi-session-01.log",
+      "bytes": 1436,
+      "sha256": "5cc8cee1187f9e56d727e63889ccf13d0165ee7f85f828050aecba7cc754d192",
+      "exit_code": 0,
+      "passed_tests": 1,
+      "filtered_out": 13,
+      "scope": "prior composite before final capture refinement; superseded by ffi-session-02"
+    },
+    {
+      "path": "target/session-close-scope-regression-20261018-01/ffi-session-02.log",
+      "bytes": 1614,
+      "sha256": "f88c67dff6e8ff2a5961627b1386b49df887c46f22d2199934a0c57277caf002",
+      "exit_code": 0,
+      "passed_tests": 1,
+      "filtered_out": 13,
+      "scope": "final composite including success/error close legacy drain and same-UUID different-DB namespace reset"
+    },
+    {
+      "path": "target/session-close-scope-regression-20261018-01/headless-01.log",
+      "bytes": 2854,
+      "sha256": "028a5881d5792b2206fcf0d7c6d1b1427ed9f10a22dbe4ca9f592d06fe3efa45",
+      "exit_code": 101,
+      "passed_tests": 2,
+      "filtered_out": 0,
+      "scope": "restricted first run: native_paths2 passed; queue_stdin1 failed provider_not_sent; rpc/text_memory not reached"
+    },
+    {
+      "path": "target/session-close-scope-regression-20261018-01/headless-02.log",
+      "bytes": 2330,
+      "sha256": "c0612ea6489b628aee3a28043dc3ac2c18341e7e5a8bdb7e679d343e5e50cd5f",
+      "exit_code": 0,
+      "passed_tests": 5,
+      "filtered_out": 0,
+      "scope": "same-source same-command normal-permission rerun, actual loopback request reached and all5 passed"
+    },
+    {
+      "path": "target/session-close-scope-regression-20261018-01/clippy-01.log",
+      "bytes": 568,
+      "sha256": "0d0a89c5256c246c371ceb3d41451bb21c555189e4f469427ce1768f1df09faf",
+      "exit_code": 0,
+      "passed_tests": null,
+      "filtered_out": null,
+      "scope": "bootstrap/ffi/headless --all-features --all-targets --offline -j1 -- -D warnings"
+    }
+  ],
+  "strict_clippy": {
+    "exit_code": 0,
+    "elapsed_seconds": 28.98,
+    "crates": [
+      "linewise-bootstrap",
+      "linewise_ffi",
+      "linewise-headless"
+    ],
+    "all_features": true,
+    "all_targets": true,
+    "warnings_denied": true,
+    "jobs": 1
+  },
+  "format_and_diff": {
+    "rustfmt_check_exit_code": 0,
+    "git_diff_check_exit_code": 0,
+    "scope": "only the6 listed authored Rust paths; independently checked without edits"
+  },
+  "codegen": {
+    "exit_code": 0,
+    "log": {
+      "path": "target/windows-graceful-close-review-20261018-01/codegen-01.log",
+      "bytes": 7,
+      "sha256": "fcd1ec381404eff9d884d9faf12edb3bea687d080064115421121ce5e00cd9fe"
+    },
+    "generated_sources": [
+      {
+        "path": "crates/linewise-ffi/src/frb_generated.rs",
+        "bytes": 89214,
+        "sha256": "71c12d40c7f9e88d2362dd3da4498044cb27e7af511f023e837e11b46c4f06b2"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/rust/frb_generated.dart",
+        "bytes": 61797,
+        "sha256": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d"
+      }
+    ],
+    "rust_and_dart_content_hash": -2064594816,
+    "default_loader_stem": "linewise_ffi",
+    "api_version": 3,
+    "semantic_change": "close_session returns anyhow::Result; generated Rust propagates error and Dart decodes AnyhowException, while Dart public Future<void> and wire arguments/indices remain unchanged.",
+    "command": "flutter_rust_bridge_codegen generate --rust-input crate::api --rust-root ../../crates/linewise-ffi/ --dart-output lib/src/rust --no-auto-upgrade-dependency --no-deps-check --no-build-runner --stop-on-error"
+  },
+  "verified_invariants": [
+    "Scoped App wait wakes on runtime stop and rechecks stop after acquiring App; already granted synchronous calls drain before releasing OS worker file ownership.",
+    "FFI close unpublishes readers, stops runtime, drains legacy captures on success and error, latches shutdown error for repeated close/open.",
+    "Legacy command acceptance is the short current-reader capture; enqueue/file IO/await occur outside that mutex.",
+    "begin checks captured session identity after overview; cancel captures old handle/key/token under reader before durable cancel outside reader.",
+    "open resets legacy operation only after old captures have drained; same UUID in a different newly opened DB does not inherit old cancellation.",
+    "Headless3 naked App access sites use the shared runtime guard; no duplicate business schema."
+  ],
+  "independent_reviews": {
+    "root": "Checked guard field drop order (App mutex before registration), old waiting call cancellation, worker OS file ownership retained through admitted App work, all production direct App transport callers, same-session legacy capture and generated error channel.",
+    "providers": "Independent read-only peer agrees on Rust lifetime/capture/error mapping; no new P0/P1 identified. Failed foreign open returns before touching the existing session; local runtime RAII cleans construction failure."
+  },
+  "limits": [
+    "Only targeted Rust tests and three-crate strict Clippy in this receipt; full workspace regression follows separately.",
+    "Windows shell close wiring and client controls remain under development; this is not their acceptance.",
+    "No real ASR, visible GUI, Android deployment, physical sound or external service acceptance in this batch.",
+    "55a73355 artifacts and running older 4h binary do not contain these scope changes.",
+    "Rust command reception begins at reader capture. Client must join admitted old Futures before reopening; Rust cannot attribute an unpolled global API call to an earlier client instance.",
+    "A bare ProcessingHandle.app() remains low-level owner/test access; production direct FFI/headless callers in scope now use lock_app."
+  ],
+  "summary": {
+    "path": "target/session-close-scope-regression-20261018-01/summary.json",
+    "bytes": 6363,
+    "sha256": "ee3f9d0a4c87ff27efa478d53e452d2ca74a0addc1be9a5b29feb05edf61b9e8"
+  }
+}

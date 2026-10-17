@@ -4,7 +4,7 @@ use crate::processing_queue::{ProcessingCommand, ProcessingWorker, QueueIngress}
 use futures::{
     channel::oneshot,
     future::{Either, Shared},
-    lock::Mutex as AsyncMutex,
+    lock::{Mutex as AsyncMutex, OwnedMutexGuard},
     FutureExt,
 };
 use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
@@ -19,7 +19,9 @@ use linewise_media::process::ProcessControl;
 use linewise_providers::transport::RawProvider;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
+    fs::File,
+    ops::{Deref, DerefMut},
     sync::{Arc, Condvar, Mutex, Weak},
     thread::JoinHandle,
     time::Duration,
@@ -35,6 +37,7 @@ struct Control {
     ingress: QueueIngress,
     lease: WorkerLease,
     admissions: BTreeMap<u64, ProcessControl>,
+    app_calls: BTreeSet<u64>,
     waiters: BTreeMap<u64, oneshot::Sender<()>>,
     stop: Option<oneshot::Sender<()>>,
 }
@@ -106,6 +109,7 @@ fn stop(shared: &SharedState, error: Option<String>) {
 pub struct ProcessingRuntime {
     handle: ProcessingHandle,
     thread: Option<JoinHandle<()>>,
+    worker_lock: Option<Arc<File>>,
 }
 #[derive(Clone)]
 pub struct ProcessingHandle {
@@ -138,6 +142,7 @@ impl ProcessingRuntime {
         if let Some(platform) = native {
             worker.set_native_platform(&ingress, platform)?;
         }
+        let worker_lock = worker.lock_handle();
         let shutdown = Arc::new(AtomicBool::new(false));
         worker.set_shutdown_signal(shutdown.clone());
         let (stop_tx, stop_rx) = oneshot::channel();
@@ -158,6 +163,7 @@ impl ProcessingRuntime {
                 ingress,
                 lease: worker.lease(),
                 admissions: BTreeMap::new(),
+                app_calls: BTreeSet::new(),
                 waiters: BTreeMap::new(),
                 stop: Some(stop_tx),
             }),
@@ -172,6 +178,7 @@ impl ProcessingRuntime {
         Ok(Self {
             handle: ProcessingHandle { shared },
             thread: Some(thread),
+            worker_lock: Some(worker_lock),
         })
     }
     pub fn handle(&self) -> ProcessingHandle {
@@ -195,7 +202,7 @@ impl ProcessingRuntime {
             .control
             .lock()
             .unwrap_or_else(|p| p.into_inner());
-        while !control.admissions.is_empty() {
+        while !control.admissions.is_empty() || !control.app_calls.is_empty() {
             control = self
                 .handle
                 .shared
@@ -203,10 +210,15 @@ impl ProcessingRuntime {
                 .wait(control)
                 .unwrap_or_else(|p| p.into_inner());
         }
-        match &control.error {
+        let result = match &control.error {
             Some(error) => Err(error.clone()),
             None => Ok(()),
-        }
+        };
+        drop(control);
+        // The worker has really exited, and every admitted App call/file
+        // reception has returned. Only now may another process own this DB.
+        drop(self.worker_lock.take());
+        result
     }
 }
 impl Drop for ProcessingRuntime {
@@ -313,6 +325,37 @@ impl Drop for Registration {
         }
     }
 }
+/// A received direct App call retains this scope until its synchronous work
+/// returns. Neither waiting for App nor holding this guard holds control's mutex.
+/// Drop the App mutex before notifying shutdown that this call has finished.
+pub struct ProcessingAppGuard {
+    app: OwnedMutexGuard<App>,
+    _registration: AppCallRegistration,
+}
+impl Deref for ProcessingAppGuard {
+    type Target = App;
+    fn deref(&self) -> &App {
+        &self.app
+    }
+}
+impl DerefMut for ProcessingAppGuard {
+    fn deref_mut(&mut self) -> &mut App {
+        &mut self.app
+    }
+}
+struct AppCallRegistration {
+    shared: Weak<SharedState>,
+    id: u64,
+}
+impl Drop for AppCallRegistration {
+    fn drop(&mut self) {
+        if let Some(shared) = self.shared.upgrade() {
+            let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
+            control.app_calls.remove(&self.id);
+            shared.wake.notify_all();
+        }
+    }
+}
 fn observable(state: TaskLifecycle) -> bool {
     state.is_terminal()
         || matches!(
@@ -322,6 +365,48 @@ fn observable(state: TaskLifecycle) -> bool {
 }
 
 impl ProcessingHandle {
+    /// Received entrypoint calls must use this scope, not retain a naked App Arc.
+    /// Stop wakes lock waiters. A granted call may finish while stopping, but the
+    /// runtime keeps the OS worker lock until its guard has been dropped.
+    pub async fn lock_app(&self) -> Result<ProcessingAppGuard, String> {
+        let id = {
+            let mut control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+            let id = serial(&mut control)?;
+            control.app_calls.insert(id);
+            id
+        };
+        let registration = AppCallRegistration {
+            shared: Arc::downgrade(&self.shared),
+            id,
+        };
+        let app = match futures::future::select(
+            Box::pin(self.shared.app.clone().lock_owned()),
+            Box::pin(self.shared.stop.clone()),
+        )
+        .await
+        {
+            Either::Left((app, _)) => app,
+            Either::Right(_) => return Err("processing runtime has stopped".into()),
+        };
+        {
+            let control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+        }
+        Ok(ProcessingAppGuard {
+            app,
+            _registration: registration,
+        })
+    }
+    /// Low-level owner/test access only. Transport entrypoints use lock_app.
     pub fn app(&self) -> Arc<AsyncMutex<App>> {
         self.shared.app.clone()
     }
@@ -506,15 +591,7 @@ impl ProcessingHandle {
                 .unwrap_or_else(|p| p.into_inner());
             running(&control)?;
         }
-        let mut app = match futures::future::select(
-            Box::pin(self.shared.app.lock()),
-            Box::pin(self.shared.stop.clone()),
-        )
-        .await
-        {
-            Either::Left((app, _)) => app,
-            Either::Right(_) => return Err("processing runtime has stopped".into()),
-        };
+        let mut app = self.lock_app().await?;
         let mut control = self
             .shared
             .control

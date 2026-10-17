@@ -12,17 +12,27 @@ use std::sync::{Arc, OnceLock};
 struct Session {
     path: String,
     runtime: ProcessingRuntime,
+    close_error: Option<String>,
 }
 fn processing_reader() -> &'static std::sync::Mutex<Option<ProcessingHandle>> {
     static HANDLE: OnceLock<std::sync::Mutex<Option<ProcessingHandle>>> = OnceLock::new();
     HANDLE.get_or_init(|| std::sync::Mutex::new(None))
 }
-fn processing_handle() -> anyhow::Result<ProcessingHandle> {
-    processing_reader()
+/// Session acceptance is the short reader capture, not construction of an
+/// unpolled caller Future. Never run file reception, enqueue, or await here.
+fn with_current_processing<T>(
+    capture: impl FnOnce(&ProcessingHandle) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let reader = processing_reader()
         .lock()
-        .map_err(|_| anyhow::anyhow!("processing reader unavailable"))?
-        .clone()
-        .ok_or_else(|| anyhow::anyhow!("session is not open"))
+        .map_err(|_| anyhow::anyhow!("processing reader unavailable"))?;
+    let handle = reader
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+    capture(handle)
+}
+fn processing_handle() -> anyhow::Result<ProcessingHandle> {
+    with_current_processing(|handle| Ok(handle.clone()))
 }
 #[derive(Default)]
 struct LegacyOperation {
@@ -39,6 +49,20 @@ type AdmissionMap =
 fn legacy_admissions() -> &'static std::sync::Mutex<AdmissionMap> {
     static ADMISSIONS: OnceLock<std::sync::Mutex<AdmissionMap>> = OnceLock::new();
     ADMISSIONS.get_or_init(|| std::sync::Mutex::new(AdmissionMap::new()))
+}
+fn legacy_admissions_changed() -> &'static std::sync::Condvar {
+    static CHANGED: std::sync::Condvar = std::sync::Condvar::new();
+    &CHANGED
+}
+fn wait_legacy_admissions() {
+    let mut admissions = legacy_admissions()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    while !admissions.is_empty() {
+        admissions = legacy_admissions_changed()
+            .wait(admissions)
+            .unwrap_or_else(|p| p.into_inner());
+    }
 }
 struct LegacyAdmission(String);
 impl LegacyAdmission {
@@ -80,6 +104,7 @@ impl Drop for LegacyAdmission {
                 admissions.remove(&self.0);
             }
         }
+        legacy_admissions_changed().notify_all();
     }
 }
 async fn queued(command: ProcessingCommand, now: i64) -> anyhow::Result<Vec<u8>> {
@@ -88,8 +113,10 @@ async fn queued(command: ProcessingCommand, now: i64) -> anyhow::Result<Vec<u8>>
         linewise_core::execution::valid_request_id(&key),
         "request UUID v7 required"
     );
-    let (control, admission) = LegacyAdmission::capture(&key)?;
-    let handle = processing_handle()?;
+    let (handle, control, admission) = with_current_processing(|handle| {
+        let (control, admission) = LegacyAdmission::capture(&key)?;
+        Ok((handle.clone(), control, admission))
+    })?;
     handle
         .enqueue(command, now, &control)
         .map_err(anyhow::Error::msg)?;
@@ -137,15 +164,21 @@ fn cancel_reader(
     CANCEL.get_or_init(|| std::sync::Mutex::new(None))
 }
 pub fn cancel_current() -> anyhow::Result<()> {
-    let handle = processing_handle()?;
-    let key = {
+    let (handle, key, cancellation) = with_current_processing(|handle| {
         let mut legacy = legacy_operation()
             .lock()
             .map_err(|_| anyhow::anyhow!("operation state unavailable"))?;
         legacy.cancelled = true;
         legacy.control.cancel();
-        legacy.request_id.clone()
-    };
+        let cancellation = cancel_reader()
+            .lock()
+            .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("session is not open"))?;
+        Ok((handle.clone(), legacy.request_id.clone(), cancellation))
+    })?;
+    // Durable cancellation may access SQLite; the reader gate is already free.
+    // Both this handle and the fallback token remain bound to the captured session.
     if !key.is_empty()
         && handle
             .cancel_request(&key)
@@ -154,15 +187,10 @@ pub fn cancel_current() -> anyhow::Result<()> {
     {
         return Ok(());
     }
-    let reader = cancel_reader()
-        .lock()
-        .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?;
-    reader
-        .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("session is not open"))?
-        .cancel_unscoped();
+    cancellation.cancel_unscoped();
     Ok(())
 }
+
 pub fn begin_operation(request_id: String) -> anyhow::Result<()> {
     anyhow::ensure!(
         linewise_core::execution::valid_request_id(&request_id),
@@ -182,13 +210,15 @@ pub fn begin_operation(request_id: String) -> anyhow::Result<()> {
                     | linewise_core::TaskLifecycle::Cancelling
             )
         });
-    {
+    with_current_processing(|current| {
+        anyhow::ensure!(
+            Arc::ptr_eq(&current.event_log(), &handle.event_log()),
+            "session changed before operation admission"
+        );
         let mut legacy = legacy_operation()
             .lock()
             .map_err(|_| anyhow::anyhow!("operation state unavailable"))?;
-        // Concurrent reception/replay of this UUID is one operation, even if a
-        // different user action became current in between. Keep its cancellation
-        // signal until every outstanding admission has left the publication gate.
+        // Keep reception cancellation until all captures of this UUID drain.
         let control = legacy_admissions()
             .lock()
             .map_err(|_| anyhow::anyhow!("operation admissions unavailable"))?
@@ -200,21 +230,19 @@ pub fn begin_operation(request_id: String) -> anyhow::Result<()> {
             cancelled: control.is_cancelled(),
             control,
         };
-    }
-    // Learning writes use this legacy handshake too. They cannot clear the
-    // cancellation flag belonging to an already admitted processing command.
-    if active {
-        return Ok(());
-    }
-    let reader = cancel_reader()
-        .lock()
-        .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?;
-    reader
-        .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("session is not open"))?
-        .reset_unscoped();
-    Ok(())
+        // An admitted processing command owns its token independently.
+        if !active {
+            cancel_reader()
+                .lock()
+                .map_err(|_| anyhow::anyhow!("cancellation unavailable"))?
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("session is not open"))?
+                .reset_unscoped();
+        }
+        Ok(())
+    })
 }
+
 fn session() -> &'static Mutex<Option<Session>> {
     static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
     SESSION.get_or_init(|| Mutex::new(None))
@@ -222,6 +250,9 @@ fn session() -> &'static Mutex<Option<Session>> {
 pub async fn open(path: String) -> anyhow::Result<()> {
     let mut lock = session().lock().await;
     if let Some(existing) = lock.as_ref() {
+        if let Some(error) = &existing.close_error {
+            anyhow::bail!("previous session shutdown failed: {error}");
+        }
         anyhow::ensure!(
             existing.path == path,
             "session already open with a different database"
@@ -257,26 +288,53 @@ pub async fn open(path: String) -> anyhow::Result<()> {
     *event_reader()
         .lock()
         .map_err(|_| anyhow::anyhow!("event reader unavailable"))? = Some(handle.event_log());
-    *processing_reader()
-        .lock()
-        .map_err(|_| anyhow::anyhow!("processing reader unavailable"))? = Some(handle);
-    *lock = Some(Session { path, runtime });
+    {
+        let mut reader = processing_reader()
+            .lock()
+            .map_err(|_| anyhow::anyhow!("processing reader unavailable"))?;
+        anyhow::ensure!(
+            legacy_admissions()
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .is_empty(),
+            "previous operation admissions have not drained"
+        );
+        *legacy_operation().lock().unwrap_or_else(|p| p.into_inner()) = LegacyOperation::default();
+        *reader = Some(handle);
+    }
+    *lock = Some(Session {
+        path,
+        runtime,
+        close_error: None,
+    });
     Ok(())
 }
-pub async fn close() {
+pub async fn close() -> anyhow::Result<()> {
     let mut session_guard = session().lock().await;
     let closing = session_guard.take();
     *processing_reader()
         .lock()
         .unwrap_or_else(|p| p.into_inner()) = None;
-    *legacy_operation().lock().unwrap_or_else(|p| p.into_inner()) = LegacyOperation::default();
     *event_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
     *cancel_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
     *playback_reader().lock().unwrap_or_else(|p| p.into_inner()) = None;
     if let Some(mut state) = closing {
-        let _ = state.runtime.shutdown();
+        let stopped = state.runtime.shutdown();
+        // Stop first, then drain callers captured before unpublication. Holding
+        // Session prevents reopening/resetting this namespace beneath their Drop.
+        wait_legacy_admissions();
+        if let Err(error) = stopped {
+            // Keep the failed close visible to repeated close/open attempts.
+            // An empty session must not turn a previous shutdown error green.
+            state.close_error = Some(error.clone());
+            *session_guard = Some(state);
+            return Err(anyhow::anyhow!(error));
+        }
+    } else {
+        wait_legacy_admissions();
     }
     drop(session_guard);
+    Ok(())
 }
 pub async fn process_audio(
     json: String,
@@ -314,8 +372,8 @@ pub async fn process_text(
     )?)
 }
 pub async fn attach_audio(json: String, now: i64) -> anyhow::Result<String> {
-    let app = processing_handle()?.app();
-    let app = app.lock().await;
+    let handle = processing_handle()?;
+    let app = handle.lock_app().await.map_err(anyhow::Error::msg)?;
     let request = serde_json::from_str(&json)
         .map_err(|_| anyhow::anyhow!("invalid media attachment request"))?;
     let assets = linewise_bootstrap::media::attach_audio_request(&app, request, now)
@@ -356,8 +414,7 @@ pub async fn workspace_command(json: String) -> anyhow::Result<String> {
     {
         return Ok(result);
     }
-    let app = handle.app();
-    let app = app.lock().await;
+    let app = handle.lock_app().await.map_err(anyhow::Error::msg)?;
     Ok(app.workspace_command(&json)?)
 }
 pub async fn configure_services(config: String, secrets: String) -> anyhow::Result<()> {
@@ -392,8 +449,8 @@ pub async fn process(
     )?)
 }
 pub async fn material(id: String) -> anyhow::Result<Option<linewise_core::execution::Material>> {
-    let app = processing_handle()?.app();
-    let app = app.lock().await;
+    let handle = processing_handle()?;
+    let app = handle.lock_app().await.map_err(anyhow::Error::msg)?;
     Ok(app.material(&id)?)
 }
 
@@ -514,7 +571,7 @@ mod tests {
         let path = path.to_owned();
         let opening = std::thread::spawn(move || futures::executor::block_on(open(path)));
         send.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
-        closing.join().unwrap();
+        closing.join().unwrap().unwrap();
         opening.join().unwrap().unwrap();
         assert!(processing.join().unwrap().is_err());
         assert!(processing_handle().is_ok());
@@ -530,10 +587,156 @@ mod tests {
             .iter()
             .any(|job| job["request_id"] == "019a0000-0000-7000-8000-000000000905"));
     }
+    async fn verify_captured_app_waiter_cannot_write_after_close_and_other_db_reopen(path: &str) {
+        use futures::FutureExt;
+        open(format!("{path}.old-writer")).await.unwrap();
+        let old = processing_handle().unwrap();
+        let inspection = old.app();
+        let held = inspection.lock().await;
+        let mut writing = Box::pin(workspace_command(
+            r#"{"set_learning_settings":{"request_id":"019a0000-0000-7000-8000-000000000952","desired_retention":0.8,"now_ms":100}}"#.into(),
+        ));
+        assert!(writing.as_mut().now_or_never().is_none());
+        let closing = std::thread::spawn(|| futures::executor::block_on(close()));
+        assert!(writing.await.unwrap_err().to_string().contains("stopped"));
+        closing.join().unwrap().unwrap();
+        open(format!("{path}.new-writer")).await.unwrap();
+        assert!(old.lock_app().await.is_err());
+        // The old guard and old handle still exist: neither can rebind the
+        // rejected command to this freshly published workspace.
+        let value: serde_json::Value = serde_json::from_str(
+            &workspace_command(r#"{"learning_settings":{}}"#.into())
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert!((value["desired_retention"].as_f64().unwrap() - 0.9).abs() < 0.00001);
+        drop(held);
+        close().await.unwrap();
+        open(format!("{path}.old-writer")).await.unwrap();
+        let value: serde_json::Value = serde_json::from_str(
+            &workspace_command(r#"{"learning_settings":{}}"#.into())
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert!((value["desired_retention"].as_f64().unwrap() - 0.9).abs() < 0.00001);
+        close().await.unwrap();
+    }
+    async fn verify_close_drains_legacy_capture_and_new_database_resets_cancel(path: &str) {
+        let key = "019a0000-0000-7000-8000-000000000954";
+        open(format!("{path}.legacy-old")).await.unwrap();
+        begin_operation(key.into()).unwrap();
+        let (old, control, admission) = with_current_processing(|handle| {
+            let (control, admission) = LegacyAdmission::capture(key)?;
+            Ok((handle.clone(), control, admission))
+        })
+        .unwrap();
+        cancel_current().unwrap();
+        assert!(control.is_cancelled());
+        let (sent, finished) = std::sync::mpsc::channel();
+        let closing = std::thread::spawn(move || {
+            let result = futures::executor::block_on(close());
+            sent.send(result).unwrap();
+        });
+        let started = std::time::Instant::now();
+        while processing_reader().lock().unwrap().is_some() {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10));
+            std::thread::yield_now();
+        }
+        assert!(matches!(
+            finished.recv_timeout(std::time::Duration::from_millis(50)),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        ));
+        assert!(session().try_lock().is_none());
+        // A previously captured caller can only target the stopped old handle.
+        assert!(old.lock_app().await.is_err());
+        drop(admission);
+        finished
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .unwrap()
+            .unwrap();
+        closing.join().unwrap();
+        open(format!("{path}.legacy-new")).await.unwrap();
+        // Deliberately do not begin_operation: publishing a new workspace must
+        // itself remove the old session's cancellation for this identical UUID.
+        let (fresh, admission) =
+            with_current_processing(|_| LegacyAdmission::capture(key)).unwrap();
+        assert!(!fresh.is_cancelled());
+        assert!(control.is_cancelled());
+        drop(admission);
+        assert!(legacy_admissions().lock().unwrap().is_empty());
+        close().await.unwrap();
+    }
+    async fn verify_shutdown_error_is_returned_and_repeated_close_cannot_hide_it(path: &str) {
+        struct PanicProvider;
+        #[async_trait::async_trait]
+        impl linewise_providers::transport::RawProvider for PanicProvider {
+            fn identity(&self) -> &str {
+                "controlled-worker-panic"
+            }
+            async fn send(
+                &self,
+                _: &str,
+                _: &[u8],
+            ) -> Result<Vec<u8>, linewise_providers::ProviderError> {
+                panic!("controlled processing-worker failure")
+            }
+        }
+        open(format!("{path}.close-error")).await.unwrap();
+        processing_handle()
+            .unwrap()
+            .replace_provider(Arc::new(PanicProvider))
+            .await
+            .unwrap();
+        let request = ProcessSubtitleRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000953".into(),
+            source: b"1\n00:00:00,000 --> 00:00:01,000\nControlled failure.\n".to_vec(),
+            format: linewise_core::SubtitleFormat::Srt,
+            language: "en".into(),
+            media_duration_ms: None,
+        };
+        assert!(process(request, 100).await.is_err());
+        let (_, admission) = with_current_processing(|_| {
+            LegacyAdmission::capture("019a0000-0000-7000-8000-000000000955")
+        })
+        .unwrap();
+        let (sent, finished) = std::sync::mpsc::channel();
+        let closing = std::thread::spawn(move || {
+            sent.send(futures::executor::block_on(close())).unwrap();
+        });
+        let started = std::time::Instant::now();
+        while processing_reader().lock().unwrap().is_some() {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10));
+            std::thread::yield_now();
+        }
+        assert!(matches!(
+            finished.recv_timeout(std::time::Duration::from_millis(50)),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        ));
+        drop(admission);
+        let first = finished
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .unwrap()
+            .unwrap_err()
+            .to_string();
+        closing.join().unwrap();
+        assert!(!first.is_empty());
+        assert_eq!(close().await.unwrap_err().to_string(), first);
+        assert!(open(format!("{path}.after-error"))
+            .await
+            .unwrap_err()
+            .to_string()
+            .contains("shutdown failed"));
+        assert!(processing_handle().is_err());
+        // Test-only teardown of the latched failure; no public recovery API or
+        // migration silently clears it in the running product.
+        session().lock().await.take();
+    }
     #[test]
     fn session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db() {
         futures::executor::block_on(async {
-            close().await;
+            close().await.unwrap();
             let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                 .join("../../target/ffi-session-tests");
             std::fs::create_dir_all(&root).unwrap();
@@ -652,9 +855,12 @@ mod tests {
             assert!(open(format!("{path}.other")).await.is_err());
             verify_queue_during_actual_processing().await;
             verify_close_reopen_publishes_only_the_new_session(&path).await;
-            close().await;
+            close().await.unwrap();
             assert!(material("missing".into()).await.is_err());
             std::fs::rename(&path, format!("{path}.closed")).unwrap();
+            verify_captured_app_waiter_cannot_write_after_close_and_other_db_reopen(&path).await;
+            verify_close_drains_legacy_capture_and_new_database_resets_cancel(&path).await;
+            verify_shutdown_error_is_returned_and_repeated_close_cannot_hide_it(&path).await;
         });
     }
 }

@@ -327,12 +327,15 @@ pub struct ProcessingWorker {
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
     repo: Arc<dyn ProcessingQueueRepo>,
     lease: WorkerLease,
-    _lock: File,
+    _lock: Arc<File>,
     shutdown: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 impl ProcessingWorker {
     pub(crate) fn set_shutdown_signal(&mut self, signal: Arc<std::sync::atomic::AtomicBool>) {
         self.shutdown = Some(signal);
+    }
+    pub(crate) fn lock_handle(&self) -> Arc<File> {
+        self._lock.clone()
     }
     pub(crate) fn lease(&self) -> WorkerLease {
         self.lease.clone()
@@ -424,7 +427,7 @@ impl ProcessingWorker {
             native_platform: None,
             repo: ingress.repo.clone(),
             lease,
-            _lock: lock,
+            _lock: Arc::new(lock),
             shutdown: None,
         })
     }

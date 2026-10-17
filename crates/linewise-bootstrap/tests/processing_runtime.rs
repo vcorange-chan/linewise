@@ -754,6 +754,10 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
         TaskLifecycle::Queued
     );
     assert!(runtime.shutdown().is_err());
+    assert!(
+        runtime.shutdown().is_err(),
+        "a repeated close cannot erase the worker error"
+    );
     sql.execute_batch("DROP TRIGGER fail_queue_ack").unwrap();
     let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
     let handle = next.handle();
@@ -842,4 +846,94 @@ fn action_projection_respects_ready_shutdown_and_stale_revision_without_failure_
     );
     assert_eq!(fixture.calls.load(Ordering::SeqCst), 1);
     runtime.shutdown().unwrap();
+}
+
+#[test]
+fn scoped_app_waiter_stops_without_acquiring_old_app_and_cannot_write_after_reopen() {
+    use futures::FutureExt;
+    let path = root().join("state.sqlite");
+    let provider = provider("scoped-app-close");
+    let runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let naked_app = handle.app();
+    let held = futures::executor::block_on(naked_app.lock());
+    let stop = held.cancellation_token();
+    let mut waiting = Box::pin(handle.lock_app());
+    assert!(waiting.as_mut().now_or_never().is_none());
+    let (send, read) = mpsc::channel();
+    let closing = std::thread::spawn(move || {
+        let mut runtime = runtime;
+        send.send(runtime.shutdown()).unwrap();
+    });
+    let start = std::time::Instant::now();
+    while !stop.is_cancelled() {
+        assert!(start.elapsed() < Duration::from_secs(10));
+        std::thread::yield_now();
+    }
+    assert!(futures::executor::block_on(waiting).is_err());
+    read.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
+    closing.join().unwrap();
+    // Keeping the old naked inspection guard alive must not hold a processing
+    // owner forever; all admitted transport waiters have already been rejected.
+    let mut next = ProcessingRuntime::start(app(&path, provider), "two".into()).unwrap();
+    assert!(futures::executor::block_on(handle.lock_app()).is_err());
+    {
+        let fresh = futures::executor::block_on(next.handle().lock_app()).unwrap();
+        let value: serde_json::Value = serde_json::from_str(
+            &fresh
+                .workspace_command(r#"{"learning_settings":{}}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        assert!((value["desired_retention"].as_f64().unwrap() - 0.9).abs() < 0.00001);
+    }
+    drop(held);
+    next.shutdown().unwrap();
+}
+
+#[test]
+fn shutdown_signals_promptly_but_retains_worker_lock_until_granted_app_write_returns() {
+    let path = root().join("state.sqlite");
+    let provider = provider("scoped-app-close");
+    let runtime = ProcessingRuntime::start(app(&path, provider.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let granted = futures::executor::block_on(handle.lock_app()).unwrap();
+    let stop = granted.cancellation_token();
+    let (permit, release) = mpsc::channel();
+    let writing = std::thread::spawn(move || {
+        // A granted synchronous call deliberately stays in flight across stop.
+        release.recv_timeout(Duration::from_secs(10)).unwrap();
+        granted.workspace_command(r#"{"set_learning_settings":{"request_id":"019a0000-0000-7000-8000-000000000951","desired_retention":0.8,"now_ms":100}}"#).unwrap();
+    });
+    let (send, read) = mpsc::channel();
+    let closing = std::thread::spawn(move || {
+        let mut runtime = runtime;
+        send.send(runtime.shutdown()).unwrap();
+    });
+    let start = std::time::Instant::now();
+    while !stop.is_cancelled() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "App call held the stop gate"
+        );
+        std::thread::yield_now();
+    }
+    assert!(matches!(read.try_recv(), Err(mpsc::TryRecvError::Empty)));
+    assert!(ProcessingRuntime::start(app(&path, provider.clone()), "too-early".into()).is_err());
+    permit.send(()).unwrap();
+    writing.join().unwrap();
+    read.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
+    closing.join().unwrap();
+    let mut next = ProcessingRuntime::start(app(&path, provider), "two".into()).unwrap();
+    {
+        let guard = futures::executor::block_on(next.handle().lock_app()).unwrap();
+        let value: serde_json::Value = serde_json::from_str(
+            &guard
+                .workspace_command(r#"{"learning_settings":{}}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        assert!((value["desired_retention"].as_f64().unwrap() - 0.8).abs() < 0.00001);
+    }
+    next.shutdown().unwrap();
 }
