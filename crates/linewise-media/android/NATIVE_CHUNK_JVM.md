@@ -466,3 +466,54 @@ This is not a measured process high-water mark. The 400 MB optimization target
 was not passed and did not stop the task. The immutable negative receipt and
 79 hash-bound logs/UI/system snapshots are recorded in
 `validation/android-release-4h-20261018-01.json`.
+
+### Standard same-signature Release read-only follow-up
+
+The initial nondebuggable run's limits remain recorded above. A later, explicitly
+authorized standard Android Instrumentation test independently read the preserved
+Task7 without reinstalling its target APK or making it debuggable. This is a
+separate test APK, not a product export/query interface or an old profile/debug
+fixture. Android's documented `testBuildType = release` was selected using a
+test-only Gradle init configuration over an exact `ecd5bc5e` checkout. The new
+pure-Java runner references only framework/JSON APIs, never product internal
+classes, Flutter, JNI, queue dispatch, model inference, or settings.
+
+The successful test build executed 257 tasks and compiled its release dependencies
+normally, including a shadow Rust library; no tasks were excluded. All tracked
+checkout bytes stayed unchanged. The 12,700-byte test APK SHA-256 is
+`cf35e19d8c2cf5c5bc3111a26b01935f036253f32e7951ee9f588cded34cc9b3`.
+DEX definitions contain only the new runner, the test resource class, and the
+runner's R8 API outline. Its public certificate and target package were checked
+before installing **only** that test APK. A final canonical-C-path incremental
+build reproduced identical APK bytes. Earlier wrapper-preparation and cross-drive
+Kotlin cache failures remain separate failed receipts; temporary V mapping was
+verified as belonging to this isolated checkout and removed. Android Gradle must
+use the actual source path, as required by the project guidance.
+
+The OS accepted the same-signature instrumentation against the nondebuggable
+target. It restarted target PID 24099 as instrumentation PID 26692 under target
+UID 10316; this is not another same-PID lifecycle result. Installed target APK
+SHA-256 remained `2c4af3b2...64912cc1` before and after. With SQLite opened
+`OPEN_READONLY`, the fixed original request reads `needs_manual / asr`, revision
+3 / generation 1, stable code `local_processing_requires_review`. Its actual
+cursor is index 94 / frame 45120000, with no manifest. All **94** journal rows
+(indices 0–93) are accepted; their raw/receipt checksums and corresponding
+published-file checksums match. Published `chunk-000094.json` is absent, as is a
+DB raw row for index 94. There is no original window-94 response to analyze for
+segment/word statistics. The specific native failure is still unknown.
+
+DB and WAL file bytes match before/after reading; the SQLite `-shm` hash changed
+and is explicitly recorded separately. All published raw hashes stayed unchanged.
+No caption text, credential, model call, Resume, or dispatch was exposed or
+performed. The result narrows the failure boundary to the next call at zero-based index 94 before original-response publication; it does not establish four-hour ASR
+success. Test sources, build/device receipts, and the numeric/hash-only result
+are recorded in `validation/release-readonly-receipt-20261018-01.json`.
+
+The bounded builder is `build_release_receipt_test.py`; it requires an exact,
+clean `ecd5bc5e` actual-path checkout, installed SDK/JDK/Flutter, offline-resolved
+Flutter dependencies and the standard Gradle wrapper. It changes only test
+configuration through an archived init script. `verify_release_receipt.py` checks
+the fixed target APK identity, device alias hash, certificate, no active media
+service and test class definitions before installing/running the test APK.
+Platform denial stops the procedure. It never installs a target APK or relaxes
+Android permissions.
