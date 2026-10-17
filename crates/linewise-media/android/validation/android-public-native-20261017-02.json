@@ -1,0 +1,203 @@
+{
+  "run_id": "android-short-20261017-02",
+  "scope": "real_SAF_foreground_JNI_shared_queue_synthetic_audio_with_retained_later_tool_failure",
+  "default_main_release_or_functional_v3_acceptance": false,
+  "full_flow_passed": false,
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "build_id": "20261017T155836Z-da98d5442cdf",
+  "build_mode": "profile",
+  "main_apk_sha256": "71597795f769d895ccaafed89dd05ffa3eb3f4b7df47fe70f3b896f932985f85",
+  "dart_entrypoint": {
+    "path": "tool/android_short_flow.dart",
+    "sha256": "634e1d31cd45dbc75f99b526c006f0436e829ff4106a7a08c88d9ae546ade5f4",
+    "default_product_entrypoint": false
+  },
+  "compiled_sources_unchanged": true,
+  "compiled_input_count": 236,
+  "native_inputs": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1780672,
+      "sha256": "8a839d4c1ec8400cc7ed3784b410052573131f27d79344e7ca8c9123b539b97f",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "decoder_init_overlay": null,
+      "adapter_inputs": {
+        "version": 1,
+        "sources": {
+          "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+          "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+          "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+          "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+          "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+          "crates/linewise-media/android/build_whisper.py": "a73774a94a8d8d0d6cd3ec47f05d23b6b7a8ccf972df677e75d224bb5717738a"
+        },
+        "decoder_init_overlay": null
+      },
+      "build_run_id": "20261017T140022Z-8a2c97ed1a55"
+    }
+  ],
+  "installed": [
+    {
+      "package": "dev.linewise.linewise_app",
+      "sha256": "71597795f769d895ccaafed89dd05ffa3eb3f4b7df47fe70f3b896f932985f85"
+    },
+    {
+      "package": "dev.linewise.linewise_app.test",
+      "sha256": "2df8b9e325f314482d7be1486d0ad69e2d8b6bbc4a093613d705a98db1ef94f2"
+    }
+  ],
+  "source_kind": "synthetic_tts",
+  "source_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "workspace_open_succeeded": true,
+  "foreground_registration_and_rust_jni_path_executed": true,
+  "actual_SAF_button_path": true,
+  "admission_ack_elapsed_ms": 89,
+  "jobs": [
+    {
+      "request_id": "01a14a9a-c38f-7d10-9e61-472381e1b99e",
+      "state": "completed",
+      "stage": "resegment",
+      "revision": 5,
+      "generation": 1,
+      "cancel_requested": 0
+    },
+    {
+      "request_id": "01a14a9a-c56e-74cd-9728-c8079a64118c",
+      "state": "cancelled",
+      "stage": null,
+      "revision": 1,
+      "generation": 0,
+      "cancel_requested": 1
+    },
+    {
+      "request_id": "01a14a9a-d99f-7311-9092-4b6bc335e705",
+      "state": "active",
+      "stage": null,
+      "revision": 4,
+      "generation": 2,
+      "cancel_requested": 0
+    }
+  ],
+  "native_chain": {
+    "verified": true,
+    "native_stages": [
+      {
+        "stage_id": "59b0369bbe3f358cdabf640c4bcb45ab2a95ddd017f9360cd2a168c398c548f4",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": null
+      },
+      {
+        "stage_id": "bec730a6e25308e087bfb68ac7ee469fbfa936d89771c09bf6710697aab00ca2",
+        "state": "stopped",
+        "revision": 4,
+        "raw_hash": "d6184ae092af347256b361e4abde780d7bf7942a2e09e51a3d8476fabe134c2e"
+      }
+    ],
+    "process_binding_rows": 2,
+    "plan_id": "0c0f2031a832dac22c28b32fb888fa917bef766b4e5e0cad7d57c6ad053879fb",
+    "sample_rate": 22050,
+    "total_frames": 149135,
+    "decoded_pcm_payload_matches_source": true,
+    "decoded_file_sha256": "b8d41b9fe8c16d8e31efdbbb1d36f20310cc6e59a8c42e935dee64b31583c548",
+    "accepted_chunks": 1,
+    "next_index": 1,
+    "next_frame": 149135,
+    "manifest_sha256": "28aee16b53ba290db549cc0f4ebfafe936d02180d5855d1d673e825ec7a702d1",
+    "chunk_raw_sha256": "3bda06c0e8261c5b5af6326973126f2a4fc8269176f0ac845fb8d93337e649af",
+    "chunk_raw_bytes": 1418,
+    "response_sha256": "e39a2684d6a690db7c7e7253964253d69ea80228f7c46e802d5e59ee4bcbc089",
+    "response_exact_bytes_verified": true,
+    "execution_key_matches_durable_receipt": true
+  },
+  "text_quality": {
+    "fixed_synthetic_15_words_exact": true,
+    "words_returned": 0,
+    "word_timestamps_passed": false,
+    "word_evidence": {
+      "candidate_words": 15,
+      "rejected_segments": 1,
+      "overlaps": 0,
+      "invalid_intervals": 1,
+      "out_of_bounds": 0,
+      "invalid_probabilities": 0,
+      "invalid_utf8_words": 0,
+      "text_mismatches": 0,
+      "first_failure_code": "non_positive_interval",
+      "first_failure_segment": 0,
+      "minimum_start_ms": 120,
+      "maximum_end_ms": 6000
+    }
+  },
+  "process_high_water_rss_kb_at_response": 544080,
+  "memory_is_optimization_target_not_release_blocker": true,
+  "queued_cancel_verified": true,
+  "active_asr_cancel_verified": false,
+  "idle_service_stopped": true,
+  "app_and_model_processes_exited": true,
+  "retained_failure": {
+    "reported_state": {
+      "allowed_actions": [
+        "cancel",
+        "resume"
+      ],
+      "cancel_requested": false,
+      "created_at_ms": 1792253024671,
+      "enqueue_seq": 3,
+      "failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      },
+      "generation": 1,
+      "operation": "prepare",
+      "request_id": "01a14a9a-d99f-7311-9092-4b6bc335e705",
+      "result": null,
+      "revision": 3,
+      "stage": "rewrite",
+      "state": "awaiting_retry"
+    },
+    "database_state": {
+      "request_id": "01a14a9a-d99f-7311-9092-4b6bc335e705",
+      "state": "active",
+      "stage": null,
+      "revision": 4,
+      "generation": 2,
+      "cancel_requested": 0
+    },
+    "reason": "diagnostic_resume_wait_read_previous_projection_before_resume_action_finished",
+    "same_uuid_resume_CAS_received": true,
+    "same_uuid_resume_completed": false,
+    "dispatch_audit": [
+      {
+        "task_id": "63607c03680a0703d24504635f7d79a4dd4f6ffef89c26a05de2fdfe8995db62",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 1,
+        "event": {
+          "kind": "intent"
+        }
+      },
+      {
+        "task_id": "63607c03680a0703d24504635f7d79a4dd4f6ffef89c26a05de2fdfe8995db62",
+        "request_hash": "b6721f015ba542eda0cc18dcc65ee36407ad330cbc4cf168f51454cfa6735e22",
+        "attempt": 1,
+        "event": {
+          "kind": "not_sent",
+          "proof": "transport_before_send"
+        }
+      }
+    ],
+    "original_workspace_retained": true,
+    "future_fresh_run_is_not_recovery_of_this_UUID": true
+  },
+  "evidence_sha256": {
+    "target\\media-android-proof\\build-runs\\20261017T155836Z-da98d5442cdf\\build.json": "c51ca971c0968b700ec8332116867b665083ec6200d025fa5a6145983a7d5249",
+    "target\\media-android-proof\\build-runs\\20261017T155836Z-da98d5442cdf\\workspace-source-proof.json": "883b0e0702a93d3f969a2c6baa4739073a2304c68da81a35e204b5b389eeacc9",
+    "target\\android-short-install\\20261017T160258Z-7264280096db\\summary.json": "057e3d672fd778fd504d55b524632aaa35f9af99e697a921e78c74673e46118a",
+    "target\\android-short-ui\\20261017-02\\android_short_flow.json": "939cb6941d5051324912574c58b18d480e9bf89b6f3901e91b179c55d3b4b421",
+    "target\\android-short-ui\\20261017-02\\host.json": "2b4d83f06500dacba684559f8f34a3ce6796498dd5475db3f8fa6245bd763f17",
+    "target\\android-short-ui\\20261017-02\\private-proof.tar": "e849b83d1f89f55a6216951c65548ac510e7830e7f3535de9d9cfdce0096d7c1"
+  }
+}

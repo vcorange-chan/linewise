@@ -18,6 +18,37 @@ workspace open before registration; this wiring change is not a claim that a
 ClassLoader error had been observed there. New package/device verification is
 required separately.
 
+## First real public-route native execution
+
+After the Android worker-lock correction, complete diagnostic profile build
+`20261017T155836Z-da98d5442cdf` (APK SHA
+`71597795f769d895ccaafed89dd05ffa3eb3f4b7df47fe70f3b896f932985f85`)
+ran on `physical-arm64-01` as `android-short-20261017-02`. It passed workspace
+open, actual SAF selection/import button, foreground admission, registered Rust
+JNI decode and bounded local ASR, and the shared queue completed the audio task.
+A second queued task was cancelled using the actual UI button. This uses the
+synthetic 15-word fixture and explicit local HTTP semantic fixture, not natural
+speech or external semantic quality evidence.
+
+The independent host check compared decoded PCM payload with the source, exact
+v2 response bytes/hash with the published chunk, the identical accepted SQLite
+raw, execution key, original-frame window `[0,149135)`, durable cursor/manifest
+and both stopped native-stage rows. The fixed text matched; word evidence did
+not pass: one non-positive word interval caused the strict adapter to emit an
+empty word list. Its raw diagnostics retain 15 candidates and the rejection
+reason without inventing times. The app process high-water RSS at the response
+was 544080 KiB; 400 MB remains an optimization target, not a blocker.
+
+The full diagnostic flow **failed later** at a resume-observation race in the
+tool: it reported the old prepare UUID's AwaitingRetry revision 3 while SQLite
+already contained that same UUID Active/revision 4/generation 2. The original
+workspace is retained; it has not completed recovery. A later fresh proof run
+cannot count as recovery of this UUID. Active inference cancellation, two-chunk
+physical recovery, playback and final release acceptance remain separate. The
+service stopped and the process exited after this run. Immutable partial-success
+and retained-failure summary:
+`validation/android-public-native-20261017-02.json`.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI
