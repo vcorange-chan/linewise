@@ -205,6 +205,9 @@ pub trait ProcessingQueueRepo: Send + Sync {
         key: &str,
     ) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
     fn snapshot(&self) -> Result<crate::processing_queue::QueueSnapshot, StorageError>;
+    /// Only the FIFO head may be scheduled; never load historical payloads.
+    fn front(&self) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
+    fn overview(&self) -> Result<crate::processing_queue::QueueOverview, StorageError>;
     fn start_worker(
         &self,
         proof: &crate::processing_queue::ExclusiveWorkerProof,

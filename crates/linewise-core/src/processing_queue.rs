@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum ProcessingOperation {
     Subtitle,
+    TextMemory,
     TextFile,
     AudioSource,
     AudioPcm,
@@ -118,6 +119,27 @@ pub struct ProcessingJob {
 #[serde(deny_unknown_fields)]
 pub struct QueueSnapshot {
     pub jobs: Vec<ProcessingJob>,
+    pub queue_depth: u64,
+}
+/// Status queries never carry saved source bytes or business result bodies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessingJobSummary {
+    pub request_id: String,
+    pub operation: ProcessingOperation,
+    pub enqueue_seq: u64,
+    pub state: TaskLifecycle,
+    pub stage: Option<Stage>,
+    pub revision: u64,
+    pub generation: u64,
+    pub cancel_requested: bool,
+    pub created_at_ms: i64,
+    pub failure: Option<JobFailure>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QueueOverview {
+    pub jobs: Vec<ProcessingJobSummary>,
     pub queue_depth: u64,
 }
 

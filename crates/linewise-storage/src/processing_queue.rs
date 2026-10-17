@@ -5,7 +5,8 @@ use linewise_core::{
     ports::ProcessingQueueRepo,
     processing_queue::{
         stage_rank, transition, ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob,
-        ProcessingJob, QueueSnapshot, QueueTransition, WorkerLease,
+        ProcessingJob, ProcessingJobSummary, QueueOverview, QueueSnapshot, QueueTransition,
+        WorkerLease,
     },
     Stage, TaskLifecycle,
 };
@@ -358,10 +359,12 @@ impl ProcessingQueueRepo for SqliteStores {
             ));
         }
         tx.execute(
-            "INSERT INTO processing_jobs(request_id,command,state) VALUES(?1,?2,'queued')",
+            "INSERT INTO processing_jobs(request_id,command,state,operation,created_at_ms) VALUES(?1,?2,'queued',?3,?4)",
             params![
                 command.request_id,
-                serde_json::to_vec(command).map_err(corrupt)?
+                serde_json::to_vec(command).map_err(corrupt)?,
+                serde_json::to_value(command.operation).map_err(corrupt)?.as_str().ok_or_else(|| corrupt("queue operation must be a string"))?,
+                command.created_at_ms
             ],
         )
         .map_err(io)?;
@@ -373,6 +376,54 @@ impl ProcessingQueueRepo for SqliteStores {
     fn get(&self, key: &str) -> Result<Option<ProcessingJob>, StorageError> {
         let connection = self.lock()?;
         read(&connection, key)
+    }
+    fn front(&self) -> Result<Option<ProcessingJob>, StorageError> {
+        let connection = self.lock()?;
+        first_unfinished(&connection)
+    }
+    fn overview(&self) -> Result<QueueOverview, StorageError> {
+        let connection = self.lock()?;
+        // Do not SELECT command/result or invoke the full job decoder here.
+        let mut statement = connection.prepare("SELECT request_id,operation,enqueue_seq,state,stage,revision,generation,cancel_requested,created_at_ms,failure FROM processing_jobs ORDER BY enqueue_seq").map_err(io)?;
+        let mut rows = statement.query([]).map_err(io)?;
+        let mut summaries = Vec::new();
+        let mut queue_depth = 0;
+        while let Some(row) = rows.next().map_err(io)? {
+            let operation: String = row.get(1).map_err(io)?;
+            let state: String = row.get(3).map_err(io)?;
+            let stage: Option<String> = row.get(4).map_err(io)?;
+            let failure: Option<Vec<u8>> = row.get(9).map_err(io)?;
+            let state: TaskLifecycle =
+                serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+            let failure: Option<JobFailure> = failure
+                .map(|b| serde_json::from_slice(&b).map_err(corrupt))
+                .transpose()?;
+            if failure.as_ref().is_some_and(|f| !f.validate()) {
+                return Err(corrupt("invalid queue failure summary"));
+            }
+            if state == TaskLifecycle::Queued {
+                queue_depth += 1;
+            }
+            summaries.push(ProcessingJobSummary {
+                request_id: row.get(0).map_err(io)?,
+                operation: serde_json::from_value(serde_json::Value::String(operation))
+                    .map_err(corrupt)?,
+                enqueue_seq: row.get(2).map_err(io)?,
+                state,
+                stage: stage
+                    .map(|s| serde_json::from_value(serde_json::Value::String(s)).map_err(corrupt))
+                    .transpose()?,
+                revision: row.get(5).map_err(io)?,
+                generation: row.get(6).map_err(io)?,
+                cancel_requested: row.get(7).map_err(io)?,
+                created_at_ms: row.get(8).map_err(io)?,
+                failure,
+            });
+        }
+        Ok(QueueOverview {
+            jobs: summaries,
+            queue_depth,
+        })
     }
     fn snapshot(&self) -> Result<QueueSnapshot, StorageError> {
         let connection = self.lock()?;

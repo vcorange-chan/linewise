@@ -52,7 +52,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 14 {
+        if version > 15 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -151,6 +151,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0014.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 14).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 15 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0015.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 15).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
