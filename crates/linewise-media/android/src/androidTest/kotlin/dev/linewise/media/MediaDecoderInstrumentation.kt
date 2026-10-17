@@ -24,6 +24,13 @@ class MediaDecoderInstrumentation : Instrumentation() {
     override fun onStart() {
         val result = Bundle()
         try {
+            if (options.getString("processDomain") == "true") {
+                // Actual target application domain; run-as reads alone cannot
+                // establish untrusted_app SELinux access to boot identity.
+                result.putString("stream", "NATIVE_PROCESS_DOMAIN_OK ${NativeChunkBroker.processes()}\n")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             val directory = File(targetContext.filesDir, "media-proof").apply { mkdirs() }
             val source = File(directory, "local-video.mp4")
             context.assets.open("media-local-video.mp4").use { input -> source.outputStream().use { input.copyTo(it) } }
@@ -60,6 +67,9 @@ class MediaDecoderInstrumentation : Instrumentation() {
             var speechPassed = true
             if (options.getString("stageRunner") == "true") {
                 asrProof += "NATIVE_STAGE_FIXTURE_OK ${NativeStageDeviceFixture.run(source, directory)}\n"
+            }
+            if (options.getString("foregroundLifecycle") == "true") {
+                asrProof += "NATIVE_CHUNK_LIFECYCLE_OK ${NativeChunkLifecycleDeviceFixture.run(this, target, directory)}\n"
             }
             var uiActivity: Activity? = null
             if (options.getString("withUi") == "true") {

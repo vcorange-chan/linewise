@@ -1,0 +1,177 @@
+# Private Android chunk JVM contract (implementation batch)
+
+This document fixes the transport consumed by the Rust private JVM adapter. The
+methods stay on `dev.linewise.media.NativeStageRunner`, using the registered
+class GlobalRef and JavaVM. None is registered on the Dart MethodChannel. This
+batch's prior device fixture is component evidence, not this default route.
+
+## Fixed signatures
+
+All methods are `@JvmStatic`. String arguments/returns use JNI
+`Ljava/lang/String;`; Unit is `V`. `stageKeyJson` is the exact original key JSON
+serialized by Rust, never recreated by Kotlin.
+
+| Method | JNI signature | Meaning |
+| --- | --- | --- |
+| `beginChunkExecution(stageKeyJson)` | `(Ljava/lang/String;)V` | Create the exact NoResources gate. No JNI/model/PCM call. Also used when every chunk is recovered and prepare is skipped. |
+| `prepareChunkSession(wrapperJson)` | `(Ljava/lang/String;)Ljava/lang/String;` | Check known gate/admission; create idle Kotlin session; collect this app's process domain. No model load. |
+| `loadChunkSession(stageKeyJson)` | `(Ljava/lang/String;)Ljava/lang/String;` | Load only this gate's immutable explicit model/PCM, after Rust commits process binding. |
+| `nextChunkSession(wrapperJson)` | `(Ljava/lang/String;)Ljava/lang/String;` | One exact original-frame window; save its full v2 envelope before returning. No durable ACK or automatic next. |
+| `publishChunkManifest(wrapperJson)` | `(Ljava/lang/String;)Ljava/lang/String;` | Stateless no-replace raw publication, including after close/all-prefix recovery. |
+| `cancelChunkSession(stageKeyJson)` | `(Ljava/lang/String;)V` | Atomic cancellation notification/tombstone only. |
+| `closeChunkSession(stageKeyJson)` | `(Ljava/lang/String;)V` | Known-gate synchronous close; only returns after actual native/model/PCM/registry and all Kotlin watchers are released. |
+| `awaitChunkClosed(stageKeyJson)` | `(Ljava/lang/String;)V` | Wait for that known gate's confirmed close; interruption/timeout is not success. |
+| `releaseChunkSession(stageKeyJson)` | `(Ljava/lang/String;)V` | Remove closed gate/tombstone after caller joined its own forwarding thread. Not stop evidence. |
+
+Root adds `ChunkSessionIo.begin_execution` and calls begin before restored-prefix
+handling. Missing/unknown keys throw a stable exception on close/await rather
+than silently certifying no work. A known begin gate whose prepare was rejected
+before resources existed can be closed successfully; it must not wait forever.
+Cancellation before begin is retained when that gate becomes declared.
+
+## Transport shapes
+
+Prepare input:
+
+```json
+{"version":1,"stage_key_json":"<original>","record":{},"plan_id":"<exact>","plan":{},"resume_start_frame":0}
+```
+
+`record` is the complete NativeStageRecord, using its existing transcribe
+operation's PCM/model file refs and language. Plan uses existing AsrChunkPlan
+fields. Kotlin checks structural identity/transport consistency; Rust owns the
+plan hash, cursor, input/provider identity and dispatch permission. The immutable
+prepare data cannot be replaced under the same key.
+
+Prepared response:
+
+```json
+{"version":1,"key":{},"status":"prepared","code":"prepared","processes":{"coordinator":{"platform":"android","boot_identity":"<actual>","pid":1,"start_token":"<actual>"},"runner":{"platform":"android","boot_identity":"<actual>","pid":1,"start_token":"<actual>"}}}
+```
+
+Coordinator and runner are the same actual application process. Root independently
+checks `/proc` before binding the domain. A boot/start read error is failed/unknown,
+never a guessed identity or process-death proof. A different identity-source
+scheme cannot silently be substituted after a read error.
+
+Next input:
+
+```json
+{"version":1,"stage_key_json":"<original>","window":{"index":0,"start_frame":0,"end_frame":480000},"final_path":"<root attempt>/chunk-000000.json"}
+```
+
+The stored plan/key and original response bytes form the v2 envelope already
+defined in NATIVE_ASR_SESSION.md. Manifest input is
+`{version:1,stage_key_json,record,body_base64}`. Base64 transports Rust's exact
+manifest bytes; Kotlin does not deserialize/rewrite their business content.
+
+Normal string results use `{version:1,key,status,code}` plus `artifact` when a
+complete file exists. Statuses are `prepared`, `loaded`, `published`, `cancelled`,
+`failed`, or `unknown`. Artifact is `{path,sha256,byte_len}`. Stable codes contain
+no paths, exception messages or transcript fragments. Full raw remains saved if
+later validation or cleanup fails. Any failed load retains its session object
+for explicit close; no same-handle automatic retry occurs.
+
+No string/JSON status constructs a Rust stop proof. In particular next returning,
+artifact saved, `cancelled`, Java exceptions and release are not outer stop.
+`closeChunkSession` instead returns Unit only at the known gate's real close
+boundary. The trusted Rust adapter retains its exact key/call state, joins its
+own cancellation forwarder, and only then constructs the non-deserializable
+NativeStopProof. A close exception is unknown; the owner and OS lock stay held.
+`awaitChunkClosed` waits on actual confirmed-close state, not a caller's bool.
+
+## Foreground-service and lifecycle ownership
+
+The app-scoped broker owns sessions; Activity recreation does not rebuild an
+executor or cancel long work. A visible user action starts/binds the processing
+service; actual foreground admission publishes a generation to the broker.
+Prepare/load/next check that admission. Loss/timeout seals admission and requests
+cancellation without blocking the Android main thread. No background automatic
+restart/resend is introduced; recovery stays in the original Rust queue/UUID.
+
+The implemented supported-version selection is mediaProcessing on API35+, dataSync local-file
+processing on API29–34, and the untyped foreground API below 29. Declare the
+corresponding permissions/types and ongoing notification; start service from
+visible user interaction. The actual system start can be rejected and must fail
+before model dispatch. Android15+ imposes shared background time limits and
+onTimeout handling, so a foreground service is not unlimited process lifetime.
+References: [service types](https://developer.android.com/develop/background-work/services/fgs/service-types),
+[timeouts](https://developer.android.com/develop/background-work/services/fgs/timeout).
+
+Existing Dart callers still consume decode/transcribe/cancel. During cutover
+those signatures remain, with their existing worker moved out of Activity into
+app/service ownership. The root queue route and legacy route must not execute
+native work concurrently. They are removed/restricted only after root's new
+source command and Dart queue forwarding are both wired. Keeping compatibility
+does not make the old path queue-compliant.
+
+## Acceptance boundaries
+
+Controlled JVM tests must distinguish begin-only close, unavailable admission,
+duplicate immutable prepare, cancel-before-register, load failure retaining
+ownership, raw publication before semantic handling, close waiting for call/
+watcher exit, unknown key/close refusal, and Activity-independent owner state.
+Current main/test component APK evidence does not prove this new broker/FGS path.
+Complete Android acceptance additionally requires actual GUI queue import,
+foreground/background and Activity recreation, same-UUID cancellation/recovery,
+no duplicate worker, and stage/chunk journal evidence on the target phone.
+
+## Implemented boundary and current validation
+
+`NativeChunkCoordinator` retains a declared NoResources gate even if foreground
+admission is unavailable. Prepare only creates an idle `LocalWhisperSession`;
+actual process identity must succeed before a prepared response. Load is a
+one-shot call after Rust's bind. A repeated identical next call reuses the saved
+outcome and never repeats inference; changing its path is rejected. Full raw is
+published before the 16 MiB consumption check. Failed cleanup keeps the session
+and the shared native exclusion, and cannot be released as stopped.
+
+The native exclusion is shared by the new session, synchronous stage decoder,
+and compatibility legacy owner. Production `executeStage` requires a foreground
+generation; the explicit instrumentation-only `executeFixtureStage` preserves
+the older four-case component test without pretending it proves FGS admission.
+Revocation seals new calls and atomically requests cancellation of active stage,
+session and compatibility jobs. Every next/close remains on its calling thread.
+
+`NativeMediaService` publishes admission only after successful system
+`startForeground`, returns `START_NOT_STICKY`, and revokes/cancels on timeout or
+destruction before stopping itself. The main thread does not join model work.
+`MainActivity` has no long-task executor and does not cancel work on destruction.
+Its `prepareNativeRuntime` MethodChannel operation is called after the Rust
+library is initialized, from visible UI: start service, then register the exact
+`NativeStageRunner` GlobalRef. `stopNativeRuntime` refuses while native ownership
+is held. Dart must explicitly consume these operations; their existence alone
+does not wire the default queue. Existing decode/transcribe/cancel remain usable
+through the application-owned compatibility worker, with no automatic retry.
+
+Release shrinker rules retain the dynamically resolved JNI classes/methods.
+Their actual R8/release package identity still needs a real release build.
+
+Current controlled validation compiles the real Android 36 service, Activity,
+instrumentation and broker sources against installed Flutter profile embedding
+and runs 20 chunk coordination cases, plus the original 14 stage, four envelope,
+two independent ASR aggregation and five call/watcher cases. This is JVM/API
+evidence, not a foreground-service device test or full Android processing flow.
+Manifest, Gradle and shrinker inputs are hashed in this receipt; Gradle/R8 have
+not been executed for this batch yet.
+The actual application-domain `processDomain` instrumentation option reads the
+same `/proc` sources as Rust. `verify_stage_device.py --with-lifecycle` additionally
+starts the real service, prepares an idle no-model handle, recreates Activity,
+then closes/releases and stops the service. Both options await the next matching
+identified full main/test APK; no existing installed package proves this batch.
+The lifecycle fixture intentionally uses artificial transport metadata, not a
+trusted Rust permit, and never loads its placeholder model reference.
+
+There is no performance-threshold or model-selection experiment in this batch.
+400 MB remains an optimization target, and millisecond probes stay stopped.
+
+Immutable controlled receipt:
+`validation/native-stage-coordination-20261017T145840Z-334f3bbc4efc.json`
+records 27 unchanged inputs, the actual API/Flutter/compiler artifact hashes,
+20 chunk + 14 stage + four envelope + two aggregation cases. The original five
+speech/watcher cases also passed unchanged in
+`target/local-speech-coordination/20261017T145333Z-deaae3d5bcdb/summary.json`.
+Explicit physical-device run-as boot-id read succeeded; this is only a read-only
+capability observation, not proof that the target application's SELinux domain
+can read the same file. The new processDomain/idle-lifecycle fixture supplies
+that actual application-domain check after a matching APK is installed.

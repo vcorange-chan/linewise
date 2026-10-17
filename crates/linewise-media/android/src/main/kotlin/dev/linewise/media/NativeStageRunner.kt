@@ -16,7 +16,14 @@ object NativeStageRunner {
     @JvmStatic private external fun publishNative(source: String, target: String): Int
     private val coordinator = NativeStageCoordinator(StageWork { permit, cancelled, emit, exited ->
         var enteredPlatform = false
+        var ownsGate = false
+        var exitConfirmed = false
+        val confirmedExit = { exitConfirmed = true; exited() }
         try {
+            permit.admissionGeneration?.let {
+                if (NativeForegroundAdmission.current() != it) throw StageForegroundUnavailable()
+            }
+            NativePlatformOwner.gate.acquire(permit.keyJson); ownsGate = true
             val target = File(permit.outputPath)
             require(target.isAbsolute && target.parentFile?.isDirectory == true)
             // The durable Rust permit owns this exact path. This check avoids
@@ -28,7 +35,7 @@ object NativeStageRunner {
                     val partial = partial(target)
                     enteredPlatform = true
                     LocalMediaDecoder.decodeWithLifecycle(operation.source.path, partial.path, cancelled,
-                        { emit(publish(partial, target)) }, exited)
+                        { emit(publish(partial, target)) }, confirmedExit)
                 }
                 is StageOperation.Transcribe -> {
                     verifyInput(operation.pcm, cancelled); verifyInput(operation.model, cancelled)
@@ -39,20 +46,42 @@ object NativeStageRunner {
                             // Retain complete evidence before enforcing transport
                             // consumption limits; never truncate/discard raw.
                             if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
-                        }, exited)
+                        }, confirmedExit)
                 }
             }
         } finally {
             // Explicit no-start receipt: no platform/native call was entered.
-            if (!enteredPlatform) exited()
+            if (!enteredPlatform) confirmedExit()
+            if (ownsGate && exitConfirmed) NativePlatformOwner.gate.release(permit.keyJson)
         }
-    }, { artifact -> identify(File(artifact.path)) == artifact })
+    }, { artifact -> identify(File(artifact.path)) == artifact }).also {
+        NativeForegroundAdmission.onRevoked(it::cancelAll)
+    }
 
     @JvmStatic external fun registerNative(): Boolean
-    @JvmStatic fun executeStage(permitJson: String): String =
+    @JvmStatic fun executeStage(permitJson: String): String {
+        val permit = NativeStageWire.permit(permitJson)
+        // Retain even admission rejection as this permit's terminal result.
+        // Later service admission cannot silently dispatch that same old permit.
+        val generation = NativeForegroundAdmission.current() ?: 0L
+        return NativeStageWire.outcome(coordinator.execute(permit.copy(admissionGeneration = generation)))
+    }
+    /** Controlled component fixture only. It proves platform IO without claiming
+     * production FGS admission, Rust permits, or default queue integration. */
+    internal fun executeFixtureStage(permitJson: String): String =
         NativeStageWire.outcome(coordinator.execute(NativeStageWire.permit(permitJson)))
     @JvmStatic fun cancelStage(stageKeyJson: String) { coordinator.cancel(stageKeyJson) }
     @JvmStatic fun releaseStage(stageKeyJson: String) { coordinator.release(stageKeyJson) }
+
+    @JvmStatic fun beginChunkExecution(stageKeyJson: String) { NativeChunkBroker.begin(stageKeyJson) }
+    @JvmStatic fun prepareChunkSession(wrapperJson: String): String = NativeChunkBroker.prepare(wrapperJson)
+    @JvmStatic fun loadChunkSession(stageKeyJson: String): String = NativeChunkBroker.load(stageKeyJson)
+    @JvmStatic fun nextChunkSession(wrapperJson: String): String = NativeChunkBroker.next(wrapperJson)
+    @JvmStatic fun publishChunkManifest(wrapperJson: String): String = NativeChunkBroker.publishManifest(wrapperJson)
+    @JvmStatic fun cancelChunkSession(stageKeyJson: String) { NativeChunkBroker.cancel(stageKeyJson) }
+    @JvmStatic fun closeChunkSession(stageKeyJson: String) { NativeChunkBroker.close(stageKeyJson) }
+    @JvmStatic fun awaitChunkClosed(stageKeyJson: String) { NativeChunkBroker.awaitClosed(stageKeyJson) }
+    @JvmStatic fun releaseChunkSession(stageKeyJson: String) { NativeChunkBroker.release(stageKeyJson) }
 
     /** Common synchronous file IO for raw task/chunk evidence. The caller owns
      * authority and consumption policy; no parsing or implicit retry occurs. */

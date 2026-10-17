@@ -9,7 +9,8 @@ internal sealed class StageOperation {
     data class Decode(val source: StageFile) : StageOperation()
     data class Transcribe(val pcm: StageFile, val model: StageFile, val language: String) : StageOperation()
 }
-internal data class StagePermit(val keyJson: String, val outputPath: String, val operation: StageOperation)
+internal data class StagePermit(val keyJson: String, val outputPath: String, val operation: StageOperation,
+                                val admissionGeneration: Long? = null)
 internal data class StageArtifact(val path: String, val sha256: String, val byteLen: Long)
 internal data class StageOutcome(
     val keyJson: String,
@@ -20,6 +21,7 @@ internal data class StageOutcome(
 )
 internal class StagePublicationFailure(val candidate: StageArtifact?, val code: String = "artifact_publication_failed") : Exception()
 internal class StageOutputLimitExceeded : Exception()
+internal class StageForegroundUnavailable : Exception()
 
 internal fun interface StageWork {
     /** Mark exit only after actual platform/native cleanup and watcher join.
@@ -45,6 +47,7 @@ internal class NativeStageCoordinator(
     fun cancel(keyJson: String) {
         synchronized(slots) { slots.getOrPut(keyJson) { Slot() }.cancelled.set(true) }
     }
+    fun cancelAll() { synchronized(slots) { slots.values.forEach { it.cancelled.set(true) } } }
 
     /** Rust calls this only after execute returned and its own watcher joined.
      * A released permit must never be executed again: durable authority is Rust. */
@@ -129,6 +132,7 @@ internal class NativeStageCoordinator(
             invalidArtifact -> "artifact_verification_failed"
             failure is StagePublicationFailure -> failure.code
             failure is StageOutputLimitExceeded -> "raw_size_exceeded"
+            failure is StageForegroundUnavailable -> "foreground_unavailable"
             verified != null -> "artifact_persisted"
             kind == "cancelled" -> "cancelled_after_exit"
             else -> "native_stage_failed"

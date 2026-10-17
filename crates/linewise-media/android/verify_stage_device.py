@@ -23,6 +23,8 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--java-home", type=Path, required=True)
     parser.add_argument("--build-record", type=Path, required=True)
+    parser.add_argument("--with-lifecycle", action="store_true",
+                        help="Also test actual foreground service and Activity recreation with an idle session, no model")
     options = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", options.device_alias):
         raise ValueError("A non-secret device alias is required")
@@ -105,13 +107,27 @@ def main():
         record["installed_test_apk_sha256"] = installed_hash(PACKAGE + ".test")
         if record["installed_main_apk_sha256"] != record["main_apk_sha256"] or record["installed_test_apk_sha256"] != record["test_apk_sha256"]:
             raise RuntimeError("Installed project APK identity differs")
-        result = adb("shell", "am", "instrument", "-w", "-r", "-e", "stageRunner", "true",
+        lifecycle = ("-e", "foregroundLifecycle", "true") if options.with_lifecycle else ()
+        result = adb("shell", "am", "instrument", "-w", "-r", "-e", "stageRunner", "true", *lifecycle,
                      PACKAGE + ".test/dev.linewise.media.MediaDecoderInstrumentation").decode("utf-8", "replace")
         (run / "instrumentation.txt").write_text(result, encoding="utf-8")
         marker = re.search(r"NATIVE_STAGE_FIXTURE_OK (\{[^\r\n]+\})", result)
         if "MEDIA_DECODE_OK" not in result or marker is None:
             raise RuntimeError("Platform fixture did not finish")
         fixture = json.loads(marker.group(1))
+        if options.with_lifecycle:
+            lifecycle_marker = re.search(r"NATIVE_CHUNK_LIFECYCLE_OK (\{[^\r\n]+\})", result)
+            if lifecycle_marker is None:
+                raise RuntimeError("Foreground lifecycle fixture did not finish")
+            lifecycle_report = json.loads(lifecycle_marker.group(1))
+            if lifecycle_report.get("cases") != 4 or lifecycle_report.get("models_run") != 0 or not all(
+                lifecycle_report.get(name) is True for name in
+                ("foreground_service", "activity_recreated", "idle_session_retained", "close_confirmed")
+            ) or lifecycle_report.get("rust_jni_bridge") is not False or lifecycle_report.get("default_queue_route") is not False:
+                raise RuntimeError("Foreground lifecycle fixture scope differs")
+            record.update(foreground_service=True, foreground_lifecycle=lifecycle_report,
+                          flutter_ui_started_by_test=True,
+                          scope="installed_platform_and_idle_fgs_lifecycle_not_rust_queue")
         if fixture["cases"] != 4 or fixture["source_unchanged"] is not True or fixture["model_run"] or fixture["jni_rust_bridge"]:
             raise RuntimeError("Fixture scope or invariants differ")
         name = fixture["artifact_name"]

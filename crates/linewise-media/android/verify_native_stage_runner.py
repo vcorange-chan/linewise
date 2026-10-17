@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--java", type=Path, required=True)
     parser.add_argument("--gradle-cache", type=Path, required=True)
     parser.add_argument("--android-sdk", type=Path, required=True)
+    parser.add_argument("--flutter-engine-version", default="1.0.0-deb287481e3ce9468f3434937ced4240a70539ca")
     options = parser.parse_args()
     repository = Path(__file__).resolve().parents[3]
     android = repository / "crates/linewise-media/android"
@@ -29,11 +30,22 @@ def main():
         "LocalSpeechCall.kt", "LocalWhisper.kt", "LocalMediaDecoder.kt",
         "NativeResourceCleanup.kt", "NativeStageCoordinator.kt", "NativeStageWire.kt", "NativeStageRunner.kt",
         "LocalWhisperSession.kt", "NativeChunkEnvelope.kt",
+        "NativeChunkCoordinator.kt", "NativeForegroundAdmission.kt", "NativeChunkBroker.kt",
     )] + [android / "tests/NativeStageCoordinatorTest.kt", android / "tests/NativeChunkEnvelopeTest.kt",
           android / "tests/LocalAsrDeviceFixtureTest.kt", android / "src/androidTest/kotlin/dev/linewise/media/LocalAsrDeviceFixture.kt",
           android / "src/androidTest/kotlin/dev/linewise/media/LocalWhisperSessionDeviceFixture.kt",
-          android / "src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt"]
-    before = {str(path.relative_to(repository)): digest(path) for path in sources}
+          android / "src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt",
+          android / "src/androidTest/kotlin/dev/linewise/media/NativeChunkLifecycleDeviceFixture.kt",
+          android / "tests/NativeChunkCoordinatorTest.kt",
+          android / "src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt"] + [
+              repository / "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app" / name
+              for name in ("NativeMediaService.kt", "LegacyMediaOwner.kt", "MainActivity.kt")]
+    input_files = sources + [
+        repository / "apps/linewise_app/android/app/src/main/AndroidManifest.xml",
+        repository / "apps/linewise_app/android/app/build.gradle.kts",
+        repository / "apps/linewise_app/android/app/proguard-rules.pro",
+    ]
+    before = {str(path.relative_to(repository)): digest(path) for path in input_files}
     required = [
         ("org.jetbrains.kotlin", "kotlin-compiler-embeddable", "2.4.0"),
         ("org.jetbrains.kotlin", "kotlin-build-tools-api", "2.4.0"),
@@ -43,6 +55,8 @@ def main():
         ("org.jetbrains.kotlin", "kotlin-daemon-embeddable", "2.4.0"),
         ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.8.0"),
         ("org.jetbrains", "annotations", "13.0"),
+        ("io.flutter", "flutter_embedding_profile", options.flutter_engine_version),
+        ("androidx.lifecycle", "lifecycle-common-jvm", "2.10.0"),
     ]
     jars = {}
     for group, artifact, version in required:
@@ -63,7 +77,8 @@ def main():
     classes = run / "classes"
     classes.mkdir()
     import os
-    runtime = os.pathsep.join(str(jars[name]) for name in ("kotlin-stdlib", "annotations", "org-json"))
+    runtime = os.pathsep.join(str(jars[name]) for name in (
+        "kotlin-stdlib", "annotations", "org-json", "flutter_embedding_profile", "lifecycle-common-jvm"))
     compile_result = subprocess.run(
         [str(options.java), "-Xmx512m", "-cp", os.pathsep.join(map(str, jars.values())),
          "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
@@ -79,14 +94,24 @@ def main():
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
     )
     (run / "test.log").write_text(test.stdout + test.stderr, encoding="utf-8")
-    after = {str(path.relative_to(repository)): digest(path) for path in sources}
-    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after
+    chunk = subprocess.run(
+        [str(options.java), "-ea", "-cp", str(classes) + os.pathsep + runtime,
+         "dev.linewise.media.NativeChunkCoordinatorTestKt"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+    )
+    (run / "chunk-test.log").write_text(chunk.stdout + chunk.stderr, encoding="utf-8")
+    after = {str(path.relative_to(repository)): digest(path) for path in input_files}
+    success = test.returncode == 0 and "NATIVE_STAGE_COORDINATION_OK cases=14" in test.stdout and "NATIVE_CHUNK_ENVELOPE_OK cases=4" in test.stdout and "LOCAL_ASR_DEVICE_AGGREGATION_OK cases=2" in test.stdout and before == after and chunk.returncode == 0 and "NATIVE_CHUNK_COORDINATION_OK cases=20" in chunk.stdout
     summary = {
         "run_id": run.name, "scope": "jvm_stage_coordination_android_sources_compiled",
         "sources": before, "compiler_artifacts": {name: digest(path) for name, path in jars.items()},
         "cases": 14, "envelope_cases": 4, "asr_aggregation_cases": 2, "test_output": test.stdout.strip(), "sources_unchanged": before == after,
         "passed": success, "android_api_sha256": digest(android_jar), "android_platform_sources_compiled": True,
         "jni_model_run": False, "apk_or_device_validation": False,
+        "chunk_coordination_cases": 20, "chunk_test_output": chunk.stdout.strip(),
+        "foreground_service_api_compiled": True, "foreground_service_device_validation": False,
+        "activity_and_instrumentation_sources_compiled": True,
+        "gradle_and_manifest_inputs_hashed_not_built": True,
     }
     (run / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"passed": success, "proof": str(run / "summary.json"), "cases": 14}))
