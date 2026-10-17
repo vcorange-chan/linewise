@@ -9,6 +9,8 @@ use std::{
     path::Path,
     sync::{Arc, Mutex, MutexGuard},
 };
+#[path = "learning.rs"]
+mod learning;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
@@ -39,7 +41,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 1 {
+        if version > 2 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -49,13 +51,21 @@ impl SqliteStores {
             tx.pragma_update(None, "user_version", 1).map_err(io)?;
             tx.commit().map_err(io)?;
         }
+        if version < 2 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0002.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 2).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
         let store = Arc::new(Self {
             connection: Mutex::new(connection),
         });
         Ok(StoreBundle {
             checkpoints: store.clone(),
             materials: store.clone(),
-            idempotency: store,
+            idempotency: store.clone(),
+            learning: store,
         })
     }
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, StorageError> {
@@ -173,6 +183,17 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn list(&self) -> Result<Vec<Material>, StorageError> {
+        let connection = self.lock()?;
+        let mut statement = connection
+            .prepare("SELECT json FROM materials ORDER BY material_id")
+            .map_err(io)?;
+        let rows = statement
+            .query_map([], |r| r.get::<_, String>(0))
+            .map_err(io)?;
+        rows.map(|row| serde_json::from_str(&row.map_err(io)?).map_err(corrupt))
+            .collect()
+    }
     fn put(&self, material: &Material) -> Result<String, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 pub mod contract;
 pub mod executor;
+pub mod workspace;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
 use linewise_core::{

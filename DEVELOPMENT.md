@@ -41,6 +41,8 @@
 
 ## 下一步与接线门
 
+六阶段已获用户授权启动，执行与分工见 `SIX_PHASE_PLAN.md`。本批新增共享课程查询/JSON 导出、听写（英文/中文、IME 闸门）、错句自动入复习、四档 FSRS 与到期队列。学习动作的事件/结果/卡片/错词同一 SQLite 事务提交，事件 UUID 冲突拒绝、重放不双计、卡片 CAS 防覆盖。只增迁移 0002，保留初版迁移。`cargo test -p linewise-bootstrap --offline` 4 项通过，含真实关闭重开、旧库升级、触发器故障证明四表全部回滚。这是共享业务验证；GUI 接线和实际听写交互仍待完成。
+
 - 下一批优先：真实 provider/adapters 注册配置与 RawProvider 接线（保留现有 LlmProvider 方法，只增不删，补 group/rewrite/verify/cancel 等欠缺面）；目前无配置 provider 在实际调用时才报错，不在启动时验证。
 - 当前 RawProvider 是**整段原始响应**边界，尚非流式逐包录制；真实适配器须按协议补逐包保存、发送阶段证据、明确拒绝/安全可重试映射。当前执行器对任何无响应的既有派发保守停为 Ambiguous；已知 NotSent/RateLimited 的自动重试与审计证明尚未装配，不能宣称恢复/重试全部商业验收完成，也不假设服务商有单笔查询能力。
 - Flutter R2–R5 仍在门上：canonical stage/percent、稳定语义锚点、Rust ViewState 换源、统一注入。引入真实 UI 命令时在客户端发送前保存 UUID，再复用本批同一 app 实现。

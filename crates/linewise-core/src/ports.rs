@@ -28,6 +28,35 @@ pub trait CheckpointRepo: Send + Sync {
 pub trait MaterialRepo: Send + Sync {
     fn put(&self, material: &Material) -> Result<String, StorageError>;
     fn get(&self, id: &str) -> Result<Option<Material>, StorageError>;
+    fn list(&self) -> Result<Vec<Material>, StorageError>;
+}
+
+/// 一个学习动作的原子提交：事件、结果、卡片与错词不可只写一半。
+#[derive(Debug, Clone)]
+pub struct LearningMutation {
+    pub event: crate::practice::PracticeEvent,
+    pub result: Vec<u8>,
+    pub expected_card: Option<crate::learning::SentenceCard>,
+    pub next_card: Option<crate::learning::SentenceCard>,
+    pub wrong_words: Vec<crate::learning::WrongWordRecord>,
+}
+pub trait LearningRepo: Send + Sync {
+    fn result(&self, event_id: &str, fingerprint: &str) -> Result<Option<Vec<u8>>, StorageError>;
+    fn card(
+        &self,
+        sentence_id: &str,
+    ) -> Result<Option<crate::learning::SentenceCard>, StorageError>;
+    fn cards(&self) -> Result<Vec<crate::learning::SentenceCard>, StorageError>;
+    fn wrong_words(
+        &self,
+        sentence_id: &str,
+    ) -> Result<Vec<crate::learning::WrongWordRecord>, StorageError>;
+    /// 卡片 CAS 防止并发动作覆盖；同事件重放返回既有结果。
+    fn commit(
+        &self,
+        mutation: &LearningMutation,
+        fingerprint: &str,
+    ) -> Result<Vec<u8>, StorageError>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,4 +77,5 @@ pub struct StoreBundle {
     pub checkpoints: std::sync::Arc<dyn CheckpointRepo>,
     pub materials: std::sync::Arc<dyn MaterialRepo>,
     pub idempotency: std::sync::Arc<dyn IdempotencyStore>,
+    pub learning: std::sync::Arc<dyn LearningRepo>,
 }

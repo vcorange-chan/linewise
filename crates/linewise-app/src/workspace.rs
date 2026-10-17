@@ -1,0 +1,349 @@
+//! 两端共用的课程查询、听写、复习命令及 UI 投影。UI 不接触 FSRS 内部参数。
+use crate::{App, AppError};
+use linewise_core::{
+    cachekey::content_hash,
+    execution::valid_request_id,
+    fsrs::{self, FsrsParams, Rating},
+    learning::SentenceCard,
+    ports::LearningMutation,
+    practice::PracticeEvent,
+    scoring::{self, ScoreOutcome},
+    segmentation::SentenceId,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DictationRequest {
+    pub request_id: String,
+    pub material_id: String,
+    pub sentence_id: String,
+    pub input: String,
+    pub composition_active: bool,
+    pub now_ms: i64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RatingRequest {
+    pub request_id: String,
+    pub material_id: String,
+    pub sentence_id: String,
+    pub rating: Rating,
+    pub now_ms: i64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseSummary {
+    pub material_id: String,
+    pub language: String,
+    pub sentence_count: usize,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentenceView {
+    pub sentence_id: String,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub raw_text: String,
+    pub clean_text: String,
+    pub translation: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseView {
+    pub material_id: String,
+    pub language: String,
+    pub sentences: Vec<SentenceView>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewEntry {
+    pub material_id: String,
+    pub sentence_id: String,
+    pub due_at: i64,
+    pub is_new: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "snake_case")]
+pub enum WorkspaceCommand {
+    Library {},
+    Course { material_id: String },
+    Dictation(DictationRequest),
+    Rate(RatingRequest),
+    ReviewQueue { now_ms: i64 },
+    Export { material_id: String },
+}
+fn seed_card(id: &str, now: i64) -> SentenceCard {
+    SentenceCard {
+        sentence_id: id.into(),
+        due_at: now,
+        stability: 0.0,
+        difficulty: 0.0,
+        reps: 0,
+        lapses: 0,
+        last_review_at: 0,
+        updated_at: now,
+    }
+}
+fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
+    if !valid_request_id(id) || !(0..=253_402_214_400_000).contains(&now) {
+        return Err(AppError::Invalid(
+            "valid request UUID v7 and timestamp required".into(),
+        ));
+    }
+    Ok(())
+}
+impl App {
+    pub fn library(&self) -> Result<Vec<CourseSummary>, AppError> {
+        Ok(self
+            .stores
+            .materials
+            .list()?
+            .iter()
+            .map(|m| CourseSummary {
+                material_id: m.material_id.clone(),
+                language: m.raw.lang.clone(),
+                sentence_count: m.sentences.len(),
+            })
+            .collect())
+    }
+    pub fn course(&self, id: &str) -> Result<CourseView, AppError> {
+        let m = self
+            .material(id)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let mut ordinals = std::collections::BTreeMap::new();
+        let sentences = m
+            .sentences
+            .iter()
+            .map(|s| {
+                let ordinal = ordinals
+                    .entry((s.first_cue_index, s.last_cue_index))
+                    .or_insert(0);
+                let sentence_id = s.stable_id(id, *ordinal).0;
+                *ordinal += 1;
+                SentenceView {
+                    sentence_id,
+                    start_ms: s.start_ms,
+                    end_ms: s.end_ms,
+                    raw_text: s.raw_text.clone(),
+                    clean_text: s.raw_text.clone(),
+                    translation: None,
+                }
+            })
+            .collect();
+        Ok(CourseView {
+            material_id: id.into(),
+            language: m.raw.lang,
+            sentences,
+        })
+    }
+    fn sentence(
+        &self,
+        material: &str,
+        id: &str,
+    ) -> Result<(linewise_core::Sentence, String), AppError> {
+        let view = self.course(material)?;
+        let index = view
+            .sentences
+            .iter()
+            .position(|s| s.sentence_id == id)
+            .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
+        let mut sentence = self
+            .material(material)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?
+            .sentences[index]
+            .clone();
+        sentence.raw_text = view.sentences[index].clean_text.clone();
+        Ok((sentence, view.language))
+    }
+    pub fn submit_dictation(&self, request: DictationRequest) -> Result<ScoreOutcome, AppError> {
+        valid_command(&request.request_id, request.now_ms)?;
+        if request.input.chars().count() > 8192 {
+            return Err(AppError::Invalid("dictation input too long".into()));
+        }
+        let fingerprint = content_hash(
+            &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
+        );
+        if let Some(bytes) = self
+            .stores
+            .learning
+            .result(&request.request_id, &fingerprint)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        let (sentence, language) = self.sentence(&request.material_id, &request.sentence_id)?;
+        let normalization: &dyn scoring::NormalizeRule =
+            match language.split('-').next().unwrap_or("") {
+                "en" => &scoring::EnNormalize,
+                "zh" => &scoring::ZhNormalize,
+                _ => {
+                    return Err(AppError::Invalid(
+                        "dictation currently supports English and Chinese".into(),
+                    ))
+                }
+            };
+        let outcome = scoring::score(
+            &SentenceId(request.sentence_id.clone()),
+            &sentence,
+            &request.input,
+            normalization,
+            &[],
+            request.composition_active,
+        );
+        let ScoreOutcome::Scored(scored) = &outcome else {
+            return Ok(outcome);
+        };
+        let expected = self.stores.learning.card(&request.sentence_id)?;
+        let next = if scored.has_wrong() && expected.is_none() {
+            Some(seed_card(&request.sentence_id, request.now_ms))
+        } else {
+            expected.clone()
+        };
+        let old_words = self.stores.learning.wrong_words(&request.sentence_id)?;
+        let mut unique = std::collections::BTreeSet::new();
+        let words = scored
+            .wrong_words()
+            .into_iter()
+            .filter(|w| unique.insert((*w).to_owned()))
+            .map(|word| {
+                old_words
+                    .iter()
+                    .find(|w| w.word == word)
+                    .map(fsrs::bump_wrong_word)
+                    .unwrap_or_else(|| {
+                        fsrs::new_wrong_word(&request.sentence_id, word, request.now_ms)
+                    })
+            })
+            .collect();
+        let bytes = serde_json::to_vec(&outcome).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let event = PracticeEvent {
+            event_id: request.request_id.clone(),
+            device_id: "local".into(),
+            local_seq: request.now_ms as u64,
+            material_id: request.material_id,
+            sentence_id: request.sentence_id,
+            kind: "dictation".into(),
+            payload: serde_json::to_string(&outcome)
+                .map_err(|e| AppError::Invalid(e.to_string()))?,
+            client_ts: request.now_ms,
+            server_seq: None,
+        };
+        let persisted = self.stores.learning.commit(
+            &LearningMutation {
+                event,
+                result: bytes,
+                expected_card: expected,
+                next_card: next,
+                wrong_words: words,
+            },
+            &fingerprint,
+        )?;
+        serde_json::from_slice(&persisted).map_err(|e| AppError::Invalid(e.to_string()))
+    }
+    pub fn rate(&self, request: RatingRequest) -> Result<ReviewEntry, AppError> {
+        valid_command(&request.request_id, request.now_ms)?;
+        let fingerprint = content_hash(
+            &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
+        );
+        if let Some(bytes) = self
+            .stores
+            .learning
+            .result(&request.request_id, &fingerprint)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        self.sentence(&request.material_id, &request.sentence_id)?;
+        let expected = self.stores.learning.card(&request.sentence_id)?;
+        if expected
+            .as_ref()
+            .is_some_and(|c| c.last_review_at > request.now_ms || c.reps == u32::MAX)
+        {
+            return Err(AppError::Invalid(
+                "review clock is older than saved review".into(),
+            ));
+        }
+        let next = FsrsParams::default()
+            .schedule(
+                &expected
+                    .clone()
+                    .unwrap_or_else(|| seed_card(&request.sentence_id, request.now_ms)),
+                request.rating,
+                request.now_ms,
+            )
+            .card;
+        let entry = ReviewEntry {
+            material_id: request.material_id.clone(),
+            sentence_id: request.sentence_id.clone(),
+            due_at: next.due_at,
+            is_new: false,
+        };
+        let bytes = serde_json::to_vec(&entry).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let event = PracticeEvent {
+            event_id: request.request_id.clone(),
+            device_id: "local".into(),
+            local_seq: request.now_ms as u64,
+            material_id: request.material_id,
+            sentence_id: request.sentence_id,
+            kind: "srs_rating".into(),
+            payload: serde_json::to_string(&request.rating)
+                .map_err(|e| AppError::Invalid(e.to_string()))?,
+            client_ts: request.now_ms,
+            server_seq: None,
+        };
+        let persisted = self.stores.learning.commit(
+            &LearningMutation {
+                event,
+                result: bytes,
+                expected_card: expected,
+                next_card: Some(next),
+                wrong_words: vec![],
+            },
+            &fingerprint,
+        )?;
+        serde_json::from_slice(&persisted).map_err(|e| AppError::Invalid(e.to_string()))
+    }
+    pub fn review_queue(&self, now: i64) -> Result<Vec<ReviewEntry>, AppError> {
+        let cards = self.stores.learning.cards()?;
+        let mut owners = std::collections::BTreeMap::new();
+        for material in self.library()? {
+            for sentence in self.course(&material.material_id)?.sentences {
+                owners.insert(sentence.sentence_id, material.material_id.clone());
+            }
+        }
+        Ok(cards
+            .into_iter()
+            .filter(|c| c.due_at <= now)
+            .filter_map(|c| {
+                owners.get(&c.sentence_id).map(|m| ReviewEntry {
+                    material_id: m.clone(),
+                    sentence_id: c.sentence_id.clone(),
+                    due_at: c.due_at,
+                    is_new: c.reps == 0,
+                })
+            })
+            .collect())
+    }
+    pub fn workspace_command(&self, json: &str) -> Result<String, AppError> {
+        let command: WorkspaceCommand =
+            serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let value = match command {
+            WorkspaceCommand::Library {} => serde_json::to_value(self.library()?),
+            WorkspaceCommand::Course { material_id } => {
+                serde_json::to_value(self.course(&material_id)?)
+            }
+            WorkspaceCommand::Dictation(request) => {
+                serde_json::to_value(self.submit_dictation(request)?)
+            }
+            WorkspaceCommand::Rate(request) => serde_json::to_value(self.rate(request)?),
+            WorkspaceCommand::ReviewQueue { now_ms } => {
+                serde_json::to_value(self.review_queue(now_ms)?)
+            }
+            WorkspaceCommand::Export { material_id } => {
+                serde_json::to_value(self.course(&material_id)?)
+            }
+        }
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        serde_json::to_string(&value).map_err(|e| AppError::Invalid(e.to_string()))
+    }
+}
