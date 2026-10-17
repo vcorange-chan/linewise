@@ -56,6 +56,8 @@ def main() -> int:
     parser.add_argument("--model-sha", default="422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898")
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--source-kind", choices=["synthetic_tts", "natural_course_excerpt"], default="synthetic_tts")
+    parser.add_argument("--native-ranges", action="store_true",
+                        help="Opt into native range/loop and lost-Ended-reply checks")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if hashlib.sha256(args.serial.encode()).hexdigest() != args.expected_device_sha:
@@ -72,6 +74,7 @@ def main() -> int:
         "device_alias": "physical-arm64-01",
         "device_serial_sha256": hashlib.sha256(args.serial.encode()).hexdigest(),
         "run_id": args.run_id, "source_kind": args.source_kind,
+        "native_ranges": args.native_ranges,
         "source_sha256": source_sha, "source_bytes": args.source.stat().st_size,
         "actions": [], "errors": [],
     }
@@ -191,7 +194,10 @@ def main() -> int:
         report["saf_shared_copy"] = remote
         shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file://{remote}")
         shell("am", "force-stop", PACKAGE)
-        route = "/short-flow?" + urllib.parse.urlencode({"run_id": args.run_id, "filename": filename, "source_kind": args.source_kind})
+        route_parameters = {"run_id": args.run_id, "filename": filename, "source_kind": args.source_kind}
+        if args.native_ranges:
+            route_parameters["native_ranges"] = "true"
+        route = "/short-flow?" + urllib.parse.urlencode(route_parameters)
         report["launch_route"] = route
         report["launch_output"] = shell("am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity", "--es", "route", route).decode(errors="replace")
         save()
