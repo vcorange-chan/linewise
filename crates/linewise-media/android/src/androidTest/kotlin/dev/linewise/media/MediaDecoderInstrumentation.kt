@@ -57,6 +57,9 @@ class MediaDecoderInstrumentation : Instrumentation() {
                 check(silence.any { it != 0.toByte() }) { "Audio was replaced with silence" }
             }
             var asrProof = ""
+            if (options.getString("stageRunner") == "true") {
+                asrProof += "NATIVE_STAGE_FIXTURE_OK ${NativeStageDeviceFixture.run(source, directory)}\n"
+            }
             var uiActivity: Activity? = null
             if (options.getString("withUi") == "true") {
                 val launch = targetContext.packageManager.getLaunchIntentForPackage(targetContext.packageName)

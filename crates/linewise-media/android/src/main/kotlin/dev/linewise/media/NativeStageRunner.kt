@@ -1,0 +1,101 @@
+package dev.linewise.media
+
+import android.system.Os
+import android.system.OsConstants
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Private synchronous Rust worker adapter. Not registered by the old Activity
+ * route. Service admission/lifecycle wiring is a separate integration step. */
+object NativeStageRunner {
+    private val coordinator = NativeStageCoordinator(StageWork { permit, cancelled, emit, exited ->
+        var enteredPlatform = false
+        try {
+            val target = File(permit.outputPath)
+            require(target.isAbsolute && target.parentFile?.isDirectory == true)
+            // The durable Rust permit owns this exact path. This check avoids
+            // wasted work; atomic link, not this check, enforces no replacement.
+            check(!target.exists())
+            when (val operation = permit.operation) {
+                is StageOperation.Decode -> {
+                    verifyInput(operation.source, cancelled)
+                    val partial = partial(target)
+                    enteredPlatform = true
+                    LocalMediaDecoder.decodeWithLifecycle(operation.source.path, partial.path, cancelled,
+                        { emit(publish(partial, target)) }, exited)
+                }
+                is StageOperation.Transcribe -> {
+                    verifyInput(operation.pcm, cancelled); verifyInput(operation.model, cancelled)
+                    enteredPlatform = true
+                    LocalWhisper.transcribeRawWithLifecycle(operation.model.path, operation.pcm.path,
+                        operation.language, cancelled, { raw ->
+                            val partial = partial(target)
+                            check(partial.createNewFile())
+                            FileOutputStream(partial).use { output -> output.write(raw); output.fd.sync() }
+                            emit(publish(partial, target))
+                            // Retain complete evidence before enforcing transport
+                            // consumption limits; never truncate/discard raw.
+                            if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
+                        }, exited)
+                }
+            }
+        } finally {
+            // Explicit no-start receipt: no platform/native call was entered.
+            if (!enteredPlatform) exited()
+        }
+    }, { artifact -> identify(File(artifact.path)) == artifact })
+
+    @JvmStatic external fun registerNative(): Boolean
+    @JvmStatic fun executeStage(permitJson: String): String =
+        NativeStageWire.outcome(coordinator.execute(NativeStageWire.permit(permitJson)))
+    @JvmStatic fun cancelStage(stageKeyJson: String) { coordinator.cancel(stageKeyJson) }
+    @JvmStatic fun releaseStage(stageKeyJson: String) { coordinator.release(stageKeyJson) }
+
+    private fun partial(target: File): File = File(target.parentFile, ".${target.name}.${UUID.randomUUID()}.part")
+
+    private fun verifyInput(input: StageFile, cancelled: AtomicBoolean) {
+        val actual = identify(File(input.path), cancelled)
+        check(actual.sha256 == input.sha256 && actual.byteLen == input.byteLen)
+    }
+
+    private fun identify(file: File, cancelled: AtomicBoolean? = null): StageArtifact {
+        check(file.isFile)
+        val hash = MessageDigest.getInstance("SHA-256")
+        var size = 0L
+        file.inputStream().buffered(65536).use { stream ->
+            val bytes = ByteArray(65536)
+            while (true) {
+                if (cancelled?.get() == true) throw CancellationException("Native input check cancelled")
+                val count = stream.read(bytes)
+                if (count < 0) break
+                hash.update(bytes, 0, count); size += count
+            }
+        }
+        return StageArtifact(file.path, hash.digest().joinToString("") { "%02x".format(it) }, size)
+    }
+
+    /** Keep a complete partial/final on any failure. No exists+rename overwrite.
+     * link is same-directory atomic no-replace; both file and directory sync. */
+    private fun publish(partial: File, target: File): StageArtifact {
+        val metadata = identify(partial).copy(path = target.path)
+        var linked = false
+        try {
+            Os.link(partial.path, target.path)
+            linked = true
+            val directory = Os.open(target.parentFile!!.path, OsConstants.O_RDONLY, 0)
+            try { Os.fsync(directory) } finally { Os.close(directory) }
+            Os.remove(partial.path)
+            val afterUnlink = Os.open(target.parentFile!!.path, OsConstants.O_RDONLY, 0)
+            try { Os.fsync(afterUnlink) } finally { Os.close(afterUnlink) }
+            return metadata
+        } catch (_: Throwable) {
+            // A linked file survives cleanup errors. Do not pretend publication
+            // durability succeeded merely because its bytes can be read back.
+            throw StagePublicationFailure(if (linked) metadata else null)
+        }
+    }
+}

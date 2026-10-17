@@ -31,33 +31,47 @@ object LocalMediaDecoder {
     /** Call on a worker thread. File paths refer to local, already granted/copied files. */
     @JvmStatic
     fun decode(sourcePath: String, targetPath: String, cancelled: AtomicBoolean = AtomicBoolean(false)): DecodeReport {
-        val source = File(sourcePath).canonicalFile
-        val target = File(targetPath).canonicalFile
-        require(source.isFile) { "Local media source is unavailable" }
-        require(source != target) { "Source cannot be overwritten" }
-        if (cancelled.get()) throw CancellationException("Media decoding cancelled")
-        check(target.createNewFile()) { "Output already exists" }
-        val extractor = MediaExtractor()
+        return decodeWithLifecycle(sourcePath, targetPath, cancelled, {}, {})
+    }
+
+    internal fun decodeWithLifecycle(
+        sourcePath: String, targetPath: String, cancelled: AtomicBoolean,
+        onDecoded: (DecodeReport) -> Unit, onExited: () -> Unit,
+    ): DecodeReport {
+        var extractor: MediaExtractor? = null
         var codec: MediaCodec? = null
         var started = false
+        var target: File? = null
+        var ownsTarget = false
+        var completed = false
         try {
-            extractor.setDataSource(source.path)
-            val track = (0 until extractor.trackCount).firstOrNull {
-                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            val source = File(sourcePath).canonicalFile
+            val outputTarget = File(targetPath).canonicalFile
+            target = outputTarget
+            require(source.isFile) { "Local media source is unavailable" }
+            require(source != outputTarget) { "Source cannot be overwritten" }
+            if (cancelled.get()) throw CancellationException("Media decoding cancelled")
+            check(outputTarget.createNewFile()) { "Output already exists" }
+            ownsTarget = true
+            val mediaExtractor = MediaExtractor()
+            extractor = mediaExtractor
+            mediaExtractor.setDataSource(source.path)
+            val track = (0 until mediaExtractor.trackCount).firstOrNull {
+                mediaExtractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
             } ?: error("Source has no supported audio track")
-            val format = extractor.getTrackFormat(track)
+            val format = mediaExtractor.getTrackFormat(track)
             // Timeline belongs to the container, including initial/trailing audio gaps.
-            val durationUs = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+            val durationUs = (0 until mediaExtractor.trackCount).map { mediaExtractor.getTrackFormat(it) }
                 .filter { it.containsKey(MediaFormat.KEY_DURATION) }
                 .maxOfOrNull { it.getLong(MediaFormat.KEY_DURATION) } ?: 0L
             require(durationUs in 1..14_400_000_000L) { "Media duration must be known and at most four hours" }
             val mime = format.getString(MediaFormat.KEY_MIME) ?: error("Audio format missing")
-            extractor.selectTrack(track)
+            mediaExtractor.selectTrack(track)
             var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             require(sampleRate > 0 && channels in 1..32) { "Invalid audio format" }
             var encoding = AudioFormat.ENCODING_PCM_16BIT
-            RandomAccessFile(target, "rw").use { output ->
+            val report = RandomAccessFile(outputTarget, "rw").use { output ->
                 output.write(ByteArray(44))
                 val writer = PcmWriter(output, sampleRate, channels, cancelled)
                 if (mime == "audio/raw") {
@@ -66,11 +80,11 @@ object LocalMediaDecoder {
                     while (true) {
                         checkCancelled(cancelled)
                         input.clear()
-                        val size = extractor.readSampleData(input, 0)
+                        val size = mediaExtractor.readSampleData(input, 0)
                         if (size < 0) break
                         input.position(0); input.limit(size)
-                        writer.write(input, encoding, extractor.sampleTime)
-                        extractor.advance()
+                        writer.write(input, encoding, mediaExtractor.sampleTime)
+                        mediaExtractor.advance()
                     }
                 } else {
                     format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
@@ -90,13 +104,13 @@ object LocalMediaDecoder {
                             if (index >= 0) {
                                 val buffer = decoder.getInputBuffer(index) ?: error("Decoder input unavailable")
                                 buffer.clear()
-                                val size = extractor.readSampleData(buffer, 0)
+                                val size = mediaExtractor.readSampleData(buffer, 0)
                                 if (size < 0) {
                                     decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                     inputEnded = true
                                 } else {
-                                    decoder.queueInputBuffer(index, 0, size, extractor.sampleTime.coerceAtLeast(0), 0)
-                                    extractor.advance()
+                                    decoder.queueInputBuffer(index, 0, size, mediaExtractor.sampleTime.coerceAtLeast(0), 0)
+                                    mediaExtractor.advance()
                                 }
                                 lastProgress = SystemClock.elapsedRealtime()
                             }
@@ -129,7 +143,7 @@ object LocalMediaDecoder {
                 writer.finish(durationUs)
                 checkCancelled(cancelled)
                 val digest = MessageDigest.getInstance("SHA-256")
-                target.inputStream().buffered(65536).use { input ->
+                outputTarget.inputStream().buffered(65536).use { input ->
                     val block = ByteArray(65536)
                     while (true) {
                         checkCancelled(cancelled)
@@ -138,16 +152,21 @@ object LocalMediaDecoder {
                         digest.update(block, 0, count)
                     }
                 }
-                return DecodeReport(sampleRate, channels, writer.frames, writer.frames * 1000 / sampleRate,
+                DecodeReport(sampleRate, channels, writer.frames, writer.frames * 1000 / sampleRate,
                     digest.digest().joinToString("") { "%02x".format(it) })
             }
+            completed = true
+            onDecoded(report)
+            return report
         } catch (failure: Throwable) {
-            target.delete()
+            if (ownsTarget && !completed) target?.delete()
             throw failure
         } finally {
-            if (started) runCatching { codec?.stop() }
-            runCatching { codec?.release() }
-            extractor.release()
+            NativeResourceCleanup.finish(listOf(
+                { if (started) codec?.stop() },
+                { codec?.release() },
+                { extractor?.release() },
+            ), onExited)
         }
     }
 

@@ -9,8 +9,17 @@ internal object LocalSpeechCall {
         cancelled: AtomicBoolean,
         transcribe: () -> ByteArray,
         requestCancel: () -> Unit,
+    ): ByteArray = runWithLifecycle(cancelled, transcribe, requestCancel, {}, {})
+
+    /** onRaw runs before cleanup; onExited is a receipt only after watcher join. */
+    fun runWithLifecycle(
+        cancelled: AtomicBoolean,
+        transcribe: () -> ByteArray,
+        requestCancel: () -> Unit,
+        onRaw: (ByteArray) -> Unit,
+        onExited: () -> Unit,
     ): ByteArray {
-        if (cancelled.get()) throw CancellationException("Local ASR cancelled")
+        if (cancelled.get()) { onExited(); throw CancellationException("Local ASR cancelled") }
         val running = AtomicBoolean(true)
         val watcher = Thread {
             try {
@@ -27,7 +36,7 @@ internal object LocalSpeechCall {
             // A complete native response is evidence. Preserve these exact bytes
             // even if cancellation arrives as native returns; the caller must
             // persist them before deciding whether to start the next stage.
-            return transcribe()
+            return transcribe().also(onRaw)
         } finally {
             running.set(false)
             watcher.interrupt()
@@ -43,6 +52,7 @@ internal object LocalSpeechCall {
                 }
             }
             if (interrupted) Thread.currentThread().interrupt()
+            onExited()
         }
     }
 }
