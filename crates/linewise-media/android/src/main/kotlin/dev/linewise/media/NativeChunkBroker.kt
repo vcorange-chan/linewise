@@ -2,6 +2,7 @@ package dev.linewise.media
 
 import android.os.Process
 import android.util.Base64
+import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -27,6 +28,15 @@ internal object NativeChunkBroker {
         { permit, window, path, raw -> NativeStageRunner.publishRaw(
             NativeChunkEnvelope.encode(permit.planId, permit.key, window.index,
                 window.start, window.end, raw), path) }, NativePlatformOwner.gate,
+        { permit, window ->
+            // Original app-generated stage key and integer frames only. This
+            // next-call entrance is not persisted raw/ACK or native exit proof.
+            Log.i("LinewiseNativeChunk", JSONObject().apply {
+                put("event", "next_start")
+                put("key", JSONObject(permit.key))
+                put("index", window.index); put("start_frame", window.start); put("end_frame", window.end)
+            }.toString())
+        },
     ).also { owner -> NativeForegroundAdmission.onRevoked(owner::cancelAll) }
 
     fun begin(key: String) { JSONObject(key); coordinator.begin(key) }

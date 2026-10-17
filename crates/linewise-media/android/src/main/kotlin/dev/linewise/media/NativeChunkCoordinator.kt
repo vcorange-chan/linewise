@@ -35,6 +35,7 @@ internal class NativeChunkCoordinator(
     private val prepareSession: () -> ChunkPlatformSession,
     private val publish: (ChunkPermit, ChunkWindow, String, ByteArray) -> StageArtifact,
     private val gate: NativeWorkGate,
+    private val onNextStart: (ChunkPermit, ChunkWindow) -> Unit = { _, _ -> },
 ) {
     private class Slot {
         val monitor = Object()
@@ -116,6 +117,9 @@ internal class NativeChunkCoordinator(
             val result = try {
                 check(slot.loadResult?.status == "loaded" && admitted(slot))
                 if (slot.cancelled.get()) throw CancellationException()
+                // Observation of a permitted call entrance only: not raw,
+                // cursor acceptance or a stop receipt. Logging cannot veto IO.
+                runCatching { onNextStart(permit, window) }
                 slot.session!!.next(window, slot.cancelled) { raw ->
                     artifact = publish(permit, window, path, raw)
                     if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()

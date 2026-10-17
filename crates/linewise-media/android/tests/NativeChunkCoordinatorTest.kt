@@ -27,6 +27,8 @@ private class Fixture {
     val gate = NativeWorkGate()
     var preparations = 0; var publications = 0
     var publishFailure = false
+    var observationFailure = false
+    val nextStarts = mutableListOf<Pair<String, ChunkWindow>>()
     val owner = NativeChunkCoordinator({ generation }, { "{}" }, {
         preparations++; session
     }, { _, _, path, raw ->
@@ -34,7 +36,10 @@ private class Fixture {
         val artifact = StageArtifact(path, "a".repeat(64), raw.size.toLong())
         if (publishFailure) throw StagePublicationFailure(artifact)
         artifact
-    }, gate)
+    }, gate, { permit, window ->
+        nextStarts += permit.key to window
+        if (observationFailure) error("injected observer failure")
+    })
     fun permit(key: String = "key") = ChunkPermit(key, "immutable", "a".repeat(64),
         StageFile("pcm", "b".repeat(64), 100), StageFile("model", "c".repeat(64), 100),
         "en", 16000, 1, 600000, 0)
@@ -81,22 +86,23 @@ fun main() {
         check(f.owner.next("key", first, "out").status == "published")
         check(f.owner.next("key", first, "out").status == "published")
         check(f.owner.next("key", first, "other").code == "chunk_output_conflict")
-        check(f.session.calls.get() == 1 && f.publications == 1); f.owner.close("key")
+        check(f.session.calls.get() == 1 && f.publications == 1)
+        check(f.nextStarts == listOf("key" to first)); f.owner.close("key")
     }
     test {
         val f = Fixture(); f.loaded()
         check(f.owner.next("key", ChunkWindow(1, 480000, 600000), "out").code == "chunk_window_invalid")
-        check(f.session.calls.get() == 0); f.owner.close("key")
+        check(f.session.calls.get() == 0 && f.nextStarts.isEmpty()); f.owner.close("key")
     }
     test {
         val f = Fixture(); f.loaded(); f.generation = 2
         check(f.owner.next("key", first, "out").status == "failed")
-        check(f.session.calls.get() == 0); f.owner.close("key")
+        check(f.session.calls.get() == 0 && f.nextStarts.isEmpty()); f.owner.close("key")
     }
     test {
         val f = Fixture(); f.loaded(); f.owner.cancelAll()
         check(f.owner.next("key", first, "out").status == "cancelled")
-        check(f.session.calls.get() == 0); f.owner.close("key")
+        check(f.session.calls.get() == 0 && f.nextStarts.isEmpty()); f.owner.close("key")
     }
     test { // A late cancel cannot destroy completed raw or race close past next.
         val f = Fixture(); f.loaded()
@@ -145,9 +151,12 @@ fun main() {
         f.owner.close("key"); f.gate.acquire("legacy"); f.gate.release("legacy")
     }
     test {
-        val f = Fixture(); f.loaded(); check(f.owner.next("key", first, "a").status == "published")
-        check(f.owner.next("key", ChunkWindow(1, 480000, 600000), "b").status == "published")
-        check(f.session.loads.get() == 1 && f.session.calls.get() == 2); f.owner.close("key")
+        val f = Fixture(); f.loaded(); f.observationFailure = true
+        check(f.owner.next("key", first, "a").status == "published")
+        val second = ChunkWindow(1, 480000, 600000)
+        check(f.owner.next("key", second, "b").status == "published")
+        check(f.session.loads.get() == 1 && f.session.calls.get() == 2 && f.publications == 2)
+        check(f.nextStarts == listOf("key" to first, "key" to second)); f.owner.close("key")
     }
     test {
         val f = Fixture(); f.prepared(); f.owner.close("key"); f.owner.close("key")
