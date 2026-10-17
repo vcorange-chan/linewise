@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+现行固定检查点 **41/60=68.3%**（80/70/70/60/90/40%）。ecd5bc5 新 Release 真机复验已通过同进程 Activity 销毁/重建、原 UUID 连续四窗、Home 后后台推进、终态 25 秒后服务自动退出、普通 Launcher 返回保留原 Dart 进度页及新 SAF 插件重绑；安装 APK SHA 与构建相符、不清用户数据。增加生命周期一项，证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`，前轮服务滞留失败保留。未配置语义服务使后段 NeedsManual，不算整课完成；缓存引擎整机长任务内存仍待实测。下文“待复验”描述保留原批次时点。
+
+Windows 真实四小时素材的同 UUID kill/恢复已保存独立记录 `validation/windows-4h-asr-recovery-20261018.json`：旧模型进程实际退出，新代从已保存原件接受前两块，仅对之后窗口重新推理。连续推进到第 9 块时遇 Whisper 空正文/空词/零宽标记，原 raw 保存后停为 NeedsManual；该兼容修复正在单独核对，不能将已完成恢复测试当成四小时全程通过。用户休息期间继续自动项，需要用户的 API 配置和五段人工试听留待醒后。
+
 ecd5bc5 修复真实四小时 Windows 测试在第二块停止的缺口：原始句子范围有效，但两个零宽词导致旧解析拒整块。现在仅不可靠句子的完整词列表降级，原句和原件不变；旧成功列表的毫秒投影/序列化保持一致，避免改变包含 words 的已有分组请求。exact chunk 的原始 segment 帧界仍严格，超出帧界的词不能借舍入保留。首轮失败及 1 accepted/2 raw、安全退出证据见 `validation/windows-4h-asr-20261018.json`，同 UUID 恢复正在继续；新代码已用原 raw 接受第二块，不重推前两块。完整全功能 Rust 588 passed/20 ignored、严格全功能全目标 Clippy、Flutter 100 passed/8 个原生环境 skips、项目 analyze 均通过，证据 `validation/current-regression-20261018-04.json`。Android 新候选已从固定 ecd5 源构建，Kotlin 修复实际重建/收尾仍待真机；不提前增加 40/60。
 
 默认 Release 真机确认 Activity 同 PID 真销毁/重建能续完原 95 秒任务，但新 Dart 生命周期失去 FGS 清理责任，结束 25 秒后服务仍在；失败证据 `validation/android-release-lifecycle-20261018-01.json` 保留，四小时 Android 推理尚未开始。现改用进程级单个 FlutterEngine，Activity 只是可替换视图，保留原 controller/admission hold/清理责任；通道只捕获 appContext 与弱引用的当前可见 host，旧 host 的迟到回调不能清新 host。原生新任务仍需前台许可，进程死亡仍走原 SQLite 恢复，未新增 Rust 生命周期协议或第二个业务执行器。真实 Android 源码编译及 59 项 JVM 协调回归通过，记 `validation/android-process-engine-20261018-01.json`；尚待修复包实际重建/收尾和新 SAF 验证，不计生命周期通过。单引擎 Dart heap 进程常驻的内存成本交由后续整机测试报告。

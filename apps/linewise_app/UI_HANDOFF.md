@@ -4,6 +4,8 @@
 
 ## 2026-10-18 最新范围与默认 Android 恢复
 
+最新 **41/60=68.3%**（80/70/70/60/90/40%），增加 Android 生命周期检查点。ecd5bc5 Release 实体设备实际销毁/重建 Activity 后保留同一进程、原 UUID 和连续四个识别窗口；Home 后继续识别，终态 25 秒后服务自动退出，普通 Launcher 返回原 Dart 进度页，再次 SAF 选择正常。证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`；前轮服务滞留失败不改。未配置语义服务仍是 NeedsManual，不算整课完成，长期内存与人工试听仍另验。以下进度及“待复验”均保留对应历史批次。
+
 当前 **40/60=66.7%**，两端已归档的 AB 循环与倍率实测补勾一项（分阶段 80/70/70/60/80/40%，见 PROGRESS）。Android SAF 私有封存/授权回收后恢复也已计入：实际默认界面的 A 识别中取消保留三块；B 杀进程后按原 UUID 继续，新任期只识别尚未完成的块 1/2/3，原块 0 字节不变，最终四块 accepted/manifest 完整；系统已无本 App URI grant，Home 期间仍识别、返回同 PID/原任务。见 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后段因空语义配置停在 NeedsManual，用户后来填新 API 会改变已绑定服务身份，不能承诺原任务直接切服务继续；完整 API 验收将明确新建任务。
 
 Windows 03 与 Android 07 的完整范围状态流程均 exit0，Windows 证据 `validation/windows-short-03-summary.json`：同一诊断验证三次真实 EOF 回跳、Rust 已处理 Ended 丢 ACK 后恢复、暂停整句不复播、取消循环/倍率、后续听写复习与正常退出。默认客户端现启用 native ranges，五段人工试听和最终默认包仍待验，未新增毫秒门。下文默认关闭的描述保留其批次时点，不代表当前配置。

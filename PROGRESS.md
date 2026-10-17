@@ -1,6 +1,6 @@
 # 六阶段进度
 
-2026-10-18 当前 **40 / 60 = 66.7%（约 67%）**。用户要求每次关心进度均报告百分比。
+2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
 口径：每阶段固定 10 项验收检查点，六阶段等权。该百分比是检查点完成比例，不是耗时、代码量或可用性预测；部分检查点是模块验收，完整用户流程另列，不以模块测试代替整机验收。后续调整清单须说明原因，不能靠删除未完成项抬高比例。
 
@@ -10,7 +10,7 @@
 | 2 真实制课链 | 7/10 | 70% |
 | 3 媒体与播放 | 7/10 | 70% |
 | 4 Windows 学习闭环 | 6/10 | 60% |
-| 5 Android 产品化 | 8/10 | 80% |
+| 5 Android 产品化 | 9/10 | 90% |
 | 6 稳定与发布 | 4/10 | 40% |
 
 ## 1 契约与平台风险
@@ -70,7 +70,7 @@
 - [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
 - [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
 - [x] Android 学习/听写/复习/播放完整流程（03 真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听验收）
-- [ ] 生命周期、前后台与返回恢复
+- [x] 生命周期、前后台与返回恢复
 - [ ] 小屏布局和设备性能验收
 
 ## 6 稳定与发布
@@ -86,6 +86,8 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+2026-10-18 固定 ecd5bc5 Release APK 已在实体 Android 上完成生命周期复验，增加阶段 5 一项，总 **41/60=68.3%**（80/70/70/60/90/40%）。安装包哈希相符、不清数据；实际销毁旧 Activity 并创建新 Activity、PID 不变，原 UUID 的四个识别窗口连续。第二窗后 Home，下一窗实际后台开始；结束 25 秒后服务自动消失，普通 Launcher 返回保留原 Dart 进度页与任务，再次 SAF 选择返回私有副本成功。证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`；前轮服务滞留失败记录不改。后段因未配置语义服务 NeedsManual，不算完整制课；长任务性能、用户 API 和人工试听仍未完成。
 
 2026-10-18 用户休息期间继续自动项：d724b222 固定源已实际产出 Windows ZIP 和双 ABI Android Release APK（开发证书），后者已保留数据更新安装、安装 APK 哈希相符。新 ZIP 的四项实际原生回归、全量 Flutter 100 passed/4 个环境 skips、项目 analyze、六页有内容小屏回归通过；默认 Windows 隐藏启动仅证明 DLL/握手，未验可见 GUI 或正常关闭。自然课程 TXT 的置信不足阅读降级及移除测试外部文件后原 UUID 重放通过；不算自然对齐成功。证据见 `validation/releases/geek-candidate-d724b222.json`、`validation/windows-geek-candidate-01-summary.json`、`validation/current-client-regression-20261018-07.json`、`validation/natural-text-fallback-20261018-01.json`。默认 Android 短任务/真正 Activity 重建及四小时真实推理继续，API 填写与五段人工试听待用户醒后；本批不提前勾最终交付和整机项，总数仍 40/60。
 
