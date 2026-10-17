@@ -1,0 +1,181 @@
+{
+  "validation_id": "geek-candidate-d724b222",
+  "source_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+  "source_tree": "692806c9ad0ef55e12d48bc036c7b39751cecc0c",
+  "source_worktree": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01",
+  "source_status_at_completion": "clean",
+  "classification": "self-use candidate; runtime acceptance recorded separately",
+  "checks_skipped": true,
+  "prior_regressions": [
+    "validation/current-regression-20261018-03.json",
+    "validation/current-client-regression-20261018-07.json"
+  ],
+  "packaging_fix": {
+    "commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+    "release_checks_passed": 16,
+    "native_identity_checks_passed": 11,
+    "canonical_notice_bytes": 1078,
+    "canonical_notice_sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+  },
+  "invocations": [
+    {
+      "session": 16732,
+      "target": "Both",
+      "exit_code": 1,
+      "source_commit": "da66026a7ee29b999a30ce4bb333a8fa757f5da8",
+      "failure": "Windows MSBuild MAX_PATH",
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release-both-build.log",
+        "bytes": 1524,
+        "sha256": "8a545de3ec734bd8fda281f49410790be1e5c5b9b44008a27b7b46abc1176930"
+      }
+    },
+    {
+      "session": 11959,
+      "target": "Both",
+      "exit_code": 1,
+      "source_commit": "da66026a7ee29b999a30ce4bb333a8fa757f5da8",
+      "windows_compile": "passed",
+      "failure": "canonical LF notice rejected by historical CRLF hash",
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release-both-shortpath-build.log",
+        "bytes": 1594,
+        "sha256": "6a1902382865e08054123d88ffdd19fc6a36e4cef2f9d03fa1a488d00ff98bf9"
+      }
+    },
+    {
+      "session": 16090,
+      "target": "Both",
+      "exit_code": 1,
+      "source_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+      "windows_release_and_package_gates": "passed",
+      "failure": "Android Kotlin incremental cache C: versus W: roots",
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release-both-d724b22-build.log",
+        "bytes": 1571,
+        "sha256": "0a21d1909474b93a26c7e6fc9a794c96e86e60a2202418d7f95ba0e591fe2805"
+      }
+    },
+    {
+      "session": 17023,
+      "target": "Android",
+      "exit_code": 0,
+      "source_commit": "d724b2227bf51adbc8bfbf40b6a25c839c988733",
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release-android-d724b22-build.log",
+        "bytes": 5349,
+        "sha256": "9dd283c298140ff6a1d0d97d7f600ce9ac98e4087b1dcbfe8aff722dee24e500"
+      }
+    }
+  ],
+  "windows": {
+    "artifact": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release\\OMP-geek-windows-x64-d724b222.zip",
+      "bytes": 37680753,
+      "sha256": "dbed163ce98f33e82207a122e2e2877052089c8515d95ec0bd04781e956fcba0"
+    },
+    "install_manifest": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\install_manifest.txt",
+      "bytes": 2083,
+      "sha256": "c31c0d4ffc211e08e5a16b807c7e24f12a8e5af7e738ed98e0521be8ca260097"
+    },
+    "gates": [
+      "actual Release compile",
+      "core runtime contents and generated install manifest",
+      "exact canonical media notice copied and verified in ZIP"
+    ],
+    "standalone_windows_manifest": "not emitted; Windows completed within failed Both invocation",
+    "runtime_validation_at_recording": "handed off, not claimed by this packaging record"
+  },
+  "android": {
+    "artifact": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release\\OMP-geek-android-d724b222.apk",
+      "bytes": 88383369,
+      "sha256": "4a2e41b7421295676100a9b72f42db73c42330c8c3dd903db48f5bf3e8bbed72"
+    },
+    "official_single_target_manifest": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\geek-release\\manifest-d724b222-Android.json",
+      "bytes": 3504,
+      "sha256": "263b2198cfaac0b1cfe5ad26c5c6cccfd3d7fbd0c63678bfc22ae33c1bbc239c"
+    },
+    "gates": [
+      "actual Release compile",
+      "arm64-v8a and x86_64 FFI and whisper ELF machine and 16KiB LOAD alignment",
+      "packaged JNI exact bytes and unchanged source-bound inputs",
+      "exact canonical media notice",
+      "apksigner public signature verification"
+    ],
+    "package": "dev.linewise.linewise_app",
+    "version_name": "1.0.0",
+    "version_code": 1,
+    "debuggable": false,
+    "manifest_tool": "Android SDK build-tools/36.1.0/aapt.exe dump badging",
+    "signing": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "runtime_validation_at_recording": "handed off to physical device, not yet reported"
+  },
+  "fresh_jni": {
+    "summary": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\target\\media-jni-builds\\20261017T173321Z-f2a0f79680fb\\summary.json",
+      "bytes": 4595,
+      "sha256": "3d35176170f67b367414933239a77eef03b1853c3fd70c72202418ea32be9fc8"
+    },
+    "model_run": false,
+    "overlay": null,
+    "inputs": [
+      {
+        "abi": "arm64-v8a",
+        "bytes": 1781104,
+        "sha256": "8ac1a63b8d21e7b969fa37a5396348ce765c806074264c5a397d07d92e0feb79",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null,
+        "adapter_inputs": {
+          "version": 1,
+          "sources": {
+            "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+            "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+            "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+            "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+            "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+            "crates/linewise-media/android/build_whisper.py": "102527b6e1f99e62ef343190daf7c34b340b5873be6abe4b5a0d18ff8fbf8e1c"
+          },
+          "decoder_init_overlay": null
+        },
+        "build_run_id": "20261017T173321Z-f2a0f79680fb"
+      },
+      {
+        "abi": "x86_64",
+        "bytes": 2074152,
+        "sha256": "4fb15bd99bcd2a8e1f9960df79929b20665df3752f13e8a22054ebf3a22b4b52",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null,
+        "adapter_inputs": {
+          "version": 1,
+          "sources": {
+            "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+            "crates/linewise-media/android/src/main/cpp/native_response.hpp": "394fff202d09921d99828f0e9e6a30bba7cb1f5c5bf26adbdd15fadc86402265",
+            "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+            "crates/linewise-media/android/src/main/cpp/native_session.hpp": "7637fc99cc5195bc433d93c65b9b265670f0f1154bf145ad271dae02b9075880",
+            "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+            "crates/linewise-media/android/build_whisper.py": "102527b6e1f99e62ef343190daf7c34b340b5873be6abe4b5a0d18ff8fbf8e1c"
+          },
+          "decoder_init_overlay": null
+        },
+        "build_run_id": "20261017T173321Z-f2a0f79680fb"
+      }
+    ]
+  },
+  "limits": [
+    "No successful Both manifest exists; successful Windows phase and later Android single-target success are reported separately.",
+    "The package uses the existing Android development certificate; no private key was copied or inspected and distribution identity is unconfirmed.",
+    "The full third-party media license review has not been reported complete; this record only verifies the pinned whisper notice.",
+    "No installation, model inference, five-material human listening, or external semantic service quality is accepted by packaging checks.",
+    "Only this worktree temporary W: mapping was created; retained until all dependent checks finish, then removed separately."
+  ]
+}
