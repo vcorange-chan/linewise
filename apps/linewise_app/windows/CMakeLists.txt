@@ -57,6 +57,24 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# The pinned media_kit ANGLE archive also bundles an auxiliary Chromium zlib
+# that imports Debug CRT. None of the shipped normal/delay imports references
+# it; the exact ANGLE DLLs pass all plugin backend offscreen probes without it.
+# Only this known source and digest may be omitted from non-Debug installs.
+# Keep the vendor cache intact and stop for review if the upstream bytes change.
+set(OMP_ANGLE_AUXILIARY_ZLIB "${CMAKE_BINARY_DIR}/ANGLE/zlib.dll")
+set(OMP_ANGLE_AUXILIARY_ZLIB_SHA256
+  "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4")
+set(OMP_RUNTIME_BUNDLED_LIBRARIES "")
+set(OMP_DEBUG_ONLY_BUNDLED_LIBRARIES "")
+foreach(BUNDLED_LIBRARY IN LISTS PLUGIN_BUNDLED_LIBRARIES)
+  if(BUNDLED_LIBRARY STREQUAL OMP_ANGLE_AUXILIARY_ZLIB)
+    list(APPEND OMP_DEBUG_ONLY_BUNDLED_LIBRARIES "${BUNDLED_LIBRARY}")
+  else()
+    list(APPEND OMP_RUNTIME_BUNDLED_LIBRARIES "${BUNDLED_LIBRARY}")
+  endif()
+endforeach()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -81,8 +99,35 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
-if(PLUGIN_BUNDLED_LIBRARIES)
-  install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
+if(OMP_DEBUG_ONLY_BUNDLED_LIBRARIES)
+  # The archive is unpacked at build time, so validate source bytes during
+  # installation rather than requiring an old cache during configuration.
+  # A previous build may have already installed this exact vendor file. Only
+  # remove that single known artifact; never delete a directory or other zlib.
+  install(CODE "
+    string(TOUPPER \"\${CMAKE_INSTALL_CONFIG_NAME}\" OMP_RUNTIME_CONFIG)
+    if(NOT OMP_RUNTIME_CONFIG STREQUAL \"DEBUG\")
+      file(SHA256 \"${OMP_ANGLE_AUXILIARY_ZLIB}\" OMP_ANGLE_ZLIB_ACTUAL_SHA256)
+      if(NOT OMP_ANGLE_ZLIB_ACTUAL_SHA256 STREQUAL \"${OMP_ANGLE_AUXILIARY_ZLIB_SHA256}\")
+        message(FATAL_ERROR \"ANGLE auxiliary zlib changed; review its runtime dependencies before packaging.\")
+      endif()
+      set(OMP_STALE_ANGLE_ZLIB \"${INSTALL_BUNDLE_LIB_DIR}/zlib.dll\")
+      if(EXISTS \"\${OMP_STALE_ANGLE_ZLIB}\")
+        file(SHA256 \"\${OMP_STALE_ANGLE_ZLIB}\" OMP_STALE_ANGLE_ZLIB_SHA256)
+        if(NOT OMP_STALE_ANGLE_ZLIB_SHA256 STREQUAL \"${OMP_ANGLE_AUXILIARY_ZLIB_SHA256}\")
+          message(FATAL_ERROR \"Unexpected zlib.dll in non-Debug output; review it before packaging.\")
+        endif()
+        file(REMOVE \"\${OMP_STALE_ANGLE_ZLIB}\")
+      endif()
+    endif()
+    " COMPONENT Runtime)
+  install(FILES "${OMP_DEBUG_ONLY_BUNDLED_LIBRARIES}"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    CONFIGURATIONS Debug
+    COMPONENT Runtime)
+endif()
+if(OMP_RUNTIME_BUNDLED_LIBRARIES)
+  install(FILES "${OMP_RUNTIME_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()

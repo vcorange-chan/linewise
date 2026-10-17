@@ -8,7 +8,7 @@
 - 两端 **14e011d 候选均已构建**，文件、哈希和边界见 `validation/releases/geek-candidate-14e011d5.md`。已安装实体设备的是 **ecd5bc5 Release**，新 14e Android 包尚未安装。同 PID Activity 真销毁/重建、原任务连续执行、后台完成自动服务退出、返回原 Dart 页面及 SAF 重绑已过，见 `android-release-lifecycle-20261018-02.json`；默认无音频 TXT 阅读稿另见 `android-release-reading-20261018-02.json`（两者均在 `crates/linewise-media/android/validation/`）。不为更新中断在跑的测试。
 - 两端真实四小时素材推理均在运行。Windows 沿同 UUID 重放已存原件后继续缺块，Android 使用默认入口/后台完整 App；尚无全程或长期内存通过结论。当前私有状态分别为 `target/windows-4h-asr-20261018/20261017T180722Z/status.json` 与 `target/android-release-4h/20261018-01/working.json`。源是重复自然课程素材，不是独立录制四小时。
 - 自配工具与首次操作见 `GEEK_QUICKSTART.md`，醒后操作见 `validation/MANUAL_GEEK_ACCEPTANCE.md`。400MB 为优化目标；现行句末暂停按 functional_v3，不恢复毫秒专项。开发签名及媒体许可交付仍分别待收口。
-- Windows PE 静态盘点另发现发布依赖缺口：EXE 需要包外 VC v14 x64 运行库（MSVC 14.44 工具链），官方安装前置已补入指南；随包 `zlib.dll` 更导入 Debug CRT（`ucrtbased.dll`/`vcruntime140d.dll`），正在追来源/加载关系并补发布守门，14e ZIP 不作最终干净机交付。此前当前开发机的 DLL 测试不能反证这个缺口；不修改旧候选包、不拷调试 DLL 绕过。
+- Windows PE 静态盘点发现 EXE 需要包外 VC v14 x64 运行库（MSVC 14.44 工具链），官方前置已补入指南；固定上游 ANGLE 另带导入 Debug CRT 的辅助 `zlib.dll`，14e ZIP 保留为旧问题候选。新增普通/延迟 PE 导入守门已真实拒绝该包。精确插件路径+已知 SHA 的 non-Debug 排除已实现，未知源码/旧输出拒绝且不删除，Debug 保留，厂商缓存不改。独立副本去除此库后五种 EGL/GLES 离屏像素实测通过；真实 CMake 六种配置/边界通过，见 `validation/windows-angle-auxiliary-20261018-01.json`。仍需新 Release 构建/PE 守门，不宣称完整 GUI、纹理共享或干净机通过。
 
 以下保留各批次当时的判断、进度和待验项目，供追溯；其中“当前”“待复验”等字样仅表示该批次时点，不能覆盖上面的接续快照。失败报告和旧数值不回改。
 

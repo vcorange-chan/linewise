@@ -1,0 +1,184 @@
+{
+  "validation_id": "windows-angle-auxiliary-20261018-01",
+  "source_artifact": "14e011d5 retained original candidate",
+  "status": "offscreen_and_actual_CMake_policy_passed_new_release_pending",
+  "original_artifact_unchanged": true,
+  "vendor_source_unchanged": true,
+  "original_problem": "Pinned ANGLE auxiliary zlib.dll imports Debug CRT; no other shipped PE normal/delay import refers to it",
+  "debug_auxiliary_sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4",
+  "independent_static_proof": "validation/windows-pe-dependencies-14e-20261018-01.json",
+  "offscreen": [
+    {
+      "mode": "plugin_d3d11",
+      "elapsed_seconds": 0.3279999999940628,
+      "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7085)",
+      "egl_version": [
+        1,
+        5
+      ],
+      "pixel": [
+        64,
+        128,
+        191,
+        255
+      ],
+      "gl_error": "0x0",
+      "loaded_zlib": [],
+      "loaded_debug_crt": []
+    },
+    {
+      "mode": "plugin_d3d11_9_3",
+      "elapsed_seconds": 0.28100000000267755,
+      "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_4_0_level_9_3 ps_4_0_level_9_3, D3D11-32.0.101.7085)",
+      "egl_version": [
+        1,
+        5
+      ],
+      "pixel": [
+        64,
+        128,
+        191,
+        255
+      ],
+      "gl_error": "0x0",
+      "loaded_zlib": [],
+      "loaded_debug_crt": []
+    },
+    {
+      "mode": "plugin_d3d9_hardware",
+      "elapsed_seconds": 0.4539999999979045,
+      "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D9Ex vs_3_0 ps_3_0, igdumdim64.dll -32.0.101.7085)",
+      "egl_version": [
+        1,
+        5
+      ],
+      "pixel": [
+        64,
+        128,
+        191,
+        255
+      ],
+      "gl_error": "0x0",
+      "loaded_zlib": [],
+      "loaded_debug_crt": []
+    },
+    {
+      "mode": "plugin_last_fallback",
+      "elapsed_seconds": 0.25,
+      "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7085)",
+      "egl_version": [
+        1,
+        5
+      ],
+      "pixel": [
+        64,
+        128,
+        191,
+        255
+      ],
+      "gl_error": "0x0",
+      "loaded_zlib": [],
+      "loaded_debug_crt": []
+    },
+    {
+      "mode": "additional_warp",
+      "elapsed_seconds": 0.25,
+      "renderer": "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.9711)",
+      "egl_version": [
+        1,
+        5
+      ],
+      "pixel": [
+        64,
+        128,
+        191,
+        255
+      ],
+      "gl_error": "0x0",
+      "loaded_zlib": [],
+      "loaded_debug_crt": []
+    }
+  ],
+  "cmake_actual_cases": [
+    {
+      "case": "release",
+      "configuration": "Release",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 0,
+      "verified": "known_stale_artifact_removed_and_not_installed",
+      "source_file_retained": true
+    },
+    {
+      "case": "debug",
+      "configuration": "Debug",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 0,
+      "verified": "debug_retained",
+      "source_file_retained": true
+    },
+    {
+      "case": "lowercase-debug",
+      "configuration": "debug",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 0,
+      "verified": "debug_retained",
+      "source_file_retained": true
+    },
+    {
+      "case": "unknown-source",
+      "configuration": "Release",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 1,
+      "verified": "rejected_unknown_source",
+      "source_file_retained": true
+    },
+    {
+      "case": "unknown-output",
+      "configuration": "Release",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 1,
+      "verified": "rejected_unknown_output_without_deletion",
+      "source_file_retained": true
+    },
+    {
+      "case": "different-source",
+      "configuration": "Release",
+      "configure_without_unpacked_cache_passed": true,
+      "install_exit_code": 0,
+      "verified": "different_origin_not_filtered",
+      "source_file_retained": true
+    }
+  ],
+  "cmake_source_sha256": "84e3154e36545e42aae13eae823cdeacfe6ff0b25e89b3d98549614706e3e3b7",
+  "artifacts": [
+    {
+      "path": "target/windows-angle-no-zlib-01/summary.json",
+      "sha256": "3eccfc960cfeadbde0bd73bbdba3a3a99541e1952edb503d36fc77da52a368e2"
+    },
+    {
+      "path": "target/cmake-angle-policy-01/summary.json",
+      "sha256": "d648ef688e8e7c97bb6f8186f491354aade36fcc82145945a651e5857a4a3ec3"
+    },
+    {
+      "path": "target/angle_no_zlib_probe_01.py",
+      "sha256": "5116d6aa627d1d2daff9ce9d25e5e94088410382cf0298dc0c742e4f56e087a7"
+    },
+    {
+      "path": "target/cmake_angle_policy_probe_01.py",
+      "sha256": "4f397388d1bbcc3ba4debfefdab55ceafbf21b368635987836d6a73fec1177a4"
+    }
+  ],
+  "implementation_scope": [
+    "Only exact CMAKE_BINARY_DIR/ANGLE/zlib.dll with known SHA omitted for non-Debug installs",
+    "SHA checked after build-time vendor unpack, during installation",
+    "Debug/debug keep original vendor file",
+    "Only known existing single output artifact removed; unknown source or output causes failure without deletion",
+    "Different source with same basename is not filtered; vendor cache and original candidate retained"
+  ],
+  "limits": [
+    "Offscreen pbuffer only; no Flutter GUI, video texture sharing or full playback acceptance",
+    "Current development host, not clean Windows machine or all devices",
+    "Fresh corrected Release package and PE guard must still pass",
+    "No project progress increased from this evidence"
+  ]
+}
