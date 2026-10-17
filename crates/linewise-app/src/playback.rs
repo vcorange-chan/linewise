@@ -71,6 +71,7 @@ pub enum PlaybackIntent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlaybackView {
+    pub progress_dirty: bool,
     pub source_path: Option<String>,
     pub material_id: String,
     pub sentence_id: String,
@@ -87,7 +88,63 @@ pub struct PlaybackView {
     pub rate: f64,
     pub seek_ms: Option<u64>,
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavePlaybackRequest {
+    pub request_id: String,
+    pub material_id: String,
+    pub sentence_id: String,
+    pub position_ms: u64,
+    pub mode: PlaybackMode,
+    pub pending_mode: Option<PlaybackMode>,
+    pub rate: f64,
+    pub now_ms: i64,
+}
 impl App {
+    pub fn save_playback(
+        &self,
+        request: SavePlaybackRequest,
+    ) -> Result<linewise_core::playback::PlaybackBookmark, AppError> {
+        crate::workspace::valid_command(&request.request_id, request.now_ms)?;
+        let fingerprint = linewise_core::cachekey::content_hash(
+            &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
+        );
+        if let linewise_core::ports::IdemBegin::Replayed(bytes) =
+            self.stores
+                .idempotency
+                .begin(&request.request_id, &fingerprint, request.now_ms)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        let course = self.course(&request.material_id)?;
+        let index = course
+            .sentences
+            .iter()
+            .position(|s| s.sentence_id == request.sentence_id)
+            .ok_or_else(|| AppError::Invalid("bookmark sentence not in course".into()))?;
+        let (start, end) = course.sentences[index]
+            .start_ms
+            .zip(course.sentences[index].end_ms)
+            .ok_or_else(|| AppError::Invalid("reading draft has no playback progress".into()))?;
+        let mut bookmark = linewise_core::playback::PlaybackBookmark {
+            material_id: request.material_id,
+            sentence_id: request.sentence_id,
+            position_ms: request.position_ms,
+            mode: request.mode,
+            pending_mode: request.pending_mode,
+            rate: request.rate,
+            updated_at: request.now_ms,
+        };
+        let mut state = linewise_core::playback::PlaybackState::new();
+        state
+            .restore(&bookmark, index, start, end)
+            .map_err(|e| AppError::Invalid(e.into()))?;
+        bookmark.position_ms = state.position_ms;
+        Ok(self
+            .stores
+            .learning
+            .save_bookmark(&request.request_id, &fingerprint, &bookmark)?)
+    }
     pub fn begin_media_command(
         &self,
         key: &str,
@@ -207,6 +264,17 @@ impl App {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             state.position_ms = bounds[0].0;
+            if let Some(bookmark) = self.stores.learning.bookmark(material_id)? {
+                if let Some(index) = course
+                    .sentences
+                    .iter()
+                    .position(|s| s.sentence_id == bookmark.sentence_id)
+                {
+                    state
+                        .restore(&bookmark, index, bounds[index].0, bounds[index].1)
+                        .map_err(|e| AppError::Invalid(e.into()))?;
+                }
+            }
             let clean_ready = assets.as_ref().is_some_and(|a| {
                 self.audio_plan(material_id)
                     .is_ok_and(|plan| plan == a.contract.mute_spans)
@@ -239,6 +307,12 @@ fn apply_cached(
     let assets = &session.assets;
     let (current_start, current_end) = session.bounds[state.sentence_index];
     let mut seek = None;
+    let prior_sentence = state.sentence_index;
+    let was_playing = state.playing;
+    let explicit_progress = !matches!(
+        &intent,
+        PlaybackIntent::Snapshot {} | PlaybackIntent::Tick { .. }
+    );
     match intent {
         PlaybackIntent::Snapshot {} => {}
         PlaybackIntent::Select { sentence_id } => {
@@ -297,6 +371,9 @@ fn apply_cached(
         AudioTrack::Clean => sentence.clean_text.clone(),
     };
     Ok(PlaybackView {
+        progress_dirty: explicit_progress
+            || prior_sentence != state.sentence_index
+            || (was_playing && !state.playing),
         source_path,
         material_id: material_id.into(),
         sentence_id: sentence.sentence_id.clone(),

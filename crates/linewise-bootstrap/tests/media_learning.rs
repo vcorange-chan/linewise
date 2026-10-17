@@ -122,6 +122,7 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
         .unwrap()
         .unwrap();
     assert!(!paused.playing);
+    assert!(paused.progress_dirty);
     assert_eq!(paused.audio_track, AudioTrack::Clean);
     assert_eq!(
         paused.audio_path.as_deref(),

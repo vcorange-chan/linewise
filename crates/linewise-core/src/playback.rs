@@ -13,6 +13,17 @@ pub enum AudioTrack {
     Raw,
     Clean,
 }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlaybackBookmark {
+    pub material_id: String,
+    pub sentence_id: String,
+    pub position_ms: u64,
+    pub mode: PlaybackMode,
+    pub pending_mode: Option<PlaybackMode>,
+    pub rate: f64,
+    pub updated_at: i64,
+}
 #[derive(Debug, Clone)]
 pub struct PlaybackState {
     pub mode: PlaybackMode,
@@ -26,6 +37,25 @@ pub struct PlaybackState {
 impl PlaybackState {
     pub fn new() -> Self {
         Self::default()
+    }
+    /// Resume position and preferences without starting a device or audio.
+    pub fn restore(
+        &mut self,
+        bookmark: &PlaybackBookmark,
+        index: usize,
+        start: u64,
+        end: u64,
+    ) -> Result<(), &'static str> {
+        if start >= end {
+            return Err("invalid sentence bounds");
+        }
+        self.set_rate(bookmark.rate)?;
+        self.select(index, start);
+        self.position_ms = bookmark.position_ms.clamp(start, end);
+        self.mode = bookmark.mode;
+        self.pending_mode = bookmark.pending_mode;
+        self.playing = false;
+        Ok(())
     }
     pub fn track(&self) -> AudioTrack {
         match self.mode {

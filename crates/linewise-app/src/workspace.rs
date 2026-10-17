@@ -82,6 +82,7 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    SavePlayback(crate::playback::SavePlaybackRequest),
     LearningSettings {},
     SetLearningSettings(SetLearningSettingsRequest),
     Review(crate::review::ReviewRequest),
@@ -117,7 +118,7 @@ fn seed_card(id: &str, now: i64) -> SentenceCard {
         updated_at: now,
     }
 }
-fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
+pub(crate) fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
     if !valid_request_id(id) || !(0..=253_402_214_400_000).contains(&now) {
         return Err(AppError::Invalid(
             "valid request UUID v7 and timestamp required".into(),
@@ -487,6 +488,9 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::SavePlayback(request) => {
+                serde_json::to_value(self.save_playback(request)?)
+            }
             WorkspaceCommand::LearningSettings {} => {
                 serde_json::to_value(self.learning_settings()?)
             }

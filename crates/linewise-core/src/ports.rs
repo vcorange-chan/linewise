@@ -97,6 +97,16 @@ pub struct LearningMutation {
     pub wrong_words: Vec<crate::learning::WrongWordRecord>,
 }
 pub trait LearningRepo: Send + Sync {
+    fn bookmark(
+        &self,
+        material_id: &str,
+    ) -> Result<Option<crate::playback::PlaybackBookmark>, StorageError>;
+    fn save_bookmark(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        bookmark: &crate::playback::PlaybackBookmark,
+    ) -> Result<crate::playback::PlaybackBookmark, StorageError>;
     fn settings(&self) -> Result<crate::learning::LearningSettings, StorageError>;
     /// Preference and command response are committed atomically.
     fn save_settings(

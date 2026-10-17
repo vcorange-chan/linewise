@@ -9,6 +9,30 @@ fn card(connection: &Connection, id: &str) -> Result<Option<SentenceCard>, Stora
         sentence_id:r.get(0)?,due_at:r.get(1)?,stability:r.get(2)?,difficulty:r.get(3)?,reps:r.get(4)?,lapses:r.get(5)?,last_review_at:r.get(6)?,updated_at:r.get(7)?
     })).optional().map_err(io)
 }
+fn bookmark(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<linewise_core::playback::PlaybackBookmark>, StorageError> {
+    let json: Option<String> = connection
+        .query_row(
+            "SELECT json FROM playback_bookmarks WHERE material_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    json.map(|s| serde_json::from_str(&s).map_err(corrupt))
+        .transpose()
+}
+fn bookmark_preference(
+    bookmark: &linewise_core::playback::PlaybackBookmark,
+) -> Result<linewise_core::lww::PreferenceRecord, StorageError> {
+    Ok(linewise_core::lww::PreferenceRecord {
+        scope: bookmark.material_id.clone(),
+        payload: serde_json::to_string(bookmark).map_err(corrupt)?,
+        updated_at: bookmark.updated_at,
+    })
+}
 fn result(
     connection: &Connection,
     id: &str,
@@ -31,6 +55,83 @@ fn result(
     }
 }
 impl LearningRepo for SqliteStores {
+    fn bookmark(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::playback::PlaybackBookmark>, StorageError> {
+        bookmark(&*self.lock()?, id)
+    }
+    fn save_bookmark(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        next: &linewise_core::playback::PlaybackBookmark,
+    ) -> Result<linewise_core::playback::PlaybackBookmark, StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        let envelope: Option<(String, Option<Vec<u8>>)> = tx
+            .query_row(
+                "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+                [request_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let Some((hash, result)) = envelope else {
+            return Err(StorageError::Conflict(
+                "missing playback save envelope".into(),
+            ));
+        };
+        if hash != fingerprint {
+            return Err(StorageError::Conflict("playback UUID input changed".into()));
+        }
+        if let Some(result) = result {
+            return serde_json::from_slice(&result).map_err(corrupt);
+        }
+        let owner: Option<(String, String)> = tx
+            .query_row(
+                "SELECT material_id,json FROM sentences WHERE sentence_id=?1",
+                [&next.sentence_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let Some((material_id, sentence)) = owner else {
+            return Err(StorageError::Conflict("bookmark sentence missing".into()));
+        };
+        if material_id != next.material_id {
+            return Err(StorageError::Conflict(
+                "bookmark sentence ownership mismatch".into(),
+            ));
+        }
+        let sentence: linewise_core::Sentence = serde_json::from_str(&sentence).map_err(corrupt)?;
+        if next.position_ms < sentence.start_ms
+            || next.position_ms > sentence.end_ms
+            || !(0..=253_402_214_400_000).contains(&next.updated_at)
+        {
+            return Err(corrupt("invalid bookmark position or clock"));
+        }
+        linewise_core::playback::PlaybackState::new()
+            .set_rate(next.rate)
+            .map_err(corrupt)?;
+        let mut selected = next.clone();
+        if let Some(old) = bookmark(&tx, &next.material_id)? {
+            let old_record = bookmark_preference(&old)?;
+            let next_record = bookmark_preference(next)?;
+            if linewise_core::lww::lww_merge(&old_record, &next_record) == &old_record {
+                selected = old;
+            }
+        }
+        let json = serde_json::to_string(&selected).map_err(corrupt)?;
+        tx.execute("INSERT INTO playback_bookmarks(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![selected.material_id,json]).map_err(io)?;
+        tx.execute(
+            "UPDATE idempotency_keys SET result=?2 WHERE key=?1",
+            params![request_id, json.as_bytes()],
+        )
+        .map_err(io)?;
+        tx.commit().map_err(io)?;
+        Ok(selected)
+    }
     fn settings(&self) -> Result<linewise_core::learning::LearningSettings, StorageError> {
         let json: Option<String> = self
             .lock()?

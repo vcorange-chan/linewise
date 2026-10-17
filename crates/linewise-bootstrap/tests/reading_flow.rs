@@ -50,6 +50,18 @@ fn text_without_audio_survives_restart_without_inventing_a_timeline() {
             .playback(&result.material_id, PlaybackIntent::Play {})
             .is_err());
         assert!(app
+            .save_playback(linewise_app::playback::SavePlaybackRequest {
+                request_id: "019a0000-0000-7000-8000-000000000084".into(),
+                material_id: result.material_id.clone(),
+                sentence_id: course.sentences[0].sentence_id.clone(),
+                position_ms: 0,
+                mode: linewise_core::playback::PlaybackMode::Continuous,
+                pending_mode: None,
+                rate: 1.0,
+                now_ms: 200,
+            })
+            .is_err());
+        assert!(app
             .submit_dictation(linewise_app::workspace::DictationRequest {
                 request_id: "019a0000-0000-7000-8000-000000000082".into(),
                 material_id: result.material_id.clone(),
