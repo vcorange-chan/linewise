@@ -2,6 +2,12 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+06 真机短流程已完整通过：真实 EOF 三次回跳、Rust 已处理 Ended 后丢一次回执并按原代恢复、暂停整句不复播、取消循环/倍率、听写复习和关闭重开均通过；人工试听仍未验收。独立观察同时发现默认清理缺口：制课完成、App/播放器仍活着时，NativeMediaService 仍在前台，不能用诊断 finally 的显式 stop 改记自动收尾成功。证据 `crates/linewise-media/android/validation/android-native-ranges-20261017-06.json` 分列两项结论。
+
+本批补齐旧媒体入口的服务归属：默认学习流程的 `attach` 仍调用直接解码，原先可在队列服务停止后重新启动未登记清理责任的服务。`attach/import_audio` 现在保护完整本地操作，仅实际 decode/transcribe 前取得并登记平台服务，缓存复用不多启动；解码返回到 Rust 挂接完成之间不允许空闲队列清理，结束后旧空闲快照失效，下次完整空闲观察再收尾。15 项生命周期/Android 传输定向回归和 analyze 通过；首轮受限环境无法打开 Flutter SDK lockfile，正常权限复跑通过。此修复尚待 07 新包自动收尾验证，不将 06 失败回改。
+
+Windows 默认 Release 03 的固定 DLL 与同源 fresh headless 已实际完成桥接和字幕导入两项原生专项（`validation/windows-release-03-native-summary.json`）；此前 Flutter 全量的两个环境 skip 现在有独立实测记录，不回写原命令的跳过数。默认窗口/文件选择器/完整 Windows GUI 验收仍未通过；新 short-flow 02 正在复验退出修复，使用隔离资料库和明确本机语义夹具。当前总进度保持 38/60。
+
 默认队列的FGS生命周期接线已实现，尚待06新包：`NativeRuntimeLifetime`只串行平台start/stop，不串行整个业务请求；原ACK查询到提交/Resume ACK全过程保护pending，并在开始和结束使旧空闲快照失效。每次可见admission都真实核系统许可，owned只记清理责任，不缓存FGS有效性。只有Rust完整空闲投影、无旧legacy活动以及本机gate不busy时请求清理；stop失败不覆盖成功查询/业务结果，保留清理责任供下次空闲观察。原生stopNativeRuntime改等对应service.onDestroy实际完成（超时仍拒新start），未将该生命周期回执混成JNI资源退出证明；不在decode→ASR间隙停止。最新全Flutter93 passed/2原生环境skip、全项目analyze无问题；Kotlin实际Activity/Service源码编译及原40+服务收条13项通过，后续Native next观察联合回归同样通过。旧非queue legacy入口不据此宣称生命周期统一验收。
 
 05实际模型设置已通过：默认product route系统选择59,707,625B模型、基础校验后私有复制、实际保存、force-stop/默认重启回填同路径/hash；取消选择和坏magic文件均不改旧设置/模型，0残留part。证据 `crates/linewise-media/android/validation/android-default-model-20261017-05.json`，未导出凭据；仅证明基础格式/复制与设置，不假称整权重加载。05范围分支的三轮真实EOF重启、已处理Ended丢ACK后同代重放、暂停整句不复播、取消循环/倍率已取得分项证据，但最后暂停因诊断按钮Element跨await失效导致整轮失败，保留 `android-native-ranges-20261017-05.json`。`invokeActualButton` 已改等待后按Key重新查找当前控件，替换/禁用两项widget反例及analyze通过；不回改05整轮结论。

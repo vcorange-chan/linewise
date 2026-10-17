@@ -5,6 +5,70 @@ import 'package:linewise_app/src/workspace/native_runtime_lifetime.dart';
 
 void main() {
   test(
+    'a later direct media operation owns cleanup through post-decode work',
+    () async {
+      var starts = 0;
+      var stops = 0;
+      final lifetime = NativeRuntimeLifetime(
+        start: () async {
+          starts++;
+        },
+        stop: () async {
+          stops++;
+          return true;
+        },
+      );
+      await lifetime.protectSubmission(lifetime.prepare);
+      expect(
+        await lifetime.stopIfIdle(
+          queueIdle: true,
+          observedEpoch: lifetime.epoch,
+        ),
+        isTrue,
+      );
+      expect(lifetime.owned, isFalse);
+
+      final decoded = Completer<void>();
+      final attached = Completer<void>();
+      final operation = lifetime.protectSubmission(() async {
+        await lifetime.prepare();
+        decoded.complete();
+        // Native decode has returned; the shared attachment has not finished.
+        await attached.future;
+      });
+      await decoded.future;
+      final beforeAttachmentAck = lifetime.epoch;
+      expect(
+        await lifetime.stopIfIdle(
+          queueIdle: true,
+          observedEpoch: beforeAttachmentAck,
+        ),
+        isFalse,
+      );
+      expect(starts, 2);
+      expect(stops, 1);
+      attached.complete();
+      await operation;
+      expect(
+        await lifetime.stopIfIdle(
+          queueIdle: true,
+          observedEpoch: beforeAttachmentAck,
+        ),
+        isFalse,
+      );
+      expect(
+        await lifetime.stopIfIdle(
+          queueIdle: true,
+          observedEpoch: lifetime.epoch,
+        ),
+        isTrue,
+      );
+      expect(stops, 2);
+      expect(lifetime.owned, isFalse);
+    },
+  );
+
+  test(
     'new submission waits for actual stop ACK before starting again',
     () async {
       final enteredStop = Completer<void>();

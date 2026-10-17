@@ -90,6 +90,8 @@ class NativeWorkspaceApi implements WorkspaceApi {
     _activeJob = job;
     try {
       _continueOperation();
+      await _runtime.prepare();
+      _continueOperation();
       await _mediaChannel.invokeMapMethod<String, dynamic>('decode', {
         'jobId': job,
         'sourcePath': source,
@@ -167,7 +169,18 @@ class NativeWorkspaceApi implements WorkspaceApi {
   );
 
   @override
-  Future<dynamic> write(PendingWrite request) async {
+  Future<dynamic> write(PendingWrite request) {
+    if (_androidRuntime &&
+        const {'import_audio', 'attach'}.contains(request.route)) {
+      // Old persisted imports and audio attachment still use direct native IO.
+      // Own that service too, through the whole operation rather than only the
+      // decode call; an idle processing queue cannot stop it between stages.
+      return _runtime.protectSubmission(() => _write(request));
+    }
+    return _write(request);
+  }
+
+  Future<dynamic> _write(PendingWrite request) async {
     if (isQueueSubmission(request.route)) {
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
@@ -203,6 +216,8 @@ class NativeWorkspaceApi implements WorkspaceApi {
             _continueOperation();
             _activeJob = '${request.id}-speech';
             try {
+              await _runtime.prepare();
+              _continueOperation();
               await _mediaChannel.invokeMapMethod<String, dynamic>(
                 'transcribe',
                 {
