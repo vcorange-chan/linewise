@@ -3,6 +3,9 @@ name = "linewise-media"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "linewise L3 媒体运行时绑定：libmpv / whisper.cpp / sherpa-onnx 适配器（占位）"
+description = "本地媒体探测、抽轨、流式 PCM 静音及可注入语音进程边界"
 
 [dependencies]
+linewise-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
