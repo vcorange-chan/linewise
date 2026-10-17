@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 · 非功能需求（NFR）</title><style>
+:root{--bg:#0d1117;--board:#0a0d12;--panel:#161b22;--bd:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#58a6ff;--green:#3fb950;--gold:#d29922;--red:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.75 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 26px 90px}
+h1{font-size:28px;border-bottom:1px solid var(--bd);padding-bottom:10px}
+h2{font-size:21px;color:var(--blue);margin:34px 0 12px;border-left:4px solid var(--blue);padding-left:10px}
+h3{font-size:17px;margin:24px 0 8px;color:#c9d4e1}
+h4{font-size:15px;color:var(--mut)}
+p{margin:8px 0}
+a{color:var(--blue)}
+code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:1px 5px;font:13px Consolas,monospace;color:#79c0ff}
+pre.code{background:#0a0d12;border:1px solid var(--bd);border-radius:10px;padding:14px 16px;overflow-x:auto}
+pre.code code{border:0;padding:0;background:none;color:#c9d4e1;font:12.5px/1.6 Consolas,monospace}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0}
+th,td{border:1px solid var(--bd);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#11161d;color:var(--mut)}
+blockquote{margin:12px 0;border-left:4px solid var(--gold);background:rgba(210,153,34,.07);border-radius:0 9px 9px 0;padding:10px 16px;color:#d8c7a3}
+ul,ol{padding-left:26px}
+li{margin:3px 0}
+hr{border:0;border-top:1px solid var(--bd);margin:26px 0}
+strong{color:#fff}
+.banner{border:1px solid var(--green);background:rgba(63,185,80,.08);border-radius:10px;padding:10px 14px;font-size:13px;margin:16px 0}
+</style></head><body><main class="wrap">
+<div class="banner">本页由 <code>09-非功能需求NFR.md</code> 生成；Markdown 为唯一事实源（2026-10-17）。</div>
+<h1>09 · 非功能需求（NFR）</h1>
+<blockquote>时序 / 性能 / 静音 / 多语种输入渲染 / 内存 / OTA / 任务队列 / 平台 / 隐私。</blockquote>
+<blockquote>全部来自三轮讨论与用户决策，数值为验收口径。</blockquote>
+<hr>
+<h2>1. 播放时序</h2>
+<div style="overflow-x:auto"><table>
+<tr><th>编号</th><th>需求</th><th>指标</th></tr>
+<tr><td>NFR-T1</td><td>句末自动暂停：引擎边界时刻（方案 A）</td><td><strong>绝对值(pause 确认后立即读取的 audio-pts − 句边界目标时刻) ≤30ms</strong>；N≥30 取最大值，冷/热路径分列（ADR-CODEX-03）</td></tr>
+<tr><td>NFR-T2</td><td>变速</td><td>0.5–2.0x，scaletempo 保音高</td></tr>
+<tr><td>NFR-T3</td><td>AB 循环 / 重播本句</td><td>支持，到点精确</td></tr>
+<tr><td>NFR-T4</td><td>双音频换源</td><td>仅在句边界切换（绝不在句中切源）；切换保留播放位置；重载中断 100–300ms 可接受</td></tr>
+<tr><td>NFR-T5</td><td>时间轴不变量</td><td>处理后音频与原始<strong>解码域 PCM 样本数相等</strong>（静音不裁剪，不以压缩帧计；ADR-U0-01），句 start/end 静音前后不变</td></tr>
+</table></div>
+<h3>NFR-T1 验收与诊断口径（2026-10-17 用户裁定）</h3>
+<ul>
+<li><strong>指标版本</strong>：<code>engine_boundary_v2</code>，采用方案 A，替代原「最终音频时钟偏差 ≤80ms、目标 ≤50ms」的验收口径。既有各轮报告、数值和失败结论不回改、不删除，保留旧版本标识；新旧样本不能混算。</li>
+<li><strong>测量顺序</strong>：在原生范围路径（<code>b4ef1f1</code> 系共享边界/generation 契约）实测。以 Rust 下发的同一时间轴句边界为目标；平台确认原生 <code>pause=yes</code> 后立即读取 <code>audio-pts</code>，runner 显式写入 <code>clock_property=audio-pts</code>、pause 确认时刻、采样时刻、读取耗时和本次目标。该次快照偏差的绝对值必须 ≤30ms；不以 <code>time-pos</code> 或软件投影位置代替。</li>
+<li><strong>样本与失败</strong>：N≥30，报告最大值，冷路径与热路径分别列明样本数、最大值及失败/不可计量次数；不能用 P95、平均值或合并值掩盖最差样本。<code>audio-pts</code> 为空（含原生 EOF）、不可读或暂停未确认时不能填 0ms、不能据范围结束事件宣称达标。原生范围路径尚未实际启用或未经验证时，不计本项通过。</li>
+<li><strong>后续时钟</strong>：pause 确认后的 <code>audio-pts</code> 仍可能继续变化，须另存后续快照与相对时间，作为诊断；后续值不覆盖即时快照，也不直接等同扬声器输出时刻。</li>
+<li><strong>扬声器与 drain</strong>：实际静音延迟（引擎停止加输出排空）降为诊断指标，不设门槛，按设备实测报告。完成一次音频环回捕获，报告「最后非零样本时刻 − 引擎停止时刻」的 drain 分布及时间对齐/检测方法；这是输出侧证据，不能从软件时钟推算为已测量。用户基于 drain 存在物理下限、验收口径应与可测物理量对齐作出本次裁定；此前 70–90ms 差值是否全部来自物理 drain 仍待独立输出测量，不登记为已证实根因。</li>
+<li><strong>产品边界</strong>：<code>audio-buffer</code> 保持非产品参数，不进入设置、不按设备分级。若未来 drain 实测要求收紧，另立变更单再议；本次不据猜测改默认缓冲。</li>
+</ul>
+<h2>2. 处理性能</h2>
+<div style="overflow-x:auto"><table>
+<tr><th>编号</th><th>需求</th><th>指标</th></tr>
+<tr><td>NFR-P1</td><td>1h 素材全流程（抽轨→云端 ASR→切句→二次切分→重写→静音→入库，不含翻译缓存未命中排队）</td><td>目标 <strong>≤3min</strong></td></tr>
+<tr><td>NFR-P2</td><td>4h 素材全流程</td><td>任务可中断、关应用后可恢复，完成系统通知；桌面 CPU 本地 ASR 转写约 40–120min 属预期（进度页可见）</td></tr>
+<tr><td>NFR-P3</td><td><strong>静音预处理性能</strong></td><td><strong>4h 音频桌面渲染 ≤8 分钟</strong>（词级时间戳已就绪；FFmpeg 近实时线性处理，本地 CPU、服务端 0 成本）</td></tr>
+<tr><td>NFR-P4</td><td>自带字幕轻量对齐</td><td>仅对含 delete 的句子跑词级 forced alignment；全片对齐非必需（若跑全片，4h 桌面约 10–30min，进度页单列&quot;音频对齐&quot;步骤）</td></tr>
+<tr><td>NFR-P5</td><td>B 类听写延迟</td><td>单句 3–10s，端到端 ≤1.5s（云）/ ≤1s（本地）</td></tr>
+</table></div>
+<h2>3. 音频静音规格</h2>
+<div style="overflow-x:auto"><table>
+<tr><th>编号</th><th>需求</th><th>规格</th></tr>
+<tr><td>NFR-M1</td><td>fade 时长</td><td>静音段两端 <strong>20–50ms</strong> 淡入淡出，消除边界爆音</td></tr>
+<tr><td>NFR-M2</td><td>保护间隙</td><td>词级区间前后各留 30–60ms，避免截相邻词起声/尾音</td></tr>
+<tr><td>NFR-M3</td><td>连续静音段</td><td>合并为单一静音段，减少碎片停顿感</td></tr>
+<tr><td>NFR-M4</td><td>处理方式</td><td>幅度归零（volume=0/anull 或 PCM 置零+线性斜坡）；无 TTS、无重录、无变速、无音高改动</td></tr>
+<tr><td>NFR-M5</td><td>产物</td><td>独立新文件（Opus 32kbps，与原始同格式）；<code>mute_spans+checksum</code>；原始音频永不覆盖；幂等可一键重建</td></tr>
+<tr><td>NFR-M6</td><td>失败策略</td><td>对不齐的词只删文本不静音；substitute 默认不静音；grounded=false 永不静音</td></tr>
+<tr><td>NFR-M7</td><td>存储</td><td>4h 双份音频 ≈110MB；可重建，按缓存策略清理</td></tr>
+</table></div>
+<h2>4. 多语种输入与渲染</h2>
+<ul>
+<li><strong>IME</strong>：判分监听 <code>compositionend</code>，中文/日文输入法组词期间不判分、不标错。</li>
+<li><strong>RTL</strong>：阿拉伯语/乌尔都语 <code>dir=auto</code>，Flutter Directionality 自动；阿英混排（句中夹英文词）须入 T3 验收用例。</li>
+<li><strong>归一化插件</strong>（每语种 2–5 人日，T3 需母语者审校）：阿语 hamza/变音符号、印地 matra、乌尔都 Nastaliq/Naskh 同词异拼、CJK 全半角。</li>
+<li>编码探测：UTF-8/GBK/UTF-16（charset-normalizer）。</li>
+<li>字幕：SRT/VTT/ASS/LRC/TXT；PGS 位图字幕不支持并提示。TXT 无时间轴时经 LLM 划句 + forced alignment（WhisperX）反填时间轴后<strong>支持逐句播放</strong>；对齐失败降级为阅读稿并明确提示（4h 素材全片对齐桌面约 10–30 分钟，进度页单列&quot;音频对齐&quot;步骤，见 NFR-P4）。</li>
+</ul>
+<h2>5. 内存与稳定性（内存纪律）</h2>
+<ul>
+<li>4h/约 60MB Opus 全程<strong>流式分块</strong>（Silero VAD 切块送 ASR），任何时刻不持有整片音频/字幕到内存。</li>
+<li>峰值内存优化目标：桌面 <strong>≤1GB</strong>；Android 中端机 <strong>≤400MB</strong>。2026-10-17 用户批准 ADR-CODEX-02：Android 400MB 暂不阻挡六阶段推进，先完成完整功能和正式包；最终发布门槛依据目标真机长任务、播放并行、取消后内存释放及系统终止情况实测确定。未达 400MB 如实记录，不自动记为性能达标；模拟器 profile 数值不能代替真机 release 结论。</li>
+<li>Silero VAD 切块防 Whisper 长音频静音幻觉；LLM 分块处理、块间 1–2 句重叠。</li>
+</ul>
+<h2>6. 模型 OTA</h2>
+<ul>
+<li>Whisper 模型不进安装包，首次启用按语种 OTA（base ~140MB / small ~460MB，量化 40–150MB），存 app 私有目录。</li>
+<li>下载失败/中断自动回退云端 ASR；iOS 以数据文件下发 OTA、不下发可执行代码。</li>
+<li>libmpv 随包 +15–25MB/平台。</li>
+</ul>
+<h2>7. 可恢复任务队列</h2>
+<ul>
+<li>SQLite 持久化任务状态机，每块处理状态落盘；崩溃/关应用可恢复续跑。</li>
+<li>Android 前台服务 + 通知栏进度；Windows 系统托盘任务；完成系统通知。</li>
+<li>静音渲染幂等（清单确定），失败可重新生成。</li>
+</ul>
+<h2>8. 平台与分发</h2>
+<ul>
+<li><strong>Windows + Android 同源一套 Dart 代码</strong>（Flutter 单壳）；L1 Rust 核心五端可编译（Linux/macOS/iOS 为编译目标）。</li>
+<li>Windows：NSIS/MSIX，标准 cargo 出 DLL；Android：APK，cargo-ndk 打 arm64-v8a（必要时 armeabi-v7a），CI 矩阵化。</li>
+<li>L1 禁止链接平台专有库，平台差异全部沉到 adapter crate。</li>
+<li>不依赖已归档的 ffmpeg-kit：libmpv 内部 FFmpeg 负责 demux/静音渲染，缺口用 sidecar 或 cargo-ndk 自编译。</li>
+<li>首个 spike 验证：flutter_rust_bridge / media_kit / sherpa-onnx 成熟度（用户判定已成熟）。</li>
+</ul>
+<h2>9. 隐私与数据保留</h2>
+<ul>
+<li>视频字节零上云（抓包/流量审计可验证）；视频最长 4h。</li>
+<li>上云仅 16kHz 单声道 Opus ≈15MB/h；服务端音频处理完即删、72h 硬 TTL（删除日志化）。</li>
+<li>BYO key 存 Keystore/Credential Manager，加密、不上传、不打日志。</li>
+<li>学习记录本地必存；商业版云同步按类别三策略（答题＝append-only 事件流、偏好＝句级 LWW、课程修订＝版本并存，ADR-U0-04）。</li>
+</ul>
+<h2>10. AI 工程纪律（NFR）</h2>
+<ul>
+<li>接口定义先行：core trait 签名锁定为统一契约规范后再实现。</li>
+<li>跨 AI review：每段代码由另一个 AI 审。</li>
+<li>FFI 边界收窄，集成测试必须覆盖 flutter_rust_bridge 边界。</li>
+<li>Rust 核心靠类型系统 + 夹具测试 + clippy 兜底 AI 生成质量；多模态模型只画图识图，不写逻辑代码。</li>
+</ul>
+</main></body></html>
