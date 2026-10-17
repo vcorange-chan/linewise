@@ -1,0 +1,44 @@
+{
+  "source_head": "2dfb192b1f8d2b3d2940a8a86ab4c1c9eb4342a4",
+  "rust": {
+    "ignored": 20,
+    "passed": 582,
+    "exit_code": 0,
+    "suite_summaries": 98,
+    "failed": 0,
+    "command": "cargo test --workspace --all-features --offline"
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-features --all-targets --offline -- -D warnings",
+    "exit_code": 0
+  },
+  "flutter": {
+    "skipped": 2,
+    "passed": 82,
+    "skip_reasons": [
+      "LINEWISE_FFI_LIBRARY and LINEWISE_HEADLESS_EXE not set for native integration",
+      "LINEWISE_FFI_LIBRARY not set for real FFI import"
+    ],
+    "exit_code": 0,
+    "command": "flutter test --no-pub"
+  },
+  "logs": {
+    "target/resumed-workspace-clippy-03.log": {
+      "bytes": 974,
+      "sha256": "9421e2ba8bca507c760afa4132fc205bdb2a81125ba37f2f995b618f19fd7439"
+    },
+    "apps/linewise_app/build/current-flutter-tests-03.log": {
+      "bytes": 15236,
+      "sha256": "4a859ac910fb42606c6726332864a73067374127b4668d9b1a3702ee87d2c8bc"
+    },
+    "target/resumed-workspace-tests-03.log": {
+      "bytes": 70161,
+      "sha256": "d803fe2439258dcd6dfe9b92be6cdfa7737df5b3aea22a4aa3a4cff5ceded52e"
+    }
+  },
+  "limits": [
+    "Ignored resource tests require their separate evidence",
+    "Flutter native integration skips are not passes",
+    "No external provider quality, final installer or five-material human listening acceptance"
+  ]
+}

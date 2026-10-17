@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+最新全量守门固定在2dfb192：Rust workspace/all-features/offline 582 passed/0 failed/20 ignored（98个suite摘要），全workspace/all-features/all-targets严格Clippy通过；Flutter默认全量82 passed/2 skipped，两个skip分别缺真实FFI/Headless环境，未记为通过。日志摘要/哈希见 `validation/current-regression-20261018-03.json`。资源专项与真机03/04证据另列，不用全量命令覆盖人工试听、真实语义质量及最终发行验收。后续实际安装包仍需核对其固定源及运行结果。
+
 范围播放接线补正（默认开关仍关闭，等待新包功能验收）：原生范围末边界只交 EOF，Clock 只报界内进度，避免 Clock(B)/Ended 乱序丢 AB 回跳。tick 与 completed 共享 `NativeRangeEventGate`；结束回执成功后才消费，失败保留同范围，旧回执不能清新代。若 Rust 已执行 AB 但回执丢失，重读取得的新投影可能没有 seek；播放器在修改 end 前保存真实 EOF，按共享 position 显式定位后再播，不猜时钟/补提前量。范围门、代次和命令队列共24项回归及定向 analyze通过；新增真机诊断将明确注入一次已处理 Ended 的回执丢失、验证循环/暂停/取消循环/倍速，不开展毫秒统计，也不代替五段人工试听。
 
 自然课程04已沿03同包通过33.8秒完整流程，独立核对16000Hz/540800原帧、两块[0,480000)/[480000,540800)、两份精确原件与SQLite accepted/cursor/manifest，第二块时间只加一次30秒，九句覆盖原时轴。部分词戳仍降级，真实语义及人工识别质量未验；该批补充跨块证据，不再次增加检查点。见 `crates/linewise-media/android/validation/android-public-native-20261017-04.json`。
