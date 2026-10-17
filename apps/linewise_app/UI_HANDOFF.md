@@ -168,3 +168,7 @@ scope仅为应用适配层发出的命令；media_kit_video自身Surface回调�
 进度页展示queue_snapshot，按Rust allowed_actions数组显示停止/继续原任务，只传原request_id+expected_revision；冲突后刷新，不推断安全重发，也不在Dart复刻FIFO/生命周期许可表。控制旁路不受另一App读取的busy门阻塞。结果由用户明确打开，才查询队列保存的material_id和共享课程；快照晚返回有epoch保护，普通无变化轮询不反复重建页面。启动先展示ready/队列并开始旁路轮询，本地资料列表可在后台等待长任务App锁，读取失败不捏造列表或阻进度。
 
 新8项queue回归覆盖两次ACK/旧课程保留、源删除后的原UUID只读恢复、字幕实际字节/TXT配置/Prepare传输、旧日志业务结果语义、受阻App读期间CAS取消/无冲突重试、恢复启动、乱序快照及真实widget按allowed_actions触发；与既有完成日志/启动/学习回归合跑23项终态通过，相关9文件analyze无问题。尚未把受控测试视为真实队列整包通过。下一Windows工具独立验证首任务HTTP夹具被闸住时第二ACK、排队项实际停止按钮零第二派发、完成后实际打开结果与Prepare/TXT，并真正调用绑定原第一句的还原widget按钮；实际resume/跨进程恢复与Android NativeStage/前台服务仍另验。
+
+06i完整116.1s构建（HEAD020e018，tracked source干净，root未挂native_stage草稿不参与）后实际run到completed_at，但仍失败，归档`target/windows-native-proof-06i`。真实还原widget key绑定原第一句并执行，修订`24c82de7…2707d`/旧课保留/音轨重建、真实采纳callback/diff/导出均到；8次终态80/90/90/80/80/80/80/70ms仍未达音频硬门。
+
+新queue场景错误地在旧FFI session未close时请求打开另一DB；FFI正确拒绝，controller ready=false，工具未先校验ready仍继续调用，因此不能称fresh queue workspace通过。该旧session下确有first ACK20ms、首Active/第二Queued、真实取消按钮、首完成后第二仍Cancelled且HTTP分组总1、显式打开结果；后续prepare按钮因ready=false被禁用，工具严格拒收。另有widget树替换时deactivated ancestor错误，旧记录保留。下一工具修正先销毁旧树并显式close旧session，再开独立DB并断言ready/DB实际存在；FlutterError保留完整stack/context，不只异常文字。此修正尚待06j，不用它将06i改为通过，进度仍由根代理按固定检查点评估。

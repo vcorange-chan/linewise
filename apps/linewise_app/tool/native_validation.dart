@@ -173,6 +173,14 @@ Future<void> main() async {
   final proof = File('${root.path}/native_validation.json');
   FlutterError.onError = (details) {
     (report['errors'] as List).add(details.exceptionAsString());
+    final errors =
+        report.putIfAbsent('flutter_errors', () => <dynamic>[]) as List;
+    errors.add({
+      'exception': details.exceptionAsString(),
+      'stack': '${details.stack}',
+      'library': details.library,
+      'context': details.context?.toDescription(),
+    });
     FlutterError.presentError(details);
   };
   final watchdog = Timer(const Duration(minutes: 3), () {
@@ -1156,6 +1164,9 @@ Future<void> main() async {
       final queueCapture = GlobalKey();
       try {
         await controller.flushPlaybackProgress();
+        runApp(const SizedBox.shrink());
+        await frame();
+        await native.closeSession();
         final queueRoot = await Directory('${root.path}/queue-workspace')
             .create(recursive: true);
         queued = WorkspaceController(
@@ -1168,6 +1179,16 @@ Future<void> main() async {
           ),
         );
         await queued.start();
+        queueProof['startup'] = {
+          'ready': queued.ready,
+          'notice': queued.notice,
+          'database_exists': await File('${queueRoot.path}/linewise.sqlite')
+              .exists(),
+        };
+        require(
+          queued.ready && queueProof['startup']['database_exists'] == true,
+          'Fresh queue workspace did not open: ${queued.notice}',
+        );
         await queued.api.configure(fixtureConfig, {
           'fixture-key': 'synthetic-fixture-credential',
         });
