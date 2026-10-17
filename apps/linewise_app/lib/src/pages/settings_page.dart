@@ -54,7 +54,7 @@ class _SettingsPageState extends State<SettingsPage> {
     'whisper_model': 'Whisper 模型名称',
     'android_whisper_model_path': 'Android Whisper 模型文件',
     'alignment_python': '英文文稿对齐 Python 程序',
-    'alignment_model_path': '英文 CTC 模型目录',
+    'alignment_model_path': '英文 CTC 模型文件',
   };
   void _load(WorkspaceController workspace) {
     _loaded = true;
@@ -282,6 +282,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   IconButton(
                     tooltip: path.key == 'android_whisper_model_path'
                         ? '导入本地模型'
+                        : path.key == 'alignment_model_path'
+                        ? '选择模型文件'
                         : '选择程序',
                     onPressed: !available
                         ? null

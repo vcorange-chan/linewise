@@ -27,6 +27,8 @@
 
 ## 默认包与剩余边界
 
-Windows 还需在默认界面实际选择文件并完成流程；此前独立 short-flow 是控制器入口，未冒充系统选择器。Android 已验证默认页面实际 SAF、识别中取消、杀进程后原 UUID 续推、Home 期间识别及返回；同 PID Activity 真正销毁重建仍单列待验。
+Windows 还需在默认界面实际选择文件并完成流程；此前独立 short-flow 是控制器入口，未冒充系统选择器。Android 已验证默认页面实际 SAF、识别中取消、杀进程后原 UUID 续推、Home 期间识别及返回。ecd5bc5 Release 已另验同 PID Activity 真正销毁/重建后继续原任务、后台完成后服务自动退出、返回原进度页及重新使用 SAF；见 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`，长任务性能仍独立待验。
+
+Windows 英文 TXT 本地对齐需要指定实际 Python 程序及单个 CTC 模型文件；模型目录不能代替文件。音频与原文不匹配或置信不足时仍保留阅读稿，不为通过测试强行生成时间戳。
 
 Android 候选为 Release 优化构建、开发调试证书签名，发行身份尚未确认。媒体许可审查、长素材真实推理内存趋势和最终交付检查仍以实际报告收口，不由本清单自动宣告完成。

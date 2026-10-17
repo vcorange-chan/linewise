@@ -2,6 +2,8 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+设置页英文 CTC 配置文案校正为“模型文件”，文件选择提示同步为“选择模型文件”；实际运行接口只接收单个本地权重文件，旧“目录”标签会误导配置。仅文案改动，Dart format 与定向 analyze 通过。人工清单同步已通过的 Android 生命周期事实，API/试听仍等待用户醒后。默认 Android Release 另有实际 TXT 无音频导入、原文逐字保留、阅读模式无播放/听写与无服务残留验证，见 `crates/linewise-media/android/validation/android-release-reading-20261018-02.json`；不把阅读稿当 CTC 对齐成功。
+
 现行固定检查点 **41/60=68.3%**（80/70/70/60/90/40%）。ecd5bc5 新 Release 真机复验已通过同进程 Activity 销毁/重建、原 UUID 连续四窗、Home 后后台推进、终态 25 秒后服务自动退出、普通 Launcher 返回保留原 Dart 进度页及新 SAF 插件重绑；安装 APK SHA 与构建相符、不清用户数据。增加生命周期一项，证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`，前轮服务滞留失败保留。未配置语义服务使后段 NeedsManual，不算整课完成；缓存引擎整机长任务内存仍待实测。下文“待复验”描述保留原批次时点。
 
 Windows 真实四小时素材的同 UUID kill/恢复已保存独立记录 `validation/windows-4h-asr-recovery-20261018.json`：旧模型进程实际退出，新代从已保存原件接受前两块，仅对之后窗口重新推理。连续推进到第 9 块时遇 Whisper 空正文/空词/零宽标记，原 raw 保存后停为 NeedsManual；该兼容修复正在单独核对，不能将已完成恢复测试当成四小时全程通过。用户休息期间继续自动项，需要用户的 API 配置和五段人工试听留待醒后。
