@@ -216,3 +216,26 @@ does not satisfy automatic cleanup. No native stop proof is inferred from
 dumpsys or player state. Full scoped playback/learning success and this service
 failure are recorded separately in
 `validation/android-native-ranges-20261017-06.json`.
+
+The follow-up complete build `20261017T170217Z-6212c80cf7d7` binds HEAD
+`158a3e4` and 240 unchanged inputs. Its ARM diagnostic APK SHA-256 is
+`8b344614978f800dc1ba96a93f77cdc28e9387278c9783b08f6aa138f23a82dc`.
+One earlier wrapper invocation failed before compilation because its restricted
+environment could not write the Gradle cache lock; that failed archive is
+retained separately. The successful build excluded no tasks and reused the same
+source-bound default JNI. Both update installations and installed hashes passed,
+without clearing application data. An optional Play Protect prompt for submitting
+the test APK to Google was declined; system verification settings were unchanged.
+
+Physical run `android-short-20261017-07` repeated the full explicit-range short
+flow with host exit 0. The independent observation now verifies automatic service
+cleanup **before** the diagnostic finally: at host elapsed 25.812 s both queue
+jobs were Completed, the same PID 11926 remained alive before/after the dump, its
+OpenSL ES player was started, `NativeMediaService` had no instance, and both phase
+reads were still `native_range_functional` with no terminal result. Three native
+EOF restarts, lost/replayed Ended, paused hold, continuous/rate, dictation and
+review also completed. This resolves the scoped run-06 cleanup failure while
+preserving its original negative evidence. See
+`validation/android-native-ranges-20261017-07.json`. This remains a diagnostic
+package with synthetic input, no human listening acceptance, no valid word
+timestamps for that fixed sample, and native ranges off by default.
