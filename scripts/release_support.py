@@ -1,4 +1,4 @@
-"""Windows release content gate for the geek packaging script.
+"""Shared default-loader and Windows content gates for packaging.
 
 Verifies the runtime files that the audit (validation/reviews/glm53-release-audit.md,
 W2) found missing from the previous four-item check:
@@ -18,7 +18,10 @@ Executable checks only; no build, no model, no network.
 """
 
 import argparse
+import hashlib
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,6 +45,73 @@ CORE_RUNTIME_FILES = (
 )
 
 MANIFEST_ENTRY = "runner/{0}/{1}"
+
+
+def default_loader_stem(source):
+    """Read the generated literal, ignoring comments rather than matching examples."""
+    tokens = [m.group() for m in re.finditer(
+        r'\s+|//[^\r\n]*|/\*.*?\*/|r?\'(?:\\.|[^\'\\])*\'|r?"(?:\\.|[^"\\])*"|[A-Za-z_$][\w$]*|.',
+        source, re.S)
+        if not m.group().isspace() and not m.group().startswith(("//", "/*"))]
+    start = ["static", "const", "kDefaultExternalLibraryLoaderConfig", "=",
+             "ExternalLibraryLoaderConfig", "("]
+    matches = [i + len(start) for i in range(len(tokens))
+               if tokens[i:i + len(start)] == start]
+    if len(matches) != 1:
+        raise ValueError("Expected one generated kDefaultExternalLibraryLoaderConfig constructor")
+    depth, stems = 1, []
+    for i in range(matches[0], len(tokens)):
+        token = tokens[i]
+        if depth == 1 and tokens[i:i + 2] == ["stem", ":"]:
+            literal = tokens[i + 2] if i + 2 < len(tokens) else ""
+            match = re.fullmatch(r'''r?(['"])([A-Za-z_][A-Za-z0-9_]*)\1''', literal)
+            if not match or i + 3 >= len(tokens) or tokens[i + 3] not in (",", ")"):
+                raise ValueError("Generated loader stem must be a nonempty native-library literal")
+            stems.append(match.group(2))
+        if token == "(":
+            depth += 1
+        elif token == ")":
+            depth -= 1
+            if depth == 0:
+                break
+    if depth != 0 or len(stems) != 1 or stems[0].upper() == "UNKNOWN":
+        raise ValueError("Generated default loader stem is UNKNOWN, missing or ambiguous")
+    return stems[0]
+
+
+def verify_default_loader(repo, cargo="cargo"):
+    """Cargo decides the cdylib name; no dependency fetch or compilation runs."""
+    repo = Path(repo).resolve()
+    manifest = (repo / "crates/linewise-ffi/Cargo.toml").resolve(strict=True)
+    generated = repo / "apps/linewise_app/lib/src/rust/frb_generated.dart"
+    command = [cargo, "metadata", "--no-deps", "--offline", "--locked",
+               "--format-version", "1", "--manifest-path", str(manifest)]
+    try:
+        result = subprocess.run(command, cwd=repo, capture_output=True,
+                                text=True, encoding="utf-8", timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError(f"Cannot read locked offline Cargo native target: {error}") from error
+    if result.returncode:
+        raise ValueError("Locked offline Cargo metadata failed: " + result.stderr.strip())
+    metadata = json.loads(result.stdout)
+    packages = [p for p in metadata["packages"]
+                if Path(p["manifest_path"]).resolve() == manifest]
+    if len(packages) != 1:
+        raise ValueError("Cargo metadata did not uniquely identify the exact FFI manifest")
+    targets = [t for t in packages[0]["targets"] if "cdylib" in t["crate_types"]]
+    if len(targets) != 1 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", targets[0]["name"]):
+        raise ValueError("Exact FFI package must have one valid cdylib target")
+    expected = targets[0]["name"]
+    actual = default_loader_stem(generated.read_text(encoding="utf-8"))
+    if actual != expected:
+        raise ValueError(f"Generated default loader stem {actual!r} differs from Cargo cdylib {expected!r}")
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    return {"manifest": str(manifest), "manifest_sha256": digest(manifest),
+            "generated": str(generated), "generated_sha256": digest(generated),
+            "cargo_package": packages[0]["name"], "cargo_cdylib_target": expected,
+            "default_loader_stem": actual,
+            "native_basenames": {"Windows": expected + ".dll", "Android": "lib" + expected + ".so"},
+            "metadata_mode": "--no-deps --offline --locked", "verified": True}
 
 
 def fail(message):
@@ -124,10 +194,19 @@ def verify_windows_contents(release_dir, manifest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    loader = commands.add_parser("verify-default-loader")
+    loader.add_argument("--repo", type=Path, default=REPO)
     windows = commands.add_parser("verify-windows-contents")
     windows.add_argument("--release-dir", type=Path, required=True)
     windows.add_argument("--manifest", type=Path, default=None)
     args = parser.parse_args()
+    if args.action == "verify-default-loader":
+        try:
+            proof = verify_default_loader(args.repo)
+        except (ValueError, OSError, KeyError) as error:
+            sys.exit(fail(str(error)))
+        print(json.dumps(proof, ensure_ascii=False, indent=2))
+        return
     if args.action == "verify-windows-contents":
         sys.exit(verify_windows_contents(args.release_dir, args.manifest))
 

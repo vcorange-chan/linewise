@@ -40,6 +40,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot read Git status' }
     if ($dirty.Count -gt 0) { throw 'Commit validated source before creating a release package.' }
     $commit = (& git rev-parse HEAD).Trim()
+    # This preflight is common to both platforms and cannot be skipped with
+    # SkipChecks: explicit-library tests cannot prove the default app loader.
+    $defaultLoader = Read-ReleaseProof @('verify-default-loader', '--repo', $repo)
     $nativeInputs = $null
     if ($Target -in @('Android', 'Both')) {
         if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_SDK_ROOT }
@@ -107,6 +110,10 @@ try {
             Copy-Item -LiteralPath $apk -Destination $destination
             $artifacts += $destination
         }
+        $endingLoader = Read-ReleaseProof @('verify-default-loader', '--repo', $repo)
+        if ((ConvertTo-Json $defaultLoader -Depth 8 -Compress) -ne (ConvertTo-Json $endingLoader -Depth 8 -Compress)) {
+            throw 'Default loader inputs changed during packaging; retain artifacts without publishing a manifest.'
+        }
         $endingCommit = (& git rev-parse HEAD).Trim()
         $endingChanges = @(& git status --porcelain)
         if ($LASTEXITCODE -ne 0 -or $endingCommit -ne $commit -or $endingChanges.Count -gt 0) {
@@ -117,6 +124,7 @@ try {
             created_utc = [DateTime]::UtcNow.ToString('o')
             target = $Target
             checks_skipped = [bool]$SkipChecks
+            default_loader = $defaultLoader
             native_inputs = $nativeInputs
             media_notices = $mediaNotices
             # Public certificate proof distinguishes development signing from a

@@ -10,9 +10,22 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import uuid
 import zipfile
 from release_support import digest, local_speech_inputs, public_signature, verify_apk_media, APK_NOTICE
+
+
+def verify_default_loader(workspace):
+    # Use the same implementation as both geek release targets. The subprocess
+    # avoids aliasing this directory's different release_support module.
+    result = subprocess.run(
+        [sys.executable, str(workspace / "scripts/release_support.py"),
+         "verify-default-loader", "--repo", str(workspace)],
+        capture_output=True, text=True, encoding="utf-8", timeout=45)
+    if result.returncode:
+        raise ValueError("Default loader preflight failed: " + result.stdout + result.stderr)
+    return json.loads(result.stdout)
 
 
 def resolve_entrypoint(application, target, mode):
@@ -48,6 +61,7 @@ def main():
     if not all(path.is_dir() for path in (args.sdk, args.java_home, args.flutter_root)):
         raise ValueError("Explicit installed SDK, Java and Flutter directories required")
     entrypoint = resolve_entrypoint(application, args.target, args.mode)
+    default_loader = verify_default_loader(workspace)
     abis = list(dict.fromkeys(args.abi or ["x86_64"]))
     native_inputs = local_speech_inputs(abis, allow_experiment=args.mode == "profile")
     build_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
@@ -62,6 +76,7 @@ def main():
                     "-Ptarget=" + entrypoint["path"], "--console=plain"])
     record = {"build_id": build_id, "build_mode": args.mode, "scope": "complete AOT Android app" + (" plus debug instrumentation" if with_tests else "") + "; no excluded tasks", "requested_abis": abis, "local_speech_inputs": native_inputs, "git_head_at_start": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=workspace, text=True).strip(), "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=workspace)), "command": command, "started_utc": datetime.now(timezone.utc).isoformat()}
     record["dart_entrypoint"] = entrypoint
+    record["default_loader"] = default_loader
     if not entrypoint["default_product_entrypoint"]:
         record["scope"] += "; explicit diagnostic entrypoint, not the default production main package"
     (archive / "build-start.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
@@ -87,6 +102,8 @@ def main():
     record.update(apk_bytes=artifacts[0]["bytes"], apk_sha256=artifacts[0]["sha256"], finished_utc=datetime.now(timezone.utc).isoformat())
     if resolve_entrypoint(application, args.target, args.mode) != entrypoint:
         raise RuntimeError("Dart entrypoint changed during build; retain artifact and rebuild fixed source")
+    if verify_default_loader(workspace) != default_loader:
+        raise RuntimeError("Default loader changed during build; retain artifact and rebuild fixed source")
     with zipfile.ZipFile(archive / artifacts[0]["name"]) as apk:
         names = set(apk.namelist())
         record["aot_layout"] = all("lib/" + abi + "/libapp.so" in names for abi in abis) and "assets/flutter_assets/kernel_blob.bin" not in names

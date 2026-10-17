@@ -1,0 +1,110 @@
+{
+  "validation_id": "default-loader-release-gate-20261018-01",
+  "recorded_at": "2026-10-17T20:36:23.523947+00:00",
+  "status": "passed_for_static_name_consistency_and_prebuild_refusal",
+  "scope": "One shared native-basename gate in release_support.py; no runtime loading, Rust/Flutter/Gradle build, model or device operation.",
+  "sources": [
+    {
+      "path": "scripts/release_support.py",
+      "sha256": "f84c595839bc86b4a95f1bc184827f02d9e409a66ae6c4ff00ce2edb77f222e1"
+    },
+    {
+      "path": "scripts/build-geek-release.ps1",
+      "sha256": "938696301e5b8507933c891af40128b053f69969b7489cb3acaee800401cbaa3"
+    },
+    {
+      "path": "scripts/test_default_loader.py",
+      "sha256": "4c7daae465312745a8fcbd4945aa704b29191ca8dc8d238fe45e5f82f525c4ee"
+    },
+    {
+      "path": "crates/linewise-media/android/build_profile_proof.py",
+      "sha256": "b61f55709373b012bb06eda05974a763add5246c4fe6c23c9956e5abf1507027"
+    }
+  ],
+  "implementation": {
+    "cargo_command": "cargo metadata --no-deps --offline --locked --format-version 1 --manifest-path <exact crates/linewise-ffi/Cargo.toml>",
+    "selection": "Exact resolved manifest_path uniquely selects package; its unique cdylib target.name determines native basename, including Cargo package hyphen default and explicit [lib].name. No package-name fallback.",
+    "generated": "Only the unique generated kDefaultExternalLibraryLoaderConfig constructor and one literal stem; comments ignored. UNKNOWN/empty/missing/duplicate/expression/wrong name rejected.",
+    "fail_closed_on_metadata_error": true,
+    "dependency_fetch_or_compile": false,
+    "calls_shared_gate": [
+      "build-geek-release.ps1 Windows before optional checks/pubget/build, including SkipChecks",
+      "build-geek-release.ps1 Android before JNI/prebuild, including SkipChecks",
+      "build_profile_proof.py default profile, default release, explicit diagnostic profile before native/prebuild"
+    ],
+    "postbuild_recheck_and_recorded_source_proof": true
+  },
+  "actual_old_candidate_rejected": {
+    "scope": "actual fixed 2cf candidate generated source rejected before rebuilding; no libUNKNOWN substitute",
+    "source_ref": "2cf8eb6e8465a0540a3beb378ed9ca3fa5e27b53",
+    "generated_sha256": "34ac79c14d002ff06b2d5a3675cb0f86c71e4e4fc72bc71f741b19728c6d9f23",
+    "exit_code": 1,
+    "stdout": "{\"error\": \"Generated default loader stem is UNKNOWN, missing or ambiguous\"}\n",
+    "stderr": "",
+    "source_unchanged": true,
+    "build_or_model_run": false,
+    "private_proof": {
+      "path": "target/default-loader-gate-20261018-01/actual-old-candidate-rejection.json",
+      "sha256": "0ef90d24c37212b1f802613b341c6a307846950ff5477d79a63c614bf2e95d64"
+    }
+  },
+  "actual_tests": [
+    {
+      "name": "tests-03",
+      "passed": 9,
+      "failed": 0,
+      "exit_code": 0,
+      "log": {
+        "path": "target/default-loader-gate-20261018-01/tests-03.log",
+        "sha256": "e63e107a94d9bc7bd61857543a5784af4bdd0ae787c24d87893cfabc28b4c12a"
+      }
+    },
+    {
+      "name": "release-regression-02",
+      "passed": 18,
+      "failed": 0,
+      "exit_code": 0,
+      "log": {
+        "path": "target/default-loader-gate-20261018-01/release-regression-02.log",
+        "sha256": "f5c0311251caabac2642ac366669b2263427d096b21bbb4e98c2defbdcf177d3"
+      }
+    },
+    {
+      "name": "profile-entrypoint-regression",
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "log": {
+        "path": "target/default-loader-gate-20261018-01/profile-entrypoint-regression.log",
+        "sha256": "c75a9f573ed3afd3490823a2dcf2dad3f996864925cbd3882745968da38c6b2b"
+      }
+    }
+  ],
+  "test_boundaries": [
+    "Nine test methods include actual offline Cargo projects: default target derivation, explicit lib target, decoy package named linewise_ffi, literal/parser errors, failed metadata/staticlib-only refusal.",
+    "Actual isolated Git fixtures execute both PowerShell release targets with SkipChecks and three profile/release/diagnostic builder combinations. UNKNOWN is refused before SDK/JNI/Flutter/Gradle work; no libUNKNOWN substitute was created.",
+    "Existing eighteen PE/ELF/notice release controls and six Dart entrypoint controls remain passing. Case totals do not count each parameter subcase separately."
+  ],
+  "earlier_attempts_retained": [
+    {
+      "log": {
+        "path": "target/default-loader-gate-20261018-01/tests-01.log",
+        "sha256": "f771aa9473e15d80a46088a1516c8c74019a0d5042a897c7d4b8027cbae8a900"
+      },
+      "result": "One fixture setup failure: generated Python __pycache__ made the temporary repository dirty before the second target. Added fixture-only ignore, then both targets reached and rejected UNKNOWN."
+    },
+    {
+      "log": {
+        "path": "target/default-loader-gate-20261018-01/release-regression.log",
+        "sha256": "43b1f3bfb599d261c9a7d970ec99048364106bfde44e97ff4f4ed222662e3c11"
+      },
+      "result": "Sandbox default temporary directory ACL rejected eighteen setups. Reran unchanged tests with child TEMP/TMP pointing at a repository-owned temporary directory; eighteen passed."
+    }
+  ],
+  "limitations": [
+    "This guard verifies configured default name against Cargo actual cdylib target; it does not replace root actual default-loader startup tests or prove successful platform runtime load.",
+    "Old 2cf/e503 packages and prior explicit-library test results remain unchanged. This new gate would reject their UNKNOWN config, but they were not rebuilt or relabeled as passing default startup.",
+    "No generated bindings/main/Cargo source were edited by this batch; root owns regeneration and actual default-init tests.",
+    "No complete client, GUI, distribution, quality or checkpoint acceptance is inferred."
+  ]
+}
