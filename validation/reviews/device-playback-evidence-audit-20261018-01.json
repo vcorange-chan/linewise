@@ -1,0 +1,109 @@
+{
+  "scope": "read-only audit of existing actual files; no new playback/model run",
+  "all_observed_pairs_equal": true,
+  "pairs": [
+    {
+      "platform": "windows",
+      "scope": "06j diagnostic",
+      "raw": "target/windows-native-proof-06j/media/182522fc0f9914b186d351934f88a6282d11a72e5742029c855d469a61f51c64-1792241532522816400/raw.wav",
+      "clean": "target/windows-native-proof-06j/media/182522fc0f9914b186d351934f88a6282d11a72e5742029c855d469a61f51c64-1792241532522816400/clean.wav",
+      "raw_sha256": "bed037ff0d502f6b03b0b276c365d42e03032afaed5ea37a570953b438397b40",
+      "clean_sha256": "bed037ff0d502f6b03b0b276c365d42e03032afaed5ea37a570953b438397b40",
+      "equal": true,
+      "wav": {
+        "frames": 16000,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    {
+      "platform": "windows",
+      "scope": "06j diagnostic",
+      "raw": "target/windows-native-proof-06j/media/a5526804e80e8b96ca14499868fa7a258e1237c2a0231b0be22e7f51f0ad794c-1792241511891137300/raw.wav",
+      "clean": "target/windows-native-proof-06j/media/a5526804e80e8b96ca14499868fa7a258e1237c2a0231b0be22e7f51f0ad794c-1792241511891137300/clean.wav",
+      "raw_sha256": "bed037ff0d502f6b03b0b276c365d42e03032afaed5ea37a570953b438397b40",
+      "clean_sha256": "bed037ff0d502f6b03b0b276c365d42e03032afaed5ea37a570953b438397b40",
+      "equal": true,
+      "wav": {
+        "frames": 16000,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    {
+      "platform": "android",
+      "scope": "05f API36 x86_64 emulator, not physical device",
+      "archive": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/workspace-private.tar",
+      "raw_member": "./media/a5526804e80e8b96ca14499868fa7a258e1237c2a0231b0be22e7f51f0ad794c-1792234493310272589/raw.wav",
+      "clean_member": "./media/a5526804e80e8b96ca14499868fa7a258e1237c2a0231b0be22e7f51f0ad794c-1792234493310272589/clean.wav",
+      "raw_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "clean_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "equal": true,
+      "wav": {
+        "frames": 48000,
+        "sample_rate": 48000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    {
+      "platform": "android",
+      "scope": "05f API36 x86_64 emulator, not physical device",
+      "archive": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/workspace-private.tar",
+      "raw_member": "./media/6b56321746587ee7ff375ffc3878644b3b3a6a898a572d6146d535d23b6fed6d-1792234510377303889/raw.wav",
+      "clean_member": "./media/6b56321746587ee7ff375ffc3878644b3b3a6a898a572d6146d535d23b6fed6d-1792234510377303889/clean.wav",
+      "raw_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "clean_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "equal": true,
+      "wav": {
+        "frames": 48000,
+        "sample_rate": 48000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    {
+      "platform": "android",
+      "scope": "05f API36 x86_64 emulator, not physical device",
+      "archive": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/workspace-private.tar",
+      "raw_member": "./media/ba8ce6fb980444ddd3cd43975b8a00ca097c3455798bad433cd9c430130f8a18-1792234511719362789/raw.wav",
+      "clean_member": "./media/ba8ce6fb980444ddd3cd43975b8a00ca097c3455798bad433cd9c430130f8a18-1792234511719362789/clean.wav",
+      "raw_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "clean_sha256": "32e5386073206ee151d71911e32f79eccc4df7cc22d1b06455ed60398d890804",
+      "equal": true,
+      "wav": {
+        "frames": 48000,
+        "sample_rate": 48000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    }
+  ],
+  "limitation": "Confirms path-selection tests lacked distinguishable processed contents. Not evidence of audible routing, physical video, or new candidate behavior.",
+  "source_proofs": [
+    {
+      "path": "target/windows-native-proof-06j/native_validation.json",
+      "bytes": 221460,
+      "sha256": "388a173714539e940261ce1261f4b711a5fce44de55f068d7388764b6b934a01"
+    },
+    {
+      "path": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/native_validation.json",
+      "bytes": 113068,
+      "sha256": "f03331891dd4d33c160d08bb5eb14209400f9a965b6a4153403ecdbaf7fd1590"
+    },
+    {
+      "path": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/workspace-private.tar",
+      "bytes": 3182592,
+      "sha256": "7688e68076d3ecfb9cdcbab075654e008bbc30a1a54c483fb4b5c93635a240d5"
+    },
+    {
+      "path": "target/android-workspace-proof/20261017T105441Z-4cd216ef9e09/study-video-h264-device.png",
+      "bytes": 316356,
+      "sha256": "dfa284424f59cbbe40137eb7b8b09277aef476c8517e394390377fe2555d2ccd"
+    }
+  ],
+  "mpeg4_failure_scope": "API36 x86_64 emulator, forced mediacodec_embed/mediacodec backend: unsupported or unknown MPEG4 profile, codec could not open, software yuv420p HW uploader unavailable; not a physical-device or Android-wide codec conclusion.",
+  "h264_visual_review": "Existing emulator study-video-h264-device.png visually inspected: recognizable color bars/counter in the real study-page video area; not a physical-device or new-candidate run."
+}
