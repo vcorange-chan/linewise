@@ -32,8 +32,12 @@ class MainActivity : FlutterActivity() {
                         Build.FINGERPRINT.startsWith("generic") || Build.HARDWARE.contains("goldfish") ||
                             Build.HARDWARE.contains("ranchu") || Build.MODEL.contains("sdk_gphone"))
                     "prepareNativeRuntime" -> foreground {
-                        // Rust/FFI library is initialized by the caller first.
-                        val registered = try { NativeStageRunner.registerNative() } catch (_: Throwable) { false }
+                        // Dart's dlopen does not associate JNI symbols with this
+                        // Android ClassLoader. Admission must precede loading.
+                        val registered = try {
+                            System.loadLibrary("linewise_ffi")
+                            NativeStageRunner.registerNative()
+                        } catch (_: Throwable) { false }
                         if (registered) result.success(true)
                         else result.error("native_registration_failed", "Local processing bridge is unavailable", null)
                     }

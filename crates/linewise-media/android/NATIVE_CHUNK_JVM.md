@@ -5,6 +5,19 @@ methods stay on `dev.linewise.media.NativeStageRunner`, using the registered
 class GlobalRef and JavaVM. None is registered on the Dart MethodChannel. This
 batch's prior device fixture is component evidence, not this default route.
 
+`MainActivity.prepareNativeRuntime` obtains foreground admission before calling
+`System.loadLibrary("linewise_ffi")` through its Android ClassLoader and then
+`registerNative`. Dart FFI initialization alone does not replace that JNI loader
+association. Loading/registration errors never return ready. This load stays out
+of `NativeStageRunner` class initialization so pure JVM coordination tests need
+no native library. Controlled source-bound run
+`20261017T155348Z-25eaa6c266b7` compiled the actual Activity and service and passed
+20 chunk, 14 stage, four envelope and two fixture-aggregation cases. It did not
+execute this Android native load. The earlier physical public route failed at
+workspace open before registration; this wiring change is not a claim that a
+ClassLoader error had been observed there. New package/device verification is
+required separately.
+
 ## Fixed signatures
 
 All methods are `@JvmStatic`. String arguments/returns use JNI
