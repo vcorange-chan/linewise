@@ -1,0 +1,162 @@
+{
+  "kind": "source-inventory-only",
+  "courses": [
+    {
+      "lesson": "0910[MATH2302_S2_2026_ST",
+      "files": [
+        {
+          "name": "0910[MATH2302_S2_2026_ST-s1-low.mp4",
+          "bytes": 33577915,
+          "sha256": "a6edb5f9d89f11bf59e1d95140273d6405ba2c2bc21fa0564a7a2f152c2debae",
+          "probe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 640,
+                "height": 360
+              },
+              {
+                "index": 1,
+                "codec_name": "aac",
+                "codec_type": "audio",
+                "sample_rate": "44100",
+                "channels": 1
+              }
+            ],
+            "format": {
+              "duration": "3598.200000",
+              "size": "33577915"
+            }
+          }
+        },
+        {
+          "name": "0910[MATH2302_S2_2026_ST-audio.mp3",
+          "bytes": 47352350,
+          "sha256": "d9d11a43aa2ff0c30c1c204d2c7de8c2ad36e3596f10e59b957ad084166da866",
+          "probe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "mp3",
+                "codec_type": "audio",
+                "sample_rate": "44100",
+                "channels": 2
+              }
+            ],
+            "format": {
+              "duration": "3598.236735",
+              "size": "47352350"
+            }
+          }
+        },
+        {
+          "name": "0910[MATH2302_S2_2026_ST-transcript.vtt",
+          "bytes": 92074,
+          "sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4",
+          "cues": 742,
+          "start_ms": 8489,
+          "end_ms": 3548750,
+          "note_blocks": 742,
+          "voice_tags": true
+        }
+      ]
+    },
+    {
+      "lesson": "0908[MATH2302_S2_2026_ST",
+      "files": [
+        {
+          "name": "0908[MATH2302_S2_2026_ST-s1-low.mp4",
+          "bytes": 66494924,
+          "sha256": "c1bea709b39b8fbe8c78ead8602f9a4d6ad17c3b0af401c47d9c1cc95c9912af",
+          "probe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 640,
+                "height": 360
+              },
+              {
+                "index": 1,
+                "codec_name": "aac",
+                "codec_type": "audio",
+                "sample_rate": "44100",
+                "channels": 1
+              }
+            ],
+            "format": {
+              "duration": "7199.066667",
+              "size": "66494924"
+            }
+          }
+        },
+        {
+          "name": "0908[MATH2302_S2_2026_ST-transcript.vtt",
+          "bytes": 159561,
+          "sha256": "f94e550cad661009e07406db5536d2a654cd4066170273c382818ac3bef434bb",
+          "cues": 1286,
+          "start_ms": 10510,
+          "end_ms": 7190169,
+          "note_blocks": 1286,
+          "voice_tags": true
+        }
+      ]
+    }
+  ],
+  "date": "2026-10-18",
+  "scope": "Inventory and derived natural-speech fixture, not ASR/playback/quality acceptance",
+  "original_files_modified": false,
+  "derived_fixture": {
+    "name": "math2302-natural-33s.wav",
+    "source_kind": "natural_course_excerpt",
+    "bytes": 1081678,
+    "sha256": "1724b86319fa2e2515bd098afc33675e09194d44cf56548472a236b0b71c1f2b",
+    "pcm": {
+      "sample_rate_hz": 16000,
+      "channels": 1,
+      "sample_width_bytes": 2,
+      "frames": 540800
+    },
+    "expected_independent_chunk_frames": [
+      480000,
+      60800
+    ],
+    "recipe": {
+      "source_name": "0910[MATH2302_S2_2026_ST-audio.mp3",
+      "offset_seconds": 8.489,
+      "duration_seconds": 33.8,
+      "args": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-n",
+        "-ss",
+        "8.489",
+        "-i",
+        "<original MP3>",
+        "-t",
+        "33.8",
+        "-map",
+        "0:a:0",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-c:a",
+        "pcm_s16le",
+        "<unique target WAV>"
+      ],
+      "ffmpeg_sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85",
+      "ffmpeg_version": "ffmpeg version N-116197-g0619138639-20240708 Copyright (c) 2000-2024 the FFmpeg developers"
+    }
+  }
+}
