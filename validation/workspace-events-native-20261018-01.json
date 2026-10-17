@@ -1,0 +1,185 @@
+{
+  "run_id": "workspace-events-native-20261018-01",
+  "scope": "Windows actual dev DLL typed business EventLog integration; not Release/Android/real model acceptance",
+  "tests_passed": 2,
+  "tests_skipped": 0,
+  "test_process_exit_code": 0,
+  "test_reported_seconds": 7,
+  "analyze": "No issues found",
+  "same_source_pair": {
+    "dll_sha256": "33d125c78045dd019997db42f368d2bdb913362023e1aa91038a91e4bc6ecf94",
+    "headless_sha256": "0928f997e807a5a801877e519546bd47bd77eb86c1471954aed65ae6236b7af2",
+    "build_source_path": "target/workspace-events-native-01/build-source.json",
+    "build_source_sha256": "5c2864c9d0db78939f7efdd4e00e49f5b58c1f1916cab4a2265e7ebb96a5cfb0",
+    "inputs": 204,
+    "build_guard": "after-only native source hash record; no independent before snapshot; not a fixed clean commit/Release",
+    "before_run_hash_matched_root_receipt": true,
+    "after_run_hashes_unchanged": true
+  },
+  "checks": {
+    "actual_live_import_and_inflight_stage": true,
+    "typed_canonical_equals_FFI_poll_and_headless_both_aliases": true,
+    "original_sequences_preserved": true,
+    "after_seq_only_suffix": true,
+    "cancel_one_receiver_keeps_existing_receiver": true,
+    "new_subscription_after_cancellation_receives_actual_events": true,
+    "actual_close_ends_old_stream": true,
+    "immediate_new_workspace_does_not_capture_old_stream": true,
+    "idle_empty_batches_do_not_increment_business_sequence": true,
+    "idle_empty_batches_do_not_signal_completion": true
+  },
+  "actual_first_import": [
+    {
+      "seq": 1,
+      "event": {
+        "kind": "import_started"
+      }
+    },
+    {
+      "seq": 2,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "segment",
+        "percent": 0
+      }
+    },
+    {
+      "seq": 3,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "segment",
+        "percent": 100
+      }
+    },
+    {
+      "seq": 4,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "resegment",
+        "percent": 0
+      }
+    },
+    {
+      "seq": 5,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "resegment",
+        "percent": 100
+      }
+    },
+    {
+      "seq": 6,
+      "event": {
+        "kind": "material_ready",
+        "material_id": "493752ac4c5ab6570d4da1b3e2f7bfd6d319c2449d2a63d1e27e65bb1e05cc8b"
+      }
+    }
+  ],
+  "backlog_after_seq": 4,
+  "backlog_suffix": [
+    {
+      "seq": 5,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "resegment",
+        "percent": 100
+      }
+    },
+    {
+      "seq": 6,
+      "event": {
+        "kind": "material_ready",
+        "material_id": "493752ac4c5ab6570d4da1b3e2f7bfd6d319c2449d2a63d1e27e65bb1e05cc8b"
+      }
+    }
+  ],
+  "actual_inflight_events": [
+    {
+      "seq": 1,
+      "event": {
+        "kind": "import_started"
+      }
+    },
+    {
+      "seq": 2,
+      "event": {
+        "kind": "task_stage_changed",
+        "stage": "segment",
+        "percent": 0
+      }
+    }
+  ],
+  "lifecycle": {
+    "old_stream_done": true,
+    "new_stream_done_after_close": true,
+    "old_seq_start": 1,
+    "new_seq_start": 1,
+    "old_material": "948bc1e45d9c77ee6b8de8e504df5d939c329cb5516ac5a8d2b47cc450389157",
+    "new_material": "489c983b6b30b639323e0861f902b1365fd9977faea981439535428f9956dca3",
+    "cancelled_receiver_events": [],
+    "new_subscription_after_cancel_events": [
+      {
+        "seq": 1,
+        "event": {
+          "kind": "import_started"
+        }
+      },
+      {
+        "seq": 2,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "segment",
+          "percent": 0
+        }
+      },
+      {
+        "seq": 3,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "segment",
+          "percent": 100
+        }
+      },
+      {
+        "seq": 4,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "resegment",
+          "percent": 0
+        }
+      },
+      {
+        "seq": 5,
+        "event": {
+          "kind": "task_stage_changed",
+          "stage": "resegment",
+          "percent": 100
+        }
+      },
+      {
+        "seq": 6,
+        "event": {
+          "kind": "material_ready",
+          "material_id": "948bc1e45d9c77ee6b8de8e504df5d939c329cb5516ac5a8d2b47cc450389157"
+        }
+      }
+    ]
+  },
+  "observed_transport_warnings": {
+    "count": 3,
+    "message": "Shell: Fail to post message to Dart. (If happen during Flutter hot restart, this may not be a problem.)",
+    "scope": "Observed during receiver cancellation/session lifecycle suite. No business-stream onError, tests passed; each warning cause was not independently traced. Not hidden or classified as a successful business event."
+  },
+  "evidence": {
+    "apps/linewise_app/build/native-workspace-events/actual-ff3b0752/evidence.json": "7240d2b6e39f56ea633c0e517051c95c43932b3094e966af5c1a2ce9ef7f8a18"
+  },
+  "test_source": {
+    "path": "apps/linewise_app/test/native_workspace_events_test.dart",
+    "sha256": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf"
+  },
+  "limits": [
+    "Loopback HTTP fixture only; four one-cue synthetic imports across isolated temporary databases. No external provider, real model, player, device or personal course.",
+    "No Echo events, fake EOF, fake material events or new product query interfaces.",
+    "Business stream covers original EventLog import/stage/material-ready only, not Android callback/foreground lifecycle."
+  ]
+}
