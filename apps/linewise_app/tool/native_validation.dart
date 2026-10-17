@@ -53,19 +53,30 @@ void require(bool condition, String message) {
 }
 
 Future<void> invokeActualButton(GlobalKey capture, Key key) async {
-  Element? target;
-  void visit(Element element) {
-    if (element.widget is ButtonStyleButton && element.widget.key == key) {
-      target = element;
+  Element? findCurrent() {
+    Element? result;
+    void visit(Element element) {
+      if (element.widget is ButtonStyleButton && element.widget.key == key) {
+        result = element;
+      }
+      element.visitChildren(visit);
     }
-    element.visitChildren(visit);
+
+    final context = capture.currentContext;
+    if (context == null || !context.mounted) return null;
+    visit(context as Element);
+    return result;
   }
 
-  visit(capture.currentContext! as Element);
+  final target = findCurrent();
   require(target != null, 'Actual widget button missing: $key');
   await Scrollable.ensureVisible(target!, duration: Duration.zero);
   await frame();
-  final button = target!.widget as ButtonStyleButton;
+  // Progress, EOF and navigation may replace the subtree while scrolling or
+  // waiting for a frame. Never retain an Element across that async boundary.
+  final current = findCurrent();
+  require(current != null, 'Actual widget button disappeared: $key');
+  final button = current!.widget as ButtonStyleButton;
   require(button.onPressed != null, 'Actual widget button is disabled: $key');
   button.onPressed!();
 }

@@ -2,6 +2,10 @@
 
 ## 2026-10-18 恢复开发的现行范围
 
+05实际模型设置已通过：默认product route系统选择59,707,625B模型、基础校验后私有复制、实际保存、force-stop/默认重启回填同路径/hash；取消选择和坏magic文件均不改旧设置/模型，0残留part。证据 `crates/linewise-media/android/validation/android-default-model-20261017-05.json`，未导出凭据；仅证明基础格式/复制与设置，不假称整权重加载。05范围分支的三轮真实EOF重启、已处理Ended丢ACK后同代重放、暂停整句不复播、取消循环/倍率已取得分项证据，但最后暂停因诊断按钮Element跨await失效导致整轮失败，保留 `android-native-ranges-20261017-05.json`。`invokeActualButton` 已改等待后按Key重新查找当前控件，替换/禁用两项widget反例及analyze通过；不回改05整轮结论。
+
+默认FGS收尾审查发现：目前资源gate在真实close后释放，但停止前台服务仅在诊断finally调用，不能证明默认App自动收尾。正在接短平台transition队列和实际onDestroy回执；必须等共享队列空闲、无在途admission且原生gate不busy才能停止，不能在decode→ASR的临时间隙自动停。新的start需等旧service实际停止，不能把stopService返回或取消受理当退出。
+
 最新全量守门固定在2dfb192：Rust workspace/all-features/offline 582 passed/0 failed/20 ignored（98个suite摘要），全workspace/all-features/all-targets严格Clippy通过；Flutter默认全量82 passed/2 skipped，两个skip分别缺真实FFI/Headless环境，未记为通过。日志摘要/哈希见 `validation/current-regression-20261018-03.json`。资源专项与真机03/04证据另列，不用全量命令覆盖人工试听、真实语义质量及最终发行验收。后续实际安装包仍需核对其固定源及运行结果。
 
 范围播放接线补正（默认开关仍关闭，等待新包功能验收）：原生范围末边界只交 EOF，Clock 只报界内进度，避免 Clock(B)/Ended 乱序丢 AB 回跳。tick 与 completed 共享 `NativeRangeEventGate`；结束回执成功后才消费，失败保留同范围，旧回执不能清新代。若 Rust 已执行 AB 但回执丢失，重读取得的新投影可能没有 seek；播放器在修改 end 前保存真实 EOF，按共享 position 显式定位后再播，不猜时钟/补提前量。范围门、代次和命令队列共24项回归及定向 analyze通过；新增真机诊断将明确注入一次已处理 Ended 的回执丢失、验证循环/暂停/取消循环/倍速，不开展毫秒统计，也不代替五段人工试听。
