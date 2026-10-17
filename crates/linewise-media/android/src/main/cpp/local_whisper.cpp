@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <whisper.h>
+#include "native_response.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -243,61 +244,91 @@ std::string transcribe(const std::string &model, const std::string &audio, const
     if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
     std::ostringstream segments; segments.imbue(std::locale::classic()); segments << std::setprecision(9);
     bool first_segment = true;
-    for (uint64_t consumed = 0; consumed < wave.frames;) {
-        const uint64_t chunk_frames = std::min<uint64_t>(static_cast<uint64_t>(wave.rate) * 30, wave.frames - consumed);
-        auto samples = resample(wave.read(chunk_frames, *cancelled), wave.rate, *cancelled);
-        auto parameters = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
-        parameters.language = language.c_str(); parameters.n_threads = std::clamp(threads, 1, 4);
-        parameters.print_realtime = false; parameters.print_progress = false; parameters.print_timestamps = false; parameters.print_special = false;
-        parameters.token_timestamps = true; parameters.split_on_word = true; parameters.translate = false;
-        parameters.abort_callback = [](void *state) { return static_cast<std::atomic_bool *>(state)->load(); };
-        parameters.abort_callback_user_data = cancelled.get();
-        if (whisper_full(context.get(), parameters, samples.data(), static_cast<int>(samples.size())) != 0 || cancelled->load()) throw std::runtime_error(cancelled->load() ? "Local ASR cancelled" : "Local ASR inference failed");
-        const int64_t offset_ms = static_cast<int64_t>(consumed * 1000 / wave.rate);
-        const int64_t chunk_ms = static_cast<int64_t>(chunk_frames * 1000 / wave.rate);
-        for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
-            const std::string text = whisper_full_get_segment_text(context.get(), index);
-            const int64_t start = whisper_full_get_segment_t0(context.get(), index) * 10;
-            const int64_t end = std::min<int64_t>(whisper_full_get_segment_t1(context.get(), index) * 10, chunk_ms);
-            if (text.empty()) continue;
-            if (start < 0 || end <= start || !valid_utf8(text)) throw std::runtime_error("ASR returned invalid segment evidence");
-            std::vector<Word> words; Word current; bool evidence = true;
-            auto finish_word = [&]() { if (!current.text.empty()) { words.push_back(current); current = Word{}; } };
-            for (int token = 0; token < whisper_full_n_tokens(context.get(), index); ++token) {
-                const auto data = whisper_full_get_token_data(context.get(), index, token);
-                if (data.id >= whisper_token_eot(context.get())) continue;
-                const std::string piece = whisper_full_get_token_text(context.get(), index, token);
-                if (piece.empty()) continue;
-                if ((piece.front() == ' ' || piece.front() == '\n' || piece.front() == '\t') && !current.text.empty() && valid_utf8(current.text)) finish_word();
-                current.text += piece;
-                if (current.start < 0) current.start = data.t0 * 10;
-                current.end = data.t1 * 10; current.probability += data.p; ++current.tokens;
-            }
-            finish_word();
-            std::string joined; int64_t previous = start;
-            for (const auto &word : words) {
-                joined += word.text;
-                if (!valid_utf8(word.text) || word.start < previous || word.end <= word.start || word.end > end || !std::isfinite(word.probability) || word.probability < 0 || word.probability > word.tokens) evidence = false;
-                previous = word.end;
-            }
-            if (joined != text) evidence = false;
-            if (!first_segment) segments << ',';
-            first_segment = false;
-            segments << "{\"start\":" << (start + offset_ms) / 1000.0 << ",\"end\":" << (end + offset_ms) / 1000.0 << ",\"text\":" << quote(text) << ",\"words\":[";
-            if (evidence) {
-                bool first_word = true;
-                for (const auto &word : words) {
-                    if (!first_word) segments << ',';
-                    first_word = false;
-                    segments << "{\"word\":" << quote(word.text) << ",\"start\":" << (word.start + offset_ms) / 1000.0 << ",\"end\":" << (word.end + offset_ms) / 1000.0 << ",\"probability\":" << word.probability / word.tokens << '}';
+    uint64_t consumed = 0;
+    const char *partial_code = nullptr;
+    for (; consumed < wave.frames;) {
+        try {
+            const uint64_t chunk_frames = std::min<uint64_t>(static_cast<uint64_t>(wave.rate) * 30, wave.frames - consumed);
+            auto samples = resample(wave.read(chunk_frames, *cancelled), wave.rate, *cancelled);
+            auto parameters = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+            parameters.language = language.c_str(); parameters.n_threads = std::clamp(threads, 1, 4);
+            parameters.print_realtime = false; parameters.print_progress = false; parameters.print_timestamps = false; parameters.print_special = false;
+            parameters.token_timestamps = true; parameters.split_on_word = true; parameters.translate = false;
+            linewise::ChunkAbort abort{*cancelled};
+            parameters.abort_callback = linewise::ChunkAbort::poll;
+            parameters.abort_callback_user_data = &abort;
+            const int inference_status = whisper_full(context.get(), parameters, samples.data(), static_cast<int>(samples.size()));
+            if (inference_status != 0 || abort.observed.load())
+                throw std::runtime_error(cancelled->load() ? "Local ASR cancelled" : "Local ASR inference failed");
+            // Commit a chunk only after all its JSON/evidence has been validated.
+            // A failing later segment cannot leave half a JSON object in the prefix.
+            std::ostringstream chunk; chunk.imbue(std::locale::classic()); chunk << std::setprecision(9);
+            bool first_chunk_segment = true;
+            const int64_t offset_ms = static_cast<int64_t>(consumed * 1000 / wave.rate);
+            const int64_t chunk_ms = static_cast<int64_t>(chunk_frames * 1000 / wave.rate);
+            for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
+                const std::string text = whisper_full_get_segment_text(context.get(), index);
+                const int64_t start = whisper_full_get_segment_t0(context.get(), index) * 10;
+                const int64_t end = std::min<int64_t>(whisper_full_get_segment_t1(context.get(), index) * 10, chunk_ms);
+                if (text.empty()) continue;
+                if (start < 0 || end <= start || !valid_utf8(text)) throw std::runtime_error("ASR returned invalid segment evidence");
+                std::vector<Word> words; Word current; bool evidence = true;
+                auto finish_word = [&]() { if (!current.text.empty()) { words.push_back(current); current = Word{}; } };
+                for (int token = 0; token < whisper_full_n_tokens(context.get(), index); ++token) {
+                    const auto data = whisper_full_get_token_data(context.get(), index, token);
+                    if (data.id >= whisper_token_eot(context.get())) continue;
+                    const std::string piece = whisper_full_get_token_text(context.get(), index, token);
+                    if (piece.empty()) continue;
+                    if ((piece.front() == ' ' || piece.front() == '\n' || piece.front() == '\t') && !current.text.empty() && valid_utf8(current.text)) finish_word();
+                    current.text += piece;
+                    if (current.start < 0) current.start = data.t0 * 10;
+                    current.end = data.t1 * 10; current.probability += data.p; ++current.tokens;
                 }
+                finish_word();
+                std::string joined; int64_t previous = start;
+                for (const auto &word : words) {
+                    joined += word.text;
+                    if (!valid_utf8(word.text) || word.start < previous || word.end <= word.start || word.end > end || !std::isfinite(word.probability) || word.probability < 0 || word.probability > word.tokens) evidence = false;
+                    previous = word.end;
+                }
+                if (joined != text) evidence = false;
+                if (!first_chunk_segment) chunk << ',';
+                first_chunk_segment = false;
+                chunk << "{\"start\":" << (start + offset_ms) / 1000.0 << ",\"end\":" << (end + offset_ms) / 1000.0 << ",\"text\":" << quote(text) << ",\"words\":[";
+                if (evidence) {
+                    bool first_word = true;
+                    for (const auto &word : words) {
+                        if (!first_word) chunk << ',';
+                        first_word = false;
+                        chunk << "{\"word\":" << quote(word.text) << ",\"start\":" << (word.start + offset_ms) / 1000.0 << ",\"end\":" << (word.end + offset_ms) / 1000.0 << ",\"probability\":" << word.probability / word.tokens << '}';
+                    }
+                }
+                chunk << "]}";
             }
-            segments << "]}";
+            if (!first_chunk_segment) {
+                if (!first_segment) segments << ',';
+                segments << chunk.str(); first_segment = false;
+            }
+            consumed += chunk_frames;
+            // The final successful chunk completes the response even if a cancel
+            // request arrives now. Earlier chunks remain explicit partial evidence.
+            if (consumed < wave.frames && cancelled->load()) { partial_code = "cancelled"; break; }
+        } catch (const std::exception &) {
+            if (consumed == 0) throw;
+            partial_code = cancelled->load() ? "cancelled" : "chunk_failed";
+            break;
         }
-        consumed += chunk_frames;
     }
+    const bool complete = consumed == wave.frames;
     struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
-    return "{\"language\":" + quote(language) + ",\"segments\":[" + segments.str() + "],\"runtime\":{\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) + ",\"initial_allocated_mb\":" + allocations.json() + ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) + ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
+    std::string completion = std::string("\"complete\":") + (complete ? "true" : "false") +
+        ",\"cancelled_after_completion\":" + (complete && cancelled->load() ? "true" : "false");
+    if (!complete) completion += ",\"completed_frames\":" + std::to_string(consumed) +
+        ",\"total_frames\":" + std::to_string(wave.frames) + ",\"code\":" + quote(partial_code);
+    return "{\"language\":" + quote(language) + (complete ? ",\"segments\":[" : ",\"partial_segments\":[") +
+        segments.str() + "],\"runtime\":{" + completion + ",\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) +
+        ",\"initial_allocated_mb\":" + allocations.json() + ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) +
+        ",\"chunk_seconds\":30,\"flash_attention\":false,\"engine\":\"whisper.cpp-1.9.5\"}}";
 }
 }  // namespace
 
@@ -308,9 +339,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_linewise_media_LocalWhisper_tra
     struct Cleanup { jlong job; ~Cleanup() { std::lock_guard<std::mutex> lock(jobs_mutex); jobs.erase(job); } } cleanup{job};
     try {
         const std::string raw = transcribe(utf8(env, model), utf8(env, audio), utf8(env, language), threads, cancelled);
-        if (raw.size() > 16 * 1024 * 1024) throw std::runtime_error("Local ASR response exceeds limit");
-        auto result = env->NewByteArray(static_cast<jsize>(raw.size()));
-        if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(raw.size()), reinterpret_cast<const jbyte *>(raw.data()));
+        const jsize length = linewise::byte_array_size(raw.size());
+        auto result = env->NewByteArray(length);
+        if (result) env->SetByteArrayRegion(result, 0, length, reinterpret_cast<const jbyte *>(raw.data()));
         return result;
     } catch (const std::exception &error) {
         const char *type = cancelled->load() ? "java/util/concurrent/CancellationException" : "java/lang/IllegalStateException";
