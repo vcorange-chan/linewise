@@ -89,6 +89,8 @@ class WorkspaceController extends ChangeNotifier {
   bool _polling = false;
   Future<void> _progressWrites = Future.value();
   bool _serviceConfigurationUncertain = false;
+  bool _serviceConfigurationLoading = false;
+  static const _configurationLoadingNotice = '服务设置正在恢复，处理进度和停止操作仍可使用。';
   int _playbackEpoch = 0;
 
   List<Map<String, dynamic>> get sentences =>
@@ -111,6 +113,16 @@ class WorkspaceController extends ChangeNotifier {
       await api.open('${root.path}/linewise.sqlite');
       if (_disposed) return;
       ready = true;
+      _serviceConfigurationLoading = true;
+      _serviceConfigurationUncertain = true;
+      notice = _configurationLoadingNotice;
+      if (queueProcessing) {
+        // A surviving worker may hold App while this engine republishes its
+        // settings. Queue reads/cancel use independent ports and stay usable.
+        await refreshProcessing();
+        _startEventPolling();
+      }
+      _notify();
       try {
         final settings = File('${root.path}/settings.json');
         if (await settings.exists()) {
@@ -124,27 +136,33 @@ class WorkspaceController extends ChangeNotifier {
         } else {
           await api.configure(serviceConfig, {});
         }
+        _serviceConfigurationUncertain = false;
+        if (notice == _configurationLoadingNotice) notice = null;
       } catch (_) {
         _serviceConfigurationUncertain = true;
         notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
+      } finally {
+        _serviceConfigurationLoading = false;
       }
+      if (_disposed) return;
       if (queueProcessing) {
-        await refreshProcessing();
-        _notify();
         unawaited(_refreshLocalInitially());
       } else {
         await refresh();
-      }
-      if (!_disposed) {
-        _eventPoll = Timer.periodic(
-          const Duration(milliseconds: 250),
-          (_) => pollEvents(),
-        );
+        _startEventPolling();
       }
     } catch (_) {
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
+  }
+
+  void _startEventPolling() {
+    if (_disposed) return;
+    _eventPoll ??= Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => pollEvents(),
+    );
   }
 
   Future<void> _refreshLocalInitially() async {
@@ -197,6 +215,17 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     if (action != 'cancel' && action != 'resume') return;
+    if (action == 'resume') {
+      try {
+        _checkServiceState('queue_resume');
+      } on SettingsPublicationFailure {
+        notice = _serviceConfigurationLoading
+            ? _configurationLoadingNotice
+            : '服务设置尚未确认，请先检查设置后再继续原任务。';
+        _notify();
+        return;
+      }
+    }
     queueActionsInFlight.add(id);
     _notify();
     try {
@@ -479,6 +508,13 @@ class WorkspaceController extends ChangeNotifier {
     Map<String, String> secrets,
     Map<String, dynamic> prefs,
   ) async {
+    // Do not race an engine's pending settings restoration with a second
+    // publication/rollback. Cancellation remains available while it finishes.
+    if (_serviceConfigurationLoading) {
+      notice = _configurationLoadingNotice;
+      _notify();
+      return;
+    }
     await run(() async {
       final store = SettingsStore(
         file: File('${root.path}/settings.json'),
@@ -655,6 +691,7 @@ class WorkspaceController extends ChangeNotifier {
           'queue_import',
           'queue_prepare',
           'queue_audio',
+          'queue_resume',
         }.contains(route)) {
       throw const SettingsPublicationFailure(runtimeUncertain: true);
     }
@@ -806,7 +843,10 @@ class WorkspaceController extends ChangeNotifier {
     try {
       await operation();
     } catch (error) {
-      notice = error is NativePauseUnconfirmed
+      notice =
+          error is SettingsPublicationFailure && _serviceConfigurationLoading
+          ? _configurationLoadingNotice
+          : error is NativePauseUnconfirmed
           ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
           : error is SettingsPublicationFailure
           ? (_serviceConfigurationUncertain

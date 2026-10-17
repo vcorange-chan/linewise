@@ -36,8 +36,10 @@ class _Api implements WorkspaceApi {
   final writes = <PendingWrite>[];
   final queries = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> jobs = [];
-  Completer<void>? localGate, courseGate, actionGate;
-  bool rejectAction = false;
+  Completer<void>? localGate, courseGate, actionGate, configureGate;
+  Completer<void>? configureEntered, eventRead;
+  bool rejectAction = false, rejectConfigure = false;
+  int configurationCalls = 0;
   Future<dynamic> Function()? snapshot;
   @override
   Future<void> open(String path) async {}
@@ -45,7 +47,13 @@ class _Api implements WorkspaceApi {
   Future<void> configure(
     Map<String, dynamic> config,
     Map<String, String> secrets,
-  ) async {}
+  ) async {
+    configurationCalls++;
+    if (configureEntered?.isCompleted == false) configureEntered!.complete();
+    await configureGate?.future;
+    if (rejectConfigure) throw StateError('configuration not confirmed');
+  }
+
   @override
   Future<dynamic> write(PendingWrite request) async {
     writes.add(request);
@@ -60,6 +68,10 @@ class _Api implements WorkspaceApi {
   @override
   Future<dynamic> query(Map<String, dynamic> command) async {
     queries.add(command);
+    if (command.containsKey('events_since')) {
+      if (eventRead?.isCompleted == false) eventRead!.complete();
+      return <dynamic>[];
+    }
     if (command.containsKey('queue_snapshot')) {
       if (snapshot != null) return snapshot!();
       return {'jobs': jobs, 'queue_depth': jobs.length};
@@ -121,6 +133,105 @@ void main() {
   tearDown(() async {
     controller.dispose();
     await root.delete(recursive: true);
+  });
+
+  test('blocked configuration restores queue polling and cancel before App is available', () async {
+    api.configureGate = Completer<void>();
+    api.configureEntered = Completer<void>();
+    api.eventRead = Completer<void>();
+    api.jobs = [
+      job('surviving-active', state: 'active'),
+      job('paused-original', state: 'needs_manual', actions: ['resume']),
+    ];
+    var started = false;
+    final opening = controller.start().then((_) {
+      started = true;
+    });
+    await api.configureEntered!.future.timeout(const Duration(seconds: 1));
+    expect(started, isFalse);
+    expect(controller.ready, isTrue);
+    expect(controller.processingJobs.first['request_id'], 'surviving-active');
+    expect(controller.notice, contains('服务设置正在恢复'));
+    await api.eventRead!.future.timeout(const Duration(seconds: 1));
+    expect(
+      api.queries.any((query) => query.containsKey('learning_settings')),
+      isFalse,
+    );
+    await controller.processingAction(api.jobs.first, 'cancel');
+    expect(
+      api.queries.where((query) => query.containsKey('queue_cancel')).length,
+      1,
+    );
+    await controller.processingAction(api.jobs.last, 'resume');
+    await controller.importSubtitle('must-not-open.srt', 'en');
+    await controller.saveSettings({'profiles': [], 'routes': {}}, {}, {});
+    expect(
+      api.configurationCalls,
+      1,
+    ); // No competing publication while restoring.
+    expect(
+      api.queries.where((query) => query.containsKey('queue_resume')),
+      isEmpty,
+    );
+    expect(api.writes, isEmpty);
+    expect(await controller.outbox.pending(), isEmpty);
+    expect(await File('${root.path}/settings.json').exists(), isFalse);
+    api.configureGate!.complete();
+    await opening.timeout(const Duration(seconds: 1));
+    expect(started, isTrue);
+    await controller.processingAction(api.jobs.last, 'resume');
+    expect(
+      api.queries.where((query) => query.containsKey('queue_resume')).length,
+      1,
+    );
+    await controller.importSubtitle('allowed-after-confirmation.srt', 'en');
+    expect(api.writes.single.route, 'queue_import');
+  });
+
+  test('failed startup configuration keeps resume and new work blocked but cancel available', () async {
+    api.rejectConfigure = true;
+    api.jobs = [
+      job('original', state: 'needs_manual', actions: ['cancel', 'resume']),
+    ];
+    await controller.start();
+    expect(controller.ready, isTrue);
+    expect(controller.processingJobs.single['request_id'], 'original');
+    await controller.processingAction(api.jobs.single, 'resume');
+    await controller.importAudio('must-not-open.wav', 'en');
+    expect(api.writes, isEmpty);
+    expect(
+      api.queries.where((query) => query.containsKey('queue_resume')),
+      isEmpty,
+    );
+    await controller.processingAction(api.jobs.single, 'cancel');
+    expect(
+      api.queries.where((query) => query.containsKey('queue_cancel')).length,
+      1,
+    );
+    api.rejectConfigure = false;
+    await controller.saveSettings({'profiles': [], 'routes': {}}, {}, {});
+    await controller.processingAction(api.jobs.single, 'resume');
+    expect(
+      api.queries.where((query) => query.containsKey('queue_resume')).length,
+      1,
+    );
+  });
+
+  test('uncertain settings publication cannot bypass the guard through queue resume', () async {
+    await controller.start();
+    api.jobs = [
+      job('original', state: 'awaiting_retry', actions: ['resume']),
+    ];
+    api.rejectConfigure = true; // New publication and its rollback both fail.
+    await controller.saveSettings({'profiles': [], 'routes': {}}, {}, {});
+    expect(controller.notice, contains('设置未能完整保存'));
+    await controller.processingAction(api.jobs.single, 'resume');
+    expect(
+      api.queries.where((query) => query.containsKey('queue_resume')),
+      isEmpty,
+    );
+    expect(controller.notice, contains('服务设置尚未确认'));
+    expect(api.writes, isEmpty);
   });
 
   test('short-flow does not inspect stale failure before resume ACK', () async {
