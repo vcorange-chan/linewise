@@ -66,6 +66,17 @@
       "schema_version": 2
     }
   ],
+  "EquivalenceVerdict": [
+    {
+      "verdict": "pass"
+    },
+    {
+      "locations": [
+        "数字 12 被改为 13"
+      ],
+      "verdict": "mismatch"
+    }
+  ],
   "FoldDuplicateKey": [
     {
       "at": 3,
@@ -83,6 +94,12 @@
       "device_id": "dev-a",
       "event_id": "evt-0001",
       "local_seq": 42
+    }
+  ],
+  "GuardViolation": [
+    {
+      "detail": "op[1] 不可变 token（数字/日期/金额）被改动: \"12\" Span { start: 9, end: 11 }",
+      "rule": "immutable_token"
     }
   ],
   "MuteSpan": [
@@ -156,14 +173,107 @@
       "source_pcm_samples": 2880000
     }
   ],
+  "RewriteGuardOutcome": [
+    {
+      "outcome": "accept"
+    },
+    {
+      "outcome": "rule_rollback",
+      "violations": [
+        {
+          "detail": "op[0] 越权编辑",
+          "rule": "reason_whitelist"
+        }
+      ]
+    },
+    {
+      "locations": [
+        "op[1] 数字 12 → 13"
+      ],
+      "outcome": "semantic_rollback"
+    }
+  ],
+  "ScoreOutcome": [
+    {
+      "outcome": "scored",
+      "sentence_id": "cue-0003",
+      "tokens": [
+        {
+          "actual": "the",
+          "expected": "the",
+          "span": {
+            "end": 3,
+            "start": 0
+          },
+          "verdict": "correct"
+        },
+        {
+          "actual": "there",
+          "expected": "their",
+          "span": {
+            "end": 9,
+            "start": 4
+          },
+          "verdict": "marked"
+        },
+        {
+          "actual": null,
+          "expected": "rhythm",
+          "span": {
+            "end": 16,
+            "start": 10
+          },
+          "verdict": "wrong"
+        },
+        {
+          "actual": "big",
+          "expected": null,
+          "span": null,
+          "verdict": "extra"
+        }
+      ]
+    },
+    {
+      "outcome": "composition_active"
+    }
+  ],
   "ScoringResult": [
     {
       "sentence_id": "cue-0003",
       "tokens": [
-        "correct",
-        "marked",
-        "wrong",
-        "extra"
+        {
+          "actual": "the",
+          "expected": "the",
+          "span": {
+            "end": 3,
+            "start": 0
+          },
+          "verdict": "correct"
+        },
+        {
+          "actual": "there",
+          "expected": "their",
+          "span": {
+            "end": 9,
+            "start": 4
+          },
+          "verdict": "marked"
+        },
+        {
+          "actual": null,
+          "expected": "rhythm",
+          "span": {
+            "end": 16,
+            "start": 10
+          },
+          "verdict": "wrong"
+        },
+        {
+          "actual": "big",
+          "expected": null,
+          "span": null,
+          "verdict": "extra"
+        }
       ]
     }
   ],
@@ -307,6 +417,33 @@
         ],
         "lang": "en"
       }
+    }
+  ],
+  "TokenDiff": [
+    {
+      "kind": "removed",
+      "src_span": {
+        "end": 2,
+        "start": 0
+      },
+      "word": "uh"
+    },
+    {
+      "kind": "replaced",
+      "original": "teh",
+      "replacement": "the",
+      "src_span": {
+        "end": 3,
+        "start": 0
+      }
+    },
+    {
+      "kind": "inserted",
+      "src_span": {
+        "end": 5,
+        "start": 2
+      },
+      "word": "one"
     }
   ],
   "TranslationCacheKey": [

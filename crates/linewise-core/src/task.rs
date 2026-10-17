@@ -192,32 +192,42 @@ pub enum CancelSettlement {
     Unknown,
 }
 
-/// 内部 tag 拆分：`(kind 字面量, 去 kind 后的载荷)`。
-/// 非对象 / 缺 `kind` / `kind` 非字符串 → 报错（走 serde custom 通道）。
-fn split_tagged(value: serde_json::Value) -> Result<(String, serde_json::Value), String> {
+/// 内部 tag 拆分：`(tag 字面量, 去 tag 后的载荷)`。
+/// 非对象 / 缺 tag / tag 非字符串 → 报错（走 serde custom 通道）。
+///
+/// 严格键集 tagged 枚举的共用拆分器（serde 内部 tag 枚举的
+/// `deny_unknown_fields` 官方无效，见 [`CancelSettlement`] 注）——
+/// `CancelSettlement`（`kind`）与 guard（`verdict`/`outcome`/`kind`）、
+/// scoring（`outcome`）的手写 [`Deserialize`] 均经此分派到
+/// `deny_unknown_fields` 载荷结构。
+pub(crate) fn split_tagged(
+    value: serde_json::Value,
+    tag: &str,
+) -> Result<(String, serde_json::Value), String> {
     let mut map = match value {
         serde_json::Value::Object(map) => map,
         other => {
             return Err(format!(
-                "expected object with field `kind`, got {}",
+                "expected object with field `{tag}`, got {}",
                 json_type_name(&other)
             ))
         }
     };
-    let kind = match map.remove("kind") {
+    let kind = match map.remove(tag) {
         Some(serde_json::Value::String(kind)) => kind,
         Some(other) => {
             return Err(format!(
-                "field `kind` must be a string, got {}",
+                "field `{tag}` must be a string, got {}",
                 json_type_name(&other)
             ))
         }
-        None => return Err("missing field `kind`".to_string()),
+        None => return Err(format!("missing field `{tag}`")),
     };
     Ok((kind, serde_json::Value::Object(map)))
 }
 
-fn json_type_name(value: &serde_json::Value) -> &'static str {
+/// `serde_json::Value` 的 JSON 类型名（错误信息用）。
+pub(crate) fn json_type_name(value: &serde_json::Value) -> &'static str {
     match value {
         serde_json::Value::Null => "null",
         serde_json::Value::Bool(_) => "boolean",
@@ -251,7 +261,7 @@ impl<'de> Deserialize<'de> for CancelSettlement {
         struct UnknownFields {}
 
         let value = serde_json::Value::deserialize(deserializer)?;
-        let (kind, fields) = split_tagged(value).map_err(D::Error::custom)?;
+        let (kind, fields) = split_tagged(value, "kind").map_err(D::Error::custom)?;
         match kind.as_str() {
             "known_usage" => {
                 let f: KnownUsageFields =

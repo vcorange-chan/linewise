@@ -1,9 +1,13 @@
 //! 练习事件流（ADR-U0-04 三策略之①：append-only）与 fold 输入类型。
 //!
-//! 端侧永不 update/overwrite（扩铁律 6）；event_id 幂等、服务端合并。
-//! fold 终案（ADR 三要件）：
+//! 端侧永不 update/overwrite（扩铁律 6）；服务端按 event_id 幂等合并。
+//! fold 终案（ADR 三要件）＋幂等键口径：
 //! - 分区键 `(material_id, sentence_id)`；
-//! - 排序键 `(device_id, local_seq 本地单调序, event_id 字典序)`；
+//! - 排序键 `(device_id, local_seq 本地单调序, event_id 字典序)`——
+//!   device_id/local_seq **仅排序**，不参与幂等判定；
+//! - 幂等键＝**event_id 单键**（06 §10.2「event_id 幂等」）：同 event_id
+//!   副本负载（kind/payload/client_ts）必须一致，违反即
+//!   [`FoldDuplicateKey`]（[`sort_for_fold_checked`]／[`crate::fold::fold`] 同口径）；
 //! - HLC 仅为 local_seq 推荐实现、非契约项；
 //! - server_seq 仅审计/同步游标、**不参与 fold**。
 //!
@@ -12,13 +16,14 @@
 //! （另两策略：偏好＝LWW(updated_at)、课程修订＝版本并存，随 storage 落。）
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fmt;
 
 /// 单条练习事件（practice_events 行形态；append-only，端侧永不 update 覆盖）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PracticeEvent {
-    /// 事件幂等键（字典序 tie-break；端生成）
+    /// 事件幂等键（唯一判据：同 id 副本负载须一致；端生成；兼排序 tie-break）
     pub event_id: String,
     /// 设备标识
     pub device_id: String,
@@ -56,7 +61,8 @@ pub struct FoldSortKey {
     pub device_id: String,
     /// 设备内单调序
     pub local_seq: u64,
-    /// 事件幂等键（字典序 tie-break）
+    /// 事件 id（字典序 tie-break；仅排序职责——幂等判定见
+    /// [`PracticeEvent::event_id`]）
     pub event_id: String,
 }
 
@@ -87,9 +93,8 @@ pub type FoldInput = Vec<PracticeEvent>;
 /// 同一事件集的任意乱序副本（多 device 交错、server_seq 缺失/乱序）排序后
 /// 逐条相等——折叠确定性的前置；server_seq 不参与排序。
 ///
-/// **前提：event_id 幂等键无违反**。同 event_id 异 payload 时排序键全等、
-/// 稳定排序保留输入序，两个乱序副本可折叠出不同结果（字节一致不变式
-/// 静默失效）——前提校验用 [`sort_for_fold_checked`]（显式报错）。
+/// **前提：event_id 幂等无违反**（同 event_id 副本负载一致）。裸排序不
+/// 校验该前提——校验用 [`sort_for_fold_checked`]（显式报错）。
 pub fn sort_for_fold(events: &mut [PracticeEvent]) {
     events.sort_by(|a, b| {
         a.material_id
@@ -101,12 +106,12 @@ pub fn sort_for_fold(events: &mut [PracticeEvent]) {
     });
 }
 
-/// fold 幂等键违反：排序键全等的相邻事件对且负载不一致
-/// （同 event_id 异 kind/payload/client_ts——append-only 幂等前提被破坏，
-/// 「折叠结果字节一致」不变式失效）。
+/// fold 幂等键违反：同 event_id 的两副本负载不一致（异 kind/payload/
+/// client_ts——append-only 幂等前提被破坏，「折叠结果字节一致」不变式
+/// 失效）。device_id/local_seq 不同不豁免（幂等键＝event_id 单键）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FoldDuplicateKey {
-    /// 违规位置（排序后下标，指向重复对的后一条）
+    /// 违规位置（排序后下标，指向冲突副本本身）
     pub at: usize,
     /// 被违反幂等性的 event_id
     pub event_id: String,
@@ -124,28 +129,37 @@ impl fmt::Display for FoldDuplicateKey {
 
 impl std::error::Error for FoldDuplicateKey {}
 
-/// [`sort_for_fold`] 的校验版：排序后检测排序键全等的相邻事件对（同
-/// event_id）。负载一致（kind/payload/client_ts 全等）的重复副本——如
-/// server_seq 写回前后的同一事件——合法；负载不一致即幂等键违反，显式
-/// 返回 [`FoldDuplicateKey`]（R8-2：把前提违反从静默变显式）。
+/// [`sort_for_fold`] 的校验版：排序后按 **event_id 单键**检重复副本。
+/// 负载一致（kind/payload/client_ts 全等）的重复副本——如 server_seq
+/// 写回前后的同一事件、device_id/local_seq 异形的异常副本——合法；负载
+/// 不一致即幂等键违反，显式返回 [`FoldDuplicateKey`]（R8-2：把前提违反
+/// 从静默变显式）。
 pub fn sort_for_fold_checked(events: &mut [PracticeEvent]) -> Result<(), FoldDuplicateKey> {
     sort_for_fold(events);
-    for at in 1..events.len() {
-        let (prev, cur) = (&events[at - 1], &events[at]);
-        if prev.event_id == cur.event_id
-            && prev.device_id == cur.device_id
-            && prev.local_seq == cur.local_seq
-            && (prev.kind != cur.kind
-                || prev.payload != cur.payload
-                || prev.client_ts != cur.client_ts)
-        {
-            return Err(FoldDuplicateKey {
-                at,
-                event_id: cur.event_id.clone(),
-            });
+    let mut first_by_event_id: HashMap<&str, &PracticeEvent> = HashMap::with_capacity(events.len());
+    for (at, event) in events.iter().enumerate() {
+        match first_by_event_id.get(event.event_id.as_str()) {
+            Some(first) => {
+                if payload_mismatch(first, event) {
+                    return Err(FoldDuplicateKey {
+                        at,
+                        event_id: event.event_id.clone(),
+                    });
+                }
+            }
+            None => {
+                first_by_event_id.insert(event.event_id.as_str(), event);
+            }
         }
     }
     Ok(())
+}
+
+/// 幂等键校验共用判据（本函数与 [`crate::fold::fold`] 单一口径，防两处
+/// 漂移）：同 event_id 的两副本合法 ⇔ 负载一致（kind/payload/client_ts
+/// 全等；device_id/local_seq 仅排序键、server_seq 仅审计，皆不参与判定）。
+pub(crate) fn payload_mismatch(a: &PracticeEvent, b: &PracticeEvent) -> bool {
+    a.kind != b.kind || a.payload != b.payload || a.client_ts != b.client_ts
 }
 
 #[cfg(test)]
@@ -260,5 +274,26 @@ mod tests {
         written_back.server_seq = Some(42);
         let mut events = vec![event("evt-1", "device-a", 1, "sent-1"), written_back];
         assert_eq!(sort_for_fold_checked(&mut events), Ok(()));
+    }
+
+    #[test]
+    fn idempotency_key_is_event_id_alone_across_devices() {
+        // 幂等键＝event_id 单键：同 event_id 异 device_id/local_seq 的副本
+        // 不因排序分离而绕过幂等——负载一致合法、负载冲突报错
+        let mut legal = vec![
+            event("evt-1", "device-a", 1, "sent-1"),
+            event("evt-1", "device-b", 9, "sent-1"), // 异形副本（设备迁移等异常）
+        ];
+        assert_eq!(sort_for_fold_checked(&mut legal), Ok(()));
+        assert_eq!(legal.len(), 2, "checked 版只校验不去重");
+
+        let mut conflict = vec![
+            event("evt-1", "device-a", 1, "sent-1"),
+            conflicting_event("evt-1", "device-b", 9, "sent-1"),
+        ];
+        let Err(e) = sort_for_fold_checked(&mut conflict) else {
+            panic!("同 event_id 异 device 的负载冲突必须检出（原三元组口径会静默双存活）");
+        };
+        assert_eq!(e.event_id, "evt-1");
     }
 }

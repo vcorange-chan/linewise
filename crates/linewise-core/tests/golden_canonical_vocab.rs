@@ -1,8 +1,8 @@
 //! Golden ④：canonical 词表快照（06 §4.2 L0；§2.6 注 8「统一词表 golden」）。
 //!
-//! 冻结全部**闭集枚举的字面量全集**及可由代码判定的语义位：字幕四态
-//! （TokenVerdict 渲染三分法）、Reason×op 合法组合矩阵（ADR-U0-05 Q14）、
-//! 静音原因域（Delete 域四值闭集）、任务生命周期终态、派发步骤秩。
+//! 冻结全部**闭集枚举的字面量全集**及可由代码判定的语义位：听写判分
+//! 四值（TokenVerdict 渲染三分法）、Reason×op 合法组合矩阵（ADR-U0-05
+//! Q14）、静音原因域（Delete 域四值闭集）、任务生命周期终态、派发步骤秩。
 //! 「模式」`Mode(continuous|intensive)` 尚无 Rust 类型（随 ViewState schema 批
 //! 落地），以 doc-frozen 条目先行锁名——Rust 类型落地时其字面量必须与此相等。
 
@@ -10,8 +10,8 @@ mod common;
 
 use common::{assert_golden, json_of};
 use linewise_core::{
-    CacheEntryClass, DispatchStep, EditOpKind, MuteReason, Reason, Stage, TaskLifecycle,
-    TokenVerdict, ValidationRule,
+    CacheEntryClass, DispatchStep, EditOpKind, GuardRule, MuteReason, Reason, Stage,
+    TaskLifecycle, TokenVerdict, ValidationRule,
 };
 use serde_json::{json, Map, Value};
 
@@ -33,7 +33,7 @@ fn golden_canonical_vocab() {
         }),
     );
 
-    // 字幕四态（Q15 冻结；渲染三分法语义随值承载，呈现实现属 ViewContract）
+    // 听写判分四值（Q15 冻结；渲染三分法语义随值承载，呈现实现属 ViewContract）
     vocab.insert(
         "token_verdict".to_string(),
         json!({
@@ -186,6 +186,21 @@ fn golden_canonical_vocab() {
                 ValidationRule::OpFieldShape,
                 ValidationRule::MuteReasonDomain,
             ]),
+        }),
+    );
+
+    // 护栏①规则锁四规则（04 §3 层一；护栏②＝EquivalenceVerdict 协议、
+    // 护栏③＝TokenDiff 清单，均为 DTO 目录面、非规则枚举）
+    vocab.insert(
+        "guard_rule".to_string(),
+        json!({
+            "values": literals(&[
+                GuardRule::ReasonWhitelist,
+                GuardRule::ImmutableToken,
+                GuardRule::SentenceBoundary,
+                GuardRule::ChangeRate,
+            ]),
+            "layer": "护栏①规则锁（enforce_rule_lock）；命中即整句回退原文",
         }),
     );
 

@@ -5,8 +5,11 @@
 //!
 //! Strip＝非语音标记（如 `[音乐]`、`♪`）：不静音、免音频 ts，保留 src_span 与 reason。
 //! grounded 逐条判定（`Option<bool>`；None＝未判定）；`Some(false)`＝无据修正：
-//! 仅角标、永不静音、永不自动进判分基准——由
-//! [`crate::validate::ValidationRule::UngroundedNoMute`] 强制。
+//! 仅角标、永不静音、永不自动进判分基准——免静音半边由
+//! [`crate::validate::ValidationRule::UngroundedNoMute`] 强制（禁携 ts），
+//! 「不自动应用/不入判分基准」半边由
+//! [`crate::guard::apply_edit_script`] 隔离强制（按保留处理；采纳走
+//! [`crate::guard::adopt_ungrounded`] 显式命令）。
 
 use crate::timing::WordSpanRange;
 use serde::{Deserialize, Serialize};

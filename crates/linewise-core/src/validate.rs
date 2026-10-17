@@ -68,8 +68,9 @@ fn err(rule: ValidationRule, detail: String) -> ValidationError {
 
 /// 校验编辑脚本（LLM 输出校验边界，06 §3.3 边界④）。
 ///
-/// `source`＝脚本所作用的原文。`ts` 的词下标域校验需 cue 上下文
-/// （切句后集成点承接），S0 骨架只校文本域与字段形态。
+/// `source`＝脚本所作用的原文。`ts` 的词下标域校验需句上下文
+/// （`Sentence.words` 合并序列，切句后集成点承接），S0 骨架只校文本域
+/// 与字段形态。
 /// 返回全部命中的规则（一次报全，供诊断与变异夹具断言）。
 pub fn validate_edit_script(source: &str, script: &EditScript) -> Result<(), Vec<ValidationError>> {
     let mut errors = Vec::new();

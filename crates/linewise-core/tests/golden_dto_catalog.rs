@@ -10,10 +10,12 @@ mod common;
 use common::{assert_golden, json_of};
 use linewise_core::{
     CancelSettlement, ConsentState, DispatchOrderError, DispatchStep, EditOp, EditOpKind,
-    EditScript, FoldDuplicateKey, FoldPartitionKey, FoldSortKey, MuteReason, MuteSpan, MuteSpans,
-    PracticeEvent, ProcessedAudioContract, Reason, ScoringResult, SentenceCard, Span, Subtitle,
-    SubtitleCue, TextTrack, TokenVerdict, TranslationCacheKey, ValidationError, ValidationRule,
-    WordSpan, WordSpanRange, WrongWordRecord, EDIT_SCRIPT_SCHEMA_VERSION,
+    EditScript, EquivalenceVerdict, FoldDuplicateKey, FoldPartitionKey, FoldSortKey, GuardRule,
+    GuardViolation, MuteReason, MuteSpan, MuteSpans, PracticeEvent, ProcessedAudioContract,
+    Reason, RewriteGuardOutcome, ScoringResult, ScoreOutcome, SentenceCard, Span, Subtitle,
+    SubtitleCue, TextTrack, TokenDiff, TokenScore, TokenVerdict, TranslationCacheKey,
+    ValidationError, ValidationRule, WordSpan, WordSpanRange, WrongWordRecord,
+    EDIT_SCRIPT_SCHEMA_VERSION,
 };
 use serde_json::{Map, Value};
 
@@ -28,6 +30,21 @@ fn practice_event(server_seq: Option<i64>) -> PracticeEvent {
         payload: r#"{"verdict":"correct"}"#.to_string(),
         client_ts: 1_763_000_000_000,
         server_seq,
+    }
+}
+
+/// TokenScore 载荷构造（判分条目共用）。
+fn token(
+    verdict: TokenVerdict,
+    expected: Option<&str>,
+    actual: Option<&str>,
+    span: Option<Span>,
+) -> TokenScore {
+    TokenScore {
+        verdict,
+        expected: expected.map(str::to_string),
+        actual: actual.map(str::to_string),
+        span,
     }
 }
 
@@ -172,7 +189,12 @@ fn golden_dto_catalog() {
     entry!("ScoringResult" => ScoringResult => [
         ScoringResult {
             sentence_id: "cue-0003".to_string(),
-            tokens: vec![TokenVerdict::Correct, TokenVerdict::Marked, TokenVerdict::Wrong, TokenVerdict::Extra],
+            tokens: vec![
+                token(TokenVerdict::Correct, Some("the"), Some("the"), Some(Span { start: 0, end: 3 })),
+                token(TokenVerdict::Marked, Some("their"), Some("there"), Some(Span { start: 4, end: 9 })),
+                token(TokenVerdict::Wrong, Some("rhythm"), None, Some(Span { start: 10, end: 16 })),
+                token(TokenVerdict::Extra, None, Some("big"), None),
+            ],
         },
     ]);
     entry!("MuteSpan" => MuteSpan => [
@@ -212,10 +234,51 @@ fn golden_dto_catalog() {
         CancelSettlement::Unknown,
     ]);
     entry!("EditScript" => EditScript => [edit_script()]);
+    entry!("GuardViolation" => GuardViolation => [
+        GuardViolation {
+            rule: GuardRule::ImmutableToken,
+            detail: "op[1] 不可变 token（数字/日期/金额）被改动: \"12\" Span { start: 9, end: 11 }".to_string(),
+        },
+    ]);
+    entry!("EquivalenceVerdict" => EquivalenceVerdict => [
+        EquivalenceVerdict::Pass,
+        EquivalenceVerdict::Mismatch { locations: vec!["数字 12 被改为 13".to_string()] },
+    ]);
+    entry!("RewriteGuardOutcome" => RewriteGuardOutcome => [
+        RewriteGuardOutcome::Accept,
+        RewriteGuardOutcome::RuleRollback {
+            violations: vec![GuardViolation {
+                rule: GuardRule::ReasonWhitelist,
+                detail: "op[0] 越权编辑".to_string(),
+            }],
+        },
+        RewriteGuardOutcome::SemanticRollback { locations: vec!["op[1] 数字 12 → 13".to_string()] },
+    ]);
+    entry!("TokenDiff" => TokenDiff => [
+        TokenDiff::Removed { word: "uh".to_string(), src_span: Span { start: 0, end: 2 } },
+        TokenDiff::Replaced {
+            original: "teh".to_string(),
+            replacement: "the".to_string(),
+            src_span: Span { start: 0, end: 3 },
+        },
+        TokenDiff::Inserted { word: "one".to_string(), src_span: Span { start: 2, end: 5 } },
+    ]);
+    entry!("ScoreOutcome" => ScoreOutcome => [
+        ScoreOutcome::Scored(ScoringResult {
+            sentence_id: "cue-0003".to_string(),
+            tokens: vec![
+                token(TokenVerdict::Correct, Some("the"), Some("the"), Some(Span { start: 0, end: 3 })),
+                token(TokenVerdict::Marked, Some("their"), Some("there"), Some(Span { start: 4, end: 9 })),
+                token(TokenVerdict::Wrong, Some("rhythm"), None, Some(Span { start: 10, end: 16 })),
+                token(TokenVerdict::Extra, None, Some("big"), None),
+            ],
+        }),
+        ScoreOutcome::CompositionActive,
+    ]);
 
     // 目录自检：Stage/生命周期等闭集枚举不入本目录（归 ④ canonical 词表），
     // 防两套 golden 对同一字面量集重复记账。
-    assert_eq!(catalog.len(), 22, "DTO 目录条目计数漂移");
+    assert_eq!(catalog.len(), 27, "DTO 目录条目计数漂移");
 
     assert_golden("dto_catalog", &Value::Object(catalog));
 }

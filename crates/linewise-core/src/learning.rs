@@ -7,7 +7,9 @@
 //! 复习卡：前者已由 #68 裁定保留，见 [`WrongWordRecord`]。）
 //! fsrs_state 字段集冻结为 stability/difficulty/lapses/reps/last_review_at
 //! （Q17 裁定）：**服务端全记、UI 一律不显**（红线 3：界面只露四按钮，
-//! ViewState/ViewContract 字段准入清单无 stability/difficulty）。
+//! ViewState/ViewContract 字段准入清单无 stability/difficulty——
+//! SrsQueueSnapshot 对外仅露 sentence_id/due_at 投影＋档位统计（06 类图
+//! SrsQueueEntry），本类型整卡留 core）。
 //! srs_records 为派生快照，由答题事件流（[`crate::practice`]）可重放；
 //! 四档按钮语义＝FSRS rating（忘了→again/困难→hard/良好→good/简单→easy），
 //! 间隔由调度器按记忆模型计算，文档不定义固定数值间隔。

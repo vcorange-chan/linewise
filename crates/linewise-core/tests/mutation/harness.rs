@@ -9,11 +9,12 @@
 
 use linewise_core::{
     validate_dispatch_order, validate_edit_script, CacheEntryClass, CancelSettlement, ConsentState,
-    DispatchOrderError, DispatchStep, EditOp, EditOpKind, EditScript, FoldDuplicateKey,
-    FoldPartitionKey, FoldSortKey, MuteReason, MuteSpan, MuteSpans, PracticeEvent,
-    ProcessedAudioContract, Reason, ScoringResult, SentenceCard, Span, Stage, Subtitle,
-    SubtitleCue, TaskLifecycle, TextTrack, TokenVerdict, TranslationCacheKey, ValidationError,
-    ValidationRule, WordSpan, WordSpanRange, WrongWordRecord,
+    DispatchOrderError, DispatchStep, EditOp, EditOpKind, EditScript, EquivalenceVerdict,
+    FoldDuplicateKey, FoldPartitionKey, FoldSortKey, GuardRule, GuardViolation, MuteReason,
+    MuteSpan, MuteSpans, PracticeEvent, ProcessedAudioContract, Reason, RewriteGuardOutcome,
+    ScoringResult, ScoreOutcome, SentenceCard, Span, Stage, Subtitle, SubtitleCue, TaskLifecycle,
+    TextTrack, TokenDiff, TokenVerdict, TranslationCacheKey, ValidationError, ValidationRule,
+    WordSpan, WordSpanRange, WrongWordRecord,
 };
 use serde_json::Value;
 
@@ -149,6 +150,11 @@ dto_registry! {
     CancelSettlement { required: [], strict, tagged }
     EditOp { required: [op, src_span], strict }
     EditScript { required: [ops, schema_version], strict }
+    GuardViolation { required: [rule, detail], strict }
+    EquivalenceVerdict { required: [], strict, tagged }
+    RewriteGuardOutcome { required: [], strict, tagged }
+    TokenDiff { required: [], strict, tagged }
+    ScoreOutcome { required: [], strict, tagged }
     // 闭集纯枚举（形态＝字符串字面量，来自 ④ canonical 词表 golden）
     EditOpKind { required: [], enum_only }
     Reason { required: [], enum_only }
@@ -158,5 +164,6 @@ dto_registry! {
     TaskLifecycle { required: [], enum_only }
     DispatchStep { required: [], enum_only }
     CacheEntryClass { required: [], enum_only }
+    GuardRule { required: [], enum_only }
     ValidationRule { required: [], enum_only }
 }

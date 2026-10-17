@@ -17,8 +17,14 @@ pub struct WordSpan {
 
 /// 词下标区间：Delete/Substitute 的音频时间戳载体（EditOp v2 的 `ts`）。
 ///
-/// 半开区间 `[from_word, to_word)`，指向所属 cue 的 `words` 挂点（类图 06
-/// `WordSpanRange`）；静音预处理按词级时间戳展开为毫秒区间。Strip 免 ts（不静音）。
+/// 半开区间 `[from_word, to_word)`，指向**所属 `Sentence` 的合并 `words`
+/// 序列**（工序 3 `rewrite_sentence(&Sentence)` 的输入粒度；跨 cue 句＝
+/// 句内合并下标，非 cue 内下标——cue 定位经 `first_cue_index..last_cue_index`
+/// 与 [`crate::segmentation::Sentence::words`] 的合并序换算）。
+/// 下标基与 [`crate::edit_script::Span`] 同为**区间序数**口径：`src_span`
+/// 按 `raw_text` 的 Unicode 标量值序数计，`ts` 按 `Sentence.words` 词序计，
+/// 两轨可经词戳 `start_ms`/`end_ms` 对齐（静音预处理即按词级时间戳把
+/// `ts` 展开为毫秒区间；Strip 免 ts 不静音）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WordSpanRange {

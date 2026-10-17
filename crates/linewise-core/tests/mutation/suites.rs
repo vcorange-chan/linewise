@@ -21,7 +21,7 @@ const VOCAB_ENUMS: &[(&str, &str)] = &[
     ("reason", "Reason"),
     ("mute_reason", "MuteReason"),
     ("token_verdict", "TokenVerdict"),
-    ("stage", "Stage"),
+    ("guard_rule", "GuardRule"),
     ("task_lifecycle", "TaskLifecycle"),
     ("dispatch_step", "DispatchStep"),
     ("cache_entry_class", "CacheEntryClass"),

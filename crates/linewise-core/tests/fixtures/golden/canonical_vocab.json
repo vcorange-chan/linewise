@@ -29,6 +29,15 @@
       "strip"
     ]
   },
+  "guard_rule": {
+    "layer": "护栏①规则锁（enforce_rule_lock）；命中即整句回退原文",
+    "values": [
+      "reason_whitelist",
+      "immutable_token",
+      "sentence_boundary",
+      "change_rate"
+    ]
+  },
   "mode": {
     "source": "06-技术架构 §2.6 注 8 Mode(continuous|intensive)；Rust 类型随 ViewState schema 批落地，届时字面量必须与本条目相等",
     "status": "doc_frozen",
