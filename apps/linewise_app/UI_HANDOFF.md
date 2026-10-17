@@ -2,7 +2,15 @@
 
 > 2026-10-18 现行口径：ADR-CODEX-05 / `functional_v3`，以不截词不串句、播放状态一致和至少五段真机试听验收；下文 80/50/30ms、冷热统计与环回均为历史记录，不再作为发布门。不继续测量专项。后续按 Windows 短素材闭环、取消恢复、Android 真机流程接线；未完成项不因口径调整自动通过。
 
-## 2026-10-18 最新范围与默认 Android 恢复
+## 当前客户端交接（2026-10-18）
+
+总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。生产源固定 14e011d，完整 Flutter 100 passed/8 个原生环境 skips、全项目 analyze 通过；新 Windows 候选的 8 项真实原生测试另轮全部通过，见 `validation/windows-entry-expanded-14e011d5-20261018-01.json`。完整多入口仍缺 direct processing 对照，正在补测，不据这 8 项直接计分。
+
+实体 Android 当前安装的是 ecd5bc5 Release：同进程 Activity 销毁/重建保留原任务与 Dart 进度页、后台完成服务自动退出、新 SAF 重绑已通过；默认 TXT 阅读稿原文/无播放听写也通过。新 14e APK 正在构建，不中断已启动的默认 App 四小时后台识别；Windows 四小时 small 模型也在继续。两端长任务均未提前记为通过。用户休息期间不要求其操作，API 和五段试听留待醒后；设置与恢复步骤见根目录 `GEEK_QUICKSTART.md`。
+
+下文是各历史批次记录，旧“最新/当前/待验”只对应当时。接续以本节、根目录 `DEVELOPMENT.md` 的当前快照及 `PROGRESS.md` 为准。
+
+## 2026-10-18 范围与默认 Android 恢复批次
 
 最新 **41/60=68.3%**（80/70/70/60/90/40%），增加 Android 生命周期检查点。ecd5bc5 Release 实体设备实际销毁/重建 Activity 后保留同一进程、原 UUID 和连续四个识别窗口；Home 后继续识别，终态 25 秒后服务自动退出，普通 Launcher 返回原 Dart 进度页，再次 SAF 选择正常。证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`；前轮服务滞留失败不改。未配置语义服务仍是 NeedsManual，不算整课完成，长期内存与人工试听仍另验。以下进度及“待复验”均保留对应历史批次。
 

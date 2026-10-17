@@ -1,6 +1,17 @@
 # OMP 开发交接记录
 
-## 2026-10-18 恢复开发的现行范围
+## 当前接续快照（2026-10-18）
+
+- 固定检查点 **41/60=68.3%**，分阶段 **80/70/70/60/90/40%**，以 `PROGRESS.md` 为唯一计分清单。用户休息期间继续自动项，API 填写、五段实际试听及需用户操作的测试留待醒后。
+- 当前生产源固定 **14e011d**；之后提交仅为文档与验证记录。最新完整回归是 Rust **590 passed/20 ignored/0 failed**、严格全功能全目标 Clippy、Flutter **100 passed/8 环境 skips** 与项目 analyze，见 `validation/current-regression-20261018-05.json`。
+- 14e Windows 候选的新 DLL 与同 Rust 源 headless 已实际 **8/8 通过、0 skip**，六组数据库/原件对照通过，见 `validation/windows-entry-expanded-14e011d5-20261018-01.json`。这仍有 direct processing 契约缺口，正在独立补测；未勾完整多入口检查点。最终包、Windows 默认 GUI 与干净机仍另验。
+- 已安装实体设备的是 **ecd5bc5 Release**，并非尚在构建的 14e Android 包。同 PID Activity 真销毁/重建、原任务连续执行、后台完成自动服务退出、返回原 Dart 页面及 SAF 重绑已过，见 `android-release-lifecycle-20261018-02.json`；默认无音频 TXT 阅读稿另见 `android-release-reading-20261018-02.json`（两者均在 `crates/linewise-media/android/validation/`）。最新包先构建，不为更新中断在跑的测试。
+- 两端真实四小时素材推理均在运行。Windows 沿同 UUID 重放已存原件后继续缺块，Android 使用默认入口/后台完整 App；尚无全程或长期内存通过结论。当前私有状态分别为 `target/windows-4h-asr-20261018/20261017T180722Z/status.json` 与 `target/android-release-4h/20261018-01/working.json`。源是重复自然课程素材，不是独立录制四小时。
+- 自配工具与首次操作见 `GEEK_QUICKSTART.md`，醒后操作见 `validation/MANUAL_GEEK_ACCEPTANCE.md`。400MB 为优化目标；现行句末暂停按 functional_v3，不恢复毫秒专项。开发签名及媒体许可交付仍分别待收口。
+
+以下保留各批次当时的判断、进度和待验项目，供追溯；其中“当前”“待复验”等字样仅表示该批次时点，不能覆盖上面的接续快照。失败报告和旧数值不回改。
+
+## 2026-10-18 开发批次记录
 
 现行 14e011d 生产源完整回归通过：Rust 全功能 590 passed/20 ignored/0 failed，严格全功能全目标 Clippy、Flutter 100 passed/8 个原生环境 skips、全项目 analyze 均通过，记录 `validation/current-regression-20261018-05.json`。9d6c5a1 仅过滤空正文/空词/原始零宽的 Whisper 标记，所有原始 segment 仍先校验精确帧界，可见句 id 与旧成功请求投影不变。原 Windows UUID 已从保存的第 9 块原件继续；Android ecd5 原生实现已有空正文过滤，其独立四小时实机流程也已开始，二者尚无全程完成结论。ecd5 新 DLL/headless 的 8 项实际回归另见 `validation/windows-entry-expanded-ecd5-20261018-01.json`；最新 14e Windows 候选仍在独立构建/验证，不提前勾最新多入口或最终包。
 
