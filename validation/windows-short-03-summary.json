@@ -1,0 +1,436 @@
+{
+  "validation_id": "windows-short-03",
+  "status": "scoped_real_local_asr_native_ranges_and_learning_flow_passed",
+  "default_product_entry": false,
+  "source_head": "85e37e653f337829acee460ab5f4b21aa0b49f74",
+  "compilation_input_count": 306,
+  "compilation_inputs_unchanged": true,
+  "source_snapshot_sha256": {
+    "before": "b604b3e0119e8e588decf6a0004d7d99326521d451f4544126836d41499d892a",
+    "after": "2ed10a84a15abee7b0f069d04db4577a6c20f096d9fee38f381a7ffce568f5d2"
+  },
+  "build": {
+    "exit_code": 0,
+    "elapsed_ms": 208609,
+    "changed_inputs": [],
+    "target": "tool/windows_short_flow.dart",
+    "default_product_entry": false
+  },
+  "run": {
+    "exit_code": 0,
+    "pid": 34324,
+    "elapsed_ms": 172899,
+    "completed_utc": "2026-10-17T17:17:26.4632998Z"
+  },
+  "artifacts": {
+    "d3dcompiler_47.dll": {
+      "bytes": 4891080,
+      "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+    },
+    "flutter_secure_storage_windows_plugin.dll": {
+      "bytes": 1236992,
+      "sha256": "39c73afdb15ca50fa42b17c3b64b08b4591e617f0d67440ff9ee2a7135007f54"
+    },
+    "flutter_windows.dll": {
+      "bytes": 46621696,
+      "sha256": "b60f6940fdabeca7ea9688448852c705e76dbe6513902651dfb1e92bc1db9fd2"
+    },
+    "libEGL.dll": {
+      "bytes": 472904,
+      "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+    },
+    "libGLESv2.dll": {
+      "bytes": 7414088,
+      "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+    },
+    "libmpv-2.dll": {
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    "linewise_app.exe": {
+      "bytes": 1031168,
+      "sha256": "9935ce4bde8e7fb78ddf653c085cc721631e7fa33f91a393ac2e770dccb9bda1"
+    },
+    "linewise_app.pdb": {
+      "bytes": 8040448,
+      "sha256": "5c672c0c3ead4f2e18dc1f9aafee59072f970f6a7ff08e5b79f6a3109474d133"
+    },
+    "linewise_ffi.dll": {
+      "bytes": 18894336,
+      "sha256": "a7c40ec0dbd12e72299cf39d36ae42b83773be0e163c67243e1a0cb2c7e4d082"
+    },
+    "media_kit_libs_windows_video_plugin.dll": {
+      "bytes": 58880,
+      "sha256": "fc5b230fbdd7c1520f10fd49e0f040e6beaf554e46e862dfeecadd24dea57269"
+    },
+    "media_kit_video_plugin.dll": {
+      "bytes": 1335296,
+      "sha256": "a6d4a0f54b9411505ae8233ce1949ea69a42b939ab7c90e86f0861753e96808b"
+    },
+    "native_assets.json": {
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    "smoke_screenshot.png": {
+      "bytes": 60405,
+      "sha256": "056108f79b7e207cc355553a6b92e78613c633ec964d5a09f5d95a7a9311bcfd"
+    },
+    "smoke_stderr.log": {
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    "smoke_stdout.log": {
+      "bytes": 943,
+      "sha256": "7905480314578e5587d4286cc6ef97b0f7afaad354ae10802750ce45c1ae0e46"
+    },
+    "vk_swiftshader.dll": {
+      "bytes": 4808008,
+      "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+    },
+    "vulkan-1.dll": {
+      "bytes": 872776,
+      "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+    },
+    "zlib.dll": {
+      "bytes": 203264,
+      "sha256": "82d5bf175cf882ac9afc1558b416e674606d055966bc09529076b28a498fc0e4"
+    },
+    "data\\icudtl.dat": {
+      "bytes": 864880,
+      "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+    },
+    "data\\flutter_assets\\AssetManifest.bin": {
+      "bytes": 313,
+      "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+    },
+    "data\\flutter_assets\\FontManifest.json": {
+      "bytes": 208,
+      "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+    },
+    "data\\flutter_assets\\kernel_blob.bin": {
+      "bytes": 81079736,
+      "sha256": "c90645359270f53acb809b1d98089ed60848ead8dae4e00e4c93ba4eef9a5f53"
+    },
+    "data\\flutter_assets\\NativeAssetsManifest.json": {
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    "data\\flutter_assets\\NOTICES.Z": {
+      "bytes": 112771,
+      "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+    },
+    "data\\flutter_assets\\fonts\\MaterialIcons-Regular.otf": {
+      "bytes": 1645184,
+      "sha256": "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453"
+    },
+    "data\\flutter_assets\\packages\\cupertino_icons\\assets\\CupertinoIcons.ttf": {
+      "bytes": 257628,
+      "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+    },
+    "data\\flutter_assets\\packages\\media_kit\\assets\\web\\hls1.4.10.js": {
+      "bytes": 374690,
+      "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+    },
+    "data\\flutter_assets\\packages\\wakelock_plus\\assets\\no_sleep.js": {
+      "bytes": 13669,
+      "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+    },
+    "data\\flutter_assets\\shaders\\ink_sparkle.frag": {
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    "data\\flutter_assets\\shaders\\stretch_effect.frag": {
+      "bytes": 17616,
+      "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+    }
+  },
+  "report_path": "target/windows-short-proof-03/short_flow.json",
+  "report_sha256": "2014f294fc9b6f60b6dda0f3820885eaaec4879c4fc7e42a66da5a581125c9bb",
+  "logs_sha256": {
+    "build.log": "8601d5c6637aa75b83de8a70758d91a7c432d986e5c14dac32bd922147063029",
+    "run.stdout.log": "1d41e8d1982f69268cc1f6b3f83046f0db48085f032ce1c00cd345f2726b64d1",
+    "run.stderr.log": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+  },
+  "errors": [],
+  "native_range_functional": {
+    "ended_deliveries": [
+      {
+        "issued": {
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "intent": {
+            "ended": {
+              "generation": 8,
+              "play_until_ms": 5820
+            }
+          }
+        },
+        "shared_result": {
+          "generation": 9,
+          "play_until_ms": 5820,
+          "progress_dirty": false,
+          "source_path": null,
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+          "sentence_index": 0,
+          "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+          "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\clean.wav",
+          "audio_track": "clean",
+          "mode": "intensive",
+          "pending_mode": null,
+          "playing": true,
+          "position_ms": 0,
+          "start_ms": 0,
+          "end_ms": 5820,
+          "rate": 1.0,
+          "seek_ms": 0
+        },
+        "reply_deliberately_lost": true,
+        "native_eof": "yes",
+        "native_position": "5.554959"
+      },
+      {
+        "issued": {
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "intent": {
+            "ended": {
+              "generation": 8,
+              "play_until_ms": 5820
+            }
+          }
+        },
+        "shared_result": {
+          "generation": 9,
+          "play_until_ms": 5820,
+          "progress_dirty": false,
+          "source_path": null,
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+          "sentence_index": 0,
+          "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+          "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\clean.wav",
+          "audio_track": "clean",
+          "mode": "intensive",
+          "pending_mode": null,
+          "playing": true,
+          "position_ms": 0,
+          "start_ms": 0,
+          "end_ms": 5820,
+          "rate": 1.0,
+          "seek_ms": null
+        },
+        "reply_deliberately_lost": false,
+        "native_eof": "yes",
+        "native_position": "5.564870"
+      },
+      {
+        "issued": {
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "intent": {
+            "ended": {
+              "generation": 9,
+              "play_until_ms": 5820
+            }
+          }
+        },
+        "shared_result": {
+          "generation": 10,
+          "play_until_ms": 5820,
+          "progress_dirty": false,
+          "source_path": null,
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+          "sentence_index": 0,
+          "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+          "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\clean.wav",
+          "audio_track": "clean",
+          "mode": "intensive",
+          "pending_mode": null,
+          "playing": true,
+          "position_ms": 0,
+          "start_ms": 0,
+          "end_ms": 5820,
+          "rate": 1.0,
+          "seek_ms": 0
+        },
+        "reply_deliberately_lost": false,
+        "native_eof": "yes",
+        "native_position": "5.560793"
+      },
+      {
+        "issued": {
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "intent": {
+            "ended": {
+              "generation": 10,
+              "play_until_ms": 5820
+            }
+          }
+        },
+        "shared_result": {
+          "generation": 11,
+          "play_until_ms": 5820,
+          "progress_dirty": false,
+          "source_path": null,
+          "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+          "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+          "sentence_index": 0,
+          "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+          "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\clean.wav",
+          "audio_track": "clean",
+          "mode": "intensive",
+          "pending_mode": null,
+          "playing": true,
+          "position_ms": 0,
+          "start_ms": 0,
+          "end_ms": 5820,
+          "rate": 1.0,
+          "seek_ms": 0
+        },
+        "reply_deliberately_lost": false,
+        "native_eof": "yes",
+        "native_position": "5.560622"
+      }
+    ],
+    "restarts": [
+      {
+        "generation": 9,
+        "shared_position_ms": 7,
+        "native_position_seconds": 0.010667,
+        "native_eof": "no",
+        "native_pause": "no",
+        "issued_start_ms": 0,
+        "issued_end_ms": 5820
+      },
+      {
+        "generation": 10,
+        "shared_position_ms": 17,
+        "native_position_seconds": 0.010738,
+        "native_eof": "no",
+        "native_pause": "no",
+        "issued_start_ms": 0,
+        "issued_end_ms": 5820
+      },
+      {
+        "generation": 11,
+        "shared_position_ms": 7,
+        "native_position_seconds": 0.010431,
+        "native_eof": "no",
+        "native_pause": "no",
+        "issued_start_ms": 0,
+        "issued_end_ms": 5820
+      }
+    ],
+    "expected_faults": [
+      "diagnostic_ended_reply_lost_after_shared_commit"
+    ],
+    "mode_rate_trigger": "shared_playback_intent",
+    "loop_play_pause_trigger": "actual_study_page_buttons",
+    "human_listening": false,
+    "pause_holds_for_whole_issued_range": true,
+    "paused_projection": {
+      "generation": 12,
+      "play_until_ms": 5820,
+      "progress_dirty": true,
+      "source_path": null,
+      "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+      "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+      "sentence_index": 0,
+      "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+      "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\clean.wav",
+      "audio_track": "clean",
+      "mode": "intensive",
+      "pending_mode": null,
+      "playing": false,
+      "position_ms": 247,
+      "start_ms": 0,
+      "end_ms": 5820,
+      "rate": 1.0,
+      "seek_ms": null
+    },
+    "paused_native_position_before": "0.260624",
+    "paused_native_position_after": "0.330000",
+    "continuous_after_cancel_loop": {
+      "generation": 17,
+      "play_until_ms": 5820,
+      "progress_dirty": true,
+      "source_path": null,
+      "material_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+      "sentence_id": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0:0-0:0",
+      "sentence_index": 0,
+      "text": " Hello. This is a local audio test. We keep every word on the same timeline.",
+      "audio_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-short-proof-03/media\\2816ccfbe87817078a0c01fa50d96aaf47c9185b48eb86add66c065662575854-1792257413181266100\\raw.wav",
+      "audio_track": "raw",
+      "mode": "continuous",
+      "pending_mode": null,
+      "playing": false,
+      "position_ms": 290,
+      "start_ms": 0,
+      "end_ms": 5820,
+      "rate": 1.25,
+      "seek_ms": null
+    },
+    "scope_completed": true
+  },
+  "original_01_failed_cleanup_preserved": true,
+  "confirmed_actions": {
+    "real_local_whisper_small_and_15_words": true,
+    "queued_cancel_actual_button": true,
+    "same_uuid_prepare_not_sent_resume": true,
+    "play_pause_and_real_clock_advanced": true,
+    "dictation_actual_field_and_button": true,
+    "review_actual_good_button": true,
+    "fresh_native_session_original_course_job": true,
+    "single_player_cleanup_normal_process_exit": true
+  },
+  "asr": {
+    "request_id": "01a14adb-bfa3-7978-ba2a-6a309937aa36",
+    "word_count": 15,
+    "raw_sha256": "2f102d036af74f4bde484553554953398b7e2b86fa83d89a62169f55355fb5e8",
+    "receipt_sha256": "19910287c921d9094c36526243e3bb59a0b95ac2318f114c4ef6c7f3799c2f5b",
+    "raw_file": "speech\\34324-1792257308488342700-0\\chunk-000000.json",
+    "accepted": true,
+    "next_index": 1,
+    "next_frame": 149135,
+    "sample_rate": 22050,
+    "manifest_sha256": "ca2b5d8ff50d368f2365f3caf0b6342fa7cd069179d2b9c642e251e39e1829b2"
+  },
+  "prepare": {
+    "request_id": "01a14add-bbaf-7dcd-924f-229ba0572793",
+    "before_revision_generation": [
+      3,
+      1
+    ],
+    "after_revision_generation": [
+      7,
+      2
+    ],
+    "each_received_input_once": true
+  },
+  "sqlite_quick_check": "ok",
+  "persisted_counts": {
+    "processing_jobs": 3,
+    "processing_commands": 2,
+    "asr_chunks": 1,
+    "practice_events": 2,
+    "srs_records": 1,
+    "wrong_words": 15
+  },
+  "observed_asr_stage_to_group_ms": 128472,
+  "observed_duration_is_not_isolated_inference_benchmark": true,
+  "screenshots_sha256": {
+    "01-real-asr-stage.png": "01e1cde14b882cd57b09b928a84483180643dbb28fd781c94a3d6b7eab039102",
+    "02-queued-cancelled.png": "ba918914d19e0dc337ed71a2f8372d4f74baf5efc4f148b757a806b8f5d5808f",
+    "03-real-asr-review.png": "fc54186e5d21e1d07983f8ff4d6bce5bb3674eaec37a786199938a3274a247ca",
+    "04-prepare-not-sent.png": "b558038b6ec0b55fdc188085b28e960a76301d9d759eb64fe25402195d906d02",
+    "05-prepared-review.png": "f1380f4b48dd891f63208f8480fa518aa1fa5f4c4a9e49943b208b84e1dfbcb5",
+    "06-review-queue.png": "fef002b10cba245973c6d39eff2b363bafecf032983511d380c8f2567304d33b"
+  },
+  "limits": [
+    "Public controller import, not a real Windows file picker acceptance",
+    "Explicit loopback semantic fixtures, not external model quality",
+    "Queued cancellation only, no active ASR cancellation or real model kill recovery",
+    "Native range control verified; no five-material human listening acceptance or physical audio assertion",
+    "Audio diagnostic presentation does not prove visible video rendering",
+    "Diagnostic debug target is not the final default Release package"
+  ]
+}

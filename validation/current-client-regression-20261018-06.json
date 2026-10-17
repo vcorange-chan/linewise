@@ -1,0 +1,56 @@
+{
+  "validation_id": "current-client-regression-20261018-06",
+  "source_head_before_default_range_batch": "3262b0ef79f7abd6ba71410d9ad4bb84d49c59ee",
+  "changes_under_validation": [
+    "default native ranges after Windows03/Android07 state flows",
+    "import page local model plus grouping service guidance",
+    "restored queue polling/cancellation while service configuration waits",
+    "service partial-start cleanup and captured cancel target"
+  ],
+  "flutter": {
+    "passed": 98,
+    "skipped": 4,
+    "failed": 0,
+    "exit_code": 0,
+    "log": "apps/linewise_app/build/current-flutter-tests-06.log",
+    "log_sha256": "d54bbfb316e4294c420ab67bfd6aa9871b57c590c0f90a64d9ce5958d44fd5d1"
+  },
+  "analyze": {
+    "exit_code": 0,
+    "result": "No issues found",
+    "log": "apps/linewise_app/build/current-dart-analyze-06.log",
+    "log_sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53"
+  },
+  "native_separate_actual_tests": {
+    "passed": 4,
+    "summaries": [
+      "validation/windows-release-03-native-summary.json",
+      "validation/windows-cross-entry-03-summary.json"
+    ],
+    "not_counted_as_default_flutter_passes": true
+  },
+  "physical_scoped_flows": [
+    "validation/windows-short-03-summary.json",
+    "crates/linewise-media/android/validation/android-native-ranges-20261017-07.json",
+    "crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json"
+  ],
+  "rust": {
+    "rerun_for_dart_only_changes": false,
+    "prior_summary": "validation/current-regression-20261018-03.json",
+    "passed": 582,
+    "ignored": 20,
+    "strict_clippy_passed": true
+  },
+  "progress": {
+    "completed": 39,
+    "total": 60,
+    "percent": 65
+  },
+  "limits": [
+    "real compatible semantic API to be entered by user in App; no independent live model quality accepted",
+    "five real-device listening samples outstanding",
+    "final default release packages and same-process Activity recreation still outstanding",
+    "4h real model memory trend outstanding",
+    "media delivery license audit not yet received"
+  ]
+}

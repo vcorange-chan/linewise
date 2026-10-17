@@ -66,7 +66,7 @@
 - [x] ABI 一致、16 KiB 对齐与假成功打包守门
 - [x] 系统 MediaExtractor/Codec、取消、源文件保护专项实测
 - [x] 完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）
-- [ ] SAF 文件导入与授权回收
+- [x] SAF 文件导入与授权回收
 - [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
 - [x] Android 本机 ASR 实际运行（模拟器 JNI：small 和 base-q5_1 均跑通 15 词；base 组件进程内存通过，完整 App 性能项仍未通过）
 - [x] Android 学习/听写/复习/播放完整流程（03 真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听验收）
@@ -86,6 +86,8 @@
 - [ ] Android 最终 APK 及安装验证
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+2026-10-18 默认 Android 07 的实际 SAF 导入/私有封存与授权回收后恢复增加阶段 5 一项，总 **39/60=65%**（阶段 1–6：80/70/60/60/80/40%）。95 秒 A/B 自然音频均实际选择并私有接收；B 杀进程后系统 URI grant 表未见本 App 授权，默认重启仍可沿原 UUID 使用封存输入续推。独立数据库、PCM、原件和数字 native 入口日志核对：取消保留 A 已完成 3 块；B 旧块 0 在 kill 前/冷启/续作后字节不变，新代仅执行块 1/2/3，四块最终 accepted/manifest 完整；Home 期间实际开始下一块，返回保持同 PID/原 UUID。证据 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后续分句因未配置语义服务 NeedsManual，不计整课 Completed；同 PID Activity 真正销毁重建、长任务内存与最终包仍另验，不据此勾选整个生命周期项。
 
 2026-10-18 Android 03 增加阶段 5 学习闭环一项，总 38/60。完整实机包/实际 SAF/FGS/JNI/共享 Rust 队列已执行制课、queued 取消、03 原 Prepare UUID NotSent→同 UUID Resume→Completed、播放/暂停、听写、良好评级、SQLite 关闭重开；工具 errors=[]，独立数据库复核 gen1/rev3→gen2/rev7、同 task 的 attempt1 NotSent/attempt2 response，且 native stages 停止、App/服务退出。证据 `crates/linewise-media/android/validation/android-public-native-20261017-03.json`。逐词时间仍因原始无效区间降级，HTTP 语义为明确夹具；预置模型、公开诊断入口、未做授权回收/生命周期/范围试听/active ASR 取消或 kill，不一并勾选其他项。02 失败记录及其未完成原任务保留，不冒充已恢复。
 

@@ -2,6 +2,14 @@
 
 > 2026-10-18 现行口径：ADR-CODEX-05 / `functional_v3`，以不截词不串句、播放状态一致和至少五段真机试听验收；下文 80/50/30ms、冷热统计与环回均为历史记录，不再作为发布门。不继续测量专项。后续按 Windows 短素材闭环、取消恢复、Android 真机流程接线；未完成项不因口径调整自动通过。
 
+## 2026-10-18 最新范围与默认 Android 恢复
+
+当前 **39/60=65%**，新增 Android SAF 私有封存/授权回收后恢复一项。实际默认界面的 A 识别中取消保留三块；B 杀进程后按原 UUID 继续，新任期只识别尚未完成的块 1/2/3，原块 0 字节不变，最终四块 accepted/manifest 完整；系统已无本 App URI grant，Home 期间仍识别、返回同 PID/原任务。见 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后段因空语义配置停在 NeedsManual，用户后来填新 API 会改变已绑定服务身份，不能承诺原任务直接切服务继续；完整 API 验收将明确新建任务。
+
+Windows 03 与 Android 07 的完整范围状态流程均 exit0，Windows 证据 `validation/windows-short-03-summary.json`：同一诊断验证三次真实 EOF 回跳、Rust 已处理 Ended 丢 ACK 后恢复、暂停整句不复播、取消循环/倍率、后续听写复习与正常退出。默认客户端现启用 native ranges，五段人工试听和最终默认包仍待验，未新增毫秒门。下文默认关闭的描述保留其批次时点，不代表当前配置。
+
+fd49344 补齐重建界面时配置尚未返回的队列展示/轮询/取消，配置未确认或设置发布回滚失败时禁止新制课和 Resume，Cancel 保持可用；30 项定向回归通过。同 PID Activity 真正销毁/重建后的平台服务清理责任仍待专项实测。最新全量 Flutter 98 passed/4 原生环境 skips，四个原生专项分别已在真实 Windows Release DLL/headless 通过，analyze 无问题；不将环境跳过写成默认命令通过。
+
 ## 2026-10-18 最新实测与待复验
 
 Windows short-flow 02 已完整运行并正常退出，`errors=[]`：small 本机模型保存完整 15 词原件和 accepted chunk，实际 queued 取消、Prepare 原 UUID 已知 NotSent→Resume→Completed、播放暂停、听写和良好评级、关闭重开均通过。独立只读 SQLite 核验原件/收条/manifest SHA、连续游标、3 任务、15 错词及 1 句卡；固定源码 305 个输入前后不变。证据 `validation/windows-short-02-summary.json`。本轮证明退出修复有效，不回改 01 的 exit1；controller 导入不是 Windows 系统文件选择器，语义服务仍为明确夹具，范围关闭、可见视频和人工试听仍待验收。

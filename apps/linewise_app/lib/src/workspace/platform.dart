@@ -463,14 +463,14 @@ class MediaKitDevice implements PlaybackDevice {
     this.onNativeLog,
     this.onError,
     this.onInvalidate,
-    this.nativeRanges = false,
+    this.nativeRanges = true,
   });
   final Future<void> Function(PlaybackDeviceEvent) onEvent;
   final void Function(Object)? onError;
   final void Function()? onInvalidate;
 
-  /// Experimental until native AB/audio output evidence passes. Generation
-  /// guards are always enabled independently of this transport experiment.
+  /// Native range/AB state paths have run on Windows and Android. Listening
+  /// acceptance remains separate; the flag also permits historical diagnostics.
   final bool nativeRanges;
   final FutureOr<void> Function(int? audioClockMs, Map<String, dynamic> view)?
   onPause;

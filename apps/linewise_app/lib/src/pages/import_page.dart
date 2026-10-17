@@ -110,7 +110,12 @@ class _ImportPageState extends State<ImportPage> {
               ),
             ],
           ),
-          const Text('本地识别需要先在设置中指定已安装的模型和运行程序。'),
+          Text(
+            Platform.isAndroid
+                ? '请先在设置中导入本地识别模型，并配置分句服务。'
+                : '请先在设置中指定识别程序和模型，并配置分句服务。',
+          ),
+          const Text('本地模型负责语音识别；整理为课程句子还需要所配置的服务。请先保存设置，再开始长素材识别。'),
         ],
         const SizedBox(height: 24),
         Row(
