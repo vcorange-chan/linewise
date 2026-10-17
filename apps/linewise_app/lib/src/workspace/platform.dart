@@ -429,6 +429,11 @@ class MediaKitDevice implements PlaybackDevice {
         : null;
   }
 
+  /// Native decoded frame; unlike Flutter readback this does not sample a GPU
+  /// Texture through RepaintBoundary. Used for explicit platform acceptance.
+  Future<Uint8List?> captureVideoFrame() async =>
+      _player?.screenshot(format: 'image/png');
+
   @override
   Widget buildVideo() {
     final player = _player;

@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$ApkPath,
-    [string[]]$RequiredAbis = @('arm64-v8a')
+    [string[]]$RequiredAbis = @('arm64-v8a'),
+    [switch]$RequireWhisper
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,10 +13,13 @@ try {
         throw 'APK has no AndroidManifest.xml.'
     }
     foreach ($nativeEntry in $archive.Entries) {
-        if ($nativeEntry.FullName -match '^lib/([^/]+)/liblinewise_ffi\.so$') {
+        if ($nativeEntry.FullName -match '^lib/([^/]+)/[^/]+\.so$') {
             $engineName = "lib/$($Matches[1])/libflutter.so"
             if ($null -eq $archive.GetEntry($engineName)) {
-                throw "APK advertises a Rust ABI with no matching Flutter engine: $engineName"
+                throw "APK advertises a native ABI with no matching Flutter engine: $($nativeEntry.FullName) -> $engineName"
+            }
+            if ($null -eq $archive.GetEntry("lib/$($Matches[1])/liblinewise_ffi.so")) {
+                throw "APK has a native ABI with no matching Rust bridge: $($Matches[1])"
             }
         }
     }
@@ -24,6 +28,9 @@ try {
         $name = "lib/$abi/liblinewise_ffi.so"
         $entry = $archive.GetEntry($name)
         if ($null -eq $entry) { throw "Rust bridge missing from APK: $name" }
+        if ($RequireWhisper -and $null -eq $archive.GetEntry("lib/$abi/liblinewise_whisper.so")) {
+            throw "Local Whisper JNI missing from APK: $abi"
+        }
         $inputStream = $entry.Open()
         $buffer = [System.IO.MemoryStream]::new()
         try {

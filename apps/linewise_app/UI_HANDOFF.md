@@ -25,6 +25,8 @@
 
 ## 复现
 
+补充生命周期回归已通过：长任务占用 `busy` 时系统进入后台仍直接转发 Rust 暂停，绕过普通用户动作的串行门；不会因为正在整理课程而继续后台播音。组件/日志回归合计增至 14 项，原生桥专项另计 1 项。
+
 ```powershell
 flutter test --no-pub
 flutter analyze --no-pub
@@ -35,4 +37,8 @@ flutter run -d windows -t tool/native_validation.dart --no-pub --dart-define=LIN
 
 runner 使用全新验证目录，不覆盖已有学习库；仅建立独立的安全存储临时键，验证后删除。失败写入 `native_validation.json`；不能以 Flutter 工具的退出码或“Lost connection”单独认定通过。学习稿修订可能返回新 material_id，界面直接使用返回课程，并刷新列表，旧课程/练习由 Rust 保留。
 
+第三轮 `target/windows-native-proof-03`：实际视频纹理已从 0x0 变为 32x32，8 次暂停误差 23/15/12/53/38/16/15/38ms，最大 53ms 在 80ms 上限内、一次超过 50ms 目标。Rust 听写/复习继续通过，但 Flutter 在学习页对活跃原生 Texture 执行 `RepaintBoundary.toImage` 的 Future 没有返回，3 分钟验收 watchdog 退出；这轮不能记为全通过，也不属于业务进程自行崩溃。第二轮的黑色视频截图也不能证明可见视频。验收工具改为分别读取实际 mpv 解码帧，并在整页截图中明确遮蔽 Texture，后续仍需实际运行验证这一截图路径。
+
 工具/模型路径由用户设置；不自动下载模型。Android `target/media-android-jniLibs` 的本地 Whisper 库由媒体模块构建脚本生成，不把模型放进安装包。正式签名和发行验收以发布阶段结果为准。
+
+第四轮 `target/windows-native-proof-04/native_validation.json`：完整 runner 构建 121.6s，`errors=[]`。独立 mpv 解码帧 PNG 32x32，六页截图明确标注 Texture 遮罩，另有阅读稿截图；均已查看。黑帧本身不能证明肉眼可辨的视频内容正确。四档 again/hard/good/easy、设置保存后新 controller 重开与密钥分离、空音轨实际暂停（180ms 后时钟增量 0ms）、已练习还原生成新 id 且旧课程保留、按新 id 复用已有 raw 音频，以及真实 TXT 阅读降级均通过。原课程 `045c5ae5…`、修订 `b2326409…`。8 次暂停误差 15/51/47/50/54/13/50/46ms，最大 54ms，硬门 80ms 全部通过，50ms 目标两次超出；不得只报告早先 23ms 最好轮次。

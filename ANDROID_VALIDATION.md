@@ -50,3 +50,7 @@
 媒体模块提交 `a9380a3` 已在上述模拟器通过框架原生 Instrumentation：真实 AAC 视频系统解码 48,128 帧；同一 Rust 渲染器端内渲染后保持帧数、19,200 个预期静音帧全部为零，Windows/Android 输出字节一致。详细测量与复现见 `crates/linewise-media/android/`。应用侧已接入 main/androidTest sourceSets、runner 和 `dev.linewise/media` 薄通道，所有判分/静音规划仍在 Rust。
 
 该媒体专项主/测试 APK 构建明确排除了当时正在修改的 Cargokit FFI 任务；Kotlin/Manifest/ABI配置编译通过，**不能当作最新完整 Flutter/Rust APK 成功证据**。全应用原生握手、播放与最新版 FFI 待六页接线后统一验证。
+
+## 2026-10-17 完整客户端打包复核补充
+
+媒体专项代理完成不排除 Cargokit/Flutter 的完整 Android x64 debug 构建与首帧/FFI握手，但 ZIP 复核发现 arm64 的 Rust/Whisper 库混入，只有 x64 Flutter engine。此前 Gradle 的 `abiFilters +=` 未清除 Flutter 插件预设的三个 ABI，故不能将此 APK 称为可分发包。现改为先 clear 再指定目标；APK 校验脚本也扩大为每一个 native `.so` 所属 ABI 都必须有对应 Flutter engine 与 Rust bridge，并支持 `-RequireWhisper` 检查本地 ASR JNI。修复后的 APK 仍需重新打包、校验和实际安装，当前只保留既有 x64 专项证据，不补记 ARM 真机通过。

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -70,9 +72,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused &&
         _workspace?.playback?['playing'] == true) {
-      _workspace!.run(
-        () => _workspace!.playbackIntent({'pause': <String, dynamic>{}}),
-      );
+      unawaited(_workspace!.pauseForLifecycle());
     }
   }
 

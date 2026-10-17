@@ -40,6 +40,22 @@ void require(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+/// Flutter's Windows Texture readback can wait indefinitely. Page evidence
+/// explicitly masks only the Texture; the actual mpv frame is captured apart.
+class _CaptureDevice implements PlaybackDevice {
+  _CaptureDevice(this.native);
+  final MediaKitDevice native;
+  bool maskTexture = false;
+  @override
+  Future<void> apply(Map<String, dynamic> view) => native.apply(view);
+  @override
+  Widget buildVideo() => maskTexture
+      ? const Center(child: Text('原生视频纹理已遮蔽；视频帧另存 native-video-frame.png'))
+      : native.buildVideo();
+  @override
+  Future<void> dispose() => native.dispose();
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (base.isEmpty || repo.isEmpty) throw StateError('Set both smoke paths');
@@ -96,6 +112,7 @@ Future<void> main() async {
         }
       },
     );
+    final captureDevice = _CaptureDevice(device);
     controller = WorkspaceController(
       api: NativeWorkspaceApi(),
       root: root,
@@ -103,7 +120,7 @@ Future<void> main() async {
         Directory('${root.path}/outbox'),
         newId: const Uuid().v7,
       ),
-      device: device,
+      device: captureDevice,
     );
     workspace = controller;
     await controller.start();
@@ -161,7 +178,7 @@ Future<void> main() async {
       );
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    report['pause_samples_ms'] = pauses;
+    report['pause_samples_ms'] = List<int>.of(pauses);
     require(pauses.length >= 8, 'Missing actual frozen audio-clock samples');
     require(
       pauses.every((delta) => delta <= 80 && delta >= -50),
@@ -177,19 +194,37 @@ Future<void> main() async {
       'Native review queue was not persisted',
     );
     report['native_dictation_and_review'] = true;
+    final decodedFrame = await device.captureVideoFrame().timeout(
+      const Duration(seconds: 5),
+    );
+    require(
+      decodedFrame != null && decodedFrame.length > 32,
+      'Native decoded video frame unavailable',
+    );
+    await File('${root.path}/native-video-frame.png')
+        .writeAsBytes(decodedFrame!, flush: true);
+    report['native_video_frame'] = '${root.path}/native-video-frame.png';
+    captureDevice.maskTexture = true;
+    report['study_texture_masked'] = true;
     for (final page in ShellPageId.values) {
       nav.selectRoot(page);
       await frame();
       final boundary =
           capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 1);
+      final image = await boundary
+          .toImage(pixelRatio: 1)
+          .timeout(const Duration(seconds: 5));
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       final file = File('${root.path}/${page.name}.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
       image.dispose();
       (report['screenshots'] as List).add(file.path);
     }
-    await controller.rate('good');
+    for (final rating in ['again', 'hard', 'good', 'easy']) {
+      await controller.rate(rating);
+      require(controller.notice == '复习记录已保存。', 'Native rating failed: $rating');
+    }
+    report['native_rating_choices'] = ['again', 'hard', 'good', 'easy'];
     require(controller.pending.isEmpty, 'Completed requests remain in outbox');
     const secure = FlutterSecureStorage();
     final key = 'linewise_smoke_${const Uuid().v7()}';
@@ -200,6 +235,62 @@ Future<void> main() async {
         'Secure storage roundtrip',
       );
       report['secure_storage_roundtrip'] = true;
+      Future<Map<String, String>> loadSmokeSecrets() async {
+        final value = await secure.read(key: key);
+        return value == null
+            ? {}
+            : Map<String, String>.from(jsonDecode(value) as Map);
+      }
+
+      WorkspaceController settingsClient() => WorkspaceController(
+        api: NativeWorkspaceApi(),
+        root: root,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: const Uuid().v7,
+        ),
+        loadSecrets: loadSmokeSecrets,
+        saveSecrets: (values) =>
+            secure.write(key: key, value: jsonEncode(values)),
+      );
+      await secure.delete(key: key);
+      final settings = settingsClient();
+      try {
+        await settings.start();
+        await settings.saveSettings(
+          {'profiles': <dynamic>[], 'routes': <String, dynamic>{}},
+          {'smoke-credential': 'smoke-secret-value'},
+          {...controller.preferences, 'smoke_setting': true},
+        );
+        require(
+          settings.notice == '设置已保存在这台设备。',
+          'Native settings save failed',
+        );
+        final persisted = await File('${root.path}/settings.json')
+            .readAsString();
+        require(
+          !persisted.contains('smoke-secret-value'),
+          'Credential leaked into ordinary settings',
+        );
+        require(
+          (await loadSmokeSecrets())['smoke-credential'] ==
+              'smoke-secret-value',
+          'Settings secret missing',
+        );
+        final reopened = settingsClient();
+        try {
+          await reopened.start();
+          require(
+            reopened.ready && reopened.preferences['smoke_setting'] == true,
+            'Settings restart failed',
+          );
+        } finally {
+          reopened.dispose();
+        }
+        report['settings_restart_and_secret_separation'] = true;
+      } finally {
+        settings.dispose();
+      }
     } finally {
       await secure.delete(key: key);
     }
@@ -218,6 +309,35 @@ Future<void> main() async {
       'Invalidated media kept playing: $frozen -> $later',
     );
     report['invalidated_audio_clock_delta_ms'] = later! - frozen!;
+    await controller.reviewSentence(first, 'restore');
+    final revision = controller.materialId;
+    require(
+      revision != null && revision != material,
+      'Practiced review did not create a revision',
+    );
+    final oldCourse = await controller.api.query({
+      'course': {'material_id': material},
+    }) as Map;
+    require(
+      (oldCourse['sentences'] as List).length == 2,
+      'Original practiced course was lost',
+    );
+    require(
+      controller.library.any((entry) => entry['material_id'] == revision) &&
+          controller.library.any((entry) => entry['material_id'] == material),
+      'Revision library refresh missing',
+    );
+    await controller.attachMedia(null);
+    require(
+      controller.playback?['material_id'] == revision &&
+          controller.playback?['audio_path'] != null,
+      'Revision did not reuse raw media under its new ID',
+    );
+    report['practiced_revision'] = {
+      'original_id': material,
+      'revision_id': revision,
+      'original_retained': true,
+    };
     // The TXT entry must use the real Rust reading fallback, without a provider.
     final text = File('${root.path}/reading.txt');
     await text.writeAsString(

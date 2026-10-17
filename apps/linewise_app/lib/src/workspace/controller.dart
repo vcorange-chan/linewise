@@ -400,6 +400,17 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  /// Lifecycle pause must bypass the user-command busy gate: preparation can
+  /// run while another course is playing, and background audio must stop now.
+  Future<void> pauseForLifecycle() async {
+    if (_disposed || playback == null) return;
+    try {
+      await playbackIntent({'pause': <String, dynamic>{}});
+    } catch (_) {
+      await device?.apply({'audio_path': null, 'playing': false});
+    }
+  }
+
   Future<void> run(Future<void> Function() operation) async {
     if (busy || _disposed) return;
     busy = true;

@@ -81,13 +81,32 @@ class _Api implements WorkspaceApi {
 }
 
 void main() {
+  test('background pause bypasses an in-flight user command', () async {
+    final api = _Api();
+    final workspace = WorkspaceController(
+      api: api,
+      root: Directory('unused'),
+      outbox: RequestOutbox(Directory('unused/outbox'), newId: () => 'unused'),
+    );
+    workspace.course = {'material_id': 'course'};
+    workspace.playback = {'playing': true};
+    workspace.busy = true;
+    await workspace.pauseForLifecycle();
+    expect(api.queries.single['playback']['intent'], {
+      'pause': <String, dynamic>{},
+    });
+    expect(workspace.playback?['playing'], false);
+    expect(workspace.busy, true);
+    workspace.dispose();
+  });
   testWidgets(
     'reading projection hides playback and dictation without time inference',
     (tester) async {
       late Directory directory;
       await tester.runAsync(() async {
-        directory = await Directory('build/test-workspace')
-            .createTemp('reading-');
+        final parent = await Directory('build/test-workspace')
+            .create(recursive: true);
+        directory = await parent.createTemp('reading-');
       });
       final api = _Api()..reading = true;
       final workspace = WorkspaceController(

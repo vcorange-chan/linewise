@@ -35,6 +35,9 @@ android {
         val flutterTargets = providers.gradleProperty("target-platform")
             .orElse("android-arm,android-arm64,android-x64").get().split(",")
         ndk {
+            // Flutter seeds all supported ABIs before this block. Adding alone
+            // leaves unsupported engines advertised through third-party JNI.
+            abiFilters.clear()
             abiFilters += flutterTargets.map { target ->
                 when (target.trim()) {
                     "android-arm" -> "armeabi-v7a"
