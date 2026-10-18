@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "status": "diagnosed_missing_local_decode_tools_before_any_cloud_dispatch",
+  "recorded_utc": "2026-10-18T14:38:47.973306+00:00",
+  "read_only": true,
+  "live_wal_included": true,
+  "immutable_mode": false,
+  "formal_data_directory": "C:/Users/1/AppData/Roaming/dev.linewise/linewise_app/workspace",
+  "source_commit_inspected": "0168700807f1d8e5ccb708d3731b2eb99f50dcea",
+  "observed_jobs": [
+    {
+      "enqueue_seq": 1,
+      "request_id": "01a14f6a-21d7-795d-a5d8-566d01af256d",
+      "state": "cancelled",
+      "stage": null,
+      "generation": 2,
+      "failure": {
+        "kind": "manual",
+        "code": "processing_requires_review",
+        "task_id": null
+      },
+      "file_speech": {
+        "kind": "cloud",
+        "identity": "cloud-file-asr-v1:doubao:bigmodel:d7ae60caa5dcda5d547be96dbc127e0f92d8b6895778a8ec09877def08d8969d"
+      },
+      "configuration_public": {
+        "executable": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffmpeg": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffprobe_path": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model_dir": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model": ""
+      }
+    },
+    {
+      "enqueue_seq": 2,
+      "request_id": "01a14f6a-eb7f-78ac-8847-bd8553024913",
+      "state": "cancelled",
+      "stage": null,
+      "generation": 1,
+      "failure": {
+        "kind": "manual",
+        "code": "processing_requires_review",
+        "task_id": null
+      },
+      "file_speech": {
+        "kind": "cloud",
+        "identity": "cloud-file-asr-v1:doubao:bigmodel:d7ae60caa5dcda5d547be96dbc127e0f92d8b6895778a8ec09877def08d8969d"
+      },
+      "configuration_public": {
+        "executable": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffmpeg": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffprobe_path": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model_dir": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model": ""
+      }
+    },
+    {
+      "enqueue_seq": 3,
+      "request_id": "01a14f6d-8420-7f5c-99ed-3c6f0e4a272e",
+      "state": "cancelled",
+      "stage": null,
+      "generation": 0,
+      "failure": null,
+      "file_speech": {
+        "kind": "cloud",
+        "identity": "cloud-file-asr-v1:doubao:bigmodel:d7ae60caa5dcda5d547be96dbc127e0f92d8b6895778a8ec09877def08d8969d"
+      },
+      "configuration_public": {
+        "executable": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffmpeg": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffprobe_path": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model_dir": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model": ""
+      }
+    },
+    {
+      "enqueue_seq": 4,
+      "request_id": "01a14f6d-cc69-7b6e-a706-cfc8aa257fba",
+      "state": "needs_manual",
+      "stage": null,
+      "generation": 1,
+      "failure": {
+        "kind": "manual",
+        "code": "processing_requires_review",
+        "task_id": null
+      },
+      "file_speech": {
+        "kind": "cloud",
+        "identity": "cloud-file-asr-v1:doubao:bigmodel:d7ae60caa5dcda5d547be96dbc127e0f92d8b6895778a8ec09877def08d8969d"
+      },
+      "configuration_public": {
+        "executable": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffmpeg": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "ffprobe_path": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model_dir": {
+          "configured": false,
+          "path": "",
+          "exists": false
+        },
+        "model": ""
+      }
+    }
+  ],
+  "text_routes": {
+    "group_fragments": "service-1792333187496372",
+    "rewrite_sentence": "service-1792333187496372",
+    "verify_equivalence": "service-1792333572169541",
+    "translate": "service-1792333187496372"
+  },
+  "evidence_totals": {
+    "tasks": 0,
+    "task_dispatch": 0,
+    "raw_responses": 0,
+    "dispatch_attempt_audit": 0,
+    "native_stages": 0,
+    "asr_plans": 0,
+    "asr_chunks": 0
+  },
+  "worker_database_record": [
+    {
+      "singleton": 1,
+      "owner_id": "ffi-40584-0",
+      "term": 4
+    }
+  ],
+  "source_before": {
+    "linewise.sqlite": {
+      "exists": true,
+      "bytes": 4096,
+      "mtime_ns": 1792254016753898100,
+      "sha256": "1fe8f6113488865c546d2faa55b21482662ce4be19d4f505eeefa09bc3131489"
+    },
+    "linewise.sqlite-wal": {
+      "exists": true,
+      "bytes": 692192,
+      "mtime_ns": 1792333958681206000,
+      "sha256": "716c6ac8b4b8c5b58cfbcca852dc44f27ca5cedd95995b49d996ea73e947b97b"
+    },
+    "linewise.sqlite-shm": {
+      "exists": true,
+      "bytes": 32768,
+      "mtime_ns": 1792333873074554600,
+      "sha256": "b0555e9e5c80e0fd8a837ef8b9a5717b3ba8d3c4af53ad43b9fc295659bd00d5"
+    }
+  },
+  "source_after": {
+    "linewise.sqlite": {
+      "exists": true,
+      "bytes": 4096,
+      "mtime_ns": 1792254016753898100,
+      "sha256": "1fe8f6113488865c546d2faa55b21482662ce4be19d4f505eeefa09bc3131489"
+    },
+    "linewise.sqlite-wal": {
+      "exists": true,
+      "bytes": 692192,
+      "mtime_ns": 1792333958681206000,
+      "sha256": "716c6ac8b4b8c5b58cfbcca852dc44f27ca5cedd95995b49d996ea73e947b97b"
+    },
+    "linewise.sqlite-shm": {
+      "exists": true,
+      "bytes": 32768,
+      "mtime_ns": 1792333873074554600,
+      "sha256": "b0555e9e5c80e0fd8a837ef8b9a5717b3ba8d3c4af53ad43b9fc295659bd00d5"
+    }
+  },
+  "main_and_wal_unchanged_during_snapshot": true,
+  "actual_facts": [
+    "All observed input extensions are .mp4 and source paths exist.",
+    "Current settings and all admitted task configurations have empty ffmpeg and ffprobe paths.",
+    "Both installed executables exist at the known local FFmpeg installation.",
+    "Text routes are configured: main DeepSeek model for grouping/rewrite/translation; separate Ark model for independent verification.",
+    "All admitted file speech identities are cloud Doubao/bigmodel, not a silent local Whisper fallback.",
+    "No tasks, dispatch, raw response, dispatch audit, native stage or ASR chunk evidence exists.",
+    "Snapshot1 observed tasks1/2/3 cancelled and task4 needs_manual; UI may have moved since task2 report."
+  ],
+  "causal_assessment": {
+    "confidence": "High-confidence code-path inference; original local exception text was discarded.",
+    "path": [
+      "controller.dart:578 and :582 pass persisted empty preference values into WhisperConfig.",
+      "speech.rs:132 only bypasses decoding for recognized PCM WAV; observed .mp4 inputs use source decode.",
+      "speech.rs:192 checks Option presence only, so ffprobe Some(empty) passes missing-option guard.",
+      "runtime.rs:92 probes before extraction; runtime.rs:42 constructs Command from empty ffprobe path.",
+      "speech.rs:108 maps decode failure into AppError::Invalid.",
+      "processing_queue.rs:779 collapses unclassified AppError into manual processing_requires_review; no retained reason."
+    ],
+    "not_conclusions": [
+      "Do not call this a vendor/API/model failure.",
+      "Do not claim original OS exception text was recovered.",
+      "No evidence of service_context_changed or native stop blockage.",
+      "Database worker owner/term is a record, not independent proof the OS process remains alive."
+    ]
+  },
+  "resume_effect": {
+    "will_reload_tool_preferences": false,
+    "reason": "ProcessingRuntime.resume delegates queue CAS; decode uses original persisted command payload.",
+    "anchors": [
+      "crates/linewise-bootstrap/src/processing_runtime.rs:613",
+      "crates/linewise-storage/src/processing_queue.rs:567",
+      "crates/linewise-bootstrap/src/processing_queue.rs:115",
+      "crates/linewise-bootstrap/src/processing_queue.rs:239"
+    ],
+    "recommendation_to_root": "Save correct tools for new admissions. Preserve old task evidence; decide user-visible cancellation/new import. Do not change old UUID payload or retry against newly substituted config silently."
+  },
+  "minimal_future_fix": [
+    "Perform one local decode-capability check in shared Rust for inputs requiring decode, before durable queue acceptance; allow valid PCM input without unnecessary tool requirement.",
+    "Treat empty ffprobe as missing and return a concrete stable configuration error; do not silently invent a PATH default absent an existing agreed policy.",
+    "Keep specific local configuration failure visible instead of discarding every Invalid reason into generic manual review.",
+    "No extra vendor/network/configuration probes, no requirement for cloud users to configure Whisper."
+  ],
+  "diagnostic_artifacts": {
+    "snapshot-01.json": {
+      "bytes": 12022,
+      "sha256": "32a86361638966932145e15b6ae9084b2617aa1654dee8fe6ba89615a0fc747f"
+    },
+    "snapshot-02-public-routing.json": {
+      "bytes": 1957,
+      "sha256": "2397f96930f3a6ec28410207922dfb654853731b122328b29ec17dc9bee567e7"
+    }
+  },
+  "privacy_and_mutations": {
+    "secure_storage_read": false,
+    "secret_values_output": false,
+    "task_or_transcript_body_output": false,
+    "gui_actions": false,
+    "requests_or_retries": false,
+    "new_worker": false,
+    "formal_config_write": false,
+    "formal_db_write": false,
+    "migrations": false
+  },
+  "projection_correction": "Snapshot1 services.routes omitted string mapping values; snapshot2 contains exact public route mappings and supersedes that empty projection."
+}
