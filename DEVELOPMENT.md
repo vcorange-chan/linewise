@@ -2,6 +2,12 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **最新固定5948两端包已构建；Windows文件制课45000081正在复现。** 两端均复用旧缓存，1062源输入前后不变；Windows原93141实际0（6分17秒），真实ZIP解包/PE/通知三检查0，正式 `validation/windows-package-5948f218-20261019-01.json`；Android正式 `validation/android-package-5948f218-20261019-01.json`，尚未安装新包/代签人工。5948全Rust736pass/0fail/20ignore及strict0，全Flutter216pass/0fail/32envskip及analyze0；前轮733/1失败原件保留。当前实际Windows仍7720，正常启动支路设置保存明确成功，FFmpeg/FFprobe已由用户正确填写，无须重填；用户报告文件ASR超时，root只读确认任务1保存WS15/45000081及完整厂商原文，未重试或发送其他素材。providers文件通道每包后读响应而现有夹具仅单包，playback代理优先补本地多包/无中间回复控制，不先断言clone超时传播就是现场根因，不做真实API质量探测。45/65及人工0/5不变。
+
+- **名称与列表整理本批另行收尾，不混入5948。** 任务书 `validation/tasks/queue-names-and-dismissal-20261019.md` 已提交。共享Rust元数据迁移19、queue_submit外层display_name、queue_rename、终态且原生退出后queue_delete隐藏、课程重命名由course代理准备；薄Dart保留原始文件名、名称编辑/重放身份、基于后台allowed_actions操作由providers代理准备。原文件/raw/已完成课程和请求收条不删，活跃任务不隐去；两侧尚待本批实际测试/各自提交。SDK通道刚释放先给文件ASR窄复现，随后按批验证。
+
+- **纠正旧路径判断。** `validation/windows-gui-queue-cold-start-20261019-01.json` 已记录MSIX进程对Roaming主库路径的投影，旧0/4项对照不是独立物理库的完整证据，不能认定资料丢失。root通过既有Explorer正常启动同一7720 EXE后由用户重新填入服务，当前窗口1510344；未复制/合并/恢复SQLite、加密凭据或配置。普通启动这次成功保存尚未再次冷重启，旧设置冷启动收条只证明其原运行上下文。
+
 - **45/65=69.2%，Windows设置冷启动项已实际通过。** 用户亲自保存模型服务，root通过系统文件选择器补入既有FFmpeg/FFprobe并点击保存，正常关闭PID40584、重启同一7720 EXE为PID17796。文字两模型/四用途、豆包文件和实时两用途及三卡非空掩码密钥保留，设置1360B/SHA256前后相同，正式 `validation/windows-settings-cold-start-20261019-01.json`。仅增加Windows设置检查点，不代替麦克风、完整制课或最终包。GLM已被用户停止，root接手GUI；每次点击前告知具体按钮。冷启动进度页及刷新均显示0项，与旧4项只读快照不一致，专属只读核对中，不宣称资料丢失、不重发旧请求。
 
 - **模式产品定义已由用户重新明确，ADR-CODEX-10落地待新包。** 两模式同处理音频/清洗文本，唯一差别为句末自动暂停；Mode保留位置/句子/playing或paused，不换轨/重开/自动发新Play。文档批eaca5c8，Rust0168700定向313pass/1既有ignore及相关strict0；Dart de3fcf6定向34pass含4个真实mpv对照、分析0。全workspace32685实际test101（733pass/1实时握手取消fixture失败/20ignore），严格Clippy0，485源前后不变，正式 `validation/playback-workspace-20261019-01.json`；原失败保留，providers只读定位后准备受控同步验证，不用延长等待掩盖。course代理正在窄修缺少解码工具的受理错误及公开提示，Android全Flutter等待其源码冻结及root放行。

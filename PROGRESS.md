@@ -1,5 +1,9 @@
 # 六阶段进度
 
+2026-10-19 后续：**45/65=69.2%不变，人工试听0/5。** 固定5948源码已通过完整Rust736项/0失败/20显式忽略及严格Clippy，完整Flutter216项/0失败/32环境skip及分析0，分别见 `validation/playback-workspace-20261019-02.json`、`validation/full-client-integration-20261019-01.json`；下文733/1是保留的前轮失败。Android5948 APK及Windows5948 ZIP均已实际构建成功，均复用原缓存、1062个固定源输入前后不变；Windows另对真实ZIP解包/PE/通知检查通过，见 `validation/windows-package-5948f218-20261019-01.json`，Android见 `validation/android-package-5948f218-20261019-01.json`。尚未据此勾选最新版设备/完整GUI/最终发布项。
+
+当前Windows普通启动7720界面已保存用户填写的服务和FFmpeg/FFprobe，明确显示校验通过/已保存；进度页任务1保留WS15/45000081及“等待下一包音频超时”原文，用户确认出自文件制课，正在用本地多包/无中间回复夹具排查上传是否饥饿，不自动重发原任务、不归因Key或模型。两条待确认请求未点击重试。新建任务默认原文件名、可改名及终态从列表移除正在共享Rust/薄Dart并行实现，尚待本批测试，不包含在5948包。此前Sky与普通启动路径的0/4项差异已确认涉及MSIX路径投影，见 `validation/windows-gui-queue-cold-start-20261019-01.json`；不能据旧投影断言用户资料丢失。
+
 2026-10-19 最新 **45/65=69.2%**。Windows 7720 实际GUI保存服务/工具后正常关闭旧PID40584，再启动同一EXE为PID17796；文字两模型及四用途、豆包文件/实时两用途、三张服务卡的非空掩码密钥均保留，设置文件1360字节及SHA256冷启动前后相同。依据 `validation/windows-settings-cold-start-20261019-01.json`，仅勾选Windows设置重启项；不代替真实录音、导入制课或完整GUI。进度页冷启动/刷新后显示0项，而旧只读快照曾有4项，正在核对，未断言资料丢失或重复发送旧任务。
 
 播放最新裁定ADR-CODEX-10已同步文档并实现：两模式共用处理版音频/清洗文本，仅句末自动暂停不同，Mode保留位置/当前句/播放状态，不切轨重开。Rust313项定向通过（1既有忽略），Dart34项含4个真实mpv对照通过、分析0；详见 `validation/playback-single-stream-policy-20261019-01.json`、`validation/playback-same-stream-regression-20261019-01.json`。最新全量Rust733通过/1实时握手取消测试失败/20忽略，严格Clippy0，原失败收条 `validation/playback-workspace-20261019-01.json` 保留；不改记全量通过。现装7720未含新模式修复：选第2句自然停已由用户确认，连续/逐句往返后点播放仍停滞，人工仍0/5，见 `validation/android-listening-7720dcbc-20261019-01.json`。

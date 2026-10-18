@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "scope": "Fixed Windows ZIP build and actual archive extraction/PE/notices checks; new runtime contracts and visible GUI are pending",
+  "source_commit": "5948f218ccb319bbdacd0873f1bdedc534325966",
+  "source_root": "target/geek-client-source-01",
+  "cache_reused": true,
+  "new_clone_or_target": false,
+  "build": {
+    "actual_session_id": 93141,
+    "actual_exit": 0,
+    "started_utc": "2026-10-18T15:29:13.3221541Z",
+    "ended_utc": "2026-10-18T15:35:30.2360623Z",
+    "single_build_job": true,
+    "trace_enabled": false,
+    "skip_checks_scope": "Previously completed full Rust/Flutter regressions are separate; mandatory loader, PE, notices, archive checks retained",
+    "exit_receipt": "target/windows-release-5948f218-20261019-01/build-exit.json",
+    "log": "target/windows-release-5948f218-20261019-01/build.log"
+  },
+  "artifact": {
+    "path": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-5948f218.zip",
+    "bytes": 38627606,
+    "sha256": "f94af4fbcab701b21316bfd9afbb6a1f2230c2e266f7f023a31eed091c6d8fa7",
+    "extracted": "target/windows-release-5948f218-20261019-01/package-5948f218",
+    "exe_sha256": "fdb5b6198c9367e61a5eca432e39797e54282ba6c6b2cfb5fc9798b73ef4a5ef",
+    "dll_sha256": "c961d2051a3c7ab3d700202f7fa12557ce845ec900ef5c4ebfbcd6817223b68f"
+  },
+  "archive_checks": {
+    "actual_exit": 0,
+    "contents_and_PE": 0,
+    "media_notices": 0,
+    "runtime_notices": 0,
+    "proof": "target/windows-release-5948f218-20261019-01/archive-result.json"
+  },
+  "preservation": {
+    "fixed_tracked_inputs": 1062,
+    "all_before_after_hashes_equal": true,
+    "fixed_source_clean": true,
+    "six_prior_archives_and_manifests_unchanged": true,
+    "proof": "target/windows-release-5948f218-20261019-01/build-result.json"
+  },
+  "limits": {
+    "new_matching_headless_contracts_run": false,
+    "visible_GUI_started": false,
+    "models_or_real_API_called": false,
+    "names_delete_schema19_included": false,
+    "file_WS_45000081_diagnosis_fix_included": false,
+    "final_release_or_manual_acceptance_claimed": false
+  }
+}
