@@ -326,6 +326,10 @@ for name in ['processing_jobs','processing_commands','tasks','task_dispatch','di
  out['tables'][name]=c.execute('SELECT count(*) FROM '+name).fetchone()[0]
 out['raw_receipts']=[{'task_id':r[0],'hash':r[1],'byte_length':r[2]} for r in c.execute('SELECT task_id,hash,length(bytes) FROM raw_responses ORDER BY task_id')]
 out['checkpoints']=[{'task_id':r[0],'ordinal':r[1],'original_json':r[2]} for r in c.execute('SELECT task_id,ordinal,json FROM checkpoints ORDER BY task_id,ordinal')]
+out['native_stages']=[]
+for (stored,) in c.execute('SELECT record FROM native_stages ORDER BY stage_id'):
+ record=json.loads(stored)
+ out['native_stages'].append({'request_id':record['key']['request_id'],'state':record['state'],'kind':record['request']['operation']['kind'],'stop_matches_key':record.get('stop',{}).get('key')==record['key'],'has_artifact':record.get('artifact') is not None})
 c.close(); print(json.dumps(out))
 ''',
       '${folder.path}/state.sqlite',
@@ -850,19 +854,22 @@ print(json.dumps(out))
           );
         }
         final rejected = await _settled(id);
-        final needsNativePlatform = variant == 'native_audio_source';
+        final unsupportedNativeDecode = variant == 'native_audio_source';
+        // Windows now has its CTC native platform. This Android-style Decode
+        // operation is rejected by that Align-only port with an actual stop
+        // receipt; the typed Invalid result uses the shared manual code.
         expect(
           rejected['state'],
-          needsNativePlatform ? 'needs_manual' : 'awaiting_retry',
+          unsupportedNativeDecode ? 'needs_manual' : 'awaiting_retry',
         );
         expect(
           rejected['failure']['kind'],
-          needsNativePlatform ? 'manual' : 'retryable',
+          unsupportedNativeDecode ? 'manual' : 'retryable',
         );
         expect(
           rejected['failure']['code'],
-          needsNativePlatform
-              ? 'local_processing_requires_review'
+          unsupportedNativeDecode
+              ? 'processing_requires_review'
               : 'provider_not_sent',
         );
         await native.closeSession();
@@ -907,6 +914,17 @@ print(json.dumps(out))
               'Queue admission exists, but no model send intent was written.',
         );
         expect(stored['tables']['raw_responses'], 0);
+        if (unsupportedNativeDecode) {
+          expect(stored['native_stages'], [
+            {
+              'request_id': id,
+              'state': 'stopped',
+              'kind': 'decode',
+              'stop_matches_key': true,
+              'has_artifact': false,
+            },
+          ]);
+        }
         final independentRoot = await Directory('${root.path}/independent-rpc')
             .create();
         final independent = await rpc(independentRoot);

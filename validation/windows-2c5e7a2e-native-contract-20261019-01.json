@@ -1,0 +1,432 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "status": "windows_package_and_combined_native_contracts_passed",
+  "binary_source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "scope": "Actual fixed Windows release ZIP/installer, same-source release headless, localhost FFI/RPC contracts and default-name loader. Combined evidence after a test-only unsupported Decode expectation repair; not a single clean first run.",
+  "build": {
+    "original_exec_session": 71278,
+    "original_exec_actual_exit": 0,
+    "result": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/build-result.json",
+      "bytes": 2104,
+      "sha256": "76f75f29afacba97522729fb15427a9277b35ad0f7b9f21c76d97b2bc1f51b8b"
+    },
+    "source_inputs": 1111,
+    "tracked_before_after_equal": true,
+    "fixed_source_clean": true,
+    "ten_prior_artifacts_unchanged": true,
+    "checks_skipped": true,
+    "local_models_requested": false,
+    "runtime_python_required": false,
+    "pe_import_validation": "Required after assembly by verify-windows-contents; preparation is not a PE acceptance receipt.",
+    "manifest": {
+      "path": "target/geek-client-source-01/target/geek-release/manifest-2c5e7a2e-Windows.json",
+      "bytes": 18689,
+      "sha256": "d0eb5a8f99df5c542e3993317685d521fee7a66927438e3817909255f1f11de1"
+    },
+    "artifacts": [
+      {
+        "path": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-2c5e7a2e.zip",
+        "bytes": 135786740,
+        "sha256": "ba1b21e5c0a0512ab91e82523d16663ce35b81786e517238e333b37d2393b424"
+      },
+      {
+        "path": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-2c5e7a2e-setup.exe",
+        "bytes": 115668927,
+        "sha256": "2a95440636abfe6990229d76521668aaeef541231eae48eba9b4479d87df5919"
+      }
+    ],
+    "start": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/build-start.json",
+      "bytes": 1085,
+      "sha256": "a84a4749e94fa1a0582009251650ae2b24de4bac78044e6425fe6251f62f3998"
+    },
+    "exit": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/build-exit.json",
+      "bytes": 214,
+      "sha256": "e7a5d5a30c5d971699e0924b753cc501dda523e89b8a7e12b75cc6fddf1fed55"
+    },
+    "log": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/build.log",
+      "bytes": 30306,
+      "sha256": "da288eb501210e288ad08ab6bda2346b237514aa45879334d8e54c10cc846862"
+    },
+    "source_maps": [
+      {
+        "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/inputs-before.json",
+        "bytes": 144386,
+        "sha256": "1b7b32676760f51e981fa736260201512665243bfc8cda5ba67da04d5483fc89"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/inputs-after.json",
+        "bytes": 144386,
+        "sha256": "1b7b32676760f51e981fa736260201512665243bfc8cda5ba67da04d5483fc89"
+      }
+    ]
+  },
+  "same_source_headless": {
+    "original_exec_session": 97342,
+    "original_exec_actual_exit": 0,
+    "build_reported_duration": "5m16s",
+    "source_inputs": 1111,
+    "tracked_before_after_equal": true,
+    "binary": {
+      "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/linewise-headless.exe",
+      "bytes": 11848192,
+      "sha256": "a93b0da15176cab39469b58f1ee041ef979486a4631825def6e5b0facc689f39"
+    },
+    "evidence": [
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/build-start.json",
+        "bytes": 541,
+        "sha256": "655593f2c260b83da066cd8521a6899e0e32ca30355d2a74dc48cdb02e0a1a5b"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/build-exit.json",
+        "bytes": 75,
+        "sha256": "e90a535c40a92760e387f52f3c6f459464ef97e0c953e0c2ef223d6ed7fe3564"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/build-result.json",
+        "bytes": 438,
+        "sha256": "810f8214ee77b2ff9372d294cf43ed9d432be40b2b93b4228300efa1b34967f3"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/build.log",
+        "bytes": 701,
+        "sha256": "839d6348e1ff3b3110bf3f20fc3ada239b551ffb1c7f6a18a6d44313d0d999b2"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/inputs-before.json",
+        "bytes": 144384,
+        "sha256": "900ed379e9e81846baca0bcaef98b97a497914122d38419fa694427c8394634b"
+      },
+      {
+        "path": "target/geek-final-integration-20261019-01/headless-2c5e7a2e/inputs-after.json",
+        "bytes": 144384,
+        "sha256": "900ed379e9e81846baca0bcaef98b97a497914122d38419fa694427c8394634b"
+      }
+    ]
+  },
+  "packaged_dll": {
+    "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/linewise_ffi.dll",
+    "bytes": 12592128,
+    "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+  },
+  "ZIP_extraction": {
+    "file_count": 57,
+    "record": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/extraction.json",
+      "bytes": 18429,
+      "sha256": "2f43a995cdef4650a60f7a176ca52866e876bb09765cf05e608326228db51d02"
+    }
+  },
+  "notice_scope": {
+    "source_file_count": 26,
+    "catalog_sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab",
+    "runtime_checked": true,
+    "source_correspondence_confirmed": false,
+    "unresolved": [
+      {
+        "platform": "windows",
+        "id": "producer-recipe",
+        "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+      },
+      {
+        "platform": "windows",
+        "id": "static-dependencies-and-dirty",
+        "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+      },
+      {
+        "platform": "windows",
+        "id": "corresponding-source",
+        "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+      },
+      {
+        "platform": "android",
+        "id": "actual-checkout-and-dirty",
+        "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+      },
+      {
+        "platform": "android",
+        "id": "toolchain-and-link-map",
+        "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+      },
+      {
+        "platform": "android",
+        "id": "corresponding-source",
+        "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+      },
+      {
+        "platform": "windows",
+        "id": "angle-transitive-notice-mapping",
+        "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+      },
+      {
+        "platform": "all",
+        "id": "complete-notice-and-license-choice",
+        "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+      }
+    ],
+    "no_legal_or_distribution_approval": true
+  },
+  "contract_attempts": {
+    "first_preflight": {
+      "original_exec_chunk": "35f90d",
+      "actual_exit": 1,
+      "test_started": false,
+      "reason": "Main analysis_options.yaml CRLF versus exact fixed checkout LF; switched to unchanged fixed checkout, did not normalize or bypass its byte guard.",
+      "record": {
+        "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e/preflight-failure.json",
+        "bytes": 654,
+        "sha256": "e3fbade8016732d48b20c4e4c9f49d9f1313ed214013ca89945bc92e2e141c84"
+      }
+    },
+    "first_actual_three_files": {
+      "original_exec_session": 79287,
+      "original_exec_actual_exit": 1,
+      "actual_exit": 1,
+      "result": {
+        "counts": {
+          "passed": 9,
+          "failed": 1,
+          "skipped": 0
+        },
+        "per_file": {
+          "native_speech_transport_test.dart": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "native_transport_contract_test.dart": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0
+          },
+          "native_processing_contract_test.dart": {
+            "passed": 5,
+            "failed": 1,
+            "skipped": 0
+          }
+        },
+        "machine_done": {
+          "success": false,
+          "type": "done",
+          "time": 13343
+        },
+        "failures": [
+          {
+            "test": "native_audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+            "error": "Expected: 'local_processing_requires_review'\n  Actual: 'processing_requires_review'\n   Which: is different.\n          Expected: local_proc ...\n            Actual: processing ...\n                    ^\n           Differ at offset 0\n",
+            "stack_trace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\ntest\\native_processing_contract_test.dart 862:9     main.<fn>\n"
+          }
+        ],
+        "log": {
+          "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/native-tests-01.log",
+          "bytes": 9510,
+          "sha256": "cc08184ccbfa9caf16f57e649e80571b60fe2aa1c05ee32425504a03c47fa79a"
+        }
+      },
+      "source_inputs": 51,
+      "source_unchanged": true,
+      "binary_and_saved_inputs_unchanged": true,
+      "default_not_run_after_failure": true
+    },
+    "test_only_repair": {
+      "file": {
+        "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+        "bytes": 33900,
+        "sha256": "9fc13de9c3e4ac45dc413822739fef80d566bf4085d2e3d9bbdf291921194a1d"
+      },
+      "reason": "Windows now installs WindowsCtcPlatform; its Align-only port rejects this Decode with a matching actual StopProof. AppError::Invalid maps exactly to processing_requires_review, rather than the old absent-platform local_failure code.",
+      "preserved_checks": [
+        "needs_manual/manual",
+        "one decode Stopped with stop.key equal to record.key, no artifact",
+        "zero model task_dispatch/raw responses",
+        "same UUID FFI/RPC persisted rejection and independent first-call equality"
+      ],
+      "fixed_source_changed": false,
+      "public_or_production_code_changed": false
+    },
+    "repaired_processing_and_first_default": {
+      "original_exec_session": 44652,
+      "original_exec_actual_exit": 0,
+      "processing": {
+        "counts": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "per_file": {
+          "native_processing_contract_test.dart": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "machine_done": {
+          "success": true,
+          "type": "done",
+          "time": 8796
+        },
+        "failures": [],
+        "log": {
+          "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/processing-tests-01.log",
+          "bytes": 4601,
+          "sha256": "fba27674c21e78b1cc0a7147b0976a041e17f670a562683384bf23bd4395365a"
+        }
+      },
+      "default_loader": {
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "per_file": {
+          "native_default_startup_test.dart": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "machine_done": {
+          "success": true,
+          "type": "done",
+          "time": 9850
+        },
+        "failures": [],
+        "log": {
+          "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/default-loader-01.log",
+          "bytes": 1446,
+          "sha256": "ad5e5fa8a1af512c53f60f01bdf78af2cd0f5c188eb5898d5affd5552392ab64"
+        }
+      },
+      "changed_file_analyze": {
+        "actual_exit": 0,
+        "issues": 0,
+        "log": {
+          "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/analyze-01.log",
+          "bytes": 99,
+          "sha256": "3cf518d9a632df9a33e680c2c060deef36d66c42baee2b63bec4fa418cb11e12"
+        }
+      },
+      "source_inputs": 49,
+      "source_unchanged": true,
+      "binary_and_saved_inputs_unchanged": true
+    }
+  },
+  "combined_distinct_pass_evidence": {
+    "first_actual_run_unchanged_files": {
+      "native_speech_transport_test.dart": 1,
+      "native_transport_contract_test.dart": 3
+    },
+    "repaired_processing_file": 6,
+    "default_loader_first_run": 1,
+    "distinct_native_contracts": 10,
+    "default_loader": 1,
+    "final_failed": 0,
+    "final_skipped": 0,
+    "counting": "4 unchanged file cases from original 9/1 run + repaired processing 6/0 + default 1/0. Does not sum repeated processing passes or rewrite the original 9/1."
+  },
+  "contract_evidence": [
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/start.json",
+      "bytes": 624,
+      "sha256": "96e1112e5e79af283cbbe0f8b4a583da08208d58997d97f17b8d0769da142d76"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/native-exit.json",
+      "bytes": 75,
+      "sha256": "5940dce11a2f9fa2b0b279e73e6b6d7833612cc478d879809fad45d0f2b2e777"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/exit.json",
+      "bytes": 234,
+      "sha256": "42ee28dd16982b495cd5b8bcdbc7fd91d498a19ad5537f60cb269096712df574"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/inputs-before.json",
+      "bytes": 6392,
+      "sha256": "8b468fb64e09d59d42981e379f646dd733db0b77181024b24265f993bc62e6d7"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/inputs-after.json",
+      "bytes": 6392,
+      "sha256": "8b468fb64e09d59d42981e379f646dd733db0b77181024b24265f993bc62e6d7"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/binary-inputs-before.json",
+      "bytes": 1547,
+      "sha256": "7bed9117d881480c00b41c46114b13cf6c213113b092bdd50a7ff7cb3c37ffcf"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-02/binary-inputs-after.json",
+      "bytes": 1547,
+      "sha256": "7bed9117d881480c00b41c46114b13cf6c213113b092bdd50a7ff7cb3c37ffcf"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/start.json",
+      "bytes": 494,
+      "sha256": "f526f87a80a439f918325854dd487219d55548d2f83573378d3087b4ffdba584"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/processing-exit.json",
+      "bytes": 75,
+      "sha256": "a58b59008fa7458d0eeebc5282a1175f27c946729fbea9006cecd2423ef45536"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/default-exit.json",
+      "bytes": 75,
+      "sha256": "523df513e22869a8597eb2ace0185ca73085bb702c4ef2bbd6b3d90b7d1f339b"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/exit.json",
+      "bytes": 239,
+      "sha256": "62267e8505fdcbb1213eacade5e2c848787bad62e800f8194853823b3aee70ed"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/inputs-before.json",
+      "bytes": 6128,
+      "sha256": "9c8a288c4af15ca07dd53596bc37a5d89bdd09128df3914886fd65249f82092b"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/inputs-after.json",
+      "bytes": 6128,
+      "sha256": "9c8a288c4af15ca07dd53596bc37a5d89bdd09128df3914886fd65249f82092b"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/binary-inputs-before.json",
+      "bytes": 1547,
+      "sha256": "7bed9117d881480c00b41c46114b13cf6c213113b092bdd50a7ff7cb3c37ffcf"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/native-2c5e7a2e-03/binary-inputs-after.json",
+      "bytes": 1547,
+      "sha256": "7bed9117d881480c00b41c46114b13cf6c213113b092bdd50a7ff7cb3c37ffcf"
+    },
+    {
+      "path": "target/geek-client-source-01/apps/linewise_app/build/native-speech-transport/actual-6d568aa3/evidence.json",
+      "bytes": 821,
+      "sha256": "997655785e5b076aef8bc55b072b463ec8237ebe19af6c44327973a606147c2e"
+    },
+    {
+      "path": "target/geek-client-source-01/apps/linewise_app/build/native-transport-contract/actual-bad6d54b/evidence.json",
+      "bytes": 34763,
+      "sha256": "b191da32e0f60e91fb6adb9c82f50d67145866d5fa15ea63aa6df7a3b573e1de"
+    },
+    {
+      "path": "apps/linewise_app/build/native-processing-contract/actual-c8069031/evidence.json",
+      "bytes": 103623,
+      "sha256": "dfe2fe120819bf7ca7afdf087ab0fe932f479f0af7131c0c4b0df60711f04a2b"
+    }
+  ],
+  "limits": [
+    "All semantic/chat/streaming responses were labeled numeric localhost fixtures; no real account, API key file, supplier request, microphone or model inference.",
+    "Saved small-model raw and PCM were imported, with model bytes only hashed. This is distinct from fresh recognition.",
+    "Does not prove GUI playback, microphone performance, Android runtime or human listening. Installation/GUI by the root agent is separate evidence.",
+    "Local model engines are optional and not enabled/prepared in this Windows release; no local ORT/Whisper success claim.",
+    "Raw fixture errors and original failed preflight/9-pass-1-fail logs remain unchanged.",
+    "No production source, frozen checkout, W mapping, old artifact or user database was modified by this batch."
+  ]
+}
