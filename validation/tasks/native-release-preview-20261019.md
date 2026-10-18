@@ -10,7 +10,7 @@
 
 原生owner的b2a87ff已验证构建仅移入两处最小离线支持：build-geek-release的Offline参数与环境恢复、Cargokit内部pub离线参数；对照差异保留本树其余功能。早先通过PowerShell文本重写生成的patch在git apply --check阶段失败，未应用；现使用逐hunk补丁，保留原失败文件于target。未整文件覆盖。
 
-授权边界：仅此树/分支；U短路径专供本树，不改V/W；不合主线、不安装、不读用户数据库、不跑模型/云、不下载。Flutter SDK须等90分钟播放器观察actual退出和root明确释放后才能调用。先完整Flutter测试/analyze，再以-SkipChecks -Offline -IncludeLocalModels运行既有打包脚本；SkipChecks仅复用已记录验证，所有装箱/PE/default-loader/notice/installer/source守门仍执行。
+授权边界：仅此树/分支；U短路径专供本树，不改V/W；不合主线、不安装、不读用户数据库、不跑模型/云、不下载。原计划等90分钟播放器观察退出；后经root直接核实SDK锁在runCommand前已释放，明确允许独立项目并行，遂按新放行启动，未操作锁。先完整Flutter测试/analyze，再以-SkipChecks -Offline -IncludeLocalModels运行既有打包脚本；SkipChecks仅复用已记录验证，所有装箱/PE/default-loader/notice/installer/source守门仍执行。
 
 缓存仅复制已释放Cargo第三方依赖及已校验mpv/ANGLE原始archive，排除linewise/omp-setup项目产物；不复制旧Flutter、CMake缓存或旧本项目DLL。使用独立native CMake目录重新构建worker。额外空间预算上限4GiB，预估2–3GiB。构建输入第三方ORT/CRT/FFmpeg/probe取已验证native包的固定文件，入包前后核摘要；模型权重不装箱。
 
