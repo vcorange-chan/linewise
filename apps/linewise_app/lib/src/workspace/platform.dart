@@ -223,7 +223,9 @@ class NativeWorkspaceApi
           }),
         );
         if (job is Map &&
-            job['operation'] == 'audio_source' &&
+            (job['requires_native_runtime'] == true ||
+                (job['requires_native_runtime'] == null &&
+                    job['operation'] == 'audio_source')) &&
             (job['allowed_actions'] as List? ?? []).contains('resume')) {
           await _session.run(_runtime.prepare);
         }
@@ -299,7 +301,9 @@ class NativeWorkspaceApi
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
       final needsRuntime =
-          _androidRuntime && request.payload['native_config'] is Map;
+          _androidRuntime &&
+          (request.payload['native_config'] is Map ||
+              request.payload['native_alignment_config'] is Map);
       Future<dynamic> submit() => submitProcessing(
         request,
         query,
@@ -550,6 +554,30 @@ Future<String?> pickPrivateModel(WorkspaceController workspace) async {
     filename: selected.name,
     version: _uuid.v7(),
     expectedBytes: selected.lengthSync(),
+  );
+}
+
+Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
+  final selected = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: ['onnx'],
+  );
+  if (selected == null) return null;
+  return importLocalAlignmentModel(
+    bytes: selected.readAsByteStream(),
+    folder: Directory('${workspace.root.path}/models'),
+    filename: selected.name,
+    version: _uuid.v7(),
+    expectedBytes: selected.lengthSync(),
+    validate: (file) async {
+      final valid = await _mediaChannel.invokeMethod<bool>(
+        'validateAlignmentModel',
+        {'path': file.path},
+      );
+      if (valid != true) {
+        throw const FormatException('Unsupported local alignment model');
+      }
+    },
   );
 }
 

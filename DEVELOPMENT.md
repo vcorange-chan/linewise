@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **Android对齐客户端接线已完成当前完整回归。** 新本地ONNX模型共用流式私有.part复制，基础容器检查成功后发布不可覆盖版本；失败清理本次partial并保留旧模型，页面销毁后不写controller。设置区分Whisper/OMP格式对齐模型与平台工具，保存仍保留隐藏平台偏好；TXT仅在Android+音频+已配模型时发送新native_text_file，原ACK查询先于前台许可，Resume读取共享requires_native_runtime，完成重放不启动服务。来源 `validation/android-ctc-client-20261018-01.json`：136 passed/0fail/27skip、完整analyze NoIssues（151.1秒）/exit0，84物理输入前后相同，root逐项复核。模型复制使用声明字节、传输使用受控API，不是ONNX Session/SAF/手机重启配置或实际FGS验收。Android cfg check正顺序执行，不将本轮客户端结果移记原生/整机；旧bea包不含此批，仍41/60。
+
 - **原生TXT队列已补共享装配，先提交650/strict通过边界。** 新NativeTextFile/Align复用Rust文本规则、封存输入、raw先保存、退出证明及媒体完成尾段；schema18保存不可覆盖的模型/recipe身份与小型requires_native_runtime投影，旧TextFile JSON/身份不变。未知退出或存储故障保留失败，只有已保存结构化unsupported/failed结果允许阅读降级。回归抓到共享TXT在Refill后复用store_grouped重复发Segment，最小内部store_aligned入口修复；字幕事件及阶段单调规则未放宽。实际新runtime重开同SQLite、原TXT/音频/模型移除且平台不可用，原UUID补媒体完成、raw/Stopped记录逐字节不变，decode/align/整理各仍只1次。正式 `validation/android-native-text-queue-20261018-01.json`：04完整650/0fail/20ignored、strict0，290路径前后同SHA；23自有源中0018.sql未在原before表，明确只记当前事后SHA。01编译私有lease、02阶段倒退、03旧迁移expected17三轮失败均保留，后者仅测试期望升18，未来19拒绝仍在。Windows host不覆盖Android cfg/JNI/ORT；FFI/Kotlin/客户端配套仍独立验证，旧bea包不含本批。另发现迁移收集全部旧command BLOB的内存问题，留下一小批逐行改造及完整输入表验证，不与当前成功收条混记。仍41/60。
 
 - **Android原生TXT共享推理组件已补，先提交已验证模块。** `linewise-media/ctc-onnx`可选特性以动态ORT（crate2.0.0-rc.10）加载自含FP32 ls960模型，默认无下载/模型载入；20秒core+1秒context、短课/长课共享CTC、受限PCM重采样及取消绑定均在Rust。新Viterbi/重采样身份与旧Python分开，不迁移旧缓存或宣称位等价。来源 `validation/android-ctc-media-component-20261018-01.json`：当前31 passed/5 ignored、strict0，83输入前后一致，7组件路径与as-run相同。首次PCM5/1源于常量增益控制假设不符有限Hann核，仅改测试为独立dense oracle；随后两轮lint失败/修正均保留。尚无真实ORT Session/模型、JNI或Android包执行；其他共享队列/存储/FFI/Kotlin/客户端配套是下一验证批，不计全链通过。进度仍41/60。

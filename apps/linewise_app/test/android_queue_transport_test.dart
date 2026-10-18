@@ -19,8 +19,91 @@ const intent = PendingWrite(
   123,
   receiptKind: WriteReceiptKind.queueAdmission,
 );
+const textIntent = PendingWrite(
+  id,
+  'queue_import',
+  {
+    'source_path': '/private/source.txt',
+    'audio_path': '/private/source.mp4',
+    'format': 'txt',
+    'language': 'en',
+    'native_alignment_config': {
+      'model_path': '/private/alignment.onnx',
+      'job_root': '/private/alignment',
+    },
+    'alignment_config': null,
+  },
+  123,
+  receiptKind: WriteReceiptKind.queueAdmission,
+);
 
 void main() {
+  test('native TXT admission starts the service and sends its original request once', () async {
+    final calls = <String>[];
+    Map<String, dynamic>? sent;
+    final api = NativeWorkspaceApi(
+      platformIsAndroid: true,
+      prepareNativeRuntime: () async => calls.add('foreground-ready'),
+      readCommand: (command) async {
+        calls.add(command.keys.single);
+        if (command.containsKey('queue_get')) return null;
+        sent = command;
+        return {'request_id': id};
+      },
+    );
+    await api.write(textIntent);
+    expect(calls, ['queue_get', 'foreground-ready', 'queue_submit']);
+    expect(sent, {
+      'queue_submit': {
+        'command': {
+          'native_text_file': {
+            'request': {
+              'idempotency_key': id,
+              'source_path': '/private/source.txt',
+              'language': 'en',
+              'audio_path': '/private/source.mp4',
+            },
+            'config': {
+              'model_path': '/private/alignment.onnx',
+              'job_root': '/private/alignment',
+            },
+          },
+        },
+        'now_ms': 123,
+      },
+    });
+  });
+
+  test('TXT resume follows the shared native-runtime projection', () async {
+    for (final needsRuntime in [false, true]) {
+      final calls = <String>[];
+      final resume = {
+        'queue_resume': {'request_id': id, 'expected_revision': 7},
+      };
+      final api = NativeWorkspaceApi(
+        platformIsAndroid: true,
+        prepareNativeRuntime: () async => calls.add('foreground-ready'),
+        readCommand: (command) async {
+          calls.add(command.keys.single);
+          if (command.containsKey('queue_get')) {
+            return {
+              'operation': 'text_file',
+              'requires_native_runtime': needsRuntime,
+              'allowed_actions': ['resume'],
+            };
+          }
+          expect(command, resume);
+          return {'request_id': id};
+        },
+      );
+      await api.query(resume);
+      expect(calls, [
+        'queue_get',
+        if (needsRuntime) 'foreground-ready',
+        'queue_resume',
+      ]);
+    }
+  });
   test('idle cleanup never hides completed work and never stops active or unknown state', () async {
     var state = 'active';
     var stops = 0;
@@ -155,9 +238,12 @@ void main() {
           return {'request_id': id, 'state': 'completed'};
         },
       );
-      final receipt = await api.write(intent) as Map;
-      expect(receipt['request_id'], id);
-      expect(calls, ['queue_get']);
+      for (final original in [intent, textIntent]) {
+        calls.clear();
+        final receipt = await api.write(original) as Map;
+        expect(receipt['request_id'], id);
+        expect(calls, ['queue_get']);
+      }
     },
   );
 

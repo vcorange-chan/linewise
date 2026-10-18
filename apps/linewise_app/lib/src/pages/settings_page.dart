@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../workspace/controller.dart';
@@ -34,6 +36,7 @@ class _Profile {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _loaded = false;
+  bool _importingModel = false;
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
   final _paths = <String, TextEditingController>{};
@@ -55,6 +58,7 @@ class _SettingsPageState extends State<SettingsPage> {
     'android_whisper_model_path': 'Android Whisper 模型文件',
     'alignment_python': '英文文稿对齐 Python 程序',
     'alignment_model_path': '英文 CTC 模型文件',
+    'android_alignment_model_path': 'Android 英文文稿对齐模型（OMP 格式）',
   };
   void _load(WorkspaceController workspace) {
     _loaded = true;
@@ -113,7 +117,10 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
     if (!_loaded && workspace?.ready == true) _load(workspace!);
-    final available = workspace?.ready == true && workspace?.busy == false;
+    final available =
+        workspace?.ready == true &&
+        workspace?.busy == false &&
+        !_importingModel;
     return WorkspacePage(
       title: '设置',
       children: [
@@ -263,7 +270,18 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text(
           '仅在处理时使用已安装的工具；启动不会下载或加载模型。英文 TXT 可先选择音频再导入进行本地对齐；没有配置或对齐失败时保存为阅读稿。',
         ),
-        for (final path in _paths.entries)
+        if (Platform.isAndroid)
+          const Text(
+            'Whisper 模型用于无字幕识别；英文对齐模型用于给已有文稿添加时间。两种模型分别导入，对齐模型须兼容 OMP 格式。',
+          ),
+        if (_importingModel)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text('正在导入并检查模型，请稍候。'),
+          ),
+        for (final path in _paths.entries.where(
+          (entry) => entry.key.startsWith('android_') == Platform.isAndroid,
+        ))
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(
@@ -280,7 +298,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     path.key == 'whisper_executable' ||
                     path.key == 'alignment_python')
                   IconButton(
-                    tooltip: path.key == 'android_whisper_model_path'
+                    tooltip:
+                        path.key == 'android_whisper_model_path' ||
+                            path.key == 'android_alignment_model_path'
                         ? '导入本地模型'
                         : path.key == 'alignment_model_path'
                         ? '选择模型文件'
@@ -290,14 +310,27 @@ class _SettingsPageState extends State<SettingsPage> {
                         : () => showActionError(
                             context,
                             () async {
-                              final selected =
-                                  path.key == 'android_whisper_model_path'
-                                  ? await pickPrivateModel(workspace!)
-                                  : await pickExecutable();
-                              if (selected != null) path.value.text = selected;
+                              setState(() => _importingModel = true);
+                              try {
+                                final selected = switch (path.key) {
+                                  'android_whisper_model_path' =>
+                                    await pickPrivateModel(workspace!),
+                                  'android_alignment_model_path' =>
+                                    await pickPrivateAlignmentModel(workspace!),
+                                  _ => await pickExecutable(),
+                                };
+                                if (mounted && selected != null) {
+                                  path.value.text = selected;
+                                }
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _importingModel = false);
+                                }
+                              }
                             },
                             failureMessage:
-                                path.key == 'android_whisper_model_path'
+                                path.key == 'android_whisper_model_path' ||
+                                    path.key == 'android_alignment_model_path'
                                 ? '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'
                                 : '文件无法读取或保存，请重新选择。',
                           ),

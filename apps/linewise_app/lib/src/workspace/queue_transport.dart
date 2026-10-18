@@ -33,14 +33,18 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
     case 'queue_import':
       if (payload['format'] == 'txt') {
         return {
-          'text_file': {
+          payload['native_alignment_config'] is Map
+              ? 'native_text_file'
+              : 'text_file': {
             'request': {
               'idempotency_key': request.id,
               'source_path': payload['source_path'],
               'language': payload['language'],
               'audio_path': payload['audio_path'],
             },
-            'config': payload['alignment_config'],
+            'config':
+                payload['native_alignment_config'] ??
+                payload['alignment_config'],
           },
         };
       }

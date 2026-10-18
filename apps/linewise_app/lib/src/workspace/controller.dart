@@ -467,6 +467,15 @@ class WorkspaceController extends ChangeNotifier {
         'format': path.split('.').last.toLowerCase(),
         if (path.toLowerCase().endsWith('.txt')) ...{
           'audio_path': audioPath,
+          if (Platform.isAndroid &&
+              audioPath != null &&
+              audioPath.isNotEmpty &&
+              (preferences['android_alignment_model_path'] as String? ?? '')
+                  .isNotEmpty)
+            'native_alignment_config': {
+              'model_path': preferences['android_alignment_model_path'],
+              'job_root': '${root.path}/alignment',
+            },
           'alignment_config':
               !Platform.isWindows ||
                   (preferences['alignment_python'] as String? ?? '').isEmpty ||

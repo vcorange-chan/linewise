@@ -25,6 +25,69 @@ void main() {
   tearDown(() async => folder.delete(recursive: true));
 
   test(
+    'alignment model is checked as a complete private partial before publish',
+    () async {
+      // Declared bytes exercise copy/publication only, not a real ONNX model.
+      final bytes = Uint8List.fromList([8, 9, 10, 11]);
+      var validations = 0;
+      final path = await importLocalAlignmentModel(
+        bytes: Stream.fromIterable([bytes.sublist(0, 1), bytes.sublist(1)]),
+        folder: folder,
+        filename: 'alignment.onnx',
+        version: 'alignment-version',
+        expectedBytes: bytes.length,
+        validate: (partial) async {
+          validations++;
+          expect(partial.path, endsWith('.part'));
+          expect(await partial.readAsBytes(), bytes);
+          expect(await folder.list().length, 1);
+          expect(
+            await File('${folder.path}/alignment-version-alignment.onnx')
+                .exists(),
+            isFalse,
+          );
+        },
+      );
+      expect(validations, 1);
+      expect(await File(path).readAsBytes(), bytes);
+      expect(await folder.list().length, 1);
+    },
+  );
+
+  test('alignment validation failure retains the previous model and removes only the partial', () async {
+    final previous = File('${folder.path}/previous.onnx');
+    await previous.writeAsBytes([1, 2, 3]);
+    await expectLater(
+      importLocalAlignmentModel(
+        bytes: Stream.value([8, 9, 10]),
+        folder: folder,
+        filename: 'unsupported.onnx',
+        version: 'new-version',
+        validate: (_) async =>
+            throw const FormatException('Unsupported model recipe'),
+      ),
+      throwsFormatException,
+    );
+    expect(await previous.readAsBytes(), [1, 2, 3]);
+    expect(await folder.list().length, 1);
+  });
+
+  test('incomplete alignment copy never reaches native validation', () async {
+    await expectLater(
+      importLocalAlignmentModel(
+        bytes: Stream.value([8, 9, 10]),
+        folder: folder,
+        filename: 'truncated.onnx',
+        version: 'truncated',
+        expectedBytes: 10,
+        validate: (_) async => fail('Incomplete copy must not be validated'),
+      ),
+      throwsFormatException,
+    );
+    expect(await folder.list().length, 0);
+  });
+
+  test(
     'complete quantized stream publishes identical bytes in a private version',
     () async {
       final bytes = headerFixture(ftype: 1002);

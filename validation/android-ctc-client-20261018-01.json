@@ -1,0 +1,128 @@
+{
+  "date": "2026-10-18",
+  "scope": "Current complete Flutter tests and analysis; no GUI, model, JNI or phone execution",
+  "status": "client_controls_and_analysis_passed",
+  "result": {
+    "path": "target/android-ctc-client-regression-20261018-02/result.json",
+    "bytes": 40225,
+    "sha256": "250a0ded4814edd8be7256aa682d69c5df3abf6ec118a03dfa1fa850ba8f9eca"
+  },
+  "runner": {
+    "path": "target/run-android-ctc-client-regression-20261018-02.py",
+    "bytes": 2425,
+    "sha256": "eb10fa93f0ca33b1a17d70e3f45d7ab5de2e5e2dcd861e86be0201f2dd14c8f6"
+  },
+  "inputs_before": {
+    "path": "target/android-ctc-client-regression-20261018-02/inputs-before.json",
+    "bytes": 12709,
+    "sha256": "992214fafd34809e0f7d20c6a508e27985b4d2b2cb2bc04a2e907f7ae573d3c4"
+  },
+  "inputs_after": {
+    "path": "target/android-ctc-client-regression-20261018-02/inputs-after.json",
+    "bytes": 12709,
+    "sha256": "992214fafd34809e0f7d20c6a508e27985b4d2b2cb2bc04a2e907f7ae573d3c4"
+  },
+  "inputs_count": 84,
+  "inputs_before_after_equal": true,
+  "current_all_recorded_inputs_match": true,
+  "phases": [
+    {
+      "phase": "full-client-test",
+      "command": [
+        "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+        "test",
+        "--no-pub",
+        "--concurrency=1",
+        "--machine"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "target/android-ctc-client-regression-20261018-02/full-client-test.log",
+        "bytes": 109810,
+        "sha256": "db2e9dbd6b150acd25fe0cb7a79598e46a478fa0eaa914a73c209108a22b81ac"
+      },
+      "counts": {
+        "passed": 136,
+        "failed": 0,
+        "skipped": 27
+      },
+      "done": [
+        {
+          "success": true,
+          "type": "done",
+          "time": 58626
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "full-client-analysis",
+      "command": [
+        "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+        "analyze",
+        "--no-pub"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "target/android-ctc-client-regression-20261018-02/full-client-analysis.log",
+        "bytes": 98,
+        "sha256": "3d958bf1c2b93dd5d6e5068c92d7939d10610ce4bbbe47816fc5b34d54cec229"
+      }
+    }
+  ],
+  "changed_client_sources": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/local_model_import.dart",
+      "bytes": 3348,
+      "sha256": "3a802d972a5cdd268cd9cdfd2284a810e96b064fc9d0078c6fa5991c7549d52a"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 35548,
+      "sha256": "12df1b6eddfec607a42499c70d912066bf23c4131ab2d119a460cb1521249a37"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 37325,
+      "sha256": "98e007b5e253b3507789258f6aba6004f0bf3c240e2fa4489eec46f1c0cd44b7"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+      "bytes": 2507,
+      "sha256": "3aa055bca97bb383fb0c2615450cd5515ca296da923495b6511aecb499b431cf"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+      "bytes": 14850,
+      "sha256": "acf4d4ae49e4be61f0e0b1c55731dc65f3db9c28bf833a6153dbb85416c7333a"
+    },
+    {
+      "path": "apps/linewise_app/test/local_model_import_test.dart",
+      "bytes": 5162,
+      "sha256": "86eaec0d02d0bb8ea14593af50e19c46d5ed2f8c889fae4f77270981708359b7"
+    },
+    {
+      "path": "apps/linewise_app/test/android_queue_transport_test.dart",
+      "bytes": 9574,
+      "sha256": "959e4972bb6801868fa62be59118e54cc64519bd3a940ee3a8de71d987f9e1fc"
+    }
+  ],
+  "behavior": [
+    "Complete private streamed model copy is inspected before publishing a new version; failed copy/inspection preserves the old model.",
+    "Native TXT sends one original-UUID queue command, with original-ACK lookup before foreground setup.",
+    "Resume follows the shared requires_native_runtime projection; completed replay does not request a foreground service.",
+    "Android local tool settings distinguish Whisper and OMP-format alignment models; hidden platform preferences remain saved.",
+    "Settings import busy state blocks competing actions and ignores completion after page disposal."
+  ],
+  "limitations": [
+    "The 27 environment skips are not passes and include actual native/model/transport acceptance requiring explicit runtime inputs.",
+    "Imported alignment test bytes are declared copy fixtures, not a real ONNX model; the native inspector and actual Session need separate validation.",
+    "No Android SAF picker, activity restart, model/settings persistence on a device, actual FGS or APK startup is proved here.",
+    "Tests exercise client adapters with controlled APIs, not external semantic quality or complete end-to-end course creation."
+  ],
+  "progress": {
+    "completed": 41,
+    "total": 60,
+    "percent": 68.3
+  }
+}
