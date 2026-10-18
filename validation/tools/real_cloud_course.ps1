@@ -48,6 +48,7 @@ function Start-Actor([string]$phase) {
 }
 function Rpc([string]$method,$parameters) {
   $script:Sequence++
+  Write-Host ("RPC {0} {1}" -f $Phase,$method)
   $wire=@{jsonrpc='2.0';id=$Sequence;method=$method;params=$parameters}|ConvertTo-Json -Compress -Depth 80
   [IO.File]::AppendAllText((Join-Path $RunDirectory "$Phase-requests.jsonl"),(Safe $wire)+"`n",$Utf8)
   $Actor.StandardInput.WriteLine($wire); $Actor.StandardInput.Flush()
