@@ -1,0 +1,252 @@
+{
+  "validation_id": "windows-2c5e7a2e-native-range-soak-20261019-01",
+  "status": "passed_real_90min_native_range_AB_soak_only",
+  "recorded_utc": "2026-10-18T21:18:10.8414837Z",
+  "package_source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "production_source_changed": false,
+  "actual_process": {
+    "started_utc": "2026-10-18T19:47:25.4622596Z",
+    "ended_utc": "2026-10-18T21:17:51.3806343Z",
+    "actual_exit": 0,
+    "input_count": 280,
+    "inputs_unchanged": true,
+    "changed_inputs": [],
+    "requested_real_seconds": 5400,
+    "sampler_actual_exit": 0,
+    "sampler_forced_stop": false
+  },
+  "owner_exec_session_id": 11179,
+  "test_counts": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "real_duration": {
+    "requested_seconds": 5400,
+    "actual_soak_elapsed_ms": 5400874,
+    "time_source": "Dart Stopwatch real elapsed time; not fake clock, accelerated rate or a short pilot",
+    "launch_process_receipt": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/start.json",
+      "bytes": 636,
+      "sha256": "2025c7c6abbe013f037fd177a46d04c7f56d675982d200a028cfcdd05cb8f219"
+    },
+    "real_running_phase": {
+      "phase": "real_video_and_external_clean_running",
+      "utc": "2026-10-18T19:47:34.868421Z"
+    },
+    "real_running_phase_receipt": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/soak-start-phase-receipt.json",
+      "bytes": 85,
+      "sha256": "a4fbc48f6cf60f77fddae2ff4c53dbee486fd8942e6057edc7abbddf6a3c021f"
+    }
+  },
+  "native_counts": {
+    "pause": 1551,
+    "open": 1,
+    "audio-track": 1,
+    "seek": 1475,
+    "play": 1492
+  },
+  "functional_observations": {
+    "actual_native_AB_range_ends": 1474,
+    "contiguous_native_end_ledger_verified": true,
+    "playing_Mode_roundtrips": 89,
+    "mid_sentence_Pause_Play_roundtrips": 17,
+    "final_explicit_Pause_then_old_EOF_Clock_no_restart": true,
+    "source_open_count": 1,
+    "selected_external_clean_track_count": 1,
+    "native_errors": [],
+    "transport_errors": [],
+    "real_cloud_requests": 0,
+    "loopback_operations": [
+      "group_fragments"
+    ],
+    "range_completion_wall_interval_min_observed_ms": 3606.0,
+    "range_completion_wall_interval_max_observed_ms": 3905.0,
+    "completion_interval_is_not_audio_seam_or_stop_precision": true
+  },
+  "resource_observations": {
+    "scope": "Owned Flutter test host containing actual Rust FFI/libmpv with null sinks; does not include the full installed App GUI or compiler subprocesses",
+    "sampling_interval_seconds": 60,
+    "additional_samples": "Phase changes, including actual native/Rust disposal",
+    "sample_count": 93,
+    "sampler_result": {
+      "actual_exit": 0,
+      "samples": 93,
+      "owned_pid": 9040,
+      "birth_utc_ticks": 639279496531404343,
+      "ended_utc": "2026-10-18T21:17:44.9612222Z",
+      "no_memory_threshold": true
+    },
+    "first": {
+      "utc": "2026-10-18T19:47:34.3088083Z",
+      "sampler_elapsed_ms": 21,
+      "pid": 9040,
+      "birth_utc_ticks": 639279496531404343,
+      "phase": "test_process_before_native_initialization",
+      "private_bytes": 137437184,
+      "working_set_bytes": 186728448,
+      "handles": 259,
+      "total_CPU_ms": 1093.75,
+      "scope": "Owned Flutter test host with actual Rust and libmpv; not full installed App"
+    },
+    "first_running": {
+      "utc": "2026-10-18T19:47:35.3614171Z",
+      "sampler_elapsed_ms": 1070,
+      "pid": 9040,
+      "birth_utc_ticks": 639279496531404343,
+      "phase": "real_video_and_external_clean_running",
+      "private_bytes": 192139264,
+      "working_set_bytes": 241963008,
+      "handles": 290,
+      "total_CPU_ms": 1625.0,
+      "scope": "Owned Flutter test host with actual Rust and libmpv; not full installed App"
+    },
+    "last_running": {
+      "utc": "2026-10-18T21:17:34.7904691Z",
+      "sampler_elapsed_ms": 5400499,
+      "pid": 9040,
+      "birth_utc_ticks": 639279496531404343,
+      "phase": "real_video_and_external_clean_running",
+      "private_bytes": 198070272,
+      "working_set_bytes": 241889280,
+      "handles": 281,
+      "total_CPU_ms": 474093.75,
+      "scope": "Owned Flutter test host with actual Rust and libmpv; not full installed App"
+    },
+    "after_disposal": [
+      {
+        "utc": "2026-10-18T21:17:40.9065157Z",
+        "sampler_elapsed_ms": 5406616,
+        "pid": 9040,
+        "birth_utc_ticks": 639279496531404343,
+        "phase": "after_native_and_Rust_disposal",
+        "private_bytes": 161366016,
+        "working_set_bytes": 223797248,
+        "handles": 247,
+        "total_CPU_ms": 474265.625,
+        "scope": "Owned Flutter test host with actual Rust and libmpv; not full installed App"
+      }
+    ],
+    "min_observed_private_bytes": 137437184.0,
+    "max_observed_private_bytes": 198492160.0,
+    "min_observed_handles": 247.0,
+    "max_observed_handles": 290.0,
+    "continuous_peak_claim": false,
+    "memory_threshold": null,
+    "automatic_memory_leak_verdict": false,
+    "complete_App_memory_claim": false
+  },
+  "artifacts": {
+    "ffi": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/linewise_ffi.dll",
+      "bytes": 12592128,
+      "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+    },
+    "mpv": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    "video": {
+      "path": "target/windows-real-video-2c5-20261019-01/01-math0908-real-video.mp4",
+      "bytes": 140739,
+      "sha256": "08ec419e26027fcb0b4849774344578f05c285366ca6d58525c3bd55e9802194"
+    },
+    "PCM": {
+      "path": "target/playback-listening-pack-20261018-01/01-math0908.wav",
+      "bytes": 302766,
+      "sha256": "d79c2c3655ac4233404f7373250c4f160606e0d2b1352eecc7c1d1816a6bb7ef"
+    },
+    "VTT": {
+      "path": "target/playback-listening-pack-20261018-01/01-math0908.vtt",
+      "bytes": 281,
+      "sha256": "989813946d51844d919b1b6219e18ae1dbff14939d5038adbb588124060fecd8"
+    },
+    "test": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/test-source.dart",
+      "bytes": 24460,
+      "sha256": "2c7bf1930b52174a72cbc12cc449c413bc740d12731582bf082b70832e934feb"
+    },
+    "driver": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/driver-source.ps1",
+      "bytes": 4893,
+      "sha256": "8b215167dc18e3ba434e5c5b2a5dfa8fe9e052c7c8bb081ed7fb7096b32aff2b"
+    },
+    "sampler": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/sampler-source.ps1",
+      "bytes": 3760,
+      "sha256": "6ca5fcce57a3eba6fbc3212b33a4793d47010b30bc579916a61621c409f5e2f6"
+    },
+    "probe": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/probe.json",
+      "bytes": 4836905,
+      "sha256": "72ce61acd87c661a6c8a8fecee31a1ecbfbfba1fd64f04fbea35a3ee3a7a2f89"
+    },
+    "native_AB_ledger": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/loops.jsonl",
+      "bytes": 267929,
+      "sha256": "83caace0a66c9abf878a2cc0bf06b9a1fdf57529110bd3901d4657a2223a10f9"
+    },
+    "heartbeat": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/heartbeats.jsonl",
+      "bytes": 146175,
+      "sha256": "ac44d46bb934ec5ea7bcc86a28b2118a79936658e2e9aac201db93400d1f4ef7"
+    },
+    "resources": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/process-resources.jsonl",
+      "bytes": 32122,
+      "sha256": "2d2a17a445ae97e452cf2e6a3e5b68f86a5b5dc4a3b198ac59c1221ca9b719b3"
+    },
+    "log": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/test.log",
+      "bytes": 299,
+      "sha256": "a6027ca0b523a9f95729c806c637d363cbb24407a5991472492fe865664898a7"
+    },
+    "actual_mpv_frame": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/actual-mpv-video-frame.png",
+      "bytes": 14290,
+      "sha256": "5aead4ba0f65ffd7794755fa6d04d4d453b9d53dffcfea4ad044c4592e1e41a1"
+    },
+    "inputs_before": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/inputs-before.json",
+      "bytes": 34576,
+      "sha256": "3d70a57a8811795a4c557ac1c727a334bce077b294b6c742f61d45e1346acbb9"
+    },
+    "inputs_after": {
+      "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/inputs-after.json",
+      "bytes": 34576,
+      "sha256": "3d70a57a8811795a4c557ac1c727a334bce077b294b6c742f61d45e1346acbb9"
+    }
+  },
+  "bounded_logging": {
+    "retained_per_category_limit": 256,
+    "view_total": 1817,
+    "native_event_total": 1474,
+    "native_call_total": 4520,
+    "heartbeat_count": 90,
+    "per_completed_loop_small_ledger": true,
+    "per_tick_unbounded_trace": false
+  },
+  "limitations": [
+    "Actual existing Rust alone decides AB continuation and seek; test only forwards the actual native Ended and returned Rust view.",
+    "Existing MediaKitDevice.withPlayer test seam has no automatic 20ms timer; native range EOF path plus actual audio clock before explicit controls, not complete controller or GUI performance.",
+    "ao=null/vo=null. Actual natural decoded video and selected external clean WAV, not Flutter Texture, installed GUI rendering or human hearing.",
+    "Clean WAV here is the existing no-edit rendered course track. No cleaning or ASR model-quality result.",
+    "Observed memory/handle samples are diagnostics, not a continuous peak, full App memory ceiling, leak verdict or 400MB gate.",
+    "No physical audio-stop, millisecond precision, audible seam, long-media inference, Android, microphone, cloud, user settings/database or package rebuild claim."
+  ],
+  "collection_note": {
+    "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/receipt-generation-wrapper-note.json",
+    "sha256": "83310f9316cbb2478ea9159ee5fa931ca3d26e01990b27c373967fadb79ef8ba",
+    "native_or_product_failure_claim": false
+  },
+  "parallel_execution_context": {
+    "path": "target/windows-native-loop-soak-2c5-20261019-01/attempt-01/concurrency-observation.json",
+    "sha256": "309dddb7b32516a771ffd58d3b1e43ff0bbbeae394e58efabba6548da36bfd30",
+    "separate_frozen_preview_project_allowed_after_shared_SDK_cache_lock_release": true,
+    "manual_cache_lock_bypass": false,
+    "no_resource_error_observed_in_this_test": true,
+    "standalone_performance_benchmark_claim": false
+  }
+}
