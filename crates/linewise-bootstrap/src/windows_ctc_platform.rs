@@ -176,66 +176,19 @@ impl OnnxPort {
             )?,
         };
         if let Some(acoustic) = acoustic {
-            // Retain completed CTC evidence before parsing or a second model.
-            let mut evidence = std::fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(Path::new(&permit.output_path).with_extension("ctc.json"))?;
-            evidence.write_all(&raw)?;
-            evidence.sync_all()?;
-            drop(evidence);
-            let mut response: linewise_media::alignment::AlignmentResponse =
-                serde_json::from_slice(&raw)?;
-            if let Some(subtitle) = response.subtitle.as_ref() {
-                // align_segments_raw consumes/drops CTC before VAD starts.
-                let refined = linewise_media::vad_onnx::refine_audio(
-                    &self.runtime,
-                    &linewise_media::vad_onnx::SileroConfig {
-                        model_path: acoustic.model.path.clone().into(),
-                        model_sha256: acoustic.model.sha256.clone(),
-                        policy: acoustic.policy,
-                    },
-                    Path::new(&pcm.path),
-                    subtitle,
-                    cancel,
-                );
-                response.acoustic_boundaries = Some(match refined {
-                    Ok(boundaries) => boundaries,
-                    Err(error) => {
-                        // A cancelled/failed refinement cannot erase the completed
-                        // alignment. The caller still enforces cancellation.
-                        use linewise_core::acoustic_boundary::{
-                            AcousticBoundaries, BoundaryIssue, SentencePlaybackRange, TimeRange,
-                        };
-                        response.reason = Some(error.code().into());
-                        AcousticBoundaries {
-                            recipe: format!(
-                                "{}:unavailable:{}",
-                                linewise_core::acoustic_boundary::BOUNDARY_RECIPE,
-                                error.code()
-                            ),
-                            model_sha256: acoustic.model.sha256.clone(),
-                            policy: acoustic.policy,
-                            sentences: subtitle
-                                .cues
-                                .iter()
-                                .map(|cue| {
-                                    let evidence = TimeRange {
-                                        start_ms: cue.start_ms,
-                                        end_ms: cue.end_ms,
-                                    };
-                                    SentencePlaybackRange {
-                                        evidence,
-                                        playback: evidence,
-                                        issues: vec![BoundaryIssue::AcousticUnavailable],
-                                    }
-                                })
-                                .collect(),
-                        }
-                    }
-                });
-                raw = serde_json::to_vec(&response)?;
-            }
+            // align_segments_raw consumes/drops CTC before VAD starts.
+            raw = linewise_media::vad_onnx::refine_alignment_raw(
+                &self.runtime,
+                &linewise_media::vad_onnx::SileroConfig {
+                    model_path: acoustic.model.path.clone().into(),
+                    model_sha256: acoustic.model.sha256.clone(),
+                    policy: acoustic.policy,
+                },
+                Path::new(&pcm.path),
+                &raw,
+                &Path::new(&permit.output_path).with_extension("ctc.json"),
+                cancel,
+            )?;
         }
         // ORT Session and RunOptions have returned/dropped before publication.
         // Complete raw is retained even when cancellation arrived after inference.
