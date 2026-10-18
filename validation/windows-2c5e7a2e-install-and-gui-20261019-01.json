@@ -1,0 +1,91 @@
+{
+  "date": "2026-10-19",
+  "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "scope": "Actual current-user Windows installation, normal Explorer startup, retained configuration and same-material queue completion. Listening remains separate.",
+  "build": {
+    "actual_exit": 0,
+    "tracked_inputs": 1111,
+    "source_inputs_unchanged": true,
+    "source_clean": true,
+    "proof_directory": "target/geek-final-integration-20261019-01/windows-2c5e7a2e",
+    "zip": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-2c5e7a2e.zip",
+    "zip_bytes": 135786740,
+    "zip_sha256": "ba1b21e5c0a0512ab91e82523d16663ce35b81786e517238e333b37d2393b424",
+    "installer": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-2c5e7a2e-setup.exe",
+    "installer_bytes": 115668927,
+    "installer_sha256": "2a95440636abfe6990229d76521668aaeef541231eae48eba9b4479d87df5919"
+  },
+  "installation": {
+    "actual_exit": 0,
+    "proof_directory": "target/windows-2c5e7a2e-installation-20261019-01",
+    "started_utc": "2026-10-18T18:17:46.6307009Z",
+    "ended_utc": "2026-10-18T18:18:12.5479118Z",
+    "directory": "C:/Users/1/AppData/Local/Programs/OMP-geek",
+    "ffmpeg_and_ffprobe_reused_automatically": true,
+    "tool_directory": "C:/Users/1/AppData/Local/Programs/ffmpeg/bin",
+    "user_data_cleared": false,
+    "system_permissions_or_path_changed": false,
+    "installed_ffi_sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741",
+    "installed_ffi_matches_fixed_package": true
+  },
+  "normal_startup": {
+    "method": "Explorer double-click of the installed executable; no Codex-child data directory substitution",
+    "pid": 35124,
+    "start_local": "2026-10-19T04:21:19.2333052+10:00",
+    "visible_ready": true,
+    "existing_course": "OMP-course-short.wav, two sentences",
+    "text_models": ["deepseek-flash", "doubao-seed-2-1-pro-260915"],
+    "all_four_text_routes_retained": true,
+    "speech_profile": "Doubao streaming speech model 2.0",
+    "independent_file_and_dictation_routes_retained": true,
+    "credentials_observed": "Three nonempty masked UI fields only; no secret values read or copied.",
+    "settings_mutated_or_model_catalog_requested": false,
+    "normal_close": {
+      "pid": 35124,
+      "forced": false,
+      "process_exit_observed": true,
+      "actual_exit_code": null,
+      "proof": "target/windows-2c5e7a2e-installation-20261019-01/gui-normal-close.json"
+    },
+    "cold_restart": {
+      "pid": 17464,
+      "start_local": "2026-10-19T04:27:09.9225804+10:00",
+      "same_executable_via_Explorer": true,
+      "visible_ready": true,
+      "two_sentence_course_retained": true,
+      "new_completed_task_4_retained": true,
+      "old_tasks_1_to_3_retained": true,
+      "queue_depth": 0
+    }
+  },
+  "same_material_gui_import": {
+    "source": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "source_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "task_4": "New audio-source queue request accepted and completed; opened its saved two-sentence course and retained translations.",
+    "queue_depth_after_completion": 0,
+    "old_task_1": "Remained stopped with original WS 15 / 45000081 evidence; did not block task 4.",
+    "prior_completed_tasks_2_and_3_retained": true,
+    "automatic_local_media_completion_reported_no_error": true,
+    "limitation": "This course already had prepared media. The GUI result proves the same-material completion path, not first creation of missing media assets. New empty-media production wiring has separate native integration controls.",
+    "new_provider_call_count_independently_observed": false,
+    "manual_media_attachment_requested_in_this_run": false,
+    "microphone_or_speaker_listening_performed": false
+  },
+  "blocked_optional_action": {
+    "action": "Click Prepare and translate again for the already completed course",
+    "executed": false,
+    "reason": "Automatic approval review rejected potential repeated cloud text submission without specific repeat authorization; local verification continues instead.",
+    "workaround_attempted": false
+  },
+  "related_receipts": [
+    "validation/audio-media-completion-20261019-01.json",
+    "validation/basic-cleanup-adoption-20261019-01.json",
+    "validation/windows-8509-install-and-gui-20261019-01.json"
+  ],
+  "manual_listening_passed": 0,
+  "remaining": [
+    "New fixed native interface contracts and actual whole-course EOF mode controls are running separately.",
+    "Real microphone capture, manual listening and final Android installation are not inferred from this receipt.",
+    "Existing runtime source/notice correspondence limitations remain recorded in the build manifest."
+  ]
+}
