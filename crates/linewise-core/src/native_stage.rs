@@ -448,9 +448,12 @@ mod tests {
             sha256: content_hash(b"input"),
             byte_len: 5,
         };
-        let legacy = serde_json::json!({"kind":"align", "pcm":file, "model":file, "sentences":["Original."], "language":"en"});
-        let operation: NativeStageOperation = serde_json::from_value(legacy.clone()).unwrap();
-        assert_eq!(serde_json::to_value(&operation).unwrap(), legacy);
+        let file_json = serde_json::to_string(&file).unwrap();
+        let legacy = format!(
+            r#"{{"kind":"align","pcm":{file_json},"model":{file_json},"sentences":["Original."],"language":"en"}}"#
+        );
+        let operation: NativeStageOperation = serde_json::from_str(&legacy).unwrap();
+        assert_eq!(serde_json::to_vec(&operation).unwrap(), legacy.as_bytes());
         let mut request = NativeStageRequest::new(content_hash(b"align"), operation).unwrap();
         let hash = request.request_hash.clone();
         if let NativeStageOperation::Align { acoustic, .. } = &mut request.operation {
