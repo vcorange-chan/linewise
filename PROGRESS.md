@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+35a Windows ZIP、同源headless与独立静态检查实际exit0，正式 `validation/windows-notices-candidate-static-20261018-01.json`；同源实际接口检查正在原会话46185执行，结果尚未计入。手机授权用户已处理、ADB在线，API保存与真实流程仍待验。main的评审精简和设置竞态修复另待回归，不能移记到35a；检查点仍41/60。
+
 模型单次关闭优化对照与已有数组离线分析已归档：`validation/android-ctc-onnx-numeric-diagnostic-20261018-01.json`。关闭优化仍实际exit1/原数值门失败；默认ALL在9773元素中84超限、关闭优化92超限，两者337帧argmax及15词边界相同。仅证明本短例解码稳定，未确认生产bug或数值差异根因，不改生产优化设置/阈值，不增加检查点；后续模型实验继续保持用户确认的4GiB，当前Windows构建独占SDK。
 
 用户已明确裁定短CPU对齐实验**保持4GiB，等资源充足**，此前3.5GiB提议不再待批，不执行降门。35a同源Windows构建于05:25:55Z启动（root会话43792），已进入Building Windows application；W映射新建前为空且核对归属，仅用于固定source01。模型06及单次关闭优化诊断均已实际退出，SDK期间不启动模型。Windows/headless/独立静态和接口仍待终态验收，不加检查点。

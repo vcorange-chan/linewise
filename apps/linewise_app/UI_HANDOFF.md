@@ -4,6 +4,8 @@
 
 ## 当前客户端交接（2026-10-18）
 
+- 35a两端包已实际构建，Windows同源headless及独立静态检查已通过（`validation/windows-notices-candidate-static-20261018-01.json`）；实际接口原会话46185仍运行。用户已处理手机安全/USB授权，ADB在线；后续安装/真实流程不能用静态验包代替。main另在修设置页面过早回填、晚密钥覆盖编辑与评审发现的问题，尚未验证/进35a。API保存待用户确认，不读取密钥；仍41/60。
+
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
 新bea00ce3 Windows ZIP已实际构建并通过独立静态核验：852源输入前后相同、25成员、实际清单23/core10/12个x64 PE；实际包内DLL SHA `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，见 `validation/windows-session-exit-candidate-static-20261018-01.json`。随后实际新ZIP DLL/同源headless接口24 passed/0 skip、默认生产launch 1 passed/0 skip，两命令0；原wrapper因RO自身空WAL/SHM创建exit1保留，独立22库副本/显式close/quickcheck及计数复核通过，见 `validation/windows-session-exit-native-contract-20261018-01.json`。可见窗口及真实模型普通关闭/原UUID恢复仍待验，不复用旧55结论。W:已确认并解除，Android同源包已从canonical C单job构建并通过独立静态核验，未安装。真实关闭恢复驱动已改绑本新headless且8离线控制通过，准备02不算实际ASR；新候选索引 `validation/releases/geek-candidate-bea00ce3.md`，下文55与96均保留历史来源。
