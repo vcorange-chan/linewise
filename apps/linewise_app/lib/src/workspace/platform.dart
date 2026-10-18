@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -520,9 +522,8 @@ Future<String?> pickPrivateFile(
   WorkspaceController workspace, {
   required bool subtitle,
 }) async {
-  final selected = await FilePicker.pickFile(
-    type: FileType.custom,
-    allowedExtensions: subtitle
+  final selected = await _pickSupportedFile(
+    subtitle
         ? ['srt', 'vtt', 'ass', 'lrc', 'txt']
         : [
             'mp4',
@@ -537,16 +538,14 @@ Future<String?> pickPrivateFile(
             'flac',
             'ogg',
           ],
+    androidAny: subtitle,
   );
   if (selected == null) return null;
   return _copyPicked(workspace, selected, 'imports');
 }
 
 Future<String?> pickPrivateModel(WorkspaceController workspace) async {
-  final selected = await FilePicker.pickFile(
-    type: FileType.custom,
-    allowedExtensions: ['bin'],
-  );
+  final selected = await _pickSupportedFile(['bin'], androidAny: true);
   if (selected == null) return null;
   return importLocalWhisperModel(
     bytes: selected.readAsByteStream(),
@@ -558,10 +557,7 @@ Future<String?> pickPrivateModel(WorkspaceController workspace) async {
 }
 
 Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
-  final selected = await FilePicker.pickFile(
-    type: FileType.custom,
-    allowedExtensions: ['onnx'],
-  );
+  final selected = await _pickSupportedFile(['onnx'], androidAny: true);
   if (selected == null) return null;
   return importLocalAlignmentModel(
     bytes: selected.readAsByteStream(),
@@ -579,6 +575,25 @@ Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
       }
     },
   );
+}
+
+Future<PlatformFile?> _pickSupportedFile(
+  List<String> extensions, {
+  required bool androidAny,
+}) async {
+  // Android maps custom extensions to MIME types and drops unknown ones.
+  // Let SAF select subtitle/model files even when their provider MIME differs;
+  // validate the filename before reading/copying, then retain content checks.
+  final any = androidAny && defaultTargetPlatform == TargetPlatform.android;
+  final selected = await FilePicker.pickFile(
+    type: any ? FileType.any : FileType.custom,
+    allowedExtensions: any ? null : extensions,
+  );
+  if (selected != null &&
+      !extensions.contains(selected.extension?.toLowerCase())) {
+    throw FormatException('请选择 ${extensions.join("、")} 格式的文件');
+  }
+  return selected;
 }
 
 Future<String> _copyPicked(

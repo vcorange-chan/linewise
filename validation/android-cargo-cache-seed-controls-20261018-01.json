@@ -1,0 +1,87 @@
+{
+  "status": "passed_small_file_controls_only",
+  "source_files_before": [
+    {
+      "path": ".cargo\\registry\\not-a-target-cache",
+      "bytes": 21,
+      "sha256": "51df85ed26b05b5b57ecb3df947c78d33ac003785205117a490ea8af604c3944",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": ".rustc_info.json",
+      "bytes": 16,
+      "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": "aarch64-linux-android\\release\\deps\\ordinary.bin",
+      "bytes": 5,
+      "sha256": "5f20fb8fce780f8212528dd8bf5287001a1919ec8d110cf6cebbfe20a660850a",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": "build_tool\\nested\\not-a-cargo-object",
+      "bytes": 13,
+      "sha256": "ca2f21def026c6176f47a0a9734b9e7e96bc21a04c2cbaf2a19ebec0518e9a98",
+      "modified_utc_ticks": 637479219061234567
+    }
+  ],
+  "source_files_after": [
+    {
+      "path": ".cargo\\registry\\not-a-target-cache",
+      "bytes": 21,
+      "sha256": "51df85ed26b05b5b57ecb3df947c78d33ac003785205117a490ea8af604c3944",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": ".rustc_info.json",
+      "bytes": 16,
+      "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": "aarch64-linux-android\\release\\deps\\ordinary.bin",
+      "bytes": 5,
+      "sha256": "5f20fb8fce780f8212528dd8bf5287001a1919ec8d110cf6cebbfe20a660850a",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": "build_tool\\nested\\not-a-cargo-object",
+      "bytes": 13,
+      "sha256": "ca2f21def026c6176f47a0a9734b9e7e96bc21a04c2cbaf2a19ebec0518e9a98",
+      "modified_utc_ticks": 637479219061234567
+    }
+  ],
+  "destination_files": [
+    {
+      "path": ".rustc_info.json",
+      "bytes": 16,
+      "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2",
+      "modified_utc_ticks": 637479219061234567
+    },
+    {
+      "path": "aarch64-linux-android\\release\\deps\\ordinary.bin",
+      "bytes": 5,
+      "sha256": "5f20fb8fce780f8212528dd8bf5287001a1919ec8d110cf6cebbfe20a660850a",
+      "modified_utc_ticks": 637479219061234567
+    }
+  ],
+  "ordinary_copy_bytes_and_mtime_equal": true,
+  "source_unchanged": true,
+  "existing_destination_refused": true,
+  "build_tool_and_global_tool_directories_excluded": true,
+  "helper": "1006d16cccb0e052091b6d96cc443b90c11da7b692b9bce383798e29291cb10c",
+  "actual_helper_output": {
+    "source_target": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-cargo-cache-seed-control-20261018-01\\source-target",
+    "destination_target": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-cargo-cache-seed-control-20261018-01\\destination-target",
+    "copied_files": 2,
+    "copied_bytes": 21,
+    "skipped_directories": [
+      ".cargo",
+      "build_tool"
+    ],
+    "copy_mode": "ordinary file copy; modification times preserved; original Cargo build still required"
+  },
+  "build_sdk_model_or_mapping_executed": false,
+  "scope": "Small fixture only, not actual cache seeding or proof of zero recompilation. Source and destination fixtures retained."
+}

@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+MIME过滤源码已修，最终13项选择/模型导入控制+分析No issues，原42667实际0；首轮多余test import导致分析1保留，正式 `validation/android-picker-filter-fix-20261018-01.json`。新增独立Android Cargo缓存预热helper小文件控制通过，仍正常Cargo构建，不跳Native。播放代理独占平板，用同正文/同端点SRT派生样本已正常入队9，旧自有坏窗口测试8阻塞，正在正常UI停止后继续；六次只读内存基线另存，不是播放/长任务压力通过。a1 Windows完整包与同源headless已实际0，静态actual0，原生接口87770正在执行；仍41/60。
+
 a1 Android新包已保数据更新、实际安装SHA匹配、默认冷启动可见“已就绪”及旧课程；但真实短VTT导入发现系统MIME为application/octet-stream时选择器灰置，尚未派发本次导入/API。失败原件见 `validation/android-client-device-smoke-20261018-01.json`，不把安装启动当整课通过。main正最小修Android MIME过滤，冻结a1未动；同源Windows原会话72051仍在构建，后续客户端回归与新APK复验串行，仍41/60。
 
 a1ef613 Android 新包已实际构建并完成三项独立验包，原构建60052、检查12313均实际exit0；APK130,258,072B/SHA ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e。946源/3832旧文件不变，双ABI库、16KiB、默认加载来源、ORT官方成员/JNI及通知检查通过；直接保存四份既有结果，汇总 `validation/android-client-candidate-static-20261018-01.json`。此时尚未安装/真实API验收；随后保数据更新手机，再串行Windows包，仍41/60。

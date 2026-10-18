@@ -1,0 +1,71 @@
+{
+  "recorded_utc": "2026-10-18T07:20:03.5811826Z",
+  "status": "passed_targeted_controls_and_analysis",
+  "final_actual_tool_session": 42667,
+  "final_actual_exit_code": 0,
+  "tests_passed": 13,
+  "tests_failed": 0,
+  "analysis": "No issues found",
+  "first_actual_tool_session": 61316,
+  "first_actual_exit_code": 1,
+  "first_failure": "13 tests passed; analyzer found only unused dart:typed_data in new test. Removed unused import, final same13 and analyzer passed.",
+  "scope": "Android and Windows file picker policy with private file/model import controls; not actual SAF or model inference",
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\platform.dart",
+      "bytes": 36306,
+      "sha256": "4ed917a8a3249e3c0e107e3987ea343e73fab7ebdc0bcb0389b47f91f644e886"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\private_file_picker_test.dart",
+      "bytes": 8006,
+      "sha256": "7288d63b6e6c65c0ace4876125c4e73b38e22653c7da34ec37b43dc062adf10b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\local_model_import_test.dart",
+      "bytes": 5162,
+      "sha256": "86eaec0d02d0bb8ea14593af50e19c46d5ed2f8c889fae4f77270981708359b7"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\tests-01.log",
+      "bytes": 2473,
+      "sha256": "bb5158e2d82a0dbdee1342c99a37148249e5c52f1959c7891e494679944c1246"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\analyze-01.log",
+      "bytes": 359,
+      "sha256": "e9abae29acd24abd58b1cd1f1782b5d7edbe24f6977cd0454d91e9592f8ec76d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\test-exit-01.json",
+      "bytes": 390,
+      "sha256": "69d0b6166b646b14d85eec5b047eb9bab2adc06ef96b1e7eaca017ea237118c9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\analyze-exit-01.json",
+      "bytes": 236,
+      "sha256": "12f709b6fc587afc4c309d23811dc6cafeb43b0987afdf85080697e5c6ab1de9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\tests-02.log",
+      "bytes": 2473,
+      "sha256": "3557265e1bf2f034e4fc1b1808569a5417b249150efd47b7458dc7bdce9fe4c9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\analyze-02.log",
+      "bytes": 98,
+      "sha256": "1abeeddff3f2d5b37c3ed33be1cadcb499f23b39874313478e2c534c53722dfd"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\test-exit-02.json",
+      "bytes": 244,
+      "sha256": "d837a2fd9f5ead9b1e68067c63a725c78556bc85116f4373016c37231148606f"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-picker-fix-20261018-01\\analyze-exit-02.json",
+      "bytes": 264,
+      "sha256": "47f87db7eb59f87828ae731d79af039fdae6800104a0be1ff94cb084728e1b25"
+    }
+  ],
+  "required_followup": "New APK must select the original application/octet-stream VTT on the physical device."
+}

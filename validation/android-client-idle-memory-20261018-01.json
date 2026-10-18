@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "status": "completed_readonly_baseline_only",
+  "package": "dev.linewise.linewise_app",
+  "device_alias": "physical-arm64-01",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "collection_exit_code": 0,
+  "sample_count": 6,
+  "started_utc": "2026-10-18T07:15:33.8037321Z",
+  "ended_utc": "2026-10-18T07:16:53.0901155Z",
+  "requested_interval_seconds": 15,
+  "metric_unit": "Android dumpsys kB",
+  "pid": "22743",
+  "start_token": "88197181",
+  "same_pid_and_start_token_at_all_samples": true,
+  "os_exit_info_available": true,
+  "os_exit_info_bytes_unchanged": true,
+  "total_pss_kb": {
+    "last": 368354,
+    "max": 481243.0,
+    "min": 362273.0
+  },
+  "total_rss_kb": {
+    "last": 447588,
+    "max": 559968.0,
+    "min": 432852.0
+  },
+  "java_heap_pss_kb": {
+    "last": 1684,
+    "max": 1684.0,
+    "min": 1112.0
+  },
+  "native_heap_pss_kb": {
+    "last": 18840,
+    "max": 18840.0,
+    "min": 15980.0
+  },
+  "phase_evidence": {
+    "confirmed_end": "Task9 queued behind old Task8 needing attention; no new API/model dispatch, App idle",
+    "label_limit": "Sample phase is latest coordinator report at sample start, not an atomic UI/memory measurement",
+    "transition": "Playback agent clicked six-cue SRT import; intermediate sample phase remained unconfirmed",
+    "initial": "Playback agent reported DocumentsUI picker idle, no playback or processing"
+  },
+  "scope": {
+    "model_or_playback_started_by_sampler": false,
+    "launch_install_stop_kill": false,
+    "default_release_memory_limit_enforced": false,
+    "optimization_target_400mb_is_not_a_hard_gate": true,
+    "ui_input": false,
+    "settings_or_credentials_read": false,
+    "app_only": true,
+    "cancel_release_measured": false,
+    "active_asr_measured": false,
+    "readonly_adb": true,
+    "survival_evidence": "Same PID and Linux start token at six sampled moments; OS historical exit records unchanged; not a continuous lifetime or stress guarantee",
+    "playback_pressure_measured": false,
+    "performance_acceptance_passed": false
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_utc": "2026-10-18T07:15:33.8037321Z",
+      "ended_utc": "2026-10-18T07:15:34.577956Z",
+      "phase": "picker_idle",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 362273,
+      "total_rss_kb": 432852,
+      "java_heap_pss_kb": 1112,
+      "native_heap_pss_kb": 15980
+    },
+    {
+      "index": 1,
+      "started_utc": "2026-10-18T07:15:49.6377708Z",
+      "ended_utc": "2026-10-18T07:15:50.1379708Z",
+      "phase": "picker_idle",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 479557,
+      "total_rss_kb": 557452,
+      "java_heap_pss_kb": 1624,
+      "native_heap_pss_kb": 16900
+    },
+    {
+      "index": 2,
+      "started_utc": "2026-10-18T07:16:05.1473544Z",
+      "ended_utc": "2026-10-18T07:16:05.867152Z",
+      "phase": "subtitle_import_clicked_processing_not_yet_confirmed",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 481019,
+      "total_rss_kb": 559740,
+      "java_heap_pss_kb": 1616,
+      "native_heap_pss_kb": 16932
+    },
+    {
+      "index": 3,
+      "started_utc": "2026-10-18T07:16:20.870702Z",
+      "ended_utc": "2026-10-18T07:16:21.5909865Z",
+      "phase": "subtitle_import_clicked_processing_not_yet_confirmed",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 481243,
+      "total_rss_kb": 559968,
+      "java_heap_pss_kb": 1500,
+      "native_heap_pss_kb": 17168
+    },
+    {
+      "index": 4,
+      "started_utc": "2026-10-18T07:16:36.5944319Z",
+      "ended_utc": "2026-10-18T07:16:37.1975949Z",
+      "phase": "queue_blocked_existing_attention_idle_no_new_api_or_model",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 374308,
+      "total_rss_kb": 456072,
+      "java_heap_pss_kb": 1572,
+      "native_heap_pss_kb": 18840
+    },
+    {
+      "index": 5,
+      "started_utc": "2026-10-18T07:16:52.2036637Z",
+      "ended_utc": "2026-10-18T07:16:53.0901155Z",
+      "phase": "queue_blocked_existing_attention_idle_no_new_api_or_model",
+      "pid": "22743",
+      "pid_exit_code": 0,
+      "start_token": "88197181",
+      "proc_stat_exit_code": 0,
+      "meminfo_exit_code": 0,
+      "unit": "Android dumpsys kB",
+      "total_pss_kb": 368354,
+      "total_rss_kb": 447588,
+      "java_heap_pss_kb": 1684,
+      "native_heap_pss_kb": 18840
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "exit-info-after.txt",
+      "bytes": 6335,
+      "sha256": "1299720b75be2065cee7d239dd7f1ff04257083cf9941e9ba0bc37c26c4759a5"
+    },
+    {
+      "path": "exit-info-before.txt",
+      "bytes": 6335,
+      "sha256": "1299720b75be2065cee7d239dd7f1ff04257083cf9941e9ba0bc37c26c4759a5"
+    },
+    {
+      "path": "phase.txt",
+      "bytes": 59,
+      "sha256": "acffb0db131c83039184dde0727d84a59ec26f30a347bec847b8a7f5c4a8ca39"
+    },
+    {
+      "path": "sample-00-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "afd21f1a24b4fd3f6635564b78fc558ffc1ec9a28a4836c7e574ee420ef5fbb8"
+    },
+    {
+      "path": "sample-00-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-00-ps.txt",
+      "bytes": 104,
+      "sha256": "44e1366deb70001fe9e62fb6b6a94b7c07851bed67cab43841205f259e553dbb"
+    },
+    {
+      "path": "sample-00-stat.txt",
+      "bytes": 212,
+      "sha256": "ce10bbbc9436f5919a38d2bf74ffec21fb7fe47028ff019e940714f57b4e06fa"
+    },
+    {
+      "path": "sample-01-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "6ec0137aabec05aae980ea4c6a836441fbbb8f6b1e1e072a63a6a20a9497c198"
+    },
+    {
+      "path": "sample-01-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-01-ps.txt",
+      "bytes": 104,
+      "sha256": "933b577c2cdd58b3eef6a27647d3e0a69b8549cb33c015631acf6ed31034ec31"
+    },
+    {
+      "path": "sample-01-stat.txt",
+      "bytes": 212,
+      "sha256": "8df4ff7e7cdce6116d9a16003d9e7e2c88247cad95fb86cf864767b19dd97900"
+    },
+    {
+      "path": "sample-02-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "f4f2285f6b520dbd9fabe27f228f72c07970099121e5075b4330c8927eba2466"
+    },
+    {
+      "path": "sample-02-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-02-ps.txt",
+      "bytes": 104,
+      "sha256": "66685b5d81f4e0ac4d425c7fa7c86b92605e22c3ea6cfd694abd4173ff1a10e7"
+    },
+    {
+      "path": "sample-02-stat.txt",
+      "bytes": 212,
+      "sha256": "4c8dc49f0fab20a54a6391480cb2b78d22bd5f85e59e342ee8f158adfa0ab8c7"
+    },
+    {
+      "path": "sample-03-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "58501f51008429e771fe2dc576705cf0b70bd3ed354c51218232824a4b8851cc"
+    },
+    {
+      "path": "sample-03-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-03-ps.txt",
+      "bytes": 104,
+      "sha256": "9ae9dd440f831340e1b5c341fca68af98f3e589f0c59e624431322f6a49d7f5b"
+    },
+    {
+      "path": "sample-03-stat.txt",
+      "bytes": 212,
+      "sha256": "b754774f25c379f177943292c7a1de79abef77a08c68182270029e80cad73d48"
+    },
+    {
+      "path": "sample-04-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "960018662745fdb032b2005cc2baa1b88ede4337d2ad62200be105a1222328fb"
+    },
+    {
+      "path": "sample-04-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-04-ps.txt",
+      "bytes": 104,
+      "sha256": "458197770b0e8a9ac7da9dc224899a934ca373d707cffb3f755cae5ef43fda42"
+    },
+    {
+      "path": "sample-04-stat.txt",
+      "bytes": 212,
+      "sha256": "66b76b4c6896bae175a1c17f64797455b75e5fac499763dfac074bb4607364be"
+    },
+    {
+      "path": "sample-05-meminfo.txt",
+      "bytes": 3419,
+      "sha256": "37c9418a6c1ea382c8b1fab7f3dc3e24d299a22c3aea0c8d1f9b842e85ddc3f0"
+    },
+    {
+      "path": "sample-05-pid.txt",
+      "bytes": 7,
+      "sha256": "fb6c579e7b95b159727dfa71effcebd69e956468b8bc7a22e42bced8df413965"
+    },
+    {
+      "path": "sample-05-ps.txt",
+      "bytes": 104,
+      "sha256": "e4f6b752fe7f33ad7628af27f5fa31be8073d1814b4733bb99678419489dff66"
+    },
+    {
+      "path": "sample-05-stat.txt",
+      "bytes": 212,
+      "sha256": "2b4002ed55a8e9fb598fec7bab9d8e0f9478d7dda8f72bab39dc36c8ae85361b"
+    },
+    {
+      "path": "samples.json",
+      "bytes": 2903,
+      "sha256": "3a6deac21507b7488919b2bdc6c2f35ae9eed3cca591e039bd2518d1b0c12e6e"
+    }
+  ]
+}
