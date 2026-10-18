@@ -1,0 +1,185 @@
+{
+  "validation_id": "windows-2c5e7a2e-natural-video-clean-track-20261019-01",
+  "status": "passed_real_native_video_and_external_clean_track_only",
+  "recorded_utc": "2026-10-18T19:29:16.5966387Z",
+  "package_source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "production_source_changed": false,
+  "actual_process": {
+    "started_utc": "2026-10-18T19:28:36.7097513Z",
+    "ended_utc": "2026-10-18T19:28:47.9061425Z",
+    "actual_exit": 0,
+    "input_count": 279,
+    "inputs_unchanged": true,
+    "changed_inputs": [],
+    "owner_exec_session_id": 16891
+  },
+  "test_counts": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "runtime": {
+    "ffi": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/linewise_ffi.dll",
+      "bytes": 12592128,
+      "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+    },
+    "mpv": {
+      "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    "platform_source": {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 45864,
+      "sha256": "eb41500211ecfb2957e7d9d12a47ebc37bb243578977467b498630d09914bdff"
+    }
+  },
+  "material": {
+    "source_original_unchanged": true,
+    "source_sha256": "c1bea709b39b8fbe8c78ead8602f9a4d6ad17c3b0af401c47d9c1cc95c9912af",
+    "source_start_seconds": 9.51,
+    "requested_clip_seconds": 9.459,
+    "derived_clip": {
+      "path": "target/windows-real-video-2c5-20261019-01/01-math0908-real-video.mp4",
+      "bytes": 140739,
+      "sha256": "08ec419e26027fcb0b4849774344578f05c285366ca6d58525c3bd55e9802194"
+    },
+    "same_axis_pcm": {
+      "path": "target/playback-listening-pack-20261018-01/01-math0908.wav",
+      "bytes": 302766,
+      "sha256": "d79c2c3655ac4233404f7373250c4f160606e0d2b1352eecc7c1d1816a6bb7ef"
+    },
+    "same_axis_vtt": {
+      "path": "target/playback-listening-pack-20261018-01/01-math0908.vtt",
+      "bytes": 281,
+      "sha256": "989813946d51844d919b1b6219e18ae1dbff14939d5038adbb588124060fecd8"
+    },
+    "video_start_seconds": 0.033008,
+    "video_duration_seconds": 9.433333,
+    "container_duration_seconds": 9.466341,
+    "clean_track_no_edits_passthrough": true,
+    "real_semantic_or_asr_provider": false
+  },
+  "actual_native_evidence": {
+    "actual_Rust_FFI": true,
+    "own_SQLite": true,
+    "synthetic_loopback_grouping_only": true,
+    "handmade_PlaybackView": false,
+    "source_open_count": 1,
+    "external_audio_track_count": 1,
+    "actual_frame": {
+      "width": 640,
+      "height": 360,
+      "raw_bgra_bytes": 921600,
+      "non_dark_pixels": 180000,
+      "colored_pixels": 2079,
+      "video_codec": "h264 ((null))",
+      "source_path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-real-video-2c5-20261019-01\\attempt-03\\media\\4addfb4e50ae5d6580187279a5d45403decd1bc703b7193a925f76a1d7f9f26b-1792351723111184300\\source.mp4",
+      "audio_track_file": "file:///C:/Users/1/Documents/OMP/zhuju-step/target/windows-real-video-2c5-20261019-01/attempt-03/media/4addfb4e50ae5d6580187279a5d45403decd1bc703b7193a925f76a1d7f9f26b-1792351723044187000/clean.wav",
+      "sinks": {
+        "ao": "null",
+        "vo": "null"
+      },
+      "claim": "Actual libmpv decoded natural video frame; not Flutter Texture or installed GUI rendering.",
+      "agent_visual_inspection": {
+        "tool": "view_image",
+        "actual_image_visually_checked": true,
+        "observed": "White lecture board with red OFFICE HOURS, TUESDAY and THURSDAY handwriting; nonblack recognizable natural course frame.",
+        "hearing_claim": false,
+        "installed_GUI_or_Texture_claim": false
+      }
+    },
+    "frame_png": {
+      "path": "target/windows-real-video-2c5-20261019-01/attempt-03/actual-mpv-video-frame.png",
+      "bytes": 14290,
+      "sha256": "5aead4ba0f65ffd7794755fa6d04d4d453b9d53dffcfea4ad044c4592e1e41a1"
+    },
+    "probe": {
+      "path": "target/windows-real-video-2c5-20261019-01/attempt-03/probe.json",
+      "bytes": 36846,
+      "sha256": "8fe6c52ae1ee5f4ed88136fc68961f8a4f7e023e7d62bf9e728fb20a44439911"
+    },
+    "test_log": {
+      "path": "target/windows-real-video-2c5-20261019-01/attempt-03/test.log",
+      "bytes": 303,
+      "sha256": "dcccd08d70e3353e2974dd80adf1491117b365faccf4de26e8e91e2badc1c1e2"
+    },
+    "exact_test_source": {
+      "path": "target/windows-real-video-2c5-20261019-01/attempt-03/test-source.dart",
+      "bytes": 17347,
+      "sha256": "31015ee77eff6f3a1f189ebfca527be5f1b5fdbb4d9f4210a0457c4fca20723f"
+    },
+    "exact_driver_source": {
+      "path": "target/windows-real-video-2c5-20261019-01/attempt-03/driver-source.ps1",
+      "bytes": 3753,
+      "sha256": "729342cc9fbd443c089c026cd1e11456f5eee4f6d6cc5c09ced8e3aea2434d28"
+    }
+  },
+  "validated": [
+    "Actual second timed sentence selected through public Rust FFI and played using existing production MediaKitDevice.",
+    "Actual libmpv selected external clean WAV while video source remained the real lecture clip.",
+    "Actual mpv decoder returned a nonblack 640x360 video frame, separately saved from ffmpeg preparation reference.",
+    "Playing intensive-continuous-intensive changed no open/audio-track/seek/play/pause transports.",
+    "Paused mode roundtrip remained paused and direct Play resumed without another sentence selection.",
+    "Actual native range end naturally stopped the second sentence with Rust/native paused state."
+  ],
+  "limitations": [
+    "Audio and video sinks were null: no speaker listening, Flutter Texture, VideoController, installed GUI or Android rendering acceptance.",
+    "No manual hearing sign-off and no millisecond precision or absolute video/audio synchronisation bound.",
+    "Clean is the existing no-edit rendered copy for this subtitle-only course; no new cleaning-quality assertion.",
+    "No real cloud service, microphone, device transfer, user settings/database access, package rebuild, model inference or production change.",
+    "Do not mark two-platform original-video plus processed-track checkpoint complete from this Windows-only native proof."
+  ],
+  "path_oracle": {
+    "method": "Dart standard library FileSystemEntity.identical after file: URI decoding; compares existing OS files without handmade prefix normalization.",
+    "positive_control": "Existing normal drive path and extended \\\\?\\ drive spelling of same source.mp4: true",
+    "negative_control": "Existing video source.mp4 and different WAV file: false",
+    "selfcheck_log": {
+      "path": "target/windows-real-video-2c5-20261019-01/path-identity-selfcheck.log",
+      "sha256": "0e70fb2f2249b0648d0025d64970a556e6c7acd69093a98cb93e2ec6f2d4c77e"
+    },
+    "selfcheck_source_sha256": "5b0c4d8b0c22ecedb4abc459989fb7a9673b9389737d45a297c50443a0973e63",
+    "unperformed": "No network UNC share test was needed or performed."
+  },
+  "retained_prior_attempts": [
+    {
+      "attempt": "attempt-01",
+      "actual_result": {
+        "started_utc": "2026-10-18T19:26:45.825976Z",
+        "ended_utc": "2026-10-18T19:26:59.4733919Z",
+        "actual_exit": 1,
+        "input_count": 279,
+        "inputs_unchanged": true,
+        "changed_inputs": []
+      },
+      "reason": "Test oracle compared source path spelling and did not accept the same Windows extended drive path. Actual video and correct external clean track loaded; screenshot not reached.",
+      "exact_test_sha256": "daeda8e984ddbc1eac7e08b4fb3141a576cf83b7ab03eba35c863983a3328381",
+      "test_log_sha256": "48c721d037c2bab7aa0495cd849223668f7188d9e138c41a8877e1a6f6115b1b",
+      "receipt_sha256": "c06a4a16ec51550b2b582ee2f0eef49b5714299c403c0bcc70c347098163a9a5",
+      "product_failure_claim": false
+    },
+    {
+      "attempt": "attempt-02",
+      "actual_result": {
+        "started_utc": "2026-10-18T19:27:39.8516439Z",
+        "ended_utc": "2026-10-18T19:27:47.0142194Z",
+        "actual_exit": 1,
+        "input_count": 279,
+        "inputs_unchanged": true,
+        "changed_inputs": []
+      },
+      "reason": "Test oracle used resolveSymbolicLinks which preserved Windows extended prefix; same source loaded but string equality still failed. Screenshot not reached.",
+      "exact_test_sha256": "0ddb84a28a32208cca24936a672313f7f5c6a4c7abf11c385c7a5f9898d7e4d6",
+      "test_log_sha256": "7409a8fd6b97180f2982ff276988771e907e56fd16318c0cae8e2296e4f116f1",
+      "receipt_sha256": "1495b79bd1969c74227bac21547d6ea0eca152c5f777d1cb523cd0a02e2082ed",
+      "product_failure_claim": false
+    }
+  ],
+  "source_limits": {
+    "platform_dart_exactly_matches_fixed_2c5_clone": true,
+    "platform_sha256": "eb41500211ecfb2957e7d9d12a47ebc37bb243578977467b498630d09914bdff",
+    "generated_workspace_events_preexisting_whitespace_change_untouched": true,
+    "complete_main_checkout_byte_identical_to_2c5_claim": false
+  }
+}
