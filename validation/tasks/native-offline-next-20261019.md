@@ -99,3 +99,9 @@ Whisper仅本轮一次：原77168 actual0，49.11秒，15词正文、v2原件和
 以46d39ff的267个Cargo/Rust/Kotlin输入冻结，正常host单job离线实际ARM64原21262 exit0(5m37s)、x64原46623 exit0(4m08s)；两debug .so架构、全部LOAD16KiB与5个CTC JNI导出通过。原13547沙箱clang Temp rename权限失败保留，无源码绕行。全13个Android媒体Kotlin生产文件含NativeStageRunner/Android系统类已用缓存编译原90094 actual0，3条基线warning保留；javap为long+8String→byte[]。267输入前后零漂移。正式`validation/native-offline-next-android-abi-20261019-01.json`，并非APK、模型或真机验收。
 
 Windows原生包下一步复用原build-geek-release脚本；仅新增显式Offline开关及Cargokit Windows离线pub get透传，默认不变。这两个工具文件变化不归入旧46d全树冻结，Windows包须按新提交独立固定。已有mpv/ANGLE发行归档按插件MD5与SHA复制核验，不复用主线编译产物，不下载；原生运行库按固定官方DLL哈希装箱。当前重型窗口已释放给独立声学范围保留修复，待其测试结束再编包。
+
+## 独立Windows原生包实际收口（2026-10-19）
+
+b2a87ff原67335 actual0，17分16秒冷构建完成ZIP及安装器，1063跟踪输入前后零漂移；显式Offline，未下载新依赖。官方ORT原ProductVersion误拒已在真实装箱中消除；新worker与静态CRT omp-setup实际从源码编译。解包65文件hash完全一致，实际x64 PE/无Debug CRT/通知复核0，worker仅System32 PATH、stdin EOF启动退出0，不加载模型、不启动GUI/安装器。正式`validation/native-offline-next-windows-package-20261019-01.json`。产物仅本树target/geek-release，附下一版隔离说明；未放主线releases、未覆盖2c5或设备。新worker本批不再推理，唯一Whisper旧worker正文/0词戳限制保留。
+
+窗口已交回root先做视频定向与preview回归。自然20.16秒数学语音及VTT已只读核验WAV SHA27aca47d…b03d1；尚未推理，必须等root回归收口及启动时fresh内存>=3.5GiB后才做一次CTC/Silero与冷重放，不重试Whisper、不调整置信门冒充通过。

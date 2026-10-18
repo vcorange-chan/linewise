@@ -4,8 +4,9 @@
 
 本工作树分支为`codex/native-offline-next`，基于`8509ec3`。用户明确要求首版发出前不合并；下面首版快照为分叉时历史，不能把本树功能记入主线进度。详见`validation/tasks/native-offline-next-20261019.md`。
 
-当前新增纯Rust安全边界策略、Silero ONNX适配及Windows/Android原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。资源释放后在本树独立target单job离线完成core7条、媒体18条、bootstrap/SQLite57条不同控制及相关严格检查0；headless/FFI全功能检查0，新增冷重开控制恢复余量内书签且原词证据不变。Android沿既有Align同步调用/取消退出协议传输Silero配置，JVM9/0、Rust5/0及FFI all-targets严格Clippy0，真实JNI函数体已纳入host-test编译。Flutter模型配置/导入53个不同控制组合通过，9个受影响文件analyze0；首轮52/1及测试滚动修正过程保留，不称单轮全App通过。这些不等于Android交叉编译或真模型通过。正式见`validation/native-offline-next-{core,media,bootstrap,entries,android,flutter}-20261019-01.json`。legacy CTC保持旧身份与raw解码，新send明确NotSent、不启动Python。开发用JVM控制脚本可用Python，客户端生产不新增Python依赖。现已补同源headless真实CTC+Silero短链和48秒跨20/40秒接缝/冷重放，正式见`validation/native-offline-next-real-model-20261019-01.json`；Whisper单次正文通过但词戳0，不再试模型。新安装包、Android目标和人工试听尚未验证。当前尚未合并。
+当前实现共享Rust声学边界策略、Silero ONNX与Windows/Android原生CTC、私有模型导入及独立播放范围；保留原词戳和整课同时间轴双轨，不新建队列/恢复协议。core7、媒体18及新增符号维2、bootstrap/SQLite57个控制与相关strict0；Flutter53个不同控制组合通过、9文件analyze0。Android实际双ABI Rust库、16KiB/五个JNI导出、全13媒体Kotlin源编译及long+8String→byte[]通过；不是APK或真机模型证明。真实同源headless CTC+Silero3句/15词及48秒21句/105词跨20/40秒接缝、同UUID冷重放已过；Whisper仅一次正文15词、词戳0，不再试模型。详细收条见`validation/native-offline-next-{real-model,android-abi}-20261019-01.json`。
 
+独立Windows b2a87ff原67335实际exit0，ZIP/安装器已生成；固定ORT官方分发哈希、65文件解包一致、PE/通知、worker无模型EOF退出均过，1063输入零漂移，见`validation/native-offline-next-windows-package-20261019-01.json`。模型不打包、用户运行不要求Python；Python可用于开发测试。没有启动GUI、安装、自然困难语音或人工试听结论。schema20须在未来整合时按主线重新编号；不直接打开当前正式资料。本包不含另一独立树后续保留修复。仍未合并，不计首版进度。
 ## 当前接续快照（2026-10-19）
 
 - **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。
