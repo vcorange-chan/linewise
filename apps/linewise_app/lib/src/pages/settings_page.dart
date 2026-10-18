@@ -213,7 +213,6 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     }
     for (final path in _pathNames.keys) {
-      if (path == 'local_acoustic_model_path' && !Platform.isWindows) continue;
       _paths[path] = TextEditingController(
         text: switch (path) {
           'local_whisper_model_path' => workspace.localWhisperModelPath,

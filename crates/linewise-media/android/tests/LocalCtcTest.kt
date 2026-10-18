@@ -18,13 +18,17 @@ private class Calls(
     val body: (Long) -> ByteArray,
     val cancellation: (Long) -> Unit = {},
     val cleanup: (Long, Boolean) -> Unit = { _, _ -> },
+    val acousticJson: String = "",
+    val ctcEvidencePath: String = "",
 ) : LocalCtc.NativeCalls {
     val entered = AtomicInteger()
     val releases = AtomicInteger()
     override fun align(job: Long, runtime: String, model: String, modelSha256: String,
-        pcm: String, language: String, sentencesJson: String): ByteArray {
+        pcm: String, language: String, sentencesJson: String,
+        acousticJson: String, ctcEvidencePath: String): ByteArray {
         check(runtime == "controlled-runtime" && modelSha256 == "a".repeat(64))
         check(language == "en-US" && JSONArray(sentencesJson).getString(0) == "Original text.")
+        check(acousticJson == this.acousticJson && ctcEvidencePath == this.ctcEvidencePath)
         entered.incrementAndGet()
         return body(job)
     }
@@ -104,6 +108,15 @@ fun main() {
         check(runCatching { invoke(6, AtomicBoolean(false), failedBody, onExited = { exited = true }) }.isFailure)
         check(exited && failedBody.releases.get() == 1)
 
+        // Optional acoustic policy remains opaque transport inside the SAME
+        // synchronous call and lifecycle. No Kotlin time or VAD calculation.
+        val acousticJson = "{\"model\":{\"path\":\"声学.onnx\"},\"policy\":{\"preferred_padding_ms\":100}}"
+        val acoustic = Calls({ raw }, acousticJson = acousticJson, ctcEvidencePath = "owned/ctc.json")
+        check(LocalCtc.invokeWithLifecycle(7, "controlled-runtime", model, pcm, "en-US",
+            "[\"Original text.\"]", AtomicBoolean(false), {}, {}, acoustic,
+            acousticJson, "owned/ctc.json").contentEquals(raw))
+        check(acoustic.entered.get() == 1 && acoustic.releases.get() == 1)
+
         // New operation is only transport; preserve every original sentence byte.
         val key = "{\"stage_id\":\"s\",\"request_hash\":\"h\"}"
         val file = JSONObject().put("path", "source").put("sha256", "a".repeat(64)).put("byte_len", 1)
@@ -114,7 +127,13 @@ fun main() {
                     .put("kind", "align").put("pcm", file).put("model", file)
                     .put("language", "en-US").put("sentences", JSONArray(sentences)))))
         val parsed = NativeStageWire.permit(wrapper.toString()).operation as StageOperation.Align
-        check(parsed.sentences == sentences && parsed.language == "en-US")
-        println("LOCAL_CTC_COORDINATION_OK cases=7 no_models=true no_ort=true")
+        check(parsed.sentences == sentences && parsed.language == "en-US" && parsed.acoustic == null)
+        val policy = JSONObject().put("preferred_padding_ms", 100)
+        wrapper.getJSONObject("record").getJSONObject("request").getJSONObject("operation")
+            .put("acoustic", JSONObject().put("model", file).put("policy", policy))
+        val refined = NativeStageWire.permit(wrapper.toString()).operation as StageOperation.Align
+        check(refined.sentences == sentences && refined.acoustic?.model?.path == "source")
+        check(JSONObject(refined.acoustic!!.json).getJSONObject("policy").getInt("preferred_padding_ms") == 100)
+        println("LOCAL_CTC_COORDINATION_OK cases=9 no_models=true no_ort=true")
     } finally { directory.deleteRecursively() }
 }

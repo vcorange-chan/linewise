@@ -1,7 +1,14 @@
 //! Private JNI transport for the shared ORT alignment runtime. No queue,
 //! subtitle validation, retry policy or Android lifecycle authority lives here.
 use linewise_media::ctc_onnx::CtcCancellation;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
+use linewise_media::{
+    ctc_onnx::{OnnxCtcConfig, OnnxCtcError, OnnxCtcRuntime},
+    vad_onnx::{refine_alignment_raw, SileroConfig},
+};
+#[cfg(any(target_os = "android", test))]
+use std::path::{Path, PathBuf};
+#[cfg(any(target_os = "android", test))]
 use std::sync::OnceLock;
 use std::{
     collections::BTreeMap,
@@ -69,14 +76,64 @@ impl Registry {
         Ok(())
     }
 }
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 static REGISTRY: OnceLock<Registry> = OnceLock::new();
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 fn registry() -> &'static Registry {
     REGISTRY.get_or_init(Registry::default)
 }
 
-#[cfg(target_os = "android")]
+/// Shared native orchestration, also compiled by host controls. The CTC session
+/// is consumed before the optional VAD session starts; cancellation/exit remain
+/// owned by the caller's existing single registry slot.
+#[cfg(any(target_os = "android", test))]
+fn alignment_raw(
+    config: &OnnxCtcConfig,
+    pcm: &Path,
+    sentences: &[String],
+    language: &str,
+    acoustic: Option<&(SileroConfig, PathBuf)>,
+    cancel: &CtcCancellation,
+) -> Result<Vec<u8>, OnnxCtcError> {
+    let raw = OnnxCtcRuntime::open(config, cancel)?
+        .align_segments_raw(pcm, sentences, language, cancel)?;
+    match acoustic {
+        Some((vad, evidence)) => {
+            refine_alignment_raw(&config.runtime_library, vad, pcm, &raw, evidence, cancel)
+        }
+        None => Ok(raw),
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+fn acoustic_transport(
+    json: &str,
+    evidence: &str,
+) -> Result<Option<(SileroConfig, PathBuf)>, &'static str> {
+    if json.is_empty() {
+        return Ok(None);
+    }
+    if json.len() > 64 * 1024 || evidence.is_empty() || evidence.len() > 32 * 1024 {
+        return Err("ctc_invalid_acoustic_transport");
+    }
+    let value: linewise_core::native_stage::NativeAcousticConfig =
+        serde_json::from_str(json).map_err(|_| "ctc_invalid_acoustic_transport")?;
+    if !value.model.validate() || value.policy.validate().is_err() {
+        return Err("ctc_invalid_acoustic_transport");
+    }
+    Ok(Some((
+        SileroConfig {
+            model_path: PathBuf::from(value.model.path),
+            model_sha256: value.model.sha256,
+            policy: value.policy,
+        },
+        PathBuf::from(evidence),
+    )))
+}
+
+// Host controls type-check this exact JNI argument/return transport too. They
+// never call these exports or load a model; Android's AAR binding stays gated.
+#[cfg(any(target_os = "android", test))]
 mod android {
     use super::*;
     use jni::{
@@ -84,8 +141,7 @@ mod android {
         sys::{jboolean, jbyteArray, jlong},
         JNIEnv,
     };
-    use linewise_media::ctc_onnx::{inspect_model, OnnxCtcConfig, OnnxCtcError, OnnxCtcRuntime};
-    use std::path::{Path, PathBuf};
+    use linewise_media::ctc_onnx::inspect_model;
 
     fn text(env: &mut JNIEnv<'_>, input: JString<'_>) -> Result<String, &'static str> {
         env.get_string(&input)
@@ -110,11 +166,19 @@ mod android {
         path: JString<'_>,
         hash: JString<'_>,
     ) {
-        let result = (|| {
+        let result: Result<(), &'static str> = (|| {
             let path = text(&mut env, path)?;
             let hash = text(&mut env, hash)?;
-            linewise_media::ctc_onnx::bind_android_runtime(Path::new(&path), &hash)
-                .map_err(|_| "ctc_runtime_binding_failed")
+            #[cfg(target_os = "android")]
+            {
+                linewise_media::ctc_onnx::bind_android_runtime(Path::new(&path), &hash)
+                    .map_err(|_| "ctc_runtime_binding_failed")
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                let _ = (path, hash);
+                Err("ctc_runtime_binding_unavailable")
+            }
         })();
         if let Err(code) = result {
             error(&mut env, code);
@@ -175,6 +239,8 @@ mod android {
         pcm: JString<'_>,
         language: JString<'_>,
         sentences: JString<'_>,
+        acoustic: JString<'_>,
+        ctc_evidence: JString<'_>,
     ) -> jbyteArray {
         let cancel = match registry().begin(job) {
             Ok(cancel) => cancel,
@@ -192,6 +258,9 @@ mod android {
             let pcm = PathBuf::from(text(&mut env, pcm)?);
             let language = text(&mut env, language)?;
             let sentences = text(&mut env, sentences)?;
+            let acoustic = text(&mut env, acoustic)?;
+            let ctc_evidence = text(&mut env, ctc_evidence)?;
+            let acoustic = acoustic_transport(&acoustic, &ctc_evidence)?;
             if sentences.len() > 16 * 1024 * 1024 {
                 return Err("ctc_invalid_transport");
             }
@@ -209,9 +278,14 @@ mod android {
                 expected_model_sha256: model_hash,
                 intra_threads: 4,
             };
-            let result = OnnxCtcRuntime::open(&config, &cancel).and_then(|runtime| {
-                runtime.align_segments_raw(&pcm, &sentences, &language, &cancel)
-            });
+            let result = alignment_raw(
+                &config,
+                &pcm,
+                &sentences,
+                &language,
+                acoustic.as_ref(),
+                &cancel,
+            );
             match result {
                 Ok(raw) => Ok(raw),
                 Err(OnnxCtcError::Cancelled) => Err("cancelled"),
@@ -247,6 +321,58 @@ mod android {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_acoustic_transport_preserves_policy_and_rejects_incomplete_identity() {
+        assert!(acoustic_transport("", "").unwrap().is_none());
+        let value = serde_json::json!({
+            "model": {"path":"声学.onnx", "sha256":"a".repeat(64), "byte_len":1},
+            "policy": {"minimum_padding_ms":50, "preferred_padding_ms":100,
+                "maximum_padding_ms":150, "minimum_quiet_ms":32, "speech_threshold_milli":500}
+        });
+        let text = value.to_string();
+        let (config, evidence) = acoustic_transport(&text, "owned/ctc.json")
+            .unwrap()
+            .unwrap();
+        assert_eq!(config.model_path, PathBuf::from("声学.onnx"));
+        assert_eq!(config.model_sha256, "a".repeat(64));
+        assert_eq!(config.policy.preferred_padding_ms, 100);
+        assert_eq!(evidence, PathBuf::from("owned/ctc.json"));
+        assert!(acoustic_transport(&text, "").is_err());
+        assert!(acoustic_transport("{\"model\":{}}", "owned/ctc.json").is_err());
+        let mut invalid = value;
+        invalid["policy"]["preferred_padding_ms"] = serde_json::json!(200);
+        assert!(acoustic_transport(&invalid.to_string(), "owned/ctc.json").is_err());
+    }
+    #[test]
+    fn cancelled_native_alignment_never_opens_ctc_or_optional_vad() {
+        let cancel = CtcCancellation::default();
+        cancel.cancel().unwrap();
+        let config = OnnxCtcConfig {
+            runtime_library: PathBuf::from("not-opened-runtime"),
+            model_path: PathBuf::from("not-opened-ctc"),
+            expected_model_sha256: "a".repeat(64),
+            intra_threads: 1,
+        };
+        let acoustic = (
+            SileroConfig {
+                model_path: PathBuf::from("not-opened-vad"),
+                model_sha256: "b".repeat(64),
+                policy: Default::default(),
+            },
+            PathBuf::from("not-created-evidence"),
+        );
+        assert!(matches!(
+            alignment_raw(
+                &config,
+                Path::new("not-opened-audio"),
+                &["Original text.".into()],
+                "en-US",
+                Some(&acoustic),
+                &cancel
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
+    }
     #[test]
     fn cancellation_tombstone_survives_until_actual_return_and_release() {
         let registry = Registry::default();

@@ -16,7 +16,8 @@ object LocalCtc {
 
     @JvmStatic private external fun inspectNative(path: String): Boolean
     @JvmStatic private external fun alignNative(job: Long, runtime: String, model: String,
-        modelSha256: String, pcm: String, language: String, sentencesJson: String): ByteArray
+        modelSha256: String, pcm: String, language: String, sentencesJson: String,
+        acousticJson: String, ctcEvidencePath: String): ByteArray
     @JvmStatic private external fun cancelNative(job: Long)
     @JvmStatic private external fun releaseNative(job: Long, invoked: Boolean)
     @JvmStatic private external fun bindRuntimeNative(path: String, sha256: String)
@@ -33,14 +34,17 @@ object LocalCtc {
 
     internal interface NativeCalls {
         fun align(job: Long, runtime: String, model: String, modelSha256: String,
-                  pcm: String, language: String, sentencesJson: String): ByteArray
+                  pcm: String, language: String, sentencesJson: String,
+                  acousticJson: String, ctcEvidencePath: String): ByteArray
         fun cancel(job: Long)
         fun release(job: Long, invoked: Boolean)
     }
     private val nativeCalls = object : NativeCalls {
         override fun align(job: Long, runtime: String, model: String, modelSha256: String,
-                           pcm: String, language: String, sentencesJson: String): ByteArray =
-            alignNative(job, runtime, model, modelSha256, pcm, language, sentencesJson)
+                           pcm: String, language: String, sentencesJson: String,
+                           acousticJson: String, ctcEvidencePath: String): ByteArray =
+            alignNative(job, runtime, model, modelSha256, pcm, language, sentencesJson,
+                acousticJson, ctcEvidencePath)
         override fun cancel(job: Long) = cancelNative(job)
         override fun release(job: Long, invoked: Boolean) = releaseNative(job, invoked)
     }
@@ -48,6 +52,7 @@ object LocalCtc {
     internal fun alignRawWithLifecycle(model: StageFile, pcm: StageFile,
         language: String, sentences: List<String>, cancelled: AtomicBoolean,
         onRaw: (ByteArray) -> Unit, onExited: () -> Unit,
+        acousticJson: String = "", ctcEvidencePath: String = "",
     ): ByteArray {
         var enteredLifecycle = false
         try {
@@ -60,7 +65,8 @@ object LocalCtc {
             check(job > 0) { "ctc_job_id_exhausted" }
             enteredLifecycle = true
             return invokeWithLifecycle(job, runtime.path, model, pcm, language,
-                JSONArray(sentences).toString(), cancelled, onRaw, onExited, nativeCalls)
+                JSONArray(sentences).toString(), cancelled, onRaw, onExited, nativeCalls,
+                acousticJson, ctcEvidencePath)
         } finally { if (!enteredLifecycle) onExited() }
     }
 
@@ -71,11 +77,13 @@ object LocalCtc {
     internal fun invokeWithLifecycle(job: Long, runtime: String, model: StageFile,
         pcm: StageFile, language: String, sentencesJson: String, cancelled: AtomicBoolean,
         onRaw: (ByteArray) -> Unit, onExited: () -> Unit, native: NativeCalls,
+        acousticJson: String = "", ctcEvidencePath: String = "",
     ): ByteArray {
         var invoked = false
         return LocalSpeechCall.runWithLifecycle(cancelled, {
             invoked = true
-            native.align(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson)
+            native.align(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson,
+                acousticJson, ctcEvidencePath)
         }, { native.cancel(job) }, onRaw, {
             native.release(job, invoked)
             onExited()

@@ -4,7 +4,7 @@
 
 本工作树分支为`codex/native-offline-next`，基于`8509ec3`。用户明确要求首版发出前不合并；下面首版快照为分叉时历史，不能把本树功能记入主线进度。详见`validation/tasks/native-offline-next-20261019.md`。
 
-当前新增纯Rust安全边界策略、Silero ONNX适配及Windows原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。资源释放后已在本树独立target单job离线验证：core7条、媒体18条、bootstrap/SQLite57条不同控制通过，相关core/media/bootstrap/storage严格检查0，分别见三份`validation/native-offline-next-{core,media,bootstrap}-20261019-01.json`。首轮沙箱硬链接失败和退役旧Python生产代码后测试依赖导入遗漏均保留，修正/同源复验已通过。legacy CTC保持旧身份与raw解码，新send明确NotSent，不启动Python。FFI/headless入口检查继续中；真实模型、客户端分析、安装包和人工试听均未验证。当前尚未合并。
+当前新增纯Rust安全边界策略、Silero ONNX适配及Windows/Android原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。资源释放后在本树独立target单job离线完成core7条、媒体18条、bootstrap/SQLite57条不同控制及相关严格检查0；headless/FFI全功能检查0，新增冷重开控制恢复余量内书签且原词证据不变。Android沿既有Align同步调用/取消退出协议传输Silero配置，JVM9/0、Rust5/0及FFI all-targets严格Clippy0，真实JNI函数体已纳入host-test编译；这不等于Android交叉编译或真模型通过。正式见`validation/native-offline-next-{core,media,bootstrap,entries,android}-20261019-01.json`。失败首轮均保留；legacy CTC保持旧身份与raw解码，新send明确NotSent、不启动Python。开发用JVM控制脚本可用Python，客户端生产不新增Python依赖。真实模型、Flutter分析、新安装包及人工试听均未验证。当前尚未合并。
 
 ## 当前接续快照（2026-10-19）
 

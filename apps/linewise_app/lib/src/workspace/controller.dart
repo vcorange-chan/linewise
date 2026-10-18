@@ -608,7 +608,7 @@ class WorkspaceController extends ChangeNotifier {
             'native_alignment_config': {
               'model_path': localAlignmentModelPath,
               'job_root': '${root.path}/alignment',
-              if (Platform.isWindows && localAcousticModelPath.isNotEmpty)
+              if (localAcousticModelPath.isNotEmpty)
                 'acoustic': {'model_path': localAcousticModelPath},
               if (Platform.isWindows)
                 'decode': {

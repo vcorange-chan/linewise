@@ -13,6 +13,9 @@
 
 ## 当前实现与验证状态
 
+- **入口与冷重开补验已通过**：独立headless/FFI全功能Rust检查原50455 actual0；已存在的声学范围控制加强为实际关闭并重新装配App/SQLite，50ms余量内书签恢复、原词100ms证据不变，actual chunk33dc5c 1/0，不重复计新增案例。收条`validation/native-offline-next-entries-20261019-01.json`，提交ac28c90。
+- **Android薄桥控制已通过**：沿已有Align permit/LocalCtc/JNI单次同步调用透传可选模型及不透明策略，CTC返回后共用媒体VAD尾处理；不新增阶段、队列或退出协议。独立standalone Kotlin/JVM实际9/0；Rust实际5/0，FFI all-features/all-targets严格Clippy0。真实JNI函数体纳入host-test编译，宿主runtime绑定明确unsupported；新增host分支缺Result类型的首次E0282失败保留，补显式类型后同组5/0。`javap`确认JNI为long+8个String→byte[]。未启动Gradle/SDK/模型，未编译含Android系统类的NativeStageRunner；尚未交叉编译、打APK、跑真机或真实Silero模型。正式`validation/native-offline-next-android-20261019-01.json`。本批仍不合并首版。
+
 - **原生装配与存储受控链已通过**：bootstrap所有功能生产检查actual0；原生TXT7条＋legacy/阅读3条＋SQLite47条，共57个不同控制通过；bootstrap/storage所有功能all-targets严格Clippyactual0。正式`validation/native-offline-next-bootstrap-20261019-01.json`。旧Python CTC provider保留原身份和raw解码，已删除生产新派发代码，fresh send明确NotSent；未把旧UUID改投原生。旧模型/原件继续保留，媒体层开发用Python适配器仍在，客户端生产路由不调用。FFI/headless Rust入口检查进行中，未启动SDK/模型。
 
 - **媒体生产接线已实际可编译**：原11442检查actual0，VAD5＋对齐2＋ONNX11共18个不同控制通过，媒体all-targets严格Clippyactual0。首轮VAD两个硬链接沙箱权限失败及两处Clippy建议保留；同源提升5/0、窄修两个match guard后ONNX11/0。正式`validation/native-offline-next-media-20261019-01.json`。没有加载ORT模型或启动SDK；bootstrap生产装配检查继续中。
@@ -26,7 +29,7 @@
 - 第二批接线源码已准备：CTC和Silero共用ORT加载与取消句柄；请求保存VAD模型hash/策略；完成CTC先落原件，VAD异常保留已对齐正文/原词并明确标`acoustic_unavailable`，取消仍由原任务规则决定；独立范围随既有MediaAssets JSON持久化，播放/书签共用。
 - 缺省acoustic字段省略，旧命令和绑定JSON不变；新VAD配置进入请求身份。schema20仅新增JSON版本屏障，旧行不重写，旧客户端先拒绝新库。初次合并前须按当时主线最新schema重新编号。
 - 帧覆盖与静音候选按二分查找附近片段，避免每句重新扫描整课帧。VAD512样本块保持循环状态，只有末块补零；绝对结束时间不包含补零时长。
-- 首轮适配为Windows原生CTC端口。Android尚未补Silero JNI传输，不允许请求被当作已经执行VAD；跨平台共用算法不等于已完成Android实机验收。
+- 首轮适配为Windows原生CTC端口；Android可选Silero JNI传输现已补源码并通过JVM控制，原生编译与真机仍待独立窗口；跨平台共用算法不等于已完成Android实机验收。
 
 ## 技术依据
 
@@ -34,10 +37,10 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 ## 仍需完成
 
-- 独立分支定向编译/测试、VAD输出契约与取消/原件保留控制。
+- Flutter新增模型控制/设置接线的分析与定向测试；Rust core/media/bootstrap/storage/FFI既有控制已通过，详见上方收条。
 - 模型短样本验证窗口（需root安排资源，不并跑发布构建）。
 - 原生Whisper词戳不可靠时的明确降级；不冒用旧Python词戳能力。
-- Android VAD端口和实际模型打包能力；不改生成FFI或Windows系统unsafe封装。
+- Android实际交叉编译与VAD模型打包/运行能力；不改生成FFI或Windows系统unsafe封装。
 - 无Python环境的制课、重开与播放，以及困难句首句尾人工试听。
 - 首版发出后由主代理决定合并，当前没有merge或cherry-pick。
 
@@ -62,7 +65,7 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 }
 ```
 
-模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。Windows设置已准备可选Silero导入及关闭按钮，复用私有ONNX复制与Rust轻量检查；只收集路径，算法不进Dart。Rust检查复用已有有界ONNX容器读器，确认输入输出/无外部权重引用及hash，不加载ORT。尚未接Android VAD JNI，因此Android不展示此项，后台也明确拒绝未支持的声学请求。
+模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。Windows/Android设置共用可选Silero导入及关闭按钮，复用私有ONNX复制与Rust轻量检查；只收集路径，算法不进Dart。Rust检查复用已有有界ONNX容器读器，确认输入输出/无外部权重引用及hash，不加载ORT。Android源码能力现已接既有JNI，实际模型运行尚未验证。
 
 该第三批已静态格式/diff检查。独立树尚无pub get，Dart格式命令提示flutter_lints包未解析；格式退出0不等于analyze通过。没有运行Flutter、模型或Rust编译，仍等待主线资源窗口。
 
