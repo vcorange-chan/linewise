@@ -328,6 +328,30 @@ fn run_host_wav_alignment(acoustic: bool) {
     runtime.shutdown().unwrap();
     drop(handle);
     drop(runtime);
+    if acoustic {
+        let restarted = linewise_bootstrap::assemble(
+            linewise_bootstrap::defaults::sqlite(
+                root.join("state.sqlite"),
+                Arc::new(Segments(Arc::new(AtomicUsize::new(0)))),
+            )
+            .unwrap(),
+        );
+        let restored = restarted
+            .playback(
+                material,
+                linewise_app::playback::PlaybackIntent::Snapshot {},
+            )
+            .unwrap();
+        assert_eq!((restored.start_ms, restored.end_ms), (0, 1000));
+        assert_eq!(restored.position_ms, 50);
+        assert!(!restored.playing);
+        assert_eq!(
+            restarted.material(material).unwrap().unwrap().sentences[0].start_ms,
+            100
+        );
+        assert_eq!(native.align.load(Ordering::SeqCst), 1);
+        drop(restarted);
+    }
     assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
     std::fs::remove_dir_all(root).unwrap();
 }

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-18T17:56:46.5285179Z",
+  "branch": "codex/native-offline-next",
+  "basis_commit": "7d15801",
+  "scope": "Independent next-version branch only; not merged or in geek first release",
+  "checks": [
+    {
+      "command": "cargo check -p linewise-headless -p linewise_ffi --all-features --offline --locked -j 1",
+      "original_session": 50455,
+      "actual_exit_code": 0,
+      "before_android_transport_changes": true
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-sqlite,factory-native-ctc --test native_alignment acoustic_ranges_persist --offline --locked -j 1",
+      "original_chunk": "33dc5c",
+      "actual_exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "note": "Existing case strengthened: close/reopen actual App+SQLite, restore 50ms padding bookmark, preserve original 100ms word anchor and native call count1; not an additional distinct case"
+    }
+  ],
+  "logs": [
+    {
+      "path": "target/native-offline-validation-20261019-01/entries-check-01.log",
+      "bytes": 1693,
+      "sha256": "d88c4a3f1057ab52b57198cc47aa2def45a9f6cf47816b8260c08a3d85f4a631"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/acoustic-reopen-01.log",
+      "bytes": 493,
+      "sha256": "388a93a10cf94c711659e0364bac7f7bc010848344f889eddfb37f6182a7e6b3"
+    }
+  ],
+  "test_source_sha256": "468ea81d395d0ded952c3a0d196a4f3ec0e79a80cf9b1ef9595f5e7b78917412",
+  "model_or_ort_loaded": false,
+  "android_compile_or_device": false,
+  "flutter_analysis": false,
+  "package_or_gui_or_listening": false
+}
