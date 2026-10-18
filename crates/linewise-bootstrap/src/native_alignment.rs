@@ -33,6 +33,48 @@ use std::{io::Read, path::PathBuf, sync::Arc};
 pub struct NativeCtcConfig {
     pub model_path: PathBuf,
     pub job_root: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decode: Option<crate::speech::SourceDecodeConfig>,
+}
+
+/// Import metadata only: never constructs an ORT Session or starts inference.
+/// Both transports call this leaf instead of duplicating model validation.
+pub fn inspection_command(value: &serde_json::Value) -> Result<Option<String>, String> {
+    if value.get("inspect_alignment_model").is_none() {
+        return Ok(None);
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Input {
+        path: PathBuf,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Command {
+        inspect_alignment_model: Input,
+    }
+    let command: Command =
+        serde_json::from_value(value.clone()).map_err(|_| "ctc_onnx_invalid_inspection_request")?;
+    #[cfg(feature = "factory-native-ctc")]
+    {
+        let model =
+            linewise_media::ctc_onnx::inspect_model(&command.inspect_alignment_model.path, None)
+                .map_err(|e| e.code().to_owned())?;
+        serde_json::to_string(&serde_json::json!({
+            "model_sha256": model.model_sha256,
+            "model_bytes": model.model_bytes,
+            "recipe_sha256": model.recipe_sha256,
+            "language": model.recipe.language,
+            "format": model.recipe.format,
+        }))
+        .map(Some)
+        .map_err(|_| "ctc_onnx_invalid_inspection_response".into())
+    }
+    #[cfg(not(feature = "factory-native-ctc"))]
+    {
+        let _ = command.inspect_alignment_model.path;
+        Err("ctc_onnx_runtime_not_built".into())
+    }
 }
 
 pub(crate) fn admit_model(
@@ -364,51 +406,64 @@ pub async fn import_text(
         binding.is_some()
             && linewise_media::alignment::CtcAlignmentRuntime::supports_language(&request.language)
     }) {
-        let decode = NativeStageRequest::new(
-            content_hash(b"native-text-source-decode-v1"),
-            NativeStageOperation::Decode {
-                source: file_ref(audio, &control)?,
-            },
-        )
-        .map_err(str::to_owned)?;
-        let driver = NativeStageDriver::new(
-            stages.clone(),
-            app.processing_queue_repo(),
-            deferred_stage_port(platform.clone()),
-            &root,
-            broker.clone(),
-        )
-        .map_err(|_| "native decoder unavailable")?;
-        let decoded = driver.run_with_admission(job, decode, cancellation.clone(), |record| {
-            let processes = platform
-                .processes()
-                .map_err(|_| NativeDriverError::InvalidRequest)?;
-            stages
-                .bind_execution_process(&record.key, record.revision, &processes)
-                .map_err(|_| NativeDriverError::Storage)?;
-            Ok(())
-        });
-        match decoded {
-            Ok(decoded) => decoded.record.artifact.map(|a| a.file),
-            Err(error) => {
-                app.check_cancelled().map_err(|e| e.to_string())?;
-                let unresolved = stages
-                    .list_for_job(&request.idempotency_key)
-                    .map_err(|e| e.to_string())?
-                    .iter()
-                    .any(|r| r.state != linewise_core::native_stage::NativeStageState::Stopped);
-                if unresolved
-                    || matches!(
-                        error,
-                        NativeDriverError::Storage
-                            | NativeDriverError::OwnershipChanged
-                            | NativeDriverError::PreviousStageUnresolved
-                            | NativeDriverError::PublishedArtifactNeedsRecovery
-                    )
-                {
-                    return Err(format!("native text decode: {error:?}"));
+        if platform.uses_host_source_decoder() {
+            let decode = config
+                .decode
+                .clone()
+                .unwrap_or(crate::speech::SourceDecodeConfig {
+                    ffmpeg: PathBuf::new(),
+                    ffprobe: None,
+                    job_root: config.job_root.join("decode"),
+                });
+            let prepared = crate::speech::prepare_source(audio, &decode, &control)?;
+            Some(file_ref(&prepared.path, &control)?)
+        } else {
+            let decode = NativeStageRequest::new(
+                content_hash(b"native-text-source-decode-v1"),
+                NativeStageOperation::Decode {
+                    source: file_ref(audio, &control)?,
+                },
+            )
+            .map_err(str::to_owned)?;
+            let driver = NativeStageDriver::new(
+                stages.clone(),
+                app.processing_queue_repo(),
+                deferred_stage_port(platform.clone()),
+                &root,
+                broker.clone(),
+            )
+            .map_err(|_| "native decoder unavailable")?;
+            let decoded = driver.run_with_admission(job, decode, cancellation.clone(), |record| {
+                let processes = platform
+                    .processes()
+                    .map_err(|_| NativeDriverError::InvalidRequest)?;
+                stages
+                    .bind_execution_process(&record.key, record.revision, &processes)
+                    .map_err(|_| NativeDriverError::Storage)?;
+                Ok(())
+            });
+            match decoded {
+                Ok(decoded) => decoded.record.artifact.map(|a| a.file),
+                Err(error) => {
+                    app.check_cancelled().map_err(|e| e.to_string())?;
+                    let unresolved = stages
+                        .list_for_job(&request.idempotency_key)
+                        .map_err(|e| e.to_string())?
+                        .iter()
+                        .any(|r| r.state != linewise_core::native_stage::NativeStageState::Stopped);
+                    if unresolved
+                        || matches!(
+                            error,
+                            NativeDriverError::Storage
+                                | NativeDriverError::OwnershipChanged
+                                | NativeDriverError::PreviousStageUnresolved
+                                | NativeDriverError::PublishedArtifactNeedsRecovery
+                        )
+                    {
+                        return Err(format!("native text decode: {error:?}"));
+                    }
+                    None
                 }
-                None
             }
         }
     } else {

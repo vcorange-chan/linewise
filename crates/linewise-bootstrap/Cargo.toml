@@ -9,6 +9,7 @@ default = []
 factory-sqlite = ["dep:linewise-storage"]
 factory-http = ["linewise-providers/http"]
 factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process", "dep:fs2"]
+factory-native-ctc = ["factory-media", "linewise-media/ctc-onnx"]
 
 [dependencies]
 linewise-app.workspace = true
@@ -34,3 +35,8 @@ linewise-windows-process = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 fs2 = { version = "=0.4.3", optional = true }
+
+[[bin]]
+name = "omp-setup"
+path = "src/bin/omp-setup.rs"
+required-features = ["factory-media"]

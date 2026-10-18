@@ -55,6 +55,7 @@ def adapter_inputs(abi, overlay_metadata=None):
         "src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp", "src/main/cpp/native_session.hpp",
         "CMakeLists.txt", "build_whisper.py",
     )]
+    paths.append(MODULE.parent / "native-whisper/shared_engine.hpp")
     if overlay_metadata is not None:
         if not isinstance(overlay_metadata, dict) or overlay_metadata.get("id") != "decoder-init-batch32-v1":
             raise ValueError("Unknown explicit decoder overlay identity")

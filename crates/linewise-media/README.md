@@ -8,9 +8,12 @@
 
 产物完成后另以 64KB 缓冲计算完整文件 SHA-256，返回 `RenderReport.file_sha256`。`checksum::file_sha256` 可用于重新校验存档；core 的整片字节哈希不用于读取长音频。回读发现非零静音样本或损坏时间轴时失败并清理本次产物。
 
-`WhisperPythonRuntime` 是已安装 Python Whisper 的桌面适配器，显式配置 executable、ffmpeg、model_dir、model。传入本地模型文件路径，不触发模型下载。`transcribe_raw` 只返回原始 JSON，调用方先持久化再执行 `parse_whisper_response`。严格检查词戳/置信度，不伪造时间证据。
-
-Windows 新增独立 `WhisperChunkRuntime` 持久块会话：实际 suspended Python 身份先交上层绑定，随后一次 load、每次仅一个30秒原帧窗口；v2完整块原件原子发布。该底层暂未替换默认ASR路由，受控协议测试不算真实模型或4h验收，详见 [WHISPER_SESSION.md](WHISPER_SESSION.md)。
+Windows 本地识别采用随包 `linewise-whisper-worker.exe` 与已导入 GGML `.bin`，
+运行时不依赖 Python。`WhisperChunkRuntime` 仍使用实际 suspended child 先绑定、单次模型加载、
+每次授权一个 30 秒原帧窗口和原子 v2 raw；Windows/Android 共用 PCM/重采样/推理代码。
+共享 Rust 验证词戳、切句、持久游标并管理取消退出证明。
+旧 Python 身份仅保留完成原件的解码/重放，不再启动 Python。
+新 native 模型和整包实测状态以本轮收条为准，详见 [WHISPER_SESSION.md](WHISPER_SESSION.md)。
 
 `ForcedAlignmentRuntime` 保持独立端口。桌面 `CtcAlignmentRuntime` 使用已安装 TorchAudio 2.7 的 Wav2Vec2 英文 CTC，显式接收 Python、模型文件、作业目录。模型只从本地文件读取，运行时不下载。上层先语义划句并验证切片拼接等于全部 TXT，再将原句送入 CTC；完整原始 JSON 先落盘，随后验证原句、词戳、置信度与不重叠时间轴。失败实际保存阅读稿，界面时间戳为缺失值，不以 ASR 正文或均匀分配伪造对齐。
 
@@ -30,4 +33,4 @@ Android 已新增官方 whisper.cpp CPU JNI 与同一原始 JSON 边界，端内
 - release 4 小时流式压力实测：230,400,000 帧、46,080,000 静音帧；加入完整SHA256后重跑，渲染加独立回读验零与校验和共 2.147 秒，输出时间轴 14,400,000ms。源为非零常量 PCM（非语音听辨）；未覆盖手机体积/内存/耗电、主观边界正确率。
 - Android API36.1 x86_64 模拟器：系统真实视频解码→同一 Rust 渲染，48,000 帧不变、19,200 静音帧全零；Windows/Android 产物逐字节相同。补测 0.5 秒起始偏移及尾部无声区，两端均保留完整 2 秒时间轴。专项测试包和完整App验收的区别、SHA256及重跑说明见 [android/README.md](android/README.md)。
 
-真实运行测试用 `#[ignore]` 标明，需显式提供 `LINEWISE_FFMPEG`、`LINEWISE_FFPROBE`。Whisper 额外需要 `LINEWISE_WHISPER`、`LINEWISE_WHISPER_MODELS`、`LINEWISE_SPEECH_FIXTURE`（英文含 hello）。长音频测试单独运行 `cargo test -p linewise-media --release four_hour_streaming_render_keeps_every_frame -- --ignored --nocapture`。默认测试不把跳过的本地运行库验收计为完成。
+真实运行测试用 `#[ignore]` 标明，需显式提供 `LINEWISE_FFMPEG`、`LINEWISE_FFPROBE`。原生 Whisper 实测需 `LINEWISE_CHUNK_NATIVE_WORKER`、`LINEWISE_CHUNK_MODEL`、`LINEWISE_CHUNK_WAV`（英文含 hello），执行 `whisper_session::tests::actual_installed_whisper_worker_preserves_v2_raw_word_evidence` 的显式 ignored 测试；旧 Python 环境变量只属于上述历史证据。长音频测试单独运行 `cargo test -p linewise-media --release four_hour_streaming_render_keeps_every_frame -- --ignored --nocapture`。默认测试不把跳过的本地运行库验收计为完成。

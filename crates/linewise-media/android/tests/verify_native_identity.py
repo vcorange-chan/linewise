@@ -25,7 +25,7 @@ class NativeIdentityTests(unittest.TestCase):
         self.workspace = Path(self.temporary.name)
         self.module = self.workspace / "crates/linewise-media/android"
         self.original = release.MODULE, release.WORKSPACE
-        for relative in ("src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp", "src/main/cpp/native_session.hpp", "CMakeLists.txt", "build_whisper.py"):
+        for relative in ("src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp", "src/main/cpp/native_session.hpp", "CMakeLists.txt", "build_whisper.py", "../native-whisper/shared_engine.hpp"):
             destination = self.module / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(MODULE / relative, destination)
@@ -71,7 +71,7 @@ class NativeIdentityTests(unittest.TestCase):
         self.assertEqual(release.digest(self.library), previous["sha256"])
 
     def test_each_build_source_change_rejects_unchanged_so_and_apk(self):
-        for relative in ("src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp", "src/main/cpp/native_session.hpp", "CMakeLists.txt", "build_whisper.py"):
+        for relative in ("src/main/cpp/local_whisper.cpp", "src/main/cpp/native_response.hpp", "src/main/cpp/native_publish.hpp", "src/main/cpp/native_session.hpp", "CMakeLists.txt", "build_whisper.py", "../native-whisper/shared_engine.hpp"):
             with self.subTest(relative=relative):
                 source = self.module / relative; original = source.read_bytes()
                 source.write_bytes(original + b"\nchanged\n")

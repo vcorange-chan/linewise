@@ -1,6 +1,8 @@
 //! Q9：两端入口共用装配路径，具体实现只由 feature 工厂构造。
 #![forbid(unsafe_code)]
 #[cfg(feature = "factory-media")]
+pub mod environment;
+#[cfg(feature = "factory-media")]
 pub mod alignment;
 #[cfg(feature = "factory-media")]
 pub mod asr_chunk_stage;
@@ -38,6 +40,10 @@ mod speech_sessions;
 pub mod windows_chunk_factory;
 #[cfg(all(windows, feature = "factory-media"))]
 pub mod windows_chunk_session;
+#[cfg(all(windows, feature = "factory-media"))]
+pub mod windows_installation;
+#[cfg(all(windows, feature = "factory-native-ctc"))]
+pub mod windows_ctc_platform;
 use linewise_app::App;
 use linewise_core::ports::StoreBundle;
 use linewise_providers::transport::RawProvider;

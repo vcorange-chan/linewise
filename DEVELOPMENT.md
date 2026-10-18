@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。
+
+- **当前验证与提交。** 客户端00eb050已提交，完整Flutter229/0/32、analyze0、132输入不变。全Rust762/0/18+strict0、499输入不变；随后只补真实Whisper原件的测试oracle，媒体5/0/5+strict0，不再跑模型。Whisper短样本正确保留正文、原件与退出证据，但候选词戳有非正区间，诚实降级words为空；旧强制非空测试首轮101保留，不宣称词戳能力通过。TXT第二轮得到3句阅读稿，尚未证实可播放对齐；模型工作按最新裁定停止，证据保留。真实云短课采用已授权20.16秒文件与豆包/DeepSeek/方舟；旧未知请求不自动重发。
+
 - **最新裁定与当前分工。** 用户确认本轮运行时零手装Python；模型推理/对齐走已有Rust端口后的原生Whisper和ORT，Dart不写算法，不新增OMP服务端，详见任务书6cd7a8f。Windows安装时自动发现/复用FFmpeg/FFprobe、缺少补齐并保存路径，极客/未来商业版共用，另见 `validation/tasks/windows-installation-dependencies-20261019.md`。course代理实现原生worker+既有Windows30s会话，playback代理实现Windows原生CTC/portable inspect/两入口装配，providers实现模型导入/去程序手填/薄壳接线；root实现environment/runtime_paths与安装模块/整合验收。用户针对unsafe要求“先不改先想方案”，现有Windows-process与生成FFI禁止为消除关键字而改动。全局仍45/65，0/5。
 
 - **上批真终态已归档，不重复测试来改写历史。** d39de97文件ASR普通及Rustls多包回归15项/strict0。命名后端87b773b及UI337fb9b已提交；完整Rust745/1/20（唯一失败为共用fixture同PID时间戳重名撞表），原子序号夹具修fd1b8a7定向9/0+strict0；491输入/75字面include覆盖。完整Flutter223/2/32、分析0，新增TextField使两个旧生命周期模拟暴露SDK合法性问题；633c15c仅修测试后关闭19/0、整App分析0，225不同case有组合通过证据。正式分别 `validation/queue-display-workspace-20261019-01.json`、`validation/task-names-full-client-20261019-02.json`。不得称最新单次全workspace/全Flutter零失败。当前87/8f固定clone只做过本地同步，没有启动SDK；原生化完成后重新固定同源两端，不覆盖旧5948/7720包。

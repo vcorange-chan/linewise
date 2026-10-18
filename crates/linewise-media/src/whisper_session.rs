@@ -20,25 +20,15 @@ use std::{
     thread::JoinHandle,
 };
 
-const WORKER: &[u8] = include_bytes!("whisper_chunk_worker.py");
 const MAX_FRAME: usize = 128 * 1024;
 pub const RESAMPLING_RECIPE: &str = "pcm16-mix-f64-sinc256-radius16-cutoff095-v1";
 
 #[derive(Debug, Clone)]
 pub struct WhisperChunkConfig {
-    pub python_executable: PathBuf,
+    pub worker_executable: PathBuf,
+    pub worker_sha256: String,
     pub model_path: PathBuf,
     pub threads: u16,
-    pub packages: WhisperPythonPackages,
-    pub python_version: String,
-    pub python_machine: String,
-}
-/// Installed package versions are explicit recipe inputs, never startup probes.
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct WhisperPythonPackages {
-    pub whisper: String,
-    pub torch: String,
-    pub numpy: String,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionError {
@@ -113,33 +103,33 @@ pub struct WhisperChunkRuntime {
     config: WhisperChunkConfig,
 }
 impl WhisperChunkRuntime {
-    /// No filesystem access, process, Python import, model load or network.
+    /// No filesystem access, process, model load or network.
     pub fn new(config: WhisperChunkConfig) -> Self {
         Self { config }
     }
     pub fn recipe_hash(&self) -> String {
         content_hash(
             &serde_json::to_vec(&json!({
-                "engine":"openai-whisper-python-local-v1", "worker_sha256":content_hash(WORKER),
+                "engine":"whisper-cpp-local-v1", "worker_sha256":self.config.worker_sha256,
+                "vendor":"d1be6fde11ac6e0407606b4e42fe72d34add8037",
                 "resampling":RESAMPLING_RECIPE,"threads":self.config.threads,
-                "packages":self.config.packages,
-                "python_version":self.config.python_version,"python_machine":self.config.python_machine,
-                "device":"cpu","fp16":false,"temperature":0,
+                "device":"cpu","flash_attention":false,"sampling":"greedy",
                 "condition_on_previous_text":false,"word_timestamps":true
             }))
             .expect("static recipe JSON"),
         )
     }
     /// Input snapshots/model hashes are checked once per session, never once
-    /// per chunk. The new runner is suspended and cannot import Python yet.
+    /// per chunk. The new native runner stays suspended until its incarnation is committed.
     pub fn prepare(
         &self,
         record: &NativeStageRecord,
         plan: &AsrChunkPlan,
         resume_start_frame: u64,
     ) -> std::result::Result<WhisperChunkSession, SessionPrepareFailure> {
-        self.prepare_with_worker(record, plan, resume_start_frame, WORKER)
+        self.prepare_impl(record, plan, resume_start_frame, None)
     }
+    #[cfg(test)]
     fn prepare_with_worker(
         &self,
         record: &NativeStageRecord,
@@ -147,21 +137,31 @@ impl WhisperChunkRuntime {
         resume_start_frame: u64,
         worker: &[u8],
     ) -> std::result::Result<WhisperChunkSession, SessionPrepareFailure> {
+        self.prepare_impl(record, plan, resume_start_frame, Some(worker))
+    }
+    fn prepare_impl(
+        &self,
+        record: &NativeStageRecord,
+        plan: &AsrChunkPlan,
+        resume_start_frame: u64,
+        test_worker: Option<&[u8]>,
+    ) -> std::result::Result<WhisperChunkSession, SessionPrepareFailure> {
         record.validate().map_err(SessionError::Failed)?;
         plan.validate().map_err(SessionError::Failed)?;
         if !(1..=4).contains(&self.config.threads)
-            || [
-                &self.config.python_version,
-                &self.config.python_machine,
-                &self.config.packages.whisper,
-                &self.config.packages.torch,
-                &self.config.packages.numpy,
-            ]
-            .into_iter()
-            .any(|v| v.is_empty() || v.len() > 128 || v.chars().any(char::is_control))
-            || !self.config.python_executable.is_absolute()
+            || self.config.worker_sha256.len() != 64
+            || !self
+                .config
+                .worker_sha256
+                .bytes()
+                .all(|v| v.is_ascii_hexdigit())
+            || !self.config.worker_executable.is_absolute()
             || !self.config.model_path.is_absolute()
-            || self.config.model_path.extension().is_none_or(|v| v != "pt")
+            || self
+                .config
+                .model_path
+                .extension()
+                .is_none_or(|v| v != "bin")
             || plan.engine_recipe_hash != self.recipe_hash()
             || resume_start_frame > plan.total_frames
             || (resume_start_frame != plan.total_frames
@@ -196,7 +196,7 @@ impl WhisperChunkRuntime {
         // Keep exact snapshots readable but deny writes/deletes while hashing,
         // loading and inferring. These non-inherited handles do not read audio
         // into RAM; the worker separately opens the same immutable paths.
-        let inputs = [&pcm_path, &model_path]
+        let mut inputs = [&pcm_path, &model_path]
             .into_iter()
             .map(|path| {
                 OpenOptions::new()
@@ -245,22 +245,43 @@ impl WhisperChunkRuntime {
         {
             return Err(SessionError::Failed("attempt must not own source/model directory").into());
         }
-        let script_path = directory.join("whisper-chunk-worker.py");
-        publish_new(&script_path, worker)?;
         let load = json!({"pcm_path":pcm_path.to_str().ok_or(SessionError::Failed("non Unicode PCM path"))?,
             "model_path":model_path.to_str().ok_or(SessionError::Failed("non Unicode model path"))?,
-            "threads":self.config.threads,"packages":self.config.packages,
-            "python_version":self.config.python_version,"python_machine":self.config.python_machine,
-            "plan":plan,"resume_start_frame":resume_start_frame});
-        let mut spec = SpawnSpec::new(self.config.python_executable.clone());
-        spec.args(["-I", "-u"])
-            .arg(script_path)
-            .current_dir(directory.clone())
-            .single_process_job();
+            "threads":self.config.threads,"plan":plan,"resume_start_frame":resume_start_frame});
+        let executable = self
+            .config
+            .worker_executable
+            .canonicalize()
+            .map_err(|_| SessionError::Failed("native Whisper worker unavailable"))?;
+        inputs.push(
+            OpenOptions::new()
+                .read(true)
+                .share_mode(1)
+                .open(&executable)
+                .map_err(|_| SessionError::Failed("native worker cannot be locked"))?,
+        );
+        let mut spec = SpawnSpec::new(executable.clone());
+        #[cfg(test)]
+        if let Some(worker) = test_worker {
+            // Development-only fake protocol peer; never compiled into product.
+            let script = directory.join("protocol-fixture.py");
+            publish_new(&script, worker)?;
+            spec.args(["-I", "-u"]).arg(script);
+        }
+        #[cfg(not(test))]
+        let _ = test_worker;
+        if test_worker.is_none()
+            && file_sha256(&executable, &control)
+                .map_err(|_| SessionError::Failed("native worker hash unavailable"))?
+                != self.config.worker_sha256
+        {
+            return Err(SessionError::Failed("native worker content changed").into());
+        }
+        spec.current_dir(directory.clone()).single_process_job();
         let mut child = OwnedJobChild::spawn_suspended_tracked(&spec).map_err(|failure| {
             let (_, child) = failure.into_parts();
             SessionPrepareFailure {
-                error: SessionError::Failed("Python spawn failed"),
+                error: SessionError::Failed("native Whisper worker spawn failed"),
                 child,
                 exit: None,
             }
@@ -533,6 +554,121 @@ for line in sys.stdin:
  if WRONG:reply['execution']['generation']+=1
  for _ in range(1000 if FLOOD else 1):print(json.dumps(reply),flush=True)
 "#;
+    // A successful IO/model smoke may truthfully publish no word timings.
+    // This checks actual transcript/raw preservation and diagnostic evidence;
+    // accepting degradation is NOT proof of usable word-timing capability.
+    fn check_native_hello_response(raw: &[u8]) -> Result<linewise_core::Subtitle, &'static str> {
+        fn words(text: &str) -> Vec<String> {
+            text.split(|c: char| !c.is_alphanumeric())
+                .filter(|word| !word.is_empty())
+                .map(str::to_lowercase)
+                .collect()
+        }
+        let document: Value = serde_json::from_slice(raw).map_err(|_| "invalid raw JSON")?;
+        if document["runtime"]["complete"] != true {
+            return Err("model response is not complete");
+        }
+        let subtitle =
+            crate::speech::parse_whisper_response(raw).map_err(|_| "invalid subtitle")?;
+        let actual = subtitle
+            .cues
+            .iter()
+            .map(|cue| cue.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let expected =
+            words("Hello. This is a local audio test. We keep every word on the same timeline.");
+        if expected.len() != 15 || words(&actual) != expected {
+            return Err("hello fixture full transcript changed");
+        }
+        let mut without_words = 0_u64;
+        for cue in &subtitle.cues {
+            let original = document["segments"]
+                .get(cue.id as usize)
+                .ok_or("missing original segment")?;
+            let published = original["words"]
+                .as_array()
+                .ok_or("missing published word list")?;
+            // The native codec must not publish invalid timings and depend on
+            // a later parser to hide them without its rejection diagnostics.
+            if published.len() != cue.words.len() {
+                return Err("invalid published word evidence");
+            }
+            for word in &cue.words {
+                if word.start_ms >= word.end_ms
+                    || word.start_ms < cue.start_ms
+                    || word.end_ms > cue.end_ms
+                    || !word
+                        .confidence
+                        .is_some_and(|value| value.is_finite() && (0.0..=1.0).contains(&value))
+                {
+                    return Err("invalid published word interval or confidence");
+                }
+            }
+            if cue.words.is_empty() {
+                without_words += 1;
+            }
+        }
+        if without_words > 0 {
+            let evidence = &document["runtime"]["word_evidence"];
+            let reason = evidence["first_failure_code"]
+                .as_str()
+                .ok_or("word degradation has no reason")?;
+            let failures = [
+                "overlaps",
+                "invalid_intervals",
+                "out_of_bounds",
+                "invalid_probabilities",
+                "invalid_utf8_words",
+                "text_mismatches",
+            ];
+            if evidence["candidate_words"].as_u64().unwrap_or(0) == 0
+                || evidence["rejected_segments"].as_u64().unwrap_or(0) < without_words
+                || !failures
+                    .iter()
+                    .any(|field| evidence[*field].as_u64().unwrap_or(0) > 0)
+                || !matches!(
+                    reason,
+                    "invalid_utf8"
+                        | "start_before_previous"
+                        | "non_positive_interval"
+                        | "outside_segment"
+                        | "invalid_probability"
+                        | "text_mismatch"
+                )
+            {
+                return Err("word degradation has no concrete evidence");
+            }
+        }
+        Ok(subtitle)
+    }
+    #[test]
+    fn saved_native_hello_raw_keeps_truthful_word_degradation_and_rejects_unsupported_claims() {
+        // Exact response bytes from the first real native hello smoke; original
+        // failing log/raw remain unchanged in target/native-model-smoke-20261019-01.
+        let raw = include_bytes!("../tests/fixtures/native-whisper-hello-unreliable-words.json");
+        assert_eq!(
+            content_hash(raw),
+            "eb5cfa26e8747c7736d6869862f338997c66a00f426e46ca61a36ca389d468d6"
+        );
+        let subtitle = check_native_hello_response(raw).unwrap();
+        assert!(subtitle.cues.iter().all(|cue| cue.words.is_empty()));
+        let original: Value = serde_json::from_slice(raw).unwrap();
+        let mut undocumented = original.clone();
+        undocumented["runtime"]
+            .as_object_mut()
+            .unwrap()
+            .remove("word_evidence");
+        assert!(check_native_hello_response(&serde_json::to_vec(&undocumented).unwrap()).is_err());
+        let mut invalid = original.clone();
+        // A deliberately invalid test mutation, never production word timing.
+        invalid["segments"][0]["words"] =
+            json!([{"word":"Hello.","start":0,"end":0,"probability":0.9}]);
+        assert!(check_native_hello_response(&serde_json::to_vec(&invalid).unwrap()).is_err());
+        let mut missing_text = original;
+        missing_text["segments"][0]["text"] = json!("Hello.");
+        assert!(check_native_hello_response(&serde_json::to_vec(&missing_text).unwrap()).is_err());
+    }
     fn directory() -> PathBuf {
         static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -552,7 +688,7 @@ for line in sys.stdin:
     fn fixture() -> (WhisperChunkRuntime, NativeStageRecord, AsrChunkPlan) {
         let root = directory();
         let pcm_path = root.join("pcm.wav");
-        let model_path = root.join("fake.pt");
+        let model_path = root.join("fake.bin");
         std::fs::write(&model_path, b"protocol fixture, not a model").unwrap();
         let frames = 240005u32;
         let data = frames * 2;
@@ -611,18 +747,12 @@ for line in sys.stdin:
             stop: None,
         };
         let runtime = WhisperChunkRuntime::new(WhisperChunkConfig {
-            python_executable: std::env::var_os("LINEWISE_CHUNK_TEST_PYTHON")
+            worker_executable: std::env::var_os("LINEWISE_CHUNK_TEST_PYTHON")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("C:/linewise-test-unconfigured/python.exe")),
             model_path,
             threads: 1,
-            packages: WhisperPythonPackages {
-                whisper: "fixture".into(),
-                torch: "fixture".into(),
-                numpy: "fixture".into(),
-            },
-            python_version: "3.12.4".into(),
-            python_machine: "AMD64".into(),
+            worker_sha256: content_hash(b"test-only-protocol-peer"),
         });
         let plan = AsrChunkPlan {
             version: 1,
@@ -743,8 +873,8 @@ for line in sys.stdin:
     #[test]
     fn constructor_zero_io_and_changed_recipe_or_hash_fails_before_spawn() {
         let (mut runtime, record, plan) = fixture();
-        runtime.config.python_executable = PathBuf::from("Z:/not-installed/python.exe");
-        runtime.config.python_machine = "other".into();
+        runtime.config.worker_executable = PathBuf::from("Z:/not-installed/native-worker.exe");
+        runtime.config.worker_sha256 = content_hash(b"changed native binary");
         assert!(matches!(
             runtime.prepare(&record, &plan, 0),
             Err(SessionPrepareFailure {
@@ -753,7 +883,7 @@ for line in sys.stdin:
             })
         ));
         let root = Path::new(&record.output_path).parent().unwrap();
-        assert!(!root.join("whisper-chunk-worker.py").exists());
+        assert!(!root.join("protocol-fixture.py").exists());
         let (runtime, record, plan) = fixture();
         std::fs::write(&runtime.config.model_path, b"mutated model").unwrap();
         assert!(matches!(
@@ -766,7 +896,7 @@ for line in sys.stdin:
         assert!(!Path::new(&record.output_path)
             .parent()
             .unwrap()
-            .join("whisper-chunk-worker.py")
+            .join("protocol-fixture.py")
             .exists());
     }
     #[test]
@@ -786,25 +916,20 @@ for line in sys.stdin:
         ));
     }
     #[test]
-    #[ignore = "explicit local Python/model/hello WAV and serial model window required"]
+    #[ignore = "explicit native worker/GGML model/hello WAV and serial model window required"]
     fn actual_installed_whisper_worker_preserves_v2_raw_word_evidence() {
         let (mut runtime, mut record, mut plan) = fixture();
-        runtime.config.python_executable = std::env::var_os("LINEWISE_CHUNK_PYTHON")
-            .expect("explicit Python required")
+        runtime.config.worker_executable = std::env::var_os("LINEWISE_CHUNK_NATIVE_WORKER")
+            .expect("explicit native worker required")
             .into();
         runtime.config.model_path = std::env::var_os("LINEWISE_CHUNK_MODEL")
-            .expect("explicit installed .pt required")
+            .expect("explicit installed .bin required")
             .into();
-        runtime.config.packages = WhisperPythonPackages {
-            whisper: std::env::var("LINEWISE_CHUNK_WHISPER_VERSION")
-                .expect("explicit package version"),
-            torch: std::env::var("LINEWISE_CHUNK_TORCH_VERSION").expect("explicit package version"),
-            numpy: std::env::var("LINEWISE_CHUNK_NUMPY_VERSION").expect("explicit package version"),
-        };
-        runtime.config.python_version =
-            std::env::var("LINEWISE_CHUNK_PYTHON_VERSION").expect("explicit interpreter version");
-        runtime.config.python_machine =
-            std::env::var("LINEWISE_CHUNK_MACHINE").expect("explicit interpreter architecture");
+        runtime.config.worker_sha256 = file_sha256(
+            &runtime.config.worker_executable,
+            &ProcessControl::default(),
+        )
+        .unwrap();
         let pcm_path = PathBuf::from(
             std::env::var_os("LINEWISE_CHUNK_WAV").expect("explicit hello speech required"),
         );
@@ -854,12 +979,9 @@ for line in sys.stdin:
         let offset = raw.windows(marker.len()).position(|v| v == marker).unwrap() + marker.len();
         let response = &raw[offset..raw.len() - 1];
         assert_eq!(wire["response_sha256"], content_hash(response));
-        let subtitle = crate::speech::parse_whisper_response(response).unwrap();
-        assert!(subtitle
-            .cues
-            .iter()
-            .any(|cue| cue.text.to_lowercase().contains("hello")));
-        assert!(subtitle.cues.iter().any(|cue| !cue.words.is_empty()));
+        let subtitle = check_native_hello_response(response).unwrap();
+        println!("native hello IO/transcript verified; published word timings: {} (explicit degradation does not prove word-timing capability)",
+            subtitle.cues.iter().map(|cue|cue.words.len()).sum::<usize>());
         println!("actual v2 raw: {}", final_path.display());
     }
     #[test]

@@ -151,6 +151,107 @@ impl NativeAudioPlatform for Platform {
         None
     }
 }
+
+struct HostDecoder(Platform);
+impl NativeAudioPlatform for HostDecoder {
+    fn uses_host_source_decoder(&self) -> bool {
+        true
+    }
+    fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        self.0.decode_port()
+    }
+    fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        self.0.chunk_io()
+    }
+    fn recipe_hash(&self) -> String {
+        self.0.recipe_hash()
+    }
+    fn alignment_recipe_hash(&self) -> Result<String, String> {
+        self.0.alignment_recipe_hash()
+    }
+    fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        self.0.processes()
+    }
+    fn prove_old_exit(
+        &self,
+        _: &NativeStageKey,
+        _: &NativeExecutionProcesses,
+    ) -> Option<NativeProcessDeathProof> {
+        None
+    }
+}
+
+#[test]
+fn absent_host_decode_preserves_original_native_command_json_bytes() {
+    let original = br#"{"model_path":"model.onnx","job_root":"jobs"}"#;
+    let config: NativeCtcConfig = serde_json::from_slice(original).unwrap();
+    assert!(config.decode.is_none());
+    assert_eq!(serde_json::to_vec(&config).unwrap(), original);
+}
+
+#[test]
+fn host_wav_alignment_uses_shared_app_and_media_without_native_decode_or_python() {
+    let root = folder();
+    let text = root.join("source.txt");
+    let audio = root.join("source.wav");
+    let model = root.join("model.onnx");
+    std::fs::write(&text, b"Hello world.").unwrap();
+    wave(&audio);
+    std::fs::write(&model, b"controlled alignment identity, not model weights").unwrap();
+    let jobs = root.join("jobs");
+    std::fs::create_dir(&jobs).unwrap();
+    let native = Arc::new(Native {
+        decode: AtomicUsize::new(0),
+        align: AtomicUsize::new(0),
+        unavailable: AtomicBool::new(false),
+        decode_failure: AtomicBool::new(true),
+        block_media: AtomicBool::new(false),
+        media_path: jobs.join("media"),
+    });
+    let provider = Arc::new(Segments(Arc::new(AtomicUsize::new(0))));
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(root.join("state.sqlite"), provider.clone()).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "host-ctc-control".into(),
+        Arc::new(HostDecoder(Platform(native.clone()))),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(provider)).unwrap();
+    let command = ProcessingCommand::NativeTextFile {
+        request: TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000001840".into(),
+            source_path: text,
+            language: "en".into(),
+            audio_path: Some(audio),
+        },
+        config: NativeCtcConfig {
+            model_path: model,
+            job_root: jobs,
+            decode: None,
+        },
+    };
+    let id = command.request_id().to_owned();
+    handle
+        .enqueue(command, 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(&id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 0);
+    assert_eq!(native.align.load(Ordering::SeqCst), 1);
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let app_guard = futures::executor::block_on(handle.lock_app()).unwrap();
+    let material = result["material_id"].as_str().unwrap();
+    assert!(!app_guard.course(material).unwrap().reading_only);
+    assert!(app_guard.media_assets(material).unwrap().is_some());
+    drop(app_guard);
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    std::fs::remove_dir_all(root).unwrap();
+}
 fn folder() -> PathBuf {
     static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let p = std::env::temp_dir().join(format!(
@@ -227,6 +328,7 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
         config: NativeCtcConfig {
             model_path: model.clone(),
             job_root: jobs,
+            decode: None,
         },
     };
     let id = command.request_id().to_owned();
@@ -421,6 +523,7 @@ fn missing_model_unsupported_language_no_audio_and_stopped_decode_failure_are_re
             config: NativeCtcConfig {
                 model_path: model,
                 job_root: jobs,
+                decode: None,
             },
         };
         let id = command.request_id().to_owned();
@@ -558,6 +661,7 @@ fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_
         let config = NativeCtcConfig {
             model_path: model.clone(),
             job_root: jobs,
+            decode: None,
         };
         let semantic = Arc::new(FaultAtSegmentation {
             database: db.clone(),

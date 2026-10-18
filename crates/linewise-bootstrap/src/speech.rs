@@ -7,10 +7,7 @@ use linewise_app::{
     App, AppError,
 };
 use linewise_media::{
-    checksum::file_sha256,
-    process::ProcessControl,
-    speech::{parse_whisper_response, LocalSpeechRuntime, WhisperPythonRuntime},
-    wav,
+    checksum::file_sha256, process::ProcessControl, speech::parse_whisper_response, wav,
 };
 use linewise_providers::{
     transport::{DispatchCapability, RawProvider},
@@ -20,10 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     io::Write,
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
+    sync::Arc,
 };
 
 #[derive(Serialize, Deserialize)]
@@ -272,8 +266,7 @@ fn valid_source_cache(
         if std::fs::metadata(manifest).ok()?.len() > 4096 {
             return None;
         }
-        let stored: SourceManifest =
-            serde_json::from_slice(&std::fs::read(manifest).ok()?).ok()?;
+        let stored: SourceManifest = serde_json::from_slice(&std::fs::read(manifest).ok()?).ok()?;
         if stored.version != 1 || stored.source_hash != source_hash {
             return None;
         }
@@ -337,6 +330,7 @@ mod source_tests {
         ));
         std::fs::create_dir_all(&root).unwrap();
         let config = WhisperConfig {
+            runtime: None,
             executable: "unused-whisper.exe".into(),
             ffmpeg: ffmpeg.clone(),
             ffprobe_path: Some(ffprobe),
@@ -419,6 +413,13 @@ pub struct WhisperConfig {
     pub model_dir: PathBuf,
     pub model: String,
     pub job_root: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime: Option<WhisperRuntime>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WhisperRuntime {
+    #[serde(rename = "whisper_cpp_v1")]
+    WhisperCppV1,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -433,7 +434,7 @@ pub fn whisper_provider(config: WhisperConfig) -> Result<Arc<dyn RawProvider>, S
 }
 pub fn whisper_provider_with_cancel(
     config: WhisperConfig,
-    cancellation: CancellationToken,
+    _cancellation: CancellationToken,
 ) -> Result<Arc<dyn RawProvider>, String> {
     if config.model.is_empty()
         || config.model.contains(['/', '\\'])
@@ -452,27 +453,18 @@ pub fn whisper_provider_with_cancel(
     ))
     .map_err(|_| "invalid local speech configuration")?;
     let identity = format!(
-        "local-whisper-python-v1:{}",
+        "{}:{}",
+        if config.runtime == Some(WhisperRuntime::WhisperCppV1) {
+            "local-whisper-cpp-v1"
+        } else {
+            "local-whisper-python-v1"
+        },
         linewise_core::cachekey::content_hash(&identity_bytes)
     );
-    Ok(Arc::new(WhisperProvider {
-        config,
-        identity,
-        busy: Arc::new(AtomicBool::new(false)),
-        cancellation,
-    }))
+    Ok(Arc::new(WhisperProvider { identity }))
 }
 struct WhisperProvider {
-    config: WhisperConfig,
     identity: String,
-    busy: Arc<AtomicBool>,
-    cancellation: CancellationToken,
-}
-struct Permit(Arc<AtomicBool>);
-impl Drop for Permit {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
 }
 fn not_sent(detail: &str) -> ProviderError {
     ProviderError::NotSent {
@@ -489,40 +481,11 @@ impl RawProvider for WhisperProvider {
     fn capability(&self) -> DispatchCapability {
         DispatchCapability::LocalReadOnly
     }
-    async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
-        let input: LocalAsrRequest = serde_json::from_slice(request)
-            .map_err(|_| not_sent("invalid local speech request"))?;
-        if input.operation != "transcribe_audio" {
-            return Err(not_sent("unsupported local speech operation"));
-        }
-        self.busy
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .map_err(|_| ProviderError::NotSent {
-                cause: NotSentCause::TransportBeforeSend {
-                    detail: "local speech engine is busy; inference was not started".into(),
-                },
-            })?;
-        let permit = Permit(self.busy.clone());
-        let config = self.config.clone();
-        let cancellation = self.cancellation.clone();
-        let task = task_id.to_string();
-        let interrupted = task.clone();
-        let (tx, rx) = futures_channel::oneshot::channel();
-        std::thread::Builder::new()
-            .name("linewise-local-speech".into())
-            .spawn(move || {
-                let _permit = permit;
-                let result = transcribe(&config, &input, &task, &cancellation);
-                let _ = tx.send(result);
-            })
-            .map_err(|_| ProviderError::NotSent {
-                cause: NotSentCause::TransportBeforeSend {
-                    detail: "cannot start local speech worker".into(),
-                },
-            })?;
-        rx.await.map_err(|_| ProviderError::Ambiguous {
-            task_ref: interrupted,
-        })?
+    async fn send(&self, _task_id: &str, _request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        // Decoder/identity compatibility only. No legacy Python process can start.
+        Err(not_sent(
+            "native Whisper requires an admitted chunk session; reconfigure legacy local runtime",
+        ))
     }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         let subtitle = parse_whisper_response(raw).map_err(|e| e.to_string())?;
@@ -540,71 +503,6 @@ impl RawProvider for WhisperProvider {
         self.decode_response(raw)
     }
 }
-fn transcribe(
-    config: &WhisperConfig,
-    input: &LocalAsrRequest,
-    task_id: &str,
-    cancellation: &CancellationToken,
-) -> Result<Vec<u8>, ProviderError> {
-    let control = ProcessControl::from_shared_cancel(cancellation.shared_flag());
-    let path = Path::new(&input.audio_path);
-    let hash = file_sha256(path, &control).map_err(|error| {
-        if matches!(error, linewise_media::MediaError::Cancelled) {
-            ProviderError::Cancelled
-        } else {
-            not_sent("local audio file cannot be read")
-        }
-    })?;
-    if hash != input.source_hash {
-        return Err(not_sent("local audio content changed"));
-    }
-    if !config.executable.is_file()
-        || !config.ffmpeg.is_file()
-        || !config
-            .model_dir
-            .join(format!("{}.pt", config.model))
-            .is_file()
-    {
-        return Err(not_sent(
-            "install and configure the local speech runtime and model",
-        ));
-    }
-    std::fs::create_dir_all(&config.job_root)
-        .map_err(|_| not_sent("local speech working directory cannot be created"))?;
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|_| not_sent("system clock cannot create local speech job"))?
-        .as_nanos();
-    let job = config.job_root.join(format!(
-        "{}-{stamp}",
-        linewise_core::cachekey::content_hash(task_id.as_bytes())
-    ));
-    let runtime = WhisperPythonRuntime {
-        executable: config.executable.clone(),
-        ffmpeg: config.ffmpeg.clone(),
-        model_dir: config.model_dir.clone(),
-        model: config.model.clone(),
-    };
-    let language = input.language.split('-').next().unwrap_or(&input.language);
-    let result = runtime
-        .transcribe_raw(path, language, &job, &control)
-        .map_err(|error| match error {
-            linewise_media::MediaError::Cancelled => ProviderError::Cancelled,
-            _ => ProviderError::Ambiguous {
-                task_ref: task_id.into(),
-            },
-        });
-    // 只清理本次唯一job下的已知JSON和空目录；不递归删除用户目录。
-    if let Some(stem) = path.file_stem() {
-        let mut name = stem.to_os_string();
-        name.push(".json");
-        let _ = std::fs::remove_file(job.join(name));
-    }
-    let _ = std::fs::remove_dir(&job);
-    let raw = result?;
-    Ok(raw)
-}
-
 /// 入口接收本地抽轨后的PCM；长文件流式hash，进度读取不受此worker阻塞。
 pub async fn process_audio(
     app: &mut App,

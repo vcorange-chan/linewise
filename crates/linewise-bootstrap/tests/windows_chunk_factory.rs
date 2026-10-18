@@ -26,6 +26,7 @@ fn context(
     let job = f.stores.queue.get(&f.key.request_id).unwrap().unwrap();
     let root = f.path.with_extension("missing-runtime");
     let config = WhisperConfig {
+        runtime: None,
         executable: root.join("Scripts/whisper.exe"),
         ffmpeg: root.join("ffmpeg.exe"),
         ffprobe_path: None,
@@ -124,4 +125,25 @@ fn legacy_whisper_raw_keeps_original_decoder_without_runtime_probe() {
             br#"{"format":"unknown","segments":[]}"#
         )
         .is_err());
+}
+
+#[test]
+fn legacy_incomplete_chunks_do_not_silently_switch_to_native_recipe() {
+    let f = Fixture::new();
+    let (app, job, config, request) = context(&f);
+    let old = provider(&app, &job, &config).unwrap();
+    let outcome =
+        futures::executor::block_on(old.continue_local_chunks(&f.plan.parent_task_id, &request))
+            .unwrap();
+    assert!(matches!(outcome, Err(ProviderError::NotSent { .. })));
+    assert!(!config.job_root.exists());
+    let mut native = config;
+    native.runtime = Some(linewise_bootstrap::speech::WhisperRuntime::WhisperCppV1);
+    native.model = "ggml-base-q5_1.bin".into();
+    let fresh = provider(&app, &job, &native).unwrap();
+    assert!(fresh.identity().starts_with("local-whisper-cpp-v1:"));
+    assert_ne!(old.identity(), fresh.identity());
+    // Saved completed raw still uses its original journal/decoder. A new runtime
+    // is not an authorization to reinterpret or send an old incomplete plan.
+    assert!(!native.job_root.exists());
 }

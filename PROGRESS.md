@@ -1,5 +1,9 @@
 # 六阶段进度
 
+2026-10-19 最新发布裁定：**优先真实云制课、正常媒体播放和可投入使用的 Windows/Android 客户端；本机模型与离线制作延期到下一版，不再阻挡本轮发布。** TXT 本轮先按文字/阅读能力处理，不把文字模型输出冒充有音频证据的时间定位。历史65项清单保留，不把延期项勾成完成；当前已验收仍45/65，人工试听0/5。
+
+当前客户端已提交00eb050：完整Flutter229通过/0失败/32环境跳过、全App分析0，132输入不变，见 `validation/native-runtime-full-client-20261019-01.json`。本轮共享Rust完整回归762通过/0失败/18显式忽略、全workspace严格Clippy0、499输入不变，见 `validation/native-runtime-workspace-20261019-01.json`；其后仅补真实原件的测试回放，媒体5通过/5忽略及strict0。已完成的原生代码保留为可选能力，Windows默认云包只准备安装助手和FFmpeg/FFprobe；两端固定构建与真实云制课正在推进，未把这些源码验证算成最终包/实机通过。
+
 2026-10-19 当前仍 **45/65=69.2%，人工试听0/5**。新增用户裁定已融入原有制课/发布范围：客户端运行时不要求安装Python（`validation/tasks/native-runtime-without-python-20261019.md`），Windows安装时自动复用/补齐FFmpeg和FFprobe、极客与商业版本共用（`validation/tasks/windows-installation-dependencies-20261019.md`）。三个子代理分别写原生Whisper、原生CTC装配、薄Dart模型设置；root负责共用安装模块、整合和实际客户端验收。`unsafe`收敛仅按用户要求讨论方案，不修改现有系统调用或自动FFI边界。
 
 本批已提交：文件上传多包停滞修复d39de97，普通/加密本地控制15项及strict通过；命名/终态列表移除UI337fb9b、共享Rust/SQL19 87b773b。后续完整Rust原72439为745通过/1测试库命名碰撞失败/20忽略、全strict0；只修共享测试fixture原子序号后9项及bootstrap strict通过，正式 `validation/queue-display-workspace-20261019-01.json`。客户端完整轮次223通过/2生命周期模拟失败/32环境skip、分析0，仅修关闭测试模拟后19项/分析0，225个不同case有通过证据，见 `validation/task-names-full-client-20261019-02.json`；不把组合证据冒称单次完整全绿。旧运行时整合源码仅准备未重建，待本轮原生配置冻结后统一构建。四小时历史480/480真实本地ASR已有完整原件/退出/内存收条，但当时未配语义服务、停在NeedsManual，不能当完整课程或当前App验收。

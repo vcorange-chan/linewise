@@ -182,11 +182,10 @@ public:
                 (cancelled->load() ? "true" : "false") + "},\"failed_projection\":" +
                 linewise::failed_projection_json(original) + "}";
         }
-        struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
         // No global offset here: the shared Rust validator adds it exactly once.
         const auto raw = "{\"language\":" + quote(language) + ",\"segments\":[" + output.segments +
             "],\"runtime\":{\"complete\":true,\"cancelled_after_completion\":" + (cancelled->load() ? "true" : "false") +
-            ",\"max_rss_kb\":" + std::to_string(usage.ru_maxrss) +
+            ",\"max_rss_kb\":" + std::to_string(peak_rss_kb()) +
             ",\"word_evidence\":" + output.evidence.json() +
             ",\"initial_allocated_mb\":" + session_allocation_json(allocations) +
             ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) +

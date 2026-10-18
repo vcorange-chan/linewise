@@ -15,7 +15,7 @@ import wave
 
 import numpy as np
 
-SOURCE = Path(__file__).resolve().parents[1] / "src" / "whisper_chunk_worker.py"
+SOURCE = Path(__file__).resolve().with_name("legacy_whisper_chunk_worker.py")
 spec = importlib.util.spec_from_file_location("chunk_worker", SOURCE)
 worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)

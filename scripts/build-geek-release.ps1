@@ -5,6 +5,15 @@ param(
     [string]$AndroidSdk = $env:ANDROID_HOME,
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$ExpectedAndroidCertificateSha256,
+    [switch]$IncludeLocalModels,
+    [string]$WhisperSourceDir,
+    [string]$NativeBuildDir,
+    [string]$OnnxRuntime,
+    [string]$FFmpeg,
+    [string]$FFprobe,
+    [string]$VCRuntimeDirectory,
+    [string]$InnoCompiler,
+    [string]$CMake = 'cmake',
     [switch]$SkipChecks
 )
 $ErrorActionPreference = 'Stop'
@@ -49,6 +58,28 @@ try {
     # This records known texts and unresolved producer-source information; it
     # does not certify corresponding-source completeness or legal compliance.
     $runtimeNoticeSource = Read-RuntimeNoticeProof @('verify-source')
+    if ($Target -in @('Windows', 'Both')) {
+        foreach ($path in @($FFmpeg, $FFprobe, $InnoCompiler)) {
+            if (!$path -or !(Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Provide installed FFmpeg, FFprobe and InnoCompiler files before Windows packaging.' }
+        }
+        # Resolve before entering the Flutter directory.
+        $FFmpeg = (Resolve-Path -LiteralPath $FFmpeg).ProviderPath
+        $FFprobe = (Resolve-Path -LiteralPath $FFprobe).ProviderPath
+        $InnoCompiler = (Resolve-Path -LiteralPath $InnoCompiler).ProviderPath
+        if ($IncludeLocalModels) {
+            foreach ($path in @($WhisperSourceDir, $VCRuntimeDirectory)) {
+                if (!$path -or !(Test-Path -LiteralPath $path -PathType Container)) { throw 'IncludeLocalModels requires installed WhisperSourceDir and VCRuntimeDirectory.' }
+            }
+            if (!$OnnxRuntime -or !(Test-Path -LiteralPath $OnnxRuntime -PathType Leaf) -or !$NativeBuildDir) {
+                throw 'IncludeLocalModels requires an existing OnnxRuntime and an explicit NativeBuildDir.'
+            }
+            $WhisperSourceDir = (Resolve-Path -LiteralPath $WhisperSourceDir).ProviderPath
+            $VCRuntimeDirectory = (Resolve-Path -LiteralPath $VCRuntimeDirectory).ProviderPath
+            $OnnxRuntime = (Resolve-Path -LiteralPath $OnnxRuntime).ProviderPath
+            $NativeBuildDir = [IO.Path]::GetFullPath($NativeBuildDir)
+            if (Test-Path -LiteralPath $CMake -PathType Leaf) { $CMake = (Resolve-Path -LiteralPath $CMake).ProviderPath }
+        }
+    }
     $nativeInputs = $null
     if ($Target -in @('Android', 'Both')) {
         if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_SDK_ROOT }
@@ -76,20 +107,44 @@ try {
         $runtimeNotices = @()
         $androidSigning = $null
         $ctcRuntime = $null
+        $windowsNative = $null
+        $windowsInstaller = $null
         if ($Target -in @('Windows', 'Both')) {
             Invoke-Checked $Flutter @('build', 'windows', '--release', '--no-pub')
             $release = Join-Path $app 'build/windows/x64/runner/Release'
+            $nativeJson = & (Join-Path $PSScriptRoot 'prepare-windows-native.ps1') -ReleaseDir $release `
+                -WhisperSourceDir $WhisperSourceDir -NativeBuildDir $NativeBuildDir -OnnxRuntime $OnnxRuntime `
+                -FFmpeg $FFmpeg -FFprobe $FFprobe -VCRuntimeDirectory $VCRuntimeDirectory -CMake $CMake `
+                -IncludeLocalModels:$IncludeLocalModels
+            $windowsNative = ($nativeJson -join "`n") | ConvertFrom-Json
+            # Helper/tools and any explicitly included model runtime enter the
+            # same recursive x64 PE and Debug-CRT gate as Flutter files.
             $null = Read-ReleaseProof @('verify-windows-contents',
                 '--release-dir', $release,
                 '--manifest', (Join-Path $app 'build/windows/x64/install_manifest.txt'))
-            $null = Read-MediaProof @('copy-windows-notice', '--directory', $release)
+            if ($IncludeLocalModels) { $null = Read-MediaProof @('copy-windows-notice', '--directory', $release) }
             $null = Read-RuntimeNoticeProof @('copy-windows', '--release-dir', $release)
             $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
             Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip
-            $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip)
+            if ($IncludeLocalModels) { $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip) }
             $runtimeNotices += Read-RuntimeNoticeProof @('verify-windows-archive', '--archive', $zip)
             $artifacts += $zip
+            $versionSource = Get-Content -Raw -LiteralPath (Join-Path $app 'pubspec.yaml')
+            $versionMatch = [regex]::Match($versionSource, '(?m)^version:\s*(\d+\.\d+\.\d+)(?:\+(\d+))?\s*$')
+            if (!$versionMatch.Success) { throw 'A numeric application version is required for the Windows installer.' }
+            $installerVersion = $versionMatch.Groups[1].Value
+            if ($versionMatch.Groups[2].Success) { $installerVersion += '.' + $versionMatch.Groups[2].Value }
+            $artifactTag = $commit.Substring(0, 8)
+            & (Join-Path $PSScriptRoot 'build-windows-installer.ps1') -PayloadDir $release -OutputDir $output `
+                -Version $installerVersion -ProductFlavor Geek -ArtifactTag $artifactTag -InnoCompiler $InnoCompiler | Out-Host
+            $installerReceipt = Join-Path $output "OMP-geek-windows-x64-$artifactTag-setup.json"
+            if (!(Test-Path -LiteralPath $installerReceipt -PathType Leaf)) { throw 'Windows installer receipt is missing.' }
+            $windowsInstaller = Get-Content -Raw -LiteralPath $installerReceipt | ConvertFrom-Json
+            if ($windowsInstaller.compiler_exit_code -ne 0 -or !(Test-Path -LiteralPath $windowsInstaller.artifact -PathType Leaf)) {
+                throw 'Windows installer compilation did not produce a successful artifact.'
+            }
+            $artifacts += $windowsInstaller.artifact
         }
         if ($Target -in @('Android', 'Both')) {
             $previousJavaHome = $env:JAVA_HOME
@@ -151,6 +206,9 @@ try {
             # confirmed distribution identity; the script never reads a key.
             android_signing = $androidSigning
             ctc_runtime = $ctcRuntime
+            windows_local_models_requested = [bool]$IncludeLocalModels
+            windows_native = $windowsNative
+            windows_installer = $windowsInstaller
             artifacts = @($artifacts | ForEach-Object {
                 [ordered]@{ name = [IO.Path]::GetFileName($_); bytes = (Get-Item -LiteralPath $_).Length; sha256 = Get-ReleaseDigest $_ }
             })

@@ -98,6 +98,7 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
             language: "en".into(),
         },
         config: WhisperConfig {
+            runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
             ffprobe_path: Some("".into()),
@@ -208,6 +209,7 @@ fn cloud_admission_persists_provider_and_model_in_job_command() {
                     language: "en".into(),
                 },
                 config: WhisperConfig {
+                    runtime: None,
                     executable: "".into(),
                     ffmpeg: "".into(),
                     ffprobe_path: None,
@@ -272,6 +274,7 @@ fn replace_services_refreshes_admission_and_same_uuid_conflicts_after_switch() {
             language: "en".into(),
         },
         config: WhisperConfig {
+            runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
             ffprobe_path: None,
@@ -347,6 +350,7 @@ mod decode_admission {
 
     fn config(root: &Path) -> WhisperConfig {
         WhisperConfig {
+            runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
             ffprobe_path: Some("".into()),
@@ -371,7 +375,12 @@ mod decode_admission {
         let ingress = QueueIngress::from_app(&app);
         for (n, ffmpeg, ffprobe, expected) in [
             (901, "", Some(""), "media.ffmpeg_not_configured"),
-            (902, "configured-ffmpeg", None, "media.ffprobe_not_configured"),
+            (
+                902,
+                "configured-ffmpeg",
+                None,
+                "media.ffprobe_not_configured",
+            ),
             (
                 903,
                 "configured-ffmpeg",

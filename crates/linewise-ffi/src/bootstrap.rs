@@ -275,7 +275,17 @@ pub async fn open(path: String) -> anyhow::Result<()> {
         Arc::new(crate::android_audio_platform::AndroidAudioPlatform),
     )
     .map_err(anyhow::Error::msg)?;
-    #[cfg(not(target_os = "android"))]
+    #[cfg(windows)]
+    let runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        owner,
+        Arc::new(
+            linewise_bootstrap::windows_ctc_platform::WindowsCtcPlatform::packaged()
+                .map_err(anyhow::Error::msg)?,
+        ),
+    )
+    .map_err(anyhow::Error::msg)?;
+    #[cfg(not(any(target_os = "android", windows)))]
     let runtime = ProcessingRuntime::start_suspended(app, owner).map_err(anyhow::Error::msg)?;
     let handle = runtime.handle();
     *playback_reader()
@@ -381,6 +391,17 @@ pub async fn attach_audio(json: String, now: i64) -> anyhow::Result<String> {
     Ok(serde_json::to_string(&assets)?)
 }
 pub async fn workspace_command(json: String) -> anyhow::Result<String> {
+    let value: serde_json::Value = serde_json::from_str(&json)?;
+    if let Some(result) = linewise_bootstrap::native_alignment::inspection_command(&value)
+        .map_err(anyhow::Error::msg)?
+    {
+        return Ok(result);
+    }
+    if let Some(result) =
+        linewise_bootstrap::environment::command(&value).map_err(anyhow::Error::msg)?
+    {
+        return Ok(result);
+    }
     if let Ok(linewise_app::workspace::WorkspaceCommand::Playback {
         material_id,
         intent,

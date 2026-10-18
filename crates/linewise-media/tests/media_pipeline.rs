@@ -433,47 +433,6 @@ fn actual_ffmpeg_extracts_local_audio_and_rendered_output_decodes() {
 }
 
 #[test]
-#[ignore = "runs installed Whisper model against an explicit local speech fixture"]
-fn actual_local_whisper_returns_replayable_word_evidence() {
-    use linewise_media::speech::{LocalSpeechRuntime, WhisperPythonRuntime};
-    let runtime = WhisperPythonRuntime {
-        executable: std::env::var_os("LINEWISE_WHISPER")
-            .expect("set whisper executable")
-            .into(),
-        ffmpeg: std::env::var_os("LINEWISE_FFMPEG")
-            .expect("set ffmpeg executable")
-            .into(),
-        model_dir: std::env::var_os("LINEWISE_WHISPER_MODELS")
-            .expect("set model directory")
-            .into(),
-        model: "small".into(),
-    };
-    let audio =
-        PathBuf::from(std::env::var_os("LINEWISE_SPEECH_FIXTURE").expect("set speech fixture"));
-    let dir = Sandbox::new();
-    let raw = runtime
-        .transcribe_raw(
-            &audio,
-            "en",
-            &dir.path("speech-job"),
-            &ProcessControl::default(),
-        )
-        .unwrap();
-    let archived = dir.path("response.json");
-    fs::write(&archived, &raw).unwrap();
-    let parsed = parse_whisper_response(&fs::read(archived).unwrap()).unwrap();
-    assert!(!parsed.cues.is_empty());
-    assert!(parsed.cues.iter().any(|cue| !cue.words.is_empty()));
-    let text = parsed
-        .cues
-        .iter()
-        .map(|cue| cue.text.as_str())
-        .collect::<String>()
-        .to_lowercase();
-    assert!(text.contains("hello"), "speech fixture should say hello");
-}
-
-#[test]
 #[ignore = "replays a response produced by real Android JNI inference"]
 fn actual_android_asr_response_passes_shared_rust_validation() {
     let path = std::env::var_os("LINEWISE_ANDROID_ASR_RESPONSE")

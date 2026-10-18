@@ -72,6 +72,9 @@ impl NativeAudioPlatform for AndroidAudioPlatform {
                 "../../linewise-media/android/src/main/cpp/native_session.hpp"
             )),
             content_hash(include_bytes!(
+                "../../linewise-media/native-whisper/shared_engine.hpp"
+            )),
+            content_hash(include_bytes!(
                 "../../linewise-media/android/src/main/cpp/native_response.hpp"
             )),
             content_hash(include_bytes!(

@@ -22,6 +22,7 @@ struct whisper_context {};
 struct rusage { long ru_maxrss = 777; };
 constexpr int RUSAGE_SELF = 0;
 int getrusage(int, rusage *) { return 0; }
+uint64_t peak_rss_kb() { return 777; }
 constexpr const char *decoder_init_overlay = "none";
 struct Metric { const char *name; };
 constexpr Metric allocation_metrics[] = {{"model"}};

@@ -99,6 +99,7 @@ fn audio_queue_persists_detailed_failure_across_guard_path_executor_and_sqlite_r
                     language: "en".into(),
                 },
                 config: WhisperConfig {
+                    runtime: None,
                     executable: "unused".into(),
                     ffmpeg: "unused".into(),
                     ffprobe_path: None,

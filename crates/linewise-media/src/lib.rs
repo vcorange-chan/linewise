@@ -12,6 +12,7 @@ pub mod process;
 pub mod runtime;
 pub mod speech;
 pub mod wav;
+pub mod whisper_model;
 #[cfg(windows)]
 pub mod whisper_session;
 

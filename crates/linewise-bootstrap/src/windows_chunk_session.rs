@@ -276,20 +276,13 @@ mod tests {
         native_stage::{NativeFileRef, NativeStageOperation},
         processing_queue::WorkerLease,
     };
-    use linewise_media::whisper_session::WhisperPythonPackages;
     #[test]
     fn cancel_does_not_wait_for_the_session_mutex_held_by_next() {
         let io = Arc::new(WindowsChunkSessionIo::new(WhisperChunkConfig {
-            python_executable: "C:/unused/python.exe".into(),
-            model_path: "C:/unused/local.pt".into(),
+            worker_executable: "C:/unused/python.exe".into(),
+            model_path: "C:/unused/local.bin".into(),
             threads: 1,
-            packages: WhisperPythonPackages {
-                whisper: "fixture".into(),
-                torch: "fixture".into(),
-                numpy: "fixture".into(),
-            },
-            python_version: "3.12.4".into(),
-            python_machine: "AMD64".into(),
+            worker_sha256: content_hash(b"fixture-worker"),
         }));
         let request = NativeStageRequest::new(
             content_hash(b"asr"),

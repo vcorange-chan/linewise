@@ -33,7 +33,8 @@ def main():
     run = repo / "target/failed-projection" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:12])
     run.mkdir(parents=True)
     inputs = [cpp / name for name in ("local_whisper.cpp", "native_response.hpp", "native_session.hpp", "native_publish.hpp")]
-    inputs += [module / "tests/cpp/failed_projection.cpp", Path(__file__).resolve(), vendor / "include/whisper.h"]
+    shared = module.parent / "native-whisper/shared_engine.hpp"
+    inputs += [shared, module / "tests/cpp/failed_projection.cpp", Path(__file__).resolve(), vendor / "include/whisper.h"]
     before = {str(p.relative_to(repo)): digest(p) for p in inputs}
     summary = {"run_id": run.name, "passed": False, "models_run": 0, "device_used": False,
                "jni_library_published": False, "baseline_commit": options.baseline_commit, "sources": before}
@@ -48,9 +49,12 @@ def main():
         # Both builds use the production quote/UTF8 implementations unchanged.
         source = (cpp / "local_whisper.cpp").read_text()
         original_source = subprocess.check_output(["git", "show", options.baseline_commit + ":" + (cpp / "local_whisper.cpp").relative_to(repo).as_posix()], cwd=repo).decode()
-        assert source.replace("\r\n", "\n") == original_source.replace("\r\n", "\n")
+        shared_source = shared.read_text(encoding="utf-8-sig")
+        helper_source = shared_source[shared_source.index("std::string quote("):shared_source.index("uint16_t u16(")]
+        original_helper = original_source[original_source.index("std::string quote("):original_source.index("uint16_t u16(")]
+        assert helper_source.replace("\r\n", "\n") == original_helper.replace("\r\n", "\n")
         helpers = run / "quote_utf8.hpp"
-        helpers.write_text(source[source.index("std::string quote("):source.index("uint16_t u16(")])
+        helpers.write_text(helper_source)
         legacy = run / "legacy_transcribe.hpp"
         legacy.write_text(source[source.index("std::string transcribe("):source.index("}  // namespace")])
         outputs = {}

@@ -105,16 +105,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?);
     let events = app.event_log();
     let owner = format!("headless-{}", std::process::id());
-    let mut runtime = if speech.is_some() {
+    #[cfg(windows)]
+    let runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        owner,
+        Arc::new(
+            linewise_bootstrap::windows_ctc_platform::WindowsCtcPlatform::packaged()
+                .map_err(io::Error::other)?,
+        ),
+    );
+    #[cfg(not(windows))]
+    let runtime = if speech.is_some() {
         ProcessingRuntime::start_suspended(app, owner)
     } else {
         ProcessingRuntime::start(app, owner)
-    }
-    .map_err(io::Error::other)?;
+    };
+    let mut runtime = runtime.map_err(io::Error::other)?;
     let handle = runtime.handle();
     if let Some(speech) = speech {
         futures::executor::block_on(handle.replace_services(provider, speech))
             .map_err(io::Error::other)?;
+    } else {
+        #[cfg(windows)]
+        futures::executor::block_on(handle.replace_provider(provider)).map_err(io::Error::other)?;
     }
     let input: Box<dyn BufRead> = if let Some(path) = script {
         Box::new(io::BufReader::new(std::fs::File::open(path)?))
@@ -267,6 +280,17 @@ async fn dispatch(
             )
             .await
         }
+        "process_native_text_file" => {
+            let input: Configured<_, _> = parse(params)?;
+            legacy(
+                handle,
+                ProcessingCommand::NativeTextFile {
+                    request: input.request,
+                    config: input.config,
+                },
+            )
+            .await
+        }
         "process_audio" => {
             let input: Configured<_, _> = parse(params)?;
             legacy(
@@ -298,6 +322,14 @@ async fn dispatch(
         }
         "events_since" => Ok(json!(events.since(params["seq"].as_u64().unwrap_or(0)))),
         "workspace_command" => {
+            if let Some(result) = linewise_bootstrap::native_alignment::inspection_command(&params)?
+            {
+                return serde_json::from_str(&result).map_err(|_| "invalid model response".into());
+            }
+            if let Some(result) = linewise_bootstrap::environment::command(&params)? {
+                return serde_json::from_str(&result)
+                    .map_err(|_| "invalid runtime response".into());
+            }
             if let Some(result) =
                 linewise_bootstrap::processing_api::command(handle, &params.to_string())?
             {

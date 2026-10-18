@@ -47,6 +47,7 @@ fn complete_asr_original_is_saved_before_source_hash_revalidation() {
     let original = b"original-source-content";
     std::fs::write(&source, original).unwrap();
     let decoder = whisper_provider(WhisperConfig {
+        runtime: None,
         executable: "unused.exe".into(),
         ffmpeg: "unused-ffmpeg.exe".into(),
         ffprobe_path: None,

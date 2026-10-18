@@ -1,0 +1,341 @@
+//! Windows CTC transport: synchronous safe ORT, immutable raw, real stack exit.
+//! Queue ownership, source decoding and response acceptance stay in bootstrap.
+use crate::{
+    asr_chunk_stage::ChunkSessionIo,
+    native_audio::NativeAudioPlatform,
+    native_stage::{NativeCall, NativeOutcome, NativeStagePort},
+};
+use linewise_core::{
+    cachekey::content_hash,
+    native_stage::{
+        NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeStageArtifact,
+        NativeStageKey, NativeStageOperation, NativeStageRecord, NativeStopProof,
+    },
+};
+use linewise_media::{
+    checksum::file_sha256,
+    ctc_onnx::{CtcCancellation, OnnxCtcConfig, OnnxCtcError, OnnxCtcRuntime},
+    process::ProcessControl,
+};
+use linewise_windows_process::{
+    capture_current_identity, verify_execution_domain_dead, DomainDeathCheck,
+};
+use std::{
+    collections::BTreeMap,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Arc, Condvar, Mutex},
+};
+
+pub struct WindowsCtcPlatform {
+    port: Arc<OnnxPort>,
+}
+impl WindowsCtcPlatform {
+    /// Runtime is supplied by the application package, never by a model request.
+    pub fn packaged() -> Result<Self, String> {
+        let executable = std::env::current_exe().map_err(|_| "ctc_onnx_package_unavailable")?;
+        let directory = executable.parent().ok_or("ctc_onnx_package_unavailable")?;
+        Ok(Self::with_runtime(directory.join("onnxruntime.dll")))
+    }
+    pub fn with_runtime(runtime: PathBuf) -> Self {
+        Self {
+            port: Arc::new(OnnxPort {
+                runtime,
+                slots: Mutex::new(BTreeMap::new()),
+                exited: Condvar::new(),
+            }),
+        }
+    }
+}
+impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn uses_host_source_decoder(&self) -> bool {
+        true
+    }
+    fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        Ok(self.port.clone())
+    }
+    fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        Err("native CTC platform does not transcribe".into())
+    }
+    fn recipe_hash(&self) -> String {
+        content_hash(b"windows-ctc-no-asr-v1")
+    }
+    fn alignment_recipe_hash(&self) -> Result<String, String> {
+        let runtime = file_sha256(&self.port.runtime, &ProcessControl::default())
+            .map_err(|_| "ctc_onnx_packaged_runtime_unavailable")?;
+        Ok(content_hash(
+            &serde_json::to_vec(&(
+                "windows-host-decode-ort-api22-ctc-v1",
+                runtime,
+                linewise_media::ctc_onnx::decoder_identity(),
+                linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
+                content_hash(include_bytes!("windows_ctc_platform.rs")),
+                content_hash(include_bytes!("native_alignment.rs")),
+                content_hash(include_bytes!("speech.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+            ))
+            .map_err(|_| "ctc_onnx_recipe_invalid")?,
+        ))
+    }
+    fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        let current =
+            capture_current_identity().map_err(|_| "native process identity unavailable")?;
+        Ok(NativeExecutionProcesses {
+            coordinator: current.clone(),
+            runner: current,
+        })
+    }
+    fn prove_old_exit(
+        &self,
+        key: &NativeStageKey,
+        processes: &NativeExecutionProcesses,
+    ) -> Option<NativeProcessDeathProof> {
+        match verify_execution_domain_dead(key, processes, false) {
+            DomainDeathCheck::Proven(proof) => Some(*proof),
+            DomainDeathCheck::NotProven { .. } => None,
+        }
+    }
+}
+#[derive(Default)]
+struct Slot {
+    cancel: Arc<CtcCancellation>,
+    started: bool,
+    returned: bool,
+}
+struct OnnxPort {
+    runtime: PathBuf,
+    slots: Mutex<BTreeMap<String, Slot>>,
+    exited: Condvar,
+}
+fn key(key: &NativeStageKey) -> String {
+    serde_json::to_string(key).expect("native key is serializable")
+}
+impl OnnxPort {
+    fn begin(&self, permit: &NativeStageRecord) -> Option<Arc<CtcCancellation>> {
+        if !permit.key.validate() || permit.request.validate().is_err() {
+            return None;
+        }
+        let mut slots = self.slots.lock().unwrap_or_else(|p| p.into_inner());
+        let slot = slots.entry(key(&permit.key)).or_default();
+        if slot.started {
+            return None;
+        }
+        slot.started = true;
+        Some(slot.cancel.clone())
+    }
+    fn run(
+        &self,
+        permit: &NativeStageRecord,
+        cancel: &CtcCancellation,
+    ) -> Result<NativeStageArtifact, OnnxCtcError> {
+        let NativeStageOperation::Align {
+            pcm,
+            model,
+            sentences,
+            language,
+        } = &permit.request.operation
+        else {
+            return Err(OnnxCtcError::Invalid("ctc_onnx_invalid_stage"));
+        };
+        let control = ProcessControl::default();
+        if cancel.is_cancelled() {
+            return Err(OnnxCtcError::Cancelled);
+        }
+        if std::fs::metadata(&pcm.path)?.len() != pcm.byte_len
+            || file_sha256(Path::new(&pcm.path), &control)
+                .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_audio_unreadable"))?
+                != pcm.sha256
+        {
+            return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
+        }
+        let raw = match OnnxCtcRuntime::open(
+            &OnnxCtcConfig {
+                runtime_library: self.runtime.clone(),
+                model_path: model.path.clone().into(),
+                expected_model_sha256: model.sha256.clone(),
+                intra_threads: 1,
+            },
+            cancel,
+        )
+        .and_then(|session| {
+            session.align_segments_raw(Path::new(&pcm.path), sentences, language, cancel)
+        }) {
+            Ok(raw) => raw,
+            Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
+            Err(error) => serde_json::to_vec(
+                &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
+            )?,
+        };
+        // ORT Session and RunOptions have returned/dropped before publication.
+        // Complete raw is retained even when cancellation arrived after inference.
+        let output = Path::new(&permit.output_path);
+        let part = output.with_extension("part");
+        let mut file = std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&part)?;
+        file.write_all(&raw)?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::hard_link(&part, output)?;
+        let _ = std::fs::remove_file(part);
+        Ok(NativeStageArtifact {
+            file: NativeFileRef {
+                path: permit.output_path.clone(),
+                sha256: content_hash(&raw),
+                byte_len: raw.len() as u64,
+            },
+        })
+    }
+}
+impl NativeStagePort for OnnxPort {
+    fn execute(&self, permit: &NativeStageRecord) -> NativeCall {
+        let Some(cancel) = self.begin(permit) else {
+            return NativeCall {
+                artifact: None,
+                outcome: NativeOutcome::Failed,
+                exit: None,
+            };
+        };
+        // An unexpected panic leaves ownership unresolved; it never fabricates
+        // an exit receipt. Normal typed errors still unwind every local resource.
+        let result =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run(permit, &cancel)));
+        let Ok(result) = result else {
+            return NativeCall {
+                artifact: None,
+                outcome: NativeOutcome::Failed,
+                exit: None,
+            };
+        };
+        let (artifact, outcome) = match result {
+            Ok(artifact) => (Some(artifact), NativeOutcome::Artifact),
+            Err(OnnxCtcError::Cancelled) => (None, NativeOutcome::Cancelled),
+            Err(_) => (None, NativeOutcome::Failed),
+        };
+        self.slots
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get_mut(&key(&permit.key))
+            .expect("slot retained until release")
+            .returned = true;
+        self.exited.notify_all();
+        NativeCall {
+            artifact,
+            outcome,
+            exit: Some(NativeStopProof::after_actual_exit(permit.key.clone())),
+        }
+    }
+    fn request_cancel(&self, key_: &NativeStageKey) {
+        let cancel = self
+            .slots
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .entry(key(key_))
+            .or_default()
+            .cancel
+            .clone();
+        let _ = cancel.cancel();
+    }
+    fn wait_for_exit(&self, key_: &NativeStageKey) -> NativeStopProof {
+        let mut slots = self.slots.lock().unwrap_or_else(|p| p.into_inner());
+        while !slots.get(&key(key_)).is_some_and(|s| s.returned) {
+            slots = self.exited.wait(slots).unwrap_or_else(|p| p.into_inner());
+        }
+        NativeStopProof::after_actual_exit(key_.clone())
+    }
+    fn release(&self, key_: &NativeStageKey) {
+        let mut slots = self.slots.lock().unwrap_or_else(|p| p.into_inner());
+        if slots.get(&key(key_)).is_some_and(|s| s.returned) {
+            slots.remove(&key(key_));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use linewise_core::{
+        native_stage::{NativeStageRequest, NativeStageState},
+        processing_queue::WorkerLease,
+    };
+    fn permit(folder: &Path) -> NativeStageRecord {
+        let bytes = b"missing source is intentional in the pre-cancel control";
+        let source = NativeFileRef {
+            path: folder.join("missing.wav").to_string_lossy().into(),
+            sha256: content_hash(bytes),
+            byte_len: bytes.len() as u64,
+        };
+        let request = NativeStageRequest::new(
+            content_hash(b"control"),
+            NativeStageOperation::Align {
+                pcm: source.clone(),
+                model: source,
+                sentences: vec!["Hello world.".into()],
+                language: "en".into(),
+            },
+        )
+        .unwrap();
+        NativeStageRecord {
+            key: NativeStageKey {
+                request_id: "019a0000-0000-7000-8000-000000001841".into(),
+                worker: WorkerLease {
+                    owner_id: "host-ctc-control".into(),
+                    term: 1,
+                },
+                generation: 1,
+                stage_id: request.stage_id.clone(),
+                attempt: 1,
+                request_hash: request.request_hash.clone(),
+                broker_session: "control".into(),
+            },
+            request,
+            output_path: folder.join("result.json").to_string_lossy().into(),
+            state: NativeStageState::Running,
+            revision: 1,
+            cancel_requested: false,
+            artifact: None,
+            stop: None,
+        }
+    }
+    #[test]
+    fn cancellation_before_dispatch_is_not_exit_until_synchronous_call_returns() {
+        let platform = WindowsCtcPlatform::with_runtime("missing-runtime.dll".into());
+        let record = permit(Path::new("nonexistent-ctc-control"));
+        platform.port.request_cancel(&record.key);
+        assert!(
+            !platform
+                .port
+                .slots
+                .lock()
+                .unwrap()
+                .get(&key(&record.key))
+                .unwrap()
+                .returned
+        );
+        let result = platform.port.execute(&record);
+        assert_eq!(result.outcome, NativeOutcome::Cancelled);
+        assert!(result.artifact.is_none());
+        assert_eq!(result.exit.unwrap().key(), &record.key);
+        assert_eq!(platform.port.wait_for_exit(&record.key).key(), &record.key);
+        platform.port.release(&record.key);
+        assert!(platform.port.slots.lock().unwrap().is_empty());
+    }
+    #[test]
+    fn inspection_of_invalid_model_does_not_load_the_packaged_runtime() {
+        let file =
+            std::env::temp_dir().join(format!("native-ctc-inspect-{}.onnx", std::process::id()));
+        std::fs::write(&file, b"invalid ONNX container").unwrap();
+        let reply = crate::native_alignment::inspection_command(
+            &serde_json::json!({"inspect_alignment_model":{"path":file}}),
+        );
+        assert!(reply.unwrap_err().starts_with("ctc_onnx_"));
+        assert!(crate::native_alignment::inspection_command(
+            &serde_json::json!({"queue_snapshot":{}})
+        )
+        .unwrap()
+        .is_none());
+        std::fs::remove_file(file).unwrap();
+    }
+}

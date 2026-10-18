@@ -4,7 +4,7 @@ use crate::{
     asr_chunk_stage::ChunkManifestResponse,
     asr_chunks::ChunkCoordinator,
     chunked_asr_provider::{ChunkProviderContext, ChunkedAsrProvider},
-    speech::{whisper_provider_with_cancel, WhisperConfig},
+    speech::{whisper_provider_with_cancel, WhisperConfig, WhisperRuntime},
     windows_chunk_session::WindowsChunkSessionIo,
 };
 use async_trait::async_trait;
@@ -20,19 +20,15 @@ use linewise_media::{
     checksum::file_sha256,
     process::ProcessControl,
     wav,
-    whisper_session::{publish_new, WhisperChunkConfig, WhisperPythonPackages},
+    whisper_session::{publish_new, WhisperChunkConfig},
 };
 use linewise_providers::{
     transport::{DispatchCapability, RawProvider},
     NotSentCause, ProviderError,
 };
-use linewise_windows_process::{OwnedJobChild, SpawnSpec};
-use serde::Deserialize;
 use std::{
-    io::Read,
     path::Path,
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
 };
 
 pub fn provider(
@@ -87,32 +83,22 @@ impl LazyProvider {
         if self.cancellation.is_cancelled() {
             return Err(ProviderError::Cancelled);
         }
-        let preflight_started = Instant::now();
-        let cli = self
+        if self.config.runtime != Some(WhisperRuntime::WhisperCppV1) {
+            return Err(invalid("legacy local runtime unavailable; import a GGML Whisper model and save native settings"));
+        }
+        let worker = self
             .config
             .executable
             .canonicalize()
-            .map_err(|_| invalid("configured Whisper CLI unavailable"))?;
-        let directory = cli
-            .parent()
-            .ok_or_else(|| invalid("Whisper CLI directory unavailable"))?;
-        let candidates = [
-            directory.join("python.exe"),
-            directory.parent().unwrap_or(directory).join("python.exe"),
-        ];
-        let python = candidates
-            .into_iter()
-            .find(|p| p.is_file())
-            .ok_or_else(|| invalid("Python must be installed beside configured Whisper CLI"))?
-            .canonicalize()
-            .map_err(|_| invalid("configured Python unavailable"))?;
-        let versions = probe_python(&python, &self.cancellation)?;
+            .map_err(|_| invalid("bundled native Whisper worker unavailable"))?;
         let model = self
             .config
             .model_dir
-            .join(format!("{}.pt", self.config.model))
+            .join(&self.config.model)
             .canonicalize()
-            .map_err(|_| invalid("installed local .pt model unavailable"))?;
+            .map_err(|_| invalid("installed GGML Whisper model unavailable"))?;
+        linewise_media::whisper_model::inspect_header(&model)
+            .map_err(|_| invalid("invalid GGML Whisper model"))?;
         let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
         let model_ref = NativeFileRef {
             path: model
@@ -130,17 +116,13 @@ impl LazyProvider {
                 .map_err(|_| invalid("installed model unavailable"))?
                 .len(),
         };
+        let worker_hash = file_sha256(&worker, &control)
+            .map_err(|_| invalid("native worker cannot be hashed"))?;
         let config = WhisperChunkConfig {
-            python_executable: python.clone(),
+            worker_executable: worker.clone(),
+            worker_sha256: worker_hash.clone(),
             model_path: model,
             threads: 1,
-            packages: WhisperPythonPackages {
-                whisper: versions.whisper.clone(),
-                torch: versions.torch.clone(),
-                numpy: versions.numpy.clone(),
-            },
-            python_version: versions.python_version.clone(),
-            python_machine: versions.machine.clone(),
         };
         let io = Arc::new(WindowsChunkSessionIo::new(config));
         let recipe = io.recipe_hash();
@@ -151,10 +133,8 @@ impl LazyProvider {
             .job_root
             .canonicalize()
             .map_err(|_| invalid("local ASR directory unavailable"))?;
-        let evidence=serde_json::to_vec(&serde_json::json!({"format":"windows-asr-recipe-v1","engine_recipe_hash":recipe,
-            "python_executable":python,"python_version":versions.python_version,"machine":versions.machine,
-            "packages":{"whisper":versions.whisper,"torch":versions.torch,"numpy":versions.numpy},"model":model_ref,"threads":1,
-            "preflight_elapsed_ms":preflight_started.elapsed().as_millis()}))
+        let evidence = serde_json::to_vec(&serde_json::json!({"format":"windows-asr-recipe-v2","engine_recipe_hash":recipe,
+            "runtime":"whisper_cpp_v1","worker_sha256":worker_hash,"model":model_ref,"threads":1,"device":"cpu"}))
             .map_err(|_|invalid("cannot encode ASR recipe"))?;
         let receipt = root.join(format!("recipe-{}.json", content_hash(&evidence)));
         if publish_new(&receipt, &evidence).is_err()
@@ -312,101 +292,5 @@ impl RawProvider for LazyProvider {
         } else {
             self.legacy.decode_response_for(request, raw)
         }
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PythonVersions {
-    python_version: String,
-    machine: String,
-    whisper: String,
-    torch: String,
-    numpy: String,
-}
-fn probe_python(path: &Path, cancel: &CancellationToken) -> Result<PythonVersions, ProviderError> {
-    const CODE:&str="import json,platform;from importlib.metadata import version;print(json.dumps(dict(python_version=platform.python_version(),machine=platform.machine(),whisper=version('openai-whisper'),torch=version('torch'),numpy=version('numpy'))))";
-    let mut spec = SpawnSpec::new(path.into());
-    spec.args(["-I", "-c", CODE]).single_process_job();
-    let mut child = match OwnedJobChild::spawn_suspended_tracked(&spec) {
-        Ok(child) => child,
-        Err(failure) => {
-            let (_, child) = failure.into_parts();
-            if let Some(mut child) = child {
-                drain(&mut child);
-            }
-            return Err(invalid("Python metadata probe could not start"));
-        }
-    };
-    child.take_stdin();
-    let output = match child.take_stdout() {
-        Some(output) => output,
-        None => {
-            drain(&mut child);
-            return Err(invalid("Python metadata pipe unavailable"));
-        }
-    };
-    let reader = std::thread::Builder::new()
-        .name("python-metadata".into())
-        .spawn(move || {
-            let mut bytes = Vec::new();
-            output.take(8193).read_to_end(&mut bytes).map(|_| bytes)
-        });
-    let reader = match reader {
-        Ok(reader) => reader,
-        Err(_) => {
-            drain(&mut child);
-            return Err(invalid("Python metadata reader unavailable"));
-        }
-    };
-    let started = Instant::now();
-    let resumed = child.resume().is_ok();
-    let mut code = None;
-    if resumed {
-        loop {
-            if cancel.is_cancelled() || started.elapsed() > Duration::from_secs(15) {
-                break;
-            }
-            match child.try_wait() {
-                Ok(Some(exit)) => {
-                    code = Some(exit);
-                    break;
-                }
-                Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-                Err(_) => break,
-            }
-        }
-    }
-    drain(&mut child);
-    let bytes = reader
-        .join()
-        .ok()
-        .and_then(Result::ok)
-        .ok_or_else(|| invalid("Python metadata response unavailable"))?;
-    if cancel.is_cancelled() {
-        return Err(ProviderError::Cancelled);
-    }
-    if code != Some(0) || bytes.len() > 8192 {
-        return Err(invalid("Python metadata probe failed"));
-    }
-    let result: PythonVersions =
-        serde_json::from_slice(&bytes).map_err(|_| invalid("invalid Python metadata"))?;
-    if [
-        &result.python_version,
-        &result.machine,
-        &result.whisper,
-        &result.torch,
-        &result.numpy,
-    ]
-    .into_iter()
-    .any(|s| s.is_empty() || s.len() > 128 || s.chars().any(char::is_control))
-    {
-        return Err(invalid("invalid Python package identity"));
-    }
-    Ok(result)
-}
-fn drain(child: &mut OwnedJobChild) {
-    while child.terminate_and_wait().is_err() {
-        std::thread::sleep(Duration::from_millis(20));
     }
 }

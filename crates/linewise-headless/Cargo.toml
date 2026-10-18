@@ -9,7 +9,7 @@ linewise-app.workspace = true
 linewise-core.workspace = true
 linewise-providers.workspace = true
 linewise-media.workspace = true
-linewise-bootstrap = { workspace = true, features = ["factory-sqlite", "factory-http", "factory-media"] }
+linewise-bootstrap = { workspace = true, features = ["factory-sqlite", "factory-http", "factory-media", "factory-native-ctc"] }
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true

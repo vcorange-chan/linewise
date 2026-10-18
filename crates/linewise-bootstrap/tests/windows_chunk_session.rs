@@ -13,9 +13,7 @@ use linewise_core::{
     processing_queue::WorkerLease,
 };
 use linewise_media::{
-    checksum::file_sha256,
-    process::ProcessControl,
-    whisper_session::{WhisperChunkConfig, WhisperPythonPackages},
+    checksum::file_sha256, process::ProcessControl, whisper_session::WhisperChunkConfig,
 };
 use std::path::PathBuf;
 
@@ -35,7 +33,7 @@ fn fixture() -> (WindowsChunkSessionIo, NativeStageRecord, AsrChunkPlan) {
     std::fs::create_dir_all(&root).unwrap();
     let root = root.canonicalize().unwrap();
     let pcm = root.join("source.wav");
-    let model = root.join("local.pt");
+    let model = root.join("local.bin");
     let attempt = root.join("attempt");
     std::fs::create_dir(&attempt).unwrap();
     std::fs::write(&model, b"protocol identity fixture, not model").unwrap();
@@ -93,18 +91,16 @@ fn fixture() -> (WindowsChunkSessionIo, NativeStageRecord, AsrChunkPlan) {
         stop: None,
     };
     let io = WindowsChunkSessionIo::new(WhisperChunkConfig {
-        python_executable: std::env::var_os("LINEWISE_CHUNK_TEST_PYTHON")
+        worker_executable: std::env::var_os("LINEWISE_CHUNK_NATIVE_WORKER")
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("C:/linewise-no-runtime/python.exe")),
+            .unwrap_or_else(|| PathBuf::from("C:/linewise-no-runtime/linewise-whisper-worker.exe")),
         model_path: model,
         threads: 1,
-        packages: WhisperPythonPackages {
-            whisper: "fixture".into(),
-            torch: "fixture".into(),
-            numpy: "fixture".into(),
-        },
-        python_version: "3.12.4".into(),
-        python_machine: "AMD64".into(),
+        worker_sha256: std::env::var_os("LINEWISE_CHUNK_NATIVE_WORKER")
+            .and_then(|path| {
+                file_sha256(std::path::Path::new(&path), &ProcessControl::default()).ok()
+            })
+            .unwrap_or_else(|| content_hash(b"fixture-worker")),
     });
     let plan = AsrChunkPlan {
         version: 1,
@@ -175,8 +171,8 @@ fn prepare_failure_before_spawn_is_explicitly_drained_then_manifest_is_no_replac
     );
 }
 #[test]
-#[ignore = "requires explicit LINEWISE_CHUNK_TEST_PYTHON; suspended process only, no model"]
-fn actual_python_prepared_identity_cancel_before_load_and_close_reap_exact_child() {
+#[ignore = "requires explicit LINEWISE_CHUNK_NATIVE_WORKER; native suspended process only, no model"]
+fn actual_native_prepared_identity_cancel_before_load_and_close_reap_exact_child() {
     let (io, record, plan) = fixture();
     io.begin_execution(&record).unwrap();
     let domain = io.prepare(&record, &plan, 0).unwrap();
