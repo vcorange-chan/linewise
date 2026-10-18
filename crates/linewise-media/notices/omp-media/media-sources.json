@@ -1,0 +1,574 @@
+{
+  "schema_version": 1,
+  "bundle_id": "omp-media",
+  "source_correspondence_confirmed": false,
+  "unresolved": [
+    {
+      "platform": "windows",
+      "id": "producer-recipe",
+      "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+    },
+    {
+      "platform": "windows",
+      "id": "static-dependencies-and-dirty",
+      "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+    },
+    {
+      "platform": "windows",
+      "id": "corresponding-source",
+      "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+    },
+    {
+      "platform": "android",
+      "id": "actual-checkout-and-dirty",
+      "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+    },
+    {
+      "platform": "android",
+      "id": "toolchain-and-link-map",
+      "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+    },
+    {
+      "platform": "android",
+      "id": "corresponding-source",
+      "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+    },
+    {
+      "platform": "windows",
+      "id": "angle-transitive-notice-mapping",
+      "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+    },
+    {
+      "platform": "all",
+      "id": "complete-notice-and-license-choice",
+      "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+    }
+  ],
+  "runtime_bindings": {
+    "windows": [
+      {
+        "entry": "libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      }
+    ],
+    "android": [
+      {
+        "entry": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1"
+      },
+      {
+        "entry": "lib/x86_64/libmpv.so",
+        "bytes": 15816336,
+        "sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "NOTICE.md",
+      "bytes": 5086,
+      "sha256": "3ecbfbc197d25dbb8fa89fe7ff4848c7a3ce352bf50120f5c86277f208c0b3b9",
+      "origin": {
+        "kind": "OMP-authored",
+        "url": null,
+        "commit": null,
+        "description": "Factual applicability, fixed-source pointers and unresolved evidence; not a legal or corresponding-source conclusion."
+      }
+    },
+    {
+      "path": "components/dav1d/1.2.0/COPYING",
+      "bytes": 1317,
+      "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/videolan/dav1d/676a864a11af2c0522e1f992e770589543894686/COPYING",
+        "commit": "676a864a11af2c0522e1f992e770589543894686",
+        "upstream_path": "COPYING",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/ffmpeg/n6.0/COPYING.GPLv2",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.GPLv2",
+        "commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+        "upstream_path": "COPYING.GPLv2",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/ffmpeg/n6.0/COPYING.GPLv3",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.GPLv3",
+        "commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+        "upstream_path": "COPYING.GPLv3",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/ffmpeg/n6.0/COPYING.LGPLv2.1",
+      "bytes": 26526,
+      "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.LGPLv2.1",
+        "commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+        "upstream_path": "COPYING.LGPLv2.1",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/ffmpeg/n6.0/COPYING.LGPLv3",
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/COPYING.LGPLv3",
+        "commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+        "upstream_path": "COPYING.LGPLv3",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/ffmpeg/n6.0/LICENSE.md",
+      "bytes": 4376,
+      "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2/LICENSE.md",
+        "commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+        "upstream_path": "LICENSE.md",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/freetype/VER-2-13-0/LICENSE.TXT",
+      "bytes": 2074,
+      "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/LICENSE.TXT",
+        "commit": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+        "upstream_path": "LICENSE.TXT",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/freetype/VER-2-13-0/docs/FTL.TXT",
+      "bytes": 6743,
+      "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/docs/FTL.TXT",
+        "commit": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+        "upstream_path": "docs/FTL.TXT",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/freetype/VER-2-13-0/docs/GPLv2.TXT",
+      "bytes": 17994,
+      "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/de8b92dd7ec634e9e2b25ef534c54a3537555c11/docs/GPLv2.TXT",
+        "commit": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+        "upstream_path": "docs/GPLv2.TXT",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/fribidi/v1.0.12/COPYING",
+      "bytes": 26440,
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/fribidi/fribidi/6428d8469e536bcbb6e12c7b79ba6659371c435a/COPYING",
+        "commit": "6428d8469e536bcbb6e12c7b79ba6659371c435a",
+        "upstream_path": "COPYING",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/harfbuzz/7.2.0/COPYING",
+      "bytes": 1971,
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/a321c4fee56b15247c10f9aa3db7e7ccb3b8173b/COPYING",
+        "commit": "a321c4fee56b15247c10f9aa3db7e7ccb3b8173b",
+        "upstream_path": "COPYING",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/libass/0.17.1/COPYING",
+      "bytes": 755,
+      "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/libass/libass/e8ad72accd3a84268275a9385beb701c9284e5b3/COPYING",
+        "commit": "e8ad72accd3a84268275a9385beb701c9284e5b3",
+        "upstream_path": "COPYING",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/libxml2/v2.10.3/Copyright",
+      "bytes": 1289,
+      "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/GNOME/libxml2/f507d167f1755b7eaea09fb1a44d29aab828b6d1/Copyright",
+        "commit": "f507d167f1755b7eaea09fb1a44d29aab828b6d1",
+        "upstream_path": "Copyright",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/mbedtls/v3.4.0/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/Mbed-TLS/mbedtls/1873d3bfc2da771672bd8e7e8f41f57e0af77f33/LICENSE",
+        "commit": "1873d3bfc2da771672bd8e7e8f41f57e0af77f33",
+        "upstream_path": "LICENSE",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/mpv/android-78d4374/Copyright",
+      "bytes": 3740,
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/Copyright",
+        "commit": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+        "upstream_path": "Copyright",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/mpv/android-78d4374/LICENSE.GPL",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/LICENSE.GPL",
+        "commit": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+        "upstream_path": "LICENSE.GPL",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/mpv/android-78d4374/LICENSE.LGPL",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/78d43740f52db817d98bcf24fb30a76ab6fa13ff/LICENSE.LGPL",
+        "commit": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+        "upstream_path": "LICENSE.LGPL",
+        "kind": "fixed-upstream-text"
+      }
+    },
+    {
+      "path": "components/mpv/windows-652a1dd/Copyright",
+      "bytes": 3740,
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd90711839acdccc08004056d25514ef2d8/Copyright",
+        "commit": "652a1dd90711839acdccc08004056d25514ef2d8",
+        "upstream_path": "Copyright",
+        "kind": "fixed-upstream-text",
+        "platform": "windows"
+      }
+    },
+    {
+      "path": "components/mpv/windows-652a1dd/LICENSE.GPL",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd90711839acdccc08004056d25514ef2d8/LICENSE.GPL",
+        "commit": "652a1dd90711839acdccc08004056d25514ef2d8",
+        "upstream_path": "LICENSE.GPL",
+        "kind": "fixed-upstream-text",
+        "platform": "windows"
+      }
+    },
+    {
+      "path": "components/mpv/windows-652a1dd/LICENSE.LGPL",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/mpv-player/mpv/652a1dd90711839acdccc08004056d25514ef2d8/LICENSE.LGPL",
+        "commit": "652a1dd90711839acdccc08004056d25514ef2d8",
+        "upstream_path": "LICENSE.LGPL",
+        "kind": "fixed-upstream-text",
+        "platform": "windows"
+      }
+    },
+    {
+      "path": "producer/android-v1.1.7/LICENSE",
+      "bytes": 1879,
+      "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/LICENSE",
+        "commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+        "upstream_path": "LICENSE",
+        "kind": "producer-repository-license-not-runtime-license-closure"
+      }
+    },
+    {
+      "path": "producer/android-v1.1.7/patches/dash_base_url_escape.patch",
+      "bytes": 1135,
+      "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/ffmpeg/dash_base_url_escape.patch",
+        "commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+        "upstream_path": "buildscripts/patches/ffmpeg/dash_base_url_escape.patch",
+        "kind": "known-producer-declared-patch-not-complete-dirty-set"
+      }
+    },
+    {
+      "path": "producer/android-v1.1.7/patches/hls_mp4_seek.patch",
+      "bytes": 528,
+      "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/ffmpeg/hls_mp4_seek.patch",
+        "commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+        "upstream_path": "buildscripts/patches/ffmpeg/hls_mp4_seek.patch",
+        "kind": "known-producer-declared-patch-not-complete-dirty-set"
+      }
+    },
+    {
+      "path": "producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch",
+      "bytes": 1488,
+      "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259",
+      "origin": {
+        "url": "https://raw.githubusercontent.com/media-kit/libmpv-android-video-build/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768/buildscripts/patches/mpv/mpv_lavc_set_java_vm.patch",
+        "commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+        "upstream_path": "buildscripts/patches/mpv/mpv_lavc_set_java_vm.patch",
+        "kind": "known-producer-declared-patch-not-complete-dirty-set"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "ffmpeg-declared-baseline",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "declared_ref": "n6.0",
+      "declared_commit": "ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2",
+      "repository_url": "https://github.com/FFmpeg/FFmpeg",
+      "source_archive_url": "https://github.com/FFmpeg/FFmpeg/archive/ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2.tar.gz",
+      "notice_files": [
+        "components/ffmpeg/n6.0/LICENSE.md",
+        "components/ffmpeg/n6.0/COPYING.LGPLv3",
+        "components/ffmpeg/n6.0/COPYING.GPLv3",
+        "components/ffmpeg/n6.0/COPYING.LGPLv2.1",
+        "components/ffmpeg/n6.0/COPYING.GPLv2"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "mbedtls-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "v3.4.0",
+      "declared_commit": "1873d3bfc2da771672bd8e7e8f41f57e0af77f33",
+      "repository_url": "https://github.com/Mbed-TLS/mbedtls",
+      "source_archive_url": "https://github.com/Mbed-TLS/mbedtls/archive/1873d3bfc2da771672bd8e7e8f41f57e0af77f33.tar.gz",
+      "notice_files": [
+        "components/mbedtls/v3.4.0/LICENSE"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "dav1d-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "1.2.0",
+      "declared_commit": "676a864a11af2c0522e1f992e770589543894686",
+      "repository_url": "https://github.com/videolan/dav1d",
+      "source_archive_url": "https://github.com/videolan/dav1d/archive/676a864a11af2c0522e1f992e770589543894686.tar.gz",
+      "notice_files": [
+        "components/dav1d/1.2.0/COPYING"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "libxml2-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "v2.10.3",
+      "declared_commit": "f507d167f1755b7eaea09fb1a44d29aab828b6d1",
+      "repository_url": "https://github.com/GNOME/libxml2",
+      "source_archive_url": "https://github.com/GNOME/libxml2/archive/f507d167f1755b7eaea09fb1a44d29aab828b6d1.tar.gz",
+      "notice_files": [
+        "components/libxml2/v2.10.3/Copyright"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "freetype-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "VER-2-13-0",
+      "declared_commit": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+      "repository_url": "https://github.com/freetype/freetype",
+      "source_archive_url": "https://github.com/freetype/freetype/archive/de8b92dd7ec634e9e2b25ef534c54a3537555c11.tar.gz",
+      "notice_files": [
+        "components/freetype/VER-2-13-0/docs/FTL.TXT",
+        "components/freetype/VER-2-13-0/docs/GPLv2.TXT",
+        "components/freetype/VER-2-13-0/LICENSE.TXT"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "fribidi-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "v1.0.12",
+      "declared_commit": "6428d8469e536bcbb6e12c7b79ba6659371c435a",
+      "repository_url": "https://github.com/fribidi/fribidi",
+      "source_archive_url": "https://github.com/fribidi/fribidi/archive/6428d8469e536bcbb6e12c7b79ba6659371c435a.tar.gz",
+      "notice_files": [
+        "components/fribidi/v1.0.12/COPYING"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "harfbuzz-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "7.2.0",
+      "declared_commit": "a321c4fee56b15247c10f9aa3db7e7ccb3b8173b",
+      "repository_url": "https://github.com/harfbuzz/harfbuzz",
+      "source_archive_url": "https://github.com/harfbuzz/harfbuzz/archive/a321c4fee56b15247c10f9aa3db7e7ccb3b8173b.tar.gz",
+      "notice_files": [
+        "components/harfbuzz/7.2.0/COPYING"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "libass-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "0.17.1",
+      "declared_commit": "e8ad72accd3a84268275a9385beb701c9284e5b3",
+      "repository_url": "https://github.com/libass/libass",
+      "source_archive_url": "https://github.com/libass/libass/archive/e8ad72accd3a84268275a9385beb701c9284e5b3.tar.gz",
+      "notice_files": [
+        "components/libass/0.17.1/COPYING"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "mpv-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "declared_commit": "78d43740f52db817d98bcf24fb30a76ab6fa13ff",
+      "repository_url": "https://github.com/mpv-player/mpv",
+      "source_archive_url": "https://github.com/mpv-player/mpv/archive/78d43740f52db817d98bcf24fb30a76ab6fa13ff.tar.gz",
+      "notice_files": [
+        "components/mpv/android-78d4374/Copyright",
+        "components/mpv/android-78d4374/LICENSE.LGPL",
+        "components/mpv/android-78d4374/LICENSE.GPL"
+      ],
+      "actual_checkout_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false,
+      "scope": "Upstream declaration/source pointer; not an authenticated producer checkout or full notice closure."
+    },
+    {
+      "id": "mpv-windows-declared-baseline",
+      "platforms": [
+        "windows"
+      ],
+      "declared_ref": "652a1dd",
+      "declared_commit": "652a1dd90711839acdccc08004056d25514ef2d8",
+      "repository_url": "https://github.com/mpv-player/mpv",
+      "source_archive_url": "https://github.com/mpv-player/mpv/archive/652a1dd90711839acdccc08004056d25514ef2d8.tar.gz",
+      "notice_files": [
+        "components/mpv/windows-652a1dd/Copyright",
+        "components/mpv/windows-652a1dd/LICENSE.LGPL",
+        "components/mpv/windows-652a1dd/LICENSE.GPL"
+      ],
+      "actual_checkout_commit": null,
+      "producer_recipe_commit": null,
+      "actual_build_flags": null,
+      "actual_static_dependencies": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false
+    },
+    {
+      "id": "android-producer-declared-baseline",
+      "platforms": [
+        "android"
+      ],
+      "declared_ref": "v1.1.7 build source evidence",
+      "declared_commit": "fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768",
+      "repository_url": "https://github.com/media-kit/libmpv-android-video-build",
+      "source_archive_url": "https://github.com/media-kit/libmpv-android-video-build/archive/fe8c3ac1a91c09aa6fb1deccbc833f1bafa54768.tar.gz",
+      "notice_files": [
+        "producer/android-v1.1.7/LICENSE"
+      ],
+      "known_patch_files": [
+        "producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch",
+        "producer/android-v1.1.7/patches/dash_base_url_escape.patch",
+        "producer/android-v1.1.7/patches/hls_mp4_seek.patch"
+      ],
+      "actual_checkout_commit": null,
+      "actual_toolchain": null,
+      "actual_link_map": null,
+      "full_dirty_diff": null,
+      "corresponding_source_delivered": false
+    }
+  ]
+}

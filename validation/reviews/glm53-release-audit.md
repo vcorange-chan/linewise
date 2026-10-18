@@ -78,3 +78,9 @@ liblinewise_whisper.so 不做 ELF 头/16KiB 断言（`verify-android-apk.ps1:29-
 保留以上 GLM 原始结论；当前复核对 A1 作一项纠正：`platform.dart` 已有 `pickPrivateModel`，通过系统文件选择器选择 `.bin` 并流式复制到 App 私有 `models/`；`settings_page.dart` 的 Android 模型文件夹按钮已调用该入口，保存设置保留该路径。因此“仅能填路径、缺用户模型导入 UI”并不成立，应改为“现有模型文件选择/保存/重启流程尚待最新真机验收”。完整 OTA 下载、断点续传和自动更新回滚未实现的结论仍保留；不能由此推断必须先建设 OTA 才能验证现有极客版本地模型流程。
 
 W2/A4 的脚本修正及独立复跑见 `glm53-release-check-fixes.md`；其余依赖通知、实际正式包、签名身份和干净环境验收仍分别跟踪，不从静态检查推断通过。
+
+### L1 后续通知补充（2026-10-18，尚未关闭全部来源缺口）
+
+已新增共用 `crates/linewise-media/notices/omp-media/`，包含26个文件及固定版本来源索引，绑定当前Windows与Android双ABI的实际mpv字节。打包脚本已接两端源预检、复制/资产配置、最终包校验和manifest记录，`SkipChecks`不会跳过。11项新控制、28项既有发布控制、PowerShell解析与真实播放库字节的格式控制通过；第一次实际复制的Windows长路径失败保留，缩短资源目录后独立重验通过。见 [本轮运行记录](../media-runtime-notices-20261018-01.json)。
+
+该批尚未构建新APK/ZIP；6a9fda95候选保持原字节，仍不含此新bundle。已补确定的版权/许可文本与来源指针，未证明原producer完整配置、实际依赖checkout/dirty补丁、对应源码/重链接材料或ANGLE通知映射。清单的 `source_correspondence_confirmed=false` 和8项未解决信息继续随源码及后续包记录；不将L1整体改为通过。

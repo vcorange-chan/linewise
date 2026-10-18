@@ -1,0 +1,320 @@
+{
+  "validation_id": "media-runtime-notices-20261018-01",
+  "status": "passed_known_notice_source_and_package_format_controls_only",
+  "root_observed_tool_session": 16273,
+  "root_observed_actual_exit_code": 0,
+  "result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\result-01.json",
+    "bytes": 13192,
+    "sha256": "3204d36b63d05e938972460c94f5005cd37d7f1e43d7cc450e4522182d4626b9"
+  },
+  "source_bundle": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\notices\\omp-media\\media-sources.json",
+    "bytes": 23607,
+    "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+  },
+  "source_input_count": 40,
+  "source_before_after_equal": true,
+  "original_candidates_unchanged": {
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-windows-x64-6a9fda95.zip": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-windows-x64-6a9fda95.zip",
+      "bytes": 37742183,
+      "sha256": "6d52aaa89afa2f43cd9ef62a6a159039f411ec0fefa7561693902f9f37e436ec"
+    },
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-android-6a9fda95.apk": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-android-6a9fda95.apk",
+      "bytes": 130149739,
+      "sha256": "4f4a89211b7b41a76c9277d715c51ea3ae7036be15ca66228881ce27c357b748"
+    }
+  },
+  "controls": [
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\test_media_notice_bundle.py"
+      ],
+      "started_utc": "2026-10-18T04:35:52.339354+00:00",
+      "ended_utc": "2026-10-18T04:35:54.593967+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\notice-unit-controls-01.log",
+        "bytes": 115,
+        "sha256": "c579efaa4a622775de6e0843f6cfd01607875b28d498cdbc73db1b135750f464"
+      },
+      "tests": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\test_release_checks.py"
+      ],
+      "started_utc": "2026-10-18T04:35:54.622130+00:00",
+      "ended_utc": "2026-10-18T04:36:03.217300+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\existing-release-controls-01.log",
+        "bytes": 3848,
+        "sha256": "4e94a19f3c3da1143ed49c4961f34b5dc7c195b9cd2a34e087bc988e93fc38bd"
+      },
+      "tests": {
+        "passed": 28,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": [
+        "C:/Users/1/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\parse_packager.ps1",
+        "-Path",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\build-geek-release.ps1"
+      ],
+      "started_utc": "2026-10-18T04:36:03.248225+00:00",
+      "ended_utc": "2026-10-18T04:36:03.968317+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\packager-ast-01.log",
+        "bytes": 77,
+        "sha256": "00fe95b63c078ae769dd74044a078f96b86592374a46fd046d9b71cd3799f626"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "verify-source"
+      ],
+      "started_utc": "2026-10-18T04:36:03.970333+00:00",
+      "ended_utc": "2026-10-18T04:36:04.350019+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\actual-source-notices-01.log",
+        "bytes": 6734,
+        "sha256": "da70f28647370e6a514fed32d1030fce47b32c1164016f0a82e7017c10f5da6c"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "verify-windows-archive",
+        "--archive",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-windows-x64-6a9fda95.zip"
+      ],
+      "started_utc": "2026-10-18T04:36:04.384283+00:00",
+      "ended_utc": "2026-10-18T04:36:04.790064+00:00",
+      "actual_exit_code": 1,
+      "expected_exit_code": 1,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\old-windows-new-notice-gate-01.log",
+        "bytes": 75,
+        "sha256": "7102caf9ad817958889bc308b51ef0c4a61e5ca6110bc033d34ce17f29ac8089"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "verify-apk",
+        "--apk",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-android-6a9fda95.apk"
+      ],
+      "started_utc": "2026-10-18T04:36:04.795312+00:00",
+      "ended_utc": "2026-10-18T04:36:05.124412+00:00",
+      "actual_exit_code": 1,
+      "expected_exit_code": 1,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\old-android-new-notice-gate-01.log",
+        "bytes": 74,
+        "sha256": "b0ef21af2457afe6d8797a23aa662515affb53401fd2da9e648b2995403b572a"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "copy-windows",
+        "--release-dir",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\real-runtime-format-controls-01\\WindowsRelease"
+      ],
+      "started_utc": "2026-10-18T04:36:05.179334+00:00",
+      "ended_utc": "2026-10-18T04:36:06.308826+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\copy-real-windows-notices-01.log",
+        "bytes": 6890,
+        "sha256": "6d32abd38253e28bcc01e6a3af1bc8d05541a06c5606864f361f03f8eb749e43"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "verify-windows-archive",
+        "--archive",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\real-runtime-format-controls-01\\windows-runtime-and-notices.fixture.zip"
+      ],
+      "started_utc": "2026-10-18T04:36:08.082236+00:00",
+      "ended_utc": "2026-10-18T04:36:08.812495+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\verify-real-windows-format-01.log",
+        "bytes": 7358,
+        "sha256": "23712b6e20ff4dd02a70f8f6425f522833fe639643235c8e557f0c7a3292d413"
+      }
+    },
+    {
+      "command": [
+        "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\media_notice_bundle.py",
+        "verify-apk",
+        "--apk",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\real-runtime-format-controls-01\\android-runtime-and-notices.fixture.zip"
+      ],
+      "started_utc": "2026-10-18T04:36:10.615491+00:00",
+      "ended_utc": "2026-10-18T04:36:11.292972+00:00",
+      "actual_exit_code": 0,
+      "expected_exit_code": 0,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\verify-real-android-format-01.log",
+        "bytes": 7508,
+        "sha256": "4ae2e0ddb075ea5040fe5d3db59811214032b583b2e679db42712b559f2c04f6"
+      }
+    }
+  ],
+  "format_only_archives": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\real-runtime-format-controls-01\\windows-runtime-and-notices.fixture.zip",
+      "bytes": 12639070,
+      "sha256": "10aa4e75d3e41d9ddafe104e19e58fa28befcd2b2a0b3f443efecbae23a29631"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\real-runtime-format-controls-01\\android-runtime-and-notices.fixture.zip",
+      "bytes": 12091100,
+      "sha256": "2a806a935a84522b81cee9f222ddbea37c7251bd051f5bc2b00f0d373b034d7a"
+    }
+  ],
+  "bundle_file_count_including_catalog": 26,
+  "bundle_content_file_count": 25,
+  "bundle_bytes_including_catalog": 292180,
+  "maximum_relative_notice_path_length": 58,
+  "runtime_bindings": {
+    "windows": [
+      {
+        "entry": "libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      }
+    ],
+    "android": [
+      {
+        "entry": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1"
+      },
+      {
+        "entry": "lib/x86_64/libmpv.so",
+        "bytes": 15816336,
+        "sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5"
+      }
+    ]
+  },
+  "fixed_official_text_fetch_receipts": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-01\\windows-notice-fetch-01.json",
+      "bytes": 1639,
+      "sha256": "80c2d34c22d46d7a2d6f0d02a2b7299336ccc1aa309f651146940f285d3f631a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-01\\ffmpeg-license-variants-fetch-01.json",
+      "bytes": 1201,
+      "sha256": "395ff8122e61d39697867276fef936a94c5e4f6531ea021b74bb90bd74910b3c"
+    }
+  ],
+  "first_attempt_preserved_failed_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-01\\result-01.json",
+    "bytes": 6616,
+    "sha256": "9633d3801ab33f36582dfced304d954aa3106f6b217aba24603d48159dea5c7c"
+  },
+  "first_attempt_failure": "Actual copy failed with WinError206; shorten only bundle destination names, preserving full commit/origin metadata and original notice bytes.",
+  "source_correspondence_confirmed": false,
+  "unresolved": [
+    {
+      "platform": "windows",
+      "id": "producer-recipe",
+      "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+    },
+    {
+      "platform": "windows",
+      "id": "static-dependencies-and-dirty",
+      "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+    },
+    {
+      "platform": "windows",
+      "id": "corresponding-source",
+      "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+    },
+    {
+      "platform": "android",
+      "id": "actual-checkout-and-dirty",
+      "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+    },
+    {
+      "platform": "android",
+      "id": "toolchain-and-link-map",
+      "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+    },
+    {
+      "platform": "android",
+      "id": "corresponding-source",
+      "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+    },
+    {
+      "platform": "windows",
+      "id": "angle-transitive-notice-mapping",
+      "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+    },
+    {
+      "platform": "all",
+      "id": "complete-notice-and-license-choice",
+      "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+    }
+  ],
+  "actual_packaging_build_executed": false,
+  "new_candidate_installed": false,
+  "source_note": "Only named 40 inputs were checked; no claim that all Rust/Flutter sources were revalidated by packaging controls.",
+  "limitations": [
+    "11 new controls and 28 existing release controls passed, with zero reported skips. Fixture link handling may use a mocked path guard when Windows lacks symlink privilege.",
+    "The old 6a9 candidates are rejected by the NEW notice gate for missing the bundle; their old contract/runtime results remain historical facts.",
+    "Positive ZIPs contain actual pinned MPV bytes and notices only. They are incomplete applications, not newly built or installable candidates.",
+    "PowerShell source AST and code entry wiring were checked; new Gradle asset packaging and final manifest remain to be built.",
+    "Known upstream notices and source URLs are delivered in source. Complete corresponding source, actual producer configurations/patches/link maps and other transitive notices remain unresolved.",
+    "No SDK/model/player/device/GUI/signing/public-distribution acceptance. Progress remains41/60."
+  ],
+  "archiver": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-license-bundle-preparation-20261018-02\\archive_result.py",
+    "bytes": 6197,
+    "sha256": "15c500e1c614312b22d210decc9c38616c585f37048223c47db0faef7aa26cf0"
+  }
+}

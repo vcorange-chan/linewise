@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+媒体通知遗漏已补源码与打包入口：共用26文件目录/固定来源清单绑定当前Win与双ABI mpv字节，两端复用同一校验模块；SkipChecks也必须先验源、复制/打包后验通知并在结束重核。11新增+28既有发布控制、PS解析及真实库字节的隔离格式正控通过，40命名输入/旧6a9两包不变；首轮WinError206已保留，改短包内路径后第二轮exit0。正式 `validation/media-runtime-notices-20261018-01.json`。这不是新包构建/安装或完整对应源码交付通过；8项producer/静态依赖/补丁/ANGLE来源缺口仍明确保留，现有6a9候选仍不含新通知。待下一固定源重建，不加检查点。
+
 6a9fda9 新ZIP实际接口24 passed与生产默认加载1 passed均零失败/零跳过，子命令及外层owner80183实际exit0；22新库完整性、896源/1795旧文件及原DB保全通过，正式 `validation/windows-ctc-native-contract-20261018-02.json`。测试副本经真实公开入口17→18升级，旧业务/raw/课程不变；首轮SDK沙箱写锁拒绝导致启动空转，定向停止后整体exit1原样保留，第二轮正常权限独立通过。已新增 `validation/releases/geek-candidate-6a9fda95.md` 并更新首次使用/人工清单指向新包；当前不再用旧bea测试后续TXT改动。真实模型、GUI及新APK安装仍未验，不加检查点。04:18:30Z无SDK/模型相关actor但空闲3,201,441,792B不足4GiB，未启动新模型尝试。
 
 6a9fda9 同源 Windows ZIP 与 headless 已实际构建完成（原 owner 77271、18660 均 terminal0），独立静态检查及正式归档均 exit0。ZIP 37,742,183B/SHA6d52aaa8…e436ec，DLL 10,622,976B/SHA675bb228…e52acb，headless 9,998,848B/SHA4a478c35…695d4；25成员与实际 Release 一致，896源和1795旧文件保全，见 `validation/windows-ctc-candidate-static-20261018-02.json`。最新包的实际接口/default loader、GUI、模型与设备验收仍另验，不加检查点。接口前置复核发现旧schema17测试DB在正常升级18后会被旧整行hash断言误判，正仅为自有测试副本补正常公开入口预迁移及旧业务数据不变检查，不改原库或产品断言。

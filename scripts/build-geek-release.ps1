@@ -13,6 +13,7 @@ $app = Join-Path $repo 'apps/linewise_app'
 $output = Join-Path $repo 'target/geek-release'
 $mediaSupport = Join-Path $repo 'crates/linewise-media/android/release_support.py'
 $releaseSupport = Join-Path $repo 'scripts/release_support.py'
+$runtimeNoticeSupport = Join-Path $repo 'scripts/media_notice_bundle.py'
 function Invoke-Checked([string]$Executable, [string[]]$Arguments) {
     & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Executable failed with exit code $LASTEXITCODE" }
@@ -24,6 +25,7 @@ function Read-Proof([string]$Script, [string[]]$Arguments) {
 }
 function Read-MediaProof([string[]]$Arguments) { Read-Proof $mediaSupport $Arguments }
 function Read-ReleaseProof([string[]]$Arguments) { Read-Proof $releaseSupport $Arguments }
+function Read-RuntimeNoticeProof([string[]]$Arguments) { Read-Proof $runtimeNoticeSupport $Arguments }
 function Get-ReleaseDigest([string]$Path) {
     $stream = [IO.File]::OpenRead($Path)
     $hasher = [Security.Cryptography.SHA256]::Create()
@@ -43,6 +45,10 @@ try {
     # This preflight is common to both platforms and cannot be skipped with
     # SkipChecks: explicit-library tests cannot prove the default app loader.
     $defaultLoader = Read-ReleaseProof @('verify-default-loader', '--repo', $repo)
+    # Verify source notices before any heavy build, including SkipChecks builds.
+    # This records known texts and unresolved producer-source information; it
+    # does not certify corresponding-source completeness or legal compliance.
+    $runtimeNoticeSource = Read-RuntimeNoticeProof @('verify-source')
     $nativeInputs = $null
     if ($Target -in @('Android', 'Both')) {
         if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_SDK_ROOT }
@@ -67,6 +73,7 @@ try {
         New-Item -ItemType Directory -Path $output -Force | Out-Null
         $artifacts = @()
         $mediaNotices = @()
+        $runtimeNotices = @()
         $androidSigning = $null
         $ctcRuntime = $null
         if ($Target -in @('Windows', 'Both')) {
@@ -76,10 +83,12 @@ try {
                 '--release-dir', $release,
                 '--manifest', (Join-Path $app 'build/windows/x64/install_manifest.txt'))
             $null = Read-MediaProof @('copy-windows-notice', '--directory', $release)
+            $null = Read-RuntimeNoticeProof @('copy-windows', '--release-dir', $release)
             $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
             Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip
             $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip)
+            $runtimeNotices += Read-RuntimeNoticeProof @('verify-windows-archive', '--archive', $zip)
             $artifacts += $zip
         }
         if ($Target -in @('Android', 'Both')) {
@@ -100,6 +109,7 @@ try {
             # CTC runtime identity is independent of the unchanged Whisper
             # adapter recipe and is mandatory even when SkipChecks is supplied.
             $ctcRuntime = Read-MediaProof @('verify-apk-ctc', '--apk', $apk, '--abi', 'arm64-v8a', '--abi', 'x86_64')
+            $runtimeNotices += Read-RuntimeNoticeProof @('verify-apk', '--apk', $apk)
             $expectedInputs = ConvertTo-Json -InputObject @($nativeInputs.native_inputs) -Depth 16 -Compress
             $packagedInputs = ConvertTo-Json -InputObject @($androidMedia.packaged_native_inputs) -Depth 16 -Compress
             if ($expectedInputs -ne $packagedInputs) { throw 'Native inputs changed during the release build.' }
@@ -118,6 +128,10 @@ try {
         if ((ConvertTo-Json $defaultLoader -Depth 8 -Compress) -ne (ConvertTo-Json $endingLoader -Depth 8 -Compress)) {
             throw 'Default loader inputs changed during packaging; retain artifacts without publishing a manifest.'
         }
+        $endingRuntimeNoticeSource = Read-RuntimeNoticeProof @('verify-source')
+        if ((ConvertTo-Json $runtimeNoticeSource -Depth 8 -Compress) -ne (ConvertTo-Json $endingRuntimeNoticeSource -Depth 8 -Compress)) {
+            throw 'Runtime notice source changed during packaging; retain artifacts without publishing a manifest.'
+        }
         $endingCommit = (& git rev-parse HEAD).Trim()
         $endingChanges = @(& git status --porcelain)
         if ($LASTEXITCODE -ne 0 -or $endingCommit -ne $commit -or $endingChanges.Count -gt 0) {
@@ -131,6 +145,8 @@ try {
             default_loader = $defaultLoader
             native_inputs = $nativeInputs
             media_notices = $mediaNotices
+            runtime_notice_source = $runtimeNoticeSource
+            runtime_notices = $runtimeNotices
             # Public certificate proof distinguishes development signing from a
             # confirmed distribution identity; the script never reads a key.
             android_signing = $androidSigning
