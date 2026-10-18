@@ -40,7 +40,25 @@
     "speech_profile_read": "Doubao speech model 2.0",
     "file_and_dictation_routes_both_read": true,
     "stored_credentials": "Nonempty masked UI fields only; no secret values extracted.",
-    "new_same_binary_close_and_restart_tested": false
+    "new_same_binary_close_and_restart_tested": true,
+    "normal_close": {
+      "pid": 29304,
+      "actual_exit": 0,
+      "forced": false,
+      "proof": "target/windows-8509-installation-20261019-01/gui-normal-close.json"
+    },
+    "cold_restart": {
+      "launch": "Explorer double-click of the same installed executable",
+      "actual_pid": 29620,
+      "start_local": "2026-10-19T03:38:16",
+      "visible_ready": true,
+      "same_course_two_sentences_and_translations_restored": true,
+      "sentence_2_learning_cursor_restored": true,
+      "text_profiles_and_all_four_routes_read_again": true,
+      "file_and_dictation_speech_routes_read_again": true,
+      "all_three_service_credentials_masked_nonempty": true,
+      "settings_changed_or_model_catalog_requested": false
+    }
   },
   "gui_course": {
     "source": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
@@ -57,6 +75,14 @@
     "playback_passed": false,
     "playback_observation": "Initial Play before media attachment produced a generic operation-failed notice. User then performed the existing media-preparation flow and explicitly reported sound is now audible. Whole mode-roundtrip and multi-sample listening acceptance remain incomplete.",
     "user_confirmed_audio_audible": true,
+    "cold_reopen_functional_playback": {
+      "sentence_2_play_button_changed_to_pause_then_returned_to_play": true,
+      "switch_to_continuous_while_paused_kept_sentence_2_and_paused_state": true,
+      "continuous_play_started_without_selecting_another_sentence": true,
+      "continuous_end_kept_sentence_2": true,
+      "audio_output_independently_measured": false,
+      "whole_roundtrip_matrix_completed": false
+    },
     "audible_confirmation": "User directly said 有声音了; this confirms current-course sound, not the complete playback acceptance matrix.",
     "diagnostic_limit": "Read-only diagnostic child processes again exposed inconsistent Windows MSIX-projected SQLite views. A backup probe saw an empty projected view and stopped before headless startup. No inference of user-data loss, no main/WAL merge or restoration, and no business replay followed.",
     "ui_input_paused": "Computer Use detected other input; latest observation showed continuous mode. Root stopped app input to avoid competing with the user.",
@@ -70,8 +96,7 @@
   ],
   "remaining": [
     "Actual GUI mode-roundtrip playback and independent material listening remain to verify.",
-    "Shared audio-import/Prepare media handoff is being fixed so the user need not select the same audio again.",
-    "Close and restart this installed binary, then reopen the course and settings.",
+    "Shared audio-import/Prepare media handoff was committed as a62fc15; rebuild and verify the new fixed package before claiming that automatic path passed in GUI.",
     "Real microphone interaction and user listening remain separate.",
     "Android fixed build/install is owned by the Android agent; not inferred from Windows.",
     "Build manifests retain unresolved third-party source/notice correspondence; this receipt grants no public distribution approval."
