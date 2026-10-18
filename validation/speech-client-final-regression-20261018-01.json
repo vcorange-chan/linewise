@@ -1,0 +1,47 @@
+{
+  "validation_id": "speech-client-final-regression-20261018-01",
+  "status": "passed_workspace_flutter_scope",
+  "test": {
+    "session": 91579,
+    "exit_code": 0,
+    "passed": 209,
+    "failed": 0,
+    "skipped": 31,
+    "log": "target/speech-config-ux-20261018-01/full-tests-04.log",
+    "sha256": "aefa7809639d70aab78e4661d667a69ef7f72ff3aea81331b7fd9fb9c4a79b50"
+  },
+  "analyze": {
+    "session": 67625,
+    "exit_code": 0,
+    "result": "No issues found",
+    "log": "target/speech-config-ux-20261018-01/full-analyze-04.log",
+    "sha256": "8bed7bcfb7047a8c16678e92318e73be594a4e77b02b6fa179660e722b132a94"
+  },
+  "source_inputs": {
+    "count": 88,
+    "before_after_equal": true,
+    "file": "target/speech-config-ux-20261018-01/full-inputs-04-before.json",
+    "sha256": "d877fd86dffbf4ecd211651821e6df83ea29cb53a597aab17076d2a0409d9f29"
+  },
+  "preserved_attempt": {
+    "session": 44734,
+    "outer_exit_code": 1,
+    "interrupted_before_test_output": true,
+    "test_output_bytes": 0,
+    "log": "target/speech-config-ux-20261018-01/full-tests-03.log",
+    "note": "Restricted SDK startup did not produce a Dart test run; preserved, not counted as a test-suite pass or failure."
+  },
+  "covered": [
+    "Speech usage/model labels and missing-use feedback",
+    "Real PCM waveform visibility and existing recording controls",
+    "Populated narrow layout cases",
+    "Selected audio file ownership, serial playback commands and stale-clock controls",
+    "Existing queue, settings and learning widget controls"
+  ],
+  "separate_actual_native_evidence": "validation/playback-source-track-ownership-20261018-01.md: 30 targeted passes, including three actual media_kit/libmpv silent-sink variants; exact target-file ownership checked.",
+  "limits": [
+    "31 explicit environment/native integration skips remain; no skipped check is counted passed.",
+    "Android installed candidate is still 711bd5f with observed playback failure. New integrated packages and physical workflows are pending.",
+    "No vendor quality, microphone sound, Android native lifecycle or five-material listening claim from this suite."
+  ]
+}

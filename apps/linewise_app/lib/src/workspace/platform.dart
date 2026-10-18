@@ -1104,14 +1104,12 @@ class MediaKitDevice implements PlaybackDevice {
         _rangeEnd = binding.playUntilMs;
       }
       if (_audio != audio) {
-        if (source != audio) {
-          await _commands.run(epoch, () {
-            _trace('track', epoch, view);
-            return player.setAudioTrack(
-              AudioTrack.uri(Uri.file(audio).toString()),
-            );
-          });
-        }
+        await _commands.run(epoch, () {
+          _trace('track', epoch, view);
+          return player.setAudioTrack(
+            AudioTrack.uri(Uri.file(audio).toString()),
+          );
+        });
         _audio = audio;
       }
       final seek = view['seek_ms'] as int?;

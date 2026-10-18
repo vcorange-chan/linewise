@@ -13,6 +13,7 @@ class _Native extends Fake implements NativePlayer {
   @override
   PlayerState state = PlayerState();
   final calls = <String>[];
+  String? selectedAudioUri;
   final properties = <String, String>{
     'pause': 'yes',
     'eof-reached': 'no',
@@ -86,6 +87,7 @@ class _Native extends Fake implements NativePlayer {
     bool synchronized = true,
   }) async {
     calls.add('audio-track');
+    selectedAudioUri = track.id;
   }
 
   @override
@@ -111,6 +113,34 @@ Map<String, dynamic> _view({
 };
 
 void main() {
+  test('returning from clean to source/raw selects the requested file before restoring shared position', () async {
+    final native = _Native();
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (_) async {},
+    );
+    addTearDown(device.dispose);
+    await device.apply(_view(playing: false));
+    await device.apply({
+      ..._view(generation: 8, playing: false),
+      'audio_path': 'clean.wav',
+    });
+    expect(native.selectedAudioUri, Uri.file('clean.wav').toString());
+    final beforeReturn = native.calls.length;
+    // Mode carries the shared position without an explicit seek. The actual
+    // track change must select raw/source and restore that position in order.
+    await device.apply(_view(generation: 9, position: 1675));
+    expect(native.selectedAudioUri, Uri.file('course.wav').toString());
+    expect(native.calls.sublist(beforeReturn), [
+      'pause',
+      'audio-track',
+      'seek:1675',
+      'play',
+    ]);
+    expect(native.state.position.inMilliseconds, 1675);
+    expect(native.state.playing, isTrue);
+  });
+
   test(
     'playback trace accepts only finite numbers, booleans and fixed enums',
     () {
