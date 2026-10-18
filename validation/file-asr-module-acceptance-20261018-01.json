@@ -1,0 +1,52 @@
+{
+  "validation_id": "file-asr-module-acceptance-20261018-01",
+  "status": "accepted_user_defined_module_scope",
+  "source_commit": "b5400d3",
+  "created_utc": "2026-10-18T10:38:54.6627289Z",
+  "scope": "Merged original 62-64: shared file-ASR adapters and API availability, normalized output reuses existing Whisper course pipeline. No per-vendor full-client retest/build.",
+  "api_availability": {
+    "quote": "我已经验证过了，api都可用。",
+    "evidence_source": "User confirmation in this conversation",
+    "independently_reprobed_by_agent": false
+  },
+  "transports": {
+    "elevenlabs": "Multipart recording-file ASR, scribe_v1/scribe_v2",
+    "doubao": "Allowed fallback: paced local-file WS, bigmodel; not recording-file flash HTTP",
+    "openai": "Multipart recording-file ASR, whisper-1"
+  },
+  "evidence": {
+    "shared_pipeline": {
+      "failed": 0,
+      "passed": 3,
+      "includes": "Cloud identity persisted; service switch conflicts; existing queue/App/SQLite success and replay without local model or extra dispatch",
+      "log": {
+        "sha256": "9f859fbcb360c2cff4756dad171cee579ec4d0ce207e0bf0c8f099dcf8105177",
+        "path": "target/speech-services-regression-20261018-01/identity-and-runtime-01.log"
+      }
+    },
+    "shared_cue_app": {
+      "failed": 0,
+      "passed": 1,
+      "includes": "Declared segment and word cues produce same sentence and preserve evidence/replay",
+      "log": {
+        "sha256": "7129091535ca19b051b927cfa73d171c050fcbb10b7fa165784ccaff4314f8d6",
+        "path": "target/speech-services-regression-20261018-01/shared-cue-app-01.log"
+      }
+    },
+    "provider_file_contract": {
+      "failed": 0,
+      "passed": 11,
+      "includes": "Multipart raw preservation, normalized output, official binary/gzip WS, failures and source identity",
+      "log": {
+        "sha256": "d91f9d28147088d215237bccc9c71dda4dc1592147617c91c2aec64f18e782a2",
+        "path": "target/speech-services-regression-20261018-01/provider-fixes-02.log"
+      }
+    }
+  },
+  "limits": [
+    "Does not claim a new real-account vendor API call by OMP or vendor recognition quality.",
+    "Does not complete real external-service course chain, final Windows/Android packages, microphone device checks or human playback listening.",
+    "OpenAI 25 MB file limit remains; Doubao local deadline includes paced duration but does not prove vendor accepts a four-hour WS session."
+  ],
+  "progress_after": "42/65 = 64.6%"
+}
