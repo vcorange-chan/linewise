@@ -137,7 +137,7 @@ fn recovery_child() {
             journal.raw_response("stable-task").unwrap().unwrap(),
             br#"{"actual_response":42}"#
         );
-        assert_eq!(journal.trace("stable-task").unwrap().len(), 5);
+        assert_eq!(journal.trace("stable-task").unwrap().len(), 3);
     }
 }
 
@@ -152,8 +152,6 @@ fn killed_process_never_resends_unknown_requests_or_invents_missing_response() {
         "AfterProvider",
         "PartialTransaction",
         "ResponsePersisted",
-        "Parsed",
-        "StateAdvanced",
     ] {
         let nonce = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -201,6 +199,73 @@ fn killed_process_never_resends_unknown_requests_or_invents_missing_response() {
             sent.lines().count(),
             expected,
             "no duplicate sends at {phase}"
+        );
+    }
+}
+
+#[test]
+fn legacy_parsed_and_advanced_checkpoints_replay_raw_without_new_writes_or_sends() {
+    use linewise_core::{cachekey::content_hash, DispatchStep};
+    for last_step in [DispatchStep::Parsed, DispatchStep::StateAdvanced] {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/recovery-tests")
+            .join(format!(
+                "legacy-{}-{nonce}-{last_step:?}",
+                std::process::id()
+            ));
+        std::fs::create_dir_all(&root).unwrap();
+        let stores = SqliteStores::open(root.join("state.sqlite")).unwrap();
+        let raw = br#"{"actual_response":42}"#;
+        let mut checkpoint = Checkpoint {
+            task_id: "stable-task".into(),
+            request_hash: content_hash(b"stable request"),
+            step: DispatchStep::Dispatched,
+            response_hash: None,
+        };
+        stores.checkpoints.save(&checkpoint).unwrap();
+        checkpoint.step = DispatchStep::Sent;
+        stores.checkpoints.save(&checkpoint).unwrap();
+        checkpoint.step = DispatchStep::ResponsePersisted;
+        checkpoint.response_hash = Some(content_hash(raw));
+        stores.checkpoints.save_response(&checkpoint, raw).unwrap();
+        checkpoint.step = DispatchStep::Parsed;
+        stores.checkpoints.save(&checkpoint).unwrap();
+        if last_step == DispatchStep::StateAdvanced {
+            checkpoint.step = DispatchStep::StateAdvanced;
+            stores.checkpoints.save(&checkpoint).unwrap();
+        }
+        let original_trace = stores.checkpoints.trace("stable-task").unwrap();
+        drop(stores);
+        let reopened = SqliteStores::open(root.join("state.sqlite")).unwrap();
+        let provider = Provider {
+            root: root.clone(),
+            phase: "legacy".into(),
+            resume: true,
+        };
+        let parsed: serde_json::Value = futures::executor::block_on(executor::execute(
+            &*reopened.checkpoints,
+            &provider,
+            "stable-task",
+            b"stable request",
+        ))
+        .unwrap();
+        assert_eq!(parsed, serde_json::json!({"actual_response": 42}));
+        assert!(!root.join("requests").exists());
+        assert_eq!(
+            reopened.checkpoints.trace("stable-task").unwrap(),
+            original_trace
+        );
+        assert_eq!(
+            reopened
+                .checkpoints
+                .raw_response("stable-task")
+                .unwrap()
+                .unwrap(),
+            raw
         );
     }
 }

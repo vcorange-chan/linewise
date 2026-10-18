@@ -118,7 +118,6 @@ pub struct ChunkStagePort {
     io: Arc<dyn ChunkSessionIo>,
     plan_id: String,
     serial: Mutex<()>,
-    last_failure: Mutex<Option<(NativeStageKey, ChunkStageFailure)>>,
 }
 impl ChunkStagePort {
     pub fn new(
@@ -135,16 +134,7 @@ impl ChunkStagePort {
             io,
             plan_id,
             serial: Mutex::new(()),
-            last_failure: Mutex::new(None),
         }
-    }
-    pub fn failure(&self, key: &NativeStageKey) -> Option<ChunkStageFailure> {
-        self.last_failure
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .as_ref()
-            .filter(|(saved, _)| saved == key)
-            .map(|(_, failure)| *failure)
     }
     fn current(&self, key: &NativeStageKey) -> Result<NativeStageRecord, ChunkError> {
         self.stages
@@ -348,9 +338,7 @@ impl NativeStagePort for ChunkStagePort {
         let mut in_flight = None;
         let admission = self.io.begin_execution(record);
         let mut result = match (&mut state, admission) {
-            (Ok(state), Ok(())) if Self::plan_matches(record, state.plan()) => {
-                self.infer(record, &coordinator, state, &mut in_flight)
-            }
+            (Ok(state), Ok(())) => self.infer(record, &coordinator, state, &mut in_flight),
             (_, Err(error)) => Err(error.into()),
             _ => Err(ChunkStageFailure::InvalidEvidence),
         };
@@ -397,8 +385,6 @@ impl NativeStagePort for ChunkStagePort {
                 _ => NativeOutcome::Failed,
             }
         };
-        *self.last_failure.lock().unwrap_or_else(|p| p.into_inner()) =
-            result.err().map(|failure| (record.key.clone(), failure));
         NativeCall {
             artifact,
             outcome,

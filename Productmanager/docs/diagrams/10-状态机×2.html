@@ -79,6 +79,7 @@ th{background:#11161d;color:var(--mut)}
         <span class="st stage">export</span>
       </div>
       <div style="font-size:11px;color:var(--mut);margin-top:8px">自环：asr provider 可重试错误（上限内）；rewrite ④ 三校验失败重试 ≤2。<b style="color:#a5d0ff">Active 内派发偏序（DispatchStep，ADR-U0-05）：Dispatched 落盘→Sent→ResponsePersisted→Parsed→StateAdvanced；网络副作用前必有 Dispatched；Ambiguous 落 AwaitingRetry 只沿原 task_id 查账（ADR-U0-06）。</b>每 stage 迁移 → TaskStageChanged{stage,percent}（percent 单调非减·每 stage 至少一条·终态必达携最终值；200ms 为实现值）。</div>
+      <div style="font-size:11px;color:var(--mut);margin-top:8px">实现说明（2026-10-18）：共享 executor 只持久化到 ResponsePersisted；解析从已存 raw 重放，业务推进由调用者另行提交。保留 Parsed / StateAdvanced 枚举及旧记录读取，不要求每次解析额外落盘，也不以 executor 内写入冒充业务已提交。</div>
     </div>
 
     <div class="sidegrid">

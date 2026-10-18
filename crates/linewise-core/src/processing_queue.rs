@@ -184,7 +184,14 @@ pub fn queue_allowed_actions(facts: QueueActionFacts) -> Vec<ProcessingAction> {
         facts.state,
         TaskLifecycle::Active | TaskLifecycle::Restoring
     ) || facts.business_completed;
-    if !facts.cancel_requested
+    // A crash can retain accepted cancellation intent in Interrupted. That
+    // intent must not hide the explicit action which now settles cancellation.
+    let cancellation_pending = facts.cancel_requested
+        && matches!(
+            facts.state,
+            TaskLifecycle::Active | TaskLifecycle::Restoring | TaskLifecycle::Cancelling
+        );
+    if !cancellation_pending
         && transition(facts.state, QueueTransition::RequestCancel).is_ok()
         && !(facts.own_native_busy && cancellation_releases)
     {
@@ -258,6 +265,40 @@ pub const fn stage_rank(stage: Stage) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recovered_cancellation_can_finish_only_after_its_native_domain_stopped() {
+        use ProcessingAction as A;
+        use TaskLifecycle as S;
+        for own_native_busy in [false, true] {
+            let actions = queue_allowed_actions(QueueActionFacts {
+                state: S::Interrupted,
+                cancel_requested: true,
+                is_fifo_head: true,
+                native_busy: own_native_busy,
+                own_native_busy,
+                business_completed: false,
+            });
+            assert_eq!(
+                actions,
+                if own_native_busy {
+                    vec![]
+                } else {
+                    vec![A::Cancel, A::Resume]
+                }
+            );
+        }
+        for state in [S::Active, S::Restoring, S::Cancelling] {
+            assert!(queue_allowed_actions(QueueActionFacts {
+                state,
+                cancel_requested: true,
+                is_fifo_head: true,
+                native_busy: false,
+                own_native_busy: false,
+                business_completed: false,
+            })
+            .is_empty());
+        }
+    }
     #[test]
     fn action_projection_uses_transitions_and_never_grants_native_retry_authority() {
         use ProcessingAction as A;

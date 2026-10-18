@@ -94,7 +94,7 @@ fn user_retry_requires_durable_safe_error_and_keeps_one_checkpoint_chain() {
             audit.last().unwrap().event,
             DispatchAuditEvent::ResponsePersisted { .. }
         ));
-        assert_eq!(stores.checkpoints.trace("task-retry").unwrap().len(), 5);
+        assert_eq!(stores.checkpoints.trace("task-retry").unwrap().len(), 3);
         assert_eq!(
             run(&*stores.checkpoints, &provider).unwrap(),
             serde_json::json!({"answer":42})

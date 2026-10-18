@@ -220,10 +220,6 @@ impl crate::App {
     pub fn cancellation_token(&self) -> CancellationToken {
         self.cancellation.clone()
     }
-    /// 只在用户明确发起新操作/重试时由入口调用；流水线阶段间不能reset。
-    pub fn reset_cancellation(&self) {
-        self.cancellation.reset();
-    }
     pub fn check_cancelled(&self) -> Result<(), crate::AppError> {
         if self.cancellation.is_cancelled() {
             Err(crate::AppError::Cancelled)
@@ -237,6 +233,19 @@ impl crate::App {
 mod tests {
     use super::*;
     use std::sync::atomic::AtomicUsize;
+    #[test]
+    fn poisoned_probe_does_not_clear_cancellation_when_installing_a_new_scope() {
+        let token = CancellationToken::default();
+        let other = token.clone();
+        assert!(std::thread::spawn(move || {
+            let _guard = other.probe.lock().unwrap();
+            panic!("injected probe owner failure");
+        })
+        .join()
+        .is_err());
+        let _scope = token.reset_and_install_probe(Arc::new(|| false));
+        assert!(token.shared_flag().load(Ordering::Acquire));
+    }
     struct Fixture {
         calls: AtomicUsize,
         token: CancellationToken,

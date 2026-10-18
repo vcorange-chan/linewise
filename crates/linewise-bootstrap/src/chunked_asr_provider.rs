@@ -95,11 +95,9 @@ impl ChunkedAsrProvider {
     fn plan(
         &self,
         task: &str,
-        request: &[u8],
+        input: &LocalAsrRequest,
         request_hash: &str,
     ) -> Result<AsrChunkPlan, ProviderError> {
-        let input: LocalAsrRequest = serde_json::from_slice(request)
-            .map_err(|_| Self::invalid("invalid local ASR request"))?;
         if input.operation != "transcribe_audio" {
             return Err(Self::invalid("unsupported local ASR operation"));
         }
@@ -132,7 +130,7 @@ impl ChunkedAsrProvider {
             source_pcm_hash: hash,
             model_hash: model.sha256.clone(),
             engine_recipe_hash: self.context.engine_recipe_hash.clone(),
-            language: input.language,
+            language: input.language.clone(),
             sample_rate: info.sample_rate_hz,
             channels: info.channels,
             total_frames: info.frames,
@@ -162,15 +160,15 @@ impl ChunkedAsrProvider {
                 .map(|s| s.plan.parent_request_hash.as_str())
                 .ok_or_else(|| Self::ambiguous(task))?,
         };
-        let plan = self.plan(task, request, request_hash)?;
+        let input: LocalAsrRequest = serde_json::from_slice(request)
+            .map_err(|_| Self::invalid("invalid local ASR request"))?;
+        let plan = self.plan(task, &input, request_hash)?;
         if saved.as_ref().is_some_and(|s| s.plan != plan) {
             return Err(Self::invalid("original ASR plan input or recipe changed"));
         }
         if fresh.is_none() && saved.is_none() {
             return Err(Self::ambiguous(task));
         }
-        let input: LocalAsrRequest = serde_json::from_slice(request)
-            .map_err(|_| Self::invalid("invalid local ASR request"))?;
         let path = Path::new(&input.audio_path)
             .canonicalize()
             .map_err(|_| Self::invalid("source PCM unavailable"))?;

@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **共享评审修复已完整回归，客户端另在执行。** 原会话23012实际exit0：全workspace/all-features测试652 passed/0 failed/20 ignored、严格Clippy通过；316输入及71处literal include前后与归档时一致，正式 `validation/overdefense-rust-regression-20261018-01.json`。本批复用ASR首次解析、去掉重复plan guard/测试字段；executor不再新写Parsed/StateAdvanced，旧记录仍只读raw恢复；保留poison取消保护；修复重启后已受理取消的Interrupted任务被隐藏Cancel，未Stopped native仍不释放。两对状态图补实现说明，check-drift23对通过（仅标题/ADR守门）。用户API已保存并确认保留；Flutter原会话55567正在执行，尚无终态；新包须等本批完成后另冻结，35a不含此批，仍41/60。
+
 - **35a新包实际接口也已闭合，当前测试索引切到35a。** 原root会话46185实际exit0；24接口+1默认加载实际passed/0failed/0skip，22新测试库、旧库自有副本正常升级及929源/2802旧文件保全成立。正式 `validation/windows-notices-native-contract-20261018-01.json` 55,738B/SHAa6954c07d4ee00341502b2b6489b739281c66f4454bcce09fa7480ac3bde9e77；索引 `validation/releases/geek-candidate-35a8c1b5.md`。不是可见GUI、模型或手机验收。main评审修复完整Rust回归已启动，原会话23012，期间冻结Rust输入，不并行模型或其他SDK；仍41/60。
 
 - **35a Windows 与同源 headless 已完成，独立静态检查已归档，实际接口检查正在运行。** Windows 原构建会话43792、headless93338、静态62448均实际exit0。Windows ZIP 37,852,461B/SHA84ed3bf4e7aa987860daf9f7287ea179203fed9df26b665b44a73ec2f10604bf；正式 `validation/windows-notices-candidate-static-20261018-01.json` 25,384B/SHA8d05c5b4ea16a65e036ae9b198f54d0a350fcf7bba4d93c0912989f03a706ae9。929冻结源与2802旧文件保全、实际通知绑定通过；不是GUI/模型/手机通过。root会话46185现独占SDK运行同源接口，W映射仍归此轮，结束前不得核销。用户已本人完成手机安全/USB授权，ADB识别在线；等待其在App保存API，不读取密钥。main另有过度防御精简与设置读取竞态修复待回归，35a不含这些修改；仍41/60。

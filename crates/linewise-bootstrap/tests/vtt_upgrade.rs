@@ -220,7 +220,7 @@ fn old_v1_saved_raw_replays_under_original_task_and_keeps_original_content() {
     assert_eq!(material.processing_fingerprint, fingerprint(&input, 1));
     assert_eq!(
         stores.checkpoints.latest(&task).unwrap().unwrap().step,
-        DispatchStep::StateAdvanced
+        DispatchStep::ResponsePersisted
     );
     assert_eq!(stores.checkpoints.dispatch_audit(&task).unwrap().len(), 2);
     let sql = rusqlite::Connection::open(path).unwrap();

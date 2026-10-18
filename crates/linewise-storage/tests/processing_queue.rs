@@ -225,6 +225,116 @@ fn native_unknown_removes_release_actions_but_active_cancel_intent_is_available(
 }
 
 #[test]
+fn accepted_cancel_after_reopen_can_finish_without_resume_but_unknown_native_still_blocks() {
+    use linewise_core::{
+        native_stage::{NativeFileRef, NativeStageOperation, NativeStageRequest},
+        processing_queue::ProcessingAction as A,
+    };
+    for native_busy in [false, true] {
+        let path = database();
+        let stores = SqliteStores::open(&path).unwrap();
+        let first = command(103);
+        let second = command(104);
+        stores.queue.enqueue(&first, None).unwrap();
+        stores.queue.enqueue(&second, None).unwrap();
+        let old_worker = worker(&stores, "old-cancelling");
+        let active = stores.queue.claim_next(&old_worker).unwrap().unwrap();
+        if native_busy {
+            let request = NativeStageRequest::new(
+                content_hash(b"cancel-recovery-decode"),
+                NativeStageOperation::Decode {
+                    source: NativeFileRef {
+                        path: "owned/source".into(),
+                        sha256: content_hash(b"source"),
+                        byte_len: 6,
+                    },
+                },
+            )
+            .unwrap();
+            stores
+                .native_stages
+                .permit(
+                    &old_worker,
+                    &first.request_id,
+                    active.generation,
+                    &request,
+                    "broker",
+                    "cancel-recovery/output",
+                )
+                .unwrap();
+        }
+        let cancelling = stores
+            .queue
+            .cancel(&first.request_id, active.revision)
+            .unwrap();
+        assert_eq!(cancelling.state, TaskLifecycle::Cancelling);
+        assert!(cancelling.cancel_requested);
+        assert!(stores.queue.claim_next(&old_worker).unwrap().is_none());
+        drop(stores);
+
+        let reopened = SqliteStores::open(&path).unwrap();
+        let current_worker = worker(&reopened, "new-cancelling");
+        let interrupted = reopened
+            .queue
+            .recover(&current_worker)
+            .unwrap()
+            .pop()
+            .unwrap();
+        reopened.native_stages.recover(&current_worker).unwrap();
+        assert_eq!(interrupted.state, TaskLifecycle::Interrupted);
+        assert!(interrupted.cancel_requested);
+        assert_eq!(interrupted.command, first);
+        assert_eq!(interrupted.generation, active.generation);
+        // Startup does not silently finish intent or advance the next job.
+        assert!(reopened
+            .queue
+            .claim_next(&current_worker)
+            .unwrap()
+            .is_none());
+        let actions = reopened.queue.actions(&first.request_id).unwrap().unwrap();
+        let overview = reopened.queue.overview().unwrap();
+        assert_eq!(overview.jobs[0].allowed_actions, actions.allowed_actions);
+        if native_busy {
+            assert!(actions.allowed_actions.is_empty());
+            assert!(reopened
+                .queue
+                .cancel(&first.request_id, interrupted.revision)
+                .is_err());
+            assert!(reopened
+                .queue
+                .claim_next(&current_worker)
+                .unwrap()
+                .is_none());
+            assert_eq!(
+                reopened.queue.get(&first.request_id).unwrap().unwrap(),
+                interrupted
+            );
+        } else {
+            assert_eq!(actions.allowed_actions, vec![A::Cancel, A::Resume]);
+            assert!(reopened
+                .queue
+                .cancel(&first.request_id, cancelling.revision)
+                .is_err());
+            let cancelled = reopened
+                .queue
+                .cancel(&first.request_id, interrupted.revision)
+                .unwrap();
+            assert_eq!(cancelled.state, TaskLifecycle::Cancelled);
+            assert!(cancelled.cancel_requested);
+            assert_eq!(cancelled.command, first);
+            assert_eq!(cancelled.generation, active.generation);
+            assert_eq!(
+                reopened.queue.cancel(&first.request_id, 0).unwrap(),
+                cancelled
+            );
+            let next = reopened.queue.claim_next(&current_worker).unwrap().unwrap();
+            assert_eq!(next.command, second);
+            assert_eq!(next.state, TaskLifecycle::Active);
+        }
+    }
+}
+
+#[test]
 fn stable_fifo_single_active_depth_capacity_and_completed_replay() {
     let stores = SqliteStores::memory().unwrap();
     let lease = worker(&stores, "one");

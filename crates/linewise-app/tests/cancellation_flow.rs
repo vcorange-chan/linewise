@@ -103,7 +103,7 @@ fn cancel_during_call_does_not_need_app_lock_and_raw_response_is_saved_before_st
         futures::executor::block_on(app.process_subtitle(subtitle(), 101)),
         Err(AppError::Cancelled)
     ));
-    app.reset_cancellation();
+    assert!(app.cancellation_token().reset_unscoped());
     let result = futures::executor::block_on(app.process_subtitle(subtitle(), 102)).unwrap();
     assert_eq!(result.material_id, source_hash);
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
@@ -163,7 +163,7 @@ fn cancelled_asr_keeps_raw_without_starting_grouping_and_explicit_retry_uses_it(
     let (mut app, result) = worker.join().unwrap();
     assert!(matches!(result, Err(AppError::Cancelled)));
     assert_eq!(grouping.0.load(Ordering::SeqCst), 0);
-    app.reset_cancellation();
+    assert!(app.cancellation_token().reset_unscoped());
     assert!(futures::executor::block_on(app.process_audio(retry, provider.clone(), 101)).is_ok());
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
     assert_eq!(grouping.0.load(Ordering::SeqCst), 1);

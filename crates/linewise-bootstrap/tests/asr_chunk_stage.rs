@@ -4,7 +4,7 @@
 mod fixture;
 use fixture::{encode, Fixture};
 use linewise_bootstrap::{
-    asr_chunk_stage::{ChunkSessionError, ChunkSessionIo, ChunkStageFailure, ChunkStagePort},
+    asr_chunk_stage::{ChunkSessionError, ChunkSessionIo, ChunkStagePort},
     asr_chunks::chunk_final_path,
     native_stage::{NativeOutcome, NativeStagePort},
 };
@@ -336,7 +336,6 @@ fn cancel_mid_second_chunk_keeps_first_and_does_not_start_third() {
         .raw_chunk(&f.plan.id().unwrap(), 0)
         .unwrap()
         .is_some());
-    assert_eq!(port.failure(&f.key), Some(ChunkStageFailure::Cancelled));
 }
 
 #[test]

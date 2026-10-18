@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+共享评审修复本轮完整Rust652 passed/0fail/20ignored及严格Clippy通过，原会话23012实际exit0，见 `validation/overdefense-rust-regression-20261018-01.json`；旧checkpoint兼容及重启取消/FIFO边界均有实际控制。用户API已确认保存，客户端会话55567正在执行；最新包/真实API流程仍待验，不加检查点。
+
 35a新候选24项接口+1项默认加载实际passed/0fail/0skip，原会话46185实际exit0；正式 `validation/windows-notices-native-contract-20261018-01.json`，测试包索引已切到35a。main评审修复另在完整Rust回归（原会话23012），不移记到已冻结的包；仍41/60。
 
 35a Windows ZIP、同源headless与独立静态检查实际exit0，正式 `validation/windows-notices-candidate-static-20261018-01.json`；同源实际接口检查正在原会话46185执行，结果尚未计入。手机授权用户已处理、ADB在线，API保存与真实流程仍待验。main的评审精简和设置竞态修复另待回归，不能移记到35a；检查点仍41/60。

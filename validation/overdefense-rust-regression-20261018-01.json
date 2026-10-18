@@ -1,0 +1,842 @@
+{
+  "recorded_at_utc": "2026-10-18T06:03:18.967004+00:00",
+  "status": "passed_windows_host_rust_regression_not_GUI_or_device_acceptance",
+  "actual_tool_session": 23012,
+  "actual_tool_terminal_exit_code": 0,
+  "change": [
+    "Parse local ASR request once; remove repeated plan match and test-only failure bookkeeping.",
+    "New executor writes stop at saved raw response; legacy Parsed/StateAdvanced remain readable.",
+    "Recovered accepted cancellation remains explicitly cancellable after native exit; active fences remain.",
+    "Preserve poisoned-probe cancellation; remove unused App reset wrapper."
+  ],
+  "execution": {
+    "started_at": "2026-10-18T05:52:48.525317+00:00",
+    "input_count": 316,
+    "real_model_requested": false,
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "LINEWISE_*": "not passed"
+    },
+    "phases": [
+      {
+        "phase": "full-rust-test",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "test",
+          "--offline",
+          "--workspace",
+          "--all-features",
+          "-j",
+          "1",
+          "--",
+          "--test-threads=1"
+        ],
+        "started_at": "2026-10-18T05:52:48.525317+00:00",
+        "ended_at": "2026-10-18T06:01:13.209527+00:00",
+        "exit_code": 0,
+        "log": "target\\overdefense-rust-regression-20261018-01\\full-rust-test.log",
+        "log_sha256": "7ba955dcc60d9ab9c165953a6180b6c3de49e0ab8b18d4b0f69cf6cc2811a94a",
+        "passed": 652,
+        "failed": 0,
+        "ignored": 20,
+        "test_result_summaries": 102
+      },
+      {
+        "phase": "strict-clippy",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "clippy",
+          "--keep-going",
+          "--offline",
+          "--workspace",
+          "--all-features",
+          "--all-targets",
+          "-j",
+          "1",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_at": "2026-10-18T06:01:13.214566+00:00",
+        "ended_at": "2026-10-18T06:02:23.230523+00:00",
+        "exit_code": 0,
+        "log": "target\\overdefense-rust-regression-20261018-01\\strict-clippy.log",
+        "log_sha256": "e43217eae4cb3c2505817a35cf0d8e4a1aad8feeaa0b5c520934ba298b5d045b"
+      }
+    ],
+    "ended_at": "2026-10-18T06:02:25.371785+00:00",
+    "inputs_before_after_equal": true,
+    "include_manifest_before_after_equal": true,
+    "changed_inputs": [],
+    "exit_code": 0
+  },
+  "independently_recounted": {
+    "passed": 652,
+    "failed": 0,
+    "ignored": 20
+  },
+  "runner": {
+    "path": "target/overdefense-rust-regression-20261018-01/run.py",
+    "bytes": 6600,
+    "sha256": "3efa22fe775f6bb48b6e13ea6870fb996fafe581ef877d8f2cf2201b8e682599"
+  },
+  "raw_result": {
+    "path": "target/overdefense-rust-regression-20261018-01/result.json",
+    "bytes": 1790,
+    "sha256": "58cb1252fb6c3ebfe78a3c391e787d86ce0be991b881157c6db305b314150b3e"
+  },
+  "inputs_count": 316,
+  "inputs_before_after_and_current_equal": true,
+  "inputs": {
+    "Cargo.lock": "e6216bff21b56a3ca5c2810bd6319cfdc457809b88ee166707bf87eed6beba08",
+    "Cargo.toml": "ae0745e8002929745ab413927f89a7b36f96e7001d220c2c8514df166fe31f1f",
+    "apps/linewise_app/android/app/build.gradle.kts": "00861424733ed77331a1e9d90bb44c59c08011b6c16977f582a3158cf83a76d1",
+    "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc",
+    "crates/linewise-app/Cargo.toml": "3a5f85b86e79124de0818441a29a647c785df757d0ef12097e0a28a5c4dd1c85",
+    "crates/linewise-app/src/audio_import.rs": "1c3e720a9f97b91e8b6986ccd99d980fcb1316729c41e21a99022cd0c7cef0de",
+    "crates/linewise-app/src/cancellation.rs": "2ade33d00e5e045e94c4ed10c57f3a28ba8af77ccfc98dd7a8aa42048f90ed37",
+    "crates/linewise-app/src/contract.rs": "fb7b8ea4efd048bfc4d31f5a47225601a822fd9aeac7880359f9cc71179e83b9",
+    "crates/linewise-app/src/executor.rs": "48f512f680593488d0fde87f24b8a11a632c185a4c71fa5cf49b502c11080709",
+    "crates/linewise-app/src/file_commands.rs": "b1afcc2ef62228ad0857b7f301f291b62c012a254a74a5914ebe0172c1479d78",
+    "crates/linewise-app/src/grouping.rs": "350d3f2685bc49e8fd12a2be183eb25551f4503f8d6003d4cc4b724562960954",
+    "crates/linewise-app/src/lib.rs": "0b63030ec57cf27c4b5034a42b625e986369c66a4e8b86068a6a9a2b1aff0e3a",
+    "crates/linewise-app/src/local_provider.rs": "eda6243053d6cbbd0529987b6ec04a52937eda77fd1d34c9586f7a327dd0a0a4",
+    "crates/linewise-app/src/playback.rs": "9821b947eb06f7f17e5af848f9ac4b0a7e06e81beef064fd8c51a6cd068d26e6",
+    "crates/linewise-app/src/preparation.rs": "042f3932d8af3f150c90cb43157808160a58f695de8570f9ab48e7945ed13f8c",
+    "crates/linewise-app/src/processing_progress.rs": "151ec91ea528db787635544ebee210d970544b9377c11bdfb95a6769fea4133b",
+    "crates/linewise-app/src/review.rs": "465a2c8efa8f42261ebaf073c29b4905f9c445a21975b46342b3549d084d3dda",
+    "crates/linewise-app/src/study.rs": "a24b0f9918dc8860d21eaed1e8e70ccd07cd133dd760d4beb6b0152743960d5e",
+    "crates/linewise-app/src/text_import.rs": "49e6b0c830125ea5f0db02eb6df950bbf674aa4b3fc607bbe2059871ec557dee",
+    "crates/linewise-app/src/workspace.rs": "514bd6e9cfb9f57879239f64f8488efc38f8de371ccb4955dba981acdcce1f8c",
+    "crates/linewise-app/tests/audio_import.rs": "e387ecd36ed47950f40af1b9f44f464d1597d7108d905466485a149563735b17",
+    "crates/linewise-app/tests/bounded_import.rs": "a488560eae9ae93d0b94d48e73437646989f36b5f183ac0ccecb41cfc6b467a5",
+    "crates/linewise-app/tests/cancellation_flow.rs": "f0be736e274417185ec2544951fea64690affff715eeb4838f327abf9e41cb83",
+    "crates/linewise-app/tests/cancellation_probe.rs": "dfee4ee2f96788d60d23a2a2b7b8403f56c1a57ff77966c9a500bc4f8717fa08",
+    "crates/linewise-app/tests/dispatch_audit_process.rs": "7d457d71aa90836146f8975b6f67b005ce0354c23ac1cc6f282ffbffa00306c2",
+    "crates/linewise-app/tests/dispatch_retry.rs": "12df849246f19f2ebfaa1746704fa709595e798861a29ee128e29c97f9036566",
+    "crates/linewise-app/tests/grouping_seams.rs": "4c7a54011eaf8f7ebf445bd51ea7713572ffe9c17d9d8fde37a66a7f8606e545",
+    "crates/linewise-app/tests/http_dispatch.rs": "40f14cc7067617076b50affb5d36f5e6b9572bcf12850e9361248540f1c89c2c",
+    "crates/linewise-app/tests/local_chunk_dispatch.rs": "f7dc71f7375937cd9da431bcfcdf4ae784f8dd97b904d59f63781aa752388780",
+    "crates/linewise-app/tests/local_provider.rs": "c49d53cf36b84416cc88f48deb0a25cc874d7afb3ed9cab2a6428837c979c385",
+    "crates/linewise-app/tests/processing_context.rs": "f5f54c448248c2b709db022999f57d04dc0d11f2b24ee00a3c46d1be3ef76fdc",
+    "crates/linewise-app/tests/recovery_process.rs": "31e2af9f72cb6e0b67a7ae64ba0325159a3fe6614789c987949f533f86b26d64",
+    "crates/linewise-app/tests/replay_parse.rs": "287f2876acdfb09049f20409313920b310dc2ad92ae4352a2c002264edded7ed",
+    "crates/linewise-app/tests/text_import.rs": "ff944eb35fae12f51dffcd2e47e71e9db4c36448d025258a1de9a80f8af78a54",
+    "crates/linewise-bootstrap/Cargo.toml": "562d4b86d596ebe8bb41e6a5ffab5bb8e54f5916114df40203c656c270a59ed5",
+    "crates/linewise-bootstrap/src/alignment.rs": "8b742808bc4f0f8fc310627abbd98032965368a9786b6528bde3fe6dec0fd9be",
+    "crates/linewise-bootstrap/src/alignment_media_tests.rs": "5d691b4dc2486850dfb6ec06748f8dcbe7368bac916d521338521172b4dd42ae",
+    "crates/linewise-bootstrap/src/asr_chunk_stage.rs": "7038c083a28ef1fe4fad249c460d144cd12abe68bbcadeff927c7dc3fee588dc",
+    "crates/linewise-bootstrap/src/asr_chunks.rs": "4aff2c17d24c606e16afa6e741bfcd6e1e89c31335bebe5e7ad3a15504752540",
+    "crates/linewise-bootstrap/src/chunked_asr_provider.rs": "096435a76cbb86561fb57aada1063b5241af17cc4c8ecaddb1f507a971b50199",
+    "crates/linewise-bootstrap/src/file_commands.rs": "7a6a19791d4987dc04428a4bfa859b81264e0bd4b145229001dc2a6b983f0aaf",
+    "crates/linewise-bootstrap/src/file_lock.rs": "79959ca3e6b79e7983451b025323cd2f932a9b5adab4255a80230917f8ab6582",
+    "crates/linewise-bootstrap/src/lib.rs": "8b6294a56e9c44554b5466079b55bab353a76fa12eca8c8c894498e4f49d5bf5",
+    "crates/linewise-bootstrap/src/local_transcript.rs": "af7c669211ca8e229641bb9c063ff72f3e949a099c2f08d9159b958922671cd9",
+    "crates/linewise-bootstrap/src/media.rs": "8319680f72e499625e1c56817e28555416a8b9c36246a2f072de72355b2bdefb",
+    "crates/linewise-bootstrap/src/native_alignment.rs": "b7b2d4ee8c9a851fe0d54aabf3dbf219143814a4fc361021e40a045c20ff3fdd",
+    "crates/linewise-bootstrap/src/native_audio.rs": "fb327762dd127a4ddd3e79b8216e891df671ffe84a52c79835d2e62eb6bd47c5",
+    "crates/linewise-bootstrap/src/native_stage.rs": "e65af31ff9a3b1276898f40fb8b00e0461e779fe1b8d408949339a1962a1dc19",
+    "crates/linewise-bootstrap/src/processing_api.rs": "f4024b34edd5bcc8e6b4a6c1b4b14f12ca0444708a4859076e815c182bfc10ec",
+    "crates/linewise-bootstrap/src/processing_queue.rs": "8476e46631bbe4da919b70d5f4b40e9d0ff76ac511270d9cd28dce5ca24e598b",
+    "crates/linewise-bootstrap/src/processing_runtime.rs": "719d7e730f851fd5279f6b326e756189847c5b40b6f4f6ec3ff237fad25ce279",
+    "crates/linewise-bootstrap/src/speech.rs": "b4e3cf10397152c446d7e008bce9e356555572682c865184d31458868b81a969",
+    "crates/linewise-bootstrap/src/windows_chunk_factory.rs": "cb2b7d58b25d9959cac6397e639c879a06a5e3dc0a1cfad555c1de1bde57aebb",
+    "crates/linewise-bootstrap/src/windows_chunk_session.rs": "3ba03183b584ed6552e779c5a5be95a2feec03b03283c351e5bf93e3eea61d83",
+    "crates/linewise-bootstrap/tests/asr_chunk_stage.rs": "d9739b230dfab690d1a79928b1310885a4c6f53fc4f3c794f623b20d8ad53d55",
+    "crates/linewise-bootstrap/tests/asr_chunks.rs": "e3302f59fd6695599cb646c53410ad4e53b751d3c1623c0d64fdf05ce5024f62",
+    "crates/linewise-bootstrap/tests/chunked_asr_provider.rs": "20cdc27e1d027abd802e2bed48c83cbda42a4b66ffc41cc2fe2ac389e059afd5",
+    "crates/linewise-bootstrap/tests/common/asr_fixture.rs": "2cb42e0b311b056a2ad3635fc36555be113b62230e39b71466f38cfe8b74c19e",
+    "crates/linewise-bootstrap/tests/daily_study.rs": "7ccc417134d8784adab83df5be28f4d53de884625d43cc5cd2ddd9b9fd914d55",
+    "crates/linewise-bootstrap/tests/downloaded_vtt.rs": "55a61db791ddf761b27e096f6b7e6eed9273e2ae7d14b74656603074c0480b81",
+    "crates/linewise-bootstrap/tests/failed_projection.rs": "b34f52641ed1502ccd6ab448e7d28c872b0a05cbbb7b26eb806ae11e79dc6749",
+    "crates/linewise-bootstrap/tests/file_recovery.rs": "93308cf0db1acd6b823b08c69a6e13ca1e77cb7ed395483c0bade59fcc03c3b7",
+    "crates/linewise-bootstrap/tests/learning_flow.rs": "7a9a3209170780fd4db98dee0b4f860a509bc7acfb6364c491a238c4b823ccbe",
+    "crates/linewise-bootstrap/tests/learning_settings.rs": "c0a80bbeb46c8e1cf9c4b618f097cdf0f105a64c69a014122b5f482e700d80e5",
+    "crates/linewise-bootstrap/tests/media_learning.rs": "4bcc33ce3871c39aac168d2894ef647c513f1f64a3f136bae9f4b72da3ed0349",
+    "crates/linewise-bootstrap/tests/native_alignment.rs": "5cc2db84f7d6c0224746ca27fe9dcb9b9a957c456b425cdb4bd8adf731077c64",
+    "crates/linewise-bootstrap/tests/native_audio.rs": "65ab78d897e8483aff5f0793447762c8b6fbfe807a278f9e88df9740063fe946",
+    "crates/linewise-bootstrap/tests/native_stage_driver.rs": "570254fe4eedb8b0dc67c540db8e17102994bcc46b7f3efbb3864a6cc78f2b2e",
+    "crates/linewise-bootstrap/tests/pipeline.rs": "874b24d94ae292521ee30de0bffa8ebbc7e5eee93e3251c6f844336f7765bf9c",
+    "crates/linewise-bootstrap/tests/playback_progress.rs": "d4aaff012555b5bae2ac4638c49000e6aa3adfc3388363605aee91f5aa161eb1",
+    "crates/linewise-bootstrap/tests/playback_ranges.rs": "8e165d2af622d994f93fb409d32f4ac43d76ebcced0a9b4045e823970016b86d",
+    "crates/linewise-bootstrap/tests/preparation.rs": "f25a19cdde99a260bae150c130891aea53455f7d2e949aec29d8e14a8afe57d9",
+    "crates/linewise-bootstrap/tests/processing_api.rs": "b673a1e7e1fb03906682223845eecd83aa2a15a7f07a3880d360f48e1433b32a",
+    "crates/linewise-bootstrap/tests/processing_progress.rs": "15312197205a5885089a5d2234af0d870fcec735f6560ff17b4a270138110bf8",
+    "crates/linewise-bootstrap/tests/processing_queue.rs": "6b3b5685da3b3ef9b0353a7626e656421070fc27edf7befc5f0e1746d5970fd9",
+    "crates/linewise-bootstrap/tests/processing_runtime.rs": "c9fbd2107b958a4295b46acd6584b7f68654c29c38f494bd38ab67b1dba1ccaf",
+    "crates/linewise-bootstrap/tests/reading_flow.rs": "fdc501849270d6a09898aeadce9cf20b25175bf8d00c5ccec736f362b5ccdbbc",
+    "crates/linewise-bootstrap/tests/review_flow.rs": "1f4abbde0e0706c961155d85681799c60d64c29af027ae6fc0a7a04bbc4c9dd5",
+    "crates/linewise-bootstrap/tests/speech_pipeline.rs": "e613ab2f6a1817e3f44d139877db50f4dcc9915b053d420508013542eda03992",
+    "crates/linewise-bootstrap/tests/speech_response_binding.rs": "40237a93d67b9c1dc65062ca2b64949adaa169e6035c2195590b5d3d750b4136",
+    "crates/linewise-bootstrap/tests/text_alignment.rs": "0eedb22a03ed92d125471b03f36ef8d6b2710de6bc3d9fa3ce32b3a271be014b",
+    "crates/linewise-bootstrap/tests/text_llm_alignment.rs": "5dc027348a109cddb1d95e05d23d1c2e7db4ba0146c3cda5a17aafa171634851",
+    "crates/linewise-bootstrap/tests/vtt_upgrade.rs": "84b343983994521629ceee853afb33c6a1f3993afaff52afdb0fe1990e382652",
+    "crates/linewise-bootstrap/tests/windows_chunk_factory.rs": "55e20cb97aa0bb2b04c47bad3c49b8f50d5559a369785b86f0cbf33a09eca579",
+    "crates/linewise-bootstrap/tests/windows_chunk_session.rs": "de75c28790782b7dd52ccd24944c8d9eb1c60d4920c66c6e18a99445499b8e77",
+    "crates/linewise-core/Cargo.toml": "38b8217a1b495e1d72904eb5f4aa9bdc61f06995ccbd9cec706c735730b7f95d",
+    "crates/linewise-core/examples/spike_s1_pcm_timing.rs": "6747a7c8fc58e83e16221f13df2bec4a7a79f24118968cd63d9317c825fe2f9d",
+    "crates/linewise-core/examples/spike_s2_track_fallback.rs": "0de30ebd3ef5bebcf7577111de88bfbb6ade2ceb4426c8208058bff8548b6746",
+    "crates/linewise-core/examples/spike_s3_cmd_script.rs": "313904a0386f0b0d001d8f124c08cf1efc7c11f611672b90d0e0e2a13f16b68e",
+    "crates/linewise-core/examples/spike_s3_script.json": "f19be5c933c39658998a96baee792a54cc8a3bd1388df7febd356174881c629c",
+    "crates/linewise-core/examples/spike_s4_kill_recovery.rs": "2646ac093f3499d7a23d60bb3532690383aef1d798f34fa0acacf6418113a3b4",
+    "crates/linewise-core/src/asr_chunks.rs": "e6e11f58e41734d6370222cf5154e7d918dce34d0955e950fde63ddcbb0ff947",
+    "crates/linewise-core/src/cache.rs": "28eef4b622fcdd62819a2c541d0ddf723053f0227cc608db6c6a844b1c31406d",
+    "crates/linewise-core/src/cachekey.rs": "4842674a5e69c2da2517d63d21962881bd27f4a8d5af96917ec7cec36dc49e22",
+    "crates/linewise-core/src/consent.rs": "0f06db88305b8fcafa16d8328b546484ee838b979be84b16d388acac9a433244",
+    "crates/linewise-core/src/dispatch_audit.rs": "b52877f640696c1a71c13a3b0dd0bc8552b2ea55849434389fbc083b0fc6e0c9",
+    "crates/linewise-core/src/edit_script.rs": "69083c3a16481f858b7acba31343cf7d97bcd6c95ac225065784a451a4c4596c",
+    "crates/linewise-core/src/execution.rs": "94b4de814fe9e0820377826103745553a2ae0f740d8b4307523837c6157bd5dc",
+    "crates/linewise-core/src/file_command.rs": "29223d1f85a3997d04fe6706e112e922c09d0313ab8c03b497f5e3a2c5fde3b7",
+    "crates/linewise-core/src/fold.rs": "99cee506dd0d7a14663c21f91a80131ec2c840326658e47e046920de4a5f1ffd",
+    "crates/linewise-core/src/fsrs.rs": "4cf5ed4bcff1895c5bff4ad5f7ecf59923044177a32566d7b343c1e84e000071",
+    "crates/linewise-core/src/guard.rs": "19d4315e3fa1dc37ad15c44bfb4afd9d963ad17f626db0e7428a339f88ebd70c",
+    "crates/linewise-core/src/guard_literals.rs": "da2204a058dd72ab0b4120c48b200be67be01de1919aa56f6efda5fd23e65862",
+    "crates/linewise-core/src/learning.rs": "16bf82c8c9ea3cb553bbfc26723e183580c161b2f98e94d913e731cd9ed68674",
+    "crates/linewise-core/src/lib.rs": "59fc4bf29e82b051b55e86dfbd37d72abb297dcbddfb81a7d61a9732b1eaa1c2",
+    "crates/linewise-core/src/linearize.rs": "212a2c028e9c28857b079dc8289be8dc20d71e0ecbcc4b954fb837e672d6e8de",
+    "crates/linewise-core/src/lww.rs": "d90c9e072ba7db5c05ea9c30832e3dfcd5641d27798569248bcc8e8828e83184",
+    "crates/linewise-core/src/mute.rs": "3752bce627f3e45ab7dc8ad4270b0a21eb00b7cca4e990a17a7c338cab56f0da",
+    "crates/linewise-core/src/native_stage.rs": "1d7dcfe3447c4e75b53cf2caa12388a072b6b29b9a666099e7514794e7c79587",
+    "crates/linewise-core/src/parse.rs": "1575b32f9328ff2d27c6e0ad862071989f132697631af819ad50f36b30e1d1d4",
+    "crates/linewise-core/src/playback.rs": "39fe6d9423bd63326db0bb5d26f93d344cde3adfdb06c243ff427c3776e1a69f",
+    "crates/linewise-core/src/playback_text.rs": "514e24370e9076f967fd2db7435c07db6ab555587382de5b7cb97b0de2bd8fdf",
+    "crates/linewise-core/src/ports.rs": "63696933491effb5a79f25281e1a8a74a85ecbdf9c89738ac32516091522d258",
+    "crates/linewise-core/src/practice.rs": "9518457f0aa8615d2f2feed6ccdec19a3c0c5ce589167a73c4472d5a4383a36e",
+    "crates/linewise-core/src/processing_queue.rs": "e7c35dfb9d81d1665043e4f494189a803aa51b0ee4a1aa525df6f756909f0547",
+    "crates/linewise-core/src/resegment.rs": "4598a561392c99b2089fedac035968769e8cc939b0493ce784a353ba2e0b8040",
+    "crates/linewise-core/src/scoring.rs": "4919c54f1e680527b8758cdf1f22c6620aa29e59eb1006aaff30045713c456d6",
+    "crates/linewise-core/src/segmentation.rs": "2e271c6b489ffdac2efc2215287bfeee3429c0a728e5be013ae1ca814c4a7740",
+    "crates/linewise-core/src/study.rs": "29ffb8b662d0ecbbbdd95aadd5c069a73ee105cbe721bef6a80255485a0fd456",
+    "crates/linewise-core/src/subtitle.rs": "44ec2cc21cab1bf432fcc79f8fc980ebe4c2ab4090943b71b9547cb81468a9f3",
+    "crates/linewise-core/src/task.rs": "398cf5ece94b576d3fe3b65e7d44c6e750e6b0747f8ea2213a42d5509b820e69",
+    "crates/linewise-core/src/text_track.rs": "6008360a61ac2a5cff0d241c6d8d2cb5d0e5731b5ba43275d6c58f8d4b2dbe8d",
+    "crates/linewise-core/src/timing.rs": "ecb12c65adb4589a4d5c2f72eda0fa0ecbcb8056515fdff995e04673c04f5fc0",
+    "crates/linewise-core/src/validate.rs": "e756e91744cdbcb19ad30291d1125ae709ba81e64d7d3dd78a4340d348609297",
+    "crates/linewise-core/src/webvtt_entities.rs": "c1efec763661d689e7944c66f14809646a451a9022179e1037d0b3c93b219272",
+    "crates/linewise-core/tests/boundary_regressions.rs": "e436b6db65594bf57541eca4bd5527afbc299ccac6513c77c14f1a8a21a401dc",
+    "crates/linewise-core/tests/common/mod.rs": "8b4192620f4f057f3b4a6fce342ec2a402aa0a131e316967ec72d581583884f5",
+    "crates/linewise-core/tests/execution_contracts.rs": "40004cded9f0d46b4ae5589fbba421b7993784f40e105d2f914a4c24e17f0934",
+    "crates/linewise-core/tests/golden_canonical_vocab.rs": "da3ee11b50709d524c0c8b13487a16f2c063c5b2d6db25dcf2295365548bb577",
+    "crates/linewise-core/tests/golden_dto_catalog.rs": "e7df3e4b5dcd29f843908a05b6b62ee5051e4a2e601ef042e6f13124ca81f63d",
+    "crates/linewise-core/tests/golden_edit_script.rs": "9231f89bc4b301cdf40a90589ec7647bae9e76ac382f3db6f5a104149e30af58",
+    "crates/linewise-core/tests/golden_pipeline_spec.rs": "39501d63ea8bfc5405c4129ed6fab530a5ea972e255f1488455da3c2c88ba78d",
+    "crates/linewise-core/tests/golden_view_state.rs": "d80d0037eb3dc4ed4bc8fc2c9d1babbd43dc1dda3a34d05833f9608b11a52906",
+    "crates/linewise-core/tests/merge_regressions.rs": "848471c8a3aabc66d0dc7e20968672124303b734630b65ba76ad65ef4b602eef",
+    "crates/linewise-core/tests/mutation/harness.rs": "db039da244ef59c81593f6925b9c927f548d572e72eafad92814d0d4bf1a7b39",
+    "crates/linewise-core/tests/mutation/main.rs": "e79c0997583611ba3fa405773374dff13573a16050dba1bb3ab0cddd0e7db6ed",
+    "crates/linewise-core/tests/mutation/rules.rs": "9e97055c003fbfbf827ef833deb6a6ee6c602265feb51ecbfb9dca34e44f480d",
+    "crates/linewise-core/tests/mutation/suites.rs": "7f4a0b2c2970288d8e6421d24c9e2adebc9213af6a2c4def0f23c1cfd1ff7252",
+    "crates/linewise-core/tests/mute_planning.rs": "397cd7bd078ef8f9c4c664eabc7bc24675036d9e0cf6e00aa16d71a83cd729c7",
+    "crates/linewise-core/tests/vtt_compatibility.rs": "016111cc7fd1cd32efe0a05fd1285e81f9327b6d3379cd130acc4cab22fb9b09",
+    "crates/linewise-core/validation/vtt-downloads-20261018.json": "3cdd734d81f688f30c0dea7c768587da4abca1c2ff03ca552522ea6c7ce105ef",
+    "crates/linewise-ffi/Cargo.toml": "69f996fea135aea23aec359b1d608de385aa9ac0882f92e65c346d0f8a7b5b17",
+    "crates/linewise-ffi/src/android_audio_platform.rs": "f7aee1625a009ecb821dbe67d344c68f66a491b87402df7c6bd4d19518050960",
+    "crates/linewise-ffi/src/api/echo.rs": "01173afb28b52717e0abe34e2eae02bdd8f2b02843e5fe46d2fb085e44594ccd",
+    "crates/linewise-ffi/src/api/events.rs": "4397a7be0356d76b954dbaeb36ddf913be3571d2087d6bec399afa0795ee5c73",
+    "crates/linewise-ffi/src/api/handshake.rs": "769f6eb952505ee28d4a2a4b49c42e6df54288d9d7811e5e5763913d98b69dd1",
+    "crates/linewise-ffi/src/api/mod.rs": "bc3674cb377218d9e0a834f698baf9b42d6df642501511b6dd477e144ca3fb9e",
+    "crates/linewise-ffi/src/api/session.rs": "84d6c6e4ef9f62c010198f32b29144adbcbef3383834864eef2d6a32ccf7d711",
+    "crates/linewise-ffi/src/api/workspace_events.rs": "bea5c4d0d2f7a4af7ea6b0aa200a66e71e310e8808d2959d8412626094d8b548",
+    "crates/linewise-ffi/src/bootstrap.rs": "f7594ac5a9f558fe51872dd17d56206fac1d4df83c6f7d880e2a6fe22a5ac777",
+    "crates/linewise-ffi/src/frb_generated.rs": "71c12d40c7f9e88d2362dd3da4498044cb27e7af511f023e837e11b46c4f06b2",
+    "crates/linewise-ffi/src/lib.rs": "723a86f82e685985f4c9d4b8266d6f7a271c924bedecd1fbbc6b32b8729fe8f6",
+    "crates/linewise-ffi/src/native_chunk_adapter.rs": "c09faba18e485a8e827135577178393cc1fcd4ae8bd09bdebc61cb50d378fa71",
+    "crates/linewise-ffi/src/native_ctc.rs": "86793879d92b95c7d780f97bd09073312f54ef6908992c7f53e6ddd429ba4831",
+    "crates/linewise-ffi/src/native_jvm.rs": "2ba70c8ead4b5c23b25c50625a0f2e0e43559f65a725cf06d4971141c25c6593",
+    "crates/linewise-ffi/src/native_stage_adapter.rs": "8ff676517d3418712494c9b67f9bbc556bc8565e53ed524776629ccefa190e85",
+    "crates/linewise-ffi/src/native_stage_adapter_tests.rs": "0b0205606b4876373d0fecb7899abb3fbd826cf4c159853fc0566360a66a15b2",
+    "crates/linewise-ffi/tests/fixtures/NativeStageFixture.java": "1a269964042c665af919f0f8ad5351aa597b027ce23899323c71d5e5eff33119",
+    "crates/linewise-headless/Cargo.toml": "9efb4cf7231fa0723ca93a0b9a4e1ead6c25e885755d7b17462eac88ebee2b7d",
+    "crates/linewise-headless/src/main.rs": "cf9b79a245c8efa9b318d3e794033e1becadfcfde3f053840dbff0dc3f22c67a",
+    "crates/linewise-headless/tests/native_paths.rs": "d8d3c863dd4a1b862d967a15eb2b8da87dff86b08dd98bef6916ef3ea3314db8",
+    "crates/linewise-headless/tests/queue_stdin.rs": "be821242e7a508acff9ecaf9d644d7e31881860fa1558b23e874a685c2c69292",
+    "crates/linewise-headless/tests/rpc.rs": "c1152168c21d9cb3787e41abb52d7f656d93ce7196036e022e9c328682be17a8",
+    "crates/linewise-headless/tests/text_memory.rs": "74e156af03a5064cbfbf28abc9c34c7309c4c237d4a21f61f405c6afb84a29a3",
+    "crates/linewise-media/Cargo.toml": "5134aed76c6cd5d71427eedc624c318cff80e636662cf820421299fa63a2e17c",
+    "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+    "crates/linewise-media/android/build_profile_proof.py": "b61f55709373b012bb06eda05974a763add5246c4fe6c23c9956e5abf1507027",
+    "crates/linewise-media/android/build_projection_receipt_test.py": "3f43752d8047813087455236e80ed565817e7821107e13405785094ef183e9eb",
+    "crates/linewise-media/android/build_release_receipt_test.py": "7a204a6f498c318e0943fc72060c49e2264cdb9842eddb091ce142595ee53ffb",
+    "crates/linewise-media/android/build_whisper.py": "5ac7ad9d1b841bba71f333551b87912ed452be064274234c30a04b903289c00c",
+    "crates/linewise-media/android/prepare_bridge_contract.py": "1566d2d021532e428e8571dece7928902e3e0fbf362d16fc0c1bcc93ca61219c",
+    "crates/linewise-media/android/prepare_decoder_overlay.py": "902cd4b9a867b7d4979e6302e69f3ba3a76e9d5be56c347f81b0a1ac42b228fd",
+    "crates/linewise-media/android/prepare_whisper.py": "14b94f4c70aebcdcda234134813b6cd33b8ee83472ddc75b206c08e832a38a79",
+    "crates/linewise-media/android/probe_whisper_window.py": "6d7892b973e61a954be71f4fa19c33a66778ff47e09804f32630eab9f44c3c38",
+    "crates/linewise-media/android/quantize_model.py": "939684c0c367e7fb719f143a88cfb4dc979e27394c74a7df81c17484499f3870",
+    "crates/linewise-media/android/release_support.py": "8511d5b0fe4ce3f24b3817dca976ec97cc3bf0b9523e6b61d3af9bf115192a88",
+    "crates/linewise-media/android/session_fixture_oracle.py": "11118af9de4f2cd6ad2474cc242c46158d83da5f318756814caa65d0fca5263a",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalAsrDeviceFixture.kt": "0fd3b1aa80bb6b2d414c7ec97e83ba48f3784cbf3f00c01096c443267e33b662",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalWhisperSessionDeviceFixture.kt": "b8471a43c3c6d64cd002d590f5ce6092397e9c5d4ebec6b7176e0ac73218d38f",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt": "0985a63f947f7f0486aa1aa7dedf62cf3d7fbd3103be9a1626b7ad5bb9df9f11",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeChunkLifecycleDeviceFixture.kt": "add8669b84685d3d99415797a758b4c27b316e44e1dcb47c36603d6714a27efb",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt": "1375b5881ebee864b29ad3e9db20c1a59edfe7b984e28886878678e878e51f41",
+    "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "20ffbbf858ac235da3988ceb289e6785fd884f2590a126aeecd7228df0e0bd0a",
+    "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+    "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+    "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt": "0e9963ed74aa3af003ebfbca0b6291a10a347dd78441f4b06cee5bd1c9fb5d7b",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalMediaDecoder.kt": "85f9b70a7f59d4a27b56ef8dad7fe96e25570961da1fff6d71ff1f01742b9e69",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt": "d2d431ea1bf5edc47e6f49463ffee31be67073824af51424048324d7581a98dc",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalWhisper.kt": "5b3937b03e3e382d09447a180a95cd424cc7dd9b32ef39afc2aad9a291ed72a0",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalWhisperSession.kt": "1e772dd799769a926c250e4b3ac8152198488e5cfb0c137441796674888e8390",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkBroker.kt": "9454c73c0372b00ab34108acd2a151184d3845066f88abd29e98630c52866930",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkCoordinator.kt": "9bf3bb612cddb1fc1dbd6783f993bf4806367a6612d12775dea0c42f55ed0cff",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkEnvelope.kt": "4297ec050aef33cdbfac4f101c37871c27287159c3574965c4eee47f123eeab2",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeForegroundAdmission.kt": "be8288722722510e8f1ee122ac0c91d8a29d329493c9b780996b8b2741090c1c",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeResourceCleanup.kt": "cca984717a00bc2bb66cf36c21810129167550aabe45ea1f8ed7e2253c79b79e",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt": "adf4065a9455df5327ec81a353687a9c4a0c27ddc798317109992674f4d694be",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt": "76bfd7b89d4fc9e13a1d22053354c3ce8eb8029afb4c7eb3e307dcaabc715dd9",
+    "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt": "f39e4bc807ac406c1b77868644ed2c2898c1cbcd9849d1976e829f5c288384cc",
+    "crates/linewise-media/android/src/projectionReceiptTest/java/dev/linewise/media/ProjectionReceiptInstrumentation.java": "a8d582f31b9c64643b794378066350b8d4c6ad2875a24262cc60b56327a4d1b6",
+    "crates/linewise-media/android/src/releaseReceiptTest/java/dev/linewise/media/ReleaseReceiptInstrumentation.java": "944edb3beab93e1ed75da02dda912ecc3b6063a5d209375a68e7df1025dad2b5",
+    "crates/linewise-media/android/test_prepare_bridge_contract.py": "d4f49061ff1da4fcf28115592cfa10b61680b788bcae68218abeb8f02c07734f",
+    "crates/linewise-media/android/tests/LocalAsrDeviceFixtureTest.kt": "d7f9e048f69a58415758a64793cfccd3660214ea284c9ab754cb625f3218e04d",
+    "crates/linewise-media/android/tests/LocalCtcTest.kt": "9aadaf8b506504cfcd1b100f6b08fa7c158d5eec5ebbeca0bd50e0dc31d699d3",
+    "crates/linewise-media/android/tests/LocalSpeechCallTest.kt": "a02245f22f1e17baded9bf8f084632c698fe498fbdc821b21fb4bb6dcbac54a8",
+    "crates/linewise-media/android/tests/NativeChunkCoordinatorTest.kt": "1608505506b0aa20224038a9cc34dd97eaeafef362e784caf85d288b47152573",
+    "crates/linewise-media/android/tests/NativeChunkEnvelopeTest.kt": "5a9926643c5163f5043b19fe883cdb962e4221937a33e3a362dcaef0b0beb4eb",
+    "crates/linewise-media/android/tests/NativeServiceStopReceiptsTest.kt": "97bed09f27bcf8e03453316a05d1e842961f8c545439a451f690bff320b517d3",
+    "crates/linewise-media/android/tests/NativeStageCoordinatorTest.kt": "48028b280a0956175b049a4cd833893b679b9b2e5cfbceed060d727174547c21",
+    "crates/linewise-media/android/tests/ProcessEngineOwnerTest.kt": "1a79e8c6d23bfd3fdc855be5179eeabc829fb6f55488ffea0cb38e1b55f13620",
+    "crates/linewise-media/android/tests/ProjectionReceiptTest.java": "5a6166d067db399d57cae075c8fcfa29f578855afe338eabb473eccffc7697ec",
+    "crates/linewise-media/android/tests/cpp/failed_projection.cpp": "ec39b2a4b499bb490b22128d9a538d4258f551a80c7c8f66b56e3b7b2b09c157",
+    "crates/linewise-media/android/tests/cpp/native_chunk_response.cpp": "d62dc22ac3c5cf7399217735c0f0915ca6d4f918b8055f922f48401892d51a6f",
+    "crates/linewise-media/android/tests/cpp/native_publish.cpp": "817de8c9aec418401cf7bef1186dcfd8f461a161e6d693ce93efc3f667f660a1",
+    "crates/linewise-media/android/tests/cpp/native_session.cpp": "a975f997754ee7144fffdef4124a3e0f45827dbf6c2b4238c0851f77d2087dfc",
+    "crates/linewise-media/android/tests/test_build_jobs.py": "59ccf9230ddb547164ca79f176a494e95b2252004e7f0605156e78a20929fe04",
+    "crates/linewise-media/android/tests/test_projection_receipt.py": "1c7b9e1a395fd0a55845e0b19b895a27aa0cf78d6aae84a618126fb75c2fac0f",
+    "crates/linewise-media/android/tests/test_window_probe_control.py": "b6d4b8f7a3cf5c8f0941eb12f6bdebcc3366abdc033c58c7444f49ffe6c1f743",
+    "crates/linewise-media/android/tests/verify_build_entrypoint.py": "5ab1762542e8721a8beefe2836563d15ac829a1f6545f32129a9ccfa9c533084",
+    "crates/linewise-media/android/tests/verify_native_identity.py": "ed8ad9fa206f36422f2e0e5380cdc4cc582ae7481eb222dbc0930169311f3789",
+    "crates/linewise-media/android/tests/verify_session_fixture_oracle.py": "a6571942c4c323d34a68a56052ed3d4e15ec162ab49c30901ecd707eb703a083",
+    "crates/linewise-media/android/tests/whisper_window_probe.cpp": "88b80686dea95dbacdb3ab7afabef3df018dd710316a1a09e605d2c433fbf0af",
+    "crates/linewise-media/android/verify.py": "36d326da73036d214c60dc572c75117b227a0aeaa1451b6bd385cf7a61729a4b",
+    "crates/linewise-media/android/verify_asr.py": "0d887bc644a7abdd6e967e8ee21ecc9450726292d83dd40200ca5599da7d965a",
+    "crates/linewise-media/android/verify_chunk_response.py": "5f7d0122f2dd366c98d6957c3a3930e7108897d0c89dc29fe0c6b47224a2aa74",
+    "crates/linewise-media/android/verify_failed_projection.py": "08ac046fa2b90a43457255dd2b0d283e43f75d3cf888f96a675a3682b4387296",
+    "crates/linewise-media/android/verify_local_ctc.py": "a3742198bfa03358618f398bad14bee6b8c713ba8e3e74c454f391d200c7392d",
+    "crates/linewise-media/android/verify_native_publish.py": "8db1043af652333857f791097c79c38a99761a1c13ad0335281efcb7c4446cbd",
+    "crates/linewise-media/android/verify_native_session.py": "0dd25432f3b381889cc61376091ab0b5c44f99ebc2dbed37ae3f1a568e42b06b",
+    "crates/linewise-media/android/verify_native_stage_runner.py": "2cebe39f41671a4b5a66eab9b3f2278662a0a2cdd2aa25ed206e74b97e4244a0",
+    "crates/linewise-media/android/verify_projection_receipt.py": "dc81dfb02ec15477681aebab0c5363e4c68826b1dbfb8befc7f618e339bed4e7",
+    "crates/linewise-media/android/verify_projection_receipt_controls.py": "82e94fe390f0db2ea37f4dd6d88f94244ed8e37b3c3fd40fdf35514ac1cdc587",
+    "crates/linewise-media/android/verify_release_receipt.py": "bd262e7d1716fba83f3faec020a6d89f0b8ac15392b02b7eb019d47f98eed5e2",
+    "crates/linewise-media/android/verify_speech_coordination.py": "713eb18224f497248036f4911d8ff1a19b600cdf666a865659e041c2fbcdd5b4",
+    "crates/linewise-media/android/verify_stage_device.py": "2da08609f6a33d7b642b5e486528256c0d3bfb7dcb6235ff76f8bcfe1f720e50",
+    "crates/linewise-media/examples/frame_slice_spike.rs": "25c155963fdf67500a2e213587a97aa9d6c73fbab89a60bc9cb1e64559b5d393",
+    "crates/linewise-media/examples/render_pcm.rs": "ff5de0eab8c4ff906773ca5cdd6fb6a2fd65871943d4befe7732a241efae1b4e",
+    "crates/linewise-media/src/alignment.rs": "5b5f02f49e43385f68f68dc9c2fb16aedc92e20a5a0ea724d2ca708b7138e98e",
+    "crates/linewise-media/src/checksum.rs": "62f384c16251708e366dd05f96ef3722a3fa8db94d4f2bd8b8719f25f83f3ef7",
+    "crates/linewise-media/src/ctc.rs": "7ffc9338056d5e4ff765b9b75582413f9c5c2c44b91b3cb028183d91dc70a52b",
+    "crates/linewise-media/src/ctc_alignment.py": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+    "crates/linewise-media/src/ctc_onnx.rs": "336d5787447e7cda2e707403470f9f1e0af19052ad167ea5629bad67cc2d2211",
+    "crates/linewise-media/src/ctc_pcm.rs": "f5d89e2beabeb879778447888c935546dc7846931555ea02e65b5948fa9ac080",
+    "crates/linewise-media/src/frame_slice.rs": "75b083efe39fb5082b60c8ad336312ac6c40efe301b840ddf99e7e4d38161601",
+    "crates/linewise-media/src/lib.rs": "f9f0c6cd09f9aa0931b05f8e6b0d91d44ab7eacc7b4a2e5289322a55d4628c51",
+    "crates/linewise-media/src/process.rs": "c10dc457944ed76ec9728b5bcd376812282389a943d8280910ccc7f1c2a8093b",
+    "crates/linewise-media/src/runtime.rs": "4f9735f26bdaa5c77ea23da1588f9827c2ba8203d989babc8702a02f72c71a7d",
+    "crates/linewise-media/src/speech.rs": "12797234a1e0b359929b4b7bb44a95abc5e7b992f6f054c9d10228fadb89e89e",
+    "crates/linewise-media/src/wav.rs": "899108aa263648f39a7f85c9fc790c27f3a98ec6ba7d9790a90147a6b056e9a7",
+    "crates/linewise-media/src/whisper_chunk_worker.py": "9bf83048215f1f668a65c11d74724ec1117a1803d8cec02255efa83e212182e8",
+    "crates/linewise-media/src/whisper_session.rs": "011d2f771516cdaac5da9255f53fe20647df80b3f2746f6ccda2271bad8da6de",
+    "crates/linewise-media/tests/alignment_contract.rs": "29190f65ebce40610dc9f60c707796fba4fc7ceab6344d9129d0d932dbd720ff",
+    "crates/linewise-media/tests/ctc_contract.rs": "e4d5ce43e3b8f4cdf286e73fa44fb340fe36ec85c229e8cf0d350ed8c111f41c",
+    "crates/linewise-media/tests/ctc_long.rs": "68692dd8361e4117416a2ec733486dec166476eb13123230fe66768ea533d167",
+    "crates/linewise-media/tests/ctc_onnx_contract.rs": "d2d3da751d97795628571c836dfb3a059e9a80dcfac1cdf3f23bddccd86ea87f",
+    "crates/linewise-media/tests/ctc_pcm_contract.rs": "3bc9d9b5112c038c9cb85358ce04bd8ae5ed7ba9780147f4b4497bb2749a77a6",
+    "crates/linewise-media/tests/ctc_window_contract.py": "b3a81736c39136b3239fee047cbda0cd830c464372c0c93ec2bfbf3a6b6bb905",
+    "crates/linewise-media/tests/frame_slice.rs": "1da39f072895be5dbed5142edbd0a3195f29352600e532d9106f9dfeff806e42",
+    "crates/linewise-media/tests/media_pipeline.rs": "9efad41271e4cf606c9aa673f2912998c09448c46c16fbbee4cd9ef5bf9229f1",
+    "crates/linewise-media/tests/test_whisper_chunk_worker.py": "61bc00ed9279b2edac3ea77ee75889a8afb444dea874b3053ca13098e9971c0c",
+    "crates/linewise-media/tools/probe_slice_eof.py": "b8498aa9711d31e427d0ed15b2ff3cced14b3603b27af21732eaa6c3ddddd958",
+    "crates/linewise-media/tools/verify_frame_slice.py": "ac31358f2648239cfca8086e438a3482740f54cb3ff9fdf8baf35d738975e234",
+    "crates/linewise-providers/Cargo.toml": "207049042bb9e65644e3e7bba5b45a6d3ddb6437dcd0ed3690d4264307114a3c",
+    "crates/linewise-providers/src/config.rs": "f5837bac607f42a16bb603024562d80fe33f324325ca8b938446922e45e9b837",
+    "crates/linewise-providers/src/error.rs": "893e7af0b3176d5ff177a86e611085a0de1212cc8c9be6d8dad3847b8af3923b",
+    "crates/linewise-providers/src/http.rs": "f5e1ba92c87f12351752915f65dc8e742a024c34fd34ed83a12b4799fedec5f6",
+    "crates/linewise-providers/src/lib.rs": "221ef08a73d63bb2d5e70081f9a0948591cdf1015cdecbb7c326e6f9774b5eca",
+    "crates/linewise-providers/src/transport.rs": "261ab8ed7bb4fec82a1328851314b5f229987113ee7464541dd7a42520dfde2b",
+    "crates/linewise-providers/tests/http_contract.rs": "8f00f0f65772d156aa3cbf8a92415df58f399897b7441c64ed1ff9363f789336",
+    "crates/linewise-providers/tests/http_seam_contract.rs": "f013eee27f4caea2ba27485f0d094442ad692330d49f68db7517da4bdd99e3e4",
+    "crates/linewise-storage/Cargo.toml": "09a187a14c4836499654929ba68d475a781f2cd7628b2cb4be1c9d5781cc6393",
+    "crates/linewise-storage/migrations/0001.sql": "1067d07acf78cd283dec652186e62c89ba5a120ddad9e6af8dde0fdab3f0c1a7",
+    "crates/linewise-storage/migrations/0002.sql": "cca6408911474404cc25629b3184ac24228a7ba9e9fb2fd04849838d7dee48f8",
+    "crates/linewise-storage/migrations/0003.sql": "7a1390e847cc25c83daa2d23224235329f97efc90c784f44583c214e01dfa201",
+    "crates/linewise-storage/migrations/0004.sql": "e665d987fa1401d02af46d16d666f8de31176bb85979615321753ef5e043d009",
+    "crates/linewise-storage/migrations/0005.sql": "081516e7f981ae3f4f27943668f3fda3b451df2ff1a6bf964cc99bf2c2ce5ba0",
+    "crates/linewise-storage/migrations/0006.sql": "873b9188b435fd1a8c54ef62c1b1e8c311fbf10ca1fbeebd24d1ddafa9e87496",
+    "crates/linewise-storage/migrations/0007.sql": "cec0db2da982d29e51e09b74f323f5d431644a5bc50ac01fb4971bf7189b74a0",
+    "crates/linewise-storage/migrations/0008.sql": "444b0d6690066a5def3e54a040f1a8f2a0fa1ebdf03da50c189397965eae1cf3",
+    "crates/linewise-storage/migrations/0009.sql": "c169f24b69373934e293a7f62e832ef1276accbcfb0e3612161c3b6d975aa022",
+    "crates/linewise-storage/migrations/0010.sql": "a115d42a50dfa18aedfb4fa018a491b0f40b904389abb1dd417106a1b4035bf0",
+    "crates/linewise-storage/migrations/0011.sql": "a1c441d6d7a18bf00941ee916e20a3758281f18347a211d8c15f4b8899f0a68d",
+    "crates/linewise-storage/migrations/0012.sql": "a074cb76eb76dd2300235f6d683fa4833597227ec64712e586ec05f79688e32d",
+    "crates/linewise-storage/migrations/0013.sql": "b705302323f67a44f74c4b274c26c4d2a424a81b231b3805e4ee0a8c36abdb43",
+    "crates/linewise-storage/migrations/0014.sql": "3dbdaa9ec1e633a744430b5bc8e8c0223f7c1fe4c669f1c3cb03af7d86c205b7",
+    "crates/linewise-storage/migrations/0015.sql": "2fe9f88458c17708d2f783a011dd777504bcec8b391cd52329496edeb26a17a0",
+    "crates/linewise-storage/migrations/0016.sql": "b65b1950b41036d6faf34abdb5e5cffc47ce231cb24c7124d3fd97dc2eb50fc2",
+    "crates/linewise-storage/migrations/0017.sql": "53d1b61be0c9dcc42a4086d1eccdc2af1a1e6208a9772dae6917aadb1d8f6bec",
+    "crates/linewise-storage/migrations/0018.sql": "43d084ff1e3e7d157d375234c0d7eefc3576770fcecee42b3c53035c0b715412",
+    "crates/linewise-storage/src/asr_chunks.rs": "132400e30505e479304c1cc42464bee7343236ee769d07c2e023d56b40378887",
+    "crates/linewise-storage/src/dispatch_audit.rs": "b40d7034a053701c4d646d6d691357fad037ce3aecf4be1d04697f7467fa0af2",
+    "crates/linewise-storage/src/file_commands.rs": "9c0de7f0d35bf38ecde0b8aa122ee78a28494554c2c56d5eedb969bc2c3fecee",
+    "crates/linewise-storage/src/learning.rs": "5c24413c4ea8cbb0a76a6f6cf3e8da61d14a3a87de0eee710060340cbcbf0dc4",
+    "crates/linewise-storage/src/lib.rs": "b2e0377fd332ff765ead660b2d545e5e8dd7d84578ff2b061e1283793586b124",
+    "crates/linewise-storage/src/native_processes.rs": "bf3c15e92eb74f0d7083515b3884ace157c995cd3cfbdaebcb2fb67b0d5c8c5c",
+    "crates/linewise-storage/src/native_stage.rs": "bd0b10523bfc6a98426fb4a7064a0409ead61af180bd56e1e35614321cb6f04f",
+    "crates/linewise-storage/src/processing_commands.rs": "cd348afb6368ac2aee5c1966a3092fbf0d88d89192e986a647dac6bae5ee235b",
+    "crates/linewise-storage/src/processing_queue.rs": "d51885767c525392f1527a852cbb2ded47d528ca52c355bce28c592a3e7ad0f6",
+    "crates/linewise-storage/src/review.rs": "d6ec1132710a56a1aa3760979efe384ede1a30e362032e8539649ebb8bbdace8",
+    "crates/linewise-storage/src/sqlite.rs": "302f34fdfdcfd9dc92fba89fa202c643450ee0ae30fb251d1c25bb1312c4e409",
+    "crates/linewise-storage/tests/asr_chunks.rs": "fd0cb10ba40a3d268d6418fb733f9ba271bc375710d3e44c7828ea825cb65680",
+    "crates/linewise-storage/tests/dispatch_audit.rs": "dabe1529a0be529df00f210c05d131b7ef44476a75ddc3618ddbf85a5d5870e8",
+    "crates/linewise-storage/tests/durability.rs": "7808959c4d8088cdb7736b64827972dee22f0d6d421e8aec32552faea1e436ed",
+    "crates/linewise-storage/tests/file_commands.rs": "2ede7a134dda3875f670cc3162d50fc346160bdc7eb7605fad180fee3b400642",
+    "crates/linewise-storage/tests/native_alignment.rs": "01f373bd7d33c2057412c0d314abe231eeb13e16036e8e70d9050e47bdb219a6",
+    "crates/linewise-storage/tests/native_processes.rs": "18220e723597b4f34c03a3230595001d9948c914005af4c54a9b51b07bf76973",
+    "crates/linewise-storage/tests/native_stage.rs": "41f506cb9a1dc60a6bd9cc8583200d0c3bd3412ed646f979161c554ed035d5c4",
+    "crates/linewise-storage/tests/processing_context.rs": "0f3d03f10658aeb7d5e5dc09902cd47614127022de0d531f4424751ff9924452",
+    "crates/linewise-storage/tests/processing_queue.rs": "3a8b86037c4312af21c4a017096e02d68955b2db4d81321ed8dddfb99883febb",
+    "crates/linewise-storage/tests/recovered_native_artifact.rs": "378abef8e08f7a0f5beef75fb9a24c2c18748b1140c0cf5c72052a76779f3d2f",
+    "crates/linewise-storage/tests/text_memory_upgrade.rs": "19e405136005714993e59b06ff36115bf9184e737c3112f20062334ec7a32f0b",
+    "crates/linewise-windows-process/Cargo.toml": "916abbfd3ba654fe66eed60c84fd30c9bb91b418a4b6ab0e34b5f3606cdc62b7",
+    "crates/linewise-windows-process/src/lib.rs": "b3d43b145629129461c3423366bfc9c4a10e3eff951d6be13031befa5a8d9570",
+    "crates/linewise-windows-process/src/windows.rs": "81d4453b5fb23fbee24a28bb994888515bc0d941ab5a0eb189353486fd6ba4f8",
+    "crates/linewise-windows-process/tests/fixtures/child.rs": "712891550bda8e2513bd0cd4bbd46f86b19b560252dcc1d7c0f56e2aa5a69d6a",
+    "crates/linewise-windows-process/tests/ownership.rs": "6c0c1dab8c5fb59187ca8a49f9b8576c94e5add026de72576cbce48dbec08dbf"
+  },
+  "literal_include_manifest": [
+    {
+      "source": "crates/linewise-bootstrap/tests/downloaded_vtt.rs",
+      "line": 120,
+      "macro": "include_str",
+      "target": "crates/linewise-core/validation/vtt-downloads-20261018.json"
+    },
+    {
+      "source": "crates/linewise-bootstrap/tests/learning_flow.rs",
+      "line": 120,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0001.sql"
+    },
+    {
+      "source": "crates/linewise-core/examples/spike_s3_cmd_script.rs",
+      "line": 24,
+      "macro": "include_str",
+      "target": "crates/linewise-core/examples/spike_s3_script.json"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 68,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/cpp/local_whisper.cpp"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 71,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/cpp/native_session.hpp"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 74,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/cpp/native_response.hpp"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 77,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/cpp/native_publish.hpp"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 80,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/CMakeLists.txt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 83,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/build_whisper.py"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 101,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc.rs"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 102,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc_pcm.rs"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 103,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc_onnx.rs"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 104,
+      "macro": "include_bytes",
+      "target": "crates/linewise-ffi/src/native_ctc.rs"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 105,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 106,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 107,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 108,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 109,
+      "macro": "include_bytes",
+      "target": "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt"
+    },
+    {
+      "source": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "line": 110,
+      "macro": "include_bytes",
+      "target": "apps/linewise_app/android/app/build.gradle.kts"
+    },
+    {
+      "source": "crates/linewise-media/src/alignment.rs",
+      "line": 83,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc_alignment.py"
+    },
+    {
+      "source": "crates/linewise-media/src/ctc_onnx.rs",
+      "line": 527,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc.rs"
+    },
+    {
+      "source": "crates/linewise-media/src/ctc_onnx.rs",
+      "line": 1019,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc_pcm.rs"
+    },
+    {
+      "source": "crates/linewise-media/src/ctc_onnx.rs",
+      "line": 1020,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/ctc_onnx.rs"
+    },
+    {
+      "source": "crates/linewise-media/src/whisper_session.rs",
+      "line": 23,
+      "macro": "include_bytes",
+      "target": "crates/linewise-media/src/whisper_chunk_worker.py"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 66,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0001.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 73,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0002.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 80,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0003.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 87,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0004.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 94,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0005.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 101,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0006.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 108,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0007.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 115,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0008.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 122,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0009.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 129,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0010.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 136,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0011.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 143,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0012.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 150,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0013.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 157,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0014.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 164,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0015.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 171,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0016.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 178,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0017.sql"
+    },
+    {
+      "source": "crates/linewise-storage/src/sqlite.rs",
+      "line": 185,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0018.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 468,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0001.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 469,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0002.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 470,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0003.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 471,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0004.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 472,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0005.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 473,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0006.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 474,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0007.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 475,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0008.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 476,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0009.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 477,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0010.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 478,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0011.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 479,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0012.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 480,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0013.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 481,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0014.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/native_stage.rs",
+      "line": 482,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0015.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 20,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0001.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 21,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0002.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 22,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0003.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 23,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0004.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 24,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0005.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 25,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0006.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 26,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0007.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 27,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0008.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 28,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0009.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 29,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0010.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 30,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0011.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 31,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0012.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 32,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0013.sql"
+    },
+    {
+      "source": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "line": 33,
+      "macro": "include_str",
+      "target": "crates/linewise-storage/migrations/0014.sql"
+    }
+  ],
+  "scope_limits": [
+    "No Flutter, GUI, Android runtime, models, external API, or latest package claim.",
+    "Twenty environment-dependent ignores remain ignored; not counted as passed.",
+    "The new legacy checkpoint control closes/reopens SQLite in-process; the existing actual child-kill suite remains separate."
+  ]
+}
