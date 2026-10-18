@@ -6,11 +6,11 @@
 
 用户已回复“已处理，手机保持连接”；ADB 已实际识别设备在线。此前安全提示属于本人选择，未由 Codex 代选、关闭或绕过。后续可继续正常安装与设备验证，无须卸载或清除数据。
 
-最近一次安装记录为96候选Release，安装字节核对通过；恢复后的默认界面尚未再次打开验收。最新 [a1ef6130 Android修复包](releases/geek-candidate-a1ef6130.md) 已实际构建并通过三项独立静态检查，接续保数据安装；其Windows包待构建。此前 [35a8c1b5 两端候选](releases/geek-candidate-35a8c1b5.md) 的Windows独立静态及24+1接口通过；不能把96安装或35a接口记录移记a1。API3诊断的旧Profile失败没有进入业务，详细记录见 `android-api3-bridge-profile-20261018-01.json`。Windows近四小时重复自然课ASR已完成，整课语义和完整App性能仍另验。
+最新 [a1ef6130 Android修复包](releases/geek-candidate-a1ef6130.md) 已保数据更新、安装APK哈希相符、默认冷启动可见已就绪和旧课；其Windows包正在构建。实机字幕选择器仍会将系统标成通用二进制的VTT灰置，这项已记录失败并在源码修复，先等修复包复验，不要求用户反复选择。见 `android-client-device-smoke-20261018-01.json`。此前 [35a8c1b5 两端候选](releases/geek-candidate-35a8c1b5.md) 的Windows独立静态及24+1接口通过，不能移记a1。API3诊断的旧Profile失败没有进入业务，详细记录见 `android-api3-bridge-profile-20261018-01.json`。Windows近四小时重复自然课ASR已完成，整课语义和完整App性能仍另验。
 
 ## 填写现有兼容 API
 
-用户已确认手机保存的是文字模型 `chat/completions` API，且重新打开后保留。Android 无需填写 FFmpeg/FFprobe/Python；本地 Whisper 文件用于无字幕识别。新a1ef613修复包已通过构建与静态检查，以下短素材须等新包保数据安装后执行。
+用户已确认手机保存的是文字模型 `chat/completions` API，且重新打开后保留。Android 无需填写 FFmpeg/FFprobe/Python；本地 Whisper 文件用于无字幕识别。新a1ef613已安装，但以下短VTT流程须等系统MIME灰置修复包复验后继续；不能把安装当作实际API已调用。
 
 手机 `Download/OMP-test-a1ef613` 已放入 `OMP-course-short.wav` 和 `OMP-course-short.vtt`，20.16秒自然课、六条完整原字幕cue，传输SHA已核。新包验后安装，再按下面的默认界面步骤操作；准备/传输本身不计为功能验收。来源与范围见 `android-real-api-short-media-20261018-01.json`。
 

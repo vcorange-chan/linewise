@@ -2,7 +2,7 @@
 
 这是自配工具的本地客户端。当前候选的验收状态见 [进度](PROGRESS.md)，实际包身份见 `validation/releases/` 中对应记录；候选包生成不代表六阶段已经完成。程序不会在启动时下载或加载语音模型。
 
-Android 最新修复包见 [a1ef6130 自用测试候选](validation/releases/geek-candidate-a1ef6130.md)，已构建并通过独立静态检查，待保数据更新安装。Windows 当前已验证包仍为 [35a8c1b5 自用测试候选](validation/releases/geek-candidate-35a8c1b5.md)，接口及默认加载检查已通过；同源 a1 修复包接续构建。各页提供文件、哈希及验证范围，选择测试包时核对平台和版本。
+Android 最新修复包见 [a1ef6130 自用测试候选](validation/releases/geek-candidate-a1ef6130.md)，已保数据安装并正常启动；实机VTT选择器的MIME灰置问题正修复，暂不要求重复尝试该字幕导入。Windows 当前已验证包仍为 [35a8c1b5 自用测试候选](validation/releases/geek-candidate-35a8c1b5.md)，接口及默认加载检查已通过；同源 a1 修复包正在构建。各页提供文件、哈希及验证范围，选择测试包时核对平台和版本。
 
 本候选已包含 TXT 媒体补全、可靠词戳高亮及 Android TXT 原生对齐接线；真实模型、普通关闭后的原任务恢复和完整界面流程仍在验证。升级保留现有课程和任务，由程序执行数据库版本升级；已取消任务不会自动改成可继续。最新验收状态以进度记录为准。
 

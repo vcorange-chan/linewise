@@ -1,0 +1,83 @@
+{
+  "recorded_utc": "2026-10-18T07:02:56.3519570Z",
+  "source_commit": "a1ef6130af1133e3d07b65122228e9559abb3347",
+  "status": "installed_default_launch_passed_subtitle_picker_failed",
+  "installed_apk_sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e",
+  "installation": {
+    "actual_tool_session": 11906,
+    "actual_process_wait_returned": true,
+    "actual_exit_code": 0,
+    "adb_output": "Performing Streamed Install / Success",
+    "replace_install": true,
+    "uninstall_or_data_clear": false
+  },
+  "default_launch": {
+    "actual_exit_code": 0,
+    "launch_state": "COLD",
+    "activity": "dev.linewise.linewise_app/.MainActivity",
+    "visible_ready": true,
+    "visible_existing_course": "en / 1 sentence / reading only",
+    "all_old_data_verified": false,
+    "api_settings_or_secrets_read": false
+  },
+  "subtitle_picker": {
+    "filename": "OMP-course-short.vtt",
+    "folder": "Download/OMP-test-a1ef613",
+    "exists_and_sha_previously_staged": true,
+    "visible_after_media_scan": true,
+    "system_mime": "application/octet-stream",
+    "ui_enabled": false,
+    "expected": "User can select the supported VTT file",
+    "actual": "DocumentsUI shows VTT disabled under custom MIME filter",
+    "result": "failed",
+    "this_import_dispatched": false
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\install-result.json",
+      "bytes": 629,
+      "sha256": "b809a6425b7b124097518a126e1f3fd12e0cc66a517a72ebcc4e0f67ceae16fe"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\install.log",
+      "bytes": 38,
+      "sha256": "c4aa470acafcf8576c15b0f0b5ae7e852d1ec5413372d0e6a9272e788e1306d3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\installed-and-launch.json",
+      "bytes": 424,
+      "sha256": "c226de7109d3e48ca35a7e601ec42e9ab9b71200293500580985c185e81b5a92"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\default-launch.log",
+      "bytes": 189,
+      "sha256": "f7cc751d99dc0755ea2d572ecc18f7b2e250cb55c689ddc4267b75fbb9019e27"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\startup-a1.png",
+      "bytes": 127148,
+      "sha256": "97d56632df51fc223c93a96da988fd68e3c5bb60d3f8aa1ac7c33e55cd397efd"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\startup-a1.xml",
+      "bytes": 15687,
+      "sha256": "d09f9bc76881ebd11afc654b6dab7767e58a2330cba999429d15eb1d49be8262"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\test-files-visible-a1.png",
+      "bytes": 85988,
+      "sha256": "f45ce997f0f8b814c6eba6fd1fb848817388a2e1af415c9bed8442e0986f5e34"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-client-default-20261018-01\\files-visible-a1.xml",
+      "bytes": 38280,
+      "sha256": "2691e229a6ba7d5423c1d613eeb4c7a5a2499662f8d691538430565dc06e04d5"
+    }
+  ],
+  "limitations": [
+    "Install and normal startup passed; real API/course preparation has not been verified.",
+    "Visible old library entry is narrower than all user data and credential persistence.",
+    "The VTT chooser failure requires a source fix and a new candidate runtime check.",
+    "No checkpoint has been marked complete from this partial smoke test."
+  ]
+}

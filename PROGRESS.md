@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+a1 Android新包已保数据更新、实际安装SHA匹配、默认冷启动可见“已就绪”及旧课程；但真实短VTT导入发现系统MIME为application/octet-stream时选择器灰置，尚未派发本次导入/API。失败原件见 `validation/android-client-device-smoke-20261018-01.json`，不把安装启动当整课通过。main正最小修Android MIME过滤，冻结a1未动；同源Windows原会话72051仍在构建，后续客户端回归与新APK复验串行，仍41/60。
+
 a1ef613 Android 新包已实际构建并完成三项独立验包，原构建60052、检查12313均实际exit0；APK130,258,072B/SHA ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e。946源/3832旧文件不变，双ABI库、16KiB、默认加载来源、ORT官方成员/JNI及通知检查通过；直接保存四份既有结果，汇总 `validation/android-client-candidate-static-20261018-01.json`。此时尚未安装/真实API验收；随后保数据更新手机，再串行Windows包，仍41/60。
 
 新a1ef613修复包已于06:25:13Z启动Android正式构建，原会话60052，请等待原进程，不重发。946固定源/3832旧文件核对、四JNI文件复用与原门检查通过；这只是构建准备，不是新APK/安装通过。Windows及新包真实制课随后串行执行，手机文字API和连接已就绪；仍41/60。

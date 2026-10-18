@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **a1已实机更新/正常默认启动，发现真实字幕选择器问题。** 原安装11906 actual0/Success，不卸载不清数据；手机公开base.apk SHA等于已验包的ac040af...，普通MainActivity COLD启动actual0、界面可见已就绪及旧en单句阅读稿。只验证可见旧课，未读取安全存储/密钥，也不声称全部资料已核。专用Download目录通过媒体扫描后显示两素材，但 `OMP-course-short.vtt` 在系统MediaStore为application/octet-stream，DocumentsUI节点enabled=false，custom窄MIME不能选；本次VTT导入未派发。正式 `validation/android-client-device-smoke-20261018-01.json` 记录部分成功/失败及截图/XML原件，不当真实API通过。android子代理仅在main platform.dart共用picker helper调整Android字幕/bin/onnx选择，并补7针对controls，尚未SDK验证；原冻结a1保持。Windows同源短W映射原为空→归属核对后实际建立，root原会话72051正在构建。待其完成后客户端定向回归，再出修复APK复验；仍41/60。
+
 - **a1ef613 Android 正式包和独立静态检查已实际成功。** 原构建会话60052实际exit0，build子命令06:25:13Z→06:52:33Z实际0；946源/3832旧文件保持、工作区clean。APK130,258,072B/SHA `ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e`。原检查owner12313实际exit0，baseline/ORT/notice/merge四个实际子进程均0，18库/双ABI/ELF与ZIP16KiB/官方ORT原字节/JNI/默认加载/AOT与公开开发证书、26通知文件核验。直接保存四份原结果：`validation/android-client-{candidate,baseline,ort,notice}-static-20261018-01.json`，汇总SHA7189f25c929eb9621f1c4bc35477f07fcca08cf23e2e118a20f09a44a5f21544。未安装、未真实API/模型/手机性能；开发签名与来源8缺口保留。下一步保数据更新用户已授权设备，默认短VTT→绑定WAV→整理翻译；Windows随后串行，不加检查点，仍41/60。
 
 - **手机短素材说明已纠正一个操作遗漏。** VTT 导入的请求本身不携带先选中的音频；须打开本次字幕结果，在“文稿审查”用“准备对应音视频”绑定同一短 WAV，再点“整理文稿并翻译”，最后打开新完成任务的结果。人工清单已列出实际按钮与导出课程 JSON 的业务证据边界；未改冻结 a1 源码、未调用真实 API，不算功能通过。Android 原会话60052继续双ABI编译，模型启动底线按已批准的3.5GiB执行，构建期间不启动模型。
