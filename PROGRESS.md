@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+本批客户端最终完整144 passed/0fail/27环境skip、analyze No issues，原会话48954实际exit0；85输入前后及保存时相同，直接保存 `validation/overdefense-client-regression-20261018-03.json` 和输入表。Rust652项/严格检查已另过。接下来冻结新包→Android更新保留已存文字API→短素材真实制课，当前第39/56项仍待整体验收，不提前加分。后续模型启动空闲内存由用户明确改为3.5GiB；历史4GiB读数/失败不改。
+
 共享评审修复本轮完整Rust652 passed/0fail/20ignored及严格Clippy通过，原会话23012实际exit0，见 `validation/overdefense-rust-regression-20261018-01.json`；旧checkpoint兼容及重启取消/FIFO边界均有实际控制。用户API已确认保存，客户端会话55567正在执行；最新包/真实API流程仍待验，不加检查点。
 
 35a新候选24项接口+1项默认加载实际passed/0fail/0skip，原会话46185实际exit0；正式 `validation/windows-notices-native-contract-20261018-01.json`，测试包索引已切到35a。main评审修复另在完整Rust回归（原会话23012），不移记到已冻结的包；仍41/60。

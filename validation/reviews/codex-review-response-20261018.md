@@ -2,7 +2,7 @@
 
 依据父目录 `gpt-overdefense-review-ark.md`、`gpt-overdefense-review-doubao.md`、`gpt-overdefense-merge-codex.md`，以及本目录 GLM 取消恢复审计、DeepSeek CTC 数值报告和 rank 分析。外部报告原文、原统计和历史失败保留；“可安全删除”的评价仍须由实际调用和恢复路径核对，不能直接推定任务身份与验收证据完全不变。
 
-**验证状态：Rust 与完整客户端测试已通过，客户端分析待终态。** 根代理会话23012实际exit0，全workspace652 passed/0 failed/20 ignored及严格Clippy通过，见 `../overdefense-rust-regression-20261018-01.json`，共享代码已提交503c7a2。暂停14项与非空布局2项在定向轮次通过，设置5项在修复测试异步边界后于78647实际exit0。完整Flutter会话52846的测试子命令已实际exit0（144pass/0fail/27skip），同轮分析仍在运行，外层尚未终态。此前完整轮次55567因测试FakeAsync互等停止已核归属的夹具子进程后实际exit1（139pass/5套件错误/27skip）；定向16658及41938的两项时钟/帧同步失败也保留。不得把这些失败改成通过，或将组件控制移记新包/真机验收。本文的子代理只读复核未执行SDK、模型或设备操作。
+**最终验证：共享Rust及客户端回归均通过，尚待新包与设备验收。** 会话23012实际exit0，全workspace652 passed/0 failed/20 ignored及严格Clippy通过，见 `../overdefense-rust-regression-20261018-01.json`，共享代码已提交503c7a2。最终客户端会话48954实际exit0，完整144pass/0fail/27skip及analyze No issues通过；直接保存原结果为 `../overdefense-client-regression-20261018-03.json`，85输入清单为 `../overdefense-client-inputs-20261018-03.json`，前后及提交前逐项相同。未执行的新Python归档器已删除，复用既有输出。此前55567因测试FakeAsync互等停止已核归属的夹具子进程后actual1；16658/41938测试时钟与帧同步失败、52846测试144通过但分析一处多余非空断言告警actual1均保留，不重标通过。移除该多余标记后才取得最终03通过。组件结果不能移记新包/真机验收。
 
 ## 1. 过度防御评审：本批采纳与明确保留
 
@@ -31,11 +31,11 @@ Android 的其余建议尚未在本批实施，结论如下：
 来源：[取消与恢复审计](glm53-cancel-recovery-audit-20261018.md)，审计对象是固定 35a 源，不能直接当作当前 main 的结果。
 
 1. **取消意图在重启后被动作投影藏住**：采纳。原路径 Cancelling→Interrupted 保留 `cancel_requested`，却不再提供 Cancel，用户必须按“继续”才能收尾并释放 FIFO。当前 main 改为：执行域已停止的 Interrupted 可明确取消；原 native 仍忙时不授权释放，Active/Restoring/Cancelling 已受理取消时仍不重复投影。补充 core/storage 控制覆盖取消意图、原件保留和后继 FIFO；不是自动 Resume，也不复活 Cancelled。
-2. **暂停确认失败永久锁死后续操作**：采纳。当前 main 按 epoch 记录失败；只有更晚代次的显式暂停，在未完成的原生 IO 真正结束后，重新得到 pause=yes 才清门。单纯 invalidate 不等于已停止；不能因超时就丢掉 native Future 或释放播放器。新增恢复与旧命令隔离控制，尚待本轮 Flutter 实跑。
+2. **暂停确认失败永久锁死后续操作**：采纳。当前 main 按 epoch 记录失败；只有更晚代次的显式暂停，在未完成的原生 IO 真正结束后，重新得到 pause=yes 才清门。单纯 invalidate 不等于已停止；不能因超时就丢掉 native Future 或释放播放器。14项暂停相关控制及完整客户端回归已实际通过。
 
 GLM 同时确认的成功优先、按 key/revision 取消、晚到 raw 保全、实际 stop 才释放以及外部 Ambiguous 不重发等边界继续保留。测试中的取消/暂停恢复不等于已完成新候选真实 GUI/真机验证。
 
-另补本批设置竞态修复：服务配置与学习设置分别在真实读取后初始化；文件/安全存储失败允许重试；迟到密钥只回填未编辑且仍存在的 profile，用户输入后清空不被覆盖。设置未确认时限制新派发和 Resume，ready、查询及 Stop 不等待配置完成。新增初始化、retry、编辑保留控制；此处只做静态 peer，结果仍待最终测试。
+另补本批设置竞态修复：服务配置与学习设置分别在真实读取后初始化；文件/安全存储失败允许重试；迟到密钥只回填未编辑且仍存在的 profile，用户输入后清空不被覆盖。设置未确认时限制新派发和 Resume，ready、查询及 Stop 不等待配置完成。新增初始化、retry、编辑保留5控制及完整客户端回归已实际通过；静态peer与真实结果分列。
 
 ## 3. DeepSeek 数值报告：保留观察，不接受越界归因
 

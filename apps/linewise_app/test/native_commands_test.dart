@@ -86,6 +86,131 @@ void main() {
     port.pauseGate!.complete();
     expect(port.calls, isNot(contains('unsafe-play')));
   });
+
+  test(
+    'a newer confirmed pause recovers without reviving an old queued play',
+    () async {
+      final port = Port()
+        ..playing = true
+        ..refusePause = true;
+      final broker = NativePlaybackCommandBroker(
+        port,
+        pauseTimeout: const Duration(milliseconds: 20),
+      );
+      final failedEpoch = broker.invalidate();
+      await expectLater(
+        broker.pause(failedEpoch),
+        throwsA(isA<NativePauseUnconfirmed>()),
+      );
+      final oldPlay = broker.run(failedEpoch, () async {
+        port.calls.add('old-play');
+        port.playing = true;
+      });
+      final oldRejected = expectLater(
+        oldPlay,
+        throwsA(isA<NativeCommandSuperseded>()),
+      );
+      final current = broker.invalidate();
+      port.refusePause = false;
+      port.acknowledgment = Completer<String?>();
+      final recovered = broker.pause(current);
+      final newPlay = broker.run(current, () async {
+        port.calls.add('new-play');
+        port.playing = true;
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(port.calls, isNot(contains('new-play')));
+      port.acknowledgment!.complete('yes');
+      await oldRejected;
+      await recovered;
+      await newPlay;
+      expect(port.calls, isNot(contains('old-play')));
+      expect(port.calls.sublist(port.calls.length - 3), [
+        'pause',
+        'pause=yes',
+        'new-play',
+      ]);
+      expect(port.playing, isTrue);
+    },
+  );
+
+  test(
+    'invalidate and another failed recovery cannot authorize playback',
+    () async {
+      final port = Port()
+        ..playing = true
+        ..refusePause = true;
+      final broker = NativePlaybackCommandBroker(
+        port,
+        pauseTimeout: const Duration(milliseconds: 20),
+      );
+      final failedEpoch = broker.invalidate();
+      await expectLater(
+        broker.pause(failedEpoch),
+        throwsA(isA<NativePauseUnconfirmed>()),
+      );
+      final originalPauseCalls = port.calls
+          .where((value) => value == 'pause')
+          .length;
+      await expectLater(
+        broker.pause(failedEpoch),
+        throwsA(isA<NativePauseUnconfirmed>()),
+      );
+      expect(
+        port.calls.where((value) => value == 'pause').length,
+        originalPauseCalls,
+      );
+      await expectLater(
+        broker.pause(broker.invalidate()),
+        throwsA(isA<NativePauseUnconfirmed>()),
+      );
+      port.refusePause = false;
+      await expectLater(
+        broker.run(
+          broker.invalidate(),
+          () async => port.calls.add('unsafe-play'),
+        ),
+        throwsA(isA<NativePauseUnconfirmed>()),
+      );
+      expect(port.calls, isNot(contains('unsafe-play')));
+      await broker.pause(broker.epoch);
+      await broker.run(
+        broker.epoch,
+        () async => port.calls.add('safe-command'),
+      );
+      expect(port.calls.last, 'safe-command');
+      expect(port.playing, isFalse);
+    },
+  );
+
+  test('recovery does not overlap timed-out native IO and works after its actual return', () async {
+    final port = Port()..pauseGate = Completer<void>();
+    final broker = NativePlaybackCommandBroker(
+      port,
+      commandTimeout: const Duration(milliseconds: 20),
+    );
+    await expectLater(
+      broker.pause(broker.invalidate()),
+      throwsA(isA<NativePauseUnconfirmed>()),
+    );
+    final next = broker.invalidate();
+    await expectLater(
+      broker.pause(next),
+      throwsA(isA<NativePauseUnconfirmed>()),
+    );
+    expect(
+      port.calls,
+      ['pause'],
+      reason:
+          'No second native command while the first Future is still in flight',
+    );
+    port.pauseGate!.complete();
+    await broker.drain();
+    await broker.pause(next);
+    expect(port.calls, ['pause', 'pause', 'pause=yes']);
+    await broker.run(next, () async => port.calls.add('recovered-command'));
+    expect(port.calls.last, 'recovered-command');
+  });
   test('late native Play is compensated and confirmed before the next generation plays', () async {
     final port = Port();
     final broker = NativePlaybackCommandBroker(port);

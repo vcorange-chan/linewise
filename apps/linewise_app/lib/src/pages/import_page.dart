@@ -137,7 +137,6 @@ class _ImportPageState extends State<ImportPage> {
             title: Text(
               '${item['language']} · ${item['sentence_count']} 句${item['reading_only'] == true ? ' · 阅读稿' : ''}',
             ),
-            subtitle: Text((item['material_id'] as String).substring(0, 12)),
             trailing: const Icon(Icons.chevron_right),
             onTap: !available
                 ? null

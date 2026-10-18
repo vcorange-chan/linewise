@@ -4,6 +4,8 @@
 
 ## 当前客户端交接（2026-10-18）
 
+- main客户端评审修复最终已过完整144/0/27skip及analyze No issues（原会话48954 actual0），85输入前后及保存时一致；正式 `validation/overdefense-client-regression-20261018-03.json` 与输入表。本批包括分别等真实服务/学习设置、旧密钥不覆盖编辑/清空、失败重试，以及更晚代显式pause确认后解除失败门；Stop不等待配置。用户确认已保存文字chat/completions API，设备在线；旧96显示全部桌面路径，main/35a已过滤，另补Android无需找FFmpeg/FFprobe/Python说明。下一新候选再验设备，当前35a/96不移记这些改动，仍41/60。
+
 - 35a Windows实际24+1接口已passed/零失败/零跳过，root46185实际exit0，正式 `validation/windows-notices-native-contract-20261018-01.json`；当前候选索引已切到35a。该包不含main正在验证的设置/暂停/取消修复；手机旧96安装结果不移记35a。main完整Rust回归原会话23012正在执行，随后串行Flutter验证；仍41/60。
 
 - 35a两端包已实际构建，Windows同源headless及独立静态检查已通过（`validation/windows-notices-candidate-static-20261018-01.json`）；实际接口原会话46185仍运行。用户已处理手机安全/USB授权，ADB在线；后续安装/真实流程不能用静态验包代替。main另在修设置页面过早回填、晚密钥覆盖编辑与评审发现的问题，尚未验证/进35a。API保存待用户确认，不读取密钥；仍41/60。

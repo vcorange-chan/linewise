@@ -27,6 +27,7 @@ class _Profile {
   final TextEditingController endpoint;
   final TextEditingController model;
   final TextEditingController key;
+  bool keyEdited = false;
   void dispose() {
     endpoint.dispose();
     model.dispose();
@@ -35,7 +36,11 @@ class _Profile {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool _loaded = false;
+  bool _servicesInitialized = false;
+  bool _learningInitialized = false;
+  bool _secretsLoaded = false;
+  String? _secretsReadError;
+  Future<void>? _secretsRead;
   bool _importingModel = false;
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
@@ -60,12 +65,16 @@ class _SettingsPageState extends State<SettingsPage> {
     'alignment_model_path': '英文 CTC 模型文件',
     'android_alignment_model_path': 'Android 英文文稿对齐模型（OMP 格式）',
   };
-  void _load(WorkspaceController workspace) {
-    _loaded = true;
+  void _loadLearning(WorkspaceController workspace) {
+    _learningInitialized = true;
     _retention.text = (workspace.desiredRetention * 100).round().toString();
     _newPerDay.text = workspace.studyLimits['new_per_day']?.toString() ?? '';
     _reviewPerDay.text =
         workspace.studyLimits['review_per_day']?.toString() ?? '';
+  }
+
+  void _loadServices(WorkspaceController workspace) {
+    _servicesInitialized = true;
     for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
       _profiles.add(
         _Profile(
@@ -85,18 +94,35 @@ class _SettingsPageState extends State<SettingsPage> {
         text: workspace.preferences[path] as String? ?? '',
       );
     }
-    Future<void>(() async {
-      try {
-        final secrets = await workspace.loadSecrets?.call() ?? {};
-        if (!mounted) return;
-        for (final profile in _profiles) {
+    Future<void>(() => _loadSecrets(workspace));
+  }
+
+  Future<void> _loadSecrets(WorkspaceController workspace) {
+    return _secretsRead ??= _readSecrets(workspace);
+  }
+
+  Future<void> _readSecrets(WorkspaceController workspace) async {
+    final profiles = List<_Profile>.of(_profiles);
+    try {
+      final secrets = await workspace.loadSecrets?.call() ?? {};
+      if (!mounted) return;
+      for (final profile in profiles) {
+        if (_profiles.contains(profile) && !profile.keyEdited) {
           profile.key.text = secrets[profile.credential] ?? '';
         }
-        setState(() {});
-      } catch (_) {
-        /* Secure storage failure never falls back to plaintext. */
       }
-    });
+      setState(() {
+        _secretsLoaded = true;
+        _secretsReadError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _secretsReadError = '密钥暂时无法读取，请重试；服务设置尚不能保存。';
+      });
+    } finally {
+      if (mounted) setState(() => _secretsRead = null);
+    }
   }
 
   @override
@@ -116,16 +142,46 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
-    if (!_loaded && workspace?.ready == true) _load(workspace!);
-    final available =
+    if (!_servicesInitialized && workspace?.serviceSettingsLoaded == true) {
+      _loadServices(workspace!);
+    }
+    if (!_learningInitialized && workspace?.learningSettingsLoaded == true) {
+      _loadLearning(workspace!);
+    }
+    final interactive =
         workspace?.ready == true &&
         workspace?.busy == false &&
         !_importingModel;
+    final available = interactive && _servicesInitialized;
+    final learningAvailable = interactive && _learningInitialized;
     return WorkspacePage(
       title: '设置',
       children: [
         const Text('服务配置', style: TextStyle(fontSize: 17)),
         const Text('使用你自己的兼容服务和密钥。密钥保存在系统安全存储，视频不会发往这些服务。'),
+        if (!_servicesInitialized &&
+            workspace?.serviceSettingsReadError == null)
+          const Text('正在读取已保存的服务设置…'),
+        if (workspace?.serviceSettingsReadError case final error?) ...[
+          Text(error),
+          TextButton(
+            key: const ValueKey('retry-service-settings'),
+            onPressed: workspace!.serviceSettingsLoading || !interactive
+                ? null
+                : workspace.reloadServiceSettings,
+            child: const Text('重新读取服务设置'),
+          ),
+        ],
+        if (_secretsReadError case final error?) ...[
+          Text(error),
+          TextButton(
+            key: const ValueKey('retry-settings-secrets'),
+            onPressed: _secretsRead != null || !available
+                ? null
+                : () => _loadSecrets(workspace!),
+            child: const Text('重新读取密钥'),
+          ),
+        ],
         const SizedBox(height: 14),
         for (final (index, profile) in _profiles.indexed)
           Card(
@@ -165,7 +221,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     decoration: const InputDecoration(labelText: '模型名称'),
                   ),
                   TextField(
+                    key: ValueKey('api-key-${profile.id}'),
                     controller: profile.key,
+                    onChanged: (_) => profile.keyEdited = true,
                     obscureText: true,
                     enableSuggestions: false,
                     autocorrect: false,
@@ -221,9 +279,23 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 24),
         const Text('学习目标', style: TextStyle(fontSize: 17)),
         const Text('目标保持率用于安排之后的复习，已有学习记录会保留。'),
+        if (!_learningInitialized &&
+            workspace?.learningSettingsReadError == null)
+          const Text('正在读取已保存的学习设置…'),
+        if (workspace?.learningSettingsReadError case final error?) ...[
+          Text(error),
+          TextButton(
+            key: const ValueKey('retry-learning-settings'),
+            onPressed: !interactive
+                ? null
+                : () => showActionError(context, workspace!.refresh),
+            child: const Text('重新读取学习设置'),
+          ),
+        ],
         TextField(
           key: const ValueKey('desired-retention'),
           controller: _retention,
+          enabled: learningAvailable,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(labelText: '目标保持率（%）'),
         ),
@@ -231,7 +303,7 @@ class _SettingsPageState extends State<SettingsPage> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             key: const ValueKey('save-learning-target'),
-            onPressed: !available
+            onPressed: !learningAvailable
                 ? null
                 : () => workspace!.saveLearningTarget(_retention.text),
             child: const Text('保存学习目标'),
@@ -243,12 +315,14 @@ class _SettingsPageState extends State<SettingsPage> {
         TextField(
           key: const ValueKey('new-per-day'),
           controller: _newPerDay,
+          enabled: learningAvailable,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: '每日新句'),
         ),
         TextField(
           key: const ValueKey('review-per-day'),
           controller: _reviewPerDay,
+          enabled: learningAvailable,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: '每日复习句'),
         ),
@@ -256,7 +330,7 @@ class _SettingsPageState extends State<SettingsPage> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             key: const ValueKey('save-study-limits'),
-            onPressed: !available
+            onPressed: !learningAvailable
                 ? null
                 : () => workspace!.saveStudyLimits(
                     _newPerDay.text,
@@ -267,8 +341,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: 24),
         const Text('本地工具', style: TextStyle(fontSize: 17)),
-        const Text(
-          '仅在处理时使用已安装的工具；启动不会下载或加载模型。英文 TXT 可先选择音频再导入进行本地对齐；没有配置或对齐失败时保存为阅读稿。',
+        Text(
+          Platform.isAndroid
+              ? '音视频处理由 App 提供，无需另装 FFmpeg、FFprobe 或 Python。先导入本地 Whisper 模型用于语音识别；启动不会下载或加载模型。'
+              : '仅在处理时使用已安装的工具；启动不会下载或加载模型。英文 TXT 可先选择音频再导入进行本地对齐；没有配置或对齐失败时保存为阅读稿。',
         ),
         if (Platform.isAndroid)
           const Text(
@@ -344,9 +420,12 @@ class _SettingsPageState extends State<SettingsPage> {
           alignment: Alignment.centerLeft,
           child: FilledButton(
             key: const ValueKey('save-settings'),
-            onPressed: !available
+            onPressed:
+                !available ||
+                    !_secretsLoaded ||
+                    workspace!.serviceSettingsLoading
                 ? null
-                : () => workspace!.saveSettings(
+                : () => workspace.saveSettings(
                     {
                       'profiles': [
                         for (final profile in _profiles)

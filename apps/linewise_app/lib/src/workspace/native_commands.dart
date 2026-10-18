@@ -34,6 +34,7 @@ class NativePlaybackCommandBroker {
   final Set<Future<dynamic>> _pendingNative = {};
   int _epoch = 0;
   NativePauseUnconfirmed? _pauseFailure;
+  int? _pauseFailureEpoch;
   int get epoch => _epoch;
   int invalidate() => ++_epoch;
   bool isCurrent(int epoch) => epoch == _epoch;
@@ -48,21 +49,33 @@ class NativePlaybackCommandBroker {
     return value;
   }
 
-  Future<T> run<T>(int epoch, Future<T> Function() command) {
+  Future<T> run<T>(int epoch, Future<T> Function() command) =>
+      _enqueue(epoch, command);
+
+  Future<T> _enqueue<T>(
+    int epoch,
+    Future<T> Function() command, {
+    bool recoveryPause = false,
+  }) {
     final task = _tail.then<T>((_) async {
       check(epoch);
-      if (_pauseFailure != null) throw _pauseFailure!;
+      if (_pauseFailure != null &&
+          (!recoveryPause ||
+              epoch <= _pauseFailureEpoch! ||
+              _pendingNative.isNotEmpty)) {
+        throw _pauseFailure!;
+      }
       final T value;
       try {
         value = await command();
       } catch (error, stack) {
         if (error is NativePauseUnconfirmed) rethrow;
-        await _pauseConfirmed();
+        await _pauseConfirmed(epoch);
         if (!isCurrent(epoch)) throw const NativeCommandSuperseded();
         Error.throwWithStackTrace(error, stack);
       }
       if (!isCurrent(epoch)) {
-        await _pauseConfirmed();
+        await _pauseConfirmed(epoch);
         throw const NativeCommandSuperseded();
       }
       return value;
@@ -71,7 +84,11 @@ class NativePlaybackCommandBroker {
     return task;
   }
 
-  Future<void> pause(int epoch) => run(epoch, _pauseConfirmed);
+  // Only an explicit pause in a newer generation may recover a failed pause.
+  // Never overlap native IO that merely timed out, and never clear this gate
+  // by invalidation alone. Queued commands retain their original generation.
+  Future<void> pause(int epoch) =>
+      _enqueue(epoch, () => _pauseConfirmed(epoch), recoveryPause: true);
   Future<void> drain() async {
     await _tail;
     // A timeout does not cancel libmpv initialization/property IO. Do not free
@@ -103,7 +120,7 @@ class NativePlaybackCommandBroker {
     return future;
   }
 
-  Future<void> _pauseConfirmed() async {
+  Future<void> _pauseConfirmed(int epoch) async {
     final elapsed = Stopwatch()..start();
     var phase = 'command';
     try {
@@ -114,7 +131,11 @@ class NativePlaybackCommandBroker {
       final deadline = Stopwatch()..start();
       while (deadline.elapsed < pauseTimeout) {
         final remaining = pauseTimeout - deadline.elapsed;
-        if (await _track(port.readPause()).timeout(remaining) == 'yes') return;
+        if (await _track(port.readPause()).timeout(remaining) == 'yes') {
+          _pauseFailure = null;
+          _pauseFailureEpoch = null;
+          return;
+        }
         final remainingDelay = pauseTimeout - deadline.elapsed;
         if (remainingDelay <= Duration.zero) break;
         await Future<void>.delayed(
@@ -124,12 +145,14 @@ class NativePlaybackCommandBroker {
         );
       }
     } catch (_) {
+      _pauseFailureEpoch = epoch;
       _pauseFailure ??= NativePauseUnconfirmed(
         phase: phase,
         elapsedMs: elapsed.elapsedMilliseconds,
       );
       throw _pauseFailure!;
     }
+    _pauseFailureEpoch = epoch;
     _pauseFailure ??= NativePauseUnconfirmed(
       phase: phase,
       elapsedMs: elapsed.elapsedMilliseconds,

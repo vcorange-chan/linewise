@@ -90,6 +90,11 @@ class WorkspaceController extends ChangeNotifier {
     'routes': <String, dynamic>{},
   };
   Map<String, dynamic> preferences = {};
+  bool serviceSettingsLoaded = false;
+  bool learningSettingsLoaded = false;
+  String? serviceSettingsReadError;
+  String? learningSettingsReadError;
+  bool get serviceSettingsLoading => _serviceConfigurationLoading;
   double desiredRetention = 0.9;
   Map<String, dynamic> studyLimits = {
     'new_per_day': null,
@@ -146,27 +151,7 @@ class WorkspaceController extends ChangeNotifier {
         _startEventPolling();
       }
       _notify();
-      try {
-        final settings = File('${root.path}/settings.json');
-        if (await settings.exists()) {
-          final value =
-              jsonDecode(await settings.readAsString()) as Map<String, dynamic>;
-          serviceConfig = Map<String, dynamic>.from(value['services'] as Map);
-          preferences = Map<String, dynamic>.from(
-            value['preferences'] as Map? ?? {},
-          );
-          await _configure(serviceConfig, await loadSecrets?.call() ?? {});
-        } else {
-          await _configure(serviceConfig, {});
-        }
-        _serviceConfigurationUncertain = false;
-        if (notice == _configurationLoadingNotice) notice = null;
-      } catch (_) {
-        _serviceConfigurationUncertain = true;
-        notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
-      } finally {
-        _serviceConfigurationLoading = false;
-      }
+      await _restoreServiceSettings();
       if (_disposed || closing) return;
       if (queueProcessing) {
         unawaited(_refreshLocalInitially());
@@ -178,6 +163,57 @@ class WorkspaceController extends ChangeNotifier {
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
+  }
+
+  Future<void> reloadServiceSettings() {
+    if (_disposed || closing || busy || _serviceConfigurationLoading) {
+      return Future.value();
+    }
+    return _calls.run(_restoreServiceSettings);
+  }
+
+  Future<void> _restoreServiceSettings() async {
+    _serviceConfigurationLoading = true;
+    _serviceConfigurationUncertain = true;
+    serviceSettingsReadError = null;
+    var fileRead = false;
+    _notify();
+    try {
+      final settings = File('${root.path}/settings.json');
+      final exists = await settings.exists();
+      final value = exists
+          ? jsonDecode(await settings.readAsString()) as Map<String, dynamic>
+          : <String, dynamic>{
+              'services': {
+                'profiles': <dynamic>[],
+                'routes': <String, dynamic>{},
+              },
+              'preferences': <String, dynamic>{},
+            };
+      final services = Map<String, dynamic>.from(value['services'] as Map);
+      final prefs = Map<String, dynamic>.from(
+        value['preferences'] as Map? ?? {},
+      );
+      serviceConfig = services;
+      preferences = prefs;
+      serviceSettingsLoaded = true;
+      fileRead = true;
+      // Actual disk values can be displayed while configure waits for App.
+      _notify();
+      await _configure(services, exists ? await loadSecrets?.call() ?? {} : {});
+      _serviceConfigurationUncertain = false;
+      if (notice == _configurationLoadingNotice ||
+          notice == '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。') {
+        notice = null;
+      }
+    } catch (_) {
+      if (!fileRead) serviceSettingsReadError = '服务设置文件暂时无法读取，请重试。';
+      _serviceConfigurationUncertain = true;
+      notice = '服务设置暂时无法加载，本地资料仍可浏览。请到设置检查。';
+    } finally {
+      _serviceConfigurationLoading = false;
+      _notify();
+    }
   }
 
   void _startEventPolling() {
@@ -316,7 +352,6 @@ class WorkspaceController extends ChangeNotifier {
         !(job['allowed_actions'] as List? ?? []).contains(action)) {
       return;
     }
-    if (action != 'cancel' && action != 'resume') return;
     if (action == 'resume') {
       try {
         _checkServiceState('queue_resume');
@@ -384,9 +419,15 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
-    final learning =
-        await _query({'learning_settings': <String, dynamic>{}}) as Map;
-    _applyLearningSettings(learning);
+    try {
+      final learning =
+          await _query({'learning_settings': <String, dynamic>{}}) as Map;
+      _applyLearningSettings(learning);
+    } catch (_) {
+      learningSettingsReadError = '学习设置暂时无法读取，请重试。';
+      _notify();
+      rethrow;
+    }
     library = (await _query({'library': <String, dynamic>{}}) as List)
         .cast<Map<String, dynamic>>();
     reviewSummary = Map<String, dynamic>.from(
@@ -654,6 +695,8 @@ class WorkspaceController extends ChangeNotifier {
       }
       serviceConfig = saved.services;
       preferences = saved.preferences;
+      serviceSettingsLoaded = true;
+      serviceSettingsReadError = null;
       _serviceConfigurationUncertain = false;
       notice = '设置已保存在这台设备。';
     });
@@ -681,6 +724,8 @@ class WorkspaceController extends ChangeNotifier {
       value['study_limits'] as Map? ??
           {'new_per_day': null, 'review_per_day': null},
     );
+    learningSettingsLoaded = true;
+    learningSettingsReadError = null;
   }
 
   Future<void> saveStudyLimits(String newText, String reviewText) async {

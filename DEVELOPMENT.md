@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **客户端最终回归已通过，进入新候选构建。** 原会话48954实际exit0：完整144 passed/0 failed/27环境skip、analyze No issues；85个Dart/pub输入前后及保存时逐项核对相同。直接保存既有结果 `validation/overdefense-client-regression-20261018-03.json` 与 `validation/overdefense-client-inputs-20261018-03.json`，不运行额外归档器。设置真实来源初始化、晚密钥不覆写、失败可重试、暂停门显式确认恢复、非空小屏布局均包含；旧55567/16658/41938/52846失败原件保留，详见审查回应。用户已确认文字API保存、手机保持连接；下一候选须包含本批后再更新，不移记35a/96。当前模型资源底线已获用户明确改为3.5GiB；仍41/60。
+
 - **用户最新资源裁定：后续模型验证空闲内存底线改为3.5GiB。** 本次明确答复替代此前保持4GiB的安排；单模型、与重型SDK构建错开不变，旧脚本/失败/读数不回改，新运行沿参数入口或新版本应用。与Android400MB优化目标分开。用户已确认保存的是文字模型chat/completions API；手机旧96才显示全部桌面路径，main/35a已有平台过滤，另补Android无需FFmpeg/FFprobe/Python的说明。客户端完整测试144/0/27已过，但52846最终因一处多余非空断言告警exit1；仅移除该标记后，原会话48954正在最终验证。未执行的新Python归档器已删除，后续直接保存既有测试输出；仍41/60。
 
 - **共享评审修复已完整回归，客户端另在执行。** 原会话23012实际exit0：全workspace/all-features测试652 passed/0 failed/20 ignored、严格Clippy通过；316输入及71处literal include前后与归档时一致，正式 `validation/overdefense-rust-regression-20261018-01.json`。本批复用ASR首次解析、去掉重复plan guard/测试字段；executor不再新写Parsed/StateAdvanced，旧记录仍只读raw恢复；保留poison取消保护；修复重启后已受理取消的Interrupted任务被隐藏Cancel，未Stopped native仍不释放。两对状态图补实现说明，check-drift23对通过（仅标题/ADR守门）。用户API已保存并确认保留；Flutter原会话55567正在执行，尚无终态；新包须等本批完成后另冻结，35a不含此批，仍41/60。

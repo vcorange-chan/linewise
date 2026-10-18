@@ -1,0 +1,1149 @@
+{
+  "scope": "Complete current Flutter suite and analysis, no model/GUI/phone/external API; native environment skips retained",
+  "phases": [
+    {
+      "phase": "full-client-test",
+      "command": [
+        "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+        "test",
+        "--no-pub",
+        "--concurrency=1",
+        "--timeout=60s",
+        "--machine"
+      ],
+      "exit_code": 0,
+      "log": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\overdefense-client-regression-20261018-03\\full-client-test.log",
+      "log_sha256": "ef77c04f89b4d08219bee3246aa02d9f13be6ccb6e67617b6501dd1acf58aa10",
+      "machine": {
+        "counts": {
+          "passed": 144,
+          "failed": 0,
+          "skipped": 27
+        },
+        "outcomes": [
+          {
+            "test_id": 3,
+            "name": "native TXT admission starts the service and sends its original request once",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 4,
+            "name": "TXT resume follows the shared native-runtime projection",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 5,
+            "name": "idle cleanup never hides completed work and never stops active or unknown state",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 6,
+            "name": "an old idle queue response cannot stop a newer admission",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 7,
+            "name": "Android source admission starts FGS only after original ACK lookup, with one native command",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 8,
+            "name": "existing admission replays without native setup, files or another submit",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 9,
+            "name": "foreground refusal retains the original intent and prevents dispatch",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 10,
+            "name": "resume obtains foreground admission and forwards the original Rust CAS unchanged",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 11,
+            "name": "plain reads and Rust-denied resume never start a native service",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 15,
+            "name": "empty palette tolerates arrows and enter, then search recovers",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 16,
+            "name": "disposing during delayed handshake ignores late success",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 17,
+            "name": "disposing during delayed handshake ignores late failure",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 18,
+            "name": "actual startup displays shell after native loader throws",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 19,
+            "name": "system back closes palette before navigation (root)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 20,
+            "name": "system back closes palette before navigation (nested)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 24,
+            "name": "alignment model is checked as a complete private partial before publish",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 25,
+            "name": "alignment validation failure retains the previous model and removes only the partial",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 26,
+            "name": "incomplete alignment copy never reaches native validation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 27,
+            "name": "complete quantized stream publishes identical bytes in a private version",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 28,
+            "name": "wrong format, incomplete header and short copy never publish a path",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 29,
+            "name": "interrupted import keeps the previous model and removes the partial copy",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 33,
+            "name": "real AudioSource and AudioPcm independent FFI/RPC first calls and durable replay",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 37,
+            "name": "native DLL: Unicode/precision roundtrip and persisted command replay",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 41,
+            "name": "refreshes a replaced button before invoking it (enabled=true)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 42,
+            "name": "refreshes a replaced button before invoking it (enabled=false)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 46,
+            "name": "timeout never releases a native handle while its pause read is still in flight",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 47,
+            "name": "cold command initialization has a separate bound from pause-state confirmation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 48,
+            "name": "a native pause command without a reply is bounded and cannot release a later play",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 49,
+            "name": "a newer confirmed pause recovers without reviving an old queued play",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 50,
+            "name": "invalidate and another failed recovery cannot authorize playback",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 51,
+            "name": "recovery does not overlap timed-out native IO and works after its actual return",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 52,
+            "name": "late native Play is compensated and confirmed before the next generation plays",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 53,
+            "name": "Pause acknowledgment holds a queued Play until native pause=yes",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 54,
+            "name": "a queued track switch never enters native after a newer Pause",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 55,
+            "name": "in-flight audio-add cannot issue its following seek or play after invalidation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 56,
+            "name": "course change waits for old open compensation before opening the new source",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 57,
+            "name": "an EOF observation completing after Select cannot emit a completion",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 58,
+            "name": "a failed late native Play still requires compensating pause",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 59,
+            "name": "missing pause confirmation fails within a bound and blocks later Play",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 63,
+            "name": "production launch loads the packaged library with its default name",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 68,
+            "name": "independent FFI/RPC: import replay conflict export dictation and four ratings",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 69,
+            "name": "independent FFI/RPC: blocked active queue, queued cancel and persistent completion",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 70,
+            "name": "independent FFI/RPC: settings limits review choices and original errors",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 71,
+            "name": "independent FFI/RPC: bookmark and no-media playback projection contracts",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 72,
+            "name": "independent FFI/RPC: real missing-audio reading draft and forbidden operations",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 73,
+            "name": "independent FFI/RPC: same-context NotSent original UUID resume",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 78,
+            "name": "actual FFI import dispatches the configured local HTTP grouping route",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 82,
+            "name": "saved real word evidence survives typed FFI/JSON RPC at exact f32 bits without any dispatch",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 86,
+            "name": "digest parser excludes hash-looking path components and refuses multiple digest lines",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 87,
+            "name": "sample oracle refuses identical tracks, absent plan and nonzero mute payload",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 88,
+            "name": "capture ACK rejects stale nonce/hash/run/identity without granting stop",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 89,
+            "name": "declared fixture exact spec and long duration are explicit",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 90,
+            "name": "real FFI declared import guards plan and shared renderer produce distinct PCM",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 94,
+            "name": "actual mailbox waits for complete ACK and forbids repeated phase",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 98,
+            "name": "actual media: independent FFI/RPC playback, current EOF, AB, mode and reopen",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 103,
+            "name": "direct subtitle, preparation and PCM attachment replay through actual RPC and queue",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 104,
+            "name": "TXT file direct/legacy replay and distinct memory Text both persist real reading drafts",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 105,
+            "name": "actual saved Whisper raw imports via direct FFI then RPC and queue without rerunning a model",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 106,
+            "name": "audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 107,
+            "name": "audio_pcm: real unsupported/missing-environment rejection persists and never starts a model",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 108,
+            "name": "native_audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 113,
+            "name": "final boundary clocks are suppressed, earlier and unlimited clocks pass",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 114,
+            "name": "stream and poll EOF share one delivery while the ACK is delayed",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 115,
+            "name": "failed ACK retains the same range and permits one later retry",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 116,
+            "name": "old ACK cannot clear a new generation armed during delivery",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 117,
+            "name": "disarm and rearm of the same object still invalidate an old ACK",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 118,
+            "name": "an old failed delivery does not replace or disarm a new range",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 122,
+            "name": "a later direct media operation owns cleanup through post-decode work",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 123,
+            "name": "new submission waits for actual stop ACK before starting again",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 124,
+            "name": "admission is protected before prepare and through final submit ACK",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 125,
+            "name": "active queue prevents stop even with no platform calls in flight",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 126,
+            "name": "false and throwing stop keep ownership and permit later idle retry",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 127,
+            "name": "owned cleanup responsibility cannot cache revoked OS admission",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 128,
+            "name": "rejected start retains cleanup responsibility until idle stop ACK",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 129,
+            "name": "service started before registration failure is stopped before a later admission",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 130,
+            "name": "business submissions overlap rather than queue behind another ACK",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 135,
+            "name": "vtt: actual FFI/RPC import, exact visible text/time, replay and error parity",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 136,
+            "name": "ass: actual FFI/RPC import, exact visible text/time, replay and error parity",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 137,
+            "name": "lrc: actual FFI/RPC import, exact visible text/time, replay and error parity",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 143,
+            "name": "real FFI handshake mismatch, ping sequence and closed-session original errors",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 144,
+            "name": "independent actual get_material and events_since RPC aliases match workspace polling",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 145,
+            "name": "actual legacy begin/cancel does not reset an active cancellation or cancel the next UUID",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 151,
+            "name": "typed live/backlog events retain canonical sequence across FFI and both RPC aliases",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 152,
+            "name": "cancelled receiver is isolated and real session close ends old stream before new workspace events",
+            "result": "success",
+            "skipped": true
+          },
+          {
+            "test_id": 157,
+            "name": "all instances serialize real directory admission and scan against cleanup",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 158,
+            "name": "receipt survives cleanup failure and fresh isolate excludes only known completion",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 159,
+            "name": "receipt publication failure stays explicit and retries journal IO only",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 160,
+            "name": "controller applies confirmed revision and stale retry never calls API again",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 161,
+            "name": "confirmed revision stays applied when refreshing local projections fails",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 162,
+            "name": "real Windows deny-delete sharing lock leaves durable known result",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 166,
+            "name": "restart and retry preserve flushed UUID, timestamp and complete input",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 170,
+            "name": "a pause failure remains an explicit blocked-playback notice through the page action gate",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 171,
+            "name": "old audio clock completing after Select cannot pause the new generation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 172,
+            "name": "device event keeps captured course and rejects a different active course",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 173,
+            "name": "course switch during an awaited native clock drops its response",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 174,
+            "name": "device invalidation drops a pending clock even when Rust advanced generation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 175,
+            "name": "late Play response cannot overwrite a later explicit Pause",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 176,
+            "name": "EOF reports the issued range without claiming an audio timestamp; duplicate is stale",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 180,
+            "name": "selected track keeps Unicode and only the selected repeated word active",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 181,
+            "name": "old courses and reading drafts without word evidence remain readable",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 185,
+            "name": "populated pages remain usable at Size(320.0, 700.0) with larger text",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 186,
+            "name": "populated pages remain usable at Size(844.0, 320.0) with larger text",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 190,
+            "name": "blocked configuration restores queue polling and cancel before App is available",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 191,
+            "name": "failed startup configuration keeps resume and new work blocked but cancel available",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 192,
+            "name": "uncertain settings publication cannot bypass the guard through queue resume",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 193,
+            "name": "short-flow does not inspect stale failure before resume ACK",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 194,
+            "name": "admission frees UI for second input and never switches the selected course",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 195,
+            "name": "Windows audio admission preserves the selected course and durable identity",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 196,
+            "name": "lost audio ACK reads the original task before touching removed input",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 197,
+            "name": "lost ACK queries the original ID before opening a removed source",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 198,
+            "name": "subtitle bytes and TXT/prepare transport preserve UUID and explicit configuration",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 199,
+            "name": "legacy intent without receipt kind keeps business-result semantics",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 200,
+            "name": "queue control bypasses blocked App reads, keeps CAS and never retries a conflict",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 201,
+            "name": "startup exposes restored queue while local App reads are still blocked",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 202,
+            "name": "late queue snapshot cannot overwrite a newer cancellation projection",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 203,
+            "name": "UI follows allowed_actions, not a second permission table",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 204,
+            "name": "queue page shows each persisted job stage without unrelated session percentages",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 208,
+            "name": "uncertain service rollback blocks new and retried dispatch until settings save succeeds",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 212,
+            "name": "early settings uses separately arriving saved sources and never resets edits",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 213,
+            "name": "failed service file read has a real retry without publishing empty defaults",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 214,
+            "name": "learning failure exposes retry and leaves edited service fields alone",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 215,
+            "name": "late secure read cannot refill a key the user typed and then cleared",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 216,
+            "name": "secure read failure retries once in flight and preserves a replacement key",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 220,
+            "name": "success publishes an immutable credential version and survives reopen",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 221,
+            "name": "failed rename retains old endpoint/key and restores the runtime",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 222,
+            "name": "secure storage failure cannot switch runtime or publish settings",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 223,
+            "name": "configure can fail after switching and is explicitly rolled back",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 224,
+            "name": "unknown rename result reads the committed bytes instead of reverting",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 225,
+            "name": "rollback failure is explicit and never overwrites old credential",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 226,
+            "name": "unchanged credentials retain service identity even with a stale form ref",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 227,
+            "name": "caller mutations during secure IO do not alter the published snapshot",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 228,
+            "name": "missing old secret stays missing when publication fails and settings reopen",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 229,
+            "name": "new reference cannot reuse a missing old reference even if generator collides",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 230,
+            "name": "unreadable publication outcome is explicit even after runtime rollback",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 234,
+            "name": "real controller disposal and explicit diagnostic wait share one device exit",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 238,
+            "name": "six pages fit viewport Size(320.0, 700.0)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 239,
+            "name": "six pages fit viewport Size(844.0, 320.0)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 240,
+            "name": "ShellNav retains at most one nested page",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 241,
+            "name": "six actual pages remain browsable without native services",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 245,
+            "name": "dispatch seal joins accepted calls without replacing successful results",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 246,
+            "name": "native owner waits only for open before issuing close, and cannot reopen",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 247,
+            "name": "unopened native owner never closes a different global session",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 248,
+            "name": "failed open never acquires permission to close another owner",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 249,
+            "name": "native cleanup failure is retryable without unsealing dispatch",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 250,
+            "name": "legacy continuation cannot dispatch after its begin-operation reply",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 251,
+            "name": "unknown queue ACK cannot turn into a new submit after session close",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 252,
+            "name": "close sends native stop before ASR join, preserves original pending UUID",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 253,
+            "name": "accepted successful response finishes durable receipt before close completes",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 254,
+            "name": "settings action already reading secrets settles before closing, no late configure",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 255,
+            "name": "bookmark queued before close becomes durable Pending without late dispatch",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 256,
+            "name": "bookmark persistence failure vetoes real platform exit (variant: TargetPlatform.windows)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 257,
+            "name": "factory failure before native open does not trap the window (variant: TargetPlatform.windows)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 258,
+            "name": "real exit message waits for cleanup, repeated X joins once (variant: TargetPlatform.windows)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 259,
+            "name": "exit failure explicitly replies cancel, next X retries close (variant: TargetPlatform.windows)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 260,
+            "name": "startup configure never delays sending native close",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 261,
+            "name": "device cleanup failure may retry while business admission stays sealed",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 262,
+            "name": "late already-open factory owner closes after shell is unmounted (variant: TargetPlatform.windows)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 263,
+            "name": "Android paused and request-exit never close process-owned workspace (variant: TargetPlatform.android)",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 267,
+            "name": "healthy push merges original sequence and avoids business-log polling",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 268,
+            "name": "disconnected stream pulls only unseen events and reconnects at that cursor",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 269,
+            "name": "dispose cancels subscription and ignores a delayed fallback response",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 270,
+            "name": "subscription setup failure keeps incremental fallback usable",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 271,
+            "name": "slow queue reads are not starved by background ticks or stream batches",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 275,
+            "name": "new workspace explicitly completes empty configuration before worker activation",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 276,
+            "name": "existing settings configure only their saved value and load referenced secrets",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 277,
+            "name": "corrupt settings never publish defaults; browsing remains open and new dispatch waits for repair",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 281,
+            "name": "settings writes preserve retention, nullable daily limits and local-clock inputs",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 282,
+            "name": "durable bookmark IO never blocks ticks and captures the original course",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 283,
+            "name": "background pause bypasses an in-flight user command",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 284,
+            "name": "reading projection hides playback and dictation without time inference",
+            "result": "success",
+            "skipped": false
+          },
+          {
+            "test_id": 285,
+            "name": "shared Rust projection, IME gate, number input and persisted write dispatch",
+            "result": "success",
+            "skipped": false
+          }
+        ],
+        "errors": [],
+        "done": [
+          {
+            "success": true,
+            "type": "done",
+            "time": 56589
+          }
+        ],
+        "non_JSON_diagnostics": [
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]",
+          "",
+          "[{\"event\":\"test.startedProcess\",\"params\":{\"vmServiceUri\":null}}]"
+        ],
+        "passed_without_skip": false
+      }
+    },
+    {
+      "phase": "full-client-analysis",
+      "command": [
+        "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+        "analyze",
+        "--no-pub"
+      ],
+      "exit_code": 0,
+      "log": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\overdefense-client-regression-20261018-03\\full-client-analysis.log",
+      "log_sha256": "d91c6d371d3d3dbcb19db5ef30624d9e871998cf21ec13dd65b76540876451c7"
+    }
+  ],
+  "input_count": 85,
+  "inputs_before_after_equal": true,
+  "exit_code": 0
+}

@@ -38,15 +38,21 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final workspace = WorkspaceController(
-        api: _NoIo(),
-        root: Directory('build/unused-layout'),
-        outbox: RequestOutbox(
-          Directory('build/unused-layout/outbox'),
-          newId: () => 'unused',
-        ),
-        queueProcessing: true,
-      )..ready = true;
+      final workspace =
+          WorkspaceController(
+              api: _NoIo(),
+              root: Directory('build/unused-layout'),
+              outbox: RequestOutbox(
+                Directory('build/unused-layout/outbox'),
+                newId: () => 'unused',
+              ),
+              queueProcessing: true,
+            )
+            ..ready = true
+            ..serviceSettingsLoaded = true
+            ..learningSettingsLoaded = true
+            ..desiredRetention = .93
+            ..studyLimits = {'new_per_day': 7, 'review_per_day': 11};
       workspace.serviceConfig = {
         'profiles': [
           {
@@ -127,6 +133,27 @@ void main() {
         RecallPage(nav: nav),
         const SettingsPage(),
       ]) {
+        final seenSettingsFields = <String>{};
+        final expectedSettingsFields = {
+          '完整 chat/completions 地址': 'https://example.invalid/v1',
+          '模型名称':
+              'organization/a-long-compatible-model-name-with-version-20261018',
+          '目标保持率（%）': '93',
+          '每日新句': '7',
+          '每日复习句': '11',
+        };
+        void checkPopulatedSettings() {
+          if (page is! SettingsPage) return;
+          for (final field in tester.widgetList<TextField>(
+            find.byType(TextField),
+          )) {
+            final label = field.decoration?.labelText;
+            if (!expectedSettingsFields.containsKey(label)) continue;
+            expect(field.controller!.text, expectedSettingsFields[label]);
+            seenSettingsFields.add(label!);
+          }
+        }
+
         await tester.pumpWidget(
           MaterialApp(
             builder: (context, child) => MediaQuery(
@@ -141,6 +168,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        checkPopulatedSettings();
         expect(
           tester.takeException(),
           isNull,
@@ -154,6 +182,7 @@ void main() {
         for (double position = 0; position < end; position += 180) {
           state.position.jumpTo(position);
           await tester.pump();
+          checkPopulatedSettings();
           expect(
             tester.takeException(),
             isNull,
@@ -162,11 +191,19 @@ void main() {
         }
         state.position.jumpTo(state.position.maxScrollExtent);
         await tester.pump();
+        checkPopulatedSettings();
         expect(
           tester.takeException(),
           isNull,
           reason: '${page.runtimeType} final controls',
         );
+        if (page is SettingsPage) {
+          expect(
+            seenSettingsFields,
+            expectedSettingsFields.keys.toSet(),
+            reason: 'Populated layout must actually build the saved service and learning fields',
+          );
+        }
       }
       await tester.pumpWidget(const SizedBox());
     });
