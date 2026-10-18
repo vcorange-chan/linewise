@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T19:58:10.3367509Z",
+  "kind": "installed_windows_app_ui_observation",
+  "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "executable": "C:/Users/1/AppData/Local/Programs/OMP-geek/linewise_app.exe",
+  "window_id": 3607084,
+  "observation_utc_range": "2026-10-18T19:53Z through 2026-10-18T19:58Z",
+  "window_sizes": [
+    {
+      "height": 714,
+      "width": 1268
+    },
+    {
+      "height": 714,
+      "width": 594
+    },
+    {
+      "height": 714,
+      "width": 430
+    }
+  ],
+  "observed": [
+    "430px import: language/name/input chooser and existing course entry reachable",
+    "430px progress: zero queued, stopped/completed jobs, names and terminal actions visible with vertical scrolling",
+    "430px settings: masked credentials, independent file/dictation routes, automatic tool readiness and save action reachable via scrolling",
+    "430px study: playback/mode/speed/loop wrap, full sentence and translation wrap, answer field/microphone/save reachable via scrolling",
+    "594px study and settings layout visually checked",
+    "Restored exact original outer window position x24/y15 and size1268x714; study second sentence, continuous mode, paused; scroll restored to top"
+  ],
+  "actions_not_taken": [
+    "No playback/recording",
+    "No model discovery, service save or setting edits",
+    "No file import, new job, remote request, delete or rename"
+  ],
+  "tooling_recoveries": [
+    "First border drag scrolled rather than resized; subsequent system Size operation verified actual594px",
+    "Two stale accessibility index clicks rejected; fresh screenshot coordinate navigation used",
+    "Attempt to drag outside current window rejected before resize; system Size keyboard operation then inward border drag restored exact original dimensions"
+  ],
+  "screenshots": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\import-430.png",
+      "bytes": 31182,
+      "sha256": "8ce79e9ef0514a8cc00f5ca1f2d4b5ff6015ccb28864df12d98ad2fb0589fd5e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\progress-430.png",
+      "bytes": 42485,
+      "sha256": "63d4ae4180bb5195906ba1201b33a0d92d2e26cfbffd60d0ca26351d54378c10"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\settings-430-bottom.png",
+      "bytes": 51205,
+      "sha256": "5b3b5abbf2e4dd53e76a7a339fe899d50a93006fcff2b41c7afb049b98f7d1df"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\settings-430-speech.png",
+      "bytes": 56581,
+      "sha256": "68a9d9554b86a43eb4e8cc892d4d3b082ca90426cf764986e220fc7273c8b41b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\settings-430-top.png",
+      "bytes": 45635,
+      "sha256": "a6291a6b59ad5b8969dbb6274822ac554e1349e9bfbc1dee1ef421efda339e27"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\settings-594.png",
+      "bytes": 49916,
+      "sha256": "00358a565c6da44afb6442186730b515f91512520f000e01023879d469a76116"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\study-430-bottom.png",
+      "bytes": 41580,
+      "sha256": "0241e648889399dda708c892be701b70f46a838feeb47e0383436311eec99219"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\study-430-top.png",
+      "bytes": 34830,
+      "sha256": "9a3781c93c20d1ffe7d630fa3330f1e2e700dea27cd6a98cd40d8e4359d9b1fa"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-compact-layout-20261019-01\\study-restored-1268.png",
+      "bytes": 65664,
+      "sha256": "e3d40b39275477fc81b0dc7ecc95809fbc93a7f2b6a4bf1a8227887ac2016c11"
+    }
+  ],
+  "limitations": [
+    "Visual layout observation on one installed Windows environment only, not Android small-screen acceptance",
+    "No keyboard/IME scaling matrix, microphone waveform or real transcription acceptance",
+    "No hearing or sentence-boundary quality claim",
+    "Not a full application end-to-end pass; no progress checklist item auto-completed",
+    "Overlaps last minutes of separate installed-process resource observation; that full hour must not be described as exclusively idle"
+  ]
+}
