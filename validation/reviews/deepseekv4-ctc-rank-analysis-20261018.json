@@ -1,0 +1,105 @@
+{
+  "status": "offline_rank_analysis_only",
+  "numpy_version": "1.26.4",
+  "numpy_file": {
+    "path": "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\__init__.py",
+    "bytes": 17798,
+    "sha256": "150b19558caf78c0e3cc6994ec652399e972595ca649cea1a69c801ef23e4b1c"
+  },
+  "inputs_before": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-logits.npy",
+      "bytes": 39220,
+      "sha256": "4f188ac1fb484001acc1d061e052c2157c31a129421889b03728164baf667c9b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "c75d985270797e502f94e65959cb9c15b3348f3cde99a2f830cd61bf350da649"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "44dcb83d82250dcca9458817666200c57bfd5313a93062e027e74fed86f820db"
+    }
+  ],
+  "inputs_after": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-logits.npy",
+      "bytes": 39220,
+      "sha256": "4f188ac1fb484001acc1d061e052c2157c31a129421889b03728164baf667c9b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "c75d985270797e502f94e65959cb9c15b3348f3cde99a2f830cd61bf350da649"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "44dcb83d82250dcca9458817666200c57bfd5313a93062e027e74fed86f820db"
+    }
+  ],
+  "inputs_unchanged": true,
+  "arrays": {
+    "default_all": {
+      "failing_elements": 84,
+      "failing_top1_rank": 0,
+      "failing_top2_rank": 2,
+      "failing_rank_beyond2": 82,
+      "argmax_changed": 0,
+      "max_abs_error_location": {
+        "frame": 88,
+        "label": 4,
+        "error": 0.0036357641220092773,
+        "reference": 1.168800711631775,
+        "rank": 4,
+        "reference_probability": 1.6726944982460283e-05
+      },
+      "largest_magnitude_failing_location": {
+        "frame": 88,
+        "label": 4,
+        "reference": 1.168800711631775,
+        "error": 0.0036357641220092773,
+        "rank": 4
+      },
+      "rank_histogram": {
+        "0": 0,
+        "1": 2,
+        "2": 5,
+        "3": 12,
+        "4": 15
+      }
+    },
+    "disabled": {
+      "failing_elements": 92,
+      "failing_top1_rank": 0,
+      "failing_top2_rank": 1,
+      "failing_rank_beyond2": 91,
+      "argmax_changed": 0,
+      "max_abs_error_location": {
+        "frame": 53,
+        "label": 23,
+        "error": 0.003074169158935547,
+        "reference": -6.454167366027832,
+        "rank": 24,
+        "reference_probability": 6.482531751439976e-10
+      },
+      "largest_magnitude_failing_location": {
+        "frame": 290,
+        "label": 7,
+        "reference": -0.5765974521636963,
+        "error": 0.001021265983581543,
+        "rank": 5
+      },
+      "rank_histogram": {
+        "0": 0,
+        "1": 1,
+        "2": 8,
+        "3": 12,
+        "4": 17
+      }
+    }
+  },
+  "scope": "Saved float32 arrays only; no model executed, no Torch/ORT imported."
+}
