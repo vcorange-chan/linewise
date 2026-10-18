@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T11:12:18.2523424Z",
+  "supersedes_field_only": "controlled-termination-01.json identity_verified=true",
+  "original_receipt_preserved": true,
+  "identity_guard_completed": false,
+  "identity_verified_field_valid": false,
+  "guard_failure": "PowerShell 7 ConvertFrom-Json converted the ISO field to DateTime; DateTime.Parse on a culture-formatted cast raised an exception. The shell lacked ErrorActionPreference=Stop and continued to termination.",
+  "observed_facts": {
+    "expected_start_utc": "2026-10-18T10:49:56.8039400Z",
+    "pending_dispatches_in_backup": 0,
+    "tool_owner_actual_exit_code": 1,
+    "observed_binary": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\debug\\linewise-headless.exe",
+    "raw_responses_in_backup": 10,
+    "terminator_process_wait_for_exit_returned": true,
+    "target_pid": 25572,
+    "tool_owner_session": 19970,
+    "pretermination_established_tcp_count": 0,
+    "earlier_observed_start_utc": "2026-10-18T10:49:56.8039400Z"
+  },
+  "missing_evidence": {
+    "original_driver_wait_for_exit_reached": false,
+    "native_actor_exit_code": null,
+    "native_actor_exit_time": null,
+    "native_stderr_archived": false
+  },
+  "driver_finally_error": "StandardInput.Close threw because its pipe was already closing; it prevented the later stderr archival and original-driver WaitForExit.",
+  "classification": "failed_real_test_with_controlled_termination; not normal shutdown, not Completed queue recovery",
+  "scope": "No additional provider requests, UUID replacement, SDK, model, device operation or database edits. No more process termination authorized by this correction."
+}

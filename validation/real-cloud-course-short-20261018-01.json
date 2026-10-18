@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "status": "real_vendor_chain_saved_but_queue_settlement_failed",
+  "recorded_utc": "2026-10-18T11:13:16.6840316Z",
+  "run_directory": "C:/Users/1/Documents/OMP/zhuju-step/target/cloud-course-short-20261018-01",
+  "binary_source_commit": "b5400d3",
+  "binary_sha256": "322ec11c9ce70da309597d4f9ef6e7f5d176ff70edadd89382a321909f3fe28a",
+  "import_request_id": "01a14ea1-e13b-743e-86e2-99a506473db7",
+  "prepare_request_id": "01a14ea1-e15a-7566-8d78-b7c0f84e728f",
+  "source": {
+    "path": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "duration_seconds": 20.16,
+    "sha256_after": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "sha256_before": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "bytes": 645198
+  },
+  "models": {
+    "file_asr": "scribe_v2",
+    "text_main": "deepseek-flash",
+    "independent": "deepseek-v4-pro",
+    "actual_response_models_verified": true
+  },
+  "actual_facts": {
+    "jobs": [
+      {
+        "request_id": "01a14ea1-e13b-743e-86e2-99a506473db7",
+        "state": "completed",
+        "stage": "resegment",
+        "revision": 5,
+        "generation": 1
+      },
+      {
+        "request_id": "01a14ea1-e15a-7566-8d78-b7c0f84e728f",
+        "state": "active",
+        "stage": "translate",
+        "revision": 3,
+        "generation": 1
+      }
+    ],
+    "raw_responses": [
+      {
+        "task_id": "bdbc6500b5f93cdd4988e90261c6de57105f21e6d733e6189e6db5e3dccb6862",
+        "bytes": 8056,
+        "sha256": "598af39faba926c8726fb2cddcc46114980a6e137a4ef35d9317a083418c4dce",
+        "stored_hash_matches": true,
+        "response_model": null,
+        "vendor_created_epoch_seconds": null,
+        "response_json_keys": null,
+        "asr_word_count": 95
+      },
+      {
+        "task_id": "2104e04a04d05e7a04523b9b0b21bd88b9d8cb1e774b4dbdacdde4503e284ba7",
+        "bytes": 3521,
+        "sha256": "ce865e8f56138608a7a0f6e3a128e9bae32ebff4b9cee4347abd132d00c0b3ea",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320598,
+        "response_json_keys": [
+          "groups"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "349ad946ef32a00d36fd1a131e87cc5d3ad01bbeb34e32b7b42ba67eee2308f2",
+        "bytes": 13862,
+        "sha256": "77a638602743abc172a87795de66efa37b25a1cf60e79168b2b0ede847dba782",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320603,
+        "response_json_keys": [
+          "schema_version",
+          "ops"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "67f63bc7b6f0acb108b8de4a007eedfed3242c03ae91df6d965d9e2677c2d73c",
+        "bytes": 795,
+        "sha256": "015035a0b60d75f299b1a29baa8315dee44d71ff65eb028cbaaf4e086aac12f1",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-v4-pro",
+        "vendor_created_epoch_seconds": 1792320618,
+        "response_json_keys": [
+          "verdict"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "fd2ea56a1b54e2820ead54f99f56eefd3953a0be2361df3696fadf5d07f6a623",
+        "bytes": 9993,
+        "sha256": "d0d8dcf9bd7f1e91c13e41572606214392978e27a6502979a9137b168c3d5c86",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320620,
+        "response_json_keys": [
+          "schema_version",
+          "ops"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "e308ab3865301c229c7ad3a08cb520346cc481bdcf13ab8ee897619f3057f0c7",
+        "bytes": 9084,
+        "sha256": "f6ab3f298978a0aa2648ae95c5605d7bab81e23763a6557e0391d88d3a4b4284",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320631,
+        "response_json_keys": [
+          "schema_version",
+          "ops"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "9fe30e488249e35169886232b3449fb7f688dc43cc92422820db5a86eddc101d",
+        "bytes": 808,
+        "sha256": "1026e263e038fe53a50680db7ef8b05da970ad385e5ff994d8f88111e7c8b619",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-v4-pro",
+        "vendor_created_epoch_seconds": 1792320641,
+        "response_json_keys": [
+          "verdict"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "4ac25f77024413627106f7f635fe699e5028579577ca44fb4bd85fd615d26bac",
+        "bytes": 1105,
+        "sha256": "dc7e6b495eb1450c4405f0c61e230274b8bdaf3bf0c2aeaf00ec9eda513b353e",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320643,
+        "response_json_keys": [
+          "translation"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "d2b5a3d82030cdf40d7993797019e63c9b63b785fe5ebcdd5eba40511dd4ef1a",
+        "bytes": 1547,
+        "sha256": "8fcd6bcdd799227b99a33bc6f2cb6063c19d8e7dba82cd1c8ed6ad42938bf21c",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320644,
+        "response_json_keys": [
+          "translation"
+        ],
+        "asr_word_count": null
+      },
+      {
+        "task_id": "883f8b323e03d881c87af8dc9655bb39786dd622b87fa0b6d2b02527139233f4",
+        "bytes": 1786,
+        "sha256": "1ec39886876c3dbfb7e3bfca6e0361245913509e092db8f31d55638462374ff7",
+        "stored_hash_matches": true,
+        "response_model": "deepseek-flash",
+        "vendor_created_epoch_seconds": 1792320646,
+        "response_json_keys": [
+          "translation"
+        ],
+        "asr_word_count": null
+      }
+    ],
+    "raw_count": 10,
+    "all_raw_hashes_match": true,
+    "response_model_counts": {
+      "elevenlabs_raw_without_model_field": 1,
+      "deepseek-flash": 7,
+      "deepseek-v4-pro": 2
+    },
+    "response_contract_counts": {
+      "elevenlabs_file_asr": 1,
+      "groups": 1,
+      "schema_version,ops": 3,
+      "verdict": 2,
+      "translation": 3
+    },
+    "dispatch_intent_count": 10,
+    "dispatch_response_persisted_count": 10,
+    "all_attempts_one": true,
+    "course_business_receipt_bytes": 10438,
+    "course_business_receipt_sha256": "754a0bc6c37c051e2e325d55bdbafb9c47154fbb07802404db230a61a787d227",
+    "reading_only": false,
+    "course_sentence_count": 3,
+    "translations_nonempty": 3,
+    "clean_text_changed_count": 2,
+    "material_cue_count": 48,
+    "material_word_count": 48,
+    "material_sentence_count": 3,
+    "material_source_hash": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "sentence_analysis_count": 3,
+    "translation_cache_count": 3
+  },
+  "diagnosis": {
+    "fixed_source_commit": "8c229a9",
+    "root_cause": "Prepare queue admission used combined text+file-ASR service identity while preparation business receipt bound text-only provider identity. SQLite queue completion rejected mismatched context and worker stopped.",
+    "vendor_wait_was_not_the_cause": true,
+    "old_queue_or_context_edited": false,
+    "fixed_paths": [
+      "crates/linewise-app/src/preparation.rs",
+      "crates/linewise-bootstrap/src/processing_queue.rs",
+      "crates/linewise-bootstrap/tests/prepare_service_identity.rs"
+    ],
+    "fix_regression_execution": "pending root unified validation",
+    "queue_recovered": false
+  },
+  "time_scope": {
+    "per_call_client_durations_available": false,
+    "business_actor_started_utc": "2026-10-18T10:49:56.8039400Z",
+    "controlled_termination_requested_utc": "2026-10-18T11:10:16.9496726Z",
+    "import_terminal_file_utc": "2026-10-18T10:50:03.1336574Z",
+    "vendor_created_is_not_completion_time": true
+  },
+  "discovery": {
+    "deepseek": "one successful actual catalog response; two distinct official IDs/display names",
+    "openai": "second RPC returned models.authentication_failed; not retried or used for business",
+    "credentials": "environment references only; no credential values archived"
+  },
+  "lifecycle": {
+    "termination": "controlled termination of failed isolated test; not normal EOF",
+    "root_independently_observed_original_pid_absent": true,
+    "original_driver_finally_failed": true,
+    "stderr_could_not_be_archived": true,
+    "native_actor_exit_code": null,
+    "terminator_wait_returned": true,
+    "owner_tool_exit_code": 1,
+    "see_correction": "controlled-termination-correction-01.json",
+    "owner_session": 19970
+  },
+  "scope": {
+    "full_queue_success": false,
+    "no_business_retry": true,
+    "no_new_model_or_sdk": true,
+    "one_audio_upload": true,
+    "semantic_quality_approval": false,
+    "all_dispatch_attempts_one": true,
+    "gui_android_or_packaged_release_acceptance": false
+  },
+  "references": [
+    {
+      "path": "before-controlled-termination.sqlite",
+      "sha256": "2e97ea1e8ca75e1f330eed8f2324a1cbedac6882185f812efde6c5470bc3700b",
+      "bytes": 438272
+    },
+    {
+      "path": "before-controlled-termination-backup.json",
+      "sha256": "44946372a74a5186f660d746417407e871f4e9b11b533d3fb4484d500610e3cc",
+      "bytes": 329
+    },
+    {
+      "path": "live-db-observation-01.json",
+      "sha256": "3a957a273a0515435495afecfc8ba5858a1aea1c067b5937c1a62eea8d49c35c",
+      "bytes": 12554
+    },
+    {
+      "path": "live-db-observation-02.json",
+      "sha256": "702ebf7902c391e57c9f9e390c504c8a5da368eba4849f5d1c739b3f07108883",
+      "bytes": 3041
+    },
+    {
+      "path": "live-db-context-01.json",
+      "sha256": "c273a39f651f2c1570d9c9698650e0ff1ace19759c800e460d8656546794d5d6",
+      "bytes": 871
+    },
+    {
+      "path": "controlled-termination-01.json",
+      "sha256": "a34cb8b8789192eda43f5f8b9c3fc8e644de1554cfb913c2526a7999c4346d63",
+      "bytes": 608
+    },
+    {
+      "path": "controlled-termination-correction-01.json",
+      "sha256": "4ff515e9594d65bcb198be86208bf8ebf4a82435194915a68214e77d3255f70e",
+      "bytes": 1704
+    },
+    {
+      "path": "Discover-responses.jsonl",
+      "sha256": "b422a7102ec5ddd7c0539c19a6f4b0a3451e2345462a53ca71a9844d78ca264b",
+      "bytes": 385
+    },
+    {
+      "path": "Discover-summary.json",
+      "sha256": "93f0a8cd42297205932b6455b9bff9938119782c1a6b9d67e23a0b2978de7f67",
+      "bytes": 679
+    },
+    {
+      "path": "services.json",
+      "sha256": "505ac1434c614beaac64c31eb1e9be2762fea4105a76a37891d80fa64dd39418",
+      "bytes": 1104
+    },
+    {
+      "path": "task-identities.json",
+      "sha256": "548eb764163bd7f3b3074011fcc979f4d93c6469bceb5c537ec071e1563be084",
+      "bytes": 311
+    },
+    {
+      "path": "Course-actor.json",
+      "sha256": "68a586f53c575cbe6dae40722c6f24f00084f36827ec9de7ac802e87ffd56405",
+      "bytes": 507
+    },
+    {
+      "path": "import-terminal.json",
+      "sha256": "4d7102e0da8a1853b00fb83b4a76f94d0aa2acf5594887e4d65f50e46973fc8c",
+      "bytes": 480
+    },
+    {
+      "path": "material.json",
+      "sha256": "f52d1928327047b0dbab1d886c59862c271d4d629bc5c3d786c10e880c7993a0",
+      "bytes": 36372
+    },
+    {
+      "path": "run.ps1",
+      "sha256": "3a815373042f4b0315a932d06bc48a7a778c5a725904c129aaa1785e8ee965a7",
+      "bytes": 8892
+    },
+    {
+      "path": "first-attempt-Discover-summary.json",
+      "sha256": "67785b084c7f91ba3431af3dec3b286ff3cb7b92f6b469d6a678c8f33534636b",
+      "bytes": 698
+    },
+    {
+      "path": "second-attempt-Discover-summary.json",
+      "sha256": "f59e99cdcf2447d992fd24695071e8957db92f6efe5ab04b7a4df542b63566af",
+      "bytes": 715
+    }
+  ],
+  "credential_scan": {
+    "files_checked": 40,
+    "known_value_occurrences": 0
+  }
+}
