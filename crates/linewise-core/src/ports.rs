@@ -39,6 +39,12 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn display_name(&self, _id: &str) -> Result<Option<String>, StorageError> {
+        Ok(None)
+    }
+    fn rename_course(&self, _id: &str, _display_name: &str) -> Result<String, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn review_snapshot(
         &self,
         material_id: &str,
@@ -389,6 +395,42 @@ pub trait NativeStageRepo: Send + Sync {
 /// Durable user-command queue. OS worker exclusion belongs to bootstrap; no
 /// method here grants authority to resend an existing provider task.
 pub trait ProcessingQueueRepo: Send + Sync {
+    fn enqueue_named(
+        &self,
+        job: &crate::processing_queue::NewProcessingJob,
+        capacity: Option<u64>,
+        display_name: Option<&str>,
+        material_id: Option<&str>,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError> {
+        if display_name.is_some() || material_id.is_some() {
+            return Err(StorageError::Unsupported);
+        }
+        self.enqueue(job, capacity)
+    }
+    fn display(
+        &self,
+        key: &str,
+    ) -> Result<Option<crate::processing_queue::JobDisplay>, StorageError> {
+        Ok(self
+            .get(key)?
+            .map(|job| crate::processing_queue::JobDisplay {
+                request_id: key.to_owned(),
+                material_id: None,
+                display_name: format!("课程{}", job.enqueue_seq),
+                hidden: false,
+            }))
+    }
+    fn rename(
+        &self,
+        _key: &str,
+        _display_name: &str,
+    ) -> Result<crate::processing_queue::JobDisplay, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn hide(&self, _key: &str, _expected_revision: u64) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+
     /// Database-derived identity; callers must not choose another lock path.
     /// The repository does not acquire this OS lock or grant retry authority.
     fn worker_lock_path(&self) -> Result<std::path::PathBuf, StorageError>;

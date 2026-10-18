@@ -512,6 +512,7 @@ mod mode_contract_tests {
         PlaybackSession {
             state: PlaybackState::new(),
             course: CourseView {
+                display_name: "Fixture".into(),
                 reading_only: false,
                 reading_notice: None,
                 material_id: "c".into(),

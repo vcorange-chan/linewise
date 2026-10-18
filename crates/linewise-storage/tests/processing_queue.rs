@@ -99,7 +99,7 @@ fn action_metadata_is_fifo_and_transition_based_not_error_code_or_payload() {
                 .unwrap()
                 .unwrap()
                 .allowed_actions,
-            vec![A::Cancel]
+            vec![A::Cancel, A::Rename]
         );
         assert!(stores.queue.actions("missing").unwrap().is_none());
         let active = stores.queue.claim_next(&lease).unwrap().unwrap();
@@ -115,7 +115,10 @@ fn action_metadata_is_fifo_and_transition_based_not_error_code_or_payload() {
             .unwrap();
         let actions = stores.queue.actions(&first.request_id).unwrap().unwrap();
         assert_eq!(actions.revision, paused.revision);
-        assert_eq!(actions.allowed_actions, vec![A::Cancel, A::Resume]);
+        assert_eq!(
+            actions.allowed_actions,
+            vec![A::Cancel, A::Resume, A::Rename]
+        );
         let sql = rusqlite::Connection::open(&path).unwrap();
         // Only metadata is read: a corrupted command cannot be executed/get,
         // but UI capabilities remain cheap and do not parse/echo its bytes.
@@ -130,8 +133,11 @@ fn action_metadata_is_fifo_and_transition_based_not_error_code_or_payload() {
             actions
         );
         let overview = stores.queue.overview().unwrap();
-        assert_eq!(overview.jobs[0].allowed_actions, vec![A::Cancel, A::Resume]);
-        assert_eq!(overview.jobs[1].allowed_actions, vec![A::Cancel]);
+        assert_eq!(
+            overview.jobs[0].allowed_actions,
+            vec![A::Cancel, A::Resume, A::Rename]
+        );
+        assert_eq!(overview.jobs[1].allowed_actions, vec![A::Cancel, A::Rename]);
         assert_eq!(overview.jobs[0].failure.as_ref().unwrap().kind, kind);
         // Even a paused non-head job can only be cancelled, never resumed.
         sql.execute(
@@ -146,7 +152,7 @@ fn action_metadata_is_fifo_and_transition_based_not_error_code_or_payload() {
                 .unwrap()
                 .unwrap()
                 .allowed_actions,
-            vec![A::Cancel]
+            vec![A::Cancel, A::Rename]
         );
     }
 }
@@ -191,30 +197,39 @@ fn native_unknown_removes_release_actions_but_active_cancel_intent_is_available(
             .unwrap()
             .unwrap()
             .allowed_actions,
-        vec![A::Cancel]
+        vec![A::Cancel, A::Rename]
     );
     finish_business(&stores, &command, b"{}");
-    assert!(stores
-        .queue
-        .actions(&command.request_id)
-        .unwrap()
-        .unwrap()
-        .allowed_actions
-        .is_empty());
+    assert!(
+        stores
+            .queue
+            .actions(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .allowed_actions
+            .as_slice()
+            == [A::Rename]
+    );
     let next = worker(&stores, "two");
     let interrupted = stores.queue.recover(&next).unwrap();
     stores.native_stages.recover(&next).unwrap();
     assert_eq!(interrupted[0].state, TaskLifecycle::Interrupted);
-    assert!(stores
-        .queue
-        .actions(&command.request_id)
-        .unwrap()
-        .unwrap()
-        .allowed_actions
-        .is_empty());
-    assert!(stores.queue.overview().unwrap().jobs[0]
-        .allowed_actions
-        .is_empty());
+    assert!(
+        stores
+            .queue
+            .actions(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .allowed_actions
+            .as_slice()
+            == [A::Rename]
+    );
+    assert!(
+        stores.queue.overview().unwrap().jobs[0]
+            .allowed_actions
+            .as_slice()
+            == [A::Rename]
+    );
     assert!(stores
         .queue
         .cancel(&command.request_id, interrupted[0].revision)
@@ -296,7 +311,7 @@ fn accepted_cancel_after_reopen_can_finish_without_resume_but_unknown_native_sti
         let overview = reopened.queue.overview().unwrap();
         assert_eq!(overview.jobs[0].allowed_actions, actions.allowed_actions);
         if native_busy {
-            assert!(actions.allowed_actions.is_empty());
+            assert_eq!(actions.allowed_actions, vec![A::Rename]);
             assert!(reopened
                 .queue
                 .cancel(&first.request_id, interrupted.revision)
@@ -311,7 +326,10 @@ fn accepted_cancel_after_reopen_can_finish_without_resume_but_unknown_native_sti
                 interrupted
             );
         } else {
-            assert_eq!(actions.allowed_actions, vec![A::Cancel, A::Resume]);
+            assert_eq!(
+                actions.allowed_actions,
+                vec![A::Cancel, A::Resume, A::Rename]
+            );
             assert!(reopened
                 .queue
                 .cancel(&first.request_id, cancelling.revision)
@@ -1008,4 +1026,465 @@ fn worker_lock_path_is_bound_to_canonical_database_not_a_caller_supplied_alias()
     assert!(!lock.exists());
     let different = SqliteStores::open(database()).unwrap();
     assert_ne!(lock, different.queue.worker_lock_path().unwrap());
+}
+
+#[test]
+fn display_rename_does_not_change_worker_cas_or_frozen_command() {
+    let stores = SqliteStores::memory().unwrap();
+    let lease = worker(&stores, "metadata");
+    let command = command(900);
+    stores
+        .queue
+        .enqueue_named(&command, None, Some("原名.mp4"), None)
+        .unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    assert!(stores
+        .queue
+        .hide(&command.request_id, active.revision)
+        .is_err());
+    let renamed = stores
+        .queue
+        .rename(&command.request_id, "  听力第一课 🎧  ")
+        .unwrap();
+    assert_eq!(renamed.display_name, "听力第一课 🎧");
+    assert_eq!(
+        stores.queue.get(&command.request_id).unwrap().unwrap(),
+        active
+    );
+    let progressed = stores
+        .queue
+        .progress(
+            &lease,
+            &command.request_id,
+            active.generation,
+            active.revision,
+            Stage::Segment,
+        )
+        .unwrap();
+    assert_eq!(progressed.command, command);
+    assert_eq!(progressed.revision, active.revision + 1);
+    // Admission replay cannot overwrite a user edit, even with a new UI label.
+    assert_eq!(
+        stores
+            .queue
+            .enqueue_named(&command, None, Some("另一个名字.mp3"), None)
+            .unwrap(),
+        progressed
+    );
+    assert_eq!(
+        stores.queue.display(&command.request_id).unwrap().unwrap(),
+        renamed
+    );
+    for invalid in [" ".to_owned(), "a\0b".to_owned(), "x".repeat(256)] {
+        assert!(stores.queue.rename(&command.request_id, &invalid).is_err());
+    }
+    assert_eq!(
+        stores.queue.display(&command.request_id).unwrap().unwrap(),
+        renamed
+    );
+}
+
+#[test]
+fn hidden_completed_job_keeps_business_receipt_course_and_original_uuid_after_restart() {
+    use linewise_core::execution::{ReadingDraft, ReadingReason};
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let lease = worker(&stores, "metadata");
+    let command = command(901);
+    stores
+        .queue
+        .enqueue_named(&command, None, Some("第一课.mp3"), None)
+        .unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    let draft = ReadingDraft {
+        material_id: content_hash(b"reading"),
+        source_hash: content_hash(b"source"),
+        processing_fingerprint: content_hash(b"process"),
+        language: "en".into(),
+        raw_text: "Evidence remains.".into(),
+        sentences: vec!["Evidence remains.".into()],
+        reason: ReadingReason::MissingAudio,
+    };
+    stores.materials.put_reading(&draft).unwrap();
+    let result = serde_json::to_vec(
+        &serde_json::json!({"material_id":draft.material_id,"sentence_count":1}),
+    )
+    .unwrap();
+    finish_business(&stores, &command, &result);
+    let mut raw_checkpoint = Checkpoint {
+        task_id: "retained-original".into(),
+        request_hash: content_hash(b"original-request"),
+        step: DispatchStep::Dispatched,
+        response_hash: None,
+    };
+    stores.checkpoints.save(&raw_checkpoint).unwrap();
+    raw_checkpoint.step = DispatchStep::Sent;
+    stores.checkpoints.save(&raw_checkpoint).unwrap();
+    raw_checkpoint.step = DispatchStep::ResponsePersisted;
+    raw_checkpoint.response_hash = Some(content_hash(b"retained-response"));
+    stores
+        .checkpoints
+        .save_response(&raw_checkpoint, b"retained-response")
+        .unwrap();
+    let completed = stores
+        .queue
+        .complete(
+            &lease,
+            &command.request_id,
+            active.generation,
+            active.revision,
+            &result,
+        )
+        .unwrap();
+    assert_eq!(
+        stores
+            .materials
+            .display_name(&draft.material_id)
+            .unwrap()
+            .as_deref(),
+        Some("第一课.mp3")
+    );
+    stores
+        .materials
+        .rename_course(&draft.material_id, "课程改名")
+        .unwrap();
+    assert_eq!(
+        stores.queue.overview().unwrap().jobs[0].display_name,
+        "课程改名"
+    );
+    stores
+        .queue
+        .rename(&command.request_id, "任务改名")
+        .unwrap();
+    assert_eq!(
+        stores
+            .materials
+            .display_name(&draft.material_id)
+            .unwrap()
+            .as_deref(),
+        Some("任务改名")
+    );
+    let mut prepare = self::command(990);
+    prepare.operation = ProcessingOperation::Prepare;
+    let prepared = stores
+        .queue
+        .enqueue_named(&prepare, None, None, Some(&draft.material_id))
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&prepare.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "任务改名"
+    );
+    let dismissed = stores
+        .queue
+        .cancel(&prepare.request_id, prepared.revision)
+        .unwrap();
+    stores
+        .queue
+        .hide(&prepare.request_id, dismissed.revision)
+        .unwrap();
+    assert!(stores
+        .queue
+        .hide(&command.request_id, completed.revision + 1)
+        .is_err());
+    stores
+        .queue
+        .hide(&command.request_id, completed.revision)
+        .unwrap();
+    // Repeating an already successful hide is harmless, without restoring it.
+    stores
+        .queue
+        .hide(&command.request_id, completed.revision + 1)
+        .unwrap();
+    let next = self::command(902);
+    stores.queue.enqueue(&next, None).unwrap();
+    assert_eq!(
+        stores.queue.claim_next(&lease).unwrap().unwrap().command,
+        next
+    );
+    drop(stores);
+    let reopened = SqliteStores::open(&path).unwrap();
+    assert_eq!(
+        reopened
+            .queue
+            .enqueue_named(&command, None, Some("不能复显.mp4"), None)
+            .unwrap(),
+        completed
+    );
+    assert!(
+        reopened
+            .queue
+            .display(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .hidden
+    );
+    assert!(!reopened
+        .queue
+        .overview()
+        .unwrap()
+        .jobs
+        .iter()
+        .any(|j| j.request_id == command.request_id));
+    assert_eq!(
+        reopened
+            .queue
+            .get(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .result,
+        Some(result)
+    );
+    assert_eq!(
+        reopened
+            .checkpoints
+            .raw_response("retained-original")
+            .unwrap(),
+        Some(b"retained-response".to_vec())
+    );
+    assert_eq!(
+        reopened.materials.get_reading(&draft.material_id).unwrap(),
+        Some(draft.clone())
+    );
+    assert_eq!(
+        reopened
+            .materials
+            .display_name(&draft.material_id)
+            .unwrap()
+            .as_deref(),
+        Some("任务改名")
+    );
+}
+
+#[test]
+fn dismissal_never_hides_an_unfinished_fifo_head_or_a_live_native_domain() {
+    use linewise_core::processing_queue::ProcessingAction as A;
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let lease = worker(&stores, "metadata");
+    let first = command(903);
+    let second = command(904);
+    stores.queue.enqueue(&first, None).unwrap();
+    stores.queue.enqueue(&second, None).unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    let cancelling = stores
+        .queue
+        .cancel(&first.request_id, active.revision)
+        .unwrap();
+    assert!(stores
+        .queue
+        .hide(&first.request_id, cancelling.revision)
+        .is_err());
+    let next_worker = worker(&stores, "recovered");
+    let interrupted = stores.queue.recover(&next_worker).unwrap().pop().unwrap();
+    assert!(stores
+        .queue
+        .hide(&first.request_id, interrupted.revision)
+        .is_err());
+    assert!(stores.queue.claim_next(&next_worker).unwrap().is_none());
+    assert_eq!(stores.queue.overview().unwrap().jobs.len(), 2);
+    let cancelled = stores
+        .queue
+        .cancel(&first.request_id, interrupted.revision)
+        .unwrap();
+    let sql = rusqlite::Connection::open(&path).unwrap();
+    // Simulate a retained native-domain fact on a terminal row; hide must
+    // check its own stage evidence even if a stale terminal label was present.
+    sql.execute("INSERT INTO native_stages(request_id,stage_id,attempt,generation,owner_id,owner_term,state,revision,record,record_hash,output_path) VALUES(?1,'fixture',1,1,'metadata',1,'interrupted',0,x'7b7d','fixture','fixture-output')",[&first.request_id]).unwrap();
+    assert!(!stores
+        .queue
+        .actions(&first.request_id)
+        .unwrap()
+        .unwrap()
+        .allowed_actions
+        .contains(&A::Delete));
+    assert!(stores
+        .queue
+        .hide(&first.request_id, cancelled.revision)
+        .is_err());
+    sql.execute(
+        "UPDATE native_stages SET state='stopped' WHERE request_id=?1",
+        [&first.request_id],
+    )
+    .unwrap();
+    stores
+        .queue
+        .hide(&first.request_id, cancelled.revision)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .claim_next(&next_worker)
+            .unwrap()
+            .unwrap()
+            .command,
+        second
+    );
+}
+
+#[test]
+fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metadata() {
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let original = command(905);
+    stores.queue.enqueue(&original, None).unwrap();
+    let cancelled = stores.queue.cancel(&original.request_id, 0).unwrap();
+    drop(stores);
+    let sql = rusqlite::Connection::open(&path).unwrap();
+    // Remove only the new schema19 tables to reconstruct the previous schema.
+    sql.execute_batch(
+        "DROP TABLE processing_job_metadata; DROP TABLE course_metadata; PRAGMA user_version=18;",
+    )
+    .unwrap();
+    let before: Vec<u8> = sql
+        .query_row(
+            "SELECT command FROM processing_jobs WHERE request_id=?1",
+            [&original.request_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let upgraded = SqliteStores::open(&path).unwrap();
+    assert_eq!(
+        sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
+            .unwrap(),
+        19
+    );
+    assert_eq!(
+        upgraded.queue.get(&original.request_id).unwrap(),
+        Some(cancelled.clone())
+    );
+    let name = upgraded
+        .queue
+        .display(&original.request_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(name.display_name, "课程1");
+    assert!(!name.hidden);
+    assert_eq!(
+        sql.query_row::<Vec<u8>, _, _>(
+            "SELECT command FROM processing_jobs WHERE request_id=?1",
+            [&original.request_id],
+            |r| r.get(0)
+        )
+        .unwrap(),
+        before
+    );
+    upgraded
+        .queue
+        .hide(&original.request_id, cancelled.revision)
+        .unwrap();
+    drop(upgraded);
+    let reopened = SqliteStores::open(&path).unwrap();
+    assert!(reopened.queue.overview().unwrap().jobs.is_empty());
+    assert_eq!(reopened.queue.enqueue(&original, None).unwrap(), cancelled);
+    assert!(
+        reopened
+            .queue
+            .display(&original.request_id)
+            .unwrap()
+            .unwrap()
+            .hidden
+    );
+}
+
+#[test]
+fn explicit_pending_rename_survives_dedup_and_prepare_never_republishes_an_old_name() {
+    use linewise_core::execution::{ReadingDraft, ReadingReason};
+    let stores = SqliteStores::memory().unwrap();
+    let lease = worker(&stores, "metadata");
+    let draft = ReadingDraft {
+        material_id: content_hash(b"same-course"),
+        source_hash: content_hash(b"source"),
+        processing_fingerprint: content_hash(b"process"),
+        language: "en".into(),
+        raw_text: "Same lesson.".into(),
+        sentences: vec!["Same lesson.".into()],
+        reason: ReadingReason::MissingAudio,
+    };
+    stores.materials.put_reading(&draft).unwrap();
+    stores
+        .materials
+        .rename_course(&draft.material_id, "已有课程")
+        .unwrap();
+    let command = command(906);
+    stores
+        .queue
+        .enqueue_named(&command, None, Some("原文件.mp4"), None)
+        .unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    stores
+        .queue
+        .rename(&command.request_id, "处理中用户改名")
+        .unwrap();
+    let result = serde_json::to_vec(
+        &serde_json::json!({"material_id":draft.material_id,"sentence_count":1}),
+    )
+    .unwrap();
+    finish_business(&stores, &command, &result);
+    stores
+        .queue
+        .complete(
+            &lease,
+            &command.request_id,
+            active.generation,
+            active.revision,
+            &result,
+        )
+        .unwrap();
+    assert_eq!(
+        stores
+            .materials
+            .display_name(&draft.material_id)
+            .unwrap()
+            .as_deref(),
+        Some("处理中用户改名")
+    );
+    let mut prepare = self::command(907);
+    prepare.operation = ProcessingOperation::Prepare;
+    stores
+        .queue
+        .enqueue_named(&prepare, None, None, Some(&draft.material_id))
+        .unwrap();
+    let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+    stores
+        .queue
+        .rename(&prepare.request_id, "整理中改名")
+        .unwrap();
+    stores
+        .materials
+        .rename_course(&draft.material_id, "后来的课程改名")
+        .unwrap();
+    finish_business(&stores, &prepare, &result);
+    stores
+        .queue
+        .complete(
+            &lease,
+            &prepare.request_id,
+            active.generation,
+            active.revision,
+            &result,
+        )
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&prepare.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "后来的课程改名"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&command.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "后来的课程改名"
+    );
 }

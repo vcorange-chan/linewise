@@ -1,5 +1,5 @@
 //! Durable user commands above provider-level tasks. No IO or dispatch proof.
-use crate::{Stage, TaskLifecycle, cachekey::content_hash, execution::valid_request_id};
+use crate::{cachekey::content_hash, execution::valid_request_id, Stage, TaskLifecycle};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -154,6 +154,8 @@ pub struct QueueSnapshot {
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
     #[serde(default)]
+    pub display_name: String,
+    #[serde(default)]
     pub requires_native_runtime: bool,
     pub request_id: String,
     pub operation: ProcessingOperation,
@@ -173,6 +175,8 @@ pub struct ProcessingJobSummary {
 pub enum ProcessingAction {
     Cancel,
     Resume,
+    Rename,
+    Delete,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProcessingJobActions {
@@ -217,7 +221,28 @@ pub fn queue_allowed_actions(facts: QueueActionFacts) -> Vec<ProcessingAction> {
     {
         actions.push(ProcessingAction::Resume);
     }
+    actions.push(ProcessingAction::Rename);
+    if facts.state.is_terminal() && !facts.own_native_busy {
+        actions.push(ProcessingAction::Delete);
+    }
     actions
+}
+
+/// Presentation metadata never participates in command identity or worker CAS.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobDisplay {
+    pub material_id: Option<String>,
+    pub request_id: String,
+    pub display_name: String,
+    pub hidden: bool,
+}
+
+pub fn normalize_display_name(value: &str) -> Result<String, &'static str> {
+    let name = value.trim();
+    if name.is_empty() || name.chars().count() > 255 || name.chars().any(char::is_control) {
+        return Err("metadata.invalid_display_name");
+    }
+    Ok(name.to_owned())
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -280,6 +305,40 @@ pub const fn stage_rank(stage: Stage) -> u8 {
 mod tests {
     use super::*;
     #[test]
+    fn names_are_unicode_display_metadata_and_terminal_delete_requires_own_exit() {
+        assert_eq!(
+            normalize_display_name("  中文 🎧.mp4 ").unwrap(),
+            "中文 🎧.mp4"
+        );
+        assert!(normalize_display_name(&"界".repeat(255)).is_ok());
+        for name in ["".into(), "  ".into(), "a\nb".into(), "界".repeat(256)] {
+            assert!(normalize_display_name(&name).is_err());
+        }
+        for state in [
+            TaskLifecycle::Active,
+            TaskLifecycle::Cancelling,
+            TaskLifecycle::Interrupted,
+            TaskLifecycle::Completed,
+            TaskLifecycle::Cancelled,
+        ] {
+            for own_native_busy in [true, false] {
+                let actions = queue_allowed_actions(QueueActionFacts {
+                    state,
+                    cancel_requested: false,
+                    is_fifo_head: true,
+                    native_busy: true,
+                    own_native_busy,
+                    business_completed: false,
+                });
+                assert!(actions.contains(&ProcessingAction::Rename));
+                assert_eq!(
+                    actions.contains(&ProcessingAction::Delete),
+                    state.is_terminal() && !own_native_busy
+                );
+            }
+        }
+    }
+    #[test]
     fn failure_details_are_optional_and_old_record_bytes_are_unchanged() {
         let old = r#"{"kind":"retryable","code":"provider_rate_limited","task_id":null}"#;
         let mut failure: JobFailure = serde_json::from_str(old).unwrap();
@@ -338,9 +397,9 @@ mod tests {
             assert_eq!(
                 actions,
                 if own_native_busy {
-                    vec![]
+                    vec![A::Rename]
                 } else {
-                    vec![A::Cancel, A::Resume]
+                    vec![A::Cancel, A::Resume, A::Rename]
                 }
             );
         }
@@ -354,7 +413,8 @@ mod tests {
                     own_native_busy: false,
                     business_completed: false,
                 })
-                .is_empty()
+                .as_slice()
+                    == [A::Rename]
             );
         }
     }
@@ -402,7 +462,8 @@ mod tests {
                     own_native_busy: true,
                     business_completed: false
                 })
-                .is_empty()
+                .as_slice()
+                    == [A::Rename]
             );
         }
         assert_eq!(
@@ -414,7 +475,7 @@ mod tests {
                 own_native_busy: true,
                 business_completed: false
             }),
-            vec![A::Cancel]
+            vec![A::Cancel, A::Rename]
         );
         assert!(
             queue_allowed_actions(QueueActionFacts {
@@ -425,7 +486,8 @@ mod tests {
                 own_native_busy: true,
                 business_completed: true
             })
-            .is_empty()
+            .as_slice()
+                == [A::Rename]
         );
     }
     #[test]

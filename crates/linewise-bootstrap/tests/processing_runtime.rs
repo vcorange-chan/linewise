@@ -799,10 +799,13 @@ fn action_projection_respects_ready_shutdown_and_stale_revision_without_failure_
     ));
     assert_eq!(
         handle.actions_for(&paused).unwrap(),
-        vec![A::Cancel, A::Resume]
+        vec![A::Cancel, A::Resume, A::Rename]
     );
     let queued = enqueue(&handle, 939);
-    assert_eq!(handle.actions_for(&queued).unwrap(), vec![A::Cancel]);
+    assert_eq!(
+        handle.actions_for(&queued).unwrap(),
+        vec![A::Cancel, A::Rename]
+    );
     runtime.shutdown().unwrap();
     assert!(handle.actions_for(&paused).unwrap().is_empty());
     assert!(handle
@@ -814,28 +817,34 @@ fn action_projection_respects_ready_shutdown_and_stale_revision_without_failure_
     let mut runtime =
         ProcessingRuntime::start_suspended(app(&path, fixture.clone()), "two".into()).unwrap();
     let handle = runtime.handle();
-    assert_eq!(handle.actions_for(&paused).unwrap(), vec![A::Cancel]);
+    assert_eq!(
+        handle.actions_for(&paused).unwrap(),
+        vec![A::Cancel, A::Rename]
+    );
     assert_eq!(
         handle.overview().unwrap().jobs[0].allowed_actions,
-        vec![A::Cancel]
+        vec![A::Cancel, A::Rename]
     );
     futures::executor::block_on(handle.replace_provider(fixture.clone())).unwrap();
     assert_eq!(
         handle.actions_for(&paused).unwrap(),
-        vec![A::Cancel, A::Resume]
+        vec![A::Cancel, A::Resume, A::Rename]
     );
     let app = handle.app();
     let held = futures::executor::block_on(app.lock());
     let resumed = handle
         .resume(&paused.command.request_id, paused.revision)
         .unwrap();
-    assert_eq!(handle.actions_for(&resumed).unwrap(), vec![A::Cancel]);
+    assert_eq!(
+        handle.actions_for(&resumed).unwrap(),
+        vec![A::Cancel, A::Rename]
+    );
     assert!(handle.actions_for(&paused).unwrap().is_empty());
     let cancelled = handle
         .cancel(&resumed.command.request_id, resumed.revision)
         .unwrap();
     assert_eq!(cancelled.state, TaskLifecycle::Cancelling);
-    assert!(handle.actions_for(&cancelled).unwrap().is_empty());
+    assert_eq!(handle.actions_for(&cancelled).unwrap(), vec![A::Rename]);
     handle
         .cancel(&queued.command.request_id, queued.revision)
         .unwrap();

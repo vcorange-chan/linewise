@@ -66,7 +66,9 @@ impl App {
                 .idempotency
                 .begin(&request.request_id, &fingerprint, request.now_ms)?
         {
-            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+            return self.named_course(
+                serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?,
+            );
         }
         let snapshot = self
             .stores
@@ -124,6 +126,8 @@ impl App {
             },
         )?;
         self.invalidate_playback(&request.material_id)?;
-        serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))
+        self.named_course(
+            serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?,
+        )
     }
 }

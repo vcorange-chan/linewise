@@ -224,6 +224,13 @@ fn save(
     if changed != 1 {
         return Err(conflict("queue compare-and-swap failed"));
     }
+    if let Some(bytes) = &next.result {
+        if let Ok(value) = serde_json::from_slice::<serde_json::Value>(bytes) {
+            if let Some(id) = value.get("material_id").and_then(|v| v.as_str()) {
+                super::display_metadata::link(tx, &next.command.request_id, id)?;
+            }
+        }
+    }
     Ok(())
 }
 fn claim(
@@ -316,7 +323,20 @@ impl ProcessingQueueRepo for SqliteStores {
         command: &NewProcessingJob,
         capacity: Option<u64>,
     ) -> Result<ProcessingJob, StorageError> {
+        self.enqueue_named(command, capacity, None, None)
+    }
+    fn enqueue_named(
+        &self,
+        command: &NewProcessingJob,
+        capacity: Option<u64>,
+        display_name: Option<&str>,
+        material_id: Option<&str>,
+    ) -> Result<ProcessingJob, StorageError> {
         command.validate().map_err(corrupt)?;
+        let display_name = display_name
+            .map(linewise_core::processing_queue::normalize_display_name)
+            .transpose()
+            .map_err(corrupt)?;
         let mut connection = self.lock()?;
         let tx = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -397,6 +417,14 @@ impl ProcessingQueueRepo for SqliteStores {
             ],
         )
         .map_err(io)?;
+        tx.execute(
+            "INSERT INTO processing_job_metadata(request_id,display_name) VALUES(?1,?2)",
+            params![command.request_id, display_name],
+        )
+        .map_err(io)?;
+        if let Some(id) = material_id {
+            super::display_metadata::link(&tx, &command.request_id, id)?;
+        }
         let next =
             read(&tx, &command.request_id)?.ok_or_else(|| corrupt("inserted queue job missing"))?;
         tx.commit().map_err(io)?;
@@ -413,7 +441,7 @@ impl ProcessingQueueRepo for SqliteStores {
     fn overview(&self) -> Result<QueueOverview, StorageError> {
         let connection = self.lock()?;
         // Do not SELECT command/result or invoke the full job decoder here.
-        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS} FROM processing_jobs p ORDER BY p.enqueue_seq")).map_err(io)?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(c.display_name,m.display_name,'课程'||p.enqueue_seq) FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -434,6 +462,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 queue_depth += 1;
             }
             summaries.push(ProcessingJobSummary {
+                display_name: row.get(15).map_err(io)?,
                 requires_native_runtime: row.get(10).map_err(io)?,
                 request_id: row.get(0).map_err(io)?,
                 operation: serde_json::from_value(serde_json::Value::String(operation))
@@ -470,6 +499,77 @@ impl ProcessingQueueRepo for SqliteStores {
             revision: row.get(1).map_err(io)?,
             allowed_actions: projected_actions(row, 4, state, row.get(3).map_err(io)?)?,
         }))
+    }
+    fn display(
+        &self,
+        key: &str,
+    ) -> Result<Option<linewise_core::processing_queue::JobDisplay>, StorageError> {
+        super::display_metadata::display(&*self.lock()?, key)
+    }
+    fn rename(
+        &self,
+        key: &str,
+        display_name: &str,
+    ) -> Result<linewise_core::processing_queue::JobDisplay, StorageError> {
+        let name = linewise_core::processing_queue::normalize_display_name(display_name)
+            .map_err(corrupt)?;
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        let exists: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM processing_jobs WHERE request_id=?1)",
+                [key],
+                |r| r.get(0),
+            )
+            .map_err(io)?;
+        if !exists {
+            return Err(conflict("metadata.job_not_found"));
+        }
+        tx.execute("INSERT INTO processing_job_metadata(request_id,display_name,renamed) VALUES(?1,?2,1) ON CONFLICT(request_id) DO UPDATE SET display_name=excluded.display_name,renamed=1",params![key,name]).map_err(io)?;
+        let material_id: Option<String> = tx
+            .query_row(
+                "SELECT material_id FROM processing_job_metadata WHERE request_id=?1",
+                [key],
+                |r| r.get(0),
+            )
+            .map_err(io)?;
+        if let Some(id) = material_id {
+            super::display_metadata::rename_course(&tx, &id, &name)?;
+        }
+        let display = super::display_metadata::display(&tx, key)?
+            .ok_or_else(|| corrupt("metadata.job_not_found"))?;
+        tx.commit().map_err(io)?;
+        Ok(display)
+    }
+    fn hide(&self, key: &str, revision: u64) -> Result<(), StorageError> {
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        let (state, current_revision): (String, u64) = tx
+            .query_row(
+                "SELECT state,revision FROM processing_jobs WHERE request_id=?1",
+                [key],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?
+            .ok_or_else(|| conflict("metadata.job_not_found"))?;
+        let state: TaskLifecycle =
+            serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+        let busy: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM native_stages WHERE request_id=?1 AND state!='stopped')",[key],|r|r.get(0)).map_err(io)?;
+        if !state.is_terminal() || busy {
+            return Err(conflict("metadata.job_not_stopped"));
+        }
+        let hidden = super::display_metadata::display(&tx, key)?.is_some_and(|d| d.hidden);
+        if !hidden && current_revision != revision {
+            return Err(conflict("queue revision changed"));
+        }
+        tx.execute("INSERT INTO processing_job_metadata(request_id,hidden) VALUES(?1,1) ON CONFLICT(request_id) DO UPDATE SET hidden=1",[key]).map_err(io)?;
+        tx.commit().map_err(io)?;
+        Ok(())
     }
     fn snapshot(&self) -> Result<QueueSnapshot, StorageError> {
         let connection = self.lock()?;

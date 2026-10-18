@@ -511,6 +511,23 @@ impl ProcessingHandle {
         now: i64,
         source_control: &ProcessControl,
     ) -> Result<ProcessingJob, String> {
+        self.enqueue_named(command, now, source_control, None)
+    }
+    pub fn enqueue_named(
+        &self,
+        command: ProcessingCommand,
+        now: i64,
+        source_control: &ProcessControl,
+        display_name: Option<&str>,
+    ) -> Result<ProcessingJob, String> {
+        let display_name = display_name
+            .map(linewise_core::processing_queue::normalize_display_name)
+            .transpose()
+            .map_err(str::to_owned)?;
+        let material_id = match &command {
+            ProcessingCommand::Prepare { request } => Some(request.material_id.clone()),
+            _ => None,
+        };
         let mut copy = ProcessControl::default();
         copy.timeout = source_control.timeout;
         let (ingress, publication, id) = {
@@ -549,10 +566,60 @@ impl ProcessingHandle {
         let result = self
             .shared
             .repo
-            .enqueue(prepared.command(), None)
+            .enqueue_named(
+                prepared.command(),
+                None,
+                display_name.as_deref(),
+                material_id.as_deref(),
+            )
             .map_err(|_| "queue admission conflicted or could not be saved")?;
         notify(&self.shared, &mut control);
         Ok(result)
+    }
+    pub fn display(
+        &self,
+        key: &str,
+    ) -> Result<linewise_core::processing_queue::JobDisplay, String> {
+        self.shared
+            .repo
+            .display(key)
+            .map_err(|_| "queue metadata unavailable")?
+            .ok_or_else(|| "metadata.job_not_found".into())
+    }
+    pub fn rename(
+        &self,
+        key: &str,
+        display_name: &str,
+    ) -> Result<linewise_core::processing_queue::JobDisplay, String> {
+        linewise_core::processing_queue::normalize_display_name(display_name)
+            .map_err(str::to_owned)?;
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        running(&control)?;
+        let result = self
+            .shared
+            .repo
+            .rename(key, display_name)
+            .map_err(|_| "queue rename conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    pub fn hide(&self, key: &str, revision: u64) -> Result<(), String> {
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        running(&control)?;
+        self.shared
+            .repo
+            .hide(key, revision)
+            .map_err(|_| "metadata.job_not_stopped_or_revision_changed")?;
+        notify(&self.shared, &mut control);
+        Ok(())
     }
     pub fn cancel(&self, key: &str, revision: u64) -> Result<ProcessingJob, String> {
         let mut control = self

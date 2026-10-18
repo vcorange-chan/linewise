@@ -13,6 +13,8 @@ use std::{
 mod asr_chunks;
 #[path = "dispatch_audit.rs"]
 mod dispatch_audit;
+#[path = "display_metadata.rs"]
+mod display_metadata;
 #[path = "file_commands.rs"]
 mod file_commands;
 #[path = "learning.rs"]
@@ -58,7 +60,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 18 {
+        if version > 19 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -202,6 +204,35 @@ impl SqliteStores {
                 }
             }
             tx.pragma_update(None, "user_version", 18).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 19 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0019.sql"))
+                .map_err(io)?;
+            // Backfill only a proven completed result's course association, never
+            // rewrite command payloads or infer dispatch/retry permissions.
+            let completed = {
+                let mut statement = tx
+                    .prepare(
+                        "SELECT request_id,result FROM processing_jobs WHERE state='completed'",
+                    )
+                    .map_err(io)?;
+                let rows = statement
+                    .query_map([], |r| {
+                        Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+                    })
+                    .map_err(io)?;
+                rows.collect::<Result<Vec<_>, _>>().map_err(io)?
+            };
+            for (key, bytes) in completed {
+                if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                    if let Some(id) = value.get("material_id").and_then(|v| v.as_str()) {
+                        display_metadata::link(&tx, &key, id)?;
+                    }
+                }
+            }
+            tx.pragma_update(None, "user_version", 19).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -374,6 +405,18 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn display_name(&self, id: &str) -> Result<Option<String>, StorageError> {
+        display_metadata::course_name(&*self.lock()?, id)
+    }
+    fn rename_course(&self, id: &str, display_name: &str) -> Result<String, StorageError> {
+        let name = linewise_core::processing_queue::normalize_display_name(display_name)
+            .map_err(corrupt)?;
+        let mut connection = self.lock()?;
+        let tx = connection.transaction().map_err(io)?;
+        display_metadata::rename_course(&tx, id, &name)?;
+        tx.commit().map_err(io)?;
+        Ok(name)
+    }
     fn review_snapshot(
         &self,
         id: &str,

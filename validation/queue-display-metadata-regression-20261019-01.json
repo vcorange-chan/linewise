@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T15:55:34.476701+00:00",
+  "status": "passed_targeted_shared_display_metadata_and_terminal_dismissal",
+  "source_scope": "All rg-discoverable crate Rust/TOML/SQL files plus workspace Cargo.toml/Cargo.lock; 253 files. Final complete workspace/include-input verification remains a separate run.",
+  "actual_runs": [
+    {
+      "directory": "target/queue-display-metadata-20261019-01",
+      "session_id": 37746,
+      "actual_exit_code": 0,
+      "inputs_count": 253,
+      "inputs_stable": true,
+      "phases": [
+        {
+          "phase": "app-01",
+          "actual_exit_code": 0,
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-app",
+            "--lib"
+          ]
+        },
+        {
+          "phase": "bootstrap-01",
+          "actual_exit_code": 0,
+          "passed": 31,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-bootstrap",
+            "--all-features",
+            "--test",
+            "processing_api",
+            "--test",
+            "processing_runtime",
+            "--test",
+            "learning_flow",
+            "--test",
+            "review_flow",
+            "--test",
+            "playback_ranges"
+          ]
+        },
+        {
+          "phase": "clippy-01",
+          "actual_exit_code": 0,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "clippy",
+            "-p",
+            "linewise-core",
+            "-p",
+            "linewise-storage",
+            "-p",
+            "linewise-app",
+            "-p",
+            "linewise-bootstrap",
+            "--all-features",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ]
+        },
+        {
+          "phase": "core-01",
+          "actual_exit_code": 0,
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-core",
+            "--lib",
+            "processing_queue::tests"
+          ]
+        },
+        {
+          "phase": "storage-01",
+          "actual_exit_code": 0,
+          "passed": 40,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-storage",
+            "--test",
+            "processing_queue",
+            "--test",
+            "native_stage",
+            "--test",
+            "text_memory_upgrade"
+          ]
+        }
+      ]
+    },
+    {
+      "directory": "target/queue-display-metadata-20261019-02",
+      "session_id": 48474,
+      "actual_exit_code": 0,
+      "inputs_count": 253,
+      "inputs_stable": true,
+      "phases": [
+        {
+          "phase": "app-02",
+          "actual_exit_code": 0,
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-app",
+            "--lib"
+          ]
+        },
+        {
+          "phase": "bootstrap-02",
+          "actual_exit_code": 0,
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "test",
+            "-p",
+            "linewise-bootstrap",
+            "--all-features",
+            "--test",
+            "processing_api",
+            "--test",
+            "learning_flow",
+            "--test",
+            "review_flow",
+            "--test",
+            "playback_ranges"
+          ]
+        },
+        {
+          "phase": "clippy-02",
+          "actual_exit_code": 0,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "arguments": [
+            "--offline",
+            "clippy",
+            "-p",
+            "linewise-core",
+            "-p",
+            "linewise-storage",
+            "-p",
+            "linewise-app",
+            "-p",
+            "linewise-bootstrap",
+            "--all-features",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ]
+        }
+      ]
+    }
+  ],
+  "execution_constraints": {
+    "cargo_offline": true,
+    "cargo_build_jobs": 1,
+    "live_user_database_touched": false,
+    "gui_started": false,
+    "models_or_vendor_calls": false
+  },
+  "verified_behaviors": [
+    "Display edits do not change frozen command, payload hash, service identity, worker generation or progress revision; an active worker advances using its original CAS.",
+    "Only Completed/Cancelled with no own unstopped native stage may be hidden; unfinished FIFO heads remain visible and blocking until explicit cancellation/recovery.",
+    "Hidden rows stay hidden across restart and original UUID replay; result receipt, raw response, reading course and following FIFO work are retained.",
+    "Task and library/course names share course metadata after completion; Prepare inherits the course title and never republishes an old local label after a newer rename.",
+    "A user rename during duplicate-content processing survives completion; an original filename alone does not override an existing explicit course title.",
+    "Optional queue_submit display_name is outside command identity. Rename ACK supplies actual nullable material_id from metadata without waiting for App.",
+    "Names are trimmed, accept Chinese/emoji, reject empty/control-character/over-255-Unicode-character values.",
+    "Schema18-to-19 migration preserves old command bytes and task state; historical upgrade and future-schema rejection tests remain passing.",
+    "Review business receipt bytes omit display_name; both new and replayed review responses project the current course metadata without rewriting that receipt."
+  ],
+  "limitations": [
+    "Targeted Rust/SQLite/API fixtures do not constitute GUI/device/package or vendor-service acceptance.",
+    "Run01 has 97 passing executions; after the final App projection change, Run02 has 35 passing executions and strict checks against its stable inputs. Core/storage production inputs are unchanged between the runs.",
+    "Full workspace/all-features regression and final packages are not claimed by this receipt."
+  ]
+}

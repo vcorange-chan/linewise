@@ -493,7 +493,7 @@ fn schema_15_upgrade_preserves_commands_and_only_adds_native_tables() {
         connection
             .pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     assert_eq!(
         stores

@@ -46,6 +46,8 @@ pub struct SetLearningSettingsRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseSummary {
+    #[serde(default)]
+    pub display_name: String,
     pub reading_only: bool,
     pub material_id: String,
     pub language: String,
@@ -73,6 +75,8 @@ pub struct SentenceView {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseView {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub display_name: String,
     pub reading_only: bool,
     pub reading_notice: Option<String>,
     pub material_id: String,
@@ -109,6 +113,10 @@ pub enum WorkspaceCommand {
         intent: crate::playback::PlaybackIntent,
     },
     Library {},
+    RenameCourse {
+        material_id: String,
+        display_name: String,
+    },
     Course {
         material_id: String,
     },
@@ -203,6 +211,7 @@ pub(crate) fn course_from_snapshot(
         })
         .collect();
     Ok(CourseView {
+        display_name: String::new(),
         reading_only: false,
         reading_notice: None,
         material_id: material.material_id.clone(),
@@ -247,6 +256,7 @@ impl App {
             .list()?
             .iter()
             .map(|m| CourseSummary {
+                display_name: String::new(),
                 reading_only: false,
                 material_id: m.material_id.clone(),
                 language: m.raw.lang.clone(),
@@ -258,6 +268,7 @@ impl App {
         for draft in self.stores.materials.list_reading()? {
             if !material_ids.contains(&draft.material_id) {
                 library.push(CourseSummary {
+                    display_name: String::new(),
                     reading_only: true,
                     material_id: draft.material_id,
                     language: draft.language,
@@ -266,7 +277,24 @@ impl App {
             }
         }
         library.sort_by(|a, b| a.material_id.cmp(&b.material_id));
+        for (index, course) in library.iter_mut().enumerate() {
+            course.display_name = self
+                .stores
+                .materials
+                .display_name(&course.material_id)?
+                .unwrap_or_else(|| format!("课程{}", index + 1));
+        }
         Ok(library)
+    }
+    pub fn rename_course(
+        &self,
+        id: &str,
+        display_name: &str,
+    ) -> Result<serde_json::Value, AppError> {
+        let name = linewise_core::processing_queue::normalize_display_name(display_name)
+            .map_err(|e| AppError::Invalid(e.into()))?;
+        let display_name = self.stores.materials.rename_course(id, &name)?;
+        Ok(serde_json::json!({"material_id":id,"display_name":display_name}))
     }
     pub fn course(&self, id: &str) -> Result<CourseView, AppError> {
         let snapshot = match self.stores.materials.review_snapshot(id)? {
@@ -278,6 +306,11 @@ impl App {
                     .get_reading(id)?
                     .ok_or_else(|| AppError::Invalid("course not found".into()))?;
                 return Ok(CourseView {
+                    display_name: self
+                        .stores
+                        .materials
+                        .display_name(id)?
+                        .unwrap_or_else(|| "课程".into()),
                     reading_only: true,
                     reading_notice: Some(
                         "尚无可靠的音频定位，当前为阅读稿。原文已保留，可配置对齐后重新处理。"
@@ -308,7 +341,16 @@ impl App {
                 });
             }
         };
-        course_from_snapshot(&snapshot)
+        self.named_course(course_from_snapshot(&snapshot)?)
+    }
+    /// Names are live presentation metadata, never immutable review receipts.
+    pub(crate) fn named_course(&self, mut course: CourseView) -> Result<CourseView, AppError> {
+        course.display_name = self
+            .stores
+            .materials
+            .display_name(&course.material_id)?
+            .unwrap_or_else(|| "课程".into());
+        Ok(course)
     }
     fn sentence(
         &self,
@@ -537,6 +579,10 @@ impl App {
                 material_id,
                 intent,
             } => serde_json::to_value(self.playback(&material_id, intent)?),
+            WorkspaceCommand::RenameCourse {
+                material_id,
+                display_name,
+            } => serde_json::to_value(self.rename_course(&material_id, &display_name)?),
             WorkspaceCommand::Library {} => serde_json::to_value(self.library()?),
             WorkspaceCommand::Course { material_id } => {
                 serde_json::to_value(self.course(&material_id)?)

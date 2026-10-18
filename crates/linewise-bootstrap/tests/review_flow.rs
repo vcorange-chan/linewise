@@ -302,3 +302,66 @@ fn five_component_translation_cache_uses_private_context_and_first_committed_val
     key.tgt_lang = "ja".into();
     assert!(stores.materials.translation(&key).unwrap().is_none());
 }
+
+#[test]
+fn review_replay_projects_current_title_without_storing_display_name_in_business_receipt() {
+    use linewise_core::ports::IdemBegin;
+    let stores = SqliteStores::memory().unwrap();
+    let identity = stores.idempotency.clone();
+    let raw = "One sentence.";
+    let id = seed(
+        &stores,
+        raw,
+        EditScript {
+            schema_version: 2,
+            ops: vec![EditOp {
+                op: EditOpKind::Keep,
+                src_span: Span {
+                    start: 0,
+                    end: raw.len() as u32,
+                },
+                new_text: None,
+                ts: None,
+                grounded: None,
+                reason: None,
+            }],
+        },
+    );
+    let app = assemble(WiringSpec {
+        stores,
+        provider: Arc::new(UnconfiguredProvider),
+    });
+    app.rename_course("c", "第一次命名").unwrap();
+    let request = review(
+        &id,
+        "019a0000-0000-7000-8000-000000000041",
+        ReviewAction::Restore,
+    );
+    let first = app.review_sentence(request.clone()).unwrap();
+    assert_eq!(first.display_name, "第一次命名");
+    let fingerprint = content_hash(&serde_json::to_vec(&request).unwrap());
+    let IdemBegin::Replayed(original) = identity
+        .begin(&request.request_id, &fingerprint, request.now_ms)
+        .unwrap()
+    else {
+        panic!("missing review receipt")
+    };
+    assert!(serde_json::from_slice::<serde_json::Value>(&original)
+        .unwrap()
+        .get("display_name")
+        .is_none());
+    app.rename_course("c", "后来的名称 🎧").unwrap();
+    let replayed = app.review_sentence(request.clone()).unwrap();
+    assert_eq!(replayed.display_name, "后来的名称 🎧");
+    assert_eq!(app.course("c").unwrap().display_name, replayed.display_name);
+    assert_eq!(
+        app.library().unwrap()[0].display_name,
+        replayed.display_name
+    );
+    assert_eq!(
+        identity
+            .begin(&request.request_id, &fingerprint, request.now_ms)
+            .unwrap(),
+        IdemBegin::Replayed(original)
+    );
+}

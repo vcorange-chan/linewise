@@ -144,11 +144,14 @@ fn every_queue_response_projects_shared_allowed_actions_and_resume_keeps_origina
     let receipt = invoke(
         json!({"queue_submit":{"command":{"subtitle":{"request":{"idempotency_key":key,"source":b"1\n00:00:00,000 --> 00:00:01,000\nUnconfigured fixture.\n".to_vec(),"format":"srt","language":"en","media_duration_ms":null}}},"now_ms":100}}),
     );
-    assert_eq!(receipt["allowed_actions"], json!(["cancel"]));
+    assert_eq!(receipt["allowed_actions"], json!(["cancel", "rename"]));
     let get = invoke(json!({"queue_get":{"request_id":key}}));
-    assert_eq!(get["allowed_actions"], json!(["cancel"]));
+    assert_eq!(get["allowed_actions"], json!(["cancel", "rename"]));
     let snapshot = invoke(json!({"queue_snapshot":{}}));
-    assert_eq!(snapshot["jobs"][0]["allowed_actions"], json!(["cancel"]));
+    assert_eq!(
+        snapshot["jobs"][0]["allowed_actions"],
+        json!(["cancel", "rename"])
+    );
     drop(held);
     let paused = futures::executor::block_on(handle.wait(key)).unwrap();
     assert!(matches!(
@@ -156,19 +159,92 @@ fn every_queue_response_projects_shared_allowed_actions_and_resume_keeps_origina
         linewise_core::TaskLifecycle::NeedsManual | linewise_core::TaskLifecycle::AwaitingRetry
     ));
     let get = invoke(json!({"queue_get":{"request_id":key}}));
-    assert_eq!(get["allowed_actions"], json!(["cancel", "resume"]));
+    assert_eq!(
+        get["allowed_actions"],
+        json!(["cancel", "resume", "rename"])
+    );
     let held = futures::executor::block_on(app.lock());
     let resumed =
         invoke(json!({"queue_resume":{"request_id":key,"expected_revision":paused.revision}}));
     assert_eq!(resumed["request_id"], key);
-    assert_eq!(resumed["allowed_actions"], json!(["cancel"]));
+    assert_eq!(resumed["allowed_actions"], json!(["cancel", "rename"]));
     let cancelled =
         invoke(json!({"queue_cancel":{"request_id":key,"expected_revision":resumed["revision"]}}));
-    assert_eq!(cancelled["allowed_actions"], json!([]));
+    assert_eq!(cancelled["allowed_actions"], json!(["rename"]));
     drop(held);
     assert_eq!(
         futures::executor::block_on(handle.wait(key)).unwrap().state,
         linewise_core::TaskLifecycle::Cancelled
     );
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_identity_change() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let key = "019a0000-0000-7000-8000-000000000905";
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let request = json!({"queue_submit":{"display_name":"真正原文件名.mp4","command":{"text":{"request":{"idempotency_key":key,"source":b"A retained reading lesson.".to_vec(),"language":"en","audio_path":null,"audio_hash":null,"audio_duration_ms":null}}},"now_ms":100}});
+    let receipt = invoke(request.clone());
+    assert_eq!(receipt["display_name"], "真正原文件名.mp4");
+    let done = futures::executor::block_on(handle.wait(key)).unwrap();
+    let id = serde_json::from_slice::<Value>(done.result.as_ref().unwrap()).unwrap()["material_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let frozen = done.command.clone();
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    // Queue presentation edits work while the App lock is held.
+    let renamed = invoke(json!({"queue_rename":{"request_id":key,"display_name":"  听力 🎧  "}}));
+    assert_eq!(
+        renamed,
+        json!({"request_id":key,"display_name":"听力 🎧","hidden":false,"material_id":id})
+    );
+    assert_eq!(held.library().unwrap()[0].display_name, "听力 🎧");
+    assert_eq!(held.course(&id).unwrap().display_name, "听力 🎧");
+    let ack: Value = serde_json::from_str(
+        &held
+            .workspace_command(
+                &json!({"rename_course":{"material_id":id,"display_name":"课程名称"}}).to_string(),
+            )
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(ack, json!({"material_id":id,"display_name":"课程名称"}));
+    assert_eq!(
+        invoke(json!({"queue_get":{"request_id":key}}))["display_name"],
+        "课程名称"
+    );
+    let invalid = processing_api::command(
+        &handle,
+        &json!({"queue_rename":{"request_id":key,"display_name":" "}}).to_string(),
+    );
+    assert!(invalid
+        .unwrap_err()
+        .contains("metadata.invalid_display_name"));
+    assert_eq!(
+        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}})),
+        json!({"request_id":key,"hidden":true})
+    );
+    assert!(invoke(json!({"queue_snapshot":{}}))["jobs"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let replay = invoke(request);
+    assert_eq!(replay["hidden"], true);
+    assert_eq!(replay["display_name"], "课程名称");
+    assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
+    assert_eq!(handle.get(key).unwrap().unwrap().revision, done.revision);
+    assert_eq!(held.library().unwrap().len(), 1);
+    drop(held);
     runtime.shutdown().unwrap();
 }

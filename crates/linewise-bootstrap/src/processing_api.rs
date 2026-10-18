@@ -14,9 +14,21 @@ enum QueueCommand {
     Submit {
         command: Box<ProcessingCommand>,
         now_ms: i64,
+        #[serde(default)]
+        display_name: Option<String>,
     },
     #[serde(rename = "queue_snapshot")]
     Snapshot {},
+    #[serde(rename = "queue_rename")]
+    Rename {
+        request_id: String,
+        display_name: String,
+    },
+    #[serde(rename = "queue_delete")]
+    Delete {
+        request_id: String,
+        expected_revision: u64,
+    },
     #[serde(rename = "queue_get")]
     Get { request_id: String },
     #[serde(rename = "queue_cancel")]
@@ -35,9 +47,11 @@ struct JobView {
     #[serde(flatten)]
     summary: ProcessingJobSummary,
     result: Option<serde_json::Value>,
+    hidden: bool,
 }
 fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String> {
     let allowed_actions = handle.actions_for(&job)?;
+    let display = handle.display(&job.command.request_id)?;
     let result = job
         .result
         .as_deref()
@@ -47,6 +61,7 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
     let requires_native_runtime = job.command.requires_native_runtime();
     Ok(JobView {
         summary: ProcessingJobSummary {
+            display_name: display.display_name,
             requires_native_runtime,
             request_id: job.command.request_id,
             operation: job.command.operation,
@@ -61,6 +76,7 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
             allowed_actions,
         },
         result,
+        hidden: display.hidden,
     })
 }
 /// Unknown queue_* commands and malformed known commands are errors; they never
@@ -77,10 +93,30 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
     let request: QueueCommand =
         serde_json::from_value(value).map_err(|_| "invalid processing queue command")?;
     let result = match request {
-        QueueCommand::Submit { command, now_ms } => serde_json::to_value(view(
+        QueueCommand::Submit {
+            command,
+            now_ms,
+            display_name,
+        } => serde_json::to_value(view(
             handle,
-            handle.enqueue(*command, now_ms, &ProcessControl::default())?,
+            handle.enqueue_named(
+                *command,
+                now_ms,
+                &ProcessControl::default(),
+                display_name.as_deref(),
+            )?,
         )?),
+        QueueCommand::Rename {
+            request_id,
+            display_name,
+        } => serde_json::to_value(handle.rename(&request_id, &display_name)?),
+        QueueCommand::Delete {
+            request_id,
+            expected_revision,
+        } => {
+            handle.hide(&request_id, expected_revision)?;
+            Ok(serde_json::json!({"request_id":request_id,"hidden":true}))
+        }
         QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
         QueueCommand::Get { request_id } => serde_json::to_value(
             handle
