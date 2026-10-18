@@ -1,0 +1,596 @@
+{
+  "status": "failed_original_logit_parity_with_offline_diagnostic_only",
+  "recorded_utc": "2026-10-18T05:28:37.990471+00:00",
+  "original_coordinator_actual_exit_code": 1,
+  "original_children_actual_exit_codes": [
+    0,
+    1
+  ],
+  "disable_diagnostic_actual_child_exit_code": 1,
+  "offline_array_analysis_actual_exit_code": 0,
+  "old06_and_disabled_results_unchanged": true,
+  "referenced_files_rehashed_now": 52,
+  "refs": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_4.py",
+      "bytes": 23072,
+      "sha256": "2deffd8b0e77e6a66de31797989686921c061a87fca3590c95050c62cef7f6e9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\src\\ctc_alignment.py",
+      "bytes": 12263,
+      "sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\alignment-models\\wav2vec2_fairseq_base_ls960_asr_ls960.pth",
+      "bytes": 377664473,
+      "sha256": "488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-proof\\hello.fixture.wav",
+      "bytes": 298316,
+      "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\downloads.json",
+      "bytes": 5083,
+      "sha256": "b8ba76a377203425ac779dd5d30c62294f3d5bbb114be0b67c9c9122447308f6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\cpu-downloads.json",
+      "bytes": 4668,
+      "sha256": "6c38c869fb1913c81e898e50dd1441105c88bc7bd4810b010c1f39192142da52"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\onnx-1.17.0-cp312-cp312-win_amd64.whl",
+      "bytes": 14530453,
+      "sha256": "659b8232d627a5460d74fd3c96947ae83db6d03f035ac633e20cd69cfa029227"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\protobuf-5.29.5-cp310-abi3-win_amd64.whl",
+      "bytes": 434818,
+      "sha256": "3f76e3a3675b4a4d867b52e4a5f5b78a2ef9565549d4037e06cf7b0942b1d3fc"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\onnxruntime-1.22.0-cp312-cp312-win_amd64.whl",
+      "bytes": 12692233,
+      "sha256": "c0d534a43d1264d1273c2d4f00a5a588fa98d21117a3345b7104fa0bbcaadb9a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\flatbuffers-25.2.10-py2.py3-none-any.whl",
+      "bytes": 30953,
+      "sha256": "ebba5f4d5ea615af3f7fd70fc310636fbb2bbd1f566ac0a23d98dd412de50051"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "bytes": 46018,
+      "sha256": "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\humanfriendly-10.0-py2.py3-none-any.whl",
+      "bytes": 86794,
+      "sha256": "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheels\\pyreadline3-3.5.4-py3-none-any.whl",
+      "bytes": 83178,
+      "sha256": "eaf8e6cc3c49bcccf145fc6067ba8643d1df34d604a1ec0eccbf7a18e6d3fae6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\export-result.json",
+      "bytes": 3802,
+      "sha256": "64f9628ea0ef7bd8d4514ca0715da5c471b7d27f3870a2091bf7e22c14f16c6c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\export-stdout-stderr.log",
+      "bytes": 117,
+      "sha256": "76a9a08cc9073ad3756808935134ffbbb277ad364979cf5c87aa549bfe857e47"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\isolated-wheel-members.json",
+      "bytes": 1049924,
+      "sha256": "2739db24b6761292e096d496fa1a39f18b482b6c014db20016d43b8b79852bb0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\memory-observations-export.json",
+      "bytes": 1484,
+      "sha256": "1c94455b9e0a220c0bddb95412d17616c43385b7da998c5af9db7d8b48511da5"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\memory-observations-ort.json",
+      "bytes": 431,
+      "sha256": "5c30febe0b8040958882202c297e766e0c6d18b2aab3d55f0b8f5121d332ffd4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-ctc-evidence.json",
+      "bytes": 1168,
+      "sha256": "e346985acae16d887c9e38727f1644aea094e3d26cb98101c95999eaa33dab26"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-emissions.npy",
+      "bytes": 39220,
+      "sha256": "050e3b3d2a2480bf018a22af2ea47ad09e7b9b1a4dbf9aa0c5811095c7d59207"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-failure.json",
+      "bytes": 885,
+      "sha256": "4cf85b08f5134e5fbd730e1019c15ebd0b04081265757747ed5abe5145817f2e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "c75d985270797e502f94e65959cb9c15b3348f3cde99a2f830cd61bf350da649"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-result.json",
+      "bytes": 2796,
+      "sha256": "6b0cb5810640eb0b12a876fa13c490f8f7c8fb4afcf05588610937b5657aab54"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-stdout-stderr.log",
+      "bytes": 954,
+      "sha256": "b56c90f034f296c06ed3a2562199f24075b226c9701433895ccfea203520a4a4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-emissions.npy",
+      "bytes": 39220,
+      "sha256": "5f47413e38de42f48779cc23d6d498a32afdeac2ff338ccc563f71b4d495d11d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-f64-ctc-evidence.json",
+      "bytes": 1166,
+      "sha256": "44de7cc42a00d058df948120fb96ae3c008b98e491f1e23e5a018118f0c25526"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-f64-emissions.npy",
+      "bytes": 39220,
+      "sha256": "2837a8895f91003b06d8095f0bfc3c68c90f996759369ae599f904609b234e59"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-legacy-ctc-diagnostic.json",
+      "bytes": 1582,
+      "sha256": "9f628c990c8fe1a09e28ab550c2f7442600ffb3f7a7643ea59ac7cd9b4073e41"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-legacy-ctc-evidence.json",
+      "bytes": 1165,
+      "sha256": "f577880e48bab82aae8a7c3a4cf273a201831e2c7cb68787c4ffe38c0aca826c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\pytorch-logits.npy",
+      "bytes": 39220,
+      "sha256": "4f188ac1fb484001acc1d061e052c2157c31a129421889b03728164baf667c9b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\result.json",
+      "bytes": 4017,
+      "sha256": "61af967a04a7ef79285884e7c2fdc1abccb830522dc6f31df82ab753d0622661"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\started.json",
+      "bytes": 1811,
+      "sha256": "1e7300033e861c53c26e4af220990c075b7da50e04f6b4e205c7167320309f02"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\wav2vec2-ls960-fp32-opset17.onnx",
+      "bytes": 377822046,
+      "sha256": "fae649a33277035258f469f06852353d2c2b9499c1e06b5c086e07eb5cc19573"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\waveform16k.npy",
+      "bytes": 432992,
+      "sha256": "0c71c58464852b5ac48d352fed6c111caf20e68db9fbbb4a778454c1390de860"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export-owner-v2-20261018-06.json",
+      "bytes": 17317,
+      "sha256": "9e6ab87deaadfa851353563949fb3dce25da763b5bee1f3aeb77d91f788fcd59"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort_disable_all_diagnostic_06.py",
+      "bytes": 9816,
+      "sha256": "a7a8a3fd1cf8a3bc21b78f0165f55cf44cc90a61e9862cff7cc21ea4905ef990"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\child-started.json",
+      "bytes": 310,
+      "sha256": "bd2656d738ff56600172262af5b9bd336a241cf1e9b38bbdc39880ed5bb2e3e0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\child-stdout-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\memory-observations-ort-disable-all.json",
+      "bytes": 455,
+      "sha256": "2c6210511755cca8313c6c1dee8ec0894a5ae4f138dfff08ed64bb4d732e8470"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-ctc-evidence.json",
+      "bytes": 1171,
+      "sha256": "8c669fbb1ea62f7aa783f8ffab91ad4fc5dab9f99a346eca75bd6c80d5004004"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-diagnostic-result.json",
+      "bytes": 1521,
+      "sha256": "18cd66e4a94bb76d52b26cbe1c14ab022f758cee41a2cd595d4176f8d83c792d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-emissions.npy",
+      "bytes": 39220,
+      "sha256": "4c82fdab80e66ba66ee5b160cdb6d26ce1347e45d77138bada5db477c275b93d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\ort-logits.npy",
+      "bytes": 39220,
+      "sha256": "44dcb83d82250dcca9458817666200c57bfd5313a93062e027e74fed86f820db"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\ort-disable-all-v2-20261018-06-01\\owner-result.json",
+      "bytes": 32242,
+      "sha256": "3cf34255ceaf7a71148e928b9c5df20ee5f562e772c95d03e9fa3600510badf3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\analyze_saved_logits_06.py",
+      "bytes": 6183,
+      "sha256": "fffedc84face418dd1f2b792eb94acb348c17b299ee83ff0c2d5c250ce2c2518"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\saved-logits-analysis-v2-20261018-06-01.log",
+      "bytes": 462,
+      "sha256": "9dff55a09f13e1727422b78b4599e5e4915c3895ecc79e2163e2271bb491eb7f"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\saved-logits-analysis-v2-20261018-06-actual-exit-01.json",
+      "bytes": 885,
+      "sha256": "993a6242ea390fe73ffeffeed3ec6b8ea0aacecf888f1cf24a510f913d5f1095"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\analyze_saved_logits_06_02.py",
+      "bytes": 6270,
+      "sha256": "8e5a7e6f95359e35b771120b5908654ee82199da6cbe5bf1757b7796a7e11284"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\saved-logits-analysis-v2-20261018-06-02.log",
+      "bytes": 2430,
+      "sha256": "6b8de7181bda1eef4f367eb08b0eb43be3bfd7c8f8f37d7e83a37b8f2a6c6690"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\saved-logits-analysis-v2-20261018-06-actual-exit-02.json",
+      "bytes": 910,
+      "sha256": "759ab6adfe173acab9b23e4c846a604248831644875b3951974b3e75cef026dc"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\saved-logits-analysis-v2-20261018-06-02.json",
+      "bytes": 17824,
+      "sha256": "63d89be37ea36d5f78af609a12c00a7be93d40019fdbcdf0c0faffc7d2bef362"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\archive_numeric_diagnostic_06.py",
+      "bytes": 5852,
+      "sha256": "2520861b25f3542037a82ec3b3293b76e73aeab989e3587b68b988048aba0d30"
+    }
+  ],
+  "observations": {
+    "default_all": {
+      "original_np_allclose": false,
+      "total_elements": 9773,
+      "failing_elements": 84,
+      "frames_with_failures": 61,
+      "failed_reference_absolute_range": [
+        0.001165151596069336,
+        1.168800711631775
+      ],
+      "failing_elements_reference_abs_below_0_1": 44,
+      "failing_elements_reference_abs_below_1": 83,
+      "raw_absolute_error": {
+        "max": 0.0036357641220092773,
+        "mean": 0.00022352176893036813
+      },
+      "log_softmax_absolute_error": {
+        "max": 0.004000053312347873,
+        "mean": 0.00027893716816566227
+      },
+      "probability_absolute_error": {
+        "max": 0.0003727268191957567,
+        "mean": 3.6004846530770096e-07
+      },
+      "argmax_frames_changed": 0,
+      "reference_top2_margin_minimum": 0.02395915985107422,
+      "f64_original_word_order_equal": true,
+      "words": 15,
+      "boundary_delta_ms": 0,
+      "confidence_delta_max": 2.199411392211914e-05,
+      "actual_word_confidence_min": 0.9300846372331891,
+      "worst_bound_ratio_examples": [
+        {
+          "frame": 88,
+          "label_index": 2,
+          "reference": -0.12454457581043243,
+          "actual": -0.12796249985694885,
+          "absolute_error": 0.0034179240465164185,
+          "original_allowed_error": 0.00022454457939602435,
+          "error_to_original_bound_ratio": 15.221583366394043,
+          "reference_probability": 4.589061806554509e-06,
+          "probability_absolute_error": 1.732402807347095e-08
+        },
+        {
+          "frame": 276,
+          "label_index": 20,
+          "reference": 0.005547434091567993,
+          "actual": 0.00613778829574585,
+          "absolute_error": 0.0005903542041778564,
+          "original_allowed_error": 0.00010554743494139984,
+          "error_to_original_bound_ratio": 5.593259811401367,
+          "reference_probability": 7.867322071686831e-06,
+          "probability_absolute_error": 3.4226411616055335e-09
+        },
+        {
+          "frame": 273,
+          "label_index": 19,
+          "reference": 0.0354229211807251,
+          "actual": 0.036157235503196716,
+          "absolute_error": 0.0007343143224716187,
+          "original_allowed_error": 0.00013542291708290577,
+          "error_to_original_bound_ratio": 5.4223785400390625,
+          "reference_probability": 1.0402649692494386e-06,
+          "probability_absolute_error": 1.3312007534919073e-09
+        },
+        {
+          "frame": 129,
+          "label_index": 7,
+          "reference": 0.061959538608789444,
+          "actual": 0.06283456087112427,
+          "absolute_error": 0.0008750222623348236,
+          "original_allowed_error": 0.00016195954231079668,
+          "error_to_original_bound_ratio": 5.402721405029297,
+          "reference_probability": 1.0307349187401649e-06,
+          "probability_absolute_error": 8.747643917142018e-10
+        },
+        {
+          "frame": 190,
+          "label_index": 15,
+          "reference": -0.07708088308572769,
+          "actual": -0.07797849178314209,
+          "absolute_error": 0.0008976086974143982,
+          "original_allowed_error": 0.00017708088853396475,
+          "error_to_original_bound_ratio": 5.0689191818237305,
+          "reference_probability": 3.314029633499987e-07,
+          "probability_absolute_error": 3.257545077005968e-10
+        },
+        {
+          "frame": 15,
+          "label_index": 7,
+          "reference": 0.028690122067928314,
+          "actual": 0.028080999851226807,
+          "absolute_error": 0.0006091222167015076,
+          "original_allowed_error": 0.00012869012425653636,
+          "error_to_original_bound_ratio": 4.733247756958008,
+          "reference_probability": 5.45016696881865e-06,
+          "probability_absolute_error": 4.832752389858509e-09
+        },
+        {
+          "frame": 15,
+          "label_index": 4,
+          "reference": 0.040645256638526917,
+          "actual": 0.04000726342201233,
+          "absolute_error": 0.0006379932165145874,
+          "original_allowed_error": 0.00014064525021240115,
+          "error_to_original_bound_ratio": 4.536187648773193,
+          "reference_probability": 5.515715488339351e-06,
+          "probability_absolute_error": 5.0499760562455035e-09
+        },
+        {
+          "frame": 92,
+          "label_index": 5,
+          "reference": 0.08324611186981201,
+          "actual": 0.08253782987594604,
+          "absolute_error": 0.0007082819938659668,
+          "original_allowed_error": 0.00018324611301068217,
+          "error_to_original_bound_ratio": 3.8651952743530273,
+          "reference_probability": 1.7014006705617503e-07,
+          "probability_absolute_error": 1.48352177892922e-10
+        },
+        {
+          "frame": 74,
+          "label_index": 2,
+          "reference": -0.07860821485519409,
+          "actual": -0.07919785380363464,
+          "absolute_error": 0.0005896389484405518,
+          "original_allowed_error": 0.00017860821390058845,
+          "error_to_original_bound_ratio": 3.301298141479492,
+          "reference_probability": 2.0521404266134483e-05,
+          "probability_absolute_error": 1.6001420481819446e-08
+        },
+        {
+          "frame": 276,
+          "label_index": 23,
+          "reference": 0.030028581619262695,
+          "actual": 0.030452042818069458,
+          "absolute_error": 0.0004234611988067627,
+          "original_allowed_error": 0.0001300285803154111,
+          "error_to_original_bound_ratio": 3.2566778659820557,
+          "reference_probability": 8.062300048418396e-06,
+          "probability_absolute_error": 2.1614508724289867e-09
+        }
+      ]
+    },
+    "disabled": {
+      "original_np_allclose": false,
+      "total_elements": 9773,
+      "failing_elements": 92,
+      "frames_with_failures": 71,
+      "failed_reference_absolute_range": [
+        0.000765189528465271,
+        0.5765974521636963
+      ],
+      "failing_elements_reference_abs_below_0_1": 43,
+      "failing_elements_reference_abs_below_1": 92,
+      "raw_absolute_error": {
+        "max": 0.003074169158935547,
+        "mean": 0.00024198641767725348
+      },
+      "log_softmax_absolute_error": {
+        "max": 0.003427982163575649,
+        "mean": 0.00029898810824501124
+      },
+      "probability_absolute_error": {
+        "max": 0.00013220063570917873,
+        "mean": 2.601630840642494e-07
+      },
+      "argmax_frames_changed": 0,
+      "reference_top2_margin_minimum": 0.02395915985107422,
+      "f64_original_word_order_equal": true,
+      "words": 15,
+      "boundary_delta_ms": 0,
+      "confidence_delta_max": 2.8133392333984375e-05,
+      "actual_word_confidence_min": 0.9300681267465863,
+      "worst_bound_ratio_examples": [
+        {
+          "frame": 138,
+          "label_index": 1,
+          "reference": -0.015077829360961914,
+          "actual": -0.014426648616790771,
+          "absolute_error": 0.0006511807441711426,
+          "original_allowed_error": 0.00011507782619446516,
+          "error_to_original_bound_ratio": 5.65861177444458,
+          "reference_probability": 7.217034550608452e-07,
+          "probability_absolute_error": 4.07441072619334e-10
+        },
+        {
+          "frame": 276,
+          "label_index": 20,
+          "reference": 0.005547434091567993,
+          "actual": 0.006078779697418213,
+          "absolute_error": 0.0005313456058502197,
+          "original_allowed_error": 0.00010554743494139984,
+          "error_to_original_bound_ratio": 5.0341877937316895,
+          "reference_probability": 7.867322071686831e-06,
+          "probability_absolute_error": 2.6882740938034117e-09
+        },
+        {
+          "frame": 206,
+          "label_index": 22,
+          "reference": -0.050679534673690796,
+          "actual": -0.05133664608001709,
+          "absolute_error": 0.0006571114063262939,
+          "original_allowed_error": 0.00015067953791003674,
+          "error_to_original_bound_ratio": 4.360986232757568,
+          "reference_probability": 3.5442756855665343e-07,
+          "probability_absolute_error": 1.9228688158499399e-10
+        },
+        {
+          "frame": 103,
+          "label_index": 4,
+          "reference": -0.07585114240646362,
+          "actual": -0.07513171434402466,
+          "absolute_error": 0.0007194280624389648,
+          "original_allowed_error": 0.00017585113528184593,
+          "error_to_original_bound_ratio": 4.091119766235352,
+          "reference_probability": 1.5080721229915112e-05,
+          "probability_absolute_error": 9.83746584366446e-09
+        },
+        {
+          "frame": 276,
+          "label_index": 23,
+          "reference": 0.030028581619262695,
+          "actual": 0.030529141426086426,
+          "absolute_error": 0.0005005598068237305,
+          "original_allowed_error": 0.0001300285803154111,
+          "error_to_original_bound_ratio": 3.849613666534424,
+          "reference_probability": 8.062300048418396e-06,
+          "probability_absolute_error": 2.5066129809253834e-09
+        },
+        {
+          "frame": 290,
+          "label_index": 4,
+          "reference": -0.033413730561733246,
+          "actual": -0.03386685252189636,
+          "absolute_error": 0.00045312196016311646,
+          "original_allowed_error": 0.00013341373414732516,
+          "error_to_original_bound_ratio": 3.396366596221924,
+          "reference_probability": 2.4688949849937537e-06,
+          "probability_absolute_error": 1.1491032544561178e-09
+        },
+        {
+          "frame": 74,
+          "label_index": 2,
+          "reference": -0.07860821485519409,
+          "actual": -0.07805058360099792,
+          "absolute_error": 0.000557631254196167,
+          "original_allowed_error": 0.00017860821390058845,
+          "error_to_original_bound_ratio": 3.122091770172119,
+          "reference_probability": 2.0521404266134483e-05,
+          "probability_absolute_error": 1.0392435812671912e-08
+        },
+        {
+          "frame": 73,
+          "label_index": 7,
+          "reference": -0.28704318404197693,
+          "actual": -0.28589051961898804,
+          "absolute_error": 0.0011526644229888916,
+          "original_allowed_error": 0.0003870431974064559,
+          "error_to_original_bound_ratio": 2.978128671646118,
+          "reference_probability": 9.1731541021848e-06,
+          "probability_absolute_error": 1.057868887448204e-08
+        },
+        {
+          "frame": 260,
+          "label_index": 14,
+          "reference": 0.1140894889831543,
+          "actual": 0.11468470096588135,
+          "absolute_error": 0.0005952119827270508,
+          "original_allowed_error": 0.00021408949396573007,
+          "error_to_original_bound_ratio": 2.7802016735076904,
+          "reference_probability": 3.3522404280895504e-06,
+          "probability_absolute_error": 2.737042476213252e-09
+        },
+        {
+          "frame": 127,
+          "label_index": 20,
+          "reference": -0.0018058419227600098,
+          "actual": -0.002068042755126953,
+          "absolute_error": 0.00026220083236694336,
+          "original_allowed_error": 0.00010180583922192454,
+          "error_to_original_bound_ratio": 2.5754990577697754,
+          "reference_probability": 1.618877621619411e-06,
+          "probability_absolute_error": 3.7965378442346735e-10
+        }
+      ]
+    }
+  },
+  "unchanged_numeric_gates": {
+    "raw_logit_atol": 0.0001,
+    "raw_logit_rtol": 0.001,
+    "boundary_delta_ms": 0,
+    "confidence_delta": 0.0001,
+    "word_confidence_min": 0.5
+  },
+  "production_optimization": {
+    "source": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\src\\ctc_onnx.rs",
+      "bytes": 42065,
+      "sha256": "336d5787447e7cda2e707403470f9f1e0af19052ad167ea5629bad67cc2d2211"
+    },
+    "explicit_override": false,
+    "pinned_ort_defaults": {
+      "path": "C:\\Users\\1\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\ort-2.0.0-rc.10\\src\\session\\builder\\impl_options.rs",
+      "bytes": 19165,
+      "sha256": "cb2f825b66a39491c69635b678f414d0913cb9e3fddd1b463fac79f315092e45"
+    },
+    "default": "All/Level3/ORT_ENABLE_ALL"
+  },
+  "conclusion": "Both saved ORT runs fail predeclared raw-logit bounds. This short fixture retains argmax and original f64 word boundaries. No concrete production bug established; numerical discrepancy cause unresolved.",
+  "limitations": [
+    "Probability/argmax summaries do not replace original gates or establish speech quality.",
+    "Disabling graph optimization did not remove the discrepancy and is not a production fix.",
+    "No additional inference, Torch reload/export, Rust Session, long input, cancellation/Resume, Android, App or performance acceptance.",
+    "First offline analyzer failed an incorrect isolated-NumPy path assumption; preserved separately. Actual analysis uses the same existing Python312 NumPy1.26.4 as the model runs."
+  ],
+  "archiver": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\archive_numeric_diagnostic_06.py",
+    "bytes": 5852,
+    "sha256": "2520861b25f3542037a82ec3b3293b76e73aeab989e3587b68b988048aba0d30"
+  }
+}

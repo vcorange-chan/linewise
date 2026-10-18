@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+模型单次关闭优化对照与已有数组离线分析已归档：`validation/android-ctc-onnx-numeric-diagnostic-20261018-01.json`。关闭优化仍实际exit1/原数值门失败；默认ALL在9773元素中84超限、关闭优化92超限，两者337帧argmax及15词边界相同。仅证明本短例解码稳定，未确认生产bug或数值差异根因，不改生产优化设置/阈值，不增加检查点；后续模型实验继续保持用户确认的4GiB，当前Windows构建独占SDK。
+
 用户已明确裁定短CPU对齐实验**保持4GiB，等资源充足**，此前3.5GiB提议不再待批，不执行降门。35a同源Windows构建于05:25:55Z启动（root会话43792），已进入Building Windows application；W映射新建前为空且核对归属，仅用于固定source01。模型06及单次关闭优化诊断均已实际退出，SDK期间不启动模型。Windows/headless/独立静态和接口仍待终态验收，不加检查点。
 
 CTC真实模型已首次实际运行，05/06都保持失败记录，见 `validation/ctc-runtime-export-diagnostics-20261018-01.json`。05在模型加载、参考结果与ONNX生成后暴露工具将ModelProto误传GraphProto的错误；仅修graph.graph并通过5控制后，06的export子进程真实exit0，ORT实际完成推理但raw logits逐项数值门失败（maxabs0.003635764）。同一f64解码下15词/3句顺序与边界一致、置信度最大差2.1994e-5；不能据此把整体失败改为通过。原件/数值门/4GiB不改，后续仅单次独立关闭ORT图优化对照；Rust Session、长例及Android实际模型仍未验，仍41/60。
