@@ -93,3 +93,9 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 Whisper仅本轮一次：原77168 actual0，49.11秒，15词正文、v2原件和真实退出通过；发布词戳为0，词戳能力仍未证明，不继续换模型重试。使用已有worker，未将其视为本分支新worker源码构建绑定。正式收条`validation/native-offline-next-real-model-20261019-01.json`。下一步仅官方ORT装箱误拒窄修/实际正负控制、严格检查及独立原生产物；仍不合并、不安装覆盖首版。
 
 官方ORT装箱误拒已窄修：固定已有Microsoft1.22.0 CPU分发包及DLL哈希，Windows ProductVersion仅记诊断，不误当语义版本；真实1.22.0 DLL正控接受、真实另一1.22.1 DLL负控拒绝，原a839a0 actual0/2通过。媒体CTC修复后all-targets严格Clippy原c4e4ba actual0。这不是构建/安装包验收，下一步仅独立产物与Android ABI编译。
+
+## Android实际原生编译收口（2026-10-19）
+
+以46d39ff的267个Cargo/Rust/Kotlin输入冻结，正常host单job离线实际ARM64原21262 exit0(5m37s)、x64原46623 exit0(4m08s)；两debug .so架构、全部LOAD16KiB与5个CTC JNI导出通过。原13547沙箱clang Temp rename权限失败保留，无源码绕行。全13个Android媒体Kotlin生产文件含NativeStageRunner/Android系统类已用缓存编译原90094 actual0，3条基线warning保留；javap为long+8String→byte[]。267输入前后零漂移。正式`validation/native-offline-next-android-abi-20261019-01.json`，并非APK、模型或真机验收。
+
+Windows原生包下一步复用原build-geek-release脚本；仅新增显式Offline开关及Cargokit Windows离线pub get透传，默认不变。这两个工具文件变化不归入旧46d全树冻结，Windows包须按新提交独立固定。已有mpv/ANGLE发行归档按插件MD5与SHA复制核验，不复用主线编译产物，不下载；原生运行库按固定官方DLL哈希装箱。当前重型窗口已释放给独立声学范围保留修复，待其测试结束再编包。
