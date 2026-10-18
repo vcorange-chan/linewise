@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **2c5 Android模式往返静音实测补齐。** 既有三句短课第2句逐句自然停、切连续可进第3句；从第2句连续播放尽早暂停后切逐句，未重选句即观测目标音频启动，原59405 actual0。前轮97659 actual1与未触达01均保留，02系统历史已证明当时短尾也播放约2.4秒；不把采样延迟说产品故障。提交9c9c22b及`validation/android-2c5-muted-playback-smoke-20261019.md`，最终第2句暂停、原音量4已恢复，无录音/云/模型/素材传输。仍48/65、人工0/5；主线包不重建。
+
 - **交付后的必要补检，不加检查点。** 固定2c5 DLL＋真实SQLite＋现有进度widget两项通过，原63857 actual0、定向分析0、92输入同，正式`validation/windows-2c5e7a2e-queue-widget-contract-20261019-01.json`（3c7868d）。覆盖停止后后继任务、正常session重开不堵FIFO、必需分组Unknown后界面继续仍不重发；不是已安装GUI或kill/Interrupted窄窗。原安装助手另以子进程独立空搜索环境跑缺工具安装及再次复用，两次actual0、manifest同，见`validation/windows-2c5e7a2e-missing-dependencies-20261019-01.json`；首轮只因测试器未归一化Windows扩展路径失败，原件保留，约499MB测试工具副本核后清掉，真实安装/包未动。只读后续接入报告已归档`validation/tasks/native-offline-next-integration-plan-20261019.md`，明确清洗重渲染丢声学边界的整合缺口，不merge。
 
 - **当前同源交付2c5，48/65=73.8%，人工0/5。** Windows安装程序115668927B/SHA2a954406…、ZIP135786740B/ba1b21e5…、Android133436956B/a9d9910c…已统一在`C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/`保留硬链接及manifest，原产物不删。Windows原71278、headless97342、Android34661均actual0，各1111固定输入不变；主线随后只增测试/证据文档，不重包。Windows标准目录安装/Explorer启动35124→正常关闭→冷启动17464，课程/任务4/三张掩码凭据及全部路由留存；Android10540保数据安装、实际包SHA、默认Ready、Home返回同PID/出生token通过。正式入口`validation/releases/geek-2c5e7a2e-20261019.md`及配套引导单。只新增两端包/启动2检查点，未把端到端人工、取消恢复或下一版本机能力代签。
