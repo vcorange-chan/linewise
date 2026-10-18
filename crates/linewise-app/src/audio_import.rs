@@ -3,7 +3,9 @@ use crate::{
     contract::{CommandResult, Event},
     App, AppError,
 };
-use linewise_core::{cachekey::content_hash, execution::valid_request_id, Stage, Subtitle};
+use linewise_core::{
+    cachekey::content_hash, execution::valid_request_id, ports::IdemBegin, Stage, Subtitle,
+};
 use linewise_providers::transport::RawProvider;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -37,11 +39,27 @@ impl App {
         asr: Arc<dyn RawProvider>,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.process_audio_with_completion(request, asr, now_ms, |_, _| Ok(()))
+            .await
+    }
+    /// Complete the local media tail before publishing the business receipt.
+    /// A failed tail preserves the material and recorded provider responses.
+    pub async fn process_audio_with_completion<F>(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.process_audio_for_operation(
             request,
             asr,
             linewise_core::processing_queue::ProcessingOperation::AudioPcm,
             now_ms,
+            complete,
         )
         .await
     }
@@ -58,16 +76,21 @@ impl App {
             response,
             linewise_core::processing_queue::ProcessingOperation::LocalTranscript,
             now_ms,
+            |_, _| Ok(()),
         )
         .await
     }
-    async fn process_audio_for_operation(
+    async fn process_audio_for_operation<F>(
         &mut self,
         request: ProcessAudioRequest,
         asr: Arc<dyn RawProvider>,
         operation: linewise_core::processing_queue::ProcessingOperation,
         now_ms: i64,
-    ) -> Result<CommandResult, AppError> {
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         let asr = crate::cancellation::guard_provider(asr, self.cancellation_token());
         if !valid_request_id(&request.idempotency_key) {
@@ -114,13 +137,24 @@ impl App {
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&identity);
-        if let Some(result) = self.begin_import(
-            &request.idempotency_key,
-            &fingerprint,
-            material_hash,
-            operation,
-            now_ms,
-        )? {
+        if let IdemBegin::Replayed(bytes) =
+            self.begin_import_command(&request.idempotency_key, &fingerprint, operation, now_ms)?
+        {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        self.emit(Event::ImportStarted)?;
+        if let Some(existing) = self.material(material_hash)? {
+            if existing.processing_fingerprint != fingerprint {
+                return Err(AppError::Invalid(
+                    "processing options differ; explicit reprocessing required".into(),
+                ));
+            }
+            let result = CommandResult {
+                material_id: material_hash.into(),
+                sentence_count: existing.sentences.len(),
+            };
+            complete(self, &result)?;
+            self.finish(&request.idempotency_key, &fingerprint, &result)?;
             return Ok(result);
         }
         self.emit(Event::TaskStageChanged {
@@ -162,6 +196,7 @@ impl App {
         let result = self
             .group_and_store(material_hash, &fingerprint, raw.clone(), raw)
             .await?;
+        complete(self, &result)?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)
     }

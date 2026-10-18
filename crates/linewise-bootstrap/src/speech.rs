@@ -91,15 +91,16 @@ pub(crate) async fn process_source_file_with_provider_typed(
                     .capture("source", Some(&source), None, &control)?
                     .ok_or("source input missing")?;
                 let prepared = prepare_source(&owned, &decode_config, &control)?;
-                Ok::<_, String>((accepted, prepared))
+                Ok::<_, String>((accepted, prepared, owned))
             })();
             let _ = tx.send(result);
         })
         .map_err(|_| AppError::Invalid("cannot start media decoding worker".into()))?;
-    let (mut accepted, prepared) = rx
+    let (mut accepted, prepared, owned) = rx
         .await
         .map_err(|_| AppError::Invalid("media decoding worker interrupted".into()))?
         .map_err(AppError::Invalid)?;
+    let media_root = accepted.media_root();
     let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
     process_audio_with_origin_typed(
         app,
@@ -110,6 +111,8 @@ pub(crate) async fn process_source_file_with_provider_typed(
         asr,
         now_ms,
         prepared.origin_hash,
+        media_root,
+        owned,
     )
     .await
 }
@@ -555,16 +558,19 @@ pub async fn process_audio_typed(
         .await
         .map_err(|_| AppError::Invalid("PCM acceptance worker interrupted".into()))?
         .map_err(AppError::Invalid)?;
+    let media_root = accepted.media_root();
     let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
     process_audio_with_origin_typed(
         app,
         AudioFileRequest {
-            pcm_path: owned,
+            pcm_path: owned.clone(),
             ..request
         },
         asr,
         now_ms,
         None,
+        media_root,
+        owned,
     )
     .await
 }
@@ -574,6 +580,8 @@ pub(crate) async fn process_audio_with_origin_typed(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
     origin_hash: Option<String>,
+    media_root: PathBuf,
+    source_media: PathBuf,
 ) -> Result<CommandResult, AppError> {
     app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
@@ -600,7 +608,7 @@ pub(crate) async fn process_audio_with_origin_typed(
         .await
         .map_err(|_| AppError::Invalid("audio identity worker interrupted".into()))?
         .map_err(AppError::Invalid)?;
-    app.process_audio(
+    app.process_audio_with_completion(
         ProcessAudioRequest {
             idempotency_key: request.idempotency_key,
             audio_path: path.to_string_lossy().into_owned(),
@@ -611,6 +619,9 @@ pub(crate) async fn process_audio_with_origin_typed(
         },
         asr,
         now_ms,
+        |app, result| {
+            crate::media::complete_audio_media(app, result, &path, &source_media, &media_root)
+        },
     )
     .await
 }

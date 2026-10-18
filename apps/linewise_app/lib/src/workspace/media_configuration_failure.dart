@@ -19,6 +19,16 @@ class MediaConfigurationFailure implements Exception {
         'media.ffprobe_not_configured',
         '请先在设置中选择 FFprobe 程序并保存，再重新导入素材。',
       ),
+      'media.not_prepared' ||
+      'Invalid("media.not_prepared")' => const MediaConfigurationFailure._(
+        'media.not_prepared',
+        '课程音频尚未准备好，请在审查页准备对应音视频；已完成的识别与文稿会保留。',
+      ),
+      'media.preparation_failed' || 'Invalid("media.preparation_failed")' =>
+        const MediaConfigurationFailure._(
+          'media.preparation_failed',
+          '文稿已保存，但音频准备失败。请在进度页继续原任务以补齐音频，无需重新识别或整理。',
+        ),
       'speech.file_not_configured' ||
       'speech.file_not_configured: select a cloud service or configure local Whisper' =>
         const MediaConfigurationFailure._(

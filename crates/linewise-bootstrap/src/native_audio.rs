@@ -418,6 +418,8 @@ pub(crate) async fn process_source_with_provider_typed(
         .ok_or_else(|| AppError::Invalid("native decode did not produce complete PCM".into()))?
         .file;
     app.check_cancelled()?;
+    let media_root = accepted.media_root();
+    let source_media = std::path::PathBuf::from(&source.path);
     let provider: Arc<dyn RawProvider> = if let Some(cloud) = cloud {
         // Cloud speech uses the same system-decoded PCM and durable file
         // envelope, without opening a local model or starting a chunk runtime.
@@ -455,6 +457,8 @@ pub(crate) async fn process_source_with_provider_typed(
         provider,
         now,
         Some(source.sha256),
+        media_root,
+        source_media,
     )
     .await
 }

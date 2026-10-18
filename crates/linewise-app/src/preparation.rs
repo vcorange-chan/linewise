@@ -51,6 +51,20 @@ impl App {
         request: PrepareCourseRequest,
         now_ms: i64,
     ) -> Result<crate::workspace::CourseView, AppError> {
+        self.prepare_course_with_completion(request, now_ms, |_, _| Ok(()))
+            .await
+    }
+    /// Rebuild changed media from retained PCM after text is durable, before
+    /// finishing the same request. Failed media never requires another model call.
+    pub async fn prepare_course_with_completion<F>(
+        &mut self,
+        request: PrepareCourseRequest,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<crate::workspace::CourseView, AppError>
+    where
+        F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         if !valid_request_id(&request.request_id) || request.target_language.trim().is_empty() {
             return Err(AppError::Invalid(
@@ -182,6 +196,8 @@ impl App {
         self.invalidate_playback(&request.material_id)?;
         self.check_cancelled()?;
         let result = self.course(&request.material_id)?;
+        complete(self, &result)?;
+        self.check_cancelled()?;
         self.stores.idempotency.finish(
             &request.request_id,
             &fingerprint,

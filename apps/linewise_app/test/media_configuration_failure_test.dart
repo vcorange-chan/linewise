@@ -2,6 +2,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/media_configuration_failure.dart';
 
 void main() {
+  test(
+    'media tail and missing playback keep their public actionable scope',
+    () {
+      final missing = MediaConfigurationFailure.fromNativeMessage(
+        'Invalid("media.not_prepared")\n\nStack backtrace:\nprivate/path',
+      )!;
+      expect(missing.message, contains('课程音频尚未准备好'));
+      expect(missing.message, contains('文稿会保留'));
+      final failed = MediaConfigurationFailure.fromNativeMessage(
+        'media.preparation_failed\n\nStack backtrace:\nprivate/path',
+      )!;
+      expect(failed.message, contains('继续原任务'));
+      expect(failed.message, contains('无需重新识别或整理'));
+      expect(failed.message, isNot(contains('private')));
+      expect(
+        MediaConfigurationFailure.fromNativeMessage(
+          'failed: media.preparation_failed',
+        ),
+        isNull,
+      );
+    },
+  );
   test('known shared admission codes have specific settings guidance', () {
     for (final (code, tool) in [
       ('media.ffmpeg_not_configured', 'FFmpeg'),

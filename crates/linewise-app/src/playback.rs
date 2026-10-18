@@ -360,7 +360,7 @@ fn apply_cached(
         PlaybackIntent::Mode { mode } => state.set_mode(mode, current_start, current_end),
         PlaybackIntent::Play {} => {
             if assets.is_none() {
-                return Err(AppError::Invalid("choose a media file to play".into()));
+                return Err(AppError::Invalid("media.not_prepared".into()));
             }
             if state.position_ms >= current_end {
                 let at_course_end = session

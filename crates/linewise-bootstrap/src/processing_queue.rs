@@ -793,6 +793,9 @@ fn app_failure(error: AppError) -> JobFailure {
         AppError::Invalid(code) if code == "media.ffprobe_not_configured" => {
             (FailureKind::Manual, "media.ffprobe_not_configured", None)
         }
+        AppError::Invalid(code) if code == "media.preparation_failed" => {
+            (FailureKind::Manual, "media.preparation_failed", None)
+        }
         _ => (FailureKind::Manual, "processing_requires_review", None),
     };
     JobFailure {
@@ -845,9 +848,13 @@ async fn execute_command(
                 .map_err(app_failure)?,
         ),
         ProcessingCommand::Prepare { request } => serde_json::to_vec(
-            &app.prepare_course(request, now)
-                .await
-                .map_err(app_failure)?,
+            &app.prepare_course_with_completion(
+                request,
+                now,
+                crate::media::complete_prepared_media,
+            )
+            .await
+            .map_err(app_failure)?,
         ),
         ProcessingCommand::NativeTextFile { request, config } => serde_json::to_vec(
             &crate::native_alignment::import_text(

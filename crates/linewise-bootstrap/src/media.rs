@@ -13,6 +13,56 @@ use std::{
 fn message(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+fn completion_error(app: &App, _error: String) -> linewise_app::AppError {
+    if app.cancellation_token().is_cancelled() {
+        linewise_app::AppError::Cancelled
+    } else {
+        linewise_app::AppError::Invalid("media.preparation_failed".into())
+    }
+}
+/// Reuse the existing verified PCM completion path. No decoder, ASR or text
+/// service is invoked here; assets are durable before the caller's receipt.
+pub(crate) fn complete_audio_media(
+    app: &App,
+    result: &linewise_app::contract::CommandResult,
+    pcm: &Path,
+    source: &Path,
+    root: &Path,
+) -> Result<(), linewise_app::AppError> {
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let hash = linewise_media::checksum::file_sha256(pcm, &control)
+        .map_err(|e| completion_error(app, e.to_string()))?;
+    crate::alignment::attach_text_media(app, result, pcm, &hash, source, root)
+        .map_err(|error| completion_error(app, error))
+}
+pub(crate) fn complete_prepared_media(
+    app: &App,
+    course: &linewise_app::workspace::CourseView,
+) -> Result<(), linewise_app::AppError> {
+    let Some(assets) = app.media_assets(&course.material_id)? else {
+        // Subtitle-only and reading courses have no audio to manufacture.
+        return Ok(());
+    };
+    let pcm = Path::new(&assets.raw_audio_path);
+    let root = pcm
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| completion_error(app, "invalid retained media directory".into()))?;
+    let source = assets
+        .source_media_path
+        .as_deref()
+        .unwrap_or(&assets.raw_audio_path);
+    complete_audio_media(
+        app,
+        &linewise_app::contract::CommandResult {
+            material_id: course.material_id.clone(),
+            sentence_count: course.sentences.len(),
+        },
+        pcm,
+        Path::new(source),
+        root,
+    )
+}
 fn directory(root: &Path, id: &str) -> Result<PathBuf, String> {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

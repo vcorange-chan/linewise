@@ -93,6 +93,10 @@ pub fn accept_with_reader<R: Serialize, C: Serialize>(
     })
 }
 impl AcceptedFiles {
+    /// Media belongs to the sealed private input, never its external source folder.
+    pub(crate) fn media_root(&self) -> PathBuf {
+        self.directory.join("media")
+    }
     #[cfg(windows)]
     pub(crate) fn captured_hash(&self, role: &str) -> Option<&str> {
         self.manifest

@@ -152,6 +152,12 @@ class _Api implements WorkspaceApi {
         'sentences': <dynamic>[],
       };
     }
+    if (command.containsKey('playback')) {
+      return {
+        'material_id': command['playback']['material_id'],
+        'playing': false,
+      };
+    }
     return <dynamic>[];
   }
 }
@@ -179,6 +185,31 @@ void main() {
     controller.dispose();
     await root.delete(recursive: true);
   });
+
+  testWidgets(
+    'a retained course with failed local media does not suggest another service request',
+    (tester) async {
+      controller.processingJobs = [
+        {
+          ...job('media-tail', state: 'needs_manual', actions: ['resume']),
+          'stage': 'translate',
+          'failure': {'kind': 'manual', 'code': 'media.preparation_failed'},
+        },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ProcessingJobsPanel(workspace: controller)),
+        ),
+      );
+      expect(find.textContaining('文稿已保存，但音频准备失败'), findsOneWidget);
+      expect(find.textContaining('无需重新识别或整理'), findsOneWidget);
+      expect(find.textContaining('核对服务设置'), findsNothing);
+      expect(find.text('继续原任务'), findsOneWidget);
+      expect(api.writes, isEmpty);
+      expect(api.queries, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test('blocked configuration restores queue polling and cancel before App is available', () async {
     api.configureGate = Completer<void>();
@@ -460,6 +491,23 @@ void main() {
     },
     skip: !Platform.isWindows,
   );
+
+  test('manual attachment forwards installed runtime paths without requiring legacy path fields', () async {
+    controller.course = {'material_id': 'selected', 'reading_only': false};
+    controller.runtimePaths = {
+      'ffmpeg_path': 'installed/ffmpeg.exe',
+      'ffprobe_path': 'installed/ffprobe.exe',
+    };
+    expect(controller.preferences, isEmpty);
+    await controller.attachMedia('private/video.mp4');
+    final request = api.writes.single;
+    expect(request.route, 'attach');
+    expect(request.payload['ffmpeg_path'], 'installed/ffmpeg.exe');
+    expect(request.payload['ffprobe_path'], 'installed/ffprobe.exe');
+    expect(request.payload['source_path'], 'private/video.mp4');
+    expect(controller.notice, '音频已准备好，可以开始学习。');
+    expect(api.configurationCalls, 0);
+  });
 
   for (final (code, tool) in [
     ('media.ffmpeg_not_configured', 'FFmpeg'),
