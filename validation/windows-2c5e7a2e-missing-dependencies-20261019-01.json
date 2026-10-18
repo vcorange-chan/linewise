@@ -1,0 +1,73 @@
+{
+  "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "started_utc": "2026-10-18T18:43:29.6984586Z",
+  "ended_utc": "2026-10-18T18:43:38.8702756Z",
+  "runs": [
+    {
+      "round": 1,
+      "actual_exit": 0,
+      "pid": 31236,
+      "schema_version": 1,
+      "manifest_sha256": "4af15ddd5b4c87b1911327725a69a5fdc263ca3b25097197d01ace390b3bda37",
+      "tools": [
+        {
+          "tool": "ffmpeg",
+          "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-missing-dependencies-2c5-20261019-02\\managed-install\\tools\\eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85\\ffmpeg.exe",
+          "bytes": 124936704,
+          "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+        },
+        {
+          "tool": "ffprobe",
+          "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-missing-dependencies-2c5-20261019-02\\managed-install\\tools\\134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98\\ffprobe.exe",
+          "bytes": 124771840,
+          "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "actual_exit": 0,
+      "pid": 44460,
+      "schema_version": 1,
+      "manifest_sha256": "4af15ddd5b4c87b1911327725a69a5fdc263ca3b25097197d01ace390b3bda37",
+      "tools": [
+        {
+          "tool": "ffmpeg",
+          "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-missing-dependencies-2c5-20261019-02\\managed-install\\tools\\eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85\\ffmpeg.exe",
+          "bytes": 124936704,
+          "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+        },
+        {
+          "tool": "ffprobe",
+          "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-missing-dependencies-2c5-20261019-02\\managed-install\\tools\\134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98\\ffprobe.exe",
+          "bytes": 124771840,
+          "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+        }
+      ]
+    }
+  ],
+  "source_inputs_unchanged": true,
+  "second_run_reuses_same_manifest": true,
+  "system_environment_or_existing_tools_changed": false,
+  "scope": "Real fixed helper with child-only empty discovery environment; missing-tool payload install then managed reuse, not a fresh Windows VM or whole GUI",
+  "actual_exit": 0,
+  "owner_session": 89779,
+  "actual_owner_exit": 0,
+  "proof_directory": "target/windows-missing-dependencies-2c5-20261019-02",
+  "previous_attempt": {
+    "proof_directory": "target/windows-missing-dependencies-2c5-20261019-01",
+    "owner_session": 98621,
+    "actual_owner_exit": 1,
+    "failure": "Private oracle failed to normalize the standard Windows extended path prefix after the real helper had succeeded",
+    "production_fix_required": false,
+    "logs_preserved": true
+  },
+  "named_inputs_before": "target\\windows-missing-dependencies-2c5-20261019-02\\inputs-before.json",
+  "named_inputs_after": "target\\windows-missing-dependencies-2c5-20261019-02\\inputs-after.json",
+  "post_verification_cleanup": {
+    "proof": "target/windows-missing-dependencies-2c5-20261019-02/temporary-tools-cleanup.json",
+    "temporary_copies_removed": true,
+    "total_bytes_removed": null,
+    "limitation": "Test manifest paths are now historical; owned test binaries removed after successful hash and reuse checks. Fixed payload and real installation remain unchanged."
+  }
+}
