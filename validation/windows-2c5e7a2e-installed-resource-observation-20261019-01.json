@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "installed_windows_paused_process_resource_observation",
+  "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "original_exec_session": 8239,
+  "original_exec_exit_code": 0,
+  "started_utc": "2026-10-18T19:00:22.1826719Z",
+  "ended_utc": "2026-10-18T20:00:23.9483769Z",
+  "process_path": "C:\\Users\\1\\AppData\\Local\\Programs\\OMP-geek\\linewise_app.exe",
+  "pid": 17464,
+  "birth_utc": "2026-10-18T18:27:09.9225804Z",
+  "sample_count": 61,
+  "all_samples_responding": true,
+  "stop_reason": "planned_observation_complete",
+  "working_set_bytes": {
+    "first": 247607296,
+    "minimum": 247554048.0,
+    "maximum": 335159296.0,
+    "last": 334778368
+  },
+  "private_bytes": {
+    "first": 376930304,
+    "minimum": 307003392.0,
+    "maximum": 379908096.0,
+    "last": 379494400
+  },
+  "handles": {
+    "first": 1156,
+    "minimum": 1147.0,
+    "maximum": 1169.0,
+    "last": 1163
+  },
+  "concurrent_activity": [
+    "Isolated builds/tests ran during parts of this observation; system working-set pressure varied.",
+    "Root inspected installed App layout from approximately19:53 through19:58 UTC: navigation, scrolling and resize only; playback remained paused.",
+    "Consequently the full hour is not an exclusively idle workload, despite the original observer filename/scope saying idle."
+  ],
+  "raw_evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-idle-observation-20261019-01\\observe.ps1",
+      "bytes": 2468,
+      "sha256": "2294bc8213a7737c4620316d5861b41c994df7c3b177a8c69aa90219f965392a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-idle-observation-20261019-01\\samples.jsonl",
+      "bytes": 13237,
+      "sha256": "e3b5ed43b1955549341371a88157906cf1952f081798559c55f740a9bcb475f6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-installed-idle-observation-20261019-01\\result.json",
+      "bytes": 30501,
+      "sha256": "68f9be02804d62f5e9cfbf13d31d43747c34144ec091efee0153b953b11c5573"
+    }
+  ],
+  "limitations": [
+    "One already-running installed App; no cold-start peak captured.",
+    "No task, ASR, recording, actual sound or long-media inference workload was initiated.",
+    "Working set, private bytes and Android PSS/RSS are different measures; do not conflate them.",
+    "No 400MB release gate or leak/no-leak conclusion; no checklist item is auto-completed."
+  ]
+}
