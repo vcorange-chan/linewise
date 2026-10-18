@@ -1,0 +1,67 @@
+{
+  "head": "570ca22155dac6608e82efed4276cb7f682cf943",
+  "completed_utc": "2026-10-18T11:22:25.7573378Z",
+  "tests": {
+    "passed": 21,
+    "tool_session_id": 17265,
+    "skipped": 0,
+    "sha256": "e0d8ef059ef20322f893a91782b25760cea6a601a87640544d382cbb5e77475c",
+    "command": [
+      "flutter test",
+      "--no-pub",
+      "--concurrency=1",
+      "--reporter expanded",
+      "test/voice_answer_input_test.dart",
+      "test/processing_queue_test.dart"
+    ],
+    "exit_code": 0,
+    "log": "vendor-error-flutter-01.log",
+    "failed": 0
+  },
+  "analyze": {
+    "file_count": 6,
+    "result": "No issues found",
+    "log": "vendor-error-dart-analyze-01.log",
+    "tool_session_id": 45830,
+    "sha256": "e9b2035efdc977ed319f5fe7bfc3bb0ca9151eeb78faf8355bba0ca604138a33",
+    "exit_code": 0
+  },
+  "inputs": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\realtime_dictation.dart",
+      "sha256": "1ffab99513650d859e331915d4d1ad5ea4efb670aedbd720400b1b72085285ed",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\widgets\\voice_answer_input.dart",
+      "sha256": "84b449fda397dd5a68ead5ffae955a5d0dec707afe3095461d1b41b6a3520c54",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\processing_jobs.dart",
+      "sha256": "4b4aa88dd9400c42f75080357817a9ce8b4a8f694c8821cea3ed408d2bef38e3",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\pages\\progress_page.dart",
+      "sha256": "048112a05e9f285b484886bee2c4c1166f013c86cb82a88a19dfc7178a4b2adf",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\voice_answer_input_test.dart",
+      "sha256": "3fd88d2b81bcce4aea25cc8954edcef2109876797f8517dad3865f4e48c25270",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\processing_queue_test.dart",
+      "sha256": "5d0875469b5372c2947c7a361e4ec2df216c12aafd745c60f2232234a68586c0",
+      "unchanged": true
+    }
+  ],
+  "source_unchanged": true,
+  "limits": [
+    "Targeted widget/transport-fake UI controls and Dart static analysis only",
+    "No Cargo/Gradle/build/pub get/model/API/device; no explicit native-DLL environment was set",
+    "Does not replace Rust realtime DTO contract tests, host FFI or real microphone/device acceptance"
+  ]
+}
