@@ -302,9 +302,15 @@ class RealtimeDictation extends ChangeNotifier {
   }
 
   void _setError(Object failure) {
-    error = failure is RealtimeDictationFailure
-        ? '${failure.code}: ${failure.message}'
-        : '录音或语音服务未完成，请检查麦克风及服务设置后重试。';
+    error = switch (failure) {
+      RealtimeDictationFailure(
+        code: 'speech.dictation_not_configured' || 'speech.not_configured',
+      ) =>
+        '尚未选择实时听写服务。请到设置的“听写答题语音输入”中选择实时听写模型并保存。',
+      RealtimeDictationFailure(:final code, :final message) =>
+        '$code: $message',
+      _ => '录音或语音服务未完成，请检查麦克风及服务设置后重试。',
+    };
     _changed();
   }
 

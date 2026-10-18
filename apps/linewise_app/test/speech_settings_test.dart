@@ -13,6 +13,7 @@ class _CatalogApi implements WorkspaceApi, SpeechServiceCatalog {
   int catalogCalls = 0;
   int configureCalls = 0;
   bool failCatalog = false;
+  bool sharedModel = false;
 
   @override
   Future<List<Map<String, dynamic>>> speechServicePresets() async {
@@ -23,7 +24,8 @@ class _CatalogApi implements WorkspaceApi, SpeechServiceCatalog {
         'id': 'fixture-cloud',
         'label': '测试语音供应商',
         'file_models': ['file-model'],
-        'realtime_models': ['live-model'],
+        'realtime_models': ['live-model', if (sharedModel) 'file-model'],
+        if (sharedModel) 'model_labels': {'file-model': '豆包流式语音识别模型 2.0'},
         'credential_fields': [
           {'id': 'api_key', 'label': '语音测试密钥'},
         ],
@@ -156,6 +158,72 @@ List<String?> _routeItems(WidgetTester tester, String operation) {
 }
 
 void main() {
+  testWidgets(
+    'file-only selection explains the empty dictation route and marks live model choices',
+    (tester) async {
+      final api = _CatalogApi();
+      final controller = _Controller(api);
+      final speech = controller.serviceConfig['speech'] as Map<String, dynamic>;
+      speech['profiles'] = [(speech['profiles'] as List).first];
+      speech['routes']['dictation_asr'] = {'kind': 'disabled'};
+      await _show(tester, controller);
+      expect(_routeItems(tester, 'dictation_asr'), ['__disabled__']);
+      expect(find.textContaining('仅支持文件识别的型号不会出现在此列表中'), findsOneWidget);
+      final dropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: _key('speech-model-options-file'),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect(dropdown.items!.map((item) => (item.child as Text).data), [
+        'file-model（文件识别）',
+        'live-model（实时听写）',
+      ]);
+      expect(api.configureCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'catalog display names preserve protocol identity and allow one profile for both speech uses',
+    (tester) async {
+      final api = _CatalogApi()..sharedModel = true;
+      final controller = _Controller(api);
+      final speech = controller.serviceConfig['speech'] as Map<String, dynamic>;
+      speech['profiles'] = [(speech['profiles'] as List).first];
+      speech['routes'] = {
+        'file_asr': {'kind': 'cloud', 'profile_id': 'file'},
+        'dictation_asr': {'kind': 'cloud', 'profile_id': 'file'},
+      };
+      await _show(tester, controller);
+      expect(_routeItems(tester, 'file_asr'), ['__local__', 'profile:file']);
+      expect(_routeItems(tester, 'dictation_asr'), [
+        '__disabled__',
+        'profile:file',
+      ]);
+      final modelDropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: _key('speech-model-options-file'),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect(modelDropdown.value, 'file-model');
+      expect(
+        (modelDropdown.items!.first.child as Text).data,
+        '豆包流式语音识别模型 2.0（文件识别／实时听写）',
+      );
+      expect(_key('speech-model-file'), findsNothing);
+      expect(api.configureCalls, 0);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      final savedSpeech = controller.saved!['speech'] as Map<String, dynamic>;
+      expect((savedSpeech['profiles'] as List).single['model'], 'file-model');
+      expect(savedSpeech['routes'], speech['routes']);
+      expect(controller.savedKeys!['file-key'], 'file-secret');
+      expect(api.configureCalls, 0);
+    },
+  );
+
   testWidgets(
     'two speech uses filter actual catalog capabilities and retain four text routes',
     (tester) async {

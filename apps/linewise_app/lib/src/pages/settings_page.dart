@@ -347,6 +347,22 @@ class _SettingsPageState extends State<SettingsPage> {
       value as String,
   ];
 
+  String _speechModelLabel(Map<String, dynamic>? preset, String model) {
+    final labels = preset?['model_labels'];
+    return labels is Map && labels[model] is String
+        ? labels[model] as String
+        : model;
+  }
+
+  String _speechModelChoiceLabel(Map<String, dynamic>? preset, String model) {
+    final uses = [
+      if (_speechModels(preset, 'file_asr').contains(model)) '文件识别',
+      if (_speechModels(preset, 'dictation_asr').contains(model)) '实时听写',
+    ];
+    final label = _speechModelLabel(preset, model);
+    return uses.isEmpty ? label : '$label（${uses.join('／')}）';
+  }
+
   void _ensureSpeechFields(_SpeechProfile profile) {
     final preset = _speechPreset(profile);
     for (final field in preset?['credential_fields'] as List? ?? []) {
@@ -545,10 +561,13 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? profile.model.text
                     : null,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '语音模型参考选择'),
+                decoration: const InputDecoration(labelText: '语音模型／服务版本'),
                 items: [
                   for (final model in models)
-                    DropdownMenuItem(value: model, child: Text(model)),
+                    DropdownMenuItem(
+                      value: model,
+                      child: Text(_speechModelChoiceLabel(preset, model)),
+                    ),
                 ],
                 onChanged: !available
                     ? null
@@ -557,13 +576,15 @@ class _SettingsPageState extends State<SettingsPage> {
                         _speechPresent = true;
                       }),
               ),
-            TextField(
-              key: ValueKey('speech-model-${profile.id}'),
-              controller: profile.model,
-              enabled: !_savingSettings,
-              decoration: const InputDecoration(labelText: '语音模型名称'),
-              onChanged: (_) => setState(() => _speechPresent = true),
-            ),
+            if (_speechModelLabel(preset, profile.model.text) ==
+                profile.model.text)
+              TextField(
+                key: ValueKey('speech-model-${profile.id}'),
+                controller: profile.model,
+                enabled: !_savingSettings,
+                decoration: const InputDecoration(labelText: '语音模型名称'),
+                onChanged: (_) => setState(() => _speechPresent = true),
+              ),
             TextField(
               key: ValueKey('speech-endpoint-${profile.id}'),
               controller: profile.endpoint,
@@ -651,7 +672,7 @@ class _SettingsPageState extends State<SettingsPage> {
         DropdownMenuItem(
           value: 'profile:${profile.id}',
           child: Text(
-            '${_speechPreset(profile)?['label']} · ${profile.model.text}',
+            '${_speechPreset(profile)?['label']} · ${_speechModelLabel(_speechPreset(profile), profile.model.text.trim())}',
           ),
         ),
     ];
@@ -660,7 +681,7 @@ class _SettingsPageState extends State<SettingsPage> {
         DropdownMenuItem(value: value, child: const Text('当前选择（能力待核对）')),
       );
     }
-    return Padding(
+    final field = Padding(
       padding: const EdgeInsets.only(top: 12),
       child: DropdownButtonFormField<String>(
         key: ValueKey('speech-route-$operation'),
@@ -683,6 +704,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 _speechPresent = true;
               }),
       ),
+    );
+    if (operation != 'dictation_asr' || supported.isNotEmpty) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        field,
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text('请在上方添加语音服务并选择标注“实时听写”的模型，再在这里选择。仅支持文件识别的型号不会出现在此列表中。'),
+        ),
+      ],
     );
   }
 

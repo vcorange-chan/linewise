@@ -1,0 +1,30 @@
+{
+  "validation_id": "speech-settings-usage-ux-20261018-01",
+  "status": "targeted_ui_controls_passed; not_yet_packaged",
+  "test_session": 27268,
+  "test_exit_code": 0,
+  "passed": 11,
+  "failed": 0,
+  "skipped": 0,
+  "analyze_exit_code": 0,
+  "analyze_result": "No issues found",
+  "log_directory": "target/speech-config-ux-20261018-01",
+  "test_log": "tests-02.log",
+  "analysis_log": "analyze-01.log",
+  "input_identity_before": "inputs-02-before.json",
+  "input_identity_after": "inputs-02-after.json",
+  "four_inputs_unchanged": true,
+  "verified": [
+    "Model choices show file recognition, realtime dictation or both, solely from shared catalog capabilities.",
+    "Optional shared model_labels display console-facing names while saved model IDs remain unchanged.",
+    "A single profile and credential can be selected for both uses when its catalog model supports both.",
+    "A file-only profile leaves dictation disabled but displays a concrete configuration instruction and distinguishes the realtime model choice.",
+    "Missing local dictation configuration shows Chinese guidance, does not start microphone recording or change the typed answer.",
+    "Vendor status, original business errors and request IDs remain displayed; answer retention, cancellation and sixty-second stopping controls still pass."
+  ],
+  "limits": [
+    "Controlled widget/API/recorder tests only; no real credentials, API request, physical microphone or device configuration acceptance.",
+    "New Doubao realtime wire adapter and its shared catalog integration are a separate work item still in progress.",
+    "The earlier 711bd5f5 Android candidate contains the playback fix, not these newer settings changes."
+  ]
+}

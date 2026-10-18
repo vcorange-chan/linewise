@@ -49,10 +49,12 @@ class _Api implements RealtimeDictationApi {
   int cancels = 0;
   int audioAtFinish = -1;
   Completer<List<Map<String, dynamic>>>? pendingEvents;
+  Object? startFailure;
 
   @override
   Future<String> startDictation() async {
     starts++;
+    if (startFailure case final Object failure) throw failure;
     return 'session-$starts';
   }
 
@@ -96,6 +98,38 @@ Future<void> _show(
 );
 
 void main() {
+  testWidgets(
+    'unconfigured dictation explains the missing use without recording or changing the answer',
+    (tester) async {
+      final input = TextEditingController(text: 'typed answer');
+      final api = _Api()
+        ..startFailure = const RealtimeDictationFailure(
+          'speech.dictation_not_configured',
+          '请先在设置中选择实时听写服务。',
+        );
+      final recorder = _Recorder();
+      await _show(tester, input, api, recorder);
+      await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.textContaining('请到设置的“听写答题语音输入”中选择实时听写模型并保存'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('speech.dictation_not_configured'),
+        findsNothing,
+      );
+      expect(recorder.starts, 0);
+      expect(api.audio, isEmpty);
+      expect(api.finishes, 0);
+      expect(input.text, 'typed answer');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      input.dispose();
+    },
+  );
+
   testWidgets(
     'mic streams real PCM, replaces drafts, stops before final and never submits',
     (tester) async {
