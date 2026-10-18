@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **2c5实际二进制自动媒体/原UUID恢复补检通过。** 固定headless经loopback OpenAI multipart/chat＋私有SQLite，自动raw/clean、合法Um清洗后媒体失败保正文/译文、新PID同UUID只补音轨及第三PID重放无新增请求（总5）均通过；3actor正常退出/reader收尾，5输入不变。原01/02分别为fixture时间戳粒度断言/缺finish_reason的失败，原件保留，仅修fixture未改产品。标准PCM快速路径未执行FFmpeg，不代签GUI/厂商质量。提交596e103，正式`validation/windows-2c5e7a2e-audio-media-completion-20261019-01.json`；仍48/65、人工0/5。
+
 - **2c5 Android模式往返静音实测补齐。** 既有三句短课第2句逐句自然停、切连续可进第3句；从第2句连续播放尽早暂停后切逐句，未重选句即观测目标音频启动，原59405 actual0。前轮97659 actual1与未触达01均保留，02系统历史已证明当时短尾也播放约2.4秒；不把采样延迟说产品故障。提交9c9c22b及`validation/android-2c5-muted-playback-smoke-20261019.md`，最终第2句暂停、原音量4已恢复，无录音/云/模型/素材传输。仍48/65、人工0/5；主线包不重建。
 
 - **交付后的必要补检，不加检查点。** 固定2c5 DLL＋真实SQLite＋现有进度widget两项通过，原63857 actual0、定向分析0、92输入同，正式`validation/windows-2c5e7a2e-queue-widget-contract-20261019-01.json`（3c7868d）。覆盖停止后后继任务、正常session重开不堵FIFO、必需分组Unknown后界面继续仍不重发；不是已安装GUI或kill/Interrupted窄窗。原安装助手另以子进程独立空搜索环境跑缺工具安装及再次复用，两次actual0、manifest同，见`validation/windows-2c5e7a2e-missing-dependencies-20261019-01.json`；首轮只因测试器未归一化Windows扩展路径失败，原件保留，约499MB测试工具副本核后清掉，真实安装/包未动。只读后续接入报告已归档`validation/tasks/native-offline-next-integration-plan-20261019.md`，明确清洗重渲染丢声学边界的整合缺口，不merge。
