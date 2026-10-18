@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **手机短素材说明已纠正一个操作遗漏。** VTT 导入的请求本身不携带先选中的音频；须打开本次字幕结果，在“文稿审查”用“准备对应音视频”绑定同一短 WAV，再点“整理文稿并翻译”，最后打开新完成任务的结果。人工清单已列出实际按钮与导出课程 JSON 的业务证据边界；未改冻结 a1 源码、未调用真实 API，不算功能通过。Android 原会话60052继续双ABI编译，模型启动底线按已批准的3.5GiB执行，构建期间不启动模型。
+
 - **后续真机素材与3.5GiB实际启动检查已就绪，未新增制课通过。** 新自然20.16s WAV/六完整cue VTT在 `target/android-real-api-short-media-20261018-01`；root独立核原VTT indices7..12正文不变、十二端点统一减31389ms，WAV原样复制且与原归档配对，未重新解码或试听。两文件已ADB复制到手机新目录 `/sdcard/Download/OMP-test-a1ef613` 并核device SHA，未覆盖文件/安装/启动App/读取凭据/调用API。正式 `validation/android-real-api-short-media-20261018-01.json`、`validation/android-real-api-device-staging-20261018-01.json`；须等a1新包验后安装，用默认导入页选音频再选VTT，再按“整理文稿并翻译”验证真实文字API，不能把导入/回环夹具当真实服务通过。main现有 `validation/tools/windows_shutdown_asr_recovery.py` 已按批准改启动阈值/提示为3.5GiB，原17纯stdlib恢复控制actual0，收条 `validation/windows-shutdown-memory-floor-20261018-01.json`；未启动真实模型/恢复，旧冻结/as-run字节不改，a1 App构建不受此验证工具变更影响。原Android会话60052仍运行，仍41/60。
 
 - **a1ef613客户端修复包正在实际构建，接续等待原会话60052。** main共享修复503c7a2、客户端a1ef613已提交；新干净工作区 `target/geek-client-source-01` 固定 `a1ef6130af1133e3d07b65122228e9559abb3347`，946源码、3832旧文件前后核对一致，六份Whisper源码=Gitblob=旧35a metadata后仅复用两SO/两JSON。prep `target/geek-client-release-preparation-20261018-01` 的freeze原会话14317实际0，既有JNI/source notice CLI实际0；root逐字核对模板仅四处身份替换、五份固定表hash及clean后，于06:25:13Z启动Android，原owner60052/Python9580，实际进程树收条 `android-live-processes-01.json`。日志已进入assembleRelease/固定media-kit依赖下载，尚未终态，不静默重启。旧W映射经归属/全build与native实际0/无consumer后核销，旧notices prep/windows-mapping-release-02.json保留。Windows、headless和两端独立检查均须等对应实际终态；复用已有检查脚本的身份适配已准备，未执行、无新归档器/模型/手机部署。用户手机API与连接已就绪；新包验后再安装，不移记35a/96，仍41/60。
