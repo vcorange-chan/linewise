@@ -14,6 +14,53 @@ class WorkspaceScope extends InheritedNotifier<WorkspaceController> {
       context.dependOnInheritedWidgetOfExactType<WorkspaceScope>()?.notifier;
 }
 
+Future<String?> editDisplayName(
+  BuildContext context, {
+  required String title,
+  required String value,
+}) => showDialog<String>(
+  context: context,
+  builder: (context) => _DisplayNameDialog(title: title, value: value),
+);
+
+class _DisplayNameDialog extends StatefulWidget {
+  const _DisplayNameDialog({required this.title, required this.value});
+  final String title, value;
+  @override
+  State<_DisplayNameDialog> createState() => _DisplayNameDialogState();
+}
+
+class _DisplayNameDialogState extends State<_DisplayNameDialog> {
+  late final name = TextEditingController(text: widget.value);
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      key: const ValueKey('edit-display-name'),
+      controller: name,
+      autofocus: true,
+      decoration: const InputDecoration(labelText: '名称'),
+      onSubmitted: (value) => Navigator.pop(context, value),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('取消'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, name.text),
+        child: const Text('保存名称'),
+      ),
+    ],
+  );
+}
+
 class WorkspacePage extends StatelessWidget {
   const WorkspacePage({super.key, required this.title, required this.children});
   final String title;

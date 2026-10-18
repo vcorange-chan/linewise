@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import 'controller.dart';
+import 'ui.dart';
 
 /// Presentation labels only. Actual per-job stage is persisted by Rust.
 const processingStageNames = {
@@ -71,6 +72,13 @@ class ProcessingJobsPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (job['display_name'] case final String name
+                    when name.isNotEmpty)
+                  Text(
+                    name,
+                    key: ValueKey('job-name-${job['request_id']}'),
+                    style: const TextStyle(fontSize: 17),
+                  ),
                 Text(
                   '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
                 ),
@@ -97,6 +105,32 @@ class ProcessingJobsPanel extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     if ((job['allowed_actions'] as List? ?? []).contains(
+                      'rename',
+                    ))
+                      OutlinedButton(
+                        key: ValueKey('rename-job-${job['request_id']}'),
+                        onPressed:
+                            workspace.queueActionsInFlight.contains(
+                              job['request_id'],
+                            )
+                            ? null
+                            : () async {
+                                final name = await editDisplayName(
+                                  context,
+                                  title: '修改任务名称',
+                                  value: job['display_name'] as String? ?? '',
+                                );
+                                if (name != null) {
+                                  await workspace.processingAction(
+                                    job,
+                                    'rename',
+                                    displayName: name,
+                                  );
+                                }
+                              },
+                        child: const Text('修改名称'),
+                      ),
+                    if ((job['allowed_actions'] as List? ?? []).contains(
                       'cancel',
                     ))
                       OutlinedButton(
@@ -121,6 +155,19 @@ class ProcessingJobsPanel extends StatelessWidget {
                             ? null
                             : () => workspace.processingAction(job, 'resume'),
                         child: const Text('继续原任务'),
+                      ),
+                    if ((job['allowed_actions'] as List? ?? []).contains(
+                      'delete',
+                    ))
+                      OutlinedButton(
+                        key: ValueKey('delete-job-${job['request_id']}'),
+                        onPressed:
+                            workspace.queueActionsInFlight.contains(
+                              job['request_id'],
+                            )
+                            ? null
+                            : () => workspace.processingAction(job, 'delete'),
+                        child: const Text('从列表删除'),
                       ),
                     if (job['state'] == 'completed')
                       FilledButton(

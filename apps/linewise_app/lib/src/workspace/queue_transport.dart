@@ -23,6 +23,7 @@ Future<dynamic> submitProcessing(
     'queue_submit': {
       'command': await processingCommand(request),
       'now_ms': request.createdAt,
+      if (request.displayName != null) 'display_name': request.displayName,
     },
   });
 }

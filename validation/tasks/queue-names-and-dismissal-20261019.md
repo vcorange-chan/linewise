@@ -20,7 +20,7 @@
 ## 共用契约
 
 - `queue_submit`：在原`command`、`now_ms`外层可选`display_name`；已有UUID重放不覆盖现名称。
-- `queue_rename`：`request_id`、`display_name`；返回`request_id`、`display_name`、`hidden`。
+- `queue_rename`：`request_id`、`display_name`；返回`request_id`、`display_name`、`hidden`及可空的`material_id`，用于同步关联课程名称；未关联课程时为`null`。
 - `queue_delete`：`request_id`、`expected_revision`；返回`request_id`、`hidden:true`。
 - `queue_snapshot.jobs`、`queue_get`：增加`display_name`；`queue_get`另提供`hidden`。
 - `library`、`course`：增加`display_name`。

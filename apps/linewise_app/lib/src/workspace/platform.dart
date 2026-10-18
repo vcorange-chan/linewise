@@ -625,6 +625,7 @@ Future<WorkspaceController> createLocalWorkspace() async {
 Future<String?> pickPrivateFile(
   WorkspaceController workspace, {
   required bool subtitle,
+  void Function(String name)? onSelectedName,
 }) async {
   final selected = await _pickSupportedFile(
     subtitle
@@ -645,7 +646,9 @@ Future<String?> pickPrivateFile(
     androidAny: subtitle,
   );
   if (selected == null) return null;
-  return _copyPicked(workspace, selected, 'imports');
+  final path = await _copyPicked(workspace, selected, 'imports');
+  onSelectedName?.call(selected.name);
+  return path;
 }
 
 Future<String?> pickPrivateModel(WorkspaceController workspace) async {

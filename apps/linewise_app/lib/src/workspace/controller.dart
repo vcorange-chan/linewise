@@ -341,14 +341,19 @@ class WorkspaceController extends ChangeNotifier {
     await refreshProcessing();
   }
 
-  Future<void> processingAction(Map<String, dynamic> job, String action) {
+  Future<void> processingAction(
+    Map<String, dynamic> job,
+    String action, {
+    String? displayName,
+  }) {
     if (_disposed || closing) return Future.value();
-    return _calls.run(() => _processingAction(job, action));
+    return _calls.run(() => _processingAction(job, action, displayName));
   }
 
   Future<void> _processingAction(
     Map<String, dynamic> job,
     String action,
+    String? displayName,
   ) async {
     final id = job['request_id'] as String;
     if (_disposed ||
@@ -371,22 +376,65 @@ class WorkspaceController extends ChangeNotifier {
     queueActionsInFlight.add(id);
     _notify();
     try {
-      await _query({
+      final result = await _query({
         'queue_$action': {
           'request_id': id,
-          'expected_revision': job['revision'],
+          if (action == 'rename')
+            'display_name': displayName
+          else
+            'expected_revision': job['revision'],
         },
       });
-      notice = action == 'cancel'
-          ? '停止请求已保存，请等待任务的实际结束状态。'
-          : '已请求继续原任务，请查看处理进度。';
+      if (action == 'rename' && result is Map) {
+        final material =
+            result['material_id'] ?? (job['result'] as Map?)?['material_id'];
+        if (material is String && result['display_name'] is String) {
+          _applyCourseName(material, result['display_name'] as String);
+        }
+      }
+      notice = switch (action) {
+        'cancel' => '停止请求已保存，请等待任务的实际结束状态。',
+        'delete' => '已从列表移除，课程和原文件保留。',
+        'rename' => '名称已保存。',
+        _ => '已请求继续原任务，请查看处理进度。',
+      };
     } catch (_) {
-      notice = '任务状态可能已变化，请查看最新进度；原任务编号保留。';
+      notice = action == 'rename'
+          ? '名称未保存，请修改后重试。'
+          : '任务状态可能已变化，请查看最新进度；原任务编号保留。';
     } finally {
       queueActionsInFlight.remove(id);
       await refreshProcessing();
       _notify();
     }
+  }
+
+  Future<void> renameCourse(String id, String displayName) {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(() async {
+      try {
+        final result = await _query({
+          'rename_course': {'material_id': id, 'display_name': displayName},
+        }) as Map;
+        _applyCourseName(id, result['display_name'] as String);
+        notice = '课程名称已保存。';
+        if (queueProcessing) await refreshProcessing();
+      } catch (_) {
+        notice = '课程名称未保存，请修改后重试。';
+      }
+      _notify();
+    });
+  }
+
+  void _applyCourseName(String id, String displayName) {
+    library = [
+      for (final item in library)
+        if (item['material_id'] == id)
+          {...item, 'display_name': displayName}
+        else
+          item,
+    ];
+    if (materialId == id) course = {...course!, 'display_name': displayName};
   }
 
   Future<void> openProcessingResult(String requestId) async {
@@ -505,6 +553,7 @@ class WorkspaceController extends ChangeNotifier {
     String path,
     String language, {
     String? audioPath,
+    String? displayName,
   }) async {
     await run(() async {
       final result = await _write(queueProcessing ? 'queue_import' : 'import', {
@@ -538,7 +587,7 @@ class WorkspaceController extends ChangeNotifier {
                   },
                 },
         },
-      });
+      }, displayName: displayName);
       if (queueProcessing) {
         await _accepted(result as Map);
         return;
@@ -560,7 +609,11 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
-  Future<void> importAudio(String path, String language) async {
+  Future<void> importAudio(
+    String path,
+    String language, {
+    String? displayName,
+  }) async {
     await run(() async {
       final queued =
           queueProcessing && (Platform.isWindows || Platform.isAndroid);
@@ -583,7 +636,7 @@ class WorkspaceController extends ChangeNotifier {
             'ffprobe_path': preferences['ffprobe_path'],
           },
         },
-      });
+      }, displayName: displayName);
       if (queued) {
         await _accepted(result as Map);
         return;
@@ -607,7 +660,7 @@ class WorkspaceController extends ChangeNotifier {
         final receipt = await _write('queue_prepare', {
           'material_id': materialId,
           'target_language': targetLanguage,
-        });
+        }, displayName: course?['display_name'] as String?);
         await _accepted(receipt as Map);
         return;
       }
@@ -799,6 +852,7 @@ class WorkspaceController extends ChangeNotifier {
     Map<String, dynamic> payload, {
     bool preserveQueuedProgress = false,
     void Function()? onIntentPersisted,
+    String? displayName,
   }) async {
     if (!preserveQueuedProgress) _calls.check();
     _checkServiceState(route);
@@ -808,6 +862,7 @@ class WorkspaceController extends ChangeNotifier {
       receiptKind: isQueueSubmission(route)
           ? WriteReceiptKind.queueAdmission
           : WriteReceiptKind.businessResult,
+      displayName: displayName,
     );
     onIntentPersisted?.call();
     // A bookmark queued before close still gets its own durable intent. It

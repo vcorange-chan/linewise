@@ -12,6 +12,7 @@ class PendingWrite {
     this.payload,
     this.createdAt, {
     this.receiptKind = WriteReceiptKind.businessResult,
+    this.displayName,
   });
   final String id;
   final String route;
@@ -19,12 +20,16 @@ class PendingWrite {
   final int createdAt;
   final WriteReceiptKind receiptKind;
 
+  /// Admission metadata, never part of the shared processing command.
+  final String? displayName;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'route': route,
     'payload': payload,
     'created_at': createdAt,
     'receipt_kind': receiptKind.name,
+    if (displayName != null) 'display_name': displayName,
   };
   factory PendingWrite.fromJson(Map<String, dynamic> value) => PendingWrite(
     value['id'] as String,
@@ -34,6 +39,7 @@ class PendingWrite {
     receiptKind: value['receipt_kind'] == null
         ? WriteReceiptKind.businessResult
         : WriteReceiptKind.values.byName(value['receipt_kind'] as String),
+    displayName: value['display_name'] as String?,
   );
 }
 
@@ -146,6 +152,7 @@ class RequestOutbox {
     String route,
     Map<String, dynamic> payload, {
     WriteReceiptKind receiptKind = WriteReceiptKind.businessResult,
+    String? displayName,
   }) => _serial(() async {
     for (final previous in await _pending()) {
       if (previous.route == route &&
@@ -160,6 +167,7 @@ class RequestOutbox {
       payload,
       DateTime.now().millisecondsSinceEpoch,
       receiptKind: receiptKind,
+      displayName: displayName,
     );
     final file = File('${directory.path}/${request.id}.json');
     final unpublished = File('${directory.path}/${request.id}.tmp');

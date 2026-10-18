@@ -16,10 +16,28 @@ class ImportPage extends StatefulWidget {
 class _ImportPageState extends State<ImportPage> {
   String _language = 'en';
   String? _media;
+  String? _mediaName;
+  String? _subtitle;
+  String? _subtitleName;
+  final _name = TextEditingController();
+  bool _nameEdited = false;
+
+  void _setDefaultName() {
+    if (!_nameEdited) _name.text = _mediaName ?? _subtitleName ?? '';
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
     final available = workspace?.ready == true && workspace?.busy == false;
+    final canRename =
+        workspace != null && workspace.ready && !workspace.closing;
     return WorkspacePage(
       title: '导入素材',
       children: [
@@ -37,6 +55,17 @@ class _ImportPageState extends State<ImportPage> {
               : null,
         ),
         const SizedBox(height: 16),
+        TextField(
+          key: const ValueKey('import-display-name'),
+          controller: _name,
+          enabled: available,
+          decoration: const InputDecoration(
+            labelText: '课程名称',
+            helperText: '默认使用原音视频文件名；没有音视频时使用字幕或文稿名。',
+          ),
+          onChanged: (_) => _nameEdited = true,
+        ),
+        const SizedBox(height: 16),
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -46,32 +75,39 @@ class _ImportPageState extends State<ImportPage> {
               onPressed: !available
                   ? null
                   : () => showActionError(context, () async {
+                      String? selectedName;
                       final path = await pickPrivateFile(
                         workspace!,
                         subtitle: true,
+                        onSelectedName: (name) => selectedName = name,
                       );
-                      if (path == null) return;
-                      await workspace.importSubtitle(
-                        path,
-                        _language,
-                        audioPath: _media,
-                      );
-                      if (mounted) widget.nav.push(ShellPageId.progress);
+                      if (path == null || !mounted) return;
+                      setState(() {
+                        _subtitle = path;
+                        _subtitleName = selectedName;
+                        _setDefaultName();
+                      });
                     }),
               icon: const Icon(Icons.subtitles),
-              label: const Text('选择字幕或文稿并导入'),
+              label: const Text('选择字幕或文稿'),
             ),
             OutlinedButton.icon(
               key: const ValueKey('choose-media'),
               onPressed: !available
                   ? null
                   : () => showActionError(context, () async {
+                      String? selectedName;
                       final path = await pickPrivateFile(
                         workspace!,
                         subtitle: false,
+                        onSelectedName: (name) => selectedName = name,
                       );
                       if (path != null && mounted) {
-                        setState(() => _media = path);
+                        setState(() {
+                          _media = path;
+                          _mediaName = selectedName;
+                          _setDefaultName();
+                        });
                       }
                     }),
               icon: const Icon(Icons.video_file),
@@ -79,9 +115,31 @@ class _ImportPageState extends State<ImportPage> {
             ),
           ],
         ),
+        if (_subtitle != null) ...[
+          const SizedBox(height: 12),
+          Text('已选择字幕或文稿：${_subtitleName ?? ''}'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              key: const ValueKey('submit-subtitle'),
+              onPressed: !available
+                  ? null
+                  : () => showActionError(context, () async {
+                      await workspace!.importSubtitle(
+                        _subtitle!,
+                        _language,
+                        audioPath: _media,
+                        displayName: _name.text,
+                      );
+                      if (mounted) widget.nav.push(ShellPageId.progress);
+                    }),
+              child: const Text('导入字幕或文稿'),
+            ),
+          ),
+        ],
         if (_media != null) ...[
           const SizedBox(height: 12),
-          Text('已选择：${File(_media!).uri.pathSegments.last}'),
+          Text('已选择：${_mediaName ?? ''}'),
           const SizedBox(height: 8),
           Wrap(
             spacing: 10,
@@ -102,7 +160,11 @@ class _ImportPageState extends State<ImportPage> {
                 onPressed:
                     available && (Platform.isWindows || Platform.isAndroid)
                     ? () async {
-                        await workspace!.importAudio(_media!, _language);
+                        await workspace!.importAudio(
+                          _media!,
+                          _language,
+                          displayName: _name.text,
+                        );
                         if (mounted) widget.nav.push(ShellPageId.progress);
                       }
                     : null,
@@ -129,10 +191,36 @@ class _ImportPageState extends State<ImportPage> {
             key: ValueKey('course-${item['material_id']}'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.library_books),
-            title: Text(
+            title: Text(item['display_name'] as String? ?? '未命名课程'),
+            subtitle: Text(
               '${item['language']} · ${item['sentence_count']} 句${item['reading_only'] == true ? ' · 阅读稿' : ''}',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: ValueKey('rename-course-${item['material_id']}'),
+                  tooltip: '修改课程名称',
+                  onPressed: !canRename
+                      ? null
+                      : () async {
+                          final name = await editDisplayName(
+                            context,
+                            title: '修改课程名称',
+                            value: item['display_name'] as String? ?? '',
+                          );
+                          if (name != null) {
+                            await workspace.renameCourse(
+                              item['material_id'] as String,
+                              name,
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
             onTap: !available
                 ? null
                 : () async {

@@ -25,9 +25,24 @@ void main() {
       'OS error with secret/path',
       'request failed: media.ffprobe_not_configured',
       'media.ffmpeg_not_configured\nsecret/path',
-      'speech.file_not_configured',
+      'speech.file_not_configured: private/path/secret',
+      'request failed: speech.file_not_configured',
     ]) {
       expect(MediaConfigurationFailure.fromNativeMessage(message), isNull);
+    }
+  });
+
+  test('file speech admission recognizes only the public code or its fixed Rust explanation', () {
+    for (final value in [
+      'speech.file_not_configured',
+      'speech.file_not_configured: select a cloud service or configure local Whisper',
+      'speech.file_not_configured: select a cloud service or configure local Whisper\n\nStack backtrace:\nprivate/path/key',
+    ]) {
+      final failure = MediaConfigurationFailure.fromNativeMessage(value)!;
+      expect(failure.code, 'speech.file_not_configured');
+      expect(failure.message, '请在设置中选择文件制课识别服务；使用离线引擎时需先配置本地工具和模型。');
+      expect(failure.message, isNot(contains('private')));
+      expect(failure.toString(), isNot(contains('key')));
     }
   });
 }

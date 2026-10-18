@@ -5,6 +5,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 
 void main() {
+  test('display name survives restart without changing the original pending intent', () async {
+    final parent = await Directory('build/test-outbox').create(recursive: true);
+    final root = await parent.createTemp('names-');
+    try {
+      final legacy = <String, dynamic>{
+        'id': 'legacy',
+        'route': 'queue_prepare',
+        'payload': {'material_id': 'course'},
+        'created_at': 1,
+      };
+      final old = PendingWrite.fromJson(legacy);
+      expect(old.displayName, isNull);
+      expect(old.toJson().containsKey('display_name'), isFalse);
+      final outbox = RequestOutbox(root, newId: () => 'original');
+      final original = await outbox.begin(
+        'queue_prepare',
+        {'material_id': 'course'},
+        receiptKind: WriteReceiptKind.queueAdmission,
+        displayName: '原视频 中文.mp4',
+      );
+      final bytes = await File('${root.path}/original.json').readAsBytes();
+      final restarted = RequestOutbox(root, newId: () => 'must-not-be-created');
+      final retry = await restarted.begin(
+        original.route,
+        Map.of(original.payload),
+        receiptKind: original.receiptKind,
+        displayName: '后来编辑的名字',
+      );
+      expect(retry.id, original.id);
+      expect(retry.displayName, '原视频 中文.mp4');
+      expect(retry.payload, {'material_id': 'course'});
+      expect(await File('${root.path}/original.json').readAsBytes(), bytes);
+      expect(await restarted.pending(), hasLength(1));
+    } finally {
+      await root.delete(recursive: true);
+    }
+  });
+
   test(
     'restart and retry preserve flushed UUID, timestamp and complete input',
     () async {

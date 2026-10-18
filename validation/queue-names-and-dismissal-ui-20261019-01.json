@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-10-18T15:53:26.177906+00:00",
+  "status": "targeted_ui_verified_after_fixture_and_style_corrections",
+  "git_head_observed_after_checks": "d39de97a2a841d21d4f9c09e73651aa5b2cec3a2",
+  "scope": {
+    "implementation": "Thin Dart presentation and metadata transport only; Rust owns name validation, queue actions, native-exit eligibility and persistence.",
+    "changes": [
+      "Original picker name is reported only after the private streamed copy succeeds; exact original name defaults the editable import field, media preferred over subtitle/TXT.",
+      "PendingWrite display_name is optional top-level admission metadata; legacy JSON remains readable and pending intent matching ignores name edits. ProcessingCommand/payload and original UUID remain unchanged.",
+      "Task titles, allowed_actions-driven rename and list-only removal; deletion waits for actual acknowledgement and refresh. No additional confirmation or file/course deletion.",
+      "queue_rename material_id synchronizes cached library/current course names without waiting for an App library read. rename_course updates from its acknowledgement.",
+      "Exact public speech.file_not_configured code or fixed Rust explanation projects safe actionable Chinese guidance; no route changes, new validation or network probe."
+    ],
+    "not_claimed": [
+      "No new installable Windows/Android package contains this batch yet; fixed5948 packages precede it.",
+      "No native bridge, actual SQLite persistence or GUI/device/API/model test in this receipt.",
+      "No full Flutter suite or full-app analysis rerun; parent will coordinate the final complete client regression."
+    ]
+  },
+  "source_files": [
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "bytes": 8591,
+      "sha256": "3442eb65eaf8dff48804373cd4b8f487710d88abb4e60116392154789b9d5a56"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 41131,
+      "sha256": "8f783fe801417a5338007bb44ab17a12fb08c0db615b6c64bc2786473c4db28e"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart",
+      "bytes": 1523,
+      "sha256": "ef038be3c5e36c958f62d337e178ad77917df3c877d9559654f0406a29176918"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/outbox.dart",
+      "bytes": 8529,
+      "sha256": "0a30fafd636a94db1de798cf42fc950cd934c8074549f345568fa5c6aa73feb5"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 46005,
+      "sha256": "a27bd364994f3c9a9c9ec0a87dd094fa128a5a883b96347f88cd3d43fa5ba313"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "bytes": 8098,
+      "sha256": "ad0719ba64eef0d44a670920e107b7384f65a6678397aafd0a51014b6fc2cafc"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+      "bytes": 2583,
+      "sha256": "023b318462d6a287745a01c8fc8b2d951891e80b10aa6d34d15e40a5a2b18dae"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/ui.dart",
+      "bytes": 5925,
+      "sha256": "a2eee841e094cd597b3f5ca39a227140c4d2af4dcf9309f55c42807f0620f6cc"
+    },
+    {
+      "path": "apps/linewise_app/test/media_configuration_failure_test.dart",
+      "bytes": 2090,
+      "sha256": "8887f434420f4d1736801f3a2c5cebaca2e94f6f913ef601bb5893882dd11b5f"
+    },
+    {
+      "path": "apps/linewise_app/test/outbox_test.dart",
+      "bytes": 3627,
+      "sha256": "f313faa32e200c91531b353666a41895d861764a8c00e4e1a38b61c22fd31721"
+    },
+    {
+      "path": "apps/linewise_app/test/private_file_picker_test.dart",
+      "bytes": 11762,
+      "sha256": "caf9363799fcd8f844c3e825750206b0d6ffe46236f5b11ae9f84e051f57662a"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "bytes": 31801,
+      "sha256": "972aa93c2a7678dabc0117ccee33768a102e96468865d54c7fd094d912c1f4b1"
+    }
+  ],
+  "taskbook": {
+    "path": "validation/tasks/queue-names-and-dismissal-20261019.md",
+    "bytes": 4121,
+    "sha256": "57b39e2495d73a1d343edced7cf0438eef5d001360aa4a75abed277efda4902c"
+  },
+  "input_scope": "17 explicit inputs: 8 library files, 4 changed test files, existing populated viewport test, pubspec.yaml/lock, analysis_options.yaml and package_config.json. No all-tracked or native-source claim.",
+  "attempts": [
+    {
+      "id": "01",
+      "owner_session": 84286,
+      "result": {
+        "path": "target/task-names-ui-20261019-01/result-01.json",
+        "bytes": 300,
+        "sha256": "391b35bb94c179df51c594e4d9d1ff125ac39d06aaf966d5f87de4da1d2c1a76"
+      },
+      "inputs_before": {
+        "path": "target/task-names-ui-20261019-01/inputs-before-01.json",
+        "bytes": 3815,
+        "sha256": "7a21acec652ce9425fbcf25642959cef25efbd091036bd1313694f0a3fce9abc"
+      },
+      "inputs_after": {
+        "path": "target/task-names-ui-20261019-01/inputs-after-01.json",
+        "bytes": 3815,
+        "sha256": "7a21acec652ce9425fbcf25642959cef25efbd091036bd1313694f0a3fce9abc"
+      },
+      "actual_exit_code": 1,
+      "tests": {
+        "passed": 37,
+        "failed": 2,
+        "skipped": 0
+      },
+      "files": [
+        "outbox_test.dart",
+        "private_file_picker_test.dart",
+        "processing_queue_test.dart",
+        "media_configuration_failure_test.dart",
+        "populated_viewport_test.dart"
+      ],
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded <the five explicit test files>",
+      "log": {
+        "path": "target/task-names-ui-20261019-01/targeted-tests-01.log",
+        "bytes": 11188,
+        "sha256": "a573c0b57057425b1ea416f3cc1e6d1dde009776cdb375c0021cc5b2bebfbf75"
+      },
+      "failure": "Only two new private-file fixtures failed: an IOSink close reported FileSystemException after the injected stream failure instead of the fixture expected StateError; the widget fixture retained its existing Android debug override until ordinary tearDown, later than binding invariant verification. Production behaviour was not changed to mask either failure."
+    },
+    {
+      "id": "02",
+      "owner_session": 85529,
+      "result": {
+        "path": "target/task-names-ui-20261019-01/result-02.json",
+        "bytes": 216,
+        "sha256": "5c8565cdceb31d26780a15c0888ac702cfb268c54997401a11439d9fc66227f1"
+      },
+      "inputs_before": {
+        "path": "target/task-names-ui-20261019-01/inputs-before-02.json",
+        "bytes": 3815,
+        "sha256": "b4f3fa9311667ef5f839642e63a231e81a504598e0f125ae61e46ff4b0dd8077"
+      },
+      "inputs_after": {
+        "path": "target/task-names-ui-20261019-01/inputs-after-02.json",
+        "bytes": 3815,
+        "sha256": "b4f3fa9311667ef5f839642e63a231e81a504598e0f125ae61e46ff4b0dd8077"
+      },
+      "test_exit_code": 0,
+      "tests": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded test/private_file_picker_test.dart",
+      "log": {
+        "path": "target/task-names-ui-20261019-01/private-file-picker-02.log",
+        "bytes": 870,
+        "sha256": "10ce7b199f630922abdbd543460181e31276df2e80e077e881154a40d2bb0ba9"
+      },
+      "test_fixture_correction": "Keep no-callback assertion; accept the actual read/close error classes and restore the Android override in the widget finally before invariant checking. No threshold extension or business-assertion removal.",
+      "analysis_exit_code": 1,
+      "analysis_files": 13,
+      "analysis_log": {
+        "path": "target/task-names-ui-20261019-01/targeted-analyze-02.log",
+        "bytes": 467,
+        "sha256": "5695a11ab790eb7b1d38d31c1513e1945aa18aec6d0be08ef36ceb881098842c"
+      },
+      "analysis_issues": [
+        "unnecessary_non_null_assertion in import_page.dart",
+        "curly_braces_in_flow_control_structures in private_file_picker_test.dart"
+      ]
+    },
+    {
+      "id": "03",
+      "owner_session": 77514,
+      "result": {
+        "path": "target/task-names-ui-20261019-01/result-03.json",
+        "bytes": 192,
+        "sha256": "eeb5639fb286e15d81a0481042667330253f644e27df2ba5d26260261c5054e9"
+      },
+      "inputs_before": {
+        "path": "target/task-names-ui-20261019-01/inputs-before-03.json",
+        "bytes": 3815,
+        "sha256": "54cf5f2fe940475a1629f758774a4f27d31638205ba3b6bf0dcb8b4e8544a04e"
+      },
+      "inputs_after": {
+        "path": "target/task-names-ui-20261019-01/inputs-after-03.json",
+        "bytes": 3815,
+        "sha256": "54cf5f2fe940475a1629f758774a4f27d31638205ba3b6bf0dcb8b4e8544a04e"
+      },
+      "actual_exit_code": 0,
+      "command": "flutter analyze --no-pub <8 library files + 4 changed tests + existing populated_viewport_test.dart>",
+      "analysis_files": 13,
+      "analysis": "No issues found; 35.3 seconds reported by Flutter.",
+      "log": {
+        "path": "target/task-names-ui-20261019-01/targeted-analyze-03.log",
+        "bytes": 99,
+        "sha256": "d59d6c30bcd63debf4464de86f386eb09dc36da2aa9aa841d84dfc64912f6701"
+      },
+      "changes_since_02": "Only remove the analyzer-proven redundant ! and add braces to the test timeout if. No runtime/business rule change; tests were not redundantly rerun for these style-only edits."
+    }
+  ],
+  "coverage": [
+    "Old outbox JSON and restart metadata; changing the requested display name keeps the same pending original UUID and original immutable request.",
+    "Already-admitted UUID uses queue_get only, retaining current renamed backend metadata and emitting no queue_submit. Commands with/without name are equal.",
+    "Original Unicode filename survives private UUID-prefixed copy; cancelled, unsupported and failed copies publish no name. Import user edits survive subsequent selections.",
+    "Rename/delete remain available while configure is pending. Rename forwards raw user text; display uses returned normalized name. Failed/stale deletion preserves the projection; pending ACK never hides early.",
+    "One-click list removal is rendered solely from allowed_actions; active job without permission has no delete/rename controls. Course metadata updates without a new business write.",
+    "Exact admission guidance is displayed without exposing private native text, changing service routes or constructing a new accepted task.",
+    "Existing populated layouts passed at 320x700 and 844x320 with larger text."
+  ],
+  "counting": "Keep original 37 passed / 2 failed and subsequent 9 passed / 0 failed as separate actual runs. Do not report 46 as unique cases or represent them as a new single full-suite pass."
+}

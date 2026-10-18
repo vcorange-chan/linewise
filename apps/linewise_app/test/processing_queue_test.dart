@@ -42,6 +42,7 @@ class _Api implements WorkspaceApi {
   bool rejectAction = false, rejectConfigure = false;
   Object? admissionFailure;
   int configurationCalls = 0;
+  String? renamedJobMaterial;
   Future<dynamic> Function()? snapshot;
   @override
   Future<void> open(String path) async {}
@@ -92,9 +93,40 @@ class _Api implements WorkspaceApi {
       };
     }
     if (command.containsKey('queue_cancel') ||
-        command.containsKey('queue_resume')) {
+        command.containsKey('queue_resume') ||
+        command.containsKey('queue_delete') ||
+        command.containsKey('queue_rename') ||
+        command.containsKey('rename_course')) {
       await actionGate?.future;
       if (rejectAction) throw StateError('revision conflict');
+      if (command['queue_delete'] case final Map request) {
+        jobs = jobs
+            .where((job) => job['request_id'] != request['request_id'])
+            .toList();
+        return {'request_id': request['request_id'], 'hidden': true};
+      }
+      if (command['queue_rename'] case final Map request) {
+        final name = (request['display_name'] as String).trim();
+        jobs = [
+          for (final job in jobs)
+            if (job['request_id'] == request['request_id'])
+              {...job, 'display_name': name}
+            else
+              job,
+        ];
+        return {
+          'request_id': request['request_id'],
+          'display_name': name,
+          'hidden': false,
+          'material_id': renamedJobMaterial,
+        };
+      }
+      if (command['rename_course'] case final Map request) {
+        return {
+          'material_id': request['material_id'],
+          'display_name': (request['display_name'] as String).trim(),
+        };
+      }
       return {};
     }
     if (command.containsKey('learning_settings')) {
@@ -265,10 +297,12 @@ void main() {
 
   test('admission frees UI for second input and never switches the selected course', () async {
     controller.course = {'material_id': 'selected', 'sentences': <dynamic>[]};
-    await controller.importSubtitle('first.srt', 'en');
+    await controller.importSubtitle('first.srt', 'en', displayName: '原视频.mp4');
     expect(controller.busy, false);
     expect(controller.lastSubmittedJobId, api.writes.first.id);
     expect(api.writes.first.receiptKind, WriteReceiptKind.queueAdmission);
+    expect(api.writes.first.displayName, '原视频.mp4');
+    expect(api.writes.first.payload.containsKey('display_name'), isFalse);
     await controller.importSubtitle('second.txt', 'en');
     expect(api.writes.length, 2);
     expect(controller.processingJobs.length, 2);
@@ -376,6 +410,37 @@ void main() {
     },
   );
 
+  testWidgets(
+    'file speech admission failure shows actionable settings guidance without changing routes',
+    (tester) async {
+      final config = jsonEncode(controller.serviceConfig);
+      api.admissionFailure = MediaConfigurationFailure.fromNativeMessage(
+        'speech.file_not_configured: select a cloud service or configure local Whisper\n\nStack backtrace:\nprivate/path/key',
+      );
+      await tester.runAsync(
+        () => controller.importAudio('private/input.wav', 'en'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WorkspaceScope(
+              notifier: controller,
+              child: const WorkspacePage(title: '导入', children: []),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('请在设置中选择文件制课识别服务；使用离线引擎时需先配置本地工具和模型。'), findsOneWidget);
+      expect(find.textContaining('private/path'), findsNothing);
+      expect(controller.processingJobs, isEmpty);
+      expect(controller.lastSubmittedJobId, isNull);
+      expect(jsonEncode(controller.serviceConfig), config);
+      expect(api.configurationCalls, 0);
+      expect(api.writes, hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   test(
     'lost ACK queries the original ID before opening a removed source',
     () async {
@@ -406,11 +471,13 @@ void main() {
 
   test('subtitle bytes and TXT/prepare transport preserve UUID and explicit configuration', () async {
     final source = await File('${root.path}/source.srt').writeAsString('原文😀');
-    final request = PendingWrite('original', 'queue_import', {
-      'source_path': source.path,
-      'format': 'srt',
-      'language': 'zh',
-    }, 123);
+    final request = PendingWrite(
+      'original',
+      'queue_import',
+      {'source_path': source.path, 'format': 'srt', 'language': 'zh'},
+      123,
+      displayName: '原视频 中文.mp4',
+    );
     final calls = <Map<String, dynamic>>[];
     await submitProcessing(request, (command) async {
       calls.add(command);
@@ -418,6 +485,8 @@ void main() {
     });
     final submitted = calls.last['queue_submit'] as Map;
     expect(submitted['now_ms'], 123);
+    expect(submitted['display_name'], '原视频 中文.mp4');
+    expect(submitted['command'].toString(), isNot(contains('display_name')));
     final subtitle = submitted['command']['subtitle']['request'] as Map;
     expect(subtitle['idempotency_key'], 'original');
     expect(utf8.decode((subtitle['source'] as List).cast<int>()), '原文😀');
@@ -440,6 +509,175 @@ void main() {
     );
     expect(prepare['prepare']['request']['request_id'], 'prepare-id');
   });
+
+  test('name metadata does not resubmit an admitted UUID or change the business command', () async {
+    final request = PendingWrite(
+      'original',
+      'queue_prepare',
+      {'material_id': 'material', 'target_language': 'zh'},
+      1,
+      displayName: '后来编辑的名字',
+    );
+    final calls = <Map<String, dynamic>>[];
+    final existing = {...job('original'), 'display_name': '后端已改名'};
+    expect(
+      await submitProcessing(request, (command) async {
+        calls.add(command);
+        return existing;
+      }),
+      same(existing),
+    );
+    expect(calls, [
+      {
+        'queue_get': {'request_id': 'original'},
+      },
+    ]);
+    final withoutName = PendingWrite(
+      request.id,
+      request.route,
+      request.payload,
+      request.createdAt,
+    );
+    expect(
+      await processingCommand(request),
+      await processingCommand(withoutName),
+    );
+  });
+
+  test('rename and delete bypass service restore and only hide after a successful revision ACK', () async {
+    api.configureGate = Completer<void>();
+    api.configureEntered = Completer<void>();
+    api.jobs = [
+      {
+        ...job('stopped', state: 'cancelled', actions: ['rename', 'delete']),
+        'display_name': '原名',
+      },
+    ];
+    final opening = controller.start();
+    await api.configureEntered!.future;
+    try {
+      final old = controller.processingJobs.single;
+      controller.course = {
+        'material_id': 'linked-course',
+        'display_name': '原名',
+      };
+      controller.library = [
+        {'material_id': 'linked-course', 'display_name': '原名'},
+      ];
+      api.renamedJobMaterial = 'linked-course';
+      await controller.processingAction(old, 'rename', displayName: ' 新名字 ');
+      expect(
+        api.queries.where((query) => query.containsKey('queue_rename')).single,
+        {
+          'queue_rename': {'request_id': 'stopped', 'display_name': ' 新名字 '},
+        },
+      );
+      expect(controller.processingJobs.single['display_name'], '新名字');
+      expect(controller.course!['display_name'], '新名字');
+      expect(controller.library.single['display_name'], '新名字');
+      expect(
+        api.queries.where((query) => query.containsKey('library')),
+        isEmpty,
+      );
+      api.rejectAction = true;
+      await controller.processingAction(
+        controller.processingJobs.single,
+        'delete',
+      );
+      expect(controller.processingJobs.single['request_id'], 'stopped');
+      expect(controller.notice, contains('原任务编号保留'));
+      api.rejectAction = false;
+      api.actionGate = Completer<void>();
+      final deleting = controller.processingAction(
+        controller.processingJobs.single,
+        'delete',
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.processingJobs, hasLength(1));
+      expect(controller.queueActionsInFlight, contains('stopped'));
+      api.actionGate!.complete();
+      await deleting;
+      expect(controller.processingJobs, isEmpty);
+      expect(
+        api.queries.where((query) => query.containsKey('queue_delete')).last,
+        {
+          'queue_delete': {'request_id': 'stopped', 'expected_revision': 7},
+        },
+      );
+      expect(controller.notice, '已从列表移除，课程和原文件保留。');
+      expect(api.writes, isEmpty);
+    } finally {
+      api.configureGate!.complete();
+      await opening;
+    }
+  });
+
+  test('course rename uses the returned display name without a new business request', () async {
+    controller.course = {'material_id': 'course', 'display_name': '旧名'};
+    controller.library = [
+      {'material_id': 'course', 'display_name': '旧名'},
+    ];
+    controller.busy = true;
+    await controller.renameCourse('course', ' 新课名 ');
+    expect(
+      api.queries.where((query) => query.containsKey('rename_course')).single,
+      {
+        'rename_course': {'material_id': 'course', 'display_name': ' 新课名 '},
+      },
+    );
+    expect(controller.course!['display_name'], '新课名');
+    expect(controller.library.single['display_name'], '新课名');
+    api.rejectAction = true;
+    await controller.renameCourse('course', '被拒绝的名字');
+    expect(controller.course!['display_name'], '新课名');
+    expect(controller.notice, contains('未保存'));
+    expect(api.writes, isEmpty);
+    controller.busy = false;
+  });
+
+  testWidgets(
+    'named jobs expose only backend-authorized rename and list removal',
+    (tester) async {
+      api.jobs = [
+        {
+          ...job('stopped', state: 'cancelled', actions: ['rename', 'delete']),
+          'display_name': '原课程.mp4',
+        },
+        {...job('active', state: 'active'), 'display_name': '仍在处理'},
+      ];
+      await controller.refreshProcessing();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AnimatedBuilder(
+              animation: controller,
+              builder: (context, _) =>
+                  ProcessingJobsPanel(workspace: controller),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('原课程.mp4'), findsOneWidget);
+      expect(find.byKey(const ValueKey('delete-job-active')), findsNothing);
+      expect(find.byKey(const ValueKey('rename-job-active')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('rename-job-stopped')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('edit-display-name')),
+        '改过的名称',
+      );
+      await tester.tap(find.text('保存名称'));
+      await tester.pumpAndSettle();
+      expect(find.text('改过的名称'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('delete-job-stopped')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('改过的名称'), findsNothing);
+      expect(find.text('仍在处理'), findsOneWidget);
+      expect(api.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test(
     'legacy intent without receipt kind keeps business-result semantics',

@@ -2,18 +2,24 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/pages/import_page.dart';
+import 'package:linewise_app/src/shell/nav_model.dart';
+import 'package:linewise_app/src/workspace/ui.dart';
 
 final class _SelectedFile extends PlatformFile {
-  _SelectedFile(this.name, List<int> bytes) : bytes = Uint8List.fromList(bytes);
+  _SelectedFile(this.name, List<int> bytes, {this.failRead = false})
+    : bytes = Uint8List.fromList(bytes);
 
   @override
   final String name;
   final Uint8List bytes;
+  final bool failRead;
   var reads = 0;
 
   @override
@@ -29,6 +35,7 @@ final class _SelectedFile extends PlatformFile {
   @override
   Stream<Uint8List> readAsByteStream() {
     reads++;
+    if (failRead) return Stream.error(StateError('fixture read failure'));
     return Stream.value(bytes);
   }
 }
@@ -104,12 +111,21 @@ void main() {
     for (final extension in ['vtt', 'SRT', 'txt', 'ass', 'lrc']) {
       final selected = _SelectedFile('course.$extension', [1, 2, 3]);
       picker.selected = selected;
-      final path = await pickPrivateFile(workspace, subtitle: true);
+      String? originalName;
+      final path = await pickPrivateFile(
+        workspace,
+        subtitle: true,
+        onSelectedName: (name) {
+          originalName = name;
+          expect(selected.reads, 1);
+        },
+      );
       expect(picker.requestedType, FileType.any);
       expect(picker.requestedExtensions, isNull);
       expect(path, endsWith('-course.$extension'));
       expect(await File(path!).readAsBytes(), selected.bytes);
       expect(selected.reads, 1);
+      expect(originalName, selected.name);
     }
   });
 
@@ -118,21 +134,111 @@ void main() {
     () async {
       final selected = _SelectedFile('course.wav', [1, 2, 3]);
       picker.selected = selected;
+      var announced = false;
       await expectLater(
-        pickPrivateFile(workspace, subtitle: true),
+        pickPrivateFile(
+          workspace,
+          subtitle: true,
+          onSelectedName: (_) => announced = true,
+        ),
         throwsFormatException,
       );
+      expect(announced, isFalse);
       expect(selected.reads, 0);
       expect(await root.list().toList(), isEmpty);
     },
   );
 
   test('cancelled Android selection creates no private files', () async {
-    expect(await pickPrivateFile(workspace, subtitle: true), isNull);
+    var announced = false;
+    expect(
+      await pickPrivateFile(
+        workspace,
+        subtitle: true,
+        onSelectedName: (_) => announced = true,
+      ),
+      isNull,
+    );
+    expect(announced, isFalse);
     expect(await pickPrivateModel(workspace), isNull);
     expect(await pickPrivateAlignmentModel(workspace), isNull);
     expect(await root.list().toList(), isEmpty);
   });
+
+  test(
+    'failed private copy never publishes the original-name callback',
+    () async {
+      picker.selected = _SelectedFile('unreadable.srt', [1], failRead: true);
+      var announced = false;
+      await expectLater(
+        pickPrivateFile(
+          workspace,
+          subtitle: true,
+          onSelectedName: (_) => announced = true,
+        ),
+        // IOSink may report its close failure after the injected read error.
+        throwsA(anyOf(isA<StateError>(), isA<FileSystemException>())),
+      );
+      expect(announced, isFalse);
+    },
+  );
+
+  testWidgets(
+    'import name defaults to original selection and remains editable before submission',
+    (tester) async {
+      final nav = ShellNav();
+      Future<void> choose(String button, String label) async {
+        await tester.tap(find.byKey(ValueKey(button)));
+        final deadline = DateTime.now().add(const Duration(seconds: 2));
+        while (find.text(label).evaluate().isEmpty) {
+          if (DateTime.now().isAfter(deadline)) {
+            fail('Private copy did not complete');
+          }
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+      }
+
+      try {
+        workspace.ready = true;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: workspace,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        picker.selected = _SelectedFile('原字幕 e\u0301.srt', [1, 2, 3]);
+        await choose('choose-subtitle', '已选择字幕或文稿：原字幕 e\u0301.srt');
+        final field = find.byKey(const ValueKey('import-display-name'));
+        expect(
+          tester.widget<TextField>(field).controller!.text,
+          '原字幕 e\u0301.srt',
+        );
+        expect(find.byKey(const ValueKey('submit-subtitle')), findsOneWidget);
+        expect(nav.current, ShellPageId.import);
+        picker.selected = _SelectedFile('原视频 中文.mp4', [4, 5, 6]);
+        await choose('choose-media', '已选择：原视频 中文.mp4');
+        expect(tester.widget<TextField>(field).controller!.text, '原视频 中文.mp4');
+        await tester.enterText(field, '我修改的课程名');
+        picker.selected = _SelectedFile('另一个视频.mp4', [7]);
+        await choose('choose-media', '已选择：另一个视频.mp4');
+        expect(tester.widget<TextField>(field).controller!.text, '我修改的课程名');
+        expect(nav.current, ShellPageId.import);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        nav.dispose();
+        // testWidgets verifies global platform overrides before tearDown runs.
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
 
   test(
     'Android bin picker still checks the Whisper header before publication',
