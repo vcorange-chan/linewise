@@ -55,7 +55,12 @@
       "two_sentence_course_retained": true,
       "new_completed_task_4_retained": true,
       "old_tasks_1_to_3_retained": true,
-      "queue_depth": 0
+      "queue_depth": 0,
+      "all_four_text_routes_retained_again": true,
+      "independent_file_and_dictation_routes_retained_again": true,
+      "all_three_credentials_nonempty_masked_again": true,
+      "sentence_2_learning_cursor_and_both_translations_restored": true,
+      "microphone_button_visible_without_starting_capture": true
     }
   },
   "same_material_gui_import": {

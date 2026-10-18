@@ -1,5 +1,7 @@
 # 六阶段进度
 
+2026-10-19 本轮最新：**48/65=73.8%，人工试听0/5。** 仅新增阶段6的“两端最终包及启动验证”两项：同源`2c5e7a2e` Windows安装程序/ZIP、Android APK已实际构建，1111输入各自前后不变；Windows标准目录安装、可见启动/正常关闭后冷启动留存通过，Android保数据更新、已装SHA与默认Ready/Home返回通过。交付集中在`C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/`，入口见`validation/releases/geek-2c5e7a2e-20261019.md`。新包接口组合10+默认加载1、真实Rust/mpv整课EOF控制1均通过；仍不代签实际麦克风、Android模式往返、五素材试听、完整GUI取消恢复或本机下一版能力。以下46/65等为历史时点，延期项保留未勾。
+
 2026-10-19 清洗降级批次收口：**完整Rust778通过/0失败/18显式忽略、严格Clippy0；完整Flutter232通过/0失败/32环境跳过、分析0。** Rust502输入和客户端157输入各自前后不变，排除辅助子进程重复计数；旧沙箱与旧fixture失败不删除。对应 `validation/basic-cleanup-adoption-20261019-01.json`、`validation/basic-cleanup-full-client-20261019-01.json`。源码将连同a62fc15媒体自动衔接固定为同一版本，复用两端现有缓存整包；当前8509仍为上一候选，不把新源码验证冒充新安装包通过。固定检查点仍46/65=70.8%，人工0/5。
 
 2026-10-19 后续实证：8509 Windows正常关闭/冷重启后，课程、翻译、句子游标和所有已配文字/语音用途继续保留；Android8509已保数据更新并默认启动、Home返回同进程，分别见 `validation/windows-8509-install-and-gui-20261019-01.json` 与 `validation/android-final-integration-8509ec3b-20261019-01.json`。自动音频衔接a62fc15已提交；新清洗权限/回退批核心6项、集成7项通过，完整客户端232通过/0失败/32环境跳过及分析0，完整Rust仍在运行。以上不新增固定检查点，仍46/65，人工0/5；新改动尚待固定同源两端包。
@@ -139,7 +141,7 @@ Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.8
 | 3 媒体与播放 | 7/10 | 70% |
 | 4 Windows 学习闭环 | 8/11 | 72.7% |
 | 5 Android 产品化 | 9/11 | 81.8% |
-| 6 稳定与发布 | 4/10 | 40% |
+| 6 稳定与发布 | 6/10 | 60% |
 
 ## 1 契约与平台风险
 - [x] 产品、架构、变更边界和暂不实现项核对
@@ -215,8 +217,8 @@ Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.8
 - [ ] 最新 Flutter/原生桥/端到端回归
 - [ ] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）
 - [ ] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用
-- [ ] Windows 最终发布包及启动验证
-- [ ] Android 最终 APK 及安装验证
+- [x] Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）
+- [x] Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）
 
 证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
 

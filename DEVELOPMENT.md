@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **当前同源交付2c5，48/65=73.8%，人工0/5。** Windows安装程序115668927B/SHA2a954406…、ZIP135786740B/ba1b21e5…、Android133436956B/a9d9910c…已统一在`C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/`保留硬链接及manifest，原产物不删。Windows原71278、headless97342、Android34661均actual0，各1111固定输入不变；主线随后只增测试/证据文档，不重包。Windows标准目录安装/Explorer启动35124→正常关闭→冷启动17464，课程/任务4/三张掩码凭据及全部路由留存；Android10540保数据安装、实际包SHA、默认Ready、Home返回同PID/出生token通过。正式入口`validation/releases/geek-2c5e7a2e-20261019.md`及配套引导单。只新增两端包/启动2检查点，未把端到端人工、取消恢复或下一版本机能力代签。
+- **最新实际接口与整课EOF。** 原native首前置CRLF差异未启动测试，随后9/1为Windows原生端口装配变化的旧fixture预期；仅精确修测试，保留实际Stopped证明/零派发及重放断言。组合4+6合同和默认加载1通过、单文件分析0，正式`validation/windows-2c5e7a2e-native-contract-20261019-01.json`。actualRust FFI→mpv `ao=null`，两次真实整课EOF、最后一句两种模式往返Play/句中暂停/旧Clock-Ended隔离通过，原35275 actual0、1/0/0、276输入不变，正式`validation/windows-2c5e7a2e-final-eof-controls-20261019-01.json`；不是GUI controller/Android或听感证据，无需再重复拓宽矩阵。
+- **睡眠窗口边界。** 用户UTC17:29起要求持续5小时，不打断日常推进。自动审批分别拒绝五素材到平板的传输、再次点击已有课程整理翻译的潜在重复外发；两步均未执行、不绕过、不在睡眠时弹问，保留醒后确认。不因此重发旧请求或重配已有密钥。原生下一版分支仍隔离，不merge/cherry-pick；SDK已完成，后续模型需空闲>=3.5GiB串行，不让其挡主线交付。unsafe方案已单独提交fcf2fc6，本轮不改生产边界。
+
 - **清洗降级批次已完成整体验证，待同源新包。** 正常主机完整Rust778通过/0失败/18显式忽略、107个父测试目标、严格Clippy0，502输入前后不变；计数排除测试辅助进程重复输出。完整Flutter232/0/32、整App分析0，157输入不变；其后只更新原环境skip的native合同旧Strip期望并单文件分析0，真实DLL/headless合同待新包。正式 `validation/basic-cleanup-adoption-20261019-01.json` 与 `validation/basic-cleanup-full-client-20261019-01.json`；首轮沙箱权限失败、第二轮过时fixture失败原件保留。规则见 `validation/tasks/basic-cleanup-adoption-20261019.md`。本机分支不合并，人工0/5、总检查点46/65不变。
 
 - **a62fc15 自动媒体衔接已提交，清洗降级批次回归中。** 音频导入/Prepare复用已有媒体完成尾部，保存媒体后才写完成收条；失败保留识别/翻译，重试不新增模型调用。定向Rust10项、Dart32项和相应strict/analyze已通过，见 `validation/audio-media-completion-20261019-01.json`。root当前进一步收窄新清洗候选权限，核心6项和preparation集成7项通过；完整Rust运行中，完整Flutter232/0/32与分析0已实际结束。未把未完成构建写为通过。
