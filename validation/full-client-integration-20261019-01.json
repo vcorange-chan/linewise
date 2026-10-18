@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T15:08:11.576301+00:00",
+  "status": "passed_full_default_flutter_test_and_whole_project_analyze",
+  "actual_session_id": 76741,
+  "actual_session_exit_code": 0,
+  "source_base_commit": "2a80f7ab250c05c3baffe957155515cf00e48cfa",
+  "git_head_at_recording": "5948f218ccb319bbdacd0873f1bdedc534325966",
+  "commands": [
+    "flutter test --no-pub --machine",
+    "flutter analyze --no-pub"
+  ],
+  "tests": {
+    "actual_exit_code": 0,
+    "passed": 216,
+    "failed": 0,
+    "skipped": 32,
+    "test_error_events": 0,
+    "done_success": true,
+    "machine_duration_ms": 33343,
+    "ignored_hidden_loader_events": true,
+    "non_event_log_lines_preserved": 88,
+    "summary_parser_note": "First metadata parser encountered a non-object JSON log line. The parser was corrected to select typed machine events; original test log and exit were unchanged, no tests rerun."
+  },
+  "analysis": {
+    "actual_exit_code": 0,
+    "scope": "Whole Flutter project via flutter analyze --no-pub",
+    "result": "No issues found!",
+    "reported_seconds": 59.8
+  },
+  "frozen_inputs": {
+    "count": 124,
+    "before_after_tests_equal": true,
+    "before_after_analysis_equal": true,
+    "fresh_inventory_paths_equal": true,
+    "file_groups": {
+      ".dart_tool": 1,
+      "analysis_options.yaml": 1,
+      "lib": 44,
+      "pubspec.lock": 1,
+      "pubspec.yaml": 1,
+      "test": 44,
+      "tool": 32
+    },
+    "scope": "All actual files under lib/test/tool, pubspec.yaml/pubspec.lock, analysis_options.yaml and .dart_tool/package_config.json. External SDK and pub-cache dependency bytes are not included.",
+    "source_snapshots": [
+      "target/full-client-integration-20261019-01/inputs-before.json",
+      "target/full-client-integration-20261019-01/inputs-after-tests.json",
+      "target/full-client-integration-20261019-01/inputs-after-analyze.json"
+    ]
+  },
+  "working_tree_difference": {
+    "paths": [
+      "apps/linewise_app/lib/src/rust/api/workspace_events.freezed.dart"
+    ],
+    "numstat": {
+      "added_lines": 3,
+      "removed_lines": 3
+    },
+    "kind": "Pre-existing generated whitespace only; git diff --ignore-all-space actual0. Retained and tested as-is, not overwritten."
+  },
+  "native_test_gates": {
+    "FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR": false,
+    "LINEWISE_PLAYBACK_WAV": false,
+    "LINEWISE_DEFAULT_LOADER_NATIVE": false,
+    "LINEWISE_PLAYBACK_MPV": false,
+    "LINEWISE_PLAYBACK_VIDEO": false,
+    "LINEWISE_REAL_SHORT_ASR": false,
+    "LINEWISE_HEADLESS_EXE": false,
+    "LINEWISE_FFI_LIBRARY": false,
+    "LINEWISE_PLAYBACK_PROOF": false
+  },
+  "gates_during_run": "All listed native/model gates absent in the child shell; they were already absent before this run. No old binary was bound as current and no explicit native tests were silently substituted.",
+  "skipped_cases": [
+    {
+      "name": "real media_kit mode switches preserve requested audio and shared position (external_wav)",
+      "suite": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+    },
+    {
+      "name": "real media_kit mode switches preserve requested audio and shared position (source_equals_raw)",
+      "suite": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+    },
+    {
+      "name": "real media_kit mode switches preserve requested audio and shared position (video_source)",
+      "suite": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+    },
+    {
+      "name": "real media_kit mode switches preserve requested audio and shared position (same_clean_stream)",
+      "suite": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+    },
+    {
+      "name": "real AudioSource and AudioPcm independent FFI/RPC first calls and durable replay",
+      "suite": "apps/linewise_app/test/native_audio_success_contract_test.dart",
+      "reason": "Explicit fixed tools and LINEWISE_REAL_SHORT_ASR=1 required; loads real small model"
+    },
+    {
+      "name": "native DLL: Unicode/precision roundtrip and persisted command replay",
+      "suite": "apps/linewise_app/test/native_bridge_test.dart",
+      "reason": "Set LINEWISE_FFI_LIBRARY and LINEWISE_HEADLESS_EXE for native integration"
+    },
+    {
+      "name": "production launch loads the packaged library with its default name",
+      "suite": "apps/linewise_app/test/native_default_startup_test.dart",
+      "reason": null,
+      "reason_explanation": "Boolean !ready gate: LINEWISE_DEFAULT_LOADER_NATIVE=1 and the packaged library directory were not provided. Source: native_default_startup_test.dart:12-16."
+    },
+    {
+      "name": "independent FFI/RPC: import replay conflict export dictation and four ratings",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "independent FFI/RPC: blocked active queue, queued cancel and persistent completion",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "independent FFI/RPC: settings limits review choices and original errors",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "independent FFI/RPC: bookmark and no-media playback projection contracts",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "independent FFI/RPC: real missing-audio reading draft and forbidden operations",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "independent FFI/RPC: same-context NotSent original UUID resume",
+      "suite": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "reason": "Set both native artifact paths for independent-entry integration"
+    },
+    {
+      "name": "saved real word evidence survives typed FFI/JSON RPC at exact f32 bits without any dispatch",
+      "suite": "apps/linewise_app/test/native_material_evidence_contract_test.dart",
+      "reason": "Set current API3 native pair, Python and an explicitly completed saved-ASR database"
+    },
+    {
+      "name": "actual FFI import dispatches the configured local HTTP grouping route",
+      "suite": "apps/linewise_app/test/native_import_test.dart",
+      "reason": "Set LINEWISE_FFI_LIBRARY for real FFI import"
+    },
+    {
+      "name": "real FFI declared import guards plan and shared renderer produce distinct PCM",
+      "suite": "apps/linewise_app/test/native_media_fixture_test.dart",
+      "reason": "Explicit same-source DLL required; no model involved"
+    },
+    {
+      "name": "actual media: independent FFI/RPC playback, current EOF, AB, mode and reopen",
+      "suite": "apps/linewise_app/test/native_playback_contract_test.dart",
+      "reason": "Set fixed candidate DLL, same-source headless and Python for real contracts"
+    },
+    {
+      "name": "direct subtitle, preparation and PCM attachment replay through actual RPC and queue",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "TXT file direct/legacy replay and distinct memory Text both persist real reading drafts",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "actual saved Whisper raw imports via direct FFI then RPC and queue without rerunning a model",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "audio_pcm: real unsupported/missing-environment rejection persists and never starts a model",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "native_audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+      "suite": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+    },
+    {
+      "name": "actual shared speech profile yields partial and final Hello over FFI",
+      "suite": "apps/linewise_app/test/native_speech_transport_test.dart",
+      "reason": "Set LINEWISE_FFI_LIBRARY to the same-source host library"
+    },
+    {
+      "name": "vtt: actual FFI/RPC import, exact visible text/time, replay and error parity",
+      "suite": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+      "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+    },
+    {
+      "name": "ass: actual FFI/RPC import, exact visible text/time, replay and error parity",
+      "suite": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+      "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+    },
+    {
+      "name": "lrc: actual FFI/RPC import, exact visible text/time, replay and error parity",
+      "suite": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+      "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+    },
+    {
+      "name": "real FFI handshake mismatch, ping sequence and closed-session original errors",
+      "suite": "apps/linewise_app/test/native_transport_contract_test.dart",
+      "reason": "Set fixed DLL and same-source headless"
+    },
+    {
+      "name": "independent actual get_material and events_since RPC aliases match workspace polling",
+      "suite": "apps/linewise_app/test/native_transport_contract_test.dart",
+      "reason": "Set fixed DLL and same-source headless"
+    },
+    {
+      "name": "actual legacy begin/cancel does not reset an active cancellation or cancel the next UUID",
+      "suite": "apps/linewise_app/test/native_transport_contract_test.dart",
+      "reason": "Set fixed DLL and same-source headless"
+    },
+    {
+      "name": "typed live/backlog events retain canonical sequence across FFI and both RPC aliases",
+      "suite": "apps/linewise_app/test/native_workspace_events_test.dart",
+      "reason": "Set new same-source typed-event DLL and headless executable"
+    },
+    {
+      "name": "cancelled receiver is isolated and real session close ends old stream before new workspace events",
+      "suite": "apps/linewise_app/test/native_workspace_events_test.dart",
+      "reason": "Set new same-source typed-event DLL and headless executable"
+    }
+  ],
+  "skip_reason_counts": {
+    "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis": 4,
+    "Explicit fixed tools and LINEWISE_REAL_SHORT_ASR=1 required; loads real small model": 1,
+    "Set LINEWISE_FFI_LIBRARY and LINEWISE_HEADLESS_EXE for native integration": 1,
+    "Boolean production default-loader environment gate": 1,
+    "Set both native artifact paths for independent-entry integration": 6,
+    "Set current API3 native pair, Python and an explicitly completed saved-ASR database": 1,
+    "Set LINEWISE_FFI_LIBRARY for real FFI import": 1,
+    "Explicit same-source DLL required; no model involved": 1,
+    "Set fixed candidate DLL, same-source headless and Python for real contracts": 1,
+    "Set fixed DLL/headless/Python paths for actual processing entry contracts": 6,
+    "Set LINEWISE_FFI_LIBRARY to the same-source host library": 1,
+    "Set fixed native DLL/headless/Python paths for actual format import contracts": 3,
+    "Set fixed DLL and same-source headless": 3,
+    "Set new same-source typed-event DLL and headless executable": 2
+  },
+  "limitations": [
+    "Default controlled Flutter tests include mocks, widgets and loopback fixtures. They do not establish latest packaged native DLL/JNI loading, microphone hardware or vendor model quality.",
+    "Four real libmpv tests and the real local ASR test require explicit environment/artifacts and were skipped; their prior separate evidence is not relabeled as this run.",
+    "Native DLL/headless/default-loader/entry contracts requiring same-source artifacts were skipped individually as recorded.",
+    "No Windows GUI/Android APK install, human listening, real provider request, model inference or package build in this batch.",
+    "No production AppData reads or writes; all test data belonged to test-created directories.",
+    "No product checkpoint automatically added; final Rust integration and fixed-source packages remain separately tracked."
+  ],
+  "checkpoint_added": false,
+  "artifacts": {
+    "target/full-client-integration-20261019-01/flutter-analyze-01-exit.json": {
+      "bytes": 79,
+      "sha256": "fe3f4447f28ef51c52b71e68d34db7e44a76540b6667229b1e0b9b35baf35965"
+    },
+    "target/full-client-integration-20261019-01/flutter-analyze-01.log": {
+      "bytes": 99,
+      "sha256": "69083be38a6d169c74031bafa8a721238aa246ac8272f7a6e0b420228230887d"
+    },
+    "target/full-client-integration-20261019-01/flutter-tests-01-exit.json": {
+      "bytes": 79,
+      "sha256": "3037b476e4cdfe9c38c9509988cc64f80abf3f7cec67bc9cf6d2e43d2ddd51b0"
+    },
+    "target/full-client-integration-20261019-01/flutter-tests-01.jsonl": {
+      "bytes": 160941,
+      "sha256": "533347374d55e57a3b423eda98e5eaa4857bc94054fa99c83ec98e33710628b0"
+    },
+    "target/full-client-integration-20261019-01/inputs-after-analyze.json": {
+      "bytes": 17891,
+      "sha256": "c1979da6072f1dc032b2de83061144005373b4e250e7f89f14575e9f98adfb18"
+    },
+    "target/full-client-integration-20261019-01/inputs-after-tests.json": {
+      "bytes": 17891,
+      "sha256": "c1979da6072f1dc032b2de83061144005373b4e250e7f89f14575e9f98adfb18"
+    },
+    "target/full-client-integration-20261019-01/inputs-before.json": {
+      "bytes": 17891,
+      "sha256": "c1979da6072f1dc032b2de83061144005373b4e250e7f89f14575e9f98adfb18"
+    },
+    "target/full-client-integration-20261019-01/run-metadata.json": {
+      "bytes": 918,
+      "sha256": "0d6db53bd7324ce3f17875d52cddc13ca4498e6f7e68e3e753f1fa16a7de6bb4"
+    },
+    "target/full-client-integration-20261019-01/test-summary.json": {
+      "bytes": 10204,
+      "sha256": "1315a295b3ad6d02218440dcb53eccc6cd3faae3e06c645eed4263da12c312f5"
+    }
+  }
+}
