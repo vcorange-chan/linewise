@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "status": "android_package_and_static_gates_passed_device_acceptance_pending",
+  "date_local": "2026-10-19",
+  "fixed_source": "5948f218ccb319bbdacd0873f1bdedc534325966",
+  "source_root": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-speech-source-01",
+  "execution": {
+    "session": 37673,
+    "actual_build_exit": 0,
+    "actual_wrapper_exit": 0,
+    "postcheck_success": true,
+    "started_utc": "2026-10-18T15:16:27.9671839Z",
+    "ended_utc": "2026-10-18T15:28:06.5980368Z",
+    "duration_seconds": 698.631,
+    "entry": "scripts/build-geek-release.ps1 -Target Android -SkipChecks",
+    "skipchecks_basis": "Root explicitly authorized packaging after central complete Rust/strict and Flutter/analyze validation; those suites were not rerun or recounted by this packaging owner.",
+    "playback_trace": false,
+    "physical_c_path_only": true,
+    "reused_existing_clone_and_caches": true,
+    "jobs": 1,
+    "incremental": 0,
+    "offline_cargo": true,
+    "gradle_workers": 1,
+    "gradle_heap_mib": 2048
+  },
+  "source_integrity": {
+    "tracked_before": 1062,
+    "tracked_after": 1062,
+    "all_input_bytes_unchanged": true,
+    "git_status_after": [],
+    "before": "target/geek-speech-release-20261018-01/android-build-05-source-before.json",
+    "after": "target/geek-speech-release-20261018-01/android-build-05-source-after.json"
+  },
+  "artifacts": [
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-speech-source-01/target/geek-release/OMP-geek-android-5948f218.apk",
+      "bytes": 132945344,
+      "sha256": "9053abc61f38454eba35497babe8e2b72b779afddbd0f0aa775aa8aca19446b7"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-speech-source-01/target/geek-release/manifest-5948f218-Android.json",
+      "bytes": 50790,
+      "sha256": "2b048a20c8efb9f5417d1c9b680e3f2eaaad609545d22f853456b460850870a8"
+    }
+  ],
+  "preservation": {
+    "old_apk_and_manifest_count": 8,
+    "all_hashes_unchanged": true,
+    "before": "target/geek-speech-release-20261018-01/android-build-05-preserved.json",
+    "checks": "target/geek-speech-release-20261018-01/android-build-05-result.json"
+  },
+  "mandatory_static_gates": {
+    "default_loader_contract_verified": true,
+    "required_abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "ffi_and_whisper_elf_architecture_and_16kib_load_alignment": "Passed for four packaged FFI/Whisper ELF files; see build log lines65-68.",
+    "jni_input_identity_match": "Mandatory release script compares preflight native inputs to packaged inputs before signing and manifest publication.",
+    "ctc_runtime": "onnxruntime-android",
+    "ctc_runtime_version": "1.22.0",
+    "ctc_abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "ctc_byte_and_notice_identity": "Passed exact official AAR/binding/native member and notice hashes.",
+    "media_notice_count": 1,
+    "runtime_notice_bundle_count": 1,
+    "runtime_notice_scope": "Exact notice/catalog and declared runtime byte identity only; producer source correspondence remains unresolved. No legal or distribution approval.",
+    "runtime_source_correspondence_confirmed": false,
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "limits": [
+    "No adb, install, device input, GUI launch, model inference, or external service requests were performed by this packaging run.",
+    "This confirms the fixed-source APK and static gates only. Mode switching, listening and full workflows in this newly installed APK still require platform/user acceptance.",
+    "Default loader was checked as the release-script source contract, not an Android runtime launch.",
+    "Existing runtime notice source-correspondence limitations and debug signing identity are retained as reported by the release manifest.",
+    "SDK heavy lane released after the original build handle exited and source/artifact postchecks completed."
+  ],
+  "evidence_hashes": [
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-start.json",
+      "sha256": "642dcdb2f80858bdf3088dff092954b19914d2c4812f2c3fe3045e7a6b8c024a"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-exit.json",
+      "sha256": "1d58d999c385f10b1d8924acd7852c9ab0c8d8b889c2716e1aa5a7ce000aa112"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-result.json",
+      "sha256": "4d924f6ad0acf7f8e54ec2b4f16b0773c2092b3561764faa868ff5056adf23cd"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-source-before.json",
+      "sha256": "a88bd398143ac56b2308b27d859ca0508e6ec0b0bd8c3c2775c1f0c84461278d"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-source-after.json",
+      "sha256": "e3e2ccfe400bec2b90825f79573a90a7f857ecadd7e8bf2981c081277668966e"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05-preserved.json",
+      "sha256": "c662bb10d5dce924efcbaf54e6cef02e98448e7cb006c9179410c3e7997d1ddf"
+    },
+    {
+      "path": "target/geek-speech-release-20261018-01/android-build-05.log",
+      "sha256": "37c176fc64e1272126e1766f9b82c0a79bb785c1aa616b5b278ef93c85ecc75f"
+    }
+  ]
+}
