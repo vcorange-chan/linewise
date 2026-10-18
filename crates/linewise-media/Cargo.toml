@@ -5,11 +5,16 @@ edition.workspace = true
 license.workspace = true
 description = "本地媒体探测、抽轨、流式 PCM 静音及可注入语音进程边界"
 
+[features]
+default = []
+ctc-onnx = ["dep:ort"]
+
 [dependencies]
 linewise-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+ort = { version = "=2.0.0-rc.10", optional = true, default-features = false, features = ["std", "load-dynamic"] }
 
 [target.'cfg(windows)'.dependencies]
 linewise-windows-process.workspace = true

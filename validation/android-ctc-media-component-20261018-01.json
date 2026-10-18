@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "scope": "Shared opt-in CTC ONNX/PCM component controls and strict lint only; existing owner-run artifacts independently reviewed",
+  "status": "component_controls_passed_real_runtime_unverified",
+  "evidence": {
+    "result": {
+      "path": "target/ctc-onnx-media-regression-20261018-03/result.json",
+      "bytes": 1519,
+      "sha256": "58e88ce6085860f11c5673c02e71e0e93341c97687d720a6c8a5ad61a7e271f5"
+    },
+    "inputs_before": {
+      "path": "target/ctc-onnx-media-regression-20261018-03/inputs-before.json",
+      "bytes": 9536,
+      "sha256": "b7a0cc4aeaf91dfd1f6b394a1b1663a22cc04d266ce3b0fbb9c6d907afe74271"
+    },
+    "inputs_after": {
+      "path": "target/ctc-onnx-media-regression-20261018-03/inputs-after.json",
+      "bytes": 9536,
+      "sha256": "b7a0cc4aeaf91dfd1f6b394a1b1663a22cc04d266ce3b0fbb9c6d907afe74271"
+    },
+    "input_count": 83,
+    "before_after_equal": true,
+    "phases": [
+      {
+        "phase": "media-controls",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "test",
+          "--offline",
+          "-p",
+          "linewise-media",
+          "--features",
+          "ctc-onnx",
+          "-j",
+          "1",
+          "--lib",
+          "--test",
+          "ctc_contract",
+          "--test",
+          "ctc_pcm_contract",
+          "--test",
+          "ctc_onnx_contract"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/ctc-onnx-media-regression-20261018-03/media-controls.log",
+          "bytes": 4566,
+          "sha256": "f99327a19729a5b8e4933c8e434e767e26cac6d69a3b02267171b6c16cca09fc"
+        },
+        "sha256": "f99327a19729a5b8e4933c8e434e767e26cac6d69a3b02267171b6c16cca09fc",
+        "passed": 31,
+        "failed": 0,
+        "ignored": 5
+      },
+      {
+        "phase": "media-strict",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "clippy",
+          "--offline",
+          "-p",
+          "linewise-media",
+          "--all-targets",
+          "--features",
+          "ctc-onnx",
+          "-j",
+          "1",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/ctc-onnx-media-regression-20261018-03/media-strict.log",
+          "bytes": 167,
+          "sha256": "2638206c9c6506cb85a420b738ccb8e4bf33376c911e91a427bb93b8ff322624"
+        },
+        "sha256": "2638206c9c6506cb85a420b738ccb8e4bf33376c911e91a427bb93b8ff322624",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      }
+    ]
+  },
+  "current_seven_component_sources_match_as_run": true,
+  "component_sources": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 58021,
+      "sha256": "e6216bff21b56a3ca5c2810bd6319cfdc457809b88ee166707bf87eed6beba08"
+    },
+    {
+      "path": "crates/linewise-media/Cargo.toml",
+      "bytes": 557,
+      "sha256": "5134aed76c6cd5d71427eedc624c318cff80e636662cf820421299fa63a2e17c"
+    },
+    {
+      "path": "crates/linewise-media/src/lib.rs",
+      "bytes": 1516,
+      "sha256": "f9f0c6cd09f9aa0931b05f8e6b0d91d44ab7eacc7b4a2e5289322a55d4628c51"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "bytes": 42065,
+      "sha256": "336d5787447e7cda2e707403470f9f1e0af19052ad167ea5629bad67cc2d2211"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_pcm.rs",
+      "bytes": 8966,
+      "sha256": "f5d89e2beabeb879778447888c935546dc7846931555ea02e65b5948fa9ac080"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_onnx_contract.rs",
+      "bytes": 12504,
+      "sha256": "d2d3da751d97795628571c836dfb3a059e9a80dcfac1cdf3f23bddccd86ea87f"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_pcm_contract.rs",
+      "bytes": 8498,
+      "sha256": "3bc9d9b5112c038c9cb85358ce04bd8ae5ed7ba9780147f4b4497bb2749a77a6"
+    }
+  ],
+  "counts": {
+    "passed": 31,
+    "failed": 0,
+    "ignored": 5,
+    "groups": {
+      "lib": {
+        "passed": 3,
+        "ignored": 5
+      },
+      "ctc_contract": {
+        "passed": 12,
+        "ignored": 0
+      },
+      "ctc_onnx_contract": {
+        "passed": 10,
+        "ignored": 0
+      },
+      "ctc_pcm_contract": {
+        "passed": 6,
+        "ignored": 0
+      }
+    },
+    "strict_exit_code": 0
+  },
+  "failed_attempts_preserved": [
+    {
+      "log": {
+        "path": "target/ctc-pcm-controls-20261018-01.log",
+        "bytes": 1629,
+        "sha256": "dead68be1cd8d6896cc71533bc405d5cdc5c00de7f2e86acc2ab60b80f7e10c1"
+      },
+      "observed_test_result": {
+        "passed": 5,
+        "failed": 1
+      },
+      "cause": "Control assumed constant .5 survives finite Hann kernel with error below .0002; official non-DC-renormalized Hann6/.99 kernel has gain 1.0004658833267968 for 48k->16k, output .5002330541610718.",
+      "correction": "Only the constant control changed to independent dense convolution oracle (1e-6 comparison) and explicit .50023305 reference (1e-7). Production coefficients/normalization/confidence threshold unchanged."
+    },
+    {
+      "log": {
+        "path": "target/ctc-onnx-clippy-20261018-01.log",
+        "bytes": 2853,
+        "sha256": "1f81525d04cbdcf71ca31e0fcb24c3a2488a135f4c4ab3292ee96c66bc3d1bda"
+      },
+      "observed_compile_failure": true,
+      "cause": "Three Clippy errors: two collapsible_match and one manual_range_contains.",
+      "correction": "Equivalent guarded match/range-expression forms in ctc_onnx.rs; no lint suppression or inference-rule relaxation."
+    },
+    {
+      "log": {
+        "path": "target/ctc-onnx-media-regression-20261018-02/media-strict.log",
+        "bytes": 1061,
+        "sha256": "be95f69b0bdcde646c48254e1fdf0ca91eadf6a51819f7f8833d1d0a7a6c910e"
+      },
+      "owner_result": {
+        "path": "target/ctc-onnx-media-regression-20261018-02/result.json",
+        "bytes": 1306,
+        "sha256": "ba9d3ce70f094c58b5a078573498cb6af8e3987181d382ab6b5f415558c47ccb"
+      },
+      "actual_clippy_exit_code": 101,
+      "cause": "items_after_test_module after pure identity/runtime-binding items were added.",
+      "correction": "Move test module after production items; no execution-policy change."
+    }
+  ],
+  "controlled_coverage": [
+    "Strict Viterbi path/exhaustive tiny lattice, repeated characters, original text, confidence/anchor refusal, global timing and bounded section schedule.",
+    "Bounded protobuf metadata inspection without loading ORT; reject malformed fields, external tensor references, excessive depth and incompatible dimensions/recipe.",
+    "20-second emission core plus one-second context grid; actual terminal frame counts with no artificial padding; stable log-softmax and pre-open cancellation.",
+    "True WAV PCM mean/scale, ceil sample count, finite Hann dense oracle, impulse time, 44.1k stereo arbitrary adjacent windows, rate/size/cancel boundaries."
+  ],
+  "identity_and_compatibility": {
+    "optional_feature": "ctc-onnx",
+    "default_features": [],
+    "ort_crate": "2.0.0-rc.10 dynamic loading; no runtime/model download",
+    "new_rust_decoder_identity": "Explicit independent f64 Viterbi stay/advance/skip recipe with source hash.",
+    "python_reference": "Existing ctc_alignment.py unchanged; its embedded source hash is an export reference, not authorization to reuse old runtime replay identities.",
+    "bit_exact_python_parity_claimed": false,
+    "differences": [
+      "New f64 DP/tie policy differs from TorchAudio2.7 f32 CPU tie behavior; controlled AB lattice demonstrates possible old reading/new aligned outcome.",
+      "Resampler generates coefficients in f64 then stores f32; old Python functional resample normally builds using waveform f32 dtype. No waveform/DC renormalization or acoustic threshold relaxation."
+    ],
+    "legacy_checkpoint_migration_claimed": false
+  },
+  "limits": {
+    "real_ort_session_or_model_inference": false,
+    "android_jni_or_device_validation": false,
+    "apk_built_or_installed": false,
+    "full_course_alignment_quality": false,
+    "python_bit_exact_equivalence": false,
+    "all_workspace_validation": false,
+    "ignored_tests_counted_as_passed": false,
+    "fixed_total_memory_claimed": false,
+    "memory_note": "Bounded emitter/trellis/read windows; text and greedy acoustic-word lists still grow with course length. No measured process peak in this run."
+  },
+  "source_commit_claimed": false,
+  "review_performed_without_reexecution": true
+}

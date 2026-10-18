@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+Android TXT对齐所需共享ORT/PCM组件已新增：可选动态ORT执行、受限窗口及独立Rust解码/重采样身份；31项组件控制通过、5项已有环境忽略、严格Clippy通过，83输入前后相同。首PCM控制错误及两轮lint失败均保留；未真实加载模型、未覆盖JNI/Android/完整制课，不加检查点。见 `validation/android-ctc-media-component-20261018-01.json`。客户端/队列/JNI配套仍待整体验证；上轮“ORT未接”是旧提交范围，不能据此把本轮组件控制写成整链通过。
+
 新bea第二轮真实普通关闭已确认：95秒任务完成块0/1后关闭，父进程exit0、reader join及模型同HANDLE退出成立，已存前缀保留；核验工具随后因failure JSON BLOB不能序列化而exit1，尚未执行恢复。现仅修诊断字段解码并补原UUID显式续作驱动，17项离线控制通过；原失败/空after-close记录保留。首次显式续作被空闲内存不足4GiB的预检拒绝，未打开原数据库或模型；不算恢复通过。见 `validation/windows-shutdown-asr-serialization-20261018-01.json`，仍41/60。
 
 TXT对齐后的媒体尾段完成/同UUID补全，以及raw/clean可靠词戳高亮，两处已补共享源码和控制；Android仅新增纯CTC算法，ORT模型/JNI未接。初版全Rust621/20ignored通过后仅3输入优化/lint变动，当前定向核心6+CTC12+媒体4与最终严格Clippy通过，不能称当前同字节全621重跑；客户端131 passed/27环境skip、完整analyze通过。来源 `validation/txt-media-and-ctc-20261018-01.json`；旧bea候选不含此批，不加分，仍41/60。

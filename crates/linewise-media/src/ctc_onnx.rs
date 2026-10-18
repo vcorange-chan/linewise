@@ -1,0 +1,1090 @@
+//! Explicit, dynamically loaded ORT CTC adapter. Never downloads a runtime or
+//! model. `inspect_model` does not load ORT or allocate a model-sized buffer.
+//! Existing Python alignment remains the default and retains its identity.
+use crate::{
+    alignment::{AlignmentResponse, AlignmentStatus},
+    ctc,
+};
+use linewise_core::Subtitle;
+use ort::{
+    session::{run_options::RunOptions, Session},
+    tensor::TensorElementType,
+    value::{TensorRef, ValueType},
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, OnceLock,
+    },
+};
+
+const MAX_MODEL_BYTES: u64 = 1024 * 1024 * 1024;
+const MAX_METADATA_BYTES: u64 = 64 * 1024;
+const MAX_PROTO_DEPTH: u8 = 32;
+const CORE_SAMPLES: u64 = 20 * 16_000;
+const CONTEXT_SAMPLES: u64 = 16_000;
+pub const DECODER_RECIPE_VERSION: &str = "linewise-ctc-viterbi-f64-stay-advance-skip-v1";
+
+#[derive(Debug)]
+pub enum OnnxCtcError {
+    Io(std::io::Error),
+    Json(serde_json::Error),
+    Invalid(&'static str),
+    Runtime(String),
+    Alignment(ctc::CtcError),
+    Cancelled,
+}
+impl OnnxCtcError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Io(_) => "ctc_onnx_io_failed",
+            Self::Json(_) => "ctc_onnx_invalid_metadata",
+            Self::Invalid(c) => c,
+            Self::Runtime(_) => "ctc_onnx_runtime_failed",
+            Self::Alignment(e) => e.code(),
+            Self::Cancelled => "cancelled",
+        }
+    }
+}
+impl fmt::Display for OnnxCtcError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(e) => write!(f, "{}: {e}", self.code()),
+            Self::Json(e) => write!(f, "{}: {e}", self.code()),
+            Self::Runtime(e) => write!(f, "{}: {e}", self.code()),
+            _ => f.write_str(self.code()),
+        }
+    }
+}
+impl std::error::Error for OnnxCtcError {}
+impl From<std::io::Error> for OnnxCtcError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+impl From<serde_json::Error> for OnnxCtcError {
+    fn from(e: serde_json::Error) -> Self {
+        Self::Json(e)
+    }
+}
+impl From<ctc::CtcError> for OnnxCtcError {
+    fn from(e: ctc::CtcError) -> Self {
+        Self::Alignment(e)
+    }
+}
+pub type Result<T> = std::result::Result<T, OnnxCtcError>;
+fn invalid<T>(reason: &'static str) -> Result<T> {
+    Err(OnnxCtcError::Invalid(reason))
+}
+fn ort_error(e: ort::Error) -> OnnxCtcError {
+    OnnxCtcError::Runtime(e.to_string())
+}
+fn sha(data: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(data))
+}
+fn is_sha(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModelRecipe {
+    pub format: String,
+    pub original_checkpoint_sha256: String,
+    pub language: String,
+    pub sample_rate: u32,
+    pub stride_samples: u32,
+    pub receptive_samples: u32,
+    pub labels: Vec<String>,
+    pub blank_index: usize,
+    pub projection_axes: Vec<usize>,
+    pub output: String,
+    pub opset_version: u32,
+    pub quantized: bool,
+    pub external_data: bool,
+    /// Describes the export's Python reference, NOT the new Rust decoder identity.
+    pub alignment_algorithm_sha256: String,
+    pub min_word_confidence: f64,
+    /// Audit-only parity fixture identity; never compared with a user's course PCM.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_pcm_sha256: Option<String>,
+}
+impl ModelRecipe {
+    fn validate(&self) -> Result<()> {
+        if self.format != "linewise-ctc-onnx-ls960-v1"
+            || self.language != "en"
+            || self.sample_rate != 16_000
+            || self.stride_samples != 320
+            || self.receptive_samples != 400
+            || self.blank_index != 0
+            || self.projection_axes != [vec![0], (4..32).collect()].concat()
+            || self.output != "unnormalized_float32_logits"
+            || self.opset_version != 17
+            || self.quantized
+            || self.external_data
+            || self.min_word_confidence != 0.5
+            || !is_sha(&self.original_checkpoint_sha256)
+            || !is_sha(&self.alignment_algorithm_sha256)
+            || self.input_pcm_sha256.as_ref().is_some_and(|s| !is_sha(s))
+        {
+            return invalid("incompatible_ctc_model_recipe");
+        }
+        ctc::Vocabulary::english(&self.labels.iter().map(String::as_str).collect::<Vec<_>>())?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TensorDescriptor {
+    pub name: String,
+    pub element_type: u64,
+    pub dimensions: Vec<Option<u64>>,
+}
+#[derive(Debug, Clone, Serialize)]
+pub struct InspectedModel {
+    pub model_sha256: String,
+    pub model_bytes: u64,
+    pub ir_version: u64,
+    pub recipe: ModelRecipe,
+    pub recipe_sha256: String,
+    pub input: TensorDescriptor,
+    pub output: TensorDescriptor,
+    /// Checked by traversing all supported TensorProto-bearing protobuf locations.
+    pub external_tensor_data_rejected: bool,
+}
+
+// Minimal bounded wire reader for the official ONNX IR <=10 container schema.
+// Tensor raw_data and packed numeric fields are seek-skipped, never allocated.
+// Training/functions are explicitly rejected instead of leaving unchecked paths.
+fn varint(file: &mut File, end: u64) -> Result<u64> {
+    let mut value = 0;
+    for shift in (0..70).step_by(7) {
+        if file.stream_position()? >= end {
+            return invalid("ctc_onnx_truncated_protobuf");
+        }
+        let mut b = [0];
+        file.read_exact(&mut b)?;
+        if shift == 63 && b[0] > 1 {
+            return invalid("ctc_onnx_protobuf_overflow");
+        }
+        value |= u64::from(b[0] & 127) << shift;
+        if b[0] & 128 == 0 {
+            return Ok(value);
+        }
+    }
+    invalid("ctc_onnx_protobuf_overflow")
+}
+#[derive(Clone, Copy)]
+struct Field {
+    number: u64,
+    wire: u64,
+    start: u64,
+    end: u64,
+    value: u64,
+}
+fn fields(
+    file: &mut File,
+    start: u64,
+    end: u64,
+    mut visitor: impl FnMut(&mut File, Field) -> Result<()>,
+) -> Result<()> {
+    file.seek(SeekFrom::Start(start))?;
+    let mut count = 0;
+    while file.stream_position()? < end {
+        count += 1;
+        if count > 1_000_000 {
+            return invalid("ctc_onnx_protobuf_fields_exceeded");
+        }
+        let key = varint(file, end)?;
+        let (number, wire) = (key >> 3, key & 7);
+        if number == 0 {
+            return invalid("ctc_onnx_invalid_protobuf_tag");
+        }
+        let value = if wire == 0 { varint(file, end)? } else { 0 };
+        let size = match wire {
+            0 => 0,
+            1 => 8,
+            2 => varint(file, end)?,
+            5 => 4,
+            _ => return invalid("ctc_onnx_unsupported_protobuf_wire"),
+        };
+        let position = file.stream_position()?;
+        let next = position
+            .checked_add(size)
+            .ok_or(OnnxCtcError::Invalid("ctc_onnx_protobuf_overflow"))?;
+        if next > end {
+            return invalid("ctc_onnx_truncated_protobuf");
+        }
+        visitor(
+            file,
+            Field {
+                number,
+                wire,
+                start: position,
+                end: next,
+                value,
+            },
+        )?;
+        file.seek(SeekFrom::Start(next))?;
+    }
+    Ok(())
+}
+fn text(file: &mut File, f: Field) -> Result<String> {
+    if f.wire != 2 || f.end - f.start > MAX_METADATA_BYTES {
+        return invalid("ctc_onnx_metadata_size_exceeded");
+    }
+    let mut data = vec![0; (f.end - f.start) as usize];
+    file.seek(SeekFrom::Start(f.start))?;
+    file.read_exact(&mut data)?;
+    String::from_utf8(data).map_err(|_| OnnxCtcError::Invalid("ctc_onnx_invalid_utf8"))
+}
+#[derive(Clone, Copy)]
+enum Container {
+    Graph,
+    Node,
+    Attribute,
+    Tensor,
+    Sparse,
+}
+fn scan_tensors(file: &mut File, start: u64, end: u64, kind: Container, depth: u8) -> Result<()> {
+    if depth > MAX_PROTO_DEPTH {
+        return invalid("ctc_onnx_protobuf_depth_exceeded");
+    }
+    fields(file, start, end, |file, f| {
+        let nested = match (kind, f.number) {
+            (Container::Graph, 1) => Some(Container::Node),
+            (Container::Graph, 5) => Some(Container::Tensor),
+            (Container::Graph, 15) => Some(Container::Sparse),
+            (Container::Node, 5) => Some(Container::Attribute),
+            (Container::Attribute, 5 | 10) => Some(Container::Tensor),
+            (Container::Attribute, 6 | 11) => Some(Container::Graph),
+            (Container::Attribute, 22 | 23) => Some(Container::Sparse),
+            (Container::Sparse, 1 | 2) => Some(Container::Tensor),
+            (Container::Tensor, 13) => return invalid("ctc_onnx_external_tensor_data_forbidden"),
+            (Container::Tensor, 14) if f.wire != 0 || f.value != 0 => {
+                return invalid("ctc_onnx_external_tensor_data_forbidden")
+            }
+            _ => None,
+        };
+        if let Some(nested) = nested {
+            if f.wire != 2 {
+                return invalid("ctc_onnx_invalid_protobuf_wire");
+            }
+            scan_tensors(file, f.start, f.end, nested, depth + 1)?;
+        }
+        Ok(())
+    })
+}
+fn tensor_descriptor(file: &mut File, start: u64, end: u64) -> Result<TensorDescriptor> {
+    let (mut name, mut element_type, mut dimensions) = (None, None, None);
+    fields(file, start, end, |file, f| {
+        match f.number {
+            1 => {
+                if name.is_some() {
+                    return invalid("ctc_onnx_duplicate_value_name");
+                }
+                name = Some(text(file, f)?);
+            }
+            2 => {
+                if f.wire != 2 {
+                    return invalid("ctc_onnx_invalid_value_type");
+                }
+                fields(file, f.start, f.end, |file, ty| {
+                    if ty.number != 1 || ty.wire != 2 {
+                        return invalid("ctc_onnx_non_tensor_io");
+                    }
+                    fields(file, ty.start, ty.end, |file, tensor| {
+                        match tensor.number {
+                            1 if tensor.wire == 0 => {
+                                if element_type.replace(tensor.value).is_some() {
+                                    return invalid("ctc_onnx_duplicate_value_type");
+                                }
+                            }
+                            2 if tensor.wire == 2 => {
+                                if dimensions.is_some() {
+                                    return invalid("ctc_onnx_duplicate_tensor_shape");
+                                }
+                                let mut dims = Vec::new();
+                                fields(file, tensor.start, tensor.end, |file, dim| {
+                                    if dim.number != 1 || dim.wire != 2 || dims.len() >= 8 {
+                                        return invalid("ctc_onnx_invalid_tensor_shape");
+                                    }
+                                    let (mut value, mut symbolic, mut seen) = (None, false, false);
+                                    fields(file, dim.start, dim.end, |file, d| {
+                                        match d.number {
+                                            1 if d.wire == 0 => {
+                                                if seen || d.value > i64::MAX as u64 {
+                                                    return invalid("ctc_onnx_invalid_dimension");
+                                                }
+                                                value = Some(d.value);
+                                                seen = true;
+                                            }
+                                            2 => {
+                                                if seen || text(file, d)?.is_empty() {
+                                                    return invalid("ctc_onnx_invalid_dimension");
+                                                }
+                                                symbolic = true;
+                                                seen = true;
+                                            }
+                                            3 => {}
+                                            _ => return invalid("ctc_onnx_invalid_dimension"),
+                                        }
+                                        Ok(())
+                                    })?;
+                                    if !seen || (!symbolic && value == Some(0)) {
+                                        return invalid("ctc_onnx_invalid_dimension");
+                                    }
+                                    dims.push(value);
+                                    Ok(())
+                                })?;
+                                dimensions = Some(dims);
+                            }
+                            _ => return invalid("ctc_onnx_invalid_tensor_type"),
+                        }
+                        Ok(())
+                    })
+                })?;
+            }
+            3 | 4 => {}
+            _ => return invalid("ctc_onnx_unsupported_value_info"),
+        }
+        Ok(())
+    })?;
+    Ok(TensorDescriptor {
+        name: name.ok_or(OnnxCtcError::Invalid("ctc_onnx_io_name_missing"))?,
+        element_type: element_type.ok_or(OnnxCtcError::Invalid("ctc_onnx_io_type_missing"))?,
+        dimensions: dimensions.ok_or(OnnxCtcError::Invalid("ctc_onnx_io_shape_missing"))?,
+    })
+}
+fn entry(file: &mut File, f: Field) -> Result<(String, String)> {
+    if f.wire != 2 || f.end - f.start > MAX_METADATA_BYTES {
+        return invalid("ctc_onnx_metadata_size_exceeded");
+    }
+    let (mut key, mut value) = (None, None);
+    fields(file, f.start, f.end, |file, part| {
+        match part.number {
+            1 => {
+                if key.replace(text(file, part)?).is_some() {
+                    return invalid("ctc_onnx_duplicate_metadata");
+                }
+            }
+            2 => {
+                if value.replace(text(file, part)?).is_some() {
+                    return invalid("ctc_onnx_duplicate_metadata");
+                }
+            }
+            _ => return invalid("ctc_onnx_invalid_metadata_entry"),
+        }
+        Ok(())
+    })?;
+    Ok((
+        key.ok_or(OnnxCtcError::Invalid("ctc_onnx_metadata_key_missing"))?,
+        value.ok_or(OnnxCtcError::Invalid("ctc_onnx_metadata_value_missing"))?,
+    ))
+}
+/// Lightweight local import validation. It checks this supported ONNX container
+/// subset, external tensor references, metadata, tensor descriptors and file hash.
+/// It does NOT assert all ONNX operators are valid; actual ORT open verifies that.
+pub fn inspect_model(path: &Path, expected_hash: Option<&str>) -> Result<InspectedModel> {
+    if expected_hash.is_some_and(|h| !is_sha(h)) {
+        return invalid("ctc_onnx_invalid_expected_sha256");
+    }
+    let mut file = File::open(path)?;
+    let bytes = file.metadata()?.len();
+    if bytes == 0 || bytes > MAX_MODEL_BYTES {
+        return invalid("ctc_onnx_model_size_exceeded");
+    }
+    let (mut ir, mut graph, mut opset) = (None, None, None);
+    let mut metadata = BTreeMap::new();
+    let mut metadata_bytes = 0u64;
+    fields(&mut file, 0, bytes, |file, f| {
+        match f.number {
+            1 if f.wire == 0 && ir.replace(f.value).is_some() => {
+                return invalid("ctc_onnx_duplicate_ir");
+            }
+            7 if f.wire == 2 && graph.replace((f.start, f.end)).is_some() => {
+                return invalid("ctc_onnx_duplicate_graph");
+            }
+            8 if f.wire == 2 => {
+                if opset.is_some() {
+                    return invalid("ctc_onnx_multiple_opsets_unsupported");
+                }
+                let (mut domain, mut version) = (String::new(), None);
+                fields(file, f.start, f.end, |file, x| {
+                    match x.number {
+                        1 => domain = text(file, x)?,
+                        2 if x.wire == 0 => version = Some(x.value),
+                        _ => return invalid("ctc_onnx_invalid_opset"),
+                    }
+                    Ok(())
+                })?;
+                if !domain.is_empty() || version != Some(17) {
+                    return invalid("ctc_onnx_unsupported_opset");
+                }
+                opset = version;
+            }
+            14 => {
+                metadata_bytes = metadata_bytes
+                    .checked_add(f.end - f.start)
+                    .ok_or(OnnxCtcError::Invalid("ctc_onnx_metadata_size_exceeded"))?;
+                if metadata_bytes > MAX_METADATA_BYTES || metadata.len() >= 64 {
+                    return invalid("ctc_onnx_metadata_size_exceeded");
+                }
+                let (key, value) = entry(file, f)?;
+                if metadata.insert(key, value).is_some() {
+                    return invalid("ctc_onnx_duplicate_metadata");
+                }
+            }
+            20 | 25 => return invalid("ctc_onnx_training_or_functions_unsupported"),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    let ir = ir.ok_or(OnnxCtcError::Invalid("ctc_onnx_ir_missing"))?;
+    if !(7..=10).contains(&ir) || opset != Some(17) {
+        return invalid("ctc_onnx_unsupported_ir_or_opset");
+    }
+    let (start, end) = graph.ok_or(OnnxCtcError::Invalid("ctc_onnx_graph_missing"))?;
+    scan_tensors(&mut file, start, end, Container::Graph, 0)?;
+    let (mut inputs, mut outputs) = (Vec::new(), Vec::new());
+    fields(&mut file, start, end, |file, f| {
+        if f.number == 11 || f.number == 12 {
+            if f.wire != 2 {
+                return invalid("ctc_onnx_invalid_graph_io");
+            }
+            let list = if f.number == 11 {
+                &mut inputs
+            } else {
+                &mut outputs
+            };
+            if !list.is_empty() {
+                return invalid("ctc_onnx_multiple_io_unsupported");
+            }
+            list.push(tensor_descriptor(file, f.start, f.end)?);
+        }
+        Ok(())
+    })?;
+    if inputs.len() != 1 || outputs.len() != 1 {
+        return invalid("ctc_onnx_io_missing");
+    }
+    let input = inputs.remove(0);
+    let output = outputs.remove(0);
+    if input.name != "waveform"
+        || input.element_type != 1
+        || input.dimensions != [Some(1), None]
+        || output.name != "logits"
+        || output.element_type != 1
+        || output.dimensions != [Some(1), None, Some(29)]
+    {
+        return invalid("ctc_onnx_incompatible_io");
+    }
+    let raw = metadata
+        .get("linewise_ctc_recipe_json")
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_recipe_missing"))?;
+    let recipe_sha256 = metadata
+        .get("linewise_ctc_recipe_sha256")
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_recipe_hash_missing"))?
+        .to_ascii_lowercase();
+    if !is_sha(&recipe_sha256) || sha(raw.as_bytes()) != recipe_sha256 {
+        return invalid("ctc_onnx_recipe_hash_mismatch");
+    }
+    let recipe: ModelRecipe = serde_json::from_str(raw)?;
+    recipe.validate()?;
+    file.seek(SeekFrom::Start(0))?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    let model_sha256 = format!("{hash:x}", hash = hash.finalize());
+    if expected_hash.is_some_and(|h| !h.eq_ignore_ascii_case(&model_sha256)) {
+        return invalid("ctc_onnx_model_hash_mismatch");
+    }
+    Ok(InspectedModel {
+        model_sha256,
+        model_bytes: bytes,
+        ir_version: ir,
+        recipe,
+        recipe_sha256,
+        input,
+        output,
+        external_tensor_data_rejected: true,
+    })
+}
+
+/// Separate from the Python reference hash embedded in the emission model.
+pub fn decoder_identity() -> String {
+    format!("{DECODER_RECIPE_VERSION}:{}", sha(include_bytes!("ctc.rs")))
+}
+
+#[derive(Default, Clone)]
+pub struct CtcCancellation {
+    inner: Arc<CancellationInner>,
+}
+#[derive(Default)]
+struct CancellationInner {
+    requested: Arc<AtomicBool>,
+    active: Mutex<Option<Arc<RunOptions>>>,
+}
+impl CtcCancellation {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.inner.requested.load(Ordering::Acquire)
+    }
+    /// Only requests termination. The caller must still wait for align/open to
+    /// return and for Session ownership to be dropped before claiming native exit.
+    pub fn cancel(&self) -> Result<()> {
+        self.inner.requested.store(true, Ordering::Release);
+        let guard = self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_cancel_lock_poisoned"))?;
+        if let Some(options) = guard.as_ref() {
+            options.terminate().map_err(ort_error)?;
+        }
+        Ok(())
+    }
+    fn check(&self) -> Result<()> {
+        if self.is_cancelled() {
+            Err(OnnxCtcError::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
+    fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
+        let mut guard = self
+            .inner
+            .active
+            .lock()
+            .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_cancel_lock_poisoned"))?;
+        if guard.is_some() {
+            return invalid("ctc_onnx_cancel_handle_already_active");
+        }
+        self.check()?;
+        *guard = Some(options);
+        Ok(RunRegistration { cancel: self })
+    }
+}
+struct RunRegistration<'a> {
+    cancel: &'a CtcCancellation,
+}
+impl Drop for RunRegistration<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut active) = self.cancel.inner.active.lock() {
+            *active = None;
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct OnnxCtcConfig {
+    pub runtime_library: PathBuf,
+    pub model_path: PathBuf,
+    pub expected_model_sha256: String,
+    pub intra_threads: usize,
+}
+pub struct OnnxCtcRuntime {
+    session: Session,
+    model: InspectedModel,
+    runtime_sha256: String,
+}
+struct RuntimeBinding {
+    path: PathBuf,
+    runtime_sha256: String,
+    ready: bool,
+}
+static LOADED_RUNTIME: OnceLock<Mutex<Option<RuntimeBinding>>> = OnceLock::new();
+impl OnnxCtcRuntime {
+    /// Cancellation before open performs zero model/runtime IO; during synchronous
+    /// ORT construction it is observed after construction, then Session is dropped.
+    pub fn open(config: &OnnxCtcConfig, cancel: &CtcCancellation) -> Result<Self> {
+        cancel.check()?;
+        if !(1..=4).contains(&config.intra_threads) {
+            return invalid("ctc_onnx_invalid_thread_count");
+        }
+        let model = inspect_model(&config.model_path, Some(&config.expected_model_sha256))?;
+        cancel.check()?;
+        let (path, runtime_sha256) = resolve_runtime_library(&config.runtime_library)?;
+        let text = path
+            .to_str()
+            .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
+        {
+            let mut selected = LOADED_RUNTIME
+                .get_or_init(|| Mutex::new(None))
+                .lock()
+                .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
+            if selected
+                .as_ref()
+                .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
+            {
+                return invalid("ctc_onnx_runtime_already_bound_to_other_library");
+            }
+            if selected.as_ref().is_some_and(|old| !old.ready) {
+                return invalid("ctc_onnx_runtime_initialization_previously_failed");
+            }
+            if selected.is_none() {
+                // ort rc10's dynamic loader may panic for missing symbols/version mismatch.
+                // Catch at this explicit load boundary; do not let it escape the native port.
+                *selected = Some(RuntimeBinding {
+                    path: path.clone(),
+                    runtime_sha256: runtime_sha256.clone(),
+                    ready: false,
+                });
+                let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
+                    .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
+                    .map_err(ort_error)?;
+                if !committed {
+                    return invalid("ctc_onnx_runtime_initialized_outside_adapter");
+                }
+                selected.as_mut().unwrap().ready = true;
+            }
+        }
+        cancel.check()?;
+        let session = Session::builder()
+            .map_err(ort_error)?
+            .with_intra_threads(config.intra_threads)
+            .map_err(ort_error)?
+            .with_inter_threads(1)
+            .map_err(ort_error)?
+            .commit_from_file(&config.model_path)
+            .map_err(ort_error)?;
+        cancel.check()?;
+        if session.inputs.len() != 1
+            || session.outputs.len() != 1
+            || session.inputs[0].name != "waveform"
+            || session.outputs[0].name != "logits"
+        {
+            return invalid("ctc_onnx_runtime_io_mismatch");
+        }
+        for (kind, expected) in [
+            (&session.inputs[0].input_type, vec![1, -1]),
+            (&session.outputs[0].output_type, vec![1, -1, 29]),
+        ] {
+            match kind {
+                ValueType::Tensor {
+                    ty: TensorElementType::Float32,
+                    shape,
+                    ..
+                } if shape.as_ref() == expected.as_slice() => {}
+                _ => return invalid("ctc_onnx_runtime_io_mismatch"),
+            }
+        }
+        let actual = session.metadata().map_err(ort_error)?;
+        if actual
+            .custom("linewise_ctc_recipe_sha256")
+            .map_err(ort_error)?
+            .as_deref()
+            != Some(model.recipe_sha256.as_str())
+        {
+            return invalid("ctc_onnx_runtime_metadata_mismatch");
+        }
+        drop(actual);
+        if hash_file(&config.model_path)? != model.model_sha256 {
+            return invalid("ctc_onnx_model_changed_during_open");
+        }
+        Ok(Self {
+            session,
+            model,
+            runtime_sha256,
+        })
+    }
+    fn infer(&mut self, samples: &[f32], cancel: &CtcCancellation) -> Result<Vec<f32>> {
+        cancel.check()?;
+        if samples.len() < 400
+            || samples.len() > 22 * 16_000
+            || samples.iter().any(|x| !x.is_finite())
+        {
+            return invalid("ctc_onnx_invalid_input_window");
+        }
+        let tensor =
+            TensorRef::from_array_view(([1usize, samples.len()], samples)).map_err(ort_error)?;
+        let options = Arc::new(RunOptions::new().map_err(ort_error)?);
+        let registration = cancel.register(Arc::clone(&options))?;
+        let result = self
+            .session
+            .run_with_options(ort::inputs!["waveform"=>tensor], &options);
+        let output = match result {
+            Ok(output) => output,
+            Err(_) if cancel.is_cancelled() => return Err(OnnxCtcError::Cancelled),
+            Err(e) => return Err(ort_error(e)),
+        };
+        let (shape, values) = output["logits"]
+            .try_extract_tensor::<f32>()
+            .map_err(ort_error)?;
+        let frames = (samples.len() - 400) / 320 + 1;
+        if shape.as_ref() != [1, frames as i64, 29] || values.len() != frames * 29 {
+            return invalid("ctc_onnx_output_shape_mismatch");
+        }
+        let values = logits_to_log_probabilities(values)?;
+        drop(output);
+        drop(registration);
+        // A successful final inference is consumed even if a late cancel just arrived;
+        // its completed raw response belongs to the shared durable executor.
+        Ok(values)
+    }
+}
+
+/// Stable FP32 log-softmax. Reject non-finite logits instead of manufacturing
+/// confidence. It does not perform any waveform mean/variance normalization.
+pub fn logits_to_log_probabilities(logits: &[f32]) -> Result<Vec<f32>> {
+    if logits.is_empty()
+        || !logits.len().is_multiple_of(29)
+        || logits.iter().any(|v| !v.is_finite())
+    {
+        return invalid("ctc_onnx_invalid_logits");
+    }
+    let mut result = Vec::with_capacity(logits.len());
+    for row in logits.chunks_exact(29) {
+        let maximum = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let total = row.iter().map(|v| (v - maximum).exp()).sum::<f32>().ln();
+        result.extend(row.iter().map(|v| v - maximum - total));
+    }
+    Ok(result)
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmissionWindow {
+    pub core_start: u64,
+    pub core_end: u64,
+    pub read_start: u64,
+    pub read_end: u64,
+}
+pub fn emission_windows(total_samples: u64) -> Result<Vec<EmissionWindow>> {
+    if !(400..=14_400 * 16_000).contains(&total_samples) {
+        return invalid("ctc_onnx_audio_duration_unsupported");
+    }
+    let mut result = Vec::new();
+    let mut start = 0;
+    while start < total_samples {
+        let end = (start + CORE_SAMPLES).min(total_samples);
+        result.push(EmissionWindow {
+            core_start: start,
+            core_end: end,
+            read_start: start.saturating_sub(CONTEXT_SAMPLES),
+            read_end: (end + CONTEXT_SAMPLES).min(total_samples),
+        });
+        start = end;
+    }
+    Ok(result)
+}
+fn retained(window: EmissionWindow, log_probs: &[f32], expected_start: u64) -> Result<Vec<f32>> {
+    let mut output = Vec::new();
+    let mut first = None;
+    for (index, row) in log_probs.chunks_exact(29).enumerate() {
+        let centre = window.read_start + 200 + index as u64 * 320;
+        if centre >= window.core_start && centre < window.core_end {
+            if first.is_none() {
+                first = Some((centre - 200) / 320);
+            }
+            output.extend_from_slice(row);
+        }
+    }
+    if first.is_some_and(|frame| frame != expected_start) {
+        return invalid("ctc_onnx_noncontiguous_emission_grid");
+    }
+    Ok(output)
+}
+
+fn hash_file(path: &Path) -> Result<String> {
+    let mut file = File::open(path)?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+fn media_error(error: crate::MediaError) -> OnnxCtcError {
+    match error {
+        crate::MediaError::Cancelled => OnnxCtcError::Cancelled,
+        crate::MediaError::Invalid(code) => OnnxCtcError::Invalid(code),
+        crate::MediaError::Io(e) => OnnxCtcError::Io(e),
+        e => OnnxCtcError::Runtime(e.to_string()),
+    }
+}
+fn duration_ms(frames: u64, rate: u32) -> u64 {
+    let value = frames * 1000;
+    let denominator = u64::from(rate);
+    let whole = value / denominator;
+    let rem = value % denominator;
+    whole + u64::from(rem * 2 > denominator || (rem * 2 == denominator && whole % 2 == 1))
+}
+impl OnnxCtcRuntime {
+    pub fn model(&self) -> &InspectedModel {
+        &self.model
+    }
+    /// Must enter a NEW provider recipe, never replace legacy Python replay keys.
+    pub fn recipe_identity(&self) -> Result<String> {
+        alignment_identity(&self.model, &self.runtime_sha256)
+    }
+    /// Owns the Session until return. A late cancel after complete evidence/raw is
+    /// retained as a completed raw response; cancellation before completion is Err.
+    /// There is no detached watcher; RunOptions registration ends after Run returns.
+    pub fn align_segments_raw(
+        mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<Vec<u8>> {
+        let response = match self.align(audio, sentences, language, cancel) {
+            Ok(subtitle) => AlignmentResponse {
+                status: AlignmentStatus::Aligned,
+                subtitle: Some(subtitle),
+                reason: None,
+            },
+            Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
+            Err(error) => {
+                let unsupported = matches!(
+                    error,
+                    OnnxCtcError::Alignment(
+                        ctc::CtcError::EmptySegment
+                            | ctc::CtcError::CharactersNotInModel
+                            | ctc::CtcError::ReliableAnchorUnavailable
+                            | ctc::CtcError::RemainingAudioHasNoTextAnchor
+                            | ctc::CtcError::UnsupportedLanguage
+                            | ctc::CtcError::WindowWorkingSetExceeded
+                    )
+                );
+                AlignmentResponse {
+                    status: if unsupported {
+                        AlignmentStatus::Unsupported
+                    } else {
+                        AlignmentStatus::Failed
+                    },
+                    subtitle: None,
+                    reason: Some(error.code().into()),
+                }
+            }
+        };
+        let raw = serde_json::to_vec(&response)?;
+        drop(self);
+        Ok(raw)
+    }
+    fn align(
+        &mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<Subtitle> {
+        cancel.check()?;
+        if !crate::alignment::CtcAlignmentRuntime::supports_language(language) {
+            return Err(ctc::CtcError::UnsupportedLanguage.into());
+        }
+        let labels = self
+            .model
+            .recipe
+            .labels
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let vocabulary = ctc::Vocabulary::english(&labels)?;
+        let plan = ctc::TextPlan::english(sentences, &vocabulary)?;
+        let info = crate::wav::inspect(audio).map_err(media_error)?;
+        // Validate duration before kernel/read allocations; original PCM need not be
+        // mono16k. Resampling is an independently versioned bounded global lattice.
+        if info.frames == 0 || info.frames > u64::from(info.sample_rate_hz) * 14_400 {
+            return invalid("ctc_onnx_audio_duration_unsupported");
+        }
+        cancel.check()?;
+        let mut reader = crate::ctc_pcm::Pcm16kReader::open(audio).map_err(media_error)?;
+        cancel.check()?;
+        let control =
+            crate::process::ProcessControl::from_shared_cancel(Arc::clone(&cancel.inner.requested));
+        let windows = emission_windows(reader.frames())?;
+        let frames_expected = (reader.frames() - 400) / 320 + 1;
+        let short = frames_expected <= ctc::MAX_SECTION_FRAMES as u64;
+        let mut greedy = ctc::GreedyWords::new(&vocabulary);
+        let mut short_values = Vec::new();
+        let mut frame_count = 0u64;
+        for window in &windows {
+            cancel.check()?;
+            let samples = reader
+                .read_window(window.read_start, window.read_end, &control)
+                .map_err(media_error)?;
+            let values = self.infer(&samples, cancel)?;
+            let retained = retained(*window, &values, frame_count)?;
+            if retained.is_empty() {
+                continue;
+            }
+            let emissions = ctc::Emissions::new(&retained, &vocabulary, frame_count)?;
+            frame_count += emissions.frames() as u64;
+            if short {
+                short_values.extend_from_slice(&retained);
+            } else {
+                greedy.push(&emissions)?;
+            }
+        }
+        if frame_count != frames_expected {
+            return invalid("ctc_onnx_frame_coverage_mismatch");
+        }
+        let sections = ctc::plan_sections(
+            &plan,
+            &if short { Vec::new() } else { greedy.finish() },
+            frame_count,
+        )?;
+        let mut evidence = Vec::with_capacity(sections.len());
+        if short {
+            evidence.push(ctc::align_section(
+                &plan,
+                sections[0],
+                &ctc::Emissions::new(&short_values, &vocabulary, 0)?,
+            )?);
+        } else {
+            // Second pass uses identical 20s+1s model context, not independent 60s
+            // inferences. At most one alignment section's logits remain resident.
+            let mut section_index = 0;
+            let mut pending = Vec::new();
+            let mut base = 0;
+            for window in &windows {
+                cancel.check()?;
+                let samples = reader
+                    .read_window(window.read_start, window.read_end, &control)
+                    .map_err(media_error)?;
+                let values = self.infer(&samples, cancel)?;
+                let retained = retained(*window, &values, base)?;
+                let chunk_frames = retained.len() / 29;
+                let mut offset = 0;
+                while offset < chunk_frames {
+                    let section = *sections.get(section_index).ok_or(OnnxCtcError::Invalid(
+                        "ctc_onnx_second_pass_coverage_mismatch",
+                    ))?;
+                    let needed = usize::try_from(section.frame_end - (base + offset as u64))
+                        .map_err(|_| {
+                            OnnxCtcError::Invalid("ctc_onnx_second_pass_coverage_mismatch")
+                        })?;
+                    let take = needed.min(chunk_frames - offset);
+                    pending.extend_from_slice(&retained[offset * 29..(offset + take) * 29]);
+                    offset += take;
+                    if base + offset as u64 == section.frame_end {
+                        evidence.push(ctc::align_section(
+                            &plan,
+                            section,
+                            &ctc::Emissions::new(&pending, &vocabulary, section.frame_start)?,
+                        )?);
+                        pending.clear();
+                        section_index += 1;
+                    }
+                }
+                base += chunk_frames as u64;
+            }
+            if section_index != sections.len() || !pending.is_empty() || base != frame_count {
+                return invalid("ctc_onnx_second_pass_coverage_mismatch");
+            }
+        }
+        // Do not discard a fully completed result because a late cancel arrived
+        // between the final synchronous Run return and raw serialization.
+        Ok(ctc::assemble_subtitle(
+            &plan,
+            &evidence,
+            language,
+            duration_ms(info.frames, info.sample_rate_hz),
+        )?)
+    }
+}
+
+/// Pure recipe construction: callers can inspect/import once, then persist a new
+/// operation identity without creating a Session or loading ORT in the worker.
+pub fn alignment_identity(model: &InspectedModel, runtime_library_sha256: &str) -> Result<String> {
+    if !is_sha(&model.model_sha256)
+        || !is_sha(&model.recipe_sha256)
+        || !is_sha(runtime_library_sha256)
+    {
+        return invalid("ctc_onnx_invalid_identity_sha256");
+    }
+    Ok(sha(format!(
+        "onnx-api22:{}:{}:{}:{}:{}:{}:{}",
+        model.model_sha256.to_ascii_lowercase(),
+        model.recipe_sha256.to_ascii_lowercase(),
+        runtime_library_sha256.to_ascii_lowercase(),
+        decoder_identity(),
+        crate::ctc_pcm::RESAMPLER_RECIPE_ID,
+        sha(include_bytes!("ctc_pcm.rs")),
+        sha(include_bytes!("ctc_onnx.rs"))
+    )
+    .as_bytes()))
+}
+#[cfg(target_os = "android")]
+struct AndroidRuntimeBinding {
+    path: PathBuf,
+    sha256: String,
+}
+#[cfg(target_os = "android")]
+static ANDROID_RUNTIME: OnceLock<AndroidRuntimeBinding> = OnceLock::new();
+/// Trust boundary: only this App's ClassLoader resolver/private JNI may bind.
+/// The hash must be streamed from the actual resolved file or current APK entry,
+/// not accepted from a model/user request. APK!/lib paths intentionally remain
+/// virtual and are handed verbatim to Android's dlopen implementation.
+#[cfg(target_os = "android")]
+pub fn bind_android_runtime(path: &Path, actual_entry_sha256: &str) -> Result<()> {
+    if !path.is_absolute()
+        || path.file_name().and_then(|n| n.to_str()) != Some("libonnxruntime.so")
+        || path.to_str().is_none_or(|s| s.contains('\0'))
+        || !is_sha(actual_entry_sha256)
+    {
+        return invalid("ctc_onnx_invalid_android_runtime_binding");
+    }
+    let candidate = AndroidRuntimeBinding {
+        path: path.to_path_buf(),
+        sha256: actual_entry_sha256.to_ascii_lowercase(),
+    };
+    let selected = ANDROID_RUNTIME.get_or_init(|| candidate);
+    if selected.path != path || !selected.sha256.eq_ignore_ascii_case(actual_entry_sha256) {
+        return invalid("ctc_onnx_android_runtime_already_bound");
+    }
+    Ok(())
+}
+#[cfg(target_os = "android")]
+fn resolve_runtime_library(path: &Path) -> Result<(PathBuf, String)> {
+    let bound = ANDROID_RUNTIME
+        .get()
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_android_runtime_not_bound"))?;
+    if bound.path != path {
+        return invalid("ctc_onnx_android_runtime_path_not_trusted");
+    }
+    Ok((bound.path.clone(), bound.sha256.clone()))
+}
+#[cfg(not(target_os = "android"))]
+fn resolve_runtime_library(path: &Path) -> Result<(PathBuf, String)> {
+    let path = path.canonicalize()?;
+    let hash = hash_file(&path)?;
+    Ok((path, hash))
+}
+
+#[cfg(test)]
+mod window_controls {
+    use super::*;
+    #[test]
+    fn centre_crop_counts_real_terminal_frames_including_empty_final_core() {
+        for samples in [95 * 16000, 20 * 16000 + 50, 60 * 16000, 400] {
+            let mut base = 0;
+            for window in emission_windows(samples).unwrap() {
+                let frames = (window.read_end - window.read_start - 400) / 320 + 1;
+                let rows = vec![-(29f32).ln(); frames as usize * 29];
+                let kept = retained(window, &rows, base).unwrap();
+                base += kept.len() as u64 / 29;
+            }
+            assert_eq!(base, (samples - 400) / 320 + 1);
+            if samples == 95 * 16000 {
+                assert_eq!(base, 4749);
+            }
+        }
+    }
+}

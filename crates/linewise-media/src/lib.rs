@@ -5,6 +5,9 @@
 pub mod alignment;
 pub mod checksum;
 pub mod ctc;
+#[cfg(feature = "ctc-onnx")]
+pub mod ctc_onnx;
+pub mod ctc_pcm;
 pub mod process;
 pub mod runtime;
 pub mod speech;
