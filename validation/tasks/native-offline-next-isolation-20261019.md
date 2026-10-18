@@ -8,7 +8,9 @@
 
 自然20.16秒数学课堂另验后**未通过声学证据门**：首次夹具漏句间空格，只得阅读稿、没有加载模型，原件保留；修夹具后原文/音频/字幕不变，真实CTC执行47.17秒、native实际退出0，失败原件已保存，仍保留完整3句阅读稿。driver退出1、Silero未运行、不造词戳；未调阈值/换模型/重复Whisper。该统一原因也涵盖无效跨度或非有限数值，原件不足以定位具体词，不能直接称某词置信偏低。只读冷开无新派发，峰值约1028MiB。真实自然边界、GUI模型全链与Android真机模型仍留下一版。
 
-正式收条在该独立树`validation/native-offline-next-windows-package-20261019-01.json`与`validation/native-offline-next-natural-{fixture,model}-20261019-01.json`。另树`codex/native-release-preview`已整批接入首版自动媒体和受限清洗，修正测试夹具后单条完整Prepare/媒体恢复控制通过；完整workspace回归仍在执行，不据此宣布预览可发布，不合主线。
+正式收条在该独立树`validation/native-offline-next-windows-package-20261019-01.json`与`validation/native-offline-next-natural-{fixture,model}-20261019-01.json`。另树`codex/native-release-preview`已整批接入首版自动媒体和受限清洗，修正测试夹具后单条完整Prepare/媒体恢复控制通过；仍不合主线。
+
+预览Rust检查随后收口：`9c953d5`完整workspace **803通过/0失败/18忽略**，旧strict因新增测试helper类型复杂度退出101并保留；`0ff32ee`仅将该测试返回类型改为别名，随后定向8项和完整workspace strict均退出0，1129输入不变，收条提交`c8b2a59`。这是两个源码快照的组合证据，不写成同一次同源全绿。对应独立树`validation/native-release-preview-20261019-{03,04}.json`。预览Windows整包另待SDK空闲后固定源码构建；不把上述源码验证写成已装包或真实自然模型通过。
 
 睡眠窗口后续：独立原生分支`b2a87ff`已完成Android ARM64/x86_64实际链接、ELF/16KiB/JNI导出和全部媒体Kotlin编译，267输入前后不变；其Windows原生包按新提交另行冻结构建。另树`codex/native-media-preservation`的`b8fffe4`已验证原始PCM/Material证据绑定与清洗重制保留范围：媒体4项、Native Alignment7项及四crate严格检查均退出0、242输入不变。两个分支**仍未合主线，彼此也未混入冻结安装包**。
 
