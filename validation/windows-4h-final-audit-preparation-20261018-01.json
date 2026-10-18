@@ -1,0 +1,179 @@
+{
+  "status": "prepared_controls_passed_no_final480_audit",
+  "observed_utc": "2026-10-18T00:17:37.887850+00:00",
+  "production_or_running_tool_changes": false,
+  "live_database_read": false,
+  "App_model_SDK_started": false,
+  "git_committed": false,
+  "actual_positive480_database_fixture": false,
+  "full480_final_audit_executed": false,
+  "sources": [
+    {
+      "path": "validation/tools/windows_4h_final_audit.py",
+      "sha256": "2b200f8d6473b0d871a64cb6e6b1a23e4309a4357eeae1eb61192e6462c8d858",
+      "bytes": 20816
+    },
+    {
+      "path": "validation/tools/windows_4h_final_audit_test.py",
+      "sha256": "2ded96ac0a742d0e9db575519d5c35e7eef7367bbd9eff80374c2ce155d18867",
+      "bytes": 6893
+    }
+  ],
+  "producer_semantics_bound_to_original_binary": [
+    {
+      "path": "crates/linewise-core/src/asr_chunks.rs",
+      "sha256": "e6e11f58e41734d6370222cf5154e7d918dce34d0955e950fde63ddcbb0ff947",
+      "bytes": 11663,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-core/src/native_stage.rs",
+      "sha256": "44505fc575fd42c65c72887bdfb97cb3177c13bd46839f3740d54f9b23ec411d",
+      "bytes": 14578,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-core/src/task.rs",
+      "sha256": "398cf5ece94b576d3fe3b65e7d44c6e750e6b0747f8ea2213a42d5509b820e69",
+      "bytes": 17276,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-storage/src/asr_chunks.rs",
+      "sha256": "132400e30505e479304c1cc42464bee7343236ee769d07c2e023d56b40378887",
+      "bytes": 17753,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_chunks.rs",
+      "sha256": "4aff2c17d24c606e16afa6e741bfcd6e1e89c31335bebe5e7ad3a15504752540",
+      "bytes": 18723,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_chunk_stage.rs",
+      "sha256": "bbcd3e8766f7f1e5624bbd14c418f8af64596c0f3eff302655efbff2023cacda",
+      "bytes": 16209,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-app/src/executor.rs",
+      "sha256": "3ef1ea4f46eaa362686f3e2fde3f96024bcc3422396cc0d4179f251d25a4256d",
+      "bytes": 9429,
+      "matches_original_headless_build_source": true
+    },
+    {
+      "path": "crates/linewise-media/src/whisper_chunk_worker.py",
+      "sha256": "9bf83048215f1f668a65c11d74724ec1117a1803d8cec02255efa83e212182e8",
+      "bytes": 9571,
+      "matches_original_9d6_git_blob_exactly": true,
+      "headless_source_map_did_not_enumerate_this_include_bytes_input": true
+    }
+  ],
+  "original_binary_source_proof": [
+    {
+      "path": "target/windows-4h-headless-02/source-before.json",
+      "sha256": "292bcc057a4602283df5714c798c5db6d2db66e04b54226c55f9a995ccdcd46f",
+      "bytes": 36296
+    },
+    {
+      "path": "target/windows-4h-headless-02/source-after.json",
+      "sha256": "a16dd93672d123b179a27af9abaa358eb1ae8375aad023ff31b4812d267c2803",
+      "bytes": 36178
+    },
+    {
+      "path": "target/windows-4h-headless-02/artifacts.json",
+      "sha256": "5a3cd7c191710fdd7aac8790a5189fdeb41ba7c3e435f0aded3cec509adbfb76",
+      "bytes": 428
+    }
+  ],
+  "original_startup_proof": {
+    "path": "validation/windows-4h-asr-fresh-start-20261018-01.json",
+    "sha256": "e58c532480bde1714327639188aa44f1537280ad2be5bd0f127990c855ea850c",
+    "bytes": 10209
+  },
+  "offline_controls": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": {
+      "path": "target/windows-4h-final-audit-preparation-20261018-01/offline-controls-03.log",
+      "sha256": "1572c26f889fe83fb96b3faad56a2eb187f257c7e45840ed356a78e0c6c48a78",
+      "bytes": 1638
+    },
+    "syntax_files": 2,
+    "syntax_exit_code": 0,
+    "syntax_log": {
+      "path": "target/windows-4h-final-audit-preparation-20261018-01/syntax-03.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "controls": [
+      "Exact RawValue bytes preserve whitespace and numeric-token checksum; changed token with old checksum rejected.",
+      "Duplicate JSON keys rejected.",
+      "state.sqlite live name rejected before opening.",
+      "Synthetic terminal metadata: wrong original token/false HANDLE exit/missing reader join/nonmatching CPU rejected; not a real480 positive.",
+      "Real terminated424 archive all accepted raw/receipt hashes, continuous integer-frame chain, original attempt final files and native stops accepted only as prefix.",
+      "Same actual424 archive refused by full480+manifest gate.",
+      "Disposable SQLite backup single raw-byte corruption refused.",
+      "Disposable SQLite backup receipt chain corruption refused even after recomputing receipt byte hash.",
+      "Disposable SQLite backup fake480 complete manifest cannot promote424."
+    ]
+  },
+  "historical_control_snapshot": {
+    "path": "target/windows-4h-asr-20261018/20261017T180722Z/observer-publication-failure-01/snapshot.sqlite",
+    "sha256": "64f6aea5b898d461a822d483a2f9a0843bd4b17b325c9c3c28743b9a1fbf6fd6",
+    "bytes": 3387392
+  },
+  "original_archive_unchanged": true,
+  "first_control_failure_preserved": {
+    "log": {
+      "path": "target/windows-4h-final-audit-preparation-20261018-01/offline-controls-01.log",
+      "sha256": "75880f7bab701abd9f12a797784b8ecd32ea24f0991899317b2f35e1141229b5",
+      "bytes": 11726
+    },
+    "exit_code": 1,
+    "reason": "Control fixture sqlite connection context manager committed but did not close, retaining a private WAL/handle; normalized Rust extended drive paths compared as a different prefix from ordinary Python drive paths. Fixed only control connection closure and comparison-only canonical-prefix normalization. No product or archived data change."
+  },
+  "intermediate_success": {
+    "log": {
+      "path": "target/windows-4h-final-audit-preparation-20261018-01/offline-controls-02.log",
+      "sha256": "b6371dfdab762b688567801c224cedaf25e53ca47ae8074970e68f897addbdc1",
+      "bytes": 1444
+    },
+    "passed": 8,
+    "exit_code": 0
+  },
+  "final_gate_contract": [
+    "CLI checks fixed original run/UUID and complete terminal/actual same-HANDLE process+reader exit records before DB access.",
+    "Only independent WAL-free immutable SQLite backup; no App open, resume, writes or second inference.",
+    "Plan bytes/hash/task request/source/model/recipe match; 480 accepted windows exactly cover230398396 frames; every raw/receipt byte digest, length and Rust tuple chain are independently rebuilt.",
+    "Every v2 original immutable attempt final equals DB raw; original embedded response UTF8 substring digest verified without JSON reserialization.",
+    "All native records/hash/SQL identity columns/Stopped old stop keys and immutable process bindings agree with chunk provenance and original observed actor tokens.",
+    "Complete repo manifest matches cursor/chain; saved parent raw-response manifest/checkpoints/dispatch Intent+response hash must agree.",
+    "Original saved-before-send UUID/first5 accepted raw/receipt/window/execution prefix and actual binary/PCM/model files are checked at final audit."
+  ],
+  "future_command": [
+    "python",
+    "validation/tools/windows_4h_final_audit.py",
+    "--snapshot",
+    "target/windows-4h-final-audit-20261018-01/snapshot.sqlite",
+    "--output",
+    "target/windows-4h-final-audit-20261018-01/final-audit.json"
+  ],
+  "execution_authorization": "Wait for original32220 genuinely terminal and parent authorization before reading/copying final source SQLite; new snapshot must be an independently captured consistent backup. Do not run final CLI now.",
+  "input_duration": {
+    "frames": 230398396,
+    "rate_hz": 16000,
+    "seconds": 14399.89975,
+    "short_of_exact14400_seconds": 0.10025,
+    "repeated_natural_lecture": true
+  },
+  "scope_limits": [
+    "No480 positive exists yet and no full4h pass is claimed.",
+    "This run is original06f old headless source9d6/14e-compatible; never validates newbea close behavior.",
+    "ASR completion may legitimately end at semanticNeedsManual; no complete course/real semantic quality claim.",
+    "Memory trend uses separate final frozen-log analysis; not complete Flutter App memory or automatic leak clearance."
+  ]
+}
