@@ -58,3 +58,14 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。Windows设置已准备可选Silero导入及关闭按钮，复用私有ONNX复制与Rust轻量检查；只收集路径，算法不进Dart。Rust检查复用已有有界ONNX容器读器，确认输入输出/无外部权重引用及hash，不加载ORT。尚未接Android VAD JNI，因此Android不展示此项，后台也明确拒绝未支持的声学请求。
 
 该第三批已静态格式/diff检查。独立树尚无pub get，Dart格式命令提示flutter_lints包未解析；格式退出0不等于analyze通过。没有运行Flutter、模型或Rust编译，仍等待主线资源窗口。
+
+## 资源窗口后的最小验证顺序
+
+所有Cargo命令均在本独立树，`CARGO_TARGET_DIR`固定本树`target`，`CARGO_BUILD_JOBS=1`，使用`--offline --locked -j 1`。主线构建期间不执行。
+
+1. core的`acoustic_boundary`与`optional_acoustic_model`；media的`ctc-onnx`特性、`vad_onnx`单元与`alignment_contract`/`ctc_onnx_contract`；不加载任何真实模型。
+2. bootstrap的`native_alignment`集成控制、相关storage升级/书签控制与受影响包严格Clippy。控制声明的VAD输出只验证传输/保存，不能作为真实VAD推理证据。
+3. Flutter两处新增控制与受影响文件分析，等root分配独立SDK窗口；不使用主线缓存。
+4. 同源headless建立构建身份后，可运行`scripts/verify-native-offline-short.ps1`：传入已安装/复制的原生程序和ORT、本机模型及已知短WAV/TXT，语义响应显式离线夹具。工具不发请求、不下载、不调用Python；仅所属子进程PATH限制为System32，保留进程实际exit/原件/重开结果。它不证明主机卸载了Python，不代签GUI、Android或试听，二进制与源码绑定由独立构建收条负责。此脚本当前只经PowerShell语法解析0，尚未执行。
+
+工具要求新的本树`target`输出目录与预先保存UUID v7，不覆盖既有结果。首次不是有时间证据的课程则失败，不把阅读稿当对齐通过；重开使用空语义夹具，同UUID应保原始材料及原生文件集合/hash不变。
