@@ -1,0 +1,36 @@
+{
+  "validation_id": "vendor-error-module-acceptance-20261018-01",
+  "status": "module_implemented_and_verified",
+  "rust_source_commit": "2af73eceb29688ed2859c62bfaa57361fce2815f",
+  "requirement": "Third-party recognition failures display actual status, original business code and public reason; no pre-upload prompt or fee checking.",
+  "contract_source": "../vendor-errors-merged.md sections 1 and 3, accepted by the user; not independently re-researched",
+  "evidence": [
+    {
+      "record": "validation/speech-services-workspace-20261018-05.json",
+      "scope": "Actual host Rust workspace run: adapter error extraction, HTTP/WS separation, credential redaction, durable job details, reopen and compatible old JSON; all 718 passed, strict Clippy exit 0."
+    },
+    {
+      "record": "validation/vendor-error-client-20261018-01.json",
+      "scope": "Twenty-one targeted voice/progress widget controls passed with zero skips; six-file Dart analysis exit 0. All six recorded input hashes independently still match at acceptance."
+    },
+    {
+      "record": "validation/reviews/vendor-error-display-client-20261018.md",
+      "scope": "Shared Rust detail projection reaches progress and dictation UI; status, business code, reason and optional request ID remain separate."
+    }
+  ],
+  "verified_behavior": [
+    "Actual HTTP status and WS message/close facts have distinct optional fields; no invented HTTP 0/101.",
+    "Original vendor business code, public reason and available request ID are displayed; secret values are redacted.",
+    "Doubao status/message/log ID headers are consumed, including business failure with HTTP 200.",
+    "Unknown post-upload outcomes remain ambiguous; rendering does not resend, reconnect or make extra requests.",
+    "Dictation failure preserves already entered answer text; ASR guidance is not restricted to a local Whisper engine.",
+    "No upload-recipient notice, cost confirmation, billing or balance check is added."
+  ],
+  "limits": [
+    "Modular contract/widget evidence, not an additional real-account vendor quality campaign.",
+    "Final Windows/Android integrated package installation and microphone/device workflows remain separate unchecked requirements.",
+    "Legacy synchronous failure strings remain simplified; original job details are available through queue_get using the same UUID.",
+    "Successful reading-draft fallback does not yet carry structured vendor warning details; it is not presented as a failed recognition job."
+  ],
+  "progress_after": "43/65 = 66.2%"
+}
