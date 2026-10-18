@@ -506,7 +506,10 @@ fn constructor_is_offline_and_identity_binds_protocol_model_endpoint_and_key_ref
 }
 
 fn pcm_wave(audio: &mut Audio) {
-    let pcm = vec![17u8; 6400]; // Exactly 200 ms of real input bytes, no model.
+    pcm_wave_packets(audio, 1);
+}
+fn pcm_wave_packets(audio: &mut Audio, packets: usize) {
+    let pcm = vec![17u8; 6400 * packets]; // 200 ms per packet, synthetic input, no model.
     let mut wave = b"RIFF".to_vec();
     wave.extend_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
     wave.extend_from_slice(b"WAVEfmt ");
@@ -522,6 +525,71 @@ fn pcm_wave(audio: &mut Audio) {
     wave.extend_from_slice(&pcm);
     fs::write(&audio.path, &wave).unwrap();
     audio.bytes = wave;
+}
+
+#[test]
+fn doubao_file_upload_continues_without_per_packet_server_responses() {
+    let mut audio = Audio::new();
+    pcm_wave_packets(&mut audio, 4);
+    let expected_pcm = audio.bytes[44..].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!(
+        "ws://{}/api/v3/sauc/bigmodel_async",
+        listener.local_addr().unwrap()
+    );
+    let reply = doubao_reply();
+    let expected_reply = reply.clone();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut socket = tungstenite::accept(stream).unwrap();
+        let tungstenite::Message::Binary(config) = socket.read().unwrap() else {
+            panic!("binary configuration required");
+        };
+        assert_eq!(&config[..4], &[0x11, 0x10, 0x10, 0]);
+        let mut packets = Vec::new();
+        let mut received_pcm = Vec::new();
+        let mut read_error = None;
+        loop {
+            match socket.read() {
+                Ok(tungstenite::Message::Binary(packet)) => {
+                    assert_eq!(packet[0], 0x11);
+                    assert_eq!(packet[1] >> 4, 2);
+                    assert_eq!(&packet[2..4], &[0, 0]);
+                    let size = u32::from_be_bytes(packet[4..8].try_into().unwrap()) as usize;
+                    assert_eq!(size, packet.len() - 8);
+                    packets.push(packet[1] & 15);
+                    received_pcm.extend_from_slice(&packet[8..]);
+                    if packet[1] & 2 != 0 {
+                        socket
+                            .send(tungstenite::Message::Binary(reply.into()))
+                            .unwrap();
+                        break;
+                    }
+                    // Intentionally no partial/ack response: upload must not
+                    // depend on a server message after every audio packet.
+                }
+                other => {
+                    read_error = Some(format!("{other:?}"));
+                    break;
+                }
+            }
+        }
+        (packets, received_pcm, read_error)
+    });
+    let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
+    let result = block_on(asr.send("paced-multiple-packets", &audio.request()));
+    let (packets, received_pcm, read_error) = server.join().unwrap();
+    assert_eq!(
+        packets,
+        vec![0, 0, 0, 2],
+        "server read error: {read_error:?}; client: {result:?}"
+    );
+    assert_eq!(received_pcm, expected_pcm);
+    assert!(read_error.is_none());
+    assert_eq!(result.unwrap(), expected_reply);
 }
 fn doubao_reply() -> Vec<u8> {
     let payload = br#"{"audio_info":{"duration":200},"result":{"text":"Hello.","utterances":[{"text":"Hello.","start_time":0,"end_time":200,"definite":true,"words":[{"text":"Hello.","start_time":0,"end_time":200}]}]}}"#;

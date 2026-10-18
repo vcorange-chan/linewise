@@ -122,6 +122,16 @@ pub(super) fn send_file(
     input: &AudioRequest,
     task: &str,
 ) -> Result<Vec<u8>, ProviderFailure> {
+    send_file_using_connector(config, secret, input, task, None)
+}
+
+fn send_file_using_connector(
+    config: &CloudAsrConfig,
+    secret: Secret,
+    input: &AudioRequest,
+    task: &str,
+    connector: Option<tungstenite::Connector>,
+) -> Result<Vec<u8>, ProviderFailure> {
     let mut file = File::open(&input.audio_path).map_err(|_| invalid("asr.audio_unavailable"))?;
     let wave = inspect_wave(&mut file)?;
     file.seek(SeekFrom::Start(0))
@@ -190,16 +200,21 @@ pub(super) fn send_file(
     stream
         .set_write_timeout(Some(connect_timeout))
         .map_err(|_| before_send("asr.connection_failed"))?;
-    let control = stream
-        .try_clone()
-        .map_err(|_| before_send("asr.connection_failed"))?;
     let ws_config = WebSocketConfig::default()
         .max_message_size(Some(MAX_RESPONSE_BYTES as usize))
         .max_frame_size(Some(MAX_RESPONSE_BYTES as usize));
     let (mut socket, _) =
-        tungstenite::client_tls_with_config(request, stream, Some(ws_config), None)
+        tungstenite::client_tls_with_config(request, stream, Some(ws_config), connector)
             .map_err(|error| handshake_failure(error, secret.expose(), task))?;
-    control
+    // A separately cloned Windows socket can retain a different read timeout.
+    // Keep polling on the actual WS/TLS IO handle so a quiet recognizer cannot
+    // stall the next paced audio packet until the connection timeout expires.
+    let transport = match socket.get_mut() {
+        MaybeTlsStream::Plain(transport) => transport,
+        MaybeTlsStream::Rustls(transport) => &mut transport.sock,
+        _ => return Err(before_send("asr.connection_failed").into()),
+    };
+    transport
         .set_read_timeout(Some(Duration::from_millis(10)))
         .map_err(|_| before_send("asr.connection_failed"))?;
     let payload = serde_json::json!({"user":{"uid":"omp-client"},"audio":{"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":wave.channels},"request":{"model_name":config.model,"show_utterances":true,"result_type":"full","enable_itn":true,"enable_punc":true}});
@@ -259,6 +274,10 @@ pub(super) fn send_file(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/support/doubao_file_tls.rs"]
+mod file_tls_tests;
 
 pub(super) fn decode(
     raw: &[u8],

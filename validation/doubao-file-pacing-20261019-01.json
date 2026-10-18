@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "status": "local_plain_and_real_rustls_upload_stall_reproduced_then_fixed_vendor_retest_pending",
+  "date_local": "2026-10-19",
+  "source_basis": "c77b84491316ee0e8b54fa0ecc983bb82351be74",
+  "production_source_before_sha256": "90a0f30d2151a581e9a125814b6e907aa8e217c9588bbbd894543c707498a60e",
+  "scope": "Only pre-recorded-file Doubao WebSocket pacing; no realtime protocol, UI, backend naming or recovery policy change.",
+  "root_observed_real_failure": {
+    "platform": "Windows",
+    "package": "7720dcbc",
+    "window_id": 1510344,
+    "observer": "Root, progress-page read only",
+    "task_display": "Task 1 / NeedsManual / speech recognition",
+    "ws_message_type": "15",
+    "vendor_code": "45000081",
+    "message": "Timed out waiting for the next audio packet. The session has ended. Check audio delivery and start a new session",
+    "outbox_waiting_count": 2,
+    "outbox_retried": false,
+    "task_source_or_uuid_confirmed_by_this_observation": false,
+    "not_provider_retest": true
+  },
+  "confirmed_code_path": {
+    "before": "Every paced 200ms audio packet was followed by socket.read. Short read timeout was set only on a separately cloned pre-handshake TcpStream; the actual WS/TLS IO retained the connection timeout in this Windows control.",
+    "old_test_gap": "All existing file-WebSocket fixtures contained exactly 200ms PCM, i.e. one final packet, so no second packet had to proceed without a server response.",
+    "fix": "Set the existing 10ms read timeout directly on socket.get_mut Plain or Rustls.sock; remove the clone used solely for that option. Existing send cadence, EOF flags, exact terminal frame return and error classification remain unchanged.",
+    "test_seam": "Private send_file_using_connector defaults to None in production. The Rustls test alone supplies a connector trusting the committed local synthetic CA; no public endpoint/configuration API was added."
+  },
+  "old_controls": [
+    {
+      "transport": "plain localhost WS",
+      "session": 24527,
+      "actual_exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "elapsed_test_seconds": 4.05,
+      "observed_audio_flags": [
+        0,
+        0
+      ],
+      "required_audio_flags": [
+        0,
+        0,
+        0,
+        2
+      ],
+      "client_result": "Ambiguous",
+      "production_unchanged_before_run": true,
+      "log": "target/doubao-file-pacing-20261019-01/old-plain.log"
+    },
+    {
+      "transport": "actual localhost Rustls TLS plus WebSocket",
+      "session": 41839,
+      "actual_exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "elapsed_test_seconds": 4.05,
+      "observed_audio_flags": [
+        0,
+        0
+      ],
+      "required_audio_flags": [
+        0,
+        0,
+        0,
+        2
+      ],
+      "client_result": "Ambiguous",
+      "baseline_difference": "Only the private connector seam/local TLS fixture was added; original clone-only timeout behavior remained.",
+      "log": "target/doubao-file-pacing-20261019-01/old-rustls.log"
+    }
+  ],
+  "green_controls": {
+    "session": 48732,
+    "actual_wrapper_exit": 0,
+    "rustls_actual_exit": 0,
+    "rustls_passed": 1,
+    "rustls_elapsed_test_seconds": 0.64,
+    "cloud_contracts_actual_exit": 0,
+    "cloud_contracts_passed": 14,
+    "cloud_contracts_failed": 0,
+    "cloud_contracts_ignored": 0,
+    "cloud_contracts_elapsed_test_seconds": 0.65,
+    "clippy_actual_exit": 0,
+    "clippy_command": "cargo clippy -p linewise-providers --all-targets --all-features --offline -- -D warnings",
+    "no_child_or_repeated_test_counting": "15 distinct passed controls: one Rustls unit plus 14 file-ASR integration cases. Prior red runs are not added to the passed count.",
+    "fixture_contract": "Four synthetic 200ms PCM packets, no server response before terminal audio, all bytes exactly once, flags [0,0,0,2], exact terminal wire response returned."
+  },
+  "test_material": {
+    "real_keys_read": false,
+    "real_audio_read": false,
+    "external_services": false,
+    "models": false,
+    "new_dependencies": false,
+    "tls": "Real rustls Client/Server StreamOwned and WebSocket upgrade, local synthetic trust root only.",
+    "certificates": "Three small public test-only DER files; no OS trust store changes. Generated once with the existing Python cryptography installation; test execution itself has no Python dependency."
+  },
+  "limits": [
+    "This reproduces and fixes a real local Windows upload-starvation defect. It does not prove every factor behind the observed vendor failure or constitute a real vendor/API rerun.",
+    "No original user request, pending outbox item or unknown request was retried, cancelled, replaced or modified.",
+    "Existing 7720 and 5948 packages do not contain this later source fix; a future fixed-source package is required.",
+    "Validation is narrow provider scope only, not full workspace or the unrelated pending backend/frontend naming changes.",
+    "No further Cargo/SDK work is active from this owner; root released the next lane to the course owner."
+  ],
+  "owned_source_hashes": [
+    {
+      "path": "crates/linewise-providers/src/cloud_asr/doubao.rs",
+      "bytes": 15922,
+      "sha256": "a5733b18abc4f71e61aa0fce6f7a38ed560858bb4f575c132366f13749126061"
+    },
+    {
+      "path": "crates/linewise-providers/tests/cloud_asr_contract.rs",
+      "bytes": 35620,
+      "sha256": "896339767b42ced7af58ab6d8fd0b611d01964fa1a02f3320d2a22c39202b440"
+    },
+    {
+      "path": "crates/linewise-providers/tests/support/doubao_file_tls.rs",
+      "bytes": 5113,
+      "sha256": "eba312b7a6d92a0b1f9789f355a220146c6d95326c0dc61295b6aa46d1a379f5"
+    },
+    {
+      "path": "crates/linewise-providers/tests/support/doubao-tls/ca.der",
+      "bytes": 376,
+      "sha256": "1e674d10d3dd137e848c3bc730bd9ef72cd66fa2b61c1b26eac94979a222395c"
+    },
+    {
+      "path": "crates/linewise-providers/tests/support/doubao-tls/server.der",
+      "bytes": 386,
+      "sha256": "2a0d6c411ada3b5afa18a04e12f404ff887637d43d25bdcd4bdcaaef16c485a6"
+    },
+    {
+      "path": "crates/linewise-providers/tests/support/doubao-tls/server-key.der",
+      "bytes": 138,
+      "sha256": "9643cccbf5c99e4b67f871157b22bbfd5c32abe6a0f2eff3abee7b8f3ef7e547"
+    }
+  ],
+  "evidence_hashes": [
+    {
+      "path": "target/doubao-file-pacing-20261019-01/before.json",
+      "sha256": "bf9a22b3a434a7b213d9900105909c27b42b80e4b326f699854a58ea2b200015"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/old-plain.log",
+      "sha256": "b8452e78a065cbf749ff442017e5449deecd88543e0c591c634e172fa1207882"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/old-plain-exit.json",
+      "sha256": "a58fe83c8af2aefe2a260e01039e4f21bd6105136555715e598ce86584db01d6"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/old-rustls.log",
+      "sha256": "0bc1ab9749deffdcf9689256bdd894bfd38d785de69db54f98d0d0d2c3453d1e"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/old-rustls-exit.json",
+      "sha256": "2215275ace60b0ee33084f30a1c578ae118cfb697643e1891d29b96e66135269"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/new-rustls.log",
+      "sha256": "94535d449c13880f7992812981f3f73df6af0b6ccbb74798cc822f43f1d44d17"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/cloud-contracts.log",
+      "sha256": "cf2671be78a2b432253462af219da57bb1c2051ea44d3fa8a3469df69c9e89a5"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/providers-clippy.log",
+      "sha256": "bc9fc674a6baeb453bf6e5a45afb7a5d11d69f19fd843859668849c46975cc8a"
+    },
+    {
+      "path": "target/doubao-file-pacing-20261019-01/new-exits.json",
+      "sha256": "f801589c1a03ea70cc61631eb0da5b01d3d4613e0efa1adfa7c87b06ce6293e2"
+    }
+  ]
+}
