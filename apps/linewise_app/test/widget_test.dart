@@ -55,7 +55,7 @@ void main() {
       (LogicalKeyboardKey.digit3, '文稿审查'),
       (LogicalKeyboardKey.digit4, '连续播放'),
       (LogicalKeyboardKey.digit5, '复习队列'),
-      (LogicalKeyboardKey.digit6, '服务配置'),
+      (LogicalKeyboardKey.digit6, '文字服务配置'),
     ]) {
       await tester.sendKeyEvent(key);
       await tester.pumpAndSettle();
@@ -64,7 +64,7 @@ void main() {
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('服务配置'), findsOneWidget);
+    expect(find.text('文字服务配置'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

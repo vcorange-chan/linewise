@@ -1,0 +1,154 @@
+{
+  "validation_id": "voice-settings-native-20261018-01",
+  "created_utc": "2026-10-18T10:42:19.4389766Z",
+  "status": "scoped_ui_storage_and_actual_host_transport_passed_final_devices_pending",
+  "rust_input_commit": "b5400d3",
+  "host_build": {
+    "binaries": [
+      {
+        "bytes": 22502400,
+        "path": "target/debug/linewise_ffi.dll",
+        "sha256": "f1f1c3ca1dfbff95470687c783fa935ceab0deecce0aa31518e87aa704946b1d"
+      },
+      {
+        "bytes": 20876800,
+        "path": "target/debug/linewise-headless.exe",
+        "sha256": "885b4e36eea2adf59ce7f02dcaee2021a8844a60daa89beb5550f8c07c3f760d"
+      }
+    ],
+    "exit_code": 0,
+    "session": 3796
+  },
+  "first_ui_batch": {
+    "details": "Storage/controller/startup passed. Four voice cleanup assertions stalled on fake root-zone cancellation future; speech dropdown fixture used a getter absent from current Flutter SDK.",
+    "passed": 25,
+    "exit_code": 1,
+    "failed": 5,
+    "session": 27323
+  },
+  "fixed_ui_batch": {
+    "includes": "Four voice interactions, three speech settings widgets, one actual FFI speech connector",
+    "passed": 8,
+    "tests_exit_code": 0,
+    "failed": 0,
+    "session": 99221
+  },
+  "full_flutter": {
+    "passed": 193,
+    "failure": "Old widget test expected service heading before text/speech settings split.",
+    "session": 1441,
+    "exit_code": 1,
+    "skipped": 13,
+    "failed": 1
+  },
+  "widget_followup": {
+    "scope": "Same browsable-page assertion uses actual text-service heading; all other assertions retained.",
+    "passed": 4,
+    "exit_code": 0,
+    "failed": 0,
+    "session": 72897
+  },
+  "analysis": {
+    "exit_code": 0,
+    "followup_02": "No issues found",
+    "full_01": "No errors/warnings, five info diagnostics",
+    "scope": "All six changed files after removing only redundant imports and duplicate underscore names.",
+    "session": 72897
+  },
+  "native_evidence": {
+    "original_path": "apps/linewise_app/build/native-speech-transport/actual-1bcf5005/evidence.json",
+    "original_sha256": "4107e7beb3d4a8ff3a98f05ff81e63deae562d002f02e1b16e4bc5864aa96db4",
+    "content": {
+      "dll": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\debug\\linewise_ffi.dll",
+      "passed": true,
+      "scope": "Actual NativeWorkspaceApi → FFI → shared speech configuration → ElevenLabs protocol on numeric loopback only.",
+      "limits": [
+        "Synthetic PCM and credential; no microphone, account or external API.",
+        "No course processing, scoring or duplicate provider acceptance."
+      ],
+      "provider_id": "elevenlabs",
+      "model": "scribe_v2_realtime",
+      "authenticated_with_synthetic_fixture": true,
+      "audio_bytes_received": 4800,
+      "commits": [
+        false,
+        true
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "kind": "draft_replace",
+          "text": "Hello"
+        },
+        {
+          "seq": 2,
+          "kind": "completed",
+          "text": "Hello"
+        }
+      ]
+    }
+  },
+  "logs": [
+    {
+      "sha256": "1dc5d373a11e9cb7d11e0e996fc20e8f928a2f80dc2bd175cc6f964d701a5af3",
+      "path": "target/speech-services-regression-20261018-01/host-native-build-01.log"
+    },
+    {
+      "sha256": "b3d142ba00dfe49851ec284c83c4eda7db84177068d9795b801f00eb22d11926",
+      "path": "target/speech-services-regression-20261018-01/voice-settings-tests-01.log"
+    },
+    {
+      "sha256": "f13b636510a4a0d90c780bd1b4cf0c431cdf52b054adb4f17d9929b077d17310",
+      "path": "target/speech-services-regression-20261018-01/voice-settings-native-tests-02.log"
+    },
+    {
+      "sha256": "7d4c65b298c0e0860d387fa220b1c1ff4265d53afd0320fc3c4eaace4bfdc477",
+      "path": "target/speech-services-regression-20261018-01/voice-settings-analyze-01.log"
+    },
+    {
+      "sha256": "1cb50016274d6f6bc65938b7af2d25ceec1adb537e3152f0ef567578fed5c580",
+      "path": "target/speech-services-regression-20261018-01/flutter-full-01.log"
+    },
+    {
+      "sha256": "a4e3bc049faab4ce1c4701b0a2a3cf75f0d92a9e61c754356548c1b669c36fcb",
+      "path": "target/speech-services-regression-20261018-01/flutter-widget-fix-01.log"
+    },
+    {
+      "sha256": "39b231f76d8d712207411dfe9c13d4d1a9bd68c97667e912fbb486975cbffd45",
+      "path": "target/speech-services-regression-20261018-01/voice-settings-analyze-02.log"
+    }
+  ],
+  "source_refs": [
+    {
+      "sha256_after_validation": "422f4ecbadff909cac2e3e91c0aa63b8ba125ef86f43b23c1570911f1a78d1c9",
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart"
+    },
+    {
+      "sha256_after_validation": "17862ea7ef710edea22082323879af347d23e3e6477824217dd491366b434e50",
+      "path": "apps/linewise_app/lib/src/workspace/realtime_dictation.dart"
+    },
+    {
+      "sha256_after_validation": "2d71a682f6b5d16665c92b200d76476ae93042acbe2f5700dc973172d3a0fb73",
+      "path": "apps/linewise_app/test/native_speech_transport_test.dart"
+    },
+    {
+      "sha256_after_validation": "e37ab65746b123d8663efcc255080eb2e0a0c6cad8f2af3645604e6a74385f6e",
+      "path": "apps/linewise_app/test/speech_settings_test.dart"
+    },
+    {
+      "sha256_after_validation": "0f71a6823e6c2178cffa065dfedf54a299644cbfaadb6e08e71aa84376024f67",
+      "path": "apps/linewise_app/test/voice_answer_input_test.dart"
+    },
+    {
+      "sha256_after_validation": "92e234bfec886b707302061e107055fdf18e29fc80ff23fce9af54e4ad6de710",
+      "path": "apps/linewise_app/test/widget_test.dart"
+    }
+  ],
+  "limits": [
+    "No actual hardware microphone, Android permission dialog, final-package cold restart or user account used.",
+    "Native connector used real Dart/FFI/bootstrap/provider and numeric-loopback WS, synthetic credential and PCM.",
+    "Full Flutter original failure is retained; four-test follow-up is not represented as a new full-suite execution.",
+    "Raw source hashes collected after validation, not a before/after entire-workspace immutability proof."
+  ],
+  "progress": "42/65 unchanged"
+}

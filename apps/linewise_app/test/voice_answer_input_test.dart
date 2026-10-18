@@ -7,11 +7,19 @@ import 'package:linewise_app/src/widgets/voice_answer_input.dart';
 import 'package:linewise_app/src/workspace/realtime_dictation.dart';
 
 class _Recorder implements DictationRecorder {
-  final audio = StreamController<Uint8List>();
+  // A native recording stream has an asynchronous cancellation receipt. Model
+  // that receipt in this test's zone: a bare controller instead returns the
+  // SDK's root-zone Future._nullFuture, which FakeAsync.pump cannot advance.
+  late final audio = StreamController<Uint8List>(
+    onCancel: () async {
+      cancellationReceipts++;
+    },
+  );
   bool permission = true;
   bool stopped = false;
   bool disposed = false;
   int starts = 0;
+  int cancellationReceipts = 0;
 
   @override
   Future<bool> hasPermission() async => permission;
@@ -122,6 +130,7 @@ void main() {
       await tester.pump();
       expect(input.text, 'Hello world.');
       expect(api.cancels, 1);
+      expect(recorder.cancellationReceipts, 1);
       expect(find.byIcon(Icons.mic), findsOneWidget);
       // The input owns no submit callback: final text remains editable.
       await tester.enterText(
@@ -171,6 +180,7 @@ void main() {
       await tester.pump();
       expect(input.text, 'my correction');
       expect(api.cancels, 1);
+      expect(recorder.cancellationReceipts, 1);
       expect(recorder.disposed, isTrue);
       input.dispose();
     },
@@ -212,6 +222,7 @@ void main() {
       expect(input.text, 'typed answer');
       expect(activeRecorder.stopped, isTrue);
       expect(api.cancels, 1);
+      expect(activeRecorder.cancellationReceipts, 1);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       input.dispose();
@@ -235,6 +246,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(recorder.disposed, isTrue);
+    expect(recorder.cancellationReceipts, 1);
     input.dispose();
   });
 }

@@ -143,15 +143,17 @@ Future<void> _show(WidgetTester tester, _Controller controller) async {
   await tester.pumpAndSettle();
 }
 
-List<String?> _routeItems(WidgetTester tester, String operation) => [
-  for (final item
-      in tester
-          .widget<DropdownButtonFormField<String>>(
-            _key('speech-route-$operation'),
-          )
-          .items!)
-    item.value,
-];
+List<String?> _routeItems(WidgetTester tester, String operation) {
+  final dropdown = find.descendant(
+    of: _key('speech-route-$operation'),
+    matching: find.byType(DropdownButton<String>),
+  );
+  expect(dropdown, findsOneWidget);
+  return [
+    for (final item in tester.widget<DropdownButton<String>>(dropdown).items!)
+      item.value,
+  ];
+}
 
 void main() {
   testWidgets(

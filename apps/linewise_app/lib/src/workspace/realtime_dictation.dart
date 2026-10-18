@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
@@ -35,7 +34,7 @@ class NativeDictationRecorder implements DictationRecorder {
 
   Future<T> _serial<T>(Future<T> Function() call) {
     final result = _tail.then((_) => call());
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 
@@ -100,7 +99,7 @@ class RealtimeDictation extends ChangeNotifier {
 
   Future<void> _queue(Future<void> Function() action) {
     final next = _commands.then((_) => action());
-    _commands = next.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _commands = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
 
