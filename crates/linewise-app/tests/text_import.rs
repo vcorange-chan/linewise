@@ -75,6 +75,7 @@ fn aligned() -> serde_json::Value {
         ],
     };
     serde_json::to_value(TextAlignmentResponse {
+        acoustic_boundaries: None,
         status: TextAlignmentStatus::Aligned,
         subtitle: Some(subtitle),
         reason: None,

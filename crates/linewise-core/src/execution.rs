@@ -91,6 +91,8 @@ pub struct ReadingDraft {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaAssets {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_boundaries: Option<crate::acoustic_boundary::AcousticBoundaries>,
     #[serde(default)]
     pub source_media_path: Option<String>,
     pub material_id: String,

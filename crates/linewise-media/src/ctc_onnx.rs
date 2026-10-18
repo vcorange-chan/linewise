@@ -1,6 +1,6 @@
 //! Explicit, dynamically loaded ORT CTC adapter. Never downloads a runtime or
 //! model. `inspect_model` does not load ORT or allocate a model-sized buffer.
-//! Existing Python alignment remains the default and retains its identity.
+//! Native execution and legacy Python replay retain distinct identities.
 use crate::{
     alignment::{AlignmentResponse, AlignmentStatus},
     ctc,
@@ -543,6 +543,9 @@ impl CtcCancellation {
     pub fn is_cancelled(&self) -> bool {
         self.inner.requested.load(Ordering::Acquire)
     }
+    pub(crate) fn shared_flag(&self) -> Arc<AtomicBool> {
+        self.inner.requested.clone()
+    }
     /// Only requests termination. The caller must still wait for align/open to
     /// return and for Session ownership to be dropped before claiming native exit.
     pub fn cancel(&self) -> Result<()> {
@@ -557,14 +560,14 @@ impl CtcCancellation {
         }
         Ok(())
     }
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.is_cancelled() {
             Err(OnnxCtcError::Cancelled)
         } else {
             Ok(())
         }
     }
-    fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
+    pub(crate) fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
         let mut guard = self
             .inner
             .active
@@ -578,7 +581,7 @@ impl CtcCancellation {
         Ok(RunRegistration { cancel: self })
     }
 }
-struct RunRegistration<'a> {
+pub(crate) struct RunRegistration<'a> {
     cancel: &'a CtcCancellation,
 }
 impl Drop for RunRegistration<'_> {
@@ -607,6 +610,41 @@ struct RuntimeBinding {
     ready: bool,
 }
 static LOADED_RUNTIME: OnceLock<Mutex<Option<RuntimeBinding>>> = OnceLock::new();
+/// CTC and VAD share one process-wide explicitly selected native library.
+pub(crate) fn initialize_runtime(library: &Path) -> Result<String> {
+    let (path, runtime_sha256) = resolve_runtime_library(library)?;
+    let text = path
+        .to_str()
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
+    let mut selected = LOADED_RUNTIME
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
+    if selected
+        .as_ref()
+        .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
+    {
+        return invalid("ctc_onnx_runtime_already_bound_to_other_library");
+    }
+    if selected.as_ref().is_some_and(|old| !old.ready) {
+        return invalid("ctc_onnx_runtime_initialization_previously_failed");
+    }
+    if selected.is_none() {
+        *selected = Some(RuntimeBinding {
+            path: path.clone(),
+            runtime_sha256: runtime_sha256.clone(),
+            ready: false,
+        });
+        let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
+            .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
+            .map_err(ort_error)?;
+        if !committed {
+            return invalid("ctc_onnx_runtime_initialized_outside_adapter");
+        }
+        selected.as_mut().unwrap().ready = true;
+    }
+    Ok(runtime_sha256)
+}
 impl OnnxCtcRuntime {
     /// Cancellation before open performs zero model/runtime IO; during synchronous
     /// ORT construction it is observed after construction, then Session is dropped.
@@ -617,41 +655,7 @@ impl OnnxCtcRuntime {
         }
         let model = inspect_model(&config.model_path, Some(&config.expected_model_sha256))?;
         cancel.check()?;
-        let (path, runtime_sha256) = resolve_runtime_library(&config.runtime_library)?;
-        let text = path
-            .to_str()
-            .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
-        {
-            let mut selected = LOADED_RUNTIME
-                .get_or_init(|| Mutex::new(None))
-                .lock()
-                .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
-            if selected
-                .as_ref()
-                .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
-            {
-                return invalid("ctc_onnx_runtime_already_bound_to_other_library");
-            }
-            if selected.as_ref().is_some_and(|old| !old.ready) {
-                return invalid("ctc_onnx_runtime_initialization_previously_failed");
-            }
-            if selected.is_none() {
-                // ort rc10's dynamic loader may panic for missing symbols/version mismatch.
-                // Catch at this explicit load boundary; do not let it escape the native port.
-                *selected = Some(RuntimeBinding {
-                    path: path.clone(),
-                    runtime_sha256: runtime_sha256.clone(),
-                    ready: false,
-                });
-                let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
-                    .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
-                    .map_err(ort_error)?;
-                if !committed {
-                    return invalid("ctc_onnx_runtime_initialized_outside_adapter");
-                }
-                selected.as_mut().unwrap().ready = true;
-            }
-        }
+        let runtime_sha256 = initialize_runtime(&config.runtime_library)?;
         cancel.check()?;
         let session = Session::builder()
             .map_err(ort_error)?
@@ -845,6 +849,7 @@ impl OnnxCtcRuntime {
     ) -> Result<Vec<u8>> {
         let response = match self.align(audio, sentences, language, cancel) {
             Ok(subtitle) => AlignmentResponse {
+                acoustic_boundaries: None,
                 status: AlignmentStatus::Aligned,
                 subtitle: Some(subtitle),
                 reason: None,
@@ -863,6 +868,7 @@ impl OnnxCtcRuntime {
                     )
                 );
                 AlignmentResponse {
+                    acoustic_boundaries: None,
                     status: if unsupported {
                         AlignmentStatus::Unsupported
                     } else {

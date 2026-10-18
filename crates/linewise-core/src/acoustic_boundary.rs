@@ -100,9 +100,12 @@ impl AcousticBoundaries {
         Ok(())
     }
     pub fn playback_for(&self, evidence: TimeRange) -> TimeRange {
+        let index = self
+            .sentences
+            .partition_point(|s| s.evidence.start_ms < evidence.start_ms);
         self.sentences
-            .iter()
-            .find(|s| s.evidence == evidence)
+            .get(index)
+            .filter(|s| s.evidence == evidence)
             .map_or(evidence, |s| s.playback)
     }
 }
@@ -222,8 +225,10 @@ fn quiet_cut(
     if low > high {
         return None;
     }
-    quiet
+    let first = quiet.partition_point(|r| r.end_ms <= low);
+    quiet[first..]
         .iter()
+        .take_while(|r| r.start_ms <= high)
         .filter(|r| r.end_ms - r.start_ms >= minimum)
         .filter_map(|r| {
             // Cut strictly inside observed quiet, including on an exact frame boundary.
@@ -236,10 +241,8 @@ fn quiet_cut(
 
 fn covered(frames: &[VadFrame], start: u64, end: u64) -> bool {
     let mut cursor = start;
-    for f in frames
-        .iter()
-        .filter(|f| f.end_ms > start && f.start_ms < end)
-    {
+    let first = frames.partition_point(|f| f.end_ms <= start);
+    for f in frames[first..].iter().take_while(|f| f.start_ms < end) {
         if f.start_ms > cursor {
             return false;
         }

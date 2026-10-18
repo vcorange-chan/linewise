@@ -72,13 +72,31 @@ impl NativeStagePort for Native {
                 self.decode.fetch_add(1, Ordering::SeqCst);
                 std::fs::read(&source.path).unwrap()
             }
-            NativeStageOperation::Align { sentences, .. } => {
+            NativeStageOperation::Align {
+                sentences,
+                acoustic,
+                ..
+            } => {
                 self.align.fetch_add(1, Ordering::SeqCst);
                 assert_eq!(sentences, &["Hello world."]);
                 if self.block_media.swap(false, Ordering::SeqCst) {
                     std::fs::write(&self.media_path, b"controlled directory collision").unwrap();
                 }
-                br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#.to_vec()
+                let mut response: serde_json::Value = serde_json::from_slice(br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#).unwrap();
+                if let Some(acoustic) = acoustic {
+                    response["subtitle"]["cues"][0]["start_ms"] = 100.into();
+                    response["subtitle"]["cues"][0]["end_ms"] = 900.into();
+                    response["subtitle"]["cues"][0]["words"][0]["start_ms"] = 100.into();
+                    response["subtitle"]["cues"][0]["words"][1]["end_ms"] = 900.into();
+                    // Declared acoustic output tests transport/persistence only.
+                    // No fake ONNX inference is presented as a real model run.
+                    response["acoustic_boundaries"] = serde_json::json!({
+                        "recipe":"controlled-vad-contract-v1", "model_sha256":acoustic.model.sha256,
+                        "policy":acoustic.policy,
+                        "sentences":[{"evidence":{"start_ms":100,"end_ms":900},"playback":{"start_ms":0,"end_ms":1000},"issues":[]}]
+                    });
+                }
+                serde_json::to_vec(&response).unwrap()
             }
             _ => panic!("not an ASR fixture"),
         };
@@ -154,6 +172,9 @@ impl NativeAudioPlatform for Platform {
 
 struct HostDecoder(Platform);
 impl NativeAudioPlatform for HostDecoder {
+    fn supports_acoustic_boundaries(&self) -> bool {
+        true
+    }
     fn uses_host_source_decoder(&self) -> bool {
         true
     }
@@ -191,6 +212,13 @@ fn absent_host_decode_preserves_original_native_command_json_bytes() {
 
 #[test]
 fn host_wav_alignment_uses_shared_app_and_media_without_native_decode_or_python() {
+    run_host_wav_alignment(false);
+}
+#[test]
+fn acoustic_ranges_persist_without_changing_words_samples_or_mode_stream() {
+    run_host_wav_alignment(true);
+}
+fn run_host_wav_alignment(acoustic: bool) {
     let root = folder();
     let text = root.join("source.txt");
     let audio = root.join("source.wav");
@@ -198,6 +226,8 @@ fn host_wav_alignment_uses_shared_app_and_media_without_native_decode_or_python(
     std::fs::write(&text, b"Hello world.").unwrap();
     wave(&audio);
     std::fs::write(&model, b"controlled alignment identity, not model weights").unwrap();
+    let vad = root.join("silero.onnx");
+    std::fs::write(&vad, b"controlled VAD identity, not model weights").unwrap();
     let jobs = root.join("jobs");
     std::fs::create_dir(&jobs).unwrap();
     let native = Arc::new(Native {
@@ -228,6 +258,10 @@ fn host_wav_alignment_uses_shared_app_and_media_without_native_decode_or_python(
             audio_path: Some(audio),
         },
         config: NativeCtcConfig {
+            acoustic: acoustic.then(|| linewise_bootstrap::native_alignment::NativeVadConfig {
+                model_path: vad,
+                policy: Default::default(),
+            }),
             model_path: model,
             job_root: jobs,
             decode: None,
@@ -245,11 +279,56 @@ fn host_wav_alignment_uses_shared_app_and_media_without_native_decode_or_python(
     let app_guard = futures::executor::block_on(handle.lock_app()).unwrap();
     let material = result["material_id"].as_str().unwrap();
     assert!(!app_guard.course(material).unwrap().reading_only);
-    assert!(app_guard.media_assets(material).unwrap().is_some());
+    let assets = app_guard.media_assets(material).unwrap().unwrap();
+    assert_eq!(
+        assets.contract.source_pcm_samples,
+        assets.contract.rendered_pcm_samples
+    );
+    if acoustic {
+        let original = app_guard.material(material).unwrap().unwrap();
+        assert_eq!(original.sentences[0].start_ms, 100);
+        assert_eq!(original.sentences[0].end_ms, 900);
+        assert_eq!(original.sentences[0].words[0].start_ms, 100);
+        assert!(assets.acoustic_boundaries.is_some());
+        let snapshot = app_guard
+            .playback(
+                material,
+                linewise_app::playback::PlaybackIntent::Snapshot {},
+            )
+            .unwrap();
+        assert_eq!((snapshot.start_ms, snapshot.end_ms), (0, 1000));
+        let changed = app_guard
+            .playback(
+                material,
+                linewise_app::playback::PlaybackIntent::Mode {
+                    mode: linewise_core::playback::PlaybackMode::Intensive,
+                },
+            )
+            .unwrap();
+        assert_eq!(snapshot.audio_path, changed.audio_path);
+        assert_eq!(snapshot.position_ms, changed.position_ms);
+        assert!(!changed.playing);
+        let bookmark = app_guard
+            .save_playback(linewise_app::playback::SavePlaybackRequest {
+                request_id: "019a0000-0000-7000-8000-000000001849".into(),
+                material_id: material.into(),
+                sentence_id: snapshot.sentence_id.clone(),
+                position_ms: 50,
+                mode: linewise_core::playback::PlaybackMode::Intensive,
+                pending_mode: None,
+                rate: 1.0,
+                now_ms: 200,
+            })
+            .unwrap();
+        assert_eq!(bookmark.position_ms, 50);
+    } else {
+        assert!(assets.acoustic_boundaries.is_none());
+    }
     drop(app_guard);
     runtime.shutdown().unwrap();
     drop(handle);
     drop(runtime);
+    assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
     std::fs::remove_dir_all(root).unwrap();
 }
 fn folder() -> PathBuf {
@@ -326,6 +405,7 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
             audio_path: Some(audio.clone()),
         },
         config: NativeCtcConfig {
+            acoustic: None,
             model_path: model.clone(),
             job_root: jobs,
             decode: None,
@@ -521,6 +601,7 @@ fn missing_model_unsupported_language_no_audio_and_stopped_decode_failure_are_re
                 },
             },
             config: NativeCtcConfig {
+                acoustic: None,
                 model_path: model,
                 job_root: jobs,
                 decode: None,
@@ -587,6 +668,7 @@ impl RawProvider for FaultAtSegmentation {
                 let request = linewise_core::native_stage::NativeStageRequest::new(
                     content_hash(b"native-text-align-onnx-v1"),
                     NativeStageOperation::Align {
+                        acoustic: None,
                         pcm,
                         model,
                         sentences: vec!["Hello world.".into()],
@@ -659,6 +741,7 @@ fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_
             audio_path: Some(audio),
         };
         let config = NativeCtcConfig {
+            acoustic: None,
             model_path: model.clone(),
             job_root: jobs,
             decode: None,

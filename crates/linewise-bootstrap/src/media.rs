@@ -152,6 +152,7 @@ pub fn attach_pcm(
     let report = PcmWavRenderer::render(&raw, &clean, &spans, 30, control).map_err(message)?;
     wav::verify_rendered(&clean, &report.contract, control).map_err(message)?;
     let assets = MediaAssets {
+        acoustic_boundaries: None,
         source_media_path: None,
         material_id: id.into(),
         raw_audio_path: raw.to_string_lossy().into_owned(),

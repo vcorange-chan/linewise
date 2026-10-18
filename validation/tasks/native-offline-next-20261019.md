@@ -16,7 +16,9 @@
 - 已新增core纯函数：50/100/150ms最小/优选/最大余量集中管理；只在已观察静音内择点，邻句间隙分半约束，拒绝重叠原词包络；缺安全切点保留原边界并标疑点。
 - 已准备六个纯函数控制：绝对时间轴、弱尾音原词保护、连续讲话、短间隙邻句、不把缺帧当静音、非法证据拒绝。
 - 静态格式与diff检查通过；尚未编译/运行测试。主线正在构建Android，未占用SDK、模型或首次Rust依赖编译窗口。
-- 后续接线源码准备中：CTC和Silero共用ORT加载与取消句柄；请求保存VAD模型hash/策略；完成CTC先落原件，VAD异常不得丢识别证据；独立范围随既有MediaAssets JSON持久化。
+- 第二批接线源码已准备：CTC和Silero共用ORT加载与取消句柄；请求保存VAD模型hash/策略；完成CTC先落原件，VAD异常保留已对齐正文/原词并明确标`acoustic_unavailable`，取消仍由原任务规则决定；独立范围随既有MediaAssets JSON持久化，播放/书签共用。
+- 缺省acoustic字段省略，旧命令和绑定JSON不变；新VAD配置进入请求身份。schema20仅新增JSON版本屏障，旧行不重写，旧客户端先拒绝新库。初次合并前须按当时主线最新schema重新编号。
+- 帧覆盖与静音候选按二分查找附近片段，避免每句重新扫描整课帧。VAD512样本块保持循环状态，只有末块补零；绝对结束时间不包含补零时长。
 - 首轮适配为Windows原生CTC端口。Android尚未补Silero JNI传输，不允许请求被当作已经执行VAD；跨平台共用算法不等于已完成Android实机验收。
 
 ## 技术依据
@@ -31,3 +33,26 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 - Android VAD端口和新增模型导入/打包能力；不改生成FFI或Windows系统unsafe封装。
 - 无Python环境的制课、重开与播放，以及困难句首句尾人工试听。
 - 首版发出后由主代理决定合并，当前没有merge或cherry-pick。
+
+## 原生CTC的可选配置（源码契约，尚未实测）
+
+现有`process_native_text_file`与共用队列入口沿用`NativeCtcConfig`，新增可选：
+
+```json
+{
+  "model_path": "<CTC ONNX>",
+  "job_root": "<该任务输出目录>",
+  "acoustic": {
+    "model_path": "<Silero ONNX>",
+    "policy": {
+      "minimum_padding_ms": 50,
+      "preferred_padding_ms": 100,
+      "maximum_padding_ms": 150,
+      "minimum_quiet_ms": 32,
+      "speech_threshold_milli": 500
+    }
+  }
+}
+```
+
+模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。后续UI模型组件导入应只收集此配置，算法不进Dart。本树尚未增加VAD组件选择界面，也尚未接Android VAD JNI。

@@ -1,5 +1,11 @@
 # OMP 开发交接记录
 
+## 独立下一版工作树：native-offline-next（2026-10-19）
+
+本工作树分支为`codex/native-offline-next`，基于`8509ec3`。用户明确要求首版发出前不合并；下面首版快照为分叉时历史，不能把本树功能记入主线进度。详见`validation/tasks/native-offline-next-20261019.md`。
+
+当前新增纯Rust安全边界策略、Silero ONNX适配及Windows原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。源码已静态格式/diff检查，编译、真实模型、安装包和人工试听均未验证；遵守主线Android构建窗口，不占首次Rust依赖编译/模型资源。当前尚未合并。
+
 ## 当前接续快照（2026-10-19）
 
 - **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。

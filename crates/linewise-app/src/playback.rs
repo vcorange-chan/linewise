@@ -149,6 +149,16 @@ impl App {
             .start_ms
             .zip(course.sentences[index].end_ms)
             .ok_or_else(|| AppError::Invalid("reading draft has no playback progress".into()))?;
+        let evidence = linewise_core::acoustic_boundary::TimeRange {
+            start_ms: start,
+            end_ms: end,
+        };
+        let assets = self.stores.materials.media_assets(&request.material_id)?;
+        let range = assets
+            .as_ref()
+            .and_then(|assets| assets.acoustic_boundaries.as_ref())
+            .map_or(evidence, |boundaries| boundaries.playback_for(evidence));
+        let (start, end) = (range.start_ms, range.end_ms);
         let mut bookmark = linewise_core::playback::PlaybackBookmark {
             material_id: request.material_id,
             sentence_id: request.sentence_id,
@@ -284,9 +294,20 @@ impl App {
                 .sentences
                 .iter()
                 .map(|s| {
-                    s.start_ms.zip(s.end_ms).ok_or_else(|| {
-                        AppError::Invalid("sentence has no verified timeline".into())
-                    })
+                    s.start_ms
+                        .zip(s.end_ms)
+                        .map(|(start_ms, end_ms)| {
+                            let evidence =
+                                linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
+                            let range = assets
+                                .as_ref()
+                                .and_then(|a| a.acoustic_boundaries.as_ref())
+                                .map_or(evidence, |a| a.playback_for(evidence));
+                            (range.start_ms, range.end_ms)
+                        })
+                        .ok_or_else(|| {
+                            AppError::Invalid("sentence has no verified timeline".into())
+                        })
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             state.position_ms = bounds[0].0;
@@ -520,6 +541,7 @@ mod mode_contract_tests {
                 sentences,
             },
             assets: Some(MediaAssets {
+                acoustic_boundaries: None,
                 source_media_path: None,
                 material_id: "c".into(),
                 raw_audio_path: "raw.wav".into(),

@@ -35,6 +35,7 @@ impl RawProvider for Alignment {
     async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
         self.0.fetch_add(1, Ordering::SeqCst);
         Ok(serde_json::to_vec(&TextAlignmentResponse {
+            acoustic_boundaries: None,
             status: linewise_app::text_import::TextAlignmentStatus::Aligned,
             subtitle: Some(linewise_core::Subtitle {
                 lang: "en".into(),

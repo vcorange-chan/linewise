@@ -35,6 +35,16 @@ pub struct NativeCtcConfig {
     pub job_root: PathBuf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decode: Option<crate::speech::SourceDecodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic: Option<NativeVadConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeVadConfig {
+    pub model_path: PathBuf,
+    #[serde(default)]
+    pub policy: linewise_core::acoustic_boundary::BoundaryPolicy,
 }
 
 /// Import metadata only: never constructs an ORT Session or starts inference.
@@ -124,7 +134,26 @@ pub(crate) fn admit_model(
         Some(value) => value,
         None => return absent("alignment_runtime_unavailable"),
     };
-    let binding = NativeAlignmentBinding { model, recipe_hash };
+    let acoustic = config
+        .acoustic
+        .as_ref()
+        .map(|config| {
+            if !platform.is_some_and(|platform| platform.supports_acoustic_boundaries()) {
+                return Err("native acoustic refinement is unavailable on this platform".into());
+            }
+            config.policy.validate().map_err(str::to_owned)?;
+            let model = file_ref(&config.model_path, control)?;
+            Ok::<_, String>(linewise_core::native_stage::NativeAcousticConfig {
+                model,
+                policy: config.policy,
+            })
+        })
+        .transpose()?;
+    let binding = NativeAlignmentBinding {
+        model,
+        recipe_hash,
+        acoustic,
+    };
     stages
         .bind_alignment_model(request_id, envelope, &binding)
         .map(Some)
@@ -209,6 +238,7 @@ impl NativeCtcProvider {
             NativeStageOperation::Align {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
+                acoustic: self.binding.acoustic.clone(),
                 sentences: input.sentences,
                 language: input.language,
             },
@@ -487,7 +517,7 @@ pub async fn import_text(
             root,
             broker,
             platform,
-            stages,
+            stages: stages.clone(),
             queue: app.processing_queue_repo(),
             cancellation,
         }) as Arc<dyn RawProvider>
@@ -535,9 +565,62 @@ pub async fn import_text(
                 source,
                 &config.job_root.join("media"),
             )
-            .map_err(linewise_app::AppError::Invalid)
+            .map_err(linewise_app::AppError::Invalid)?;
+            if binding
+                .as_ref()
+                .is_some_and(|binding| binding.acoustic.is_some())
+            {
+                attach_acoustic_ranges(app, result, stages.as_ref(), &job.command.request_id)
+                    .map_err(linewise_app::AppError::Invalid)?;
+            }
+            Ok(())
         },
     )
     .await
     .map_err(|e| e.to_string())
+}
+
+fn attach_acoustic_ranges(
+    app: &App,
+    result: &CommandResult,
+    stages: &dyn NativeStageRepo,
+    request_id: &str,
+) -> Result<(), String> {
+    let records = stages.list_for_job(request_id).map_err(|e| e.to_string())?;
+    let record = records
+        .iter()
+        .rev()
+        .find(|record| {
+            record.state == linewise_core::native_stage::NativeStageState::Stopped
+                && matches!(record.request.operation, NativeStageOperation::Align { .. })
+                && record.artifact.is_some()
+        })
+        .ok_or("saved acoustic alignment missing")?;
+    let artifact = &record
+        .artifact
+        .as_ref()
+        .ok_or("saved alignment artifact missing")?
+        .file;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    if file_ref(std::path::Path::new(&artifact.path), &control)? != *artifact {
+        return Err("saved acoustic alignment changed".into());
+    }
+    let raw = std::fs::read(&artifact.path).map_err(|_| "saved acoustic alignment unreadable")?;
+    let response: linewise_media::alignment::AlignmentResponse =
+        serde_json::from_slice(&raw).map_err(|_| "saved acoustic alignment invalid")?;
+    let boundaries = response
+        .acoustic_boundaries
+        .ok_or("saved acoustic ranges missing")?;
+    let mut assets = app
+        .media_assets(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic audio assets missing")?;
+    let duration = assets
+        .contract
+        .source_pcm_samples
+        .saturating_mul(1000)
+        .div_ceil(u64::from(assets.contract.sample_rate_hz));
+    boundaries.validate(duration).map_err(str::to_owned)?;
+    assets.acoustic_boundaries = Some(boundaries);
+    app.register_media(&assets).map_err(|e| e.to_string())
 }

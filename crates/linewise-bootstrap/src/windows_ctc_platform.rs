@@ -48,6 +48,9 @@ impl WindowsCtcPlatform {
     }
 }
 impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn supports_acoustic_boundaries(&self) -> bool {
+        true
+    }
     fn uses_host_source_decoder(&self) -> bool {
         true
     }
@@ -74,6 +77,10 @@ impl NativeAudioPlatform for WindowsCtcPlatform {
                 content_hash(include_bytes!("speech.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+                content_hash(include_bytes!(
+                    "../../linewise-core/src/acoustic_boundary.rs"
+                )),
             ))
             .map_err(|_| "ctc_onnx_recipe_invalid")?,
         ))
@@ -132,6 +139,7 @@ impl OnnxPort {
         let NativeStageOperation::Align {
             pcm,
             model,
+            acoustic,
             sentences,
             language,
         } = &permit.request.operation
@@ -149,7 +157,7 @@ impl OnnxPort {
         {
             return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
         }
-        let raw = match OnnxCtcRuntime::open(
+        let mut raw = match OnnxCtcRuntime::open(
             &OnnxCtcConfig {
                 runtime_library: self.runtime.clone(),
                 model_path: model.path.clone().into(),
@@ -167,6 +175,68 @@ impl OnnxPort {
                 &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
             )?,
         };
+        if let Some(acoustic) = acoustic {
+            // Retain completed CTC evidence before parsing or a second model.
+            let mut evidence = std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(Path::new(&permit.output_path).with_extension("ctc.json"))?;
+            evidence.write_all(&raw)?;
+            evidence.sync_all()?;
+            drop(evidence);
+            let mut response: linewise_media::alignment::AlignmentResponse =
+                serde_json::from_slice(&raw)?;
+            if let Some(subtitle) = response.subtitle.as_ref() {
+                // align_segments_raw consumes/drops CTC before VAD starts.
+                let refined = linewise_media::vad_onnx::refine_audio(
+                    &self.runtime,
+                    &linewise_media::vad_onnx::SileroConfig {
+                        model_path: acoustic.model.path.clone().into(),
+                        model_sha256: acoustic.model.sha256.clone(),
+                        policy: acoustic.policy,
+                    },
+                    Path::new(&pcm.path),
+                    subtitle,
+                    cancel,
+                );
+                response.acoustic_boundaries = Some(match refined {
+                    Ok(boundaries) => boundaries,
+                    Err(error) => {
+                        // A cancelled/failed refinement cannot erase the completed
+                        // alignment. The caller still enforces cancellation.
+                        use linewise_core::acoustic_boundary::{
+                            AcousticBoundaries, BoundaryIssue, SentencePlaybackRange, TimeRange,
+                        };
+                        response.reason = Some(error.code().into());
+                        AcousticBoundaries {
+                            recipe: format!(
+                                "{}:unavailable:{}",
+                                linewise_core::acoustic_boundary::BOUNDARY_RECIPE,
+                                error.code()
+                            ),
+                            model_sha256: acoustic.model.sha256.clone(),
+                            policy: acoustic.policy,
+                            sentences: subtitle
+                                .cues
+                                .iter()
+                                .map(|cue| {
+                                    let evidence = TimeRange {
+                                        start_ms: cue.start_ms,
+                                        end_ms: cue.end_ms,
+                                    };
+                                    SentencePlaybackRange {
+                                        evidence,
+                                        playback: evidence,
+                                        issues: vec![BoundaryIssue::AcousticUnavailable],
+                                    }
+                                })
+                                .collect(),
+                        }
+                    }
+                });
+                raw = serde_json::to_vec(&response)?;
+            }
+        }
         // ORT Session and RunOptions have returned/dropped before publication.
         // Complete raw is retained even when cancellation arrived after inference.
         let output = Path::new(&permit.output_path);
@@ -270,6 +340,7 @@ mod tests {
         let request = NativeStageRequest::new(
             content_hash(b"control"),
             NativeStageOperation::Align {
+                acoustic: None,
                 pcm: source.clone(),
                 model: source,
                 sentences: vec!["Hello world.".into()],
