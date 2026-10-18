@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **7720 Android整合诊断包已保数据升级并正常启动。** 构建原97724实际0，1041输入不变，双ABI/16KiB/默认loader/通知检查通过；APK SHA256 `31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513`。root安装12599实际0，正常am start后PID3796、前台窗口为正式OMP，详见 `validation/android-integration-startup-7720dcbc-20261018-01.json`。仅本诊断包开启默认关闭的数值播放trace；开发签名、不作为发行身份确认。未自动播放/录音，选句及换模式实听仍待用户复测，人工0/5、44/65不变。Windows使用既有geek-client-source-01/W缓存从同一7720构建；用户另授权清理旧编译缓存，当前两端缓存、主target/debug和GLM可能使用的主app build/.dart_tool明确保护，源/模型/课程/原件/DB/包/验证证据不删。
+
 - **整合前最终批已验证：仍44/65。** Rust `1fc4470` 全workspace723通过/20显式忽略，严格Clippy0；完整Flutter209通过/31环境skip、完整分析0，88输入前后不变。详见 `validation/speech-services-workspace-20261018-07.json`、`validation/speech-client-final-regression-20261018-01.json`。波形7控件与小屏18场景通过；模拟窗口不等于真机性能。选轨缺陷已实际复现并窄修（85eaef1）：目标audio==source也执行既有URI选轨，之后seek共享绝对时间；WAV同源/WAV外轨/MP4三真实播放器对照通过。该缺陷不是已证实的Android归零根因，下一包开启默认关闭的OMP_PLAYBACK_TRACE诊断，人工仍0/5。不重写Rust模式算法，不引入单句偏移/双书签。
 
 - **真实云短课结算已通过，清洗降级单列。** 新同源host1fc4470、原64795实际0，37.365秒、3句、9份原响应全部attempt1，导入和Prepare均Completed；重开同UUID无新dispatch，业务digest与导出不变，两个actor正常退出且reader join。正式 `validation/real-cloud-course-short-20261018-02.json`。Eleven词戳存在但confidence为空，句3实际Delete又无grounded/ts，故静音计划为空，raw=clean；不能把这轮降级归因为‘无词戳’，也不能宣称静音/全面um过滤已通过。原01结算失败和02初始化失败均保留。下一步构建两端固定整合包；Windows导入/进度取消恢复/设置重启三GUI项由用户明确交GLM，任务书 `validation/tasks/glm53-windows-gui-closeout.md`，不重复逐供应商整课或未经协调派发新云课。

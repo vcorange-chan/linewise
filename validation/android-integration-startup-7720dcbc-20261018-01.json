@@ -1,0 +1,45 @@
+{
+  "validation_id": "android-integration-startup-7720dcbc-20261018-01",
+  "observed_at_utc": "2026-10-18T13:55:04.7587408Z",
+  "source_commit": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+  "device": "Samsung SM-X520 / R5GL112SCMN",
+  "apk_sha256": "31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513",
+  "installation": {
+    "log": "target/android-listening-7720dcbc-20261018-01/install-01.log",
+    "result": "Success",
+    "method": "adb install -r",
+    "exit_code": 0
+  },
+  "startup": {
+    "pid": "3796",
+    "public_navigation_labels": [],
+    "hierarchy_node_count": 43,
+    "method": "normal am start, no force-stop",
+    "exit_code": 0,
+    "foreground_window": "dev.linewise.linewise_app/dev.linewise.linewise_app.MainActivity"
+  },
+  "playback_trace_enabled": true,
+  "manual_playback_retest": "pending",
+  "manual_materials_passed": "0/5",
+  "limits": [
+    "No playback or recording started.",
+    "Startup and readable public UI do not prove all bridge interfaces or course/settings persistence.",
+    "No secret fields or full UI XML retained; temporary device hierarchy removed.",
+    "Developer-signed diagnostic candidate; default production trace remains disabled.",
+    "First /dev/tty UI-dump attempt returned no XML; standard temporary-file dump used instead."
+  ],
+  "status": "installed_and_foreground_manual_retest_pending",
+  "build_receipt": {
+    "build_exit_code": 0,
+    "tracked_inputs": 1041,
+    "source_inputs_unchanged": true,
+    "sha256": "46e9405dad6b8cada3ad7d1e403a138dba7288d5827d54cb0b7030c6e20bf2ef",
+    "path": "target/geek-speech-release-20261018-01/android-build-04-result.json"
+  },
+  "static_postcheck": {
+    "distribution_ready": false,
+    "developer_certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+    "sha256": "50a3f8c6195995b172a38825fb79b4c6322d2e4fbf29e95079af87468daa0025",
+    "path": "target/geek-speech-release-20261018-01/android-build-04-postcheck.json"
+  }
+}
