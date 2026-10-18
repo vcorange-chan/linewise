@@ -78,16 +78,29 @@ impl NativeStagePort for Native {
                 ..
             } => {
                 self.align.fetch_add(1, Ordering::SeqCst);
-                assert_eq!(sentences, &["Hello world."]);
+                assert!(sentences == &["Hello world."] || sentences == &["Um hello world."]);
                 if self.block_media.swap(false, Ordering::SeqCst) {
                     std::fs::write(&self.media_path, b"controlled directory collision").unwrap();
                 }
                 let mut response: serde_json::Value = serde_json::from_slice(br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#).unwrap();
+                if sentences == &["Um hello world."] {
+                    response["subtitle"]["cues"][0]["text"] = "Um hello world.".into();
+                    response["subtitle"]["cues"][0]["words"] = serde_json::json!([
+                        {"start_ms":0,"end_ms":400,"text":"Um","confidence":1.0},
+                        {"start_ms":450,"end_ms":650,"text":"hello","confidence":1.0},
+                        {"start_ms":700,"end_ms":1000,"text":"world.","confidence":1.0}
+                    ]);
+                }
                 if let Some(acoustic) = acoustic {
                     response["subtitle"]["cues"][0]["start_ms"] = 100.into();
                     response["subtitle"]["cues"][0]["end_ms"] = 900.into();
                     response["subtitle"]["cues"][0]["words"][0]["start_ms"] = 100.into();
-                    response["subtitle"]["cues"][0]["words"][1]["end_ms"] = 900.into();
+                    let last = response["subtitle"]["cues"][0]["words"]
+                        .as_array()
+                        .unwrap()
+                        .len()
+                        - 1;
+                    response["subtitle"]["cues"][0]["words"][last]["end_ms"] = 900.into();
                     // Declared acoustic output tests transport/persistence only.
                     // No fake ONNX inference is presented as a real model run.
                     response["acoustic_boundaries"] = serde_json::json!({
@@ -401,6 +414,265 @@ fn folder() -> PathBuf {
     ));
     std::fs::create_dir(&p).unwrap();
     p
+}
+
+struct PrepareResponses(std::sync::Mutex<Vec<String>>);
+#[async_trait]
+impl RawProvider for PrepareResponses {
+    fn identity(&self) -> &str {
+        "declared-native-prepare-v1"
+    }
+    async fn send(&self, _: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let value: serde_json::Value = serde_json::from_slice(request).unwrap();
+        let operation = value["operation"].as_str().unwrap();
+        self.0.lock().unwrap().push(operation.into());
+        Ok(match operation {
+            "group_fragments" => br#"{"sentences":["Um hello world."]}"#.to_vec(),
+            "rewrite_sentence" => br#"{"schema_version":2,"ops":[{"op":"delete","src_span":{"start":0,"end":3},"new_text":null,"ts":null,"grounded":null,"reason":"filler"},{"op":"keep","src_span":{"start":3,"end":15},"new_text":null,"ts":null,"grounded":null,"reason":null}]}"#.to_vec(),
+            "verify_equivalence" => br#"{"verdict":"pass"}"#.to_vec(),
+            "translate" => br#"{"translation":"Declared translation."}"#.to_vec(),
+            _ => panic!("unexpected integration operation {operation}"),
+        })
+    }
+}
+fn saved_native_prepare_evidence(db: &std::path::Path) -> (Vec<(String, Vec<u8>)>, Vec<Vec<u8>>) {
+    let connection = rusqlite::Connection::open(db).unwrap();
+    let mut raw = connection
+        .prepare("SELECT hash,bytes FROM raw_responses ORDER BY hash")
+        .unwrap();
+    let raw = raw
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let mut stages = connection
+        .prepare("SELECT record FROM native_stages ORDER BY stage_id")
+        .unwrap();
+    let stages = stages
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    (raw, stages)
+}
+
+#[test]
+fn integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_native_acoustics() {
+    let root = folder();
+    let db = root.join("state.sqlite");
+    let text = root.join("source.txt");
+    let audio = root.join("source.wav");
+    let model = root.join("model.onnx");
+    let vad = root.join("silero.onnx");
+    std::fs::write(&text, b"Um hello world.").unwrap();
+    wave(&audio);
+    std::fs::write(&model, b"declared CTC identity, not weights").unwrap();
+    std::fs::write(&vad, b"declared VAD identity, not weights").unwrap();
+    let jobs = root.join("jobs");
+    std::fs::create_dir(&jobs).unwrap();
+    let native = Arc::new(Native {
+        decode: AtomicUsize::new(0),
+        align: AtomicUsize::new(0),
+        unavailable: AtomicBool::new(false),
+        decode_failure: AtomicBool::new(false),
+        block_media: AtomicBool::new(false),
+        media_path: jobs.join("media"),
+    });
+    let responses = Arc::new(PrepareResponses(std::sync::Mutex::new(vec![])));
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(&db, responses.clone()).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "integrated-native-first".into(),
+        Arc::new(HostDecoder(Platform(native.clone()))),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(responses.clone())).unwrap();
+    let import_id = "019a0000-0000-7000-8000-000000001891";
+    handle
+        .enqueue(
+            ProcessingCommand::NativeTextFile {
+                request: TextFileRequest {
+                    idempotency_key: import_id.into(),
+                    source_path: text.clone(),
+                    language: "en".into(),
+                    audio_path: Some(audio.clone()),
+                },
+                config: NativeCtcConfig {
+                    model_path: model.clone(),
+                    job_root: jobs,
+                    decode: None,
+                    acoustic: Some(linewise_bootstrap::native_alignment::NativeVadConfig {
+                        model_path: vad.clone(),
+                        policy: Default::default(),
+                    }),
+                },
+            },
+            100,
+            &ProcessControl::default(),
+        )
+        .unwrap();
+    let imported = futures::executor::block_on(handle.wait(import_id)).unwrap();
+    assert_eq!(
+        imported.state,
+        TaskLifecycle::Completed,
+        "{:?}",
+        imported.failure
+    );
+    let result: serde_json::Value =
+        serde_json::from_slice(imported.result.as_ref().unwrap()).unwrap();
+    let material_id = result["material_id"].as_str().unwrap().to_owned();
+    let (original_assets, original_material) = {
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let material = app.material(&material_id).unwrap().unwrap();
+        let assets = app.media_assets(&material_id).unwrap().unwrap();
+        assert!(assets.acoustic_boundaries.is_some());
+        assert!(assets.acoustic_media_identity.is_some());
+        app.save_playback(linewise_app::playback::SavePlaybackRequest {
+            request_id: "019a0000-0000-7000-8000-000000001892".into(),
+            material_id: material_id.clone(),
+            sentence_id: material.sentence_ids()[0].clone(),
+            position_ms: 50,
+            mode: linewise_core::playback::PlaybackMode::Intensive,
+            pending_mode: None,
+            rate: 1.0,
+            now_ms: 101,
+        })
+        .unwrap();
+        (assets, material)
+    };
+    let raw = PathBuf::from(&original_assets.raw_audio_path);
+    let raw_bytes = std::fs::read(&raw).unwrap();
+    std::fs::write(
+        &raw,
+        b"owned deterministic media failure after semantic results",
+    )
+    .unwrap();
+    let prepare_id = "019a0000-0000-7000-8000-000000001893";
+    let prepare = ProcessingCommand::Prepare {
+        request: linewise_app::preparation::PrepareCourseRequest {
+            request_id: prepare_id.into(),
+            material_id: material_id.clone(),
+            target_language: "zh".into(),
+        },
+    };
+    handle
+        .enqueue(prepare.clone(), 102, &ProcessControl::default())
+        .unwrap();
+    let failed = futures::executor::block_on(handle.wait(prepare_id)).unwrap();
+    assert_eq!(failed.state, TaskLifecycle::NeedsManual);
+    assert_eq!(
+        failed.failure.as_ref().unwrap().code,
+        "media.preparation_failed"
+    );
+    {
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let course = app.course(&material_id).unwrap();
+        assert_eq!(course.sentences[0].clean_text, "hello world.");
+        assert_eq!(
+            course.sentences[0].translation.as_deref(),
+            Some("Declared translation.")
+        );
+        assert!(!app.audio_plan(&material_id).unwrap().spans.is_empty());
+        assert_eq!(
+            app.media_assets(&material_id).unwrap().unwrap(),
+            original_assets
+        );
+    }
+    let calls = responses.0.lock().unwrap().clone();
+    assert_eq!(
+        calls,
+        [
+            "group_fragments",
+            "rewrite_sentence",
+            "verify_equivalence",
+            "translate"
+        ]
+    );
+    let evidence = saved_native_prepare_evidence(&db);
+    assert_eq!(native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 0);
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    std::fs::write(&raw, &raw_bytes).unwrap();
+    for source in [&text, &audio, &model, &vad] {
+        std::fs::remove_file(source).unwrap();
+    }
+    native.unavailable.store(true, Ordering::SeqCst);
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(&db, responses.clone()).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "integrated-native-reopen".into(),
+        Arc::new(HostDecoder(Platform(native.clone()))),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(responses.clone())).unwrap();
+    let current = handle.get(prepare_id).unwrap().unwrap();
+    handle.resume(prepare_id, current.revision).unwrap();
+    let done = futures::executor::block_on(handle.wait(prepare_id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    {
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let rebuilt = app.media_assets(&material_id).unwrap().unwrap();
+        assert_eq!(
+            original_assets.acoustic_boundaries,
+            rebuilt.acoustic_boundaries
+        );
+        assert_eq!(
+            original_assets.acoustic_media_identity,
+            rebuilt.acoustic_media_identity
+        );
+        assert_ne!(original_assets.rendered_sha256, rebuilt.rendered_sha256);
+        assert_eq!(std::fs::read(&rebuilt.raw_audio_path).unwrap(), raw_bytes);
+        assert_eq!(
+            rebuilt.contract.source_pcm_samples,
+            rebuilt.contract.rendered_pcm_samples
+        );
+        assert!(!rebuilt.contract.mute_spans.spans.is_empty());
+        linewise_media::wav::verify_rendered(
+            std::path::Path::new(&rebuilt.clean_audio_path),
+            &rebuilt.contract,
+            &ProcessControl::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            app.material(&material_id).unwrap().unwrap(),
+            original_material
+        );
+        let bookmark = app
+            .playback(
+                &material_id,
+                linewise_app::playback::PlaybackIntent::Snapshot {},
+            )
+            .unwrap();
+        assert_eq!(
+            (bookmark.start_ms, bookmark.end_ms, bookmark.position_ms),
+            (0, 1000, 50)
+        );
+        assert!(!bookmark.playing);
+    }
+    assert_eq!(saved_native_prepare_evidence(&db), evidence);
+    assert_eq!(*responses.0.lock().unwrap(), calls);
+    assert_eq!(native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        handle
+            .enqueue(prepare, 103, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    assert_eq!(*responses.0.lock().unwrap(), calls);
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
+    std::fs::remove_dir_all(root).unwrap();
 }
 fn wave(path: &std::path::Path) {
     let mut b = Vec::new();

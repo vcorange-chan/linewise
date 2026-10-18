@@ -1,0 +1,37 @@
+# 下一版与首版共用功能：隔离整合预览
+
+本树 `C:/Users/1/Documents/OMP/working/native-release-preview` / `codex/native-release-preview`，从已验证媒体范围修复 `b8fffe40f4a87804337311cfa57b754a691ab3b2` 分出。主线、`native-offline-next` 正在构建的冻结树、已验证 `native-media-preservation` 及两端2c5交付包均不改。
+
+## 采用的最小整批
+
+8509到首版2c5之间八条提交中，只有两批生产变更需要接入，其余为历史验收或交接，不为获取一个文件而把整段历史重放。
+
+1. `a62fc151ef6d31bb8b81e1be7e5e2c5083adc696` → `f9bc665`：音频/Prepare媒体完成和同UUID恢复，连同共享API签名、薄Dart配置/提示及控制整批接入。
+2. `2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46` → `431f409`：受限清洗、已保存原件解包分类、可选候选拒绝后保原句及相应控制整批接入。
+
+使用 `cherry-pick -x`，未合并主线。a62生产自动合并；2c5只有DEVELOPMENT/PROGRESS插入位置冲突，保留各自实际新增历史段落，不引入未选择父提交的上下文、不用整文件ours/theirs。核心 `acoustic_boundary` 与 `basic_cleanup` 两导出都在。
+
+## 静态衔接
+
+`Prepare` → `prepare_course_with_completion` → `complete_prepared_media` → `complete_audio_media` → `attach_text_media` → 必要时 `attach_pcm`。媒体成功后才写完成收条；合法Um清洗改变静音计划时，重制 clean 保留同PCM/原始词证据绑定的声学播放范围。纯字幕不造媒体，公开 `media.not_prepared`、`media.preparation_failed` 错误保持。
+
+静态比较结果：首版的 audio_import/preparation/executor/app-lib、file_commands/processing_queue/speech、basic_cleanup八个生产路径与2c5完全相同；新增身份绑定的 execution/alignment/native_alignment/storage四路径与b8fffe4完全相同。媒体工厂与播放代码逐段保留双方功能，未为无冲突丢掉completion回调。
+
+## 唯一新增整合控制（尚未运行）
+
+`tests/native_alignment.rs::integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_native_acoustics` 复用原生stage夹具和真实SQLite/PCM：
+
+- 原生TXT导入保存Align原件和声明式声学输出，单次Align，书签位于0–100ms声学余量。
+- 现有Prepare真实派发声明式rewrite/独立verify/translate响应，合法Um删除改变clean。
+- 在媒体尾部注入owned raw读取失败，文本/原件已保存而无成功收条；修复自有测试文件、冷开后同UUID继续。
+- 不再分组/Align/rewrite/verify/translate，原始Material/原件/stage记录不变、clean实际改变、范围/身份及50ms书签仍可恢复；无模型文件时也只修媒体尾段。
+
+这不是实际云/模型/试听。生产功能不新增请求或运行协议；测试只增加原生夹具支持的另一句有据Um文本。
+
+## 当前状态和后续窗口
+
+**已做：** 两批源码预览、逐段文档冲突处理、rustfmt、diff --check、生产路径静态比较。**未做：** 预览编译/测试/Clippy/Flutter/新包/安装/人工试听。之前b8fffe4的4＋7控制与strict只属于其原源版本，不冒充本整合版通过。
+
+下一步等独立Windows打包owner释放重型窗口后，另行固定本树source SHA、独立target、offline/单job，仅跑上述新增整合控制及受影响audio_media_completion/native_alignment、对应strict；不跑真实模型、不重做每家供应商或完整SDK。此前Windows原生Align-only fixture修正07377eb可在需要跑相应native合同前独立继承，当前不为test-only改动提前构建。
+
+schema20升级/回退边界仍按下一版决策记录，不能把本预览安装到现用schema19库或修改user_version绕保护；当前没有额外产品裁定，也没有把延期项勾成完成。
