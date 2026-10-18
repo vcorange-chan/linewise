@@ -971,8 +971,9 @@ class MediaKitDevice implements PlaybackDevice {
       return;
     }
     if (binding?.sameGeneration(_blocked) != true) _blocked = null;
-    final previousBinding = PlaybackBinding.fromView(_last);
-    final wasPlaying = _last['playing'] == true;
+    final previousView = _last;
+    final previousBinding = PlaybackBinding.fromView(previousView);
+    final wasPlaying = previousView['playing'] == true;
     _last = view;
     final audio = view['audio_path'] as String?;
     if (audio == null) {
@@ -1033,6 +1034,37 @@ class MediaKitDevice implements PlaybackDevice {
       final trackChanged = _audio != audio;
       final rearm =
           !binding.sameGeneration(previousBinding) || view['seek_ms'] != null;
+      final native = player.platform;
+      // Preserve EOF before changing `end`. A lost Ended reply may carry only
+      // the new shared position, without another explicit seek command.
+      final resumeAtEof =
+          nativeRanges &&
+          native is NativePlayer &&
+          rearm &&
+          !changed &&
+          !trackChanged &&
+          view['playing'] == true &&
+          view['seek_ms'] == null &&
+          await _commands.observe(
+                epoch,
+                () => native.getProperty('eof-reached'),
+              ) ==
+              'yes';
+      // Mode changes keep the same clean stream and position. A new policy
+      // generation changes its end boundary, not a running player's transport.
+      // Native EOF still needs the existing explicit reconciliation below.
+      final modeBoundaryOnly =
+          wasPlaying &&
+          view['playing'] == true &&
+          previousBinding?.materialId == binding.materialId &&
+          previousView['sentence_id'] == view['sentence_id'] &&
+          previousView['mode'] != view['mode'] &&
+          previousView['position_ms'] == view['position_ms'] &&
+          previousView['rate'] == view['rate'] &&
+          view['seek_ms'] == null &&
+          !changed &&
+          !trackChanged &&
+          !resumeAtEof;
       if (_tracing && (rearm || changed || trackChanged)) {
         _trace(
           'apply_current',
@@ -1047,7 +1079,10 @@ class MediaKitDevice implements PlaybackDevice {
       }
       // Pause before seek/track IO so a late boundary cannot keep playing while
       // a new track opens. Timing probes read the frozen clock before any seek.
-      if (view['playing'] != true || changed || trackChanged || rearm) {
+      if (view['playing'] != true ||
+          changed ||
+          trackChanged ||
+          (rearm && !modeBoundaryOnly)) {
         _trace('pause', epoch, view);
         await _commands.pause(epoch);
         _trace('pause_confirmed', epoch, view);
@@ -1058,23 +1093,6 @@ class MediaKitDevice implements PlaybackDevice {
           });
         }
       }
-      final native = player.platform;
-      // An Ended reply can be lost after Rust has already advanced an AB
-      // generation. Its retried snapshot has no seek command. Preserve native
-      // EOF before changing `end`, then reconcile to that snapshot's position.
-      final resumeAtEof =
-          nativeRanges &&
-          native is NativePlayer &&
-          rearm &&
-          !changed &&
-          !trackChanged &&
-          view['playing'] == true &&
-          view['seek_ms'] == null &&
-          await _commands.observe(
-                epoch,
-                () => native.getProperty('eof-reached'),
-              ) ==
-              'yes';
       if (changed) {
         await _commands.run(epoch, () {
           _trace('open', epoch, view);
@@ -1140,7 +1158,7 @@ class MediaKitDevice implements PlaybackDevice {
         // media_kit.play() rewinds completed media to zero; an observation must
         // never become a fresh Play. Rust issues a new generation for explicit
         // Play/AB restart, while reopened media still needs its initial Play.
-        if (rearm || changed || trackChanged) {
+        if ((rearm && !modeBoundaryOnly) || changed || trackChanged) {
           if (onNativeLog != null) {
             final eof = await _commands.observe(
               epoch,

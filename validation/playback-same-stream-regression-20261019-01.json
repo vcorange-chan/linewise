@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "status": "passed_targeted_transport_checks_only",
+  "recorded_utc": "2026-10-18T14:25:59.900139+00:00",
+  "scope": "Confirmed same-clean-stream Mode contract, deterministic Dart transport controls and real media_kit/libmpv silent host runs. Rust business policy is validated separately; no Android retest or hearing/precision acceptance here.",
+  "source_snapshot": {
+    "apps/linewise_app/lib/src/workspace/platform.dart": {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 45631,
+      "sha256": "0b21caaf44cb8a04a42e87f6e08d6d6f378a6ec01cb03b0c8fdb987a0ae62345"
+    },
+    "apps/linewise_app/test/media_kit_projection_test.dart": {
+      "path": "apps/linewise_app/test/media_kit_projection_test.dart",
+      "bytes": 14186,
+      "sha256": "8ad3d734fb16d8c9c8abecadbcf6b10cf4c2d8e432cb1aee5611eb6270e70c10"
+    },
+    "apps/linewise_app/test/media_kit_native_mode_test.dart": {
+      "path": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "bytes": 13920,
+      "sha256": "fb2a52dfbc062779deb0d230dd60a5bac9220f0a6591bdc4515a45cb8c6c1ccd"
+    }
+  },
+  "change": "Only an unchanged running stream with the same material/sentence/file/position/rate, no seek, a changed Mode and no native EOF avoids redundant pause/play; it still updates native end and generation arming. True Play/Pause/source/track/seek/rate and EOF reconciliation keep command ordering and epoch fencing.",
+  "device_trace_findings": {
+    "mode_stall": {
+      "path": "target/android-listening-7720dcbc-20261018-01/playback-events-mode-stall.json",
+      "bytes": 168603,
+      "sha256": "026aa0884be98824bff341ecc3803d6bae6ff72e8fea25fd1b273d54389bf3bd"
+    },
+    "initial_select2": {
+      "path": "target/android-listening-7720dcbc-20261018-01/playback-events-after-select2.json",
+      "bytes": 51711,
+      "sha256": "49c73209e7ac608034cac0f98a57fffcef311bb5f6fa0d318a1bf4396f8b929b"
+    },
+    "facts": "Initial select2 generations 1-3 progressed and naturally stopped. Generations 35-43 issued Play after a source-changing Mode but clocks stayed null; native end was also missing in several observations. This does not establish a missing Play command.",
+    "hypothesis_boundary": "media_kit on_unload resets end after asynchronous open; that is a concrete lifecycle risk, not proven here as the unique Android stall cause. The new shared Mode contract removes its unnecessary mode-driven reopen path."
+  },
+  "red_control": {
+    "actual_exit_code": 1,
+    "passed": 0,
+    "failed": 1,
+    "log": {
+      "path": "target/playback-same-stream-20261019-01/before-01.log",
+      "bytes": 788,
+      "sha256": "a6847128f64f9fa0e274df709c0e675d6481edb363ee8845160589928ee535b5"
+    },
+    "execution": {
+      "path": "target/playback-same-stream-20261019-01/before-exit-01.json",
+      "bytes": 284,
+      "sha256": "22398f093a1b24d954e4f7fa410017e2d08ac7e703b6e5118c92a5fe98f69bcb"
+    },
+    "expected": "No transport command for a running same-stream Mode-only change",
+    "actual": [
+      "pause",
+      "play"
+    ],
+    "baseline_platform_git_commit": "acd50ad97ee242280b9f70d1f4fc00cda5737a3b",
+    "baseline_platform_git_blob_sha256": "5b28014d5fc5258ed163bf8bc8850fe06a0d33a8f26c54ad891049e355b01a37",
+    "test_snapshot_limitation": "No independent before-run test byte snapshot; current test was extended after this single-case red run. Baseline production implementation is identified by its Git blob."
+  },
+  "green_controls": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0,
+    "flutter_actual_exit_code": 0,
+    "log": {
+      "path": "target/playback-same-stream-20261019-01/after-01.log",
+      "bytes": 7107,
+      "sha256": "413327ee53aacc03692df1949892951d5dc0f27d6bef9c73c0c905999dd0a889"
+    },
+    "execution": {
+      "path": "target/playback-same-stream-20261019-01/after-result-01.json",
+      "bytes": 1342,
+      "sha256": "a2cced9823a75a8631f00feac1c12ceafef0e98ad76ec9924150608136ef210f"
+    },
+    "inputs": {
+      "path": "target/playback-same-stream-20261019-01/after-inputs-01.json",
+      "bytes": 2336,
+      "sha256": "7bbe8a852d91b616578e485e60089caa6343ecb750c2080eb2544ab85a4949eb"
+    },
+    "groups": {
+      "projection": 9,
+      "command_broker": 14,
+      "range_events": 7,
+      "real_native_modes": 4
+    },
+    "production_source_unchanged_during_run": true,
+    "native_inputs_unchanged": true,
+    "retained": "Late Clock cannot replay EOF; once-only Ended delivery; lost AB reply generation reconciliation; paused Play and explicit track URI ordering."
+  },
+  "native_runs": [
+    {
+      "variant": "same_clean_stream",
+      "proof": {
+        "path": "target/playback-same-stream-20261019-01/native/actual-396e9a3c/probe.json",
+        "bytes": 44209,
+        "sha256": "df2d8b81962e0ee9524bbd0cf6bb318cc37e16ed976c23a65af0a8be338887ba"
+      },
+      "native_errors": [],
+      "open_count": 1,
+      "audio_track_count": 1,
+      "observations": [
+        {
+          "phase": "first Select sentence 2 after EOF",
+          "time_pos_seconds": 5.094786,
+          "audio_pts_seconds": 5.121139,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        },
+        {
+          "phase": "switch continuous",
+          "time_pos_seconds": 5.320628,
+          "audio_pts_seconds": 5.397461,
+          "native_end_seconds": 20.16,
+          "pause": "no"
+        },
+        {
+          "phase": "select intensive sentence 2",
+          "time_pos_seconds": 5.645048,
+          "audio_pts_seconds": 5.671511,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        },
+        {
+          "phase": "continuous resumes after intensive EOF",
+          "time_pos_seconds": 12.666193,
+          "audio_pts_seconds": 12.686833,
+          "native_end_seconds": 20.16,
+          "pause": "no"
+        }
+      ]
+    },
+    {
+      "variant": "video_source",
+      "proof": {
+        "path": "target/playback-same-stream-20261019-01/native/actual-6c16dc6f/probe.json",
+        "bytes": 34894,
+        "sha256": "dde590b06f3163aa9268b82658b586cb1622eae3e12597faf014f17bffb4c1ef"
+      },
+      "native_errors": [],
+      "open_count": 1,
+      "audio_track_count": 3,
+      "observations": [
+        {
+          "phase": "first Select sentence 2 after EOF",
+          "time_pos_seconds": 5.133333,
+          "audio_pts_seconds": 5.116286,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        },
+        {
+          "phase": "switch continuous",
+          "time_pos_seconds": 5.4,
+          "audio_pts_seconds": 5.378109,
+          "native_end_seconds": 20.16,
+          "pause": "no"
+        },
+        {
+          "phase": "select intensive sentence 2",
+          "time_pos_seconds": 5.133333,
+          "audio_pts_seconds": 5.113154,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        }
+      ]
+    },
+    {
+      "variant": "source_equals_raw",
+      "proof": {
+        "path": "target/playback-same-stream-20261019-01/native/actual-6eb03f24/probe.json",
+        "bytes": 38334,
+        "sha256": "e1f7387e67e178fac8732d98cd8ff43c5f8a6a828173e970312a7b3fcbd2f3c8"
+      },
+      "native_errors": [],
+      "open_count": 1,
+      "audio_track_count": 4,
+      "observations": [
+        {
+          "phase": "first Select sentence 2 after EOF",
+          "time_pos_seconds": 5.09915,
+          "audio_pts_seconds": 5.119574,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        },
+        {
+          "phase": "switch continuous",
+          "time_pos_seconds": 5.346756,
+          "audio_pts_seconds": 5.369133,
+          "native_end_seconds": 20.16,
+          "pause": "no"
+        },
+        {
+          "phase": "select intensive sentence 2",
+          "time_pos_seconds": 5.098474,
+          "audio_pts_seconds": 5.117111,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        }
+      ]
+    },
+    {
+      "variant": "external_wav",
+      "proof": {
+        "path": "target/playback-same-stream-20261019-01/native/actual-ea0b3ca3/probe.json",
+        "bytes": 35563,
+        "sha256": "5db4a9cc2ff84b9aaee1dc22dba24faf46e2b0da800af6936096ef8d14e25e72"
+      },
+      "native_errors": [],
+      "open_count": 1,
+      "audio_track_count": 3,
+      "observations": [
+        {
+          "phase": "first Select sentence 2 after EOF",
+          "time_pos_seconds": 5.09842,
+          "audio_pts_seconds": 5.121989,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        },
+        {
+          "phase": "switch continuous",
+          "time_pos_seconds": 5.345886,
+          "audio_pts_seconds": 5.365481,
+          "native_end_seconds": 20.16,
+          "pause": "no"
+        },
+        {
+          "phase": "select intensive sentence 2",
+          "time_pos_seconds": 5.096574,
+          "audio_pts_seconds": 5.119089,
+          "native_end_seconds": 12.421,
+          "pause": "no"
+        }
+      ]
+    }
+  ],
+  "native_proof_scope": {
+    "media_kit": "1.2.6",
+    "audio_output": "null",
+    "video_output": "null",
+    "video_controller_attached": false,
+    "shared_projections": "Explicit transport fixtures, not live Rust policy responses",
+    "same_clean_stream": "source_path:null throughout; initial Select2 only, no extra Select on the paused mode roundtrip; running mode changes add no transport calls; intensive B followed by continuous explicit seek=B resumes after B."
+  },
+  "analysis": {
+    "actual_exit_code": 0,
+    "message": "No issues found!",
+    "log": {
+      "path": "target/playback-same-stream-20261019-01/analyze-02.log",
+      "bytes": 109,
+      "sha256": "dc52734eac1eb8cd38dedee2b442f54b16a410001b3c91d244a446af18bbcf72"
+    },
+    "execution": {
+      "path": "target/playback-same-stream-20261019-01/analyze-exit-02.json",
+      "bytes": 277,
+      "sha256": "47e97c1f5157bba2faaf0bb406cdd7189abc3da68a593414a8ff0b7da543c64b"
+    },
+    "history": {
+      "first_actual_exit_code": 1,
+      "reason": "One unnecessary source! assertion in the native test; removed only that redundant operator after the successful 34 tests. Production platform source and all test expectations unchanged.",
+      "log": {
+        "path": "target/playback-same-stream-20261019-01/analyze-01.log",
+        "bytes": 292,
+        "sha256": "0634306ab97c2e8e914028e9426529adb60de5672357820844b3ed9b3d6636b7"
+      }
+    }
+  },
+  "limitations": [
+    "No APK build/install, device recording/playback, real API, model or GUI operation.",
+    "Silent host transport controls do not establish that the Android user-visible defect is fixed; root must include shared Rust changes and retest the original actions.",
+    "Original trace/evidence files and pre-fix failure logs were not rewritten.",
+    "No millisecond, memory, hearing or full functional acceptance claim."
+  ]
+}

@@ -63,19 +63,29 @@ void main() {
   final source = Platform.environment['LINEWISE_PLAYBACK_WAV'];
   final video = Platform.environment['LINEWISE_PLAYBACK_VIDEO'];
   final proofRoot = Platform.environment['LINEWISE_PLAYBACK_PROOF'];
-  for (final variant in ['external_wav', 'source_equals_raw', 'video_source']) {
+  for (final variant in [
+    'external_wav',
+    'source_equals_raw',
+    'video_source',
+    'same_clean_stream',
+  ]) {
     final sourceEqualsRaw = variant == 'source_equals_raw';
     final videoSource = variant == 'video_source';
+    final sameCleanStream = variant == 'same_clean_stream';
     test(
       'real media_kit mode switches preserve requested audio and shared position ($variant)',
       () async {
-        final mediaSource = videoSource ? video! : source!;
         final output = await Directory(proofRoot!).create(recursive: true);
         final run = await output.createTemp('actual-');
         final raw = sourceEqualsRaw
             ? File(source!)
             : await File(source!).copy('${run.path}/raw.wav');
         final clean = await File(source).copy('${run.path}/clean.wav');
+        final mediaSource = sameCleanStream
+            ? clean.path
+            : videoSource
+            ? video!
+            : source;
         final calls = <Map<String, dynamic>>[];
         final snapshots = <Map<String, dynamic>>[];
         final errors = <String>[];
@@ -112,9 +122,14 @@ void main() {
           'end_ms': 12421,
           'generation': generation,
           'mode': mode,
-          'audio_track': mode == 'intensive' ? 'clean' : 'raw',
-          'audio_path': mode == 'intensive' ? clean.path : raw.path,
-          'source_path': mediaSource,
+          'pending_mode': null,
+          'audio_track': sameCleanStream || mode == 'intensive'
+              ? 'clean'
+              : 'raw',
+          'audio_path': sameCleanStream || mode == 'intensive'
+              ? clean.path
+              : raw.path,
+          'source_path': sameCleanStream ? null : mediaSource,
           'play_until_ms': mode == 'intensive' ? 12421 : 20160,
           'position_ms': position,
           'seek_ms': seek,
@@ -129,7 +144,12 @@ void main() {
           await device.apply(projection);
         }
 
-        Future<void> observe(String phase, String requestedAudio) async {
+        Future<void> observe(
+          String phase,
+          String requestedAudio, {
+          double lower = 4.851,
+          double upper = 12.421,
+        }) async {
           for (final wait in [0, 10, 50, 200]) {
             await Future<void>.delayed(Duration(milliseconds: wait));
             snapshots.add({
@@ -154,10 +174,7 @@ void main() {
           final position = double.parse(last['time-pos'] as String);
           expect(last['seeking'], 'no');
           // Coarse material membership only; never a precision or hearing claim.
-          expect(
-            position,
-            allOf(greaterThanOrEqualTo(4.851), lessThan(12.421)),
-          );
+          expect(position, allOf(greaterThanOrEqualTo(lower), lessThan(upper)));
           expect(
             last['current-tracks/audio/external-filename'],
             Uri.file(requestedAudio).toString(),
@@ -237,7 +254,10 @@ void main() {
             'explicit Play continuous',
             view(7, 'continuous', true, paused),
           );
-          await observe('switch continuous', raw.path);
+          await observe(
+            'switch continuous',
+            sameCleanStream ? clean.path : raw.path,
+          );
           final secondPause =
               (double.parse(await native.getProperty('time-pos')) * 1000)
                   .round();
@@ -249,15 +269,71 @@ void main() {
             'mode intensive keeps position',
             view(9, 'intensive', false, secondPause),
           );
+          if (!sameCleanStream) {
+            await apply(
+              'explicit Select sentence 2',
+              view(10, 'intensive', false, 4851, seek: 4851),
+            );
+          }
           await apply(
-            'explicit Select sentence 2',
-            view(10, 'intensive', false, 4851, seek: 4851),
-          );
-          await apply(
-            'explicit Play selected sentence 2',
-            view(11, 'intensive', true, 4851),
+            sameCleanStream
+                ? 'explicit Play intensive without another Select'
+                : 'explicit Play selected sentence 2',
+            view(11, 'intensive', true, sameCleanStream ? secondPause : 4851),
           );
           await observe('select intensive sentence 2', clean.path);
+          if (sameCleanStream) {
+            final position =
+                (double.parse(await native.getProperty('time-pos')) * 1000)
+                    .round();
+            await apply(
+              'shared current Clock',
+              view(11, 'intensive', true, position),
+            );
+            final transportCalls = calls.length;
+            await apply(
+              'playing Mode continuous, same stream',
+              view(12, 'continuous', true, position),
+            );
+            await apply(
+              'playing Mode intensive, same stream',
+              view(13, 'intensive', true, position),
+            );
+            expect(
+              calls.sublist(transportCalls),
+              isEmpty,
+              reason: 'Only the native end option changes; transport is uninterrupted.',
+            );
+            expect(await native.getProperty('pause'), 'no');
+            final completed = player.stream.completed.firstWhere(
+              (value) => value,
+            );
+            await completed.timeout(const Duration(seconds: 15));
+            await apply(
+              'intensive Ended at B',
+              view(14, 'intensive', false, 12421),
+            );
+            await apply(
+              'paused Mode continuous preserves B',
+              view(15, 'continuous', false, 12421),
+            );
+            expect(await native.getProperty('pause'), 'yes');
+            await apply(
+              'explicit continuous Play resumes B, not A',
+              view(16, 'continuous', true, 12421, seek: 12421),
+            );
+            await observe(
+              'continuous resumes after intensive EOF',
+              clean.path,
+              lower: 12.421,
+              upper: 20.160,
+            );
+            expect(calls.where((row) => row['call'] == 'open'), hasLength(1));
+            expect(
+              calls.where((row) => row['call'] == 'audio-track'),
+              hasLength(1),
+            );
+          }
           expect(errors, isEmpty);
         } finally {
           try {
@@ -275,6 +351,7 @@ void main() {
                 'variant': variant,
                 'actual_app_or_device': false,
                 'source_equals_raw': sourceEqualsRaw,
+                'same_clean_stream': sameCleanStream,
                 'shared_projections':
                     'Explicit transport fixtures, not a Rust policy run',
                 'audio_output': 'null',

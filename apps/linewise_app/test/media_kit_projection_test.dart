@@ -13,6 +13,7 @@ class _Native extends Fake implements NativePlayer {
   @override
   PlayerState state = PlayerState();
   final calls = <String>[];
+  final propertyWrites = <String>[];
   String? selectedAudioUri;
   final properties = <String, String>{
     'pause': 'yes',
@@ -39,6 +40,7 @@ class _Native extends Fake implements NativePlayer {
     String value, {
     bool waitForInitialization = true,
   }) async {
+    propertyWrites.add('$property:$value');
     properties[property] = value;
   }
 
@@ -113,6 +115,113 @@ Map<String, dynamic> _view({
 };
 
 void main() {
+  test(
+    'a playing mode change only changes the end of the same clean stream',
+    () async {
+      final native = _Native();
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        onEvent: (_) async {},
+      );
+      addTearDown(device.dispose);
+      Map<String, dynamic> mode(int generation, String mode, int end) => {
+        ..._view(generation: generation, position: 1675),
+        'mode': mode,
+        'pending_mode': null,
+        'audio_track': 'clean',
+        'audio_path': 'clean.wav',
+        'source_path': null,
+        'play_until_ms': end,
+      };
+      await device.apply(mode(7, 'intensive', 2000));
+      await Future<void>.delayed(Duration.zero);
+      final initialCalls = native.calls.length;
+      final initialWrites = native.propertyWrites.length;
+      await device.apply(mode(8, 'continuous', 4000));
+      expect(
+        native.calls.sublist(initialCalls),
+        isEmpty,
+        reason:
+            'A same-stream mode change must not pause, reopen, seek or replay.',
+      );
+      expect(native.propertyWrites.sublist(initialWrites), contains('end:4.0'));
+      expect(native.state.playing, isTrue);
+      expect(native.state.position.inMilliseconds, 1675);
+      await device.apply(mode(9, 'intensive', 2000));
+      expect(native.calls.sublist(initialCalls), isEmpty);
+      expect(native.properties['end'], '2.0');
+      expect(native.selectedAudioUri, Uri.file('clean.wav').toString());
+    },
+  );
+
+  test('paused mode roundtrip needs no Select and explicit Play retains the current position', () async {
+    final native = _Native();
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (_) async {},
+    );
+    addTearDown(device.dispose);
+    Map<String, dynamic> mode(int generation, String mode, bool playing) => {
+      ..._view(generation: generation, position: 1675, playing: playing),
+      'mode': mode,
+      'pending_mode': null,
+      'audio_track': 'clean',
+      'audio_path': 'clean.wav',
+      'source_path': null,
+      'play_until_ms': mode == 'intensive' ? 2000 : 4000,
+    };
+    await device.apply(mode(7, 'continuous', true));
+    await device.apply(mode(8, 'continuous', false));
+    final before = native.calls.length;
+    await device.apply(mode(9, 'intensive', false));
+    expect(native.state.playing, isFalse);
+    expect(native.calls.sublist(before), ['pause']);
+    await device.apply(mode(10, 'intensive', true));
+    expect(native.state.playing, isTrue);
+    expect(native.state.position.inMilliseconds, 1675);
+    expect(native.calls.sublist(before), ['pause', 'pause', 'play']);
+    expect(native.calls.where((call) => call == 'open'), hasLength(1));
+    expect(native.calls.where((call) => call == 'audio-track'), hasLength(1));
+    expect(native.calls.where((call) => call.startsWith('seek:')), [
+      'seek:1675',
+    ]);
+    expect(native.calls, isNot(contains('implicit-rewind')));
+  });
+
+  test(
+    'a mode change at native EOF still reconciles B before resuming the stream',
+    () async {
+      final native = _Native();
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        onEvent: (_) async {},
+      );
+      addTearDown(device.dispose);
+      final boundary = {
+        ..._view(position: 2000),
+        'mode': 'intensive',
+        'pending_mode': null,
+        'audio_track': 'clean',
+        'audio_path': 'clean.wav',
+        'source_path': null,
+      };
+      await device.apply(boundary);
+      await Future<void>.delayed(Duration.zero);
+      native.reachEof();
+      final before = native.calls.length;
+      await device.apply({
+        ...boundary,
+        'generation': 8,
+        'mode': 'continuous',
+        'play_until_ms': 4000,
+      });
+      expect(native.calls.sublist(before), ['pause', 'seek:2000', 'play']);
+      expect(native.state.position.inMilliseconds, 2000);
+      expect(native.state.playing, isTrue);
+      expect(native.calls, isNot(contains('implicit-rewind')));
+    },
+  );
+
   test('returning from clean to source/raw selects the requested file before restoring shared position', () async {
     final native = _Native();
     final device = MediaKitDevice.withPlayer(
