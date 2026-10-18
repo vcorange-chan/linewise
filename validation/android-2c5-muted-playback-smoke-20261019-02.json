@@ -1,0 +1,170 @@
+{
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "device_alias": "physical-arm64-01",
+  "installed_package_evidence": {
+    "path": "validation/android-final-integration-2c5e7a2e-20261019-01.json",
+    "bytes": 16605,
+    "sha256": "f241ecddb36996264af73aadd4ea3d774cb7878d0433cba2a712d938d08e3430"
+  },
+  "course": {
+    "display_name": "课程2",
+    "language": "en",
+    "sentence_count": 3,
+    "reading_only": false,
+    "source_scope": "Existing local course selected via production UI. Visible first cue matched approved 02-math0910 in memory; not an exact DB/material or media-byte identity audit.",
+    "list_ref": {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/course-list-01.json",
+      "bytes": 588,
+      "sha256": "bcf71d22ff4e2ed279f953f5274e6364b2780cb96d8b0f1754dfa8500d6373d5"
+    },
+    "binding_ref": {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/short-course-binding-01.json",
+      "bytes": 321,
+      "sha256": "8a87e3c2ea44c75e8d2d4c808b0ab27d56fe8fb1e736009b3a76813337f677a6"
+    }
+  },
+  "no_API_model_recording_transfer_or_permission_actions": true,
+  "manual_hearing_passed": false,
+  "manual_listening_materials_passed": 0,
+  "created_utc": "2026-10-18T19:03:44.833131+00:00",
+  "schema_version": 1,
+  "status": "partial_driver_point_sample_assertion_failed_native_restart_confirmed_in_OS_history",
+  "actual_owner_exit": 1,
+  "observed_exec_session": 97659,
+  "original_assertion": {
+    "type": "AssertionError",
+    "detail": "Mode-return Play did not start native audio"
+  },
+  "original_result": {
+    "path": "target/android-2c5-muted-playback-smoke-20261019-02/result.json",
+    "bytes": 2715,
+    "sha256": "4660e20c7a9bbfb1af363ef60c1b71ba9b71f78be0b8a33a5b0faae9ba005f6b"
+  },
+  "script": {
+    "path": "target/android-2c5-muted-playback-smoke-20261019-02/run_smoke.py",
+    "bytes": 9893,
+    "sha256": "a68e3e6990c5fd548ba0b6806c78e36820f014dc49356f670770dd2f0881555e"
+  },
+  "target_evidence_refs": [
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/audio-before.json",
+      "bytes": 308,
+      "sha256": "0d43febdfdaf392a43a66842d83f3d63def338c08485a72ac7facdaf11a848cc"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/continuous-at-paused-boundary.json",
+      "bytes": 344,
+      "sha256": "a69504ad612cbbca3a74dec9a38fc088a1f87bda1855732420ad29e81fa2c478"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/continuous-playing-after-EOF.json",
+      "bytes": 344,
+      "sha256": "c3db530e76a2dbae954640a202aa5928cda40b9e6bdd76ef5b12c368c594114a"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/course-list-01.json",
+      "bytes": 588,
+      "sha256": "bcf71d22ff4e2ed279f953f5274e6364b2780cb96d8b0f1754dfa8500d6373d5"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/finally-paused.json",
+      "bytes": 344,
+      "sha256": "5482ad2771a99accb378b30251a4833160fcdbba12223642ff5f5f84a129d756"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/intensive-natural-end-1.json",
+      "bytes": 344,
+      "sha256": "9b0a86c4a6161904954dab6165de208bb53da1c8e055a168627a94ad4953bf51"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/intensive-natural-end-2.json",
+      "bytes": 344,
+      "sha256": "cab7325cc5b8e5961a0c6d507c1bcb96b2c61ebf7f068ca5740b24d7f13bf337"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/intensive-natural-end-3.json",
+      "bytes": 344,
+      "sha256": "df65ab954b61b9b0aad83ed80c3030718ab3d7efe3d0767f006a57eff139ebd0"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/intensive-playing.json",
+      "bytes": 344,
+      "sha256": "9cd65d188a1d4ac3d7e77144720d8ee4a8eec76c0b338ffb3a902d5d737c0e54"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/opened-course-01.json",
+      "bytes": 1949,
+      "sha256": "b0196435de47fbbebe3a9646de3e0a31eb0a13fb3de895652dc62dc945545aa1"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/paused-after-mode-return.json",
+      "bytes": 344,
+      "sha256": "38b64278387309b853225690e523a2039ca79ff6d0e082e80f44cfc54104ec8d"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/paused-before-mode-return.json",
+      "bytes": 344,
+      "sha256": "4b0781115d7c7011b6f418e38f30a15df8124ccb864ae70c65c961ed3ca77056"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/playing-after-mode-return.json",
+      "bytes": 344,
+      "sha256": "6ec23df5bab4874f7558138011c098e213220dfa4325705772e599c20f365a7e"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/post-test-audio-metadata.json",
+      "bytes": 1559,
+      "sha256": "f4956a6a23fe0e80f6ea9060cced434e72eea0295605f5dcdd2119383993c407"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/result.json",
+      "bytes": 2715,
+      "sha256": "4660e20c7a9bbfb1af363ef60c1b71ba9b71f78be0b8a33a5b0faae9ba005f6b"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/selected-sentence-2.json",
+      "bytes": 344,
+      "sha256": "f7a8bc509a5476f65b4bddbfd093133b7d8e40824f1f15ce12d187ebbccaa1de"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/short-course-binding-01.json",
+      "bytes": 321,
+      "sha256": "8a87e3c2ea44c75e8d2d4c808b0ab27d56fe8fb1e736009b3a76813337f677a6"
+    },
+    {
+      "path": "target/android-2c5-muted-playback-smoke-20261019-02/volume-muted.json",
+      "bytes": 163,
+      "sha256": "0530793de5718782d21da0704df6fc7bd190b50b7b5087d5119855cbf2c12f84"
+    }
+  ],
+  "observed_steps": {
+    "sentence2_intensive_native_active_then_natural_pause": true,
+    "paused_EOF_to_continuous_stayed_sentence2": true,
+    "continuous_Play_after_EOF_native_active_then_sentence3": true,
+    "pause_to_intensive_kept_sentence3_paused": true,
+    "last_Play_point_sample_active": false,
+    "last_Play_OS_history_new_started_then_stopped": true
+  },
+  "posthoc_OS_metadata": {
+    "path": "target/android-2c5-muted-playback-smoke-20261019-02/post-test-audio-metadata.json",
+    "bytes": 1559,
+    "sha256": "f4956a6a23fe0e80f6ea9060cced434e72eea0295605f5dcdd2119383993c407"
+  },
+  "interpretation": "The point sample missed active playback near the short tail. Same PID/player OS history proves a new started/stopped interval after mode-return Play; therefore original \"did not start\" assertion is not evidence of a product start failure. Actual exit1 remains unchanged.",
+  "clock_scope": "Host snapshot timestamps and device OS event timestamps were not synchronized. Do not subtract across their clocks or infer millisecond boundary precision.",
+  "cleanup": {
+    "OMP_paused_confirmed": true,
+    "no_active_audio_confirmed": true,
+    "route_unchanged": true,
+    "restored_volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    },
+    "restored": true
+  },
+  "limits": [
+    "No numeric player-position observation. No whole-course EOF replay claim.",
+    "Mode-return confirmation was taken on sentence3 near course end, motivating one separately authorized early-pause attempt03."
+  ]
+}

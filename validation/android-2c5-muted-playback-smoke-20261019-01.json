@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T18:55:32.423195+00:00",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "device_alias": "physical-arm64-01",
+  "status": "not_reached_no_unambiguous_approved_course_alias_visible",
+  "preconditions": {
+    "path": "target/android-2c5-muted-playback-smoke-20261019-01/preconditions-01.json",
+    "bytes": 1606,
+    "sha256": "5d66f00b08b4d19e56932d41d4cddebb9c967074f435a01f3129b0136b1b71fa"
+  },
+  "current_audio": {
+    "route_main_type": "0x0",
+    "bluetooth_name_present": false,
+    "active_started_playback_entries": 0,
+    "scope": "Current playback/route summary only. Historical volume-change logs and unrelated app/UID details excluded."
+  },
+  "media_volume_initial": 4,
+  "media_volume_range": [
+    0,
+    15
+  ],
+  "volume_changed": false,
+  "volume_restoration_required": false,
+  "volume_final_observation": 4,
+  "UI_clicked": false,
+  "playback_started": false,
+  "recording_API_material_transfer_permission_unlock_actions": false,
+  "approved_aliases_searched": [
+    "02-math0910",
+    "OMP-course-short including SRT/VTT display-name suffixes"
+  ],
+  "approved_alias_matches": 0,
+  "stop_reason": "No explicit approved short-course alias on the observed current list; did not choose generically named courses or infer identity from their content.",
+  "mode_roundtrip_reached": false,
+  "sentence2_EOF_Play_reached": false,
+  "manual_hearing_acceptance": false,
+  "device_interface_unchanged_by_test": true,
+  "earlier_install_startup_receipt": {
+    "path": "validation/android-final-integration-2c5e7a2e-20261019-01.json",
+    "bytes": 16605,
+    "sha256": "f241ecddb36996264af73aadd4ea3d774cb7878d0433cba2a712d938d08e3430"
+  },
+  "scope": "Read-only preconditions only; no muted playback functionality was executed or passed. No full UI body, credential values or historical unrelated media logs retained."
+}
