@@ -77,7 +77,7 @@ fn complete_asr_original_is_saved_before_source_hash_revalidation() {
         "binding-task",
         &request,
     ));
-    assert!(matches!(result, Err(AppError::Invalid(_))));
+    assert!(matches!(result, Err(AppError::ResponseFormat(_))));
     assert_eq!(
         stores.checkpoints.raw_response("binding-task").unwrap(),
         Some(raw)

@@ -431,6 +431,16 @@ print(json.dumps(out))
         ),
       );
       expect(prepared['sentences'][0]['translation'], '明确标注的本机协议测试译文。');
+      expect(prepared['sentences'][0]['raw_text'], text);
+      expect(prepared['sentences'][0]['clean_text'], text);
+      expect(
+        prepared['sentences'][0]['fallback_reason'],
+        isA<String>().having(
+          (reason) => reason.isNotEmpty,
+          'non-empty',
+          isTrue,
+        ),
+      );
       final wav = await _wav(root);
       final attach = {
         'request_id': _uuid(2003),
@@ -483,13 +493,11 @@ print(json.dumps(out))
       }
       expect(fixture.calls.length, count);
       expect(
-        fixture.calls.map((c) => c['input']['operation']).toSet(),
-        containsAll([
-          'group_fragments',
-          'rewrite_sentence',
-          'verify_equivalence',
-          'translate',
-        ]),
+        fixture.calls.map((c) => c['input']['operation']).toList(),
+        ['group_fragments', 'rewrite_sentence', 'translate'],
+        reason:
+            'Strip is outside automatic cleanup permissions; retain the '
+            'source and translate it without sending edit verification.',
       );
       final independentRoot = await Directory('${root.path}/independent-rpc')
           .create();

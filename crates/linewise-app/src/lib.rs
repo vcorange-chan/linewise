@@ -35,6 +35,9 @@ pub enum AppError {
     Provider(ProviderError),
     ProviderDetailed(linewise_providers::transport::ProviderFailure),
     Invalid(String),
+    /// A hash-verified, persisted response cannot be decoded. Optional cleanup
+    /// may reject this candidate; storage/identity failures stay separate.
+    ResponseFormat(String),
     Ambiguous(String),
     Cancelled,
 }

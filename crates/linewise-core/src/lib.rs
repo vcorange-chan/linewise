@@ -19,6 +19,7 @@
 
 pub mod acoustic_boundary;
 pub mod asr_chunks;
+pub mod basic_cleanup;
 pub mod cache;
 pub mod cachekey;
 pub mod consent;

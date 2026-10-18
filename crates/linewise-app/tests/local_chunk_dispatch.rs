@@ -285,7 +285,7 @@ fn continuation_raw_is_durable_before_decode_and_decode_failure_does_not_rerun_i
     provider.invalid_decode = true;
     assert!(matches!(
         run(&stores, &provider, REQUEST),
-        Err(AppError::Invalid(_))
+        Err(AppError::ResponseFormat(_))
     ));
     assert_eq!(
         stores.checkpoints.raw_response(TASK).unwrap().as_deref(),

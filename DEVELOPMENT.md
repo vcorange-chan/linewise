@@ -8,6 +8,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **清洗降级批次已完成整体验证，待同源新包。** 正常主机完整Rust778通过/0失败/18显式忽略、107个父测试目标、严格Clippy0，502输入前后不变；计数排除测试辅助进程重复输出。完整Flutter232/0/32、整App分析0，157输入不变；其后只更新原环境skip的native合同旧Strip期望并单文件分析0，真实DLL/headless合同待新包。正式 `validation/basic-cleanup-adoption-20261019-01.json` 与 `validation/basic-cleanup-full-client-20261019-01.json`；首轮沙箱权限失败、第二轮过时fixture失败原件保留。规则见 `validation/tasks/basic-cleanup-adoption-20261019.md`。本机分支不合并，人工0/5、总检查点46/65不变。
+
 - **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。
 
 - **当前验证与提交。** 客户端00eb050已提交，完整Flutter229/0/32、analyze0、132输入不变。全Rust762/0/18+strict0、499输入不变；随后只补真实Whisper原件的测试oracle，媒体5/0/5+strict0，不再跑模型。Whisper短样本正确保留正文、原件与退出证据，但候选词戳有非正区间，诚实降级words为空；旧强制非空测试首轮101保留，不宣称词戳能力通过。TXT第二轮得到3句阅读稿，尚未证实可播放对齐；模型工作按最新裁定停止，证据保留。真实云短课采用已授权20.16秒文件与豆包/DeepSeek/方舟；旧未知请求不自动重发。
