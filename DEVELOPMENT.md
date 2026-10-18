@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **最后Windows窗口实际可读，勿追查未经证实的退出。** 交接终端Get-Process未见17464，CIM/Application日志读被拒；根agent起初据此推断退出，随后用既有电脑控制只读list/get原3607084窗口成功，实际Ready、第2句连续暂停，没有重启/重装/点击。原110分钟owner0结论不变；当前终端不可见性不证明崩溃，也不推断新PID。正式`validation/windows-2c5e7a2e-final-window-readback-20261019-01.json`，交接索引已记清，避免下一AI为诊断器差异改产品。
+
 - **睡眠窗口最终交接复核完成，首版保持2c5。** 原62626 actual0：UTC20:34:43→22:24:44，只读110分钟/23样本同已装Windows PID17464及出生时间、每次响应，无GUI/API/录音/任务或配置操作；不与此前60分钟观察的空档合并、不作性能结论。隔离预览及长测结束后，三个交付包/两个manifest大小SHA全同，标签准确指向2c5。正式`validation/windows-2c5e7a2e-handoff-liveness-20261019-01.json`。所有本轮构建/模型/播放器/采样任务已收尾，Windows保留运行；Android最后句2逐句暂停、volume4/键盘收起。仍48/65、人工0/5；17未签项按当前/下一版边界在交付索引列明，醒后从`C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/开始验收.md`打开，不需重装或重填Key。
 
 - **Windows 90分钟原生范围长测完成，首版不重建。** 3677abb，原11179 actual0、1/0/0、280输入不变；真实5400.874秒、1474次native结束→Rust决定AB、89次Mode往返/17次Pause恢复，open/track各1。最后Pause后旧EOF/Clock等3秒不重启，native/transport错误0；采样器0、93样本，处置后宿主private198070272→161366016B/handles281→247。仅withPlayer无20ms自动tick的实际范围EOF路径、null输出和测试宿主资源，不代签GUI/人听/无泄漏或400门。正式`validation/windows-2c5e7a2e-native-range-soak-20261019-01.json`；收条wrapper误用LASTEXITCODE的错误另存、未重跑原测试。SDK/播放器/采样均退出，仍48/65、人工0/5。

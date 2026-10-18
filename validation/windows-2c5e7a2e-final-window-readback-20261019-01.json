@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T22:30:00.3784174Z",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "actual_installed_window_readback_confirmed_after_terminal_process_query_mismatch",
+  "observation_tool": "computer-use node_repl @oai/sky",
+  "window": {
+    "id": 3607084,
+    "app": "process:C:\\Users\\1\\AppData\\Local\\Programs\\OMP-geek\\linewise_app.exe",
+    "title": "linewise_app"
+  },
+  "observed": {
+    "window_get_and_accessibility_read_succeeded": true,
+    "ready": true,
+    "learning_page": true,
+    "sentence_ordinal": 2,
+    "mode": "continuous",
+    "play_button_label": "播放",
+    "recording_started": false,
+    "UI_input_performed": false
+  },
+  "terminal_diagnostics": {
+    "Get_Process_ID_17464_not_found": true,
+    "Get_Process_by_name_no_output": true,
+    "CIM_query_access_denied": true,
+    "Application_event_query_access_denied": true,
+    "not_sufficient_to_prove_app_exit_or_crash": true,
+    "initial_exit_inference_corrected": true
+  },
+  "limits": [
+    "Read-only actual existing window, no activation, click, recording, settings or external request.",
+    "This readback proves the current window was readable; it does not establish a new PID, repeat playback or explain process-query visibility.",
+    "Prior 110-minute observer actual0 and its 23 samples retain their original measured scope."
+  ]
+}
