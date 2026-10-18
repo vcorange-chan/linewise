@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+新bea首次真实关闭恢复在2块原件保存后被核验工具的Windows长路径比较拒收，原模型/父进程均实际退出，首轮exit1保留。已确认普通/extended路径samefile、2原件与独立库副本一致；核验器补统一drive/UNC且保留真实junction逃逸拒收，11项控制通过，见 `validation/windows-shutdown-asr-recovery-verifier-fix-20261018-01.json`。尚未通过完整关闭/同UUID恢复，不增加检查点。
+
 Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.89975 秒、480/480 窗、230398396 帧，480 份原件/收条链、manifest、旧 Native key Stopped 及原 HANDLE 退出/reader join 已由终态独立副本审计通过，见 `validation/windows-4h-asr-final-20261018-01.json`。原任务随后因未配置语义服务停在 NeedsManual/segment，不是完整制课 Complete；旧424块工具故障记录保留，本轮独立 UUID 从零推理，未拼接旧原件。
 
 完整内存日志2351次采样、Python2331次，最大采样间隔5.109秒；Python首末五分位 private 中位数约增加37.48MiB，10分钟分箱存在回落，不能用OLS正斜率或单调peakWS判泄漏，也不宣称无泄漏。只覆盖旧06f headless/Python，不是完整App、Android性能或新bea普通关闭模型恢复验收；不增加检查点，仍41/60。

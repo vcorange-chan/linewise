@@ -1,0 +1,106 @@
+{
+  "scope": "verifier-only path fix; no SDK or model; original task not resumed",
+  "original_model_run_exit_code": 1,
+  "original_model_run_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\result.json",
+    "bytes": 2171,
+    "sha256": "81a8e73a621d6eee64be8002fc91c9a4c39b72fbf014b828e62831a18f0ce4a3"
+  },
+  "original_verifier": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-verifier-fix-20261018-01\\original\\windows_shutdown_asr_recovery.py",
+    "bytes": 33165,
+    "sha256": "6950a9e4ebb1b43f039c72170bd1454cb006722cc968c1f87018eeea6b0803c0"
+  },
+  "original_test": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-verifier-fix-20261018-01\\original\\windows_shutdown_asr_recovery_test.py",
+    "bytes": 6473,
+    "sha256": "7990ef8eddbfa463979bff84d87bfa49cf5b76ce5e4ea39ae050ab4a7359b05a"
+  },
+  "fixed_verifier": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery.py",
+    "bytes": 34733,
+    "sha256": "9b47fac5ff007c5079bc1d02bb6875865fb76c6fa6796685384d1cda30c851ad"
+  },
+  "fixed_test": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery_test.py",
+    "bytes": 10035,
+    "sha256": "7f13f930048ca577a048d52cbba0bd0e838d45778e028028960af32d0a398659"
+  },
+  "diagnosis": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-verifier-fix-20261018-01\\diagnosis-02.json",
+    "bytes": 5004,
+    "sha256": "3f2570907b1459a5dca88d473d248ae693d77c418faec368edef1edcd1657237"
+  },
+  "controls_attempt_01": {
+    "log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-verifier-fix-20261018-01\\offline-controls-01.log",
+      "bytes": 17665,
+      "sha256": "9269fc183a89232cbe665f6de25e0e62ac4fbcbf6483921491a24cb848eb7922"
+    },
+    "exit_code": 1,
+    "cause": "restricted temp-file/loopback access; retained"
+  },
+  "controls_attempt_02": {
+    "log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-verifier-fix-20261018-01\\offline-controls-02.log",
+      "bytes": 2318,
+      "sha256": "e507f5f4fa1e4cc3d5371d92a2b2f6979c274cf70c323d4d158919e8dcb1aff8"
+    },
+    "exit_code": 0,
+    "passed": 11,
+    "skipped": 0
+  },
+  "actual_closed_db_snapshot_review": {
+    "cursor": 2,
+    "accepted": 2,
+    "fixed_verify_published_prefix_passed": true,
+    "published_finals": [
+      {
+        "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\jobs\\45000-1792285263678508400-0\\chunk-000000.json",
+        "bytes": 7632,
+        "sha256": "1afc65c37129930d18487792f6d113ecf08f1222e12d453c65139107c810e332"
+      },
+      {
+        "path": "\\\\?\\C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\jobs\\45000-1792285263678508400-0\\chunk-000001.json",
+        "bytes": 7414,
+        "sha256": "5286d79f531fb5fff2b4838bc24bcc6dbf95e792f336f3634d5d07e95ae232d9"
+      }
+    ],
+    "original_files_before": {
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "95e56b1aafe9891dc55febdeb6c5f2c19b0e702e9c52a8e187e144de31ceac04"
+      },
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite-wal": null,
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite-shm": null,
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\result.json": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\result.json",
+        "bytes": 2171,
+        "sha256": "81a8e73a621d6eee64be8002fc91c9a4c39b72fbf014b828e62831a18f0ce4a3"
+      }
+    },
+    "original_files_after": {
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "95e56b1aafe9891dc55febdeb6c5f2c19b0e702e9c52a8e187e144de31ceac04"
+      },
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite-wal": null,
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\state.sqlite-shm": null,
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\result.json": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-01\\result.json",
+        "bytes": 2171,
+        "sha256": "81a8e73a621d6eee64be8002fc91c9a4c39b72fbf014b828e62831a18f0ce4a3"
+      }
+    },
+    "unchanged": true
+  },
+  "same_uuid_shutdown_resume_covered": false,
+  "product_changed": false,
+  "new_model_run_performed": false,
+  "exit_code": 0,
+  "validation_id": "windows-shutdown-asr-recovery-verifier-fix-20261018-01",
+  "root_independent_file_references_verified": 14,
+  "root_review": "Resolved filesystem paths precede component containment; extended drive/UNC normalization retains junction/outside-root rejection. Original model run remains failed, not accepted shutdown/resume."
+}

@@ -13,8 +13,9 @@ from ctypes import wintypes as W
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import ntpath
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import queue
 import secrets
 import sqlite3
@@ -339,16 +340,49 @@ def close_trigger(snapshot):
             and any(row['index'] == 1 and row['accepted'] for row in snapshot['chunks']))
 
 
+def windows_comparison_path(value):
+    """Compare only normal drive/UNC namespaces, after filesystem resolution.
+
+    Rust canonicalize may return extended paths while pathlib keeps ordinary
+    roots ordinary. Strip only equivalent drive/UNC prefixes, never arbitrary
+    device namespaces. PureWindowsPath supplies case-insensitive component
+    comparison; string-prefix checks would admit e.g. jobs-other.
+    """
+    text = str(value).replace('/', '\\')
+    if text[:8].casefold() == '\\\\?\\unc\\':
+        text = '\\\\' + text[8:]
+    elif text.startswith('\\\\?\\'):
+        text = text[4:]
+        if len(text) < 3 or not text[0].isascii() or not text[0].isalpha() or text[1:3] != ':\\':
+            raise ValueError('Unsupported native output path namespace')
+    if text.startswith('\\\\.\\'):
+        raise ValueError('Unsupported native output path namespace')
+    path = PureWindowsPath(ntpath.normpath(text))
+    if not path.is_absolute():
+        raise ValueError('Absolute native output path required')
+    return path
+
+
+def resolved_owned_path(path, root):
+    # Resolve first: prefix normalization must not conceal directory junctions
+    # or symlink targets that actually escape the owned filesystem tree.
+    actual = Path(path).resolve(strict=True)
+    owned = Path(root).resolve(strict=True)
+    compared = windows_comparison_path(actual) if os.name == 'nt' else actual
+    owned_compared = windows_comparison_path(owned) if os.name == 'nt' else owned
+    if not compared.is_relative_to(owned_compared):
+        raise ValueError('Published final outside the owned native output root')
+    return actual
+
+
 def verify_published_prefix(snapshot, job_root):
     for row in snapshot['chunks']:
         execution = row['receipt']['execution']
         matches = [stage for stage in snapshot['stages'] if stage['key'] == execution]
         if len(matches) != 1:
             raise ValueError('Raw source execution was not the actual native stage')
-        directory = Path(matches[0]['output_path']).parent.resolve()
-        if not directory.is_relative_to(job_root.resolve()):
-            raise ValueError('Published final outside the owned native output root')
-        final = directory / f"chunk-{row['index']:06d}.json"
+        directory = resolved_owned_path(Path(matches[0]['output_path']).parent, job_root)
+        final = resolved_owned_path(directory / f"chunk-{row['index']:06d}.json", directory)
         if final.read_bytes() != row['raw']:
             raise ValueError('Actual complete published final differs from immutable DB raw')
 

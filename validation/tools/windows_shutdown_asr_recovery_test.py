@@ -4,15 +4,72 @@ import http.client
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 
 from windows_shutdown_asr_recovery import (GroupingFixture, RpcClient, close_trigger,
-    outcome_exit, prefix_unchanged, prior_actors_exited, verify_resume_generations, ROOT)
+    outcome_exit, prefix_unchanged, prior_actors_exited, verify_resume_generations,
+    windows_comparison_path, resolved_owned_path, verify_published_prefix, ROOT)
 
 
 class ShutdownDriverControls(unittest.TestCase):
+    def test_extended_drive_and_unc_paths_compare_by_components(self):
+        for ordinary, extended in [
+            (r'C:\owned\jobs\attempt', r'\\?\C:\owned\jobs\attempt'),
+            (r'\\server\share\jobs\attempt', r'\\?\UNC\server\share\jobs\attempt'),
+        ]:
+            self.assertEqual(windows_comparison_path(ordinary), windows_comparison_path(extended))
+            self.assertTrue(windows_comparison_path(extended).is_relative_to(windows_comparison_path(ordinary).parent))
+        self.assertEqual(windows_comparison_path(r'c:/OWNED/jobs/attempt'), windows_comparison_path(r'\\?\C:\owned\jobs\attempt'))
+        for escaped in [r'C:\owned\jobs-other\attempt', r'C:\owned\jobs\..\outside\attempt', r'D:\owned\jobs\attempt']:
+            self.assertFalse(windows_comparison_path(escaped).is_relative_to(windows_comparison_path(r'C:\owned\jobs')))
+        self.assertFalse(windows_comparison_path(r'\\server\share-other\jobs').is_relative_to(windows_comparison_path(r'\\server\share\jobs')))
+        for unsupported in [r'\\?\GLOBALROOT\Device\HarddiskVolume1\jobs', r'\\.\C:\jobs', r'C:jobs', r'jobs\attempt']:
+            with self.assertRaises(ValueError):
+                windows_comparison_path(unsupported)
+
+    def test_real_final_file_matches_sql_and_rejects_escape_and_similar_prefix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            jobs, sibling = base / 'jobs', base / 'jobs-other'
+            attempt = jobs / 'attempt'
+            attempt.mkdir(parents=True)
+            sibling.mkdir()
+            raw = b'explicit controlled complete original'
+            (attempt / 'chunk-000000.json').write_bytes(raw)
+            key = {'controlled': 1}
+            snap = {'chunks': [{'index': 0, 'raw': raw, 'receipt': {'execution': key}}],
+                    'stages': [{'key': key, 'output_path': str(attempt / 'response.json')}]}
+            verify_published_prefix(snap, jobs)
+            if os.name == 'nt':
+                snap['stages'][0]['output_path'] = '\\\\?\\' + str(attempt / 'response.json')
+                verify_published_prefix(snap, jobs)
+            snap['stages'][0]['output_path'] = str(sibling / 'response.json')
+            with self.assertRaisesRegex(ValueError, 'outside'):
+                verify_published_prefix(snap, jobs)
+            with self.assertRaisesRegex(ValueError, 'outside'):
+                resolved_owned_path(jobs / '..' / 'jobs-other', jobs)
+            snap['stages'][0]['output_path'] = str(attempt / 'response.json')
+            snap['chunks'][0]['raw'] = b'not the published original'
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                verify_published_prefix(snap, jobs)
+
+    @unittest.skipUnless(os.name == 'nt', 'Actual Windows directory junction')
+    def test_real_junction_escape_is_rejected_after_resolution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            jobs, outside = base / 'jobs', base / 'outside'
+            jobs.mkdir()
+            outside.mkdir()
+            link = jobs / 'junction'
+            created = subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(outside)],
+                                     capture_output=True, check=False)
+            self.assertEqual(created.returncode, 0, created.stderr)
+            with self.assertRaisesRegex(ValueError, 'outside'):
+                resolved_owned_path(link, jobs)
+
     def test_saved_raw_accept_gap_keeps_old_generation_and_is_not_new_inference(self):
         def row(index, accepted, generation):
             return {'index': index, 'accepted': accepted, 'raw': b'raw' + bytes([index]),
