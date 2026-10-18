@@ -1,5 +1,7 @@
 import 'dart:async';
 
+const nativePauseUnconfirmedNotice = '播放器暂停状态暂未确认，已阻止继续播放。请稍后重试播放，仍失败时再重启应用。';
+
 abstract interface class NativePausePort {
   Future<void> pause();
   Future<String?> readPause();

@@ -2,9 +2,75 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/native_range_events.dart';
+import 'package:linewise_app/src/workspace/native_commands.dart';
 import 'package:linewise_app/src/workspace/playback_events.dart';
 
+class _PausePort implements NativePausePort {
+  final calls = <String>[];
+  bool playing = true;
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+    playing = false;
+  }
+
+  @override
+  Future<String?> readPause() async => playing ? 'no' : 'yes';
+}
+
 void main() {
+  test(
+    'pause and source replacement fence an in-flight AB reply before resume',
+    () async {
+      final port = _PausePort();
+      final broker = NativePlaybackCommandBroker(port);
+      final gate = NativeRangeEventGate();
+      const oldRange = PlaybackBinding('old-course', 7, 400);
+      const replacement = PlaybackBinding('new-course', 1, 800);
+      final oldEpoch = broker.invalidate();
+      final reply = Completer<void>();
+      gate.arm(oldRange);
+      final delivery = gate.deliver(oldRange, () async {
+        await broker.observe(oldEpoch, () => reply.future);
+        port.calls.add('old-ab-play');
+        port.playing = true;
+      });
+      final rejected = expectLater(
+        delivery,
+        throwsA(isA<NativeCommandSuperseded>()),
+      );
+      final current = broker.invalidate();
+      gate.disarm();
+      await broker.pause(current);
+      gate.arm(replacement);
+      reply.complete();
+      await rejected;
+      expect(port.playing, isFalse);
+      expect(gate.armed, same(replacement));
+      expect(port.calls, ['pause']);
+      await broker.run(current, () async {
+        port.calls.add('new-play');
+        port.playing = true;
+      });
+      var newEnds = 0;
+      expect(
+        await gate.deliver(replacement, () async {
+          newEnds++;
+        }),
+        isTrue,
+      );
+      expect(
+        await gate.deliver(replacement, () async {
+          newEnds++;
+        }),
+        isFalse,
+      );
+      expect(newEnds, 1);
+      expect(port.calls, ['pause', 'new-play']);
+      await broker.drain();
+    },
+  );
+
   test(
     'final boundary clocks are suppressed, earlier and unlimited clocks pass',
     () {

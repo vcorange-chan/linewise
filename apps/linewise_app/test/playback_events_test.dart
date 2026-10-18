@@ -95,9 +95,40 @@ void main() {
     await controller.run(() async {
       throw const NativePauseUnconfirmed();
     });
-    expect(controller.notice, contains('已阻止继续播放'));
-    expect(controller.notice, contains('重新启动'));
+    expect(controller.notice, nativePauseUnconfirmedNotice);
+    expect(controller.notice, contains('稍后重试播放'));
+    expect(controller.notice, contains('仍失败时再重启'));
     expect(controller.busy, false);
+  });
+
+  test(
+    'device and page action pause failures offer the same recovery guidance',
+    () {
+      controller.playbackFailure(const NativePauseUnconfirmed());
+      expect(controller.notice, nativePauseUnconfirmedNotice);
+      expect(controller.playback!['playing'], isTrue);
+    },
+  );
+
+  test('late AB completion cannot restart playback after an explicit pause', () async {
+    api.delay = 'ended';
+    final old = controller.playbackEvent(
+      const PlaybackDeviceEvent.ended(PlaybackBinding('a', 7, 400)),
+    );
+    await api.started.future;
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    // Rust may already have committed the AB restart before its reply arrives.
+    api.delayed.complete(view(9, playing: true));
+    await old;
+    expect(controller.playback!['playing'], isFalse);
+    expect(controller.playback!['generation'], 8);
+    expect(device.applied.single['playing'], isFalse);
+    expect(
+      api.queries.map(
+        (query) => (query['playback']['intent'] as Map).keys.single,
+      ),
+      ['ended', 'pause'],
+    );
   });
 
   test(

@@ -1,0 +1,204 @@
+{
+  "validation_id": "playback-functional-v3-20261018-01",
+  "created_utc": "2026-10-18T10:07:32.7418969Z",
+  "criteria": "ADR-CODEX-05 functional_v3",
+  "status": "native_probe_and_ui_regression_passed_human_and_final_packages_pending",
+  "checkpoint_complete": false,
+  "new_windows_probe": {
+    "command": [
+      "existing scripts/probe-mpv-range.py",
+      "--libmpv target/geek-client-source-01/apps/linewise_app/build/windows/x64/runner/Release/libmpv-2.dll",
+      "--video apps/linewise_app/tool/fixtures/video-clock-h264.mp4",
+      "--audio target/android-real-api-short-media-20261018-01/OMP-course-short.wav"
+    ],
+    "exit_code": 0,
+    "raw_path": "target/mpv-range-proof/20261018T100551Z-3735bfab217b/probe.json",
+    "raw_sha256": "1f6c7a19b23ce4f4cdd7f6088a17b191e6babc2779f8027e5b07d334db7536f3",
+    "libmpv_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "source_files_unchanged": true,
+    "native_options": {
+      "config": "no",
+      "terminal": "no",
+      "idle": "yes",
+      "keep-open": "yes",
+      "pause": "yes",
+      "vo": "null",
+      "audio-display": "no",
+      "hr-seek": "yes",
+      "hr-seek-framedrop": "no"
+    },
+    "audio_output": "wasapi",
+    "trials": [
+      {
+        "start_seconds": 0.0,
+        "end_seconds": 0.4,
+        "armed_eof_before_play": "no",
+        "at_end": {
+          "audio-pts": null,
+          "time-pos": "0.334570",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "after_300_ms": {
+          "audio-pts": null,
+          "time-pos": "0.400000",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "audio_output": "wasapi"
+      },
+      {
+        "start_seconds": 0.4,
+        "end_seconds": 0.8,
+        "armed_eof_before_play": "no",
+        "at_end": {
+          "audio-pts": null,
+          "time-pos": "0.750000",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "after_300_ms": {
+          "audio-pts": null,
+          "time-pos": "0.799979",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "audio_output": "wasapi"
+      },
+      {
+        "start_seconds": 0.0,
+        "end_seconds": 0.4,
+        "armed_eof_before_play": "no",
+        "at_end": {
+          "audio-pts": null,
+          "time-pos": "0.341765",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "after_300_ms": {
+          "audio-pts": null,
+          "time-pos": "0.400000",
+          "pause": "yes",
+          "eof-reached": "yes"
+        },
+        "audio_output": "wasapi"
+      }
+    ],
+    "errors": [],
+    "clock_limit": "audio-pts is null at final state; not zero, not replaced by time-pos. No numeric threshold is applied.",
+    "evidence_limit": "Actual WASAPI/native end+keep-open execution only. Standalone probe, not current Dart/Rust end-to-end or listening proof."
+  },
+  "existing_two_platform_evidence": [
+    {
+      "default_product_entry": false,
+      "human_listening": false,
+      "source_head": "85e37e653f337829acee460ab5f4b21aa0b49f74",
+      "restarts": 3,
+      "lost_committed_ended_reply_count": 1,
+      "pause_holds": true,
+      "ended_delivery_count": 4,
+      "sha256": "caf80ffa018f40a8b52d59324f22186212fc367bb5d25a9b5da304bd5df2e142",
+      "path": "validation/windows-short-03-summary.json"
+    },
+    {
+      "default_product_entry": false,
+      "human_listening": false,
+      "restarts": 3,
+      "build_id": "20261017T170217Z-6212c80cf7d7",
+      "lost_committed_ended_reply_count": 1,
+      "pause_holds": true,
+      "ended_delivery_count": 4,
+      "build_mode": "profile",
+      "sha256": "521c648c66371198641180c1d0394c388d3a70cba17dbcc0dba6fe8576a89e19",
+      "path": "crates/linewise-media/android/validation/android-native-ranges-20261017-07.json"
+    }
+  ],
+  "current_source_changes": [
+    "Wave6 M1: shared retry-first NativePauseUnconfirmed notice; no playback algorithm change",
+    "New delayed AB completion versus explicit Pause controller regression",
+    "New broker+range integration: pause/source replacement, stale completion rejected, new range resumes once"
+  ],
+  "regression": {
+    "status": "not_run_by_subagent_sdk_lane_reserved",
+    "files": [
+      {
+        "path": "apps/linewise_app/lib/src/workspace/native_commands.dart",
+        "sha256": "252a26e32620c31f7143a205533986cc11fbc598448e9de780e80cc105edfb7a"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+        "sha256": "8b07ed3f54df124c7974b5a53f9dcd0b6fd825dec365a8c793037c48470f5257"
+      },
+      {
+        "path": "apps/linewise_app/test/native_commands_test.dart",
+        "sha256": "7a9ef9be1da7a3c953de861119a45a8453feba295d3ed4339cf3aebd07f5bd90"
+      },
+      {
+        "path": "apps/linewise_app/test/native_range_events_test.dart",
+        "sha256": "98da4cb9d015a73a731fbbe2297248b1f11d8db96a0c7c09be96a677c562add6"
+      },
+      {
+        "path": "apps/linewise_app/test/playback_events_test.dart",
+        "sha256": "466dad03fa57fa96ca0961e941e89967deae3d6c5c19788c52290a68cf9669f5"
+      }
+    ],
+    "requested_tests": [
+      "test/native_commands_test.dart",
+      "test/native_range_events_test.dart",
+      "test/playback_events_test.dart"
+    ]
+  },
+  "pending": [
+    "Root-run targeted Flutter controls and analyze on these exact source bytes",
+    "Current default candidate Windows/Android physical playback, distinct rendered track selection and source switch where available",
+    "At least five different-material human listening confirmations; no agent signature",
+    "Active processing cancel/recovery plus playback belongs to device integration lane, not inferred from broker fakes"
+  ],
+  "safety_scope": [
+    "No GUI launch, Android command, install, clear, settings change, model, SDK or new measurement framework",
+    "Old 80ms/30ms/P95/loopback gates are not reintroduced",
+    "No shared progress/UI_HANDOFF edited; no Git operation by subagent"
+  ],
+  "root_ui_validation": {
+    "analyze_result": "No issues found",
+    "logs": [
+      {
+        "sha256": "5a509c9015f2fc3e3100785be75fde045538b29fc1185345c0f93e95c59f82c1",
+        "path": "target/speech-services-regression-20261018-01/playback-tests-01.log"
+      },
+      {
+        "sha256": "6b35dc771cb6414a2260fa1e7195935d59fa9e7a4bdd78d70de7f3e8f985bd51",
+        "path": "target/speech-services-regression-20261018-01/playback-analyze-01.log"
+      }
+    ],
+    "test_exit_code": 0,
+    "outer_exit_code": 0,
+    "failed": 0,
+    "analyze_exit_code": 0,
+    "passed": 30,
+    "source_files": [
+      {
+        "sha256_after_validation": "252a26e32620c31f7143a205533986cc11fbc598448e9de780e80cc105edfb7a",
+        "path": "apps/linewise_app/lib/src/workspace/native_commands.dart"
+      },
+      {
+        "sha256_after_validation": "8b07ed3f54df124c7974b5a53f9dcd0b6fd825dec365a8c793037c48470f5257",
+        "path": "apps/linewise_app/lib/src/workspace/controller.dart"
+      },
+      {
+        "sha256_after_validation": "7a9ef9be1da7a3c953de861119a45a8453feba295d3ed4339cf3aebd07f5bd90",
+        "path": "apps/linewise_app/test/native_commands_test.dart"
+      },
+      {
+        "sha256_after_validation": "98da4cb9d015a73a731fbbe2297248b1f11d8db96a0c7c09be96a677c562add6",
+        "path": "apps/linewise_app/test/native_range_events_test.dart"
+      },
+      {
+        "sha256_after_validation": "466dad03fa57fa96ca0961e941e89967deae3d6c5c19788c52290a68cf9669f5",
+        "path": "apps/linewise_app/test/playback_events_test.dart"
+      }
+    ],
+    "exec_session": 80302,
+    "scope": "Dart broker/controller/range combinations; not final-package platform execution or human listening"
+  }
+}

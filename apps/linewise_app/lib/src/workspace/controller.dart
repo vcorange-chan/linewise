@@ -926,7 +926,7 @@ class WorkspaceController extends ChangeNotifier {
   void playbackFailure(Object error) {
     if (_disposed) return;
     notice = error is NativePauseUnconfirmed
-        ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
+        ? nativePauseUnconfirmedNotice
         : '当前媒体无法完整播放，请检查文件编码或更换文件。';
     _notify();
   }
@@ -1055,7 +1055,7 @@ class WorkspaceController extends ChangeNotifier {
           error is SettingsPublicationFailure && _serviceConfigurationLoading
           ? _configurationLoadingNotice
           : error is NativePauseUnconfirmed
-          ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
+          ? nativePauseUnconfirmedNotice
           : error is SettingsPublicationFailure
           ? (error.validationMessage != null
                 ? '服务配置校验失败：${error.validationMessage} 设置未能保存。${_serviceConfigurationUncertain ? '请重新保存服务设置后再进行制课，本地课程仍可浏览。' : '之前已保存的设置仍保留。'}'
