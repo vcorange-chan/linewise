@@ -515,6 +515,9 @@ fn run(
         .set_write_timeout(Some(CONNECT_TIMEOUT))
         .map_err(transport_error)?;
     socket.set_nodelay(true).map_err(transport_error)?;
+    // A control clone's shutdown need not wake a blocked handshake read on
+    // every platform. Drive the library's retained handshake state instead.
+    socket.set_nonblocking(true).map_err(transport_error)?;
     let control = socket.try_clone().map_err(transport_error)?;
     *shared
         .socket
@@ -568,41 +571,46 @@ fn run(
     // Borrow the transport for the upgrade, so a rejected upgrade cannot drop
     // the unread HTTP error body. TLS and WS verification remain library-owned.
     let mut transport = tls_transport(socket, host, uri.scheme_str() == Some("wss"))?;
-    let error = match tungstenite::client::client_with_config(
-        request,
-        &mut transport,
-        Some(websocket_config),
-    ) {
-        Ok((mut socket, response)) => {
-            let request_id = header_request_id(response.headers());
-            return run_connected(&mut socket, receiver, shared, key, &config).map_err(
-                |mut failure| {
-                    if failure.request_id.is_none() {
-                        failure.request_id = request_id.map(|value| redact_field(&value, key, 256));
-                    }
-                    // A successful upgrade's 101 is not a later WS error status.
-                    failure
-                },
-            );
+    let mut handshake =
+        tungstenite::client::client_with_config(request, &mut transport, Some(websocket_config));
+    let mut error = loop {
+        if shared.cancelled() {
+            return Ok(());
         }
-        Err(error) => error,
-    };
-    match error {
-        HandshakeError::Failure(mut error) => {
-            if let WsError::Http(response) = &mut error {
-                // Failure to obtain the complete bounded body retains the
-                // actual HTTP status; never present truncated JSON as a reason.
-                if complete_error_body(&mut transport, response).is_err() {
-                    *response.body_mut() = None;
-                }
+        match handshake {
+            Ok((mut socket, response)) => {
+                let request_id = header_request_id(response.headers());
+                return run_connected(&mut socket, receiver, shared, key, &config).map_err(
+                    |mut failure| {
+                        if failure.request_id.is_none() {
+                            failure.request_id =
+                                request_id.map(|value| redact_field(&value, key, 256));
+                        }
+                        // A successful upgrade's 101 is not a later WS error status.
+                        failure
+                    },
+                );
             }
-            Err(handshake_failure(error, key))
+            Err(HandshakeError::Interrupted(pending)) => {
+                let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                    break WsError::Io(io::Error::from(io::ErrorKind::TimedOut));
+                };
+                thread::sleep(remaining.min(Duration::from_millis(20)));
+                // The library retains its write cursor and response buffer;
+                // this advances one connection, never resends a handshake.
+                handshake = pending.handshake();
+            }
+            Err(HandshakeError::Failure(error)) => break error,
         }
-        HandshakeError::Interrupted(_) => Err(handshake_failure(
-            WsError::Io(io::Error::from(io::ErrorKind::WouldBlock)),
-            key,
-        )),
+    };
+    if let WsError::Http(response) = &mut error {
+        // Failure to obtain the complete bounded body retains the actual HTTP
+        // status; never present truncated JSON as a reason.
+        if complete_error_body(&mut transport, response, shared).is_err() {
+            *response.body_mut() = None;
+        }
     }
+    Err(handshake_failure(error, key))
 }
 
 fn tls_transport(
@@ -630,8 +638,15 @@ fn tls_transport(
 fn complete_error_body(
     transport: &mut MaybeTlsStream<TcpStream>,
     response: &mut tungstenite::http::Response<Option<Vec<u8>>>,
+    shared: &Shared,
 ) -> io::Result<()> {
     let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    match &transport {
+        MaybeTlsStream::Plain(tcp) => tcp,
+        MaybeTlsStream::Rustls(tls) => &tls.sock,
+        _ => return Err(io::Error::from(io::ErrorKind::Unsupported)),
+    }
+    .set_nonblocking(false)?;
     let length = response
         .headers()
         .get("content-length")
@@ -665,6 +680,7 @@ fn complete_error_body(
         initial: io::Cursor::new(initial),
         transport,
         deadline: Instant::now() + CONNECT_TIMEOUT,
+        shared,
     };
     let mut body = Vec::new();
     if chunked {
@@ -718,6 +734,7 @@ struct ErrorBodyReader<'a> {
     initial: io::Cursor<Vec<u8>>,
     transport: &'a mut MaybeTlsStream<TcpStream>,
     deadline: Instant,
+    shared: &'a Shared,
 }
 impl Read for ErrorBodyReader<'_> {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
@@ -725,18 +742,30 @@ impl Read for ErrorBodyReader<'_> {
         if count != 0 || bytes.is_empty() {
             return Ok(count);
         }
-        let remaining = self
-            .deadline
-            .checked_duration_since(Instant::now())
-            .filter(|remaining| !remaining.is_zero())
-            .ok_or_else(|| io::Error::from(io::ErrorKind::TimedOut))?;
-        let tcp = match &self.transport {
-            MaybeTlsStream::Plain(tcp) => tcp,
-            MaybeTlsStream::Rustls(tls) => &tls.sock,
-            _ => return Err(io::Error::from(io::ErrorKind::Unsupported)),
-        };
-        tcp.set_read_timeout(Some(remaining))?;
-        self.transport.read(bytes)
+        loop {
+            if self.shared.cancelled() {
+                return Err(io::Error::from(io::ErrorKind::Interrupted));
+            }
+            let remaining = self
+                .deadline
+                .checked_duration_since(Instant::now())
+                .filter(|remaining| !remaining.is_zero())
+                .ok_or_else(|| io::Error::from(io::ErrorKind::TimedOut))?;
+            let tcp = match &self.transport {
+                MaybeTlsStream::Plain(tcp) => tcp,
+                MaybeTlsStream::Rustls(tls) => &tls.sock,
+                _ => return Err(io::Error::from(io::ErrorKind::Unsupported)),
+            };
+            tcp.set_read_timeout(Some(remaining.min(Duration::from_millis(20))))?;
+            match self.transport.read(bytes) {
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                    ) => {}
+                result => return result,
+            }
+        }
     }
 }
 
@@ -759,6 +788,9 @@ fn run_connected(
             ));
         }
     };
+    transport
+        .set_nonblocking(false)
+        .map_err(|_| Failure::local("asr.connection_failed", "语音连接不可用。"))?;
     transport
         .set_read_timeout(Some(Duration::from_millis(20)))
         .map_err(|_| Failure::local("asr.connection_failed", "语音连接不可用。"))?;

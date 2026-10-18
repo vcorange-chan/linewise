@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "status": "passed_targeted_real_handshake_cancellation_fix",
+  "recorded_utc": "2026-10-18T15:05:47.211269+00:00",
+  "scope": "Native realtime ASR actor transport cancellation; local TCP plain/TLS-start fixtures only; no SDK, GUI, vendor account, audio model or service quality campaign",
+  "source_refs": [
+    {
+      "path": "crates/linewise-providers/src/realtime_asr.rs",
+      "bytes": 42712,
+      "sha256": "45fc33c3ba825a265fe34941917317fc88667edaeb308f61601f8ab826517457"
+    },
+    {
+      "path": "crates/linewise-providers/tests/realtime_asr_contract.rs",
+      "bytes": 28016,
+      "sha256": "b0e6b99cd1572b17c241102d493a0c2e083a7fabd409d3569298fb8d51e704f2"
+    }
+  ],
+  "preserved_failures": [
+    {
+      "receipt": {
+        "path": "validation/playback-workspace-20261019-01.json",
+        "bytes": 8309,
+        "sha256": "9e6a0c24b5c1469462dd39b70f0468c3d2df6a4b183f716dcc53cf9ef1347e54"
+      },
+      "summary": "Original workspace733pass/1fail/20ignored: server4s automatic close preceded client release; insufficient evidence to call it scheduling-only."
+    },
+    {
+      "session_id": 29169,
+      "actual_exit_code": 101,
+      "passed": 14,
+      "failed": 1,
+      "ignored": 0,
+      "log": {
+        "path": "target/realtime-cancel-handshake-regression-20261019-01/realtime-contract-01.log",
+        "bytes": 2315,
+        "sha256": "bab860ad69b74b31726427d5af54e0d8899e1c741fb820271765e9a062a3c4de"
+      },
+      "inputs_as_run_before": {
+        "path": "target/realtime-cancel-handshake-regression-20261019-01/inputs-before.json",
+        "bytes": 12630,
+        "sha256": "58aa5f6079e6e80a32e3742adea60e19d004a121ca5cc2ae514ed5aebb178d29"
+      },
+      "reason": "Stronger controlled HTTP fixture kept peer open after complete handshake header. Actor did not join within unchanged4s; cleanup then released peer and joined both threads before failing. Demonstrated a production cancellation issue rather than a server timer artifact."
+    }
+  ],
+  "implementation": {
+    "control_identity": "Control socket is created by try_clone from the same connected TCP stream and published before handshake; code holds no shared socket lock across handshake. Shutdown result was previously ignored; no instrumented Winsock result exists, so no specific OS error is asserted.",
+    "fix": "Use actual connected socket nonblocking during TLS/HTTP handshake. Resume tungstenite MidHandshake state after bounded20ms waits under original15s deadline, checking cancellation first. Library retains write cursor/read buffer and TLS state; no reconnect or replay.",
+    "success_path": "Restore blocking transport and original bounded frame reads after successful upgrade.",
+    "http_error_path": "Restore blocking transport for existing bounded HTTP error body; short read waits check cancellation without discarding partial body progress. Keep actual HTTP/vendor code/message/requestid and redaction.",
+    "no_contract_changes": "No request identity, DTO, auth, endpoint, model, credential binding, provider retry class or dependency changed."
+  },
+  "checks": [
+    {
+      "session_id": 76853,
+      "command": "cargo test --offline -p linewise-providers --all-features --test realtime_asr_contract",
+      "actual_exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "log": {
+        "path": "target/realtime-cancel-handshake-regression-20261019-01/realtime-contract-02.log",
+        "bytes": 1672,
+        "sha256": "c2627c53a5134a3525840b683ab96f33cb01dc31e08b21b8ce18afea98a950c7"
+      }
+    },
+    {
+      "session_id": 89085,
+      "command": "cargo clippy --offline -p linewise-providers --all-features --all-targets -- -D warnings",
+      "actual_exit_code": 0,
+      "log": {
+        "path": "target/realtime-cancel-handshake-regression-20261019-01/providers-clippy-02.log",
+        "bytes": 272,
+        "sha256": "a8dd222f3d45c9ddff693096ccdd165d3f6d5680a73f062a20f7e04a736e4e56"
+      }
+    }
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "target": "existing main target"
+  },
+  "inputs": {
+    "count": 73,
+    "before_after_equal": true,
+    "coverage": "Provider/core Rust and Cargo plus root manifests; actual before/after02 snapshot",
+    "before": {
+      "path": "target/realtime-cancel-handshake-regression-20261019-01/inputs-before-02.json",
+      "bytes": 12630,
+      "sha256": "88158bfa97df4d6626f9d33a40065746b7782ec2a301746dfc02a546713448c6"
+    },
+    "after": {
+      "path": "target/realtime-cancel-handshake-regression-20261019-01/inputs-after-02.json",
+      "bytes": 12262,
+      "sha256": "1b1a6ae03e95e6c658f462c0d619b53273c3eb5f4441a3f5e1081c0216ce413d"
+    }
+  },
+  "controlled_case": {
+    "test": "handshake_pending_queue_reports_full_and_cancellation_does_not_wait_for_a_reply",
+    "plain": "Server receives complete HTTP upgrade headers then stays open without a reply until main explicit cleanup.",
+    "tls": "Server receives actual TLS handshake record/ClientHello then stays open without any TLS reply until main explicit cleanup; normal TLS certificate verification is not bypassed.",
+    "queue": "All64 audio slots accepted, next returns asr.audio_queue_full; no handshake completion/audio transmission occurs.",
+    "exit_proof": "cancel then wait_closed on retained actor, completion received while peer still open within same4s; release and join both threads before assertions.",
+    "unchanged_timeout_seconds": 4
+  },
+  "limitations": [
+    "Targeted host protocol proof, not a rerun of the full workspace. Original workspace failure receipt remains unchanged.",
+    "TLS-start cancellation is exercised, not a live vendor TLS session or microphone/device acceptance.",
+    "Precise platform reason the prior shutdown did not unblock handshake is not independently identified; the fix does not rely on shutdown wakeup.",
+    "No new vendor request or model execution occurred."
+  ]
+}

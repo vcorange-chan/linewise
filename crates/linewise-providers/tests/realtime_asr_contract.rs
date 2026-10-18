@@ -323,34 +323,79 @@ fn close_without_final_never_promotes_a_partial_to_completed() {
 
 #[test]
 fn handshake_pending_queue_reports_full_and_cancellation_does_not_wait_for_a_reply() {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let endpoint = format!("ws://{}/realtime", listener.local_addr().unwrap());
-    let (accepted, connected) = mpsc::channel();
-    let (release, wait_release) = mpsc::channel();
-    let server = thread::spawn(move || {
-        let (socket, _) = listener.accept().unwrap();
-        accepted.send(()).unwrap();
-        wait_release.recv_timeout(Duration::from_secs(4)).unwrap();
-        drop(socket);
-    });
-    let session = session(endpoint);
-    connected.recv_timeout(Duration::from_secs(4)).unwrap();
-    let mut accepted_audio = 0;
-    loop {
-        match session.append_pcm(vec![1, 0]) {
-            Ok(()) => accepted_audio += 1,
-            Err(code) => {
-                assert_eq!(code, "asr.audio_queue_full");
-                break;
+    for tls in [false, true] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!(
+            "{}://{}/realtime",
+            if tls { "wss" } else { "ws" },
+            listener.local_addr().unwrap()
+        );
+        let (accepted, connected) = mpsc::channel();
+        let (release, wait_release) = mpsc::channel();
+        let server = thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(4)))
+                .unwrap();
+            if tls {
+                let mut header = [0; 5];
+                socket.read_exact(&mut header).unwrap();
+                assert_eq!(header[0], 22); // Actual TLS handshake record.
+                let length = usize::from(u16::from_be_bytes([header[3], header[4]]));
+                assert!((1..=16_384).contains(&length));
+                let mut hello = vec![0; length];
+                socket.read_exact(&mut hello).unwrap();
+                assert_eq!(hello[0], 1); // ClientHello; no server TLS reply.
+            } else {
+                let mut request = Vec::new();
+                let mut byte = [0];
+                while !request.ends_with(b"\r\n\r\n") {
+                    socket.read_exact(&mut byte).unwrap();
+                    request.push(byte[0]);
+                    assert!(request.len() < 16_384);
+                }
             }
+            // The actor has sent the real TLS/HTTP handshake. Keep the peer
+            // open without a reply until main explicitly releases it.
+            accepted.send(()).unwrap();
+            let _ = wait_release.recv();
+            drop(socket);
+        });
+        let session = session(endpoint);
+        connected.recv_timeout(Duration::from_secs(4)).unwrap();
+        let mut accepted_audio = 0;
+        loop {
+            match session.append_pcm(vec![1, 0]) {
+                Ok(()) => accepted_audio += 1,
+                Err(code) => {
+                    assert_eq!(code, "asr.audio_queue_full");
+                    break;
+                }
+            }
+            assert!(accepted_audio <= 64, "Audio queue must be bounded");
         }
-        assert!(accepted_audio <= 64, "Audio queue must be bounded");
+        assert_eq!(accepted_audio, 64);
+        session.cancel().unwrap();
+        let (joined, completion) = mpsc::channel();
+        let waiter = thread::spawn(move || {
+            let result = session.wait_closed();
+            let _ = joined.send(result);
+        });
+        let completed_while_peer_open = completion.recv_timeout(Duration::from_secs(4));
+        // Failed cancellation must first release the peer and collect both
+        // threads, and never count peer closure as successful cancellation.
+        let released = release.send(());
+        let server_result = server.join();
+        let waiter_result = waiter.join();
+        released.unwrap();
+        server_result.unwrap();
+        waiter_result.unwrap();
+        assert!(
+            completed_while_peer_open.is_ok(),
+            "cancel must join the actor while the unresponsive peer is open; tls={tls}"
+        );
+        completed_while_peer_open.unwrap().unwrap();
     }
-    assert_eq!(accepted_audio, 64);
-    session.cancel().unwrap();
-    session.wait_closed().unwrap();
-    release.send(()).unwrap();
-    server.join().unwrap();
 }
 
 #[test]
