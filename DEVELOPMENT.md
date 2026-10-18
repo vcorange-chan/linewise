@@ -4,7 +4,9 @@
 
 本工作树分支为`codex/native-offline-next`，基于`8509ec3`。用户明确要求首版发出前不合并；下面首版快照为分叉时历史，不能把本树功能记入主线进度。详见`validation/tasks/native-offline-next-20261019.md`。
 
-当前实现共享Rust声学边界策略、Silero ONNX与Windows/Android原生CTC、私有模型导入及独立播放范围；保留原词戳和整课同时间轴双轨，不新建队列/恢复协议。core7、媒体18及新增符号维2、bootstrap/SQLite57个控制与相关strict0；Flutter53个不同控制组合通过、9文件analyze0。Android实际双ABI Rust库、16KiB/五个JNI导出、全13媒体Kotlin源编译及long+8String→byte[]通过；不是APK或真机模型证明。真实同源headless CTC+Silero3句/15词及48秒21句/105词跨20/40秒接缝、同UUID冷重放已过；Whisper仅一次正文15词、词戳0，不再试模型。详细收条见`validation/native-offline-next-{real-model,android-abi}-20261019-01.json`。
+当前实现共享Rust声学边界策略、Silero ONNX与Windows/Android原生CTC、私有模型导入及独立播放范围；保留原词戳和整课同时间轴双轨，不新建队列/恢复协议。core7、媒体18及新增符号维2、bootstrap/SQLite57个控制与相关strict0；Flutter53个不同控制组合通过、9文件analyze0。Android实际双ABI Rust库、16KiB/五个JNI导出、全13媒体Kotlin源编译及long+8String→byte[]通过；不是APK或真机模型证明。真实同源headless CTC+Silero合成3句/15词及48秒21句/105词跨20/40秒接缝、同UUID冷重放已过；Whisper仅一次正文15词、词戳0，不再试模型。详细收条见`validation/native-offline-next-{real-model,android-abi}-20261019-01.json`。
+
+自然20.16秒数学语音CTC实际一次未通过声学证据门：原41707 driver1/模型子进程0，已保存75B失败原件`ctc_evidence_below_threshold`及完整3句阅读稿；无词戳、未进入Silero，不能据合成控制宣布自然边界通过。只查询课程的冷打开0且原文/原件不变，七项模型/媒体/文本输入零漂移，峰值约1028MiB。首轮测试夹具遗漏句间空格在模型之前失败，单独保留UUID/raw/阅读稿；修复仅新测试fixture，不改原文或生产规则。正式`validation/native-offline-next-natural-{fixture,model}-20261019-01.json`。本地困难项留下一版，不追加模型、不阻塞首版云制课和播放。
 
 独立Windows b2a87ff原67335实际exit0，ZIP/安装器已生成；固定ORT官方分发哈希、65文件解包一致、PE/通知、worker无模型EOF退出均过，1063输入零漂移，见`validation/native-offline-next-windows-package-20261019-01.json`。模型不打包、用户运行不要求Python；Python可用于开发测试。没有启动GUI、安装、自然困难语音或人工试听结论。schema20须在未来整合时按主线重新编号；不直接打开当前正式资料。本包不含另一独立树后续保留修复。仍未合并，不计首版进度。
 

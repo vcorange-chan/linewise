@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-18T19:41:06.0936680Z",
+  "source_commit": "84b154d1578487ec1d8cab02770e09284d3dddd6",
+  "status": "test_fixture_failed_before_native_dispatch",
+  "artifact_root": "target/native-offline-natural-20261019-01",
+  "original_driver_session": 59018,
+  "driver_actual_exit_code": 1,
+  "child_process": {
+    "started_utc": "2026-10-18T19:37:22.1209749Z",
+    "ended_utc": "2026-10-18T19:37:34.1045043Z",
+    "exit_code": 0,
+    "finished_before_timeout": true,
+    "owned_process_exited": true
+  },
+  "request_id": "01a15080-88b8-75e7-93a8-5c00094fa27e",
+  "reading_draft_reason": "segmentation_failed",
+  "native_stage_rows": 0,
+  "native_artifacts": 0,
+  "native_model_invocations": 0,
+  "peak_working_set_bytes": 24363008,
+  "root_cause": "Test grouping fixture trimmed all sentences but the original joins them with spaces. grouped.sentences.concat() differs from raw_text at two sentence boundaries; shared grouping correctly preserved the original as a reading draft.",
+  "product_code_changed": false,
+  "original_inputs_changed": false,
+  "source_input_drift": 0,
+  "inputs_after": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\debug\\linewise-headless.exe",
+      "bytes": 22503936,
+      "sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-model-smoke-20261019-01\\bin\\onnxruntime.dll",
+      "bytes": 14855240,
+      "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\wav2vec2-ls960-fp32-opset17.onnx",
+      "bytes": 377822046,
+      "sha256": "fae649a33277035258f469f06852353d2c2b9499c1e06b5c086e07eb5cc19573"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\natural-inputs-01\\audio.wav",
+      "bytes": 645198,
+      "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\natural-inputs-01\\original.txt",
+      "bytes": 253,
+      "sha256": "4305f849ae980401b0a3773b5be9d6ed21f2769f113fa8dec688f56bee83ea4a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\natural-inputs-01\\sentences.json",
+      "bytes": 275,
+      "sha256": "7eb6118dd2c76515998fa006ea65e20973225d0842c082c1e3e9be7cb6861c0c"
+    },
+    {
+      "path": "C:\\dev\\zhuju\\.tools\\alignment\\silero-vad.onnx",
+      "bytes": 2327524,
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
+    }
+  ],
+  "previous_raw_and_db_retained": true,
+  "corrected_case": "Separate inputs-02 restores only leading spaces in fixture sentences 2/3; fresh saved UUID and output; source TXT/WAV/VTT unchanged; must wait for model resource window.",
+  "natural_ctc_or_silero_inference_proven": false,
+  "human_auditioned": false
+}

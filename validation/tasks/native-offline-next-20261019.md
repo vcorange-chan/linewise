@@ -17,9 +17,11 @@
 - 同源headless真实CTC+Silero合成3句/15词、48秒21句/105词跨20/40秒接缝与同UUID冷重放通过；部分VAD尾界无安全静音则保原词并标疑点，不代签听感。正式`validation/native-offline-next-real-model-20261019-01.json`。
 - Whisper仅一次15词正文/0词戳；词戳未证明，不再换模型重试。新编worker仅EOF启动0，不将旧worker推理证据冒充新包推理。
 - b2a87ff独立Windows ZIP/安装器actual0；固定ORT官方DLL、65文件解包一致、PE/通知/worker EOF、1063输入零漂移通过，正式`validation/native-offline-next-windows-package-20261019-01.json`。没有安装/启动GUI或合并主线，本包不含后续preservation/preview改动。
-- 自然20.16秒样本、Android APK/真机模型、GUI模型全链与人工试听尚待；自然样本等待root回归/资源窗口，不能拿合成片段重复当自然困难边界通过。
+- 自然20.16秒样本已实际运行一次CTC：原41707 driver1/模型子进程0，原件为`ctc_evidence_below_threshold`，原文3句完整保留为阅读稿；没有发布词戳，Silero未运行。只查询课程的冷重开0、原件SHA不变，七项输入零漂移。正式`validation/native-offline-next-natural-model-20261019-01.json`；自然边界未通过，不调门/换模型/追加推理。Android APK/真机模型、GUI模型全链与人工试听尚待。
 
 ## 各批历史检查（以下描述限对应当时）
+
+- **自然样本首次驱动失败在测试分句夹具，未调用模型**：原59018实际1，headless子进程0；生成阅读稿`segmentation_failed`，native stage/raw均0，峰值约23.2MiB。原因是夹具把三句都trim，原TXT句间空格丢失，违反`grouped.sentences.concat()==raw_text`；不是CTC置信或Silero失败。首UUID/原件/阅读稿完整保留，七项输入前后零漂移，正式`validation/native-offline-next-natural-fixture-20261019-01.json`。只为新测试夹具恢复第2/3句前导空格并先自检逐字一致；新UUID/新输出隔离，原WAV/VTT/TXT不改，不降低业务校验。
 
 - **真实模型前置检查定位到旧失败根因**：既有CTC导出模型输出为`logits Float[Addlogits_dim_0,frames,29]`，原检查误要求声明batch字面为1，历史raw为`ctc_onnx_incompatible_io`，尚未到推理。只允许声明输出batch为符号或固定1，固定2仍拒绝；真实输出仍严格`[1,frames,29]`及长度，0.5置信/词表/数值规则均未改。纯形状1条+ONNX容器12条控制actual0；本树headless单job离线构建原69346 actual0。正式`validation/native-offline-next-symbolic-batch-20261019-01.json`，此时没有模型推理，不把根因定位当实际识别通过。
 - **真实短链输入已齐**：59.7MB GGML、377.8MB OMP recipe ONNX、2.3MB现存Silero及MIT许可、ORT1.22.0及CRT、6.763秒WAV/3句15词原文已逐一记录实际SHA。参数与保存UUID在本树`target/native-offline-validation-20261019-01/real-inputs-01/preparation.json`。沿已有验证脚本限制子进程PATH不含Python；明确检查Silero实际recipe/modelhash和无AcousticUnavailable，不将可选降级记成VAD通过；记录输入前后SHA和所属进程内存。当前等主线真实取消恢复验证归还模型窗口，至少3.5GiB后才启动，不下载、不改主库。
@@ -51,7 +53,7 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 ## 仍需完成
 
-- 真实自然语音短样本一次及冷重放；等root释放模型窗口，启动时fresh内存>=3.5GiB，不改变置信规则。
+- 自然语音已完成一次真实CTC检查，但声学证据门未过；保留75B失败原件和3句原文，未进入Silero，不作为自然边界通过。后续模型适配/原生质量诊断留下一版，不继续追加模型实验；冷读通过只证明阅读稿持久保存，不冒充同UUID制课重放或播放验收。
 - GUI从导入原生模型到制课、重开、播放的实际操作及困难句首句尾人工试听；已有headless证据不能代签。
 - Android实际APK及模型/生命周期联调；两ABI库/Kotlin编译不等于真机能力通过，不覆盖当前2c5。
 - Whisper词戳未证明，按用户裁定不再追加试验；是否下一版继续由后续计划确定。
