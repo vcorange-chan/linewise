@@ -4,7 +4,7 @@
 
 本工作树分支为`codex/native-offline-next`，基于`8509ec3`。用户明确要求首版发出前不合并；下面首版快照为分叉时历史，不能把本树功能记入主线进度。详见`validation/tasks/native-offline-next-20261019.md`。
 
-当前新增纯Rust安全边界策略、Silero ONNX适配及Windows原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。源码已静态格式/diff检查，编译、真实模型、安装包和人工试听均未验证；遵守主线Android构建窗口，不占首次Rust依赖编译/模型资源。当前尚未合并。
+当前新增纯Rust安全边界策略、Silero ONNX适配及Windows原生CTC接线；只另存绝对播放范围，保留原词戳/整课同时间轴双轨。schema20只给新增JSON契约建立旧客户端拒绝屏障，不改旧原件/请求。root放行后已在本树独立target单job离线编译core：边界6条＋身份1条实际通过，core lib/tests严格Clippy0，正式`validation/native-offline-next-core-20261019-01.json`。随后可用内存仅1.40GiB，按资源指令暂不扩展到媒体/ORT依赖。真实模型、客户端分析、安装包和人工试听均未验证。当前尚未合并。
 
 ## 当前接续快照（2026-10-19）
 
