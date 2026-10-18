@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+6a9fda9 同源 Windows ZIP 与 headless 已实际构建完成（原 owner 77271、18660 均 terminal0），独立静态检查及正式归档均 exit0。ZIP 37,742,183B/SHA6d52aaa8…e436ec，DLL 10,622,976B/SHA675bb228…e52acb，headless 9,998,848B/SHA4a478c35…695d4；25成员与实际 Release 一致，896源和1795旧文件保全，见 `validation/windows-ctc-candidate-static-20261018-02.json`。最新包的实际接口/default loader、GUI、模型与设备验收仍另验，不加检查点。接口前置复核发现旧schema17测试DB在正常升级18后会被旧整行hash断言误判，正仅为自有测试副本补正常公开入口预迁移及旧业务数据不变检查，不改原库或产品断言。
+
 6a9fda9修复后的Android APK已实际构建及独立静态合并通过：130,149,739B/SHA4f4a8921…57b748，896源与1795旧文件保全不变；18native ELF/ZIP16KiB、四ORT官方原字节、两ABI各5真实JNI导出、两notice、正式ctc_runtime、AOT/loader/API3来源及原开发证书均核。旧474的strip失败保持失败且原件保留。见 `validation/android-ctc-candidate-static-20261018-02.json`。未安装/实际加载/JNI调用/模型/整课，不加检查点；同源Windows包已启动构建。
 
 新v2.2模型工具仅将wheel暂存改为≤1MiB流式写及flush/fsync，旧数学/recipe/数值验收不变；第三个独立导出目录暂存成功后仍在4GiB模型前预检退出，children=[]。尝试把短CPU实验预检设3.5GiB被自动审批以“缺少具体批准、可能造成主机资源压力”拒绝，未创建进程或第四目录；审批问题已留用户醒后，现仍保留4GiB。该主机测试安排不是400MB产品目标或推理正确性通过证据，Windows构建照常推进。

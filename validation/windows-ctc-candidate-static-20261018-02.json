@@ -1,0 +1,165 @@
+{
+  "status": "passed_windows_host_static_checks_only",
+  "archive": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-windows-x64-6a9fda95.zip",
+    "bytes": 37742183,
+    "sha256": "6d52aaa89afa2f43cd9ef62a6a159039f411ec0fefa7561693902f9f37e436ec"
+  },
+  "release_manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\manifest-6a9fda95-Windows.json",
+    "bytes": 1452,
+    "sha256": "c691feed32cb55af5ff1a788de6bab542f2d7371c718f66cd03f2a8a2e0e6a77"
+  },
+  "dll": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-01\\zip-members\\linewise_ffi.dll",
+    "bytes": 10622976,
+    "sha256": "675bb2284a61477d5dd7fb8d240fbaf5afc06cc6ca1b71c26c50a16cbbe52acb"
+  },
+  "headless": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-geek-ctc-native-pair-01\\linewise-headless.exe",
+    "bytes": 9998848,
+    "sha256": "4a478c3550a72f56874dde9dd5eddbd50dd608e9153b3f620277c3e54b5695d4"
+  },
+  "actual_owner_exit_codes": {
+    "windows": 0,
+    "headless": 0
+  },
+  "actual_independent_static_exit_code": 0,
+  "checks": {
+    "all_ZIP_members_match_extraction_and_Release": true,
+    "member_count": 25,
+    "shared_content_and_PE_proof": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-01\\windows-content-proof.json",
+      "bytes": 11846,
+      "sha256": "4fcaf24927dfd9f30d97ecdca680004a5265d8bc7ef2773fcd978bf066d13780"
+    },
+    "default_loader": {
+      "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\crates\\linewise-ffi\\Cargo.toml",
+      "manifest_sha256": "69f996fea135aea23aec359b1d608de385aa9ac0882f92e65c346d0f8a7b5b17",
+      "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+      "generated_sha256": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d",
+      "cargo_package": "linewise_ffi",
+      "cargo_cdylib_target": "linewise_ffi",
+      "default_loader_stem": "linewise_ffi",
+      "native_basenames": {
+        "Windows": "linewise_ffi.dll",
+        "Android": "liblinewise_ffi.so"
+      },
+      "metadata_mode": "--no-deps --offline --locked",
+      "verified": true
+    },
+    "headless_PE": {
+      "machine": 34404,
+      "optional_header_magic": 523,
+      "normal_imports": [
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "ws2_32.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "bcryptprimitives.dll",
+        "bcrypt.dll",
+        "ADVAPI32.dll",
+        "KERNEL32.dll",
+        "VCRUNTIME140.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll"
+      ],
+      "delay_imports": []
+    }
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-build-result-01.json",
+      "bytes": 2205,
+      "sha256": "1278bd1e464ac294672c31398d1488b47d985da598634aeb8955ca0623e75ecf"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\headless-build-result-01.json",
+      "bytes": 1755,
+      "sha256": "21aed58715178a40eb3798f52e00cbd7595e1582b5a50907c8834edfa54b2ca9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-build-result-01.json",
+      "bytes": 2521,
+      "sha256": "8a4d8e48f04b24672eacd3303b3607b8d9ae8e6aaeb19777851dd5d95fcf8a6c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-result-01.json",
+      "bytes": 10083,
+      "sha256": "4cb1eea091d6b88998dd0ee02f20bf49f4a39e85dc9625f8134bd2225da4d721"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-execution-01.json",
+      "bytes": 1271,
+      "sha256": "a9ef63381cc66426738eb07b29aad093953d58a796b2edeb31047d71485cc3b6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\fixed-source.json",
+      "bytes": 1203,
+      "sha256": "613edd627a6b767c45aee4e897b0f0eac680b1b5d85092cf2de6f5ce4640ba70"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\tracked-inputs.json",
+      "bytes": 165472,
+      "sha256": "74502ecdd6417a70186b51194955979a996bf6ba1bada2369d60ade9b1723e6a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\preserved-files.json",
+      "bytes": 449833,
+      "sha256": "6ee3620030212cc26a2ddcdb29d004427363c3064d86f100c672c6c20a785974"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\jni-preparation.json",
+      "bytes": 12125,
+      "sha256": "75e8fba970147e79087fc95b730daf02d25b907693e1c4735d54dd49fc4b222d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-01\\windows-content-proof.json",
+      "bytes": 11846,
+      "sha256": "4fcaf24927dfd9f30d97ecdca680004a5265d8bc7ef2773fcd978bf066d13780"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\windows\\x64\\install_manifest.txt",
+      "bytes": 2019,
+      "sha256": "0a834e642c47c8d3d754d2d4a3d1cfb3c46c3eb439d159c6c1946ec6a3a1a9fb"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\scripts\\release_support.py",
+      "bytes": 9649,
+      "sha256": "f84c595839bc86b4a95f1bc184827f02d9e409a66ae6c4ff00ce2edb77f222e1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\scripts\\windows_pe_imports.py",
+      "bytes": 6443,
+      "sha256": "3988c1f8b0f95c0ee631b005b6d0f244d9fa265298d8f76f1b3bf879af584657"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\verify_windows_static.py",
+      "bytes": 17188,
+      "sha256": "ae8b2938146db29fba871e706b4b318746de8a6ae2cf5115928b423481630079"
+    }
+  ],
+  "limitations": [
+    "Host static bytes, core payload, loader identity and normal/delay PE imports only.",
+    "No new image execution, GUI/picker, clean-machine or distribution-signing acceptance.",
+    "SkipChecks packaging is explicit; separately recorded regressions are not rerun here.",
+    "No Android runtime, actual CTC Session/model, player output, semantic-service or performance acceptance."
+  ],
+  "recorded_utc": "2026-10-18T04:07:58.012932+00:00",
+  "candidate_commit": "6a9fda959bfe958e5b03b5521cd288794d956b4f",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02",
+  "source_inputs_verified": 896,
+  "prior_files_preserved": 1795,
+  "source_and_prior_files_rechecked_at_archive": true,
+  "archiver": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\archive_windows_validation.py",
+    "bytes": 15353,
+    "sha256": "3aba3b1ab7eec9e3f1c9b6e0626f99a3cec23e39bf53313fad237b3e6b97b966"
+  }
+}
