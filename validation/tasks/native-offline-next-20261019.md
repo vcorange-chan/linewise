@@ -13,6 +13,10 @@
 
 ## 当前实现与验证状态
 
+- **真实模型前置检查定位到旧失败根因**：既有CTC导出模型输出为`logits Float[Addlogits_dim_0,frames,29]`，原检查误要求声明batch字面为1，历史raw为`ctc_onnx_incompatible_io`，尚未到推理。只允许声明输出batch为符号或固定1，固定2仍拒绝；真实输出仍严格`[1,frames,29]`及长度，0.5置信/词表/数值规则均未改。纯形状1条+ONNX容器12条控制actual0；本树headless单job离线构建原69346 actual0。正式`validation/native-offline-next-symbolic-batch-20261019-01.json`，此时没有模型推理，不把根因定位当实际识别通过。
+- **真实短链输入已齐**：59.7MB GGML、377.8MB OMP recipe ONNX、2.3MB现存Silero及MIT许可、ORT1.22.0及CRT、6.763秒WAV/3句15词原文已逐一记录实际SHA。参数与保存UUID在本树`target/native-offline-validation-20261019-01/real-inputs-01/preparation.json`。沿已有验证脚本限制子进程PATH不含Python；明确检查Silero实际recipe/modelhash和无AcousticUnavailable，不将可选降级记成VAD通过；记录输入前后SHA和所属进程内存。当前等主线真实取消恢复验证归还模型窗口，至少3.5GiB后才启动，不下载、不改主库。
+- **后续原生装箱待核**：现存官方ORT1.22.0 DLL的Windows ProductVersion为`1.22.20250508.5.f217402`，不等于语义版本字符串；`prepare-windows-native.ps1`当前按`^1.22.0`判断会误拒绝。短链先使用已锁包/SHA的现有DLL，不为该装箱项阻挡首版云包。真实短链后再按官方包身份和兼容API窄修，不任意放宽到所有1.22。
+
 - **Flutter定向批已通过**：本树`pub get --offline --enforce-lockfile`actual0，锁文件未改；共用模型复制/失败清理、Windows/Android选择器、可选VAD关闭、NativeTextFile配置和新控制器重开读取模型路径，共53个不同控制组合通过。首轮原6441为52/1/0；旧小屏保存重试按钮未完全入屏，修测试时首次误用全局动画settle（原97204为7/1/0），再改为明确表单/光标布局帧及ensureVisible，原12192设置文件8/0/0；不改生产、不放宽断言，其他4文件45项复用首轮通过。9个受影响Dart文件定向analyze原5017 actual0，124源码输入前后未变。正式`validation/native-offline-next-flutter-20261019-01.json`。没有构建客户端、启动Android SDK/Gradle、运行模型或请求云服务。
 
 - **入口与冷重开补验已通过**：独立headless/FFI全功能Rust检查原50455 actual0；已存在的声学范围控制加强为实际关闭并重新装配App/SQLite，50ms余量内书签恢复、原词100ms证据不变，actual chunk33dc5c 1/0，不重复计新增案例。收条`validation/native-offline-next-entries-20261019-01.json`，提交ac28c90。

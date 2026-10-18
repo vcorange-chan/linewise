@@ -182,6 +182,24 @@ fn inspect_preserves_bound_axes_and_audit_pcm_without_loading_runtime() {
     );
 }
 #[test]
+fn exported_symbolic_output_batch_is_accepted_but_fixed_two_is_rejected() {
+    let container = |batch| {
+        [
+            scalar(1, 10),
+            blob(8, &scalar(2, 17)),
+            metadata(&recipe()),
+            blob(7, &graph(&[], &[batch, None, Some(29)])),
+        ]
+        .concat()
+    };
+    let bytes = container(None);
+    let file = Owned::new(&bytes);
+    let inspected = ctc_onnx::inspect_model(&file.path, Some(&hash(&bytes))).unwrap();
+    assert_eq!(inspected.output.dimensions, [None, None, Some(29)]);
+    assert_eq!(inspected.recipe.min_word_confidence, 0.5);
+    assert_eq!(rejected(&container(Some(2))), "ctc_onnx_incompatible_io");
+}
+#[test]
 fn external_tensor_locations_are_rejected_in_initializers_attributes_graphs_and_sparse_values() {
     let external = blob(
         13,

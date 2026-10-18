@@ -480,7 +480,10 @@ pub fn inspect_model(path: &Path, expected_hash: Option<&str>) -> Result<Inspect
         || input.dimensions != [Some(1), None]
         || output.name != "logits"
         || output.element_type != 1
-        || output.dimensions != [Some(1), None, Some(29)]
+        || !matches!(
+            output.dimensions.as_slice(),
+            [None | Some(1), None, Some(29)]
+        )
     {
         return invalid("ctc_onnx_incompatible_io");
     }
@@ -795,16 +798,20 @@ impl OnnxCtcRuntime {
         {
             return invalid("ctc_onnx_runtime_io_mismatch");
         }
-        for (kind, expected) in [
-            (&session.inputs[0].input_type, vec![1, -1]),
-            (&session.outputs[0].output_type, vec![1, -1, 29]),
+        for (kind, output) in [
+            (&session.inputs[0].input_type, false),
+            (&session.outputs[0].output_type, true),
         ] {
             match kind {
                 ValueType::Tensor {
                     ty: TensorElementType::Float32,
                     shape,
                     ..
-                } if shape.as_ref() == expected.as_slice() => {}
+                } if if output {
+                    valid_output_metadata(shape.as_ref())
+                } else {
+                    shape.as_ref() == [1, -1]
+                } => {}
                 _ => return invalid("ctc_onnx_runtime_io_mismatch"),
             }
         }
@@ -851,9 +858,7 @@ impl OnnxCtcRuntime {
             .try_extract_tensor::<f32>()
             .map_err(ort_error)?;
         let frames = (samples.len() - 400) / 320 + 1;
-        if shape.as_ref() != [1, frames as i64, 29] || values.len() != frames * 29 {
-            return invalid("ctc_onnx_output_shape_mismatch");
-        }
+        validate_output_shape(shape.as_ref(), values.len(), frames)?;
         let values = logits_to_log_probabilities(values)?;
         drop(output);
         drop(registration);
@@ -861,6 +866,18 @@ impl OnnxCtcRuntime {
         // its completed raw response belongs to the shared durable executor.
         Ok(values)
     }
+}
+
+// Exporters may leave the declared output batch symbolic. Each actual run is
+// still a single supplied waveform and must return exactly [1, frames, 29].
+fn valid_output_metadata(shape: &[i64]) -> bool {
+    matches!(shape, [1 | -1, -1, 29])
+}
+fn validate_output_shape(shape: &[i64], values: usize, frames: usize) -> Result<()> {
+    if shape != [1, frames as i64, 29] || values != frames * 29 {
+        return invalid("ctc_onnx_output_shape_mismatch");
+    }
+    Ok(())
 }
 
 /// Stable FP32 log-softmax. Reject non-finite logits instead of manufacturing
@@ -1199,6 +1216,29 @@ fn resolve_runtime_library(path: &Path) -> Result<(PathBuf, String)> {
 #[cfg(test)]
 mod window_controls {
     use super::*;
+    #[test]
+    fn symbolic_batch_metadata_does_not_allow_batched_actual_output() {
+        assert!(valid_output_metadata(&[-1, -1, 29]));
+        assert!(valid_output_metadata(&[1, -1, 29]));
+        for shape in [[2, -1, 29], [-1, -1, 32], [-1, -1, -1]] {
+            assert!(!valid_output_metadata(&shape));
+        }
+        assert!(validate_output_shape(&[1, 10, 29], 290, 10).is_ok());
+        for (shape, length) in [
+            ([2, 10, 29], 580),
+            ([-1, 10, 29], 290),
+            ([1, 9, 29], 261),
+            ([1, 10, 32], 320),
+            ([1, 10, 29], 289),
+        ] {
+            assert_eq!(
+                validate_output_shape(&shape, length, 10)
+                    .unwrap_err()
+                    .code(),
+                "ctc_onnx_output_shape_mismatch"
+            );
+        }
+    }
     #[test]
     fn centre_crop_counts_real_terminal_frames_including_empty_final_core() {
         for samples in [95 * 16000, 20 * 16000 + 50, 60 * 16000, 400] {

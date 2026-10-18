@@ -56,6 +56,15 @@ foreach ($name in @('onnxruntime_providers_shared.dll','MSVCP140.dll','MSVCP140_
 function SaveJson([string]$Path, $Value) {
     [IO.File]::WriteAllText($Path, (ConvertTo-Json -InputObject $Value -Depth 20 -Compress), [Text.UTF8Encoding]::new($false))
 }
+function InputIdentities {
+    @(@($Headless,$OnnxRuntime,$AlignmentModel,$Audio,$Text,$SentencesJson,$SileroModel) |
+        Where-Object { $_ } | ForEach-Object {
+            [ordered]@{path=$_;bytes=(Get-Item -LiteralPath $_).Length;sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()}
+        })
+}
+$inputsBefore = InputIdentities
+SaveJson (Join-Path $output 'inputs-before.json') $inputsBefore
+$sileroHash = if ($SileroModel) { ($inputsBefore | Where-Object path -eq $SileroModel).sha256 } else { $null }
 function Rpc($Id, [string]$Method, $Params) {
     [ordered]@{jsonrpc='2.0';id=$Id;method=$Method;params=$Params}
 }
@@ -93,12 +102,26 @@ $startInfo.ArgumentList.Add('--replay')
 $startInfo.ArgumentList.Add($replay)
 function RunOnce([string]$Name) {
     $started = [DateTime]::UtcNow.ToString('o')
+    $freeKiB = [UInt64](Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory
+    SaveJson (Join-Path $output "$Name.preflight.json") @{utc=$started;free_kib=$freeKiB;model_start_floor_gib=3.5}
+    if ($Name -eq 'initial' -and $freeKiB -lt 3.5 * 1MB) {
+        throw 'Available memory is below the agreed 3.5 GiB model-start floor; no model was started.'
+    }
     $actor = [Diagnostics.Process]::new()
     $actor.StartInfo = $startInfo
     if (!$actor.Start()) { throw 'Could not start the owned validation executable.' }
     $stdout = $actor.StandardOutput.ReadToEndAsync()
     $stderr = $actor.StandardError.ReadToEndAsync()
-    $exited = $actor.WaitForExit($TimeoutSeconds * 1000)
+    $samples = [Collections.Generic.List[object]]::new()
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $exited = $false
+    while ($timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        if ($actor.WaitForExit(200)) { $exited=$true; break }
+        try {
+            $actor.Refresh()
+            $samples.Add(@{elapsed_ms=$timer.ElapsedMilliseconds;working_bytes=$actor.WorkingSet64;reported_peak_working_bytes=$actor.PeakWorkingSet64})
+        } catch { if (!$actor.HasExited) { throw } }
+    }
     if (!$exited) { $actor.Kill($true); $actor.WaitForExit() }
     $out = $stdout.GetAwaiter().GetResult()
     $err = $stderr.GetAwaiter().GetResult()
@@ -107,6 +130,7 @@ function RunOnce([string]$Name) {
     $exitCode = $actor.ExitCode
     $actor.Dispose()
     SaveJson (Join-Path $output "$Name.process.json") ([ordered]@{started_utc=$started;ended_utc=[DateTime]::UtcNow.ToString('o');exit_code=$exitCode;finished_before_timeout=$exited;owned_process_exited=$true})
+    SaveJson (Join-Path $output "$Name.memory.json") $samples.ToArray()
     if (!$exited -or $exitCode -ne 0) { throw "$Name did not finish successfully; preserve its logs." }
     $replies = @($out.Split([char]10) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_ | ConvertFrom-Json })
     if ($replies.Count -ne 4 -or @($replies | Where-Object { $_.error }).Count -ne 0) { throw "$Name returned an RPC error; inspect saved output." }
@@ -116,6 +140,20 @@ function RunOnce([string]$Name) {
     if ($replies[1].result.raw.cues.Count -ne $sentences.Count) { throw "$Name changed original sentence count." }
     for ($index=0; $index -lt $sentences.Count; $index++) {
         if ($replies[1].result.raw.cues[$index].text -cne $sentences[$index]) { throw "$Name changed original text." }
+        if ($replies[1].result.raw.cues[$index].words.Count -eq 0) { throw "$Name has no grounded word evidence." }
+    }
+    if ($SileroModel) {
+        $aligned = @(Get-ChildItem -LiteralPath (Join-Path $output 'jobs') -Recurse -File -Filter 'response.json' | ForEach-Object {
+            $value = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+            if ($value.status -eq 'aligned' -and $value.acoustic_boundaries) { $value }
+        })
+        if ($aligned.Count -ne 1) { throw "$Name has no unique saved acoustic alignment response." }
+        $acoustic = $aligned[0].acoustic_boundaries
+        if ($acoustic.recipe -notlike 'silero-onnx-16k-512-context64-state2x1x128-v1:*' -or
+            $acoustic.model_sha256 -cne $sileroHash -or $acoustic.sentences.Count -ne $sentences.Count -or
+            @($acoustic.sentences | Where-Object { $_.issues -contains 'acoustic_unavailable' }).Count -ne 0) {
+            throw "$Name did not complete actual Silero refinement; optional fallback is not VAD acceptance."
+        }
     }
     return ,$replies
 }
@@ -134,6 +172,11 @@ if ((ConvertTo-Json -InputObject $filesBefore -Depth 6 -Compress) -ne (ConvertTo
 if ((ConvertTo-Json -InputObject $first[1].result -Depth 20 -Compress) -ne (ConvertTo-Json -InputObject $second[1].result -Depth 20 -Compress)) {
     throw 'Same UUID replay changed the saved original material.'
 }
+$inputsAfter = InputIdentities
+SaveJson (Join-Path $output 'inputs-after.json') $inputsAfter
+if ((ConvertTo-Json -InputObject $inputsBefore -Depth 6 -Compress) -ne (ConvertTo-Json -InputObject $inputsAfter -Depth 6 -Compress)) {
+    throw 'Original model/runtime/media/text inputs changed; preserve both snapshots.'
+}
 $receipt = [ordered]@{
     schema_version=1;status='passed';request_id=$RequestId;headless_sha256=(Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant()
     headless_source_binding_verified=$false
@@ -141,6 +184,7 @@ $receipt = [ordered]@{
     material_id=$sourceHash;runtime_python_required=$false;child_path=$startInfo.Environment['PATH'];semantic_provider='explicit-offline-fixture'
     python_isolation='Owned child PATH limited to System32; host Python installation unchanged.'
     native_artifacts_unchanged_on_reopen=$true;original_material_unchanged_on_reopen=$true;silero_requested=[bool]$SileroModel
+    input_files_unchanged=$true;silero_inference_confirmed=[bool]$SileroModel
     human_auditioned=$false;gui_or_android_verified=$false;native_files=$filesAfter
 }
 SaveJson (Join-Path $output 'result.json') $receipt
