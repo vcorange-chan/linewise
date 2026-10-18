@@ -2,9 +2,11 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+当前源码最终05回归已完成：schema18升级改为逐条读取旧command，避免启动同时持有全部历史正文；20项存储专项、完整Rust650 passed/20 ignored、两级严格Clippy均exit0。316编译输入及71处literal include前后相同，包含全部18份SQL，独立补齐04的SQL守门缺口而不改旧收条。见 `validation/native-text-streaming-upgrade-20261018-01.json`。客户端136/27skip+analyze、ARM64 cfg check及JVM7分别有独立收条；最新包、真实ORT、原UUID模型恢复和整机仍待验。模型恢复两次资源预检均未启动，不拿准备/组件控制增加检查点，仍41/60。
+
 Android CTC原生适配批次：ARM64实际cargo check已exit0、268命名输入前后相同；注入JNI的纯JVM7项控制通过、5编译源前后不变，16适配源与冻结表相同。新模型检查/Align/取消退出注册及原件先保存链已补源码，见 `validation/android-ctc-jni-adapter-20261018-01.json`。cargo check不是最终链接/符号/APK/完整Kotlin或真实ORT Session通过；SQL未纳入该268表，完整编译输入另在05闭合。未手机操作，不加分，仍41/60。
 
-Android对齐模型私有导入及TXT原队列接线的客户端批次已过完整Flutter136 passed/27环境skip、完整analyze NoIssues/exit0，84个Dart及pub输入前后一致并独立复核，见 `validation/android-ctc-client-20261018-01.json`。复制/检查失败保留旧模型、原UUID先查ACK再前台许可及完成重放不启动服务均有控制；模型字节和API为声明夹具，不等同真实ONNX/SAF/Android/整课验收。Android专用Rust/JNI编译另在执行，仍41/60。
+Android对齐模型私有导入及TXT原队列接线的客户端批次已过完整Flutter136 passed/27环境skip、完整analyze NoIssues/exit0，84个Dart及pub输入前后一致并独立复核，见 `validation/android-ctc-client-20261018-01.json`。复制/检查失败保留旧模型、原UUID先查ACK再前台许可及完成重放不启动服务均有控制；模型字节和API为声明夹具，不等同真实ONNX/SAF/Android/整课验收。该客户端批次不覆盖Android专用Rust/JNI；后续编译检查见顶部原生收条，仍41/60。
 
 Android TXT原生队列与只增schema18已补共享源码，完整Windows host Rust650 passed/20 ignored、全workspace严格Clippy通过。回归实测抓到TXT对齐后重复Segment事件倒退，现跳过该重复事件并保持单调闸门；真实SQLite冷重启控制证明媒体失败后原UUID可复用已存对齐/raw补全，原源/模型移除及JVM不可用均不重发。另保留未确认原生退出/存储错误为失败，不冒充阅读成功。见 `validation/android-native-text-queue-20261018-01.json`：290源前后相同，但迁移0018.sql仅有事后SHA，缺口明确保留。尚未真实ORT/JNI/Android完整运行；客户端与Android专用分支另验，仍41/60。
 
@@ -12,7 +14,7 @@ Android TXT对齐所需共享ORT/PCM组件已新增：可选动态ORT执行、�
 
 新bea第二轮真实普通关闭已确认：95秒任务完成块0/1后关闭，父进程exit0、reader join及模型同HANDLE退出成立，已存前缀保留；核验工具随后因failure JSON BLOB不能序列化而exit1，尚未执行恢复。现仅修诊断字段解码并补原UUID显式续作驱动，17项离线控制通过；原失败/空after-close记录保留。首次显式续作被空闲内存不足4GiB的预检拒绝，未打开原数据库或模型；不算恢复通过。见 `validation/windows-shutdown-asr-serialization-20261018-01.json`，仍41/60。
 
-TXT对齐后的媒体尾段完成/同UUID补全，以及raw/clean可靠词戳高亮，两处已补共享源码和控制；Android仅新增纯CTC算法，ORT模型/JNI未接。初版全Rust621/20ignored通过后仅3输入优化/lint变动，当前定向核心6+CTC12+媒体4与最终严格Clippy通过，不能称当前同字节全621重跑；客户端131 passed/27环境skip、完整analyze通过。来源 `validation/txt-media-and-ctc-20261018-01.json`；旧bea候选不含此批，不加分，仍41/60。
+TXT对齐后的媒体尾段完成/同UUID补全，以及raw/clean可靠词戳高亮，两处已补共享源码和控制；62ba该批当时仅新增纯CTC算法，后续ORT/JNI接线及验证见顶部新收条。初版全Rust621/20ignored通过后仅3输入优化/lint变动，当前定向核心6+CTC12+媒体4与最终严格Clippy通过，不能称当前同字节全621重跑；客户端131 passed/27环境skip、完整analyze通过。来源 `validation/txt-media-and-ctc-20261018-01.json`；旧bea候选不含此批，不加分，仍41/60。
 
 新bea首次真实关闭恢复在2块原件保存后被核验工具的Windows长路径比较拒收，原模型/父进程均实际退出，首轮exit1保留。已确认普通/extended路径samefile、2原件与独立库副本一致；核验器补统一drive/UNC且保留真实junction逃逸拒收，11项控制通过，见 `validation/windows-shutdown-asr-recovery-verifier-fix-20261018-01.json`。尚未通过完整关闭/同UUID恢复，不增加检查点。
 

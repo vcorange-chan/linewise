@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-18T02:39:15.639693+00:00",
+  "status": "windows_host_streaming_schema18_upgrade_regression_passed",
+  "based_on_passed_shared_batch_commit": "b53385816fed29c4c1fc73104d65a22d6544d2b4",
+  "change": {
+    "only_production_file": {
+      "path": "crates/linewise-storage/src/sqlite.rs",
+      "byte_len": 24080,
+      "sha256": "302f34fdfdcfd9dc92fba89fa202c643450ee0ae30fb251d1c25bb1312c4e409"
+    },
+    "as_run_source_sha256": "302f34fdfdcfd9dc92fba89fa202c643450ee0ae30fb251d1c25bb1312c4e409",
+    "behavior": "Migration18 reads and parses one processing_jobs command row at a time instead of collecting every command BLOB into a Vec. It updates only requires_native_runtime.",
+    "preserved": [
+      "Original SELECT request_id,command FROM processing_jobs and UPDATE WHERE request_id are unchanged.",
+      "Original command bytes, request IDs, payloads, identities and schema version are unchanged.",
+      "Cursor/statement scope ends before user_version18 update and commit. All backfill writes and the schema migration remain in the same SQLite transaction.",
+      "Existing upgrade, large-history metadata, full raw/cancellation/stop controls are reused; no synthetic memory benchmark or new business policy was introduced."
+    ]
+  },
+  "execution": {
+    "host": "Windows x86_64",
+    "actual_tool_session": 89086,
+    "actual_tool_terminal_exit_code": 0,
+    "started_at_utc": "2026-10-18T02:30:51.826226+00:00",
+    "ended_at_utc": "2026-10-18T02:37:39.563449+00:00",
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "LINEWISE_*": "not passed"
+    },
+    "phases": [
+      {
+        "phase": "storage-targeted-test",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "test",
+          "--offline",
+          "-p",
+          "linewise-storage",
+          "--all-features",
+          "--test",
+          "text_memory_upgrade",
+          "--test",
+          "native_alignment",
+          "--test",
+          "native_stage",
+          "-j",
+          "1",
+          "--",
+          "--test-threads=1"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/native-ctc-shared-regression-20261018-05/storage-targeted-test.log",
+          "byte_len": 2434,
+          "sha256": "d88ed4a29919dc060c7858d132ffd31c912d07468f376b9ce56a65feb77037f9"
+        },
+        "independently_recounted_results": {
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0,
+          "test_result_summaries": 3
+        }
+      },
+      {
+        "phase": "storage-strict-clippy",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "clippy",
+          "--keep-going",
+          "--offline",
+          "-p",
+          "linewise-storage",
+          "--all-features",
+          "--all-targets",
+          "-j",
+          "1",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/native-ctc-shared-regression-20261018-05/storage-strict-clippy.log",
+          "byte_len": 171,
+          "sha256": "401d061ce09600ac5df507d1f79e79b751f8feb5cf30c2d6e24f7d80d7e989a5"
+        }
+      },
+      {
+        "phase": "full-rust-test",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "test",
+          "--offline",
+          "--workspace",
+          "--all-features",
+          "-j",
+          "1",
+          "--",
+          "--test-threads=1"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/native-ctc-shared-regression-20261018-05/full-rust-test.log",
+          "byte_len": 75923,
+          "sha256": "94c3508957c26b912bc451ff515e656f6a476c50cf2d9133d29fa23de452bfb8"
+        },
+        "independently_recounted_results": {
+          "passed": 650,
+          "failed": 0,
+          "ignored": 20,
+          "test_result_summaries": 104
+        }
+      },
+      {
+        "phase": "strict-clippy",
+        "command": [
+          "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+          "clippy",
+          "--keep-going",
+          "--offline",
+          "--workspace",
+          "--all-features",
+          "--all-targets",
+          "-j",
+          "1",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log": {
+          "path": "target/native-ctc-shared-regression-20261018-05/strict-clippy.log",
+          "byte_len": 558,
+          "sha256": "5eefd0eff7bb259a04973a7f7b126a109cd1869a4d075194ecb6273ee38f818d"
+        }
+      }
+    ],
+    "result": {
+      "path": "target/native-ctc-shared-regression-20261018-05/result.json",
+      "byte_len": 3358,
+      "sha256": "c8d61c012d456347696a02dd4bf5259af177aecd156ffe1e6074db64ab738811"
+    },
+    "runner": {
+      "path": "target/native-ctc-shared-regression-20261018-05/run.py",
+      "byte_len": 7014,
+      "sha256": "d9725e2f61182d33cbb784fd5c9a67a2f0f6d0f87405663b32e45c6888121c45"
+    }
+  },
+  "expanded_input_identity": {
+    "count": 316,
+    "current_files_independently_rehashed": 316,
+    "before_after_equal": true,
+    "changed_inputs": [],
+    "inputs_before": {
+      "path": "target/native-ctc-shared-regression-20261018-05/inputs-before.json",
+      "byte_len": 39019,
+      "sha256": "113867a565bd7b268c6e97ec2a8357e40eb2d18503e23a05759af245278d42be"
+    },
+    "inputs_after": {
+      "path": "target/native-ctc-shared-regression-20261018-05/inputs-after.json",
+      "byte_len": 39019,
+      "sha256": "113867a565bd7b268c6e97ec2a8357e40eb2d18503e23a05759af245278d42be"
+    },
+    "literal_include_reference_count": 71,
+    "unique_literal_include_targets": 38,
+    "include_manifest_before_after_equal": true,
+    "include_manifest_before": {
+      "path": "target/native-ctc-shared-regression-20261018-05/include-manifest-before.json",
+      "byte_len": 13272,
+      "sha256": "3048d6a2b16dc647d6125abc92a0e53f9fd9c9cb734883c00af397515d36565f"
+    },
+    "include_manifest_after": {
+      "path": "target/native-ctc-shared-regression-20261018-05/include-manifest-after.json",
+      "byte_len": 13272,
+      "sha256": "3048d6a2b16dc647d6125abc92a0e53f9fd9c9cb734883c00af397515d36565f"
+    },
+    "scope": "Workspace Cargo/Rust/SQL and source Python/Kotlin/Java/C/C++/header/CMake inputs; every literal Rust include_str/include_bytes target, including Android-only AppChannel/Gradle recipe inputs and compiled JSON fixtures.",
+    "extension_counts": {
+      ".cpp": 6,
+      ".hpp": 3,
+      ".java": 4,
+      ".json": 2,
+      ".kt": 27,
+      ".kts": 1,
+      ".lock": 1,
+      ".py": 37,
+      ".rs": 206,
+      ".sql": 18,
+      ".toml": 10,
+      ".txt": 1
+    },
+    "schema18_sql": {
+      "path": "crates/linewise-storage/migrations/0018.sql",
+      "byte_len": 730,
+      "sha256": "43d084ff1e3e7d157d375234c0d7eefc3576770fcecee42b3c53035c0b715412"
+    }
+  },
+  "relation_to_previous_receipt": {
+    "previous_receipt_unchanged": {
+      "path": "validation/android-native-text-queue-20261018-01.json",
+      "byte_len": 23167,
+      "sha256": "6b20b490de6759054f56bb98296467614b78ea182f066f982ea7563e868119aa"
+    },
+    "previous_fact": "04 recorded a real 650-test/strict success with a 290-path bracketed map. SQL0018 was explicitly current-only rather than retrospectively inserted into that map.",
+    "new_fact": "05 independently captures SQL0018 and all 18 SQL migrations before and after actual execution, along with all literal compile includes. SQL0018 is byte-identical to the prior current-only reference; the current sqlite.rs streaming change is covered by this new run.",
+    "previous_evidence_or_failures_rewritten": false
+  },
+  "scope_limits": [
+    "650 is the complete workspace result; the separate 20 targeted tests are not added to it as 670 unique tests.",
+    "20 ignored/environment-dependent tests were not run. No model, ORT session, JVM inference, SDK, device or Flutter operation was launched by this runner.",
+    "Windows all-features does not compile Android cfg-only code. Capturing Android recipe inputs does not count as Android ABI/device execution; root maintains its separate actual cfg6057 proof.",
+    "This is startup migration memory-bounding by row processing, not a measured full-App memory, model-memory or 4h performance claim.",
+    "No candidate package is rebuilt or validated by this run, and the 41/60 score is unchanged."
+  ]
+}
