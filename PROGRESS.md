@@ -1,5 +1,9 @@
 # 六阶段进度
 
+2026-10-19 当前仍 **45/65=69.2%，人工试听0/5**。新增用户裁定已融入原有制课/发布范围：客户端运行时不要求安装Python（`validation/tasks/native-runtime-without-python-20261019.md`），Windows安装时自动复用/补齐FFmpeg和FFprobe、极客与商业版本共用（`validation/tasks/windows-installation-dependencies-20261019.md`）。三个子代理分别写原生Whisper、原生CTC装配、薄Dart模型设置；root负责共用安装模块、整合和实际客户端验收。`unsafe`收敛仅按用户要求讨论方案，不修改现有系统调用或自动FFI边界。
+
+本批已提交：文件上传多包停滞修复d39de97，普通/加密本地控制15项及strict通过；命名/终态列表移除UI337fb9b、共享Rust/SQL19 87b773b。后续完整Rust原72439为745通过/1测试库命名碰撞失败/20忽略、全strict0；只修共享测试fixture原子序号后9项及bootstrap strict通过，正式 `validation/queue-display-workspace-20261019-01.json`。客户端完整轮次223通过/2生命周期模拟失败/32环境skip、分析0，仅修关闭测试模拟后19项/分析0，225个不同case有通过证据，见 `validation/task-names-full-client-20261019-02.json`；不把组合证据冒称单次完整全绿。旧运行时整合源码仅准备未重建，待本轮原生配置冻结后统一构建。四小时历史480/480真实本地ASR已有完整原件/退出/内存收条，但当时未配语义服务、停在NeedsManual，不能当完整课程或当前App验收。
+
 2026-10-19 后续：**45/65=69.2%不变，人工试听0/5。** 固定5948源码已通过完整Rust736项/0失败/20显式忽略及严格Clippy，完整Flutter216项/0失败/32环境skip及分析0，分别见 `validation/playback-workspace-20261019-02.json`、`validation/full-client-integration-20261019-01.json`；下文733/1是保留的前轮失败。Android5948 APK及Windows5948 ZIP均已实际构建成功，均复用原缓存、1062个固定源输入前后不变；Windows另对真实ZIP解包/PE/通知检查通过，见 `validation/windows-package-5948f218-20261019-01.json`，Android见 `validation/android-package-5948f218-20261019-01.json`。尚未据此勾选最新版设备/完整GUI/最终发布项。
 
 当前Windows普通启动7720界面已保存用户填写的服务和FFmpeg/FFprobe，明确显示校验通过/已保存；进度页任务1保留WS15/45000081及“等待下一包音频超时”原文，用户确认出自文件制课，正在用本地多包/无中间回复夹具排查上传是否饥饿，不自动重发原任务、不归因Key或模型。两条待确认请求未点击重试。新建任务默认原文件名、可改名及终态从列表移除正在共享Rust/薄Dart并行实现，尚待本批测试，不包含在5948包。此前Sky与普通启动路径的0/4项差异已确认涉及MSIX路径投影，见 `validation/windows-gui-queue-cold-start-20261019-01.json`；不能据旧投影断言用户资料丢失。

@@ -2,6 +2,12 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **最新裁定与当前分工。** 用户确认本轮运行时零手装Python；模型推理/对齐走已有Rust端口后的原生Whisper和ORT，Dart不写算法，不新增OMP服务端，详见任务书6cd7a8f。Windows安装时自动发现/复用FFmpeg/FFprobe、缺少补齐并保存路径，极客/未来商业版共用，另见 `validation/tasks/windows-installation-dependencies-20261019.md`。course代理实现原生worker+既有Windows30s会话，playback代理实现Windows原生CTC/portable inspect/两入口装配，providers实现模型导入/去程序手填/薄壳接线；root实现environment/runtime_paths与安装模块/整合验收。用户针对unsafe要求“先不改先想方案”，现有Windows-process与生成FFI禁止为消除关键字而改动。全局仍45/65，0/5。
+
+- **上批真终态已归档，不重复测试来改写历史。** d39de97文件ASR普通及Rustls多包回归15项/strict0。命名后端87b773b及UI337fb9b已提交；完整Rust745/1/20（唯一失败为共用fixture同PID时间戳重名撞表），原子序号夹具修fd1b8a7定向9/0+strict0；491输入/75字面include覆盖。完整Flutter223/2/32、分析0，新增TextField使两个旧生命周期模拟暴露SDK合法性问题；633c15c仅修测试后关闭19/0、整App分析0，225不同case有组合通过证据。正式分别 `validation/queue-display-workspace-20261019-01.json`、`validation/task-names-full-client-20261019-02.json`。不得称最新单次全workspace/全Flutter零失败。当前87/8f固定clone只做过本地同步，没有启动SDK；原生化完成后重新固定同源两端，不覆盖旧5948/7720包。
+
+- **四小时证据不是待跑模型。** 只读复核现有 `validation/windows-4h-asr-final-20261018-01.json`，480/480连续chunk、原件哈希链、双进程真实退出和完整2351次内存采样均与旧正式收条一致；无需重推四小时。最终NeedsManual/segment的原因为未配置语义服务，不能称完整制课，也不是当前GUI/Android内存或新原生worker的证据。新复核摘要在 `target/windows-4h-evidence-recheck-20261019-01/summary.json`，未重复Git同一验收。
+
 - **最新固定5948两端包已构建；Windows文件制课45000081正在复现。** 两端均复用旧缓存，1062源输入前后不变；Windows原93141实际0（6分17秒），真实ZIP解包/PE/通知三检查0，正式 `validation/windows-package-5948f218-20261019-01.json`；Android正式 `validation/android-package-5948f218-20261019-01.json`，尚未安装新包/代签人工。5948全Rust736pass/0fail/20ignore及strict0，全Flutter216pass/0fail/32envskip及analyze0；前轮733/1失败原件保留。当前实际Windows仍7720，正常启动支路设置保存明确成功，FFmpeg/FFprobe已由用户正确填写，无须重填；用户报告文件ASR超时，root只读确认任务1保存WS15/45000081及完整厂商原文，未重试或发送其他素材。providers文件通道每包后读响应而现有夹具仅单包，playback代理优先补本地多包/无中间回复控制，不先断言clone超时传播就是现场根因，不做真实API质量探测。45/65及人工0/5不变。
 
 - **名称与列表整理本批另行收尾，不混入5948。** 任务书 `validation/tasks/queue-names-and-dismissal-20261019.md` 已提交。共享Rust元数据迁移19、queue_submit外层display_name、queue_rename、终态且原生退出后queue_delete隐藏、课程重命名由course代理准备；薄Dart保留原始文件名、名称编辑/重放身份、基于后台allowed_actions操作由providers代理准备。原文件/raw/已完成课程和请求收条不删，活跃任务不隐去；两侧尚待本批实际测试/各自提交。SDK通道刚释放先给文件ASR窄复现，随后按批验证。
