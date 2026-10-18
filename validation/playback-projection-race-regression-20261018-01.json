@@ -54,6 +54,28 @@
         "analyze-01.log: exit0 with constructor style info",
         "analyze-02.log: exit3; test-constructor redirect syntax corrected"
       ]
+    },
+    "final_full_client_02": {
+      "actual_exit": 0,
+      "passed": 184,
+      "failed": 0,
+      "skipped": 28,
+      "adapter_cases_passed": 3,
+      "source_input_count": 86,
+      "source_hashes_unchanged": true,
+      "log": "target/playback-projection-regression-20261018-01/full-client-02.log",
+      "result": "target/playback-projection-regression-20261018-01/full-client-result-02.json"
+    },
+    "mailbox_targeted": {
+      "actual_exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "log": "target/playback-projection-regression-20261018-01/mailbox-targeted-01.log"
+    },
+    "mailbox_analyze": {
+      "actual_exit": 0,
+      "issues": 0,
+      "log": "target/playback-projection-regression-20261018-01/mailbox-analyze-01.log"
     }
   },
   "evidence_limits": [
@@ -61,15 +83,84 @@
     "No milliseconds acceptance gate",
     "No actual API/model/microphone used",
     "Installed a21fe3ef anomaly not yet reproduced on repaired package; no claim of complete现场 root-cause proof",
-    "Default test environment intentionally skips native DLL/headless contracts; no old binary bound as current"
+    "Default test environment intentionally skips native DLL/headless contracts; no old binary bound as current",
+    "The 86-input working-tree test set included an existing generated workspace_events.freezed.dart difference of three blank-line spaces only; this file was not edited or committed in this batch."
   ],
   "remaining": [
-    "Repair unrelated Windows diagnostic mailbox test and complete one full-client rerun",
     "Install repaired package and repeat original loop1/cancel/continuous sentence2/pause/intensive/select2/play sequence",
     "Human listening remains independently recorded by root; this regression does not accept five materials"
   ],
   "files": [
     "apps/linewise_app/lib/src/workspace/platform.dart",
-    "apps/linewise_app/test/media_kit_projection_test.dart"
+    "apps/linewise_app/test/media_kit_projection_test.dart",
+    "apps/linewise_app/test/native_media_memory_protocol_test.dart"
+  ],
+  "production_fix_commit": "711bd5f5453acef2f78b3ba1c9fc68db34f8bbe6",
+  "mailbox_test_fix": {
+    "file": "apps/linewise_app/test/native_media_memory_protocol_test.dart",
+    "writer_verified": "Diagnostic tool writes .part with flush, closes it, then rename; unchanged.",
+    "reader_change": "Bounded 10s observation of expected published sequence; only Windows PathAccessException errno32 retries using existing 10ms polling. Format and all other IO errors propagate.",
+    "unchanged_assertions": [
+      "sequence",
+      "immutable mailbox equality",
+      "raw facts",
+      "request SHA",
+      "incomplete ACK",
+      "negative ACK",
+      "phase uniqueness"
+    ],
+    "production_diagnostic_protocol_changed": false
+  },
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "e97bbf3b19d28a5159abd7a4afdf9104c378a9c9f603a4dec66ca8aa8c7a49d2"
+    },
+    {
+      "path": "apps/linewise_app/test/media_kit_projection_test.dart",
+      "sha256": "f5deee782a232f4f3ccb73bda6815a9f86ea019efedcc3e65c36daebfe072196"
+    },
+    {
+      "path": "apps/linewise_app/test/native_media_memory_protocol_test.dart",
+      "sha256": "3af387f24971ec4e2a10fe320ff3d87053d9f0d05522ae489bb8806447540166"
+    }
+  ],
+  "log_hashes": [
+    {
+      "path": "target/playback-projection-regression-20261018-01/before-fix.log",
+      "sha256": "844140ec4c4de65671816097565361a62016ee66fb134d3dc0f932be2e0c6082"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/after-fix.log",
+      "sha256": "72909457d5e54abc312ad8cee0163387325304542975707d08bddcd568f0c812"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/analyze-01.log",
+      "sha256": "ad579e4625da5c165170a002972e66aaec873e58531876c91494ce1375fc1304"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/analyze-02.log",
+      "sha256": "75a5110d47966d4f6a39f527d0eb0afbd9db9a1de587609630d71f07edd74192"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/analyze-03.log",
+      "sha256": "8e5fe00982b445e46b705cf9564cfbf2837cd788a60b335f67f7d84abfeaf724"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/full-client-01.log",
+      "sha256": "ef9e2fc43aca18a6c314a23795ae09455a41c9c9680e8e68cdf5f17d1353801f"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/full-client-02.log",
+      "sha256": "68495f4e7af08b7014c3564c4e84e38b721cb3dab8e88389e84f7870563edfb9"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/mailbox-targeted-01.log",
+      "sha256": "5e43ef2de88636ef0da40d7f9fd1f583225402a88d37c1d366b730e6353a7dda"
+    },
+    {
+      "path": "target/playback-projection-regression-20261018-01/mailbox-analyze-01.log",
+      "sha256": "b1ffb8c520c8eef1eefa5fa3663669b7445fe4a91c98fe3a6e0a146ec8678b75"
+    }
   ]
 }
