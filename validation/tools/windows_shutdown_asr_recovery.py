@@ -18,6 +18,7 @@ import os
 from pathlib import Path, PureWindowsPath
 import queue
 import secrets
+import socket
 import sqlite3
 import subprocess
 import threading
@@ -197,7 +198,7 @@ class RpcClient:
 
 class GroupingFixture:
     """Only an explicit singleton HTTP protocol fixture, never model quality."""
-    def __init__(self):
+    def __init__(self, port=0):
         owner = self
         self.calls, self.errors = [], []
         class Handler(BaseHTTPRequestHandler):
@@ -225,7 +226,15 @@ class GroupingFixture:
                 except Exception as error:
                     owner.errors.append(type(error).__name__)
                     self.send_error(500)
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        class Server(ThreadingHTTPServer):
+            # A continuation must own the exact original endpoint. Never reuse
+            # another listener's port or silently choose an alternate identity.
+            allow_reuse_address = port == 0
+            def server_bind(self):
+                if port and os.name == 'nt':
+                    self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                super().server_bind()
+        self.server = Server(('127.0.0.1', port), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, name='explicit-grouping-fixture')
         self.thread.start()
 
@@ -241,6 +250,27 @@ class GroupingFixture:
         self.thread.join()
 
 
+
+def decoded_job_failure(value):
+    """Only the documented processing_jobs.failure JSON column is decoded.
+
+    Raw ASR/receipt bytes are handled separately and must never be normalized by
+    a generic JSON default/bytes conversion. Malformed failure evidence fails.
+    """
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        value = bytes(value).decode('utf-8', errors='strict')
+    if not isinstance(value, str):
+        raise TypeError('processing_jobs.failure must be NULL or a JSON object')
+    result = json.loads(value)
+    if not isinstance(result, dict):
+        raise ValueError('processing_jobs.failure JSON must be an object')
+    return result
+
+
 def inspect_db(path, request_id):
     with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as db:
         db.row_factory = sqlite3.Row
@@ -248,6 +278,8 @@ def inspect_db(path, request_id):
         job = db.execute('SELECT state,stage,generation,revision,cancel_requested,failure FROM processing_jobs WHERE request_id=?', (request_id,)).fetchone()
         plan_row = db.execute('SELECT * FROM asr_plans WHERE request_id=?', (request_id,)).fetchone()
         value = {'job': dict(job) if job else None, 'plan': None, 'chunks': [], 'stages': [], 'bindings': []}
+        if value['job'] is not None:
+            value['job']['failure'] = decoded_job_failure(value['job']['failure'])
         if not plan_row:
             return value
         plan = json.loads(plan_row['plan'])
@@ -298,8 +330,13 @@ def inspect_db(path, request_id):
 
 
 def public_snapshot(snapshot):
-    return {key: value for key, value in snapshot.items() if key != 'chunks'} | {
-        'chunks': [{key: value for key, value in row.items() if key not in ('raw', 'receipt_bytes')} for row in snapshot['chunks']]}
+    value = {key: value for key, value in snapshot.items() if key != 'chunks'}
+    if value.get('job') is not None:
+        value['job'] = dict(value['job'])
+        value['job']['failure'] = decoded_job_failure(value['job']['failure'])
+    value['chunks'] = [{key: value for key, value in row.items()
+                        if key not in ('raw', 'receipt_bytes')} for row in snapshot['chunks']]
+    return value
 
 
 def stopped(snapshot):
@@ -437,6 +474,39 @@ def require_available_memory():
     return value.available_physical
 
 
+def resume_original_job(client, closed, db, request_id, output, observe, report, save):
+    """Shared original-UUID CAS/resume/polling; never submit a new request."""
+    prior = client.rpc({'queue_get': {'request_id': request_id}})
+    if (prior['request_id'] != request_id or prior['state'] != 'needs_manual'
+            or prior['generation'] != closed['job']['generation']
+            or prior['revision'] != closed['job']['revision'] or prior['cancel_requested']
+            or 'resume' not in prior['allowed_actions']):
+        raise ValueError('Shared queue did not authorize original UUID Resume')
+    resume_command = {'queue_resume': {'request_id': request_id, 'expected_revision': prior['revision']}}
+    report['resume_requested'] = True
+    resume_ack = client.rpc(resume_command)
+    if resume_ack['request_id'] != request_id or resume_ack['generation'] <= closed['job']['generation']:
+        raise ValueError('Resume ACK does not belong to the original UUID/new generation')
+    report['same_uuid_resume'] = True
+    immutable_json(output / 'resume-ack.json', {'command': resume_command, 'ack': resume_ack})
+    deadline = time.monotonic() + 600
+    while True:
+        job = client.rpc({'queue_get': {'request_id': request_id}})
+        current = inspect_db(db, request_id)
+        observe(current)
+        prefix_unchanged(closed, current)
+        report.update(job=job, accepted=current.get('cursor', 0))
+        save()
+        if job['state'] in TERMINAL:
+            break
+        if time.monotonic() > deadline:
+            raise TimeoutError('Resume did not reach a real terminal result; no retry')
+        time.sleep(0.1)
+    if job['state'] != 'completed' or job['failure'] is not None:
+        raise ValueError('Actual resumed ASR/grouping did not complete')
+    return job
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-real', action='store_true', help='Explicitly authorize this single new real inference test')
@@ -554,31 +624,7 @@ def main():
         report['preserved_raw_windows_after_actual_exit'] = len(closed['chunks'])
         client = RpcClient(command, output, env, log)
         reopened_parent_pid = client.child.pid
-        prior = client.rpc({'queue_get': {'request_id': request_id}})
-        if 'resume' not in prior['allowed_actions']:
-            raise ValueError('Shared queue did not authorize original UUID Resume')
-        resume_command = {'queue_resume': {'request_id': request_id, 'expected_revision': prior['revision']}}
-        report['resume_requested'] = True
-        resume_ack = client.rpc(resume_command)
-        if resume_ack['request_id'] != request_id or resume_ack['generation'] <= closed['job']['generation']:
-            raise ValueError('Resume ACK does not belong to the original UUID/new generation')
-        report['same_uuid_resume'] = True
-        immutable_json(output / 'resume-ack.json', {'command': resume_command, 'ack': resume_ack})
-        deadline = time.monotonic() + 600
-        while True:
-            job = client.rpc({'queue_get': {'request_id': request_id}})
-            current = inspect_db(db, request_id)
-            observe(current)
-            prefix_unchanged(closed, current)
-            report.update(job=job, accepted=current.get('cursor', 0))
-            save()
-            if job['state'] in TERMINAL:
-                break
-            if time.monotonic() > deadline:
-                raise TimeoutError('Resume did not reach a real terminal result; no retry')
-            time.sleep(0.1)
-        if job['state'] != 'completed' or job['failure'] is not None:
-            raise ValueError('Actual resumed ASR/grouping did not complete')
+        job = resume_original_job(client, closed, db, request_id, output, observe, report, save)
         material = client.rpc({'material_id': job['result']['material_id']}, method='get_material')
         course = client.rpc({'course': {'material_id': job['result']['material_id']}})
         if (material is None or material['source_hash'] != PCM_SHA or material['material_id'] != job['result']['material_id']

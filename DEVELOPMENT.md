@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **Windows原UUID关闭恢复：关闭实测成立，恢复尚待执行；工具修复单独归档。** 新bea第二轮UUID `01a14cae-6a97-7e00-b837-66062e1f0fb4` 完成0/1块后，父16580/filetime01dd5ea23267dea0实际exit0+reader join，模型44512/filetime01dd5ea2343318b3同HANDLE退出。核验器在after-close输出遇failure JSON BLOB序列化错误，原exit1和0字节文件不改写。仅公开诊断投影解码该字段，raw/receipt不转码；显式续作冻结原证据、固定原UUID/端点/二进制/输入/模型，CAS Resume而非新Submit，要求原前缀不变、新增仅2/3、四块manifest及新进程真实退出。17项离线控制和语法/help通过；首sandbox权限失败保留。首显式实际续作调用在4GiB空闲内存预检exit1，输出目录未创建、原数据库及模型未打开。正式来源 `validation/windows-shutdown-asr-serialization-20261018-01.json`；下次仍用原任务，不从头重推，模型与大型编译串行。总进度仍41/60。
+
 - **TXT媒体完成尾段与可靠词戳高亮两处源码遗漏已补齐，尚未进入旧bea包。** 共享TXT对齐在raw/clean媒体就绪后才完成业务收条；本地媒体失败后原UUID可沿封存输入/已存对齐原件补尾段，完成重放不再调模型。raw/clean字幕共用Rust词证据投影、缓存Clock及界面高亮，无可靠证据不造时间。媒体另新增可供Android复用的纯CTC算法，ORT模型/JNI尚未接线，不能算真机对齐通过。正式证据 `validation/txt-media-and-ctc-20261018-01.json`：初版01完整Rust621 passed/20 ignored但Clippy3style失败；仅3个输入路径后续优化/lint变动，02定向核心6+CTC12+媒体4通过、Clippy余1testclone失败，03当前CTC12+完整workspace/alltargets严格Clippy通过。当前不是同字节重跑全621。客户端84输入前后不变，131 passed/27环境skip、完整analyze NoIssues；包含双轨媒体/恢复/缓存高亮受控断言，无真实CTC模型/物理播放/新GUI验收，仍41/60。
 
 - 新bea首次真实关闭恢复在2块原件保存后被核验工具的Windows长路径比较拒收，原模型/父进程均实际退出，首轮exit1保留。已确认普通/extended路径samefile、2原件与独立库副本一致；核验器补统一drive/UNC且保留真实junction逃逸拒收，11项控制通过，见 `validation/windows-shutdown-asr-recovery-verifier-fix-20261018-01.json`。尚未通过完整关闭/同UUID恢复，不增加检查点。

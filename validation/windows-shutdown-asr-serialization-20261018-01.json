@@ -1,0 +1,210 @@
+{
+  "date": "2026-10-18",
+  "scope": "Recovery verifier serialization repair and explicit same-UUID continuation driver, not a successful real recovery acceptance",
+  "preparation": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\preparation-02.json",
+    "bytes": 5836,
+    "sha256": "201a5cdf87587ad263812353aea9f63761207d09e6dfbb3391d89b54a9029d07"
+  },
+  "independently_verified_references": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery.py",
+      "bytes": 36723,
+      "sha256": "f40455ad846c70ab975ad378d0d4209bc8ac4eeb435531b6275d09d2bceddf39"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery_test.py",
+      "bytes": 18303,
+      "sha256": "f347ff8224ce7ed2a2135b56f3e459e38ce1301d8987d941c95bce3b9cafa791"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_continue.py",
+      "bytes": 18955,
+      "sha256": "530315b06c6b05c7d3931229f1439ad0386effd1a5444041e4d0228144f3ab6d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\observer_status.py",
+      "bytes": 1919,
+      "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-01.log",
+      "bytes": 20800,
+      "sha256": "2bd9f9544b326c385b01a7ad4e2b787711f0fa6ff49b41700efa3595e9af5fda"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-02.log",
+      "bytes": 2722,
+      "sha256": "2feaf0c1448300f3147460267e31081084280ef2e7a8c0b971230e42f93c38d4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-03.log",
+      "bytes": 2926,
+      "sha256": "7c14e7c1cc42e201bbef3030a9e927747735af3ccbc2f309f39ef3134f87b6a6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-04.log",
+      "bytes": 3584,
+      "sha256": "cca57ea929a96b1166e7856e845f19fbd55f0541027140304bf55a3f741c3849"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\continuation-help-01.log",
+      "bytes": 552,
+      "sha256": "6e73bba3f0832cfe32b414c26b14e159e09ab78f689a68922028e3a18a85afc0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\result.json",
+      "bytes": 2266,
+      "sha256": "a6112b4d4e12c128372835f519d8e1a329bdac771552236119acbf7a88897469"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\before-close.json",
+      "bytes": 4631,
+      "sha256": "9011989259a47b83a725aaa39dd35fcd5906602c2cc3306472e109285eb65876"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\after-close.json",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\service-fixture.json",
+      "bytes": 279,
+      "sha256": "a2679647a431c5f1fa333480fe08d82d72bcf5180abbd10725e6b19e0bc10909"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\submission-before-send.json",
+      "bytes": 688,
+      "sha256": "01fa506cf923b062ae85fd60a9af6ff9fbd1c81865aa7008bc1574704992ccbd"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\closed-original-copy\\original-files-before-after.json",
+      "bytes": 2325,
+      "sha256": "693db72ba0c785050fb68f99e05119795656b4d1f913d1a7e47b466ede51a48b"
+    }
+  ],
+  "sources": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery.py",
+      "bytes": 36723,
+      "sha256": "f40455ad846c70ab975ad378d0d4209bc8ac4eeb435531b6275d09d2bceddf39"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery_test.py",
+      "bytes": 18303,
+      "sha256": "f347ff8224ce7ed2a2135b56f3e459e38ce1301d8987d941c95bce3b9cafa791"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_continue.py",
+      "bytes": 18955,
+      "sha256": "530315b06c6b05c7d3931229f1439ad0386effd1a5444041e4d0228144f3ab6d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\observer_status.py",
+      "bytes": 1919,
+      "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26"
+    }
+  ],
+  "actual_original_run": {
+    "result": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02\\result.json",
+      "bytes": 2266,
+      "sha256": "a6112b4d4e12c128372835f519d8e1a329bdac771552236119acbf7a88897469"
+    },
+    "request_id": "01a14cae-6a97-7e00-b837-66062e1f0fb4",
+    "exit_code": 1,
+    "accepted_chunks_before_close": 2,
+    "actual_parent_exits": [
+      {
+        "pid": 16580,
+        "start_token": "filetime:01dd5ea23267dea0",
+        "exit_code": 0,
+        "same_handle_signalled": true,
+        "reader_joined": true
+      }
+    ],
+    "actual_runner_exits": [
+      {
+        "pid": 44512,
+        "start_token": "filetime:01dd5ea2343318b3",
+        "same_handle_signalled": true
+      }
+    ],
+    "resources_settled": true,
+    "failure": [
+      "TypeError: Object of type bytes is not JSON serializable"
+    ],
+    "same_uuid_resume_completed": false
+  },
+  "repair": [
+    "Decode only the documented processing_jobs.failure JSON BLOB when projecting the public diagnostic snapshot; do not add a generic bytes serializer or alter raw responses.",
+    "Preserve the failed result and empty after-close artifact; inspect a closed file copy, not the original database.",
+    "Explicit continuation pins original UUID, binary, PCM, model, service endpoint/config and original process-exit evidence.",
+    "Freeze original artifacts before actual Resume; require current allowed action and revision; no queue_submit or new UUID.",
+    "Require completed contiguous four-window manifest, original prefix raw/receipts unchanged, new indices only 2/3, and actual new actor HANDLE exits."
+  ],
+  "offline_checks": [
+    {
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-01.log",
+        "bytes": 20800,
+        "sha256": "2bd9f9544b326c385b01a7ad4e2b787711f0fa6ff49b41700efa3595e9af5fda"
+      },
+      "exit_code": 1,
+      "tests": 13,
+      "passed": 7,
+      "skipped": 0
+    },
+    {
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-02.log",
+        "bytes": 2722,
+        "sha256": "2feaf0c1448300f3147460267e31081084280ef2e7a8c0b971230e42f93c38d4"
+      },
+      "exit_code": 0,
+      "tests": 13,
+      "passed": 13,
+      "skipped": 0
+    },
+    {
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-03.log",
+        "bytes": 2926,
+        "sha256": "7c14e7c1cc42e201bbef3030a9e927747735af3ccbc2f309f39ef3134f87b6a6"
+      },
+      "exit_code": 0,
+      "tests": 14,
+      "passed": 14,
+      "skipped": 0
+    },
+    {
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\offline-controls-04.log",
+        "bytes": 3584,
+        "sha256": "cca57ea929a96b1166e7856e845f19fbd55f0541027140304bf55a3f741c3849"
+      },
+      "exit_code": 0,
+      "tests": 17,
+      "passed": 17,
+      "skipped": 0
+    }
+  ],
+  "ast_parse_files": 4,
+  "help_exit_code": 0,
+  "first_continuation_preflight": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-serialization-20261018-01\\continuation-preflight-01.json",
+    "bytes": 942,
+    "sha256": "51dbe6fcbfc99d18c540e757a845e8d16780d940dc98afd5285a9bba77428d59"
+  },
+  "limitations": [
+    "The actual original close succeeded but the observer failed before recovery; do not convert original exit 1 to success.",
+    "17 offline controls are controlled fixtures, not real ASR recovery.",
+    "The first explicit continuation attempt was rejected by the memory gate; actual same-UUID recovery remains pending.",
+    "No GUI, Android, real semantic service or final release acceptance is claimed."
+  ],
+  "progress": {
+    "completed": 41,
+    "total": 60,
+    "percent": 68.3
+  }
+}
