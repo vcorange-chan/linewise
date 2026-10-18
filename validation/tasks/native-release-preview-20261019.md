@@ -1,5 +1,15 @@
 # 下一版与首版共用功能：隔离整合预览
 
+## 独立Windows预览包准备（尚未构建）
+
+原生owner的b2a87ff已验证构建仅移入两处最小离线支持：build-geek-release的Offline参数与环境恢复、Cargokit内部pub离线参数；对照差异保留本树其余功能。早先通过PowerShell文本重写生成的patch在git apply --check阶段失败，未应用；现使用逐hunk补丁，保留原失败文件于target。未整文件覆盖。
+
+授权边界：仅此树/分支；U短路径专供本树，不改V/W；不合主线、不安装、不读用户数据库、不跑模型/云、不下载。Flutter SDK须等90分钟播放器观察actual退出和root明确释放后才能调用。先完整Flutter测试/analyze，再以-SkipChecks -Offline -IncludeLocalModels运行既有打包脚本；SkipChecks仅复用已记录验证，所有装箱/PE/default-loader/notice/installer/source守门仍执行。
+
+缓存仅复制已释放Cargo第三方依赖及已校验mpv/ANGLE原始archive，排除linewise/omp-setup项目产物；不复制旧Flutter、CMake缓存或旧本项目DLL。使用独立native CMake目录重新构建worker。额外空间预算上限4GiB，预估2–3GiB。构建输入第三方ORT/CRT/FFmpeg/probe取已验证native包的固定文件，入包前后核摘要；模型权重不装箱。
+
+输出仅本树target/geek-release，包旁须标“schema20独立预览”，不得替代已交付2c5，不能对现有首版用户数据库启动。安装、自然真实模型质量和人工试听均未由本包构建证明。若SDK释放后剩余窗口不足，保存可执行交接，不绕守门赶工。
+
 本树 `C:/Users/1/Documents/OMP/working/native-release-preview` / `codex/native-release-preview`，从已验证媒体范围修复 `b8fffe40f4a87804337311cfa57b754a691ab3b2` 分出。主线、`native-offline-next` 正在构建的冻结树、已验证 `native-media-preservation` 及两端2c5交付包均不改。
 
 ## 采用的最小整批

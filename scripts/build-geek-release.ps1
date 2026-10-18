@@ -14,6 +14,9 @@ param(
     [string]$VCRuntimeDirectory,
     [string]$InnoCompiler,
     [string]$CMake = 'cmake',
+    # Resolve Pub/Cargo only from existing caches. Native vendor archives must
+    # already be staged in the build directory for their CMake integration.
+    [switch]$Offline,
     [switch]$SkipChecks
 )
 $ErrorActionPreference = 'Stop'
@@ -45,8 +48,14 @@ function Get-ReleaseDigest([string]$Path) {
         $stream.Dispose()
     }
 }
+$previousCargoOffline = $env:CARGO_NET_OFFLINE
+$previousCargokitOffline = $env:CARGOKIT_OFFLINE
 Push-Location $repo
 try {
+    if ($Offline) {
+        $env:CARGO_NET_OFFLINE = 'true'
+        $env:CARGOKIT_OFFLINE = '1'
+    }
     $dirty = @(& git status --porcelain)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot read Git status' }
     if ($dirty.Count -gt 0) { throw 'Commit validated source before creating a release package.' }
@@ -96,7 +105,8 @@ try {
     }
     Push-Location $app
     try {
-        Invoke-Checked $Flutter @('pub', 'get')
+        if ($Offline) { Invoke-Checked $Flutter @('pub', 'get', '--offline', '--enforce-lockfile') }
+        else { Invoke-Checked $Flutter @('pub', 'get') }
         if (!$SkipChecks) {
             Invoke-Checked $Flutter @('analyze', '--no-pub')
             Invoke-Checked $Flutter @('test', '--no-pub')
@@ -197,6 +207,7 @@ try {
             created_utc = [DateTime]::UtcNow.ToString('o')
             target = $Target
             checks_skipped = [bool]$SkipChecks
+            offline_dependencies = [bool]$Offline
             default_loader = $defaultLoader
             native_inputs = $nativeInputs
             media_notices = $mediaNotices
@@ -216,4 +227,8 @@ try {
         $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output "manifest-$($commit.Substring(0, 8))-$Target.json") -Encoding utf8
         $manifest | ConvertTo-Json -Depth 6
     } finally { Pop-Location }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    $env:CARGO_NET_OFFLINE = $previousCargoOffline
+    $env:CARGOKIT_OFFLINE = $previousCargokitOffline
+}
