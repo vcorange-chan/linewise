@@ -1,0 +1,34 @@
+{
+  "validation_id": "speech-config-persistence-acceptance-20261018-01",
+  "status": "accepted_configuration_scope",
+  "requirement": "File ASR and realtime dictation use independent routes; credential/configuration storage remains usable after restart.",
+  "user_acceptance": "用户明确表示该项已实现，并确认选择 ElevenLabs v2 realtime 后出现用途选项、已选择并保存。",
+  "device_evidence": {
+    "device": "Samsung SM-X520 / R5GL112SCMN",
+    "candidate_source": "711bd5f5453acef2f78b3ba1c9fc68db34f8bbe6",
+    "apk_sha256": "77b010d2424c9d46f424b8db3801006ff995cda53cb1fe3363a1360f4c09b71f",
+    "install_session": 99028,
+    "install_exit_code": 0,
+    "install_result": "Success; normal same-signature install -r, app data preserved",
+    "install_log": "target/android-listening-711bd5f5-20261018-01/install-01.log",
+    "cold_launched_pid": 28302,
+    "observed_model_after_restart": "scribe_v2_realtime",
+    "observed_dictation_route_after_restart": "ElevenLabs Scribe v1 · scribe_v2_realtime",
+    "observed_file_route_after_restart": "本地 Whisper（临时回退）",
+    "secrets_printed_or_exported": false,
+    "note": "The older provider label incorrectly contains Scribe v1 although the selected model is v2 realtime; provider/model label separation is being corrected independently."
+  },
+  "shared_evidence": [
+    "validation/voice-settings-native-20261018-01.json",
+    "validation/speech-services-workspace-20261018-05.json",
+    "validation/speech-settings-usage-ux-20261018-01.json",
+    "validation/speech-services-host-contract-20261018-01.json"
+  ],
+  "scope_notes": [
+    "The host-contract record has a failing overall run; only its actually passed native speech connector and transport configuration cases support this item. The separate processing fixture repair is recorded independently.",
+    "Credentials use the existing secure-store path and immutable references; keys were neither inspected in this device observation nor re-probed with vendor APIs.",
+    "Capability-based selection and one-profile/two-use rendering have targeted UI controls; this does not certify every vendor/model account or recognition quality.",
+    "Doubao realtime adaptation, actual microphone/device recording workflows, Windows final package and playback manual acceptance remain separate work."
+  ],
+  "progress_after": "44/65 = 67.7%"
+}
