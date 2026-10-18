@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scope": "ADR-CODEX-05 functional_v3 playback projection race",
+  "source_base_commit": "271a5e57c23281af95aa7aa0b4631a001a2df93c",
+  "defect": "A same-generation pre-boundary Clock reply could call media_kit.play after native EOF; media_kit completed replay seeks zero.",
+  "admitted_order": [
+    "Native EOF observation returns no; pre-boundary audio clock starts shared request",
+    "Native reaches range EOF: cached playing=false/completed=true",
+    "Shared Clock returns same generation and playing=true",
+    "Old adapter called play because cached playing=false; media_kit could implicitly seek zero"
+  ],
+  "fix": "Only shared rearm/seek or actual source/track preparation may issue Play. Same-generation observations retain EOF for shared Ended delivery.",
+  "rust_policy_unchanged": true,
+  "rust_generation_check": "Static review: explicit Play and other user intents advance generation; accepted Ended/AB or seek also advances it.",
+  "tests": {
+    "before_fix": {
+      "actual_exit": 1,
+      "passed": 1,
+      "failed": 1,
+      "expected_plays": 1,
+      "actual_plays": 2,
+      "log": "target/playback-projection-regression-20261018-01/before-fix.log"
+    },
+    "initial_targeted_after": {
+      "actual_exit": 0,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "new_adapter_cases": 2,
+      "log": "target/playback-projection-regression-20261018-01/after-fix.log"
+    },
+    "final_adapter_cases": [
+      "Delayed same-generation Clock after native EOF does not Play or rewind; Ended delivered once",
+      "New-generation snapshot after lost AB reply still seeks Rust position before Play",
+      "Explicit Play after pause resumes current position rather than sentence start"
+    ],
+    "final_full_client_01": {
+      "actual_exit": 1,
+      "passed": 183,
+      "failed": 1,
+      "skipped": 28,
+      "adapter_cases_passed": 3,
+      "source_input_count": 86,
+      "source_hashes_unchanged": true,
+      "failure": "native_media_memory_protocol_test.dart:67 Windows mailbox read errno32",
+      "log": "target/playback-projection-regression-20261018-01/full-client-01.log",
+      "result": "target/playback-projection-regression-20261018-01/full-client-result-01.json"
+    },
+    "analyze": {
+      "actual_exit": 0,
+      "issues": 0,
+      "log": "target/playback-projection-regression-20261018-01/analyze-03.log",
+      "prior_logs": [
+        "analyze-01.log: exit0 with constructor style info",
+        "analyze-02.log: exit3; test-constructor redirect syntax corrected"
+      ]
+    }
+  },
+  "evidence_limits": [
+    "Controlled NativePlayer IO exercises actual MediaKitDevice/broker/EOF adapter; not an actual libmpv/device run",
+    "No milliseconds acceptance gate",
+    "No actual API/model/microphone used",
+    "Installed a21fe3ef anomaly not yet reproduced on repaired package; no claim of complete现场 root-cause proof",
+    "Default test environment intentionally skips native DLL/headless contracts; no old binary bound as current"
+  ],
+  "remaining": [
+    "Repair unrelated Windows diagnostic mailbox test and complete one full-client rerun",
+    "Install repaired package and repeat original loop1/cancel/continuous sentence2/pause/intensive/select2/play sequence",
+    "Human listening remains independently recorded by root; this regression does not accept five materials"
+  ],
+  "files": [
+    "apps/linewise_app/lib/src/workspace/platform.dart",
+    "apps/linewise_app/test/media_kit_projection_test.dart"
+  ]
+}

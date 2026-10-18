@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -732,6 +732,18 @@ class MediaKitDevice implements PlaybackDevice {
     this.onInvalidate,
     this.nativeRanges = true,
   });
+
+  /// Exercise native command ordering without initializing platform plugins.
+  @visibleForTesting
+  MediaKitDevice.withPlayer(
+    this._player, {
+    required this.onEvent,
+    this.onPause,
+    this.onNativeLog,
+    this.onError,
+    this.onInvalidate,
+    this.nativeRanges = true,
+  });
   final Future<void> Function(PlaybackDeviceEvent) onEvent;
   final void Function(Object)? onError;
   final void Function()? onInvalidate;
@@ -968,7 +980,11 @@ class MediaKitDevice implements PlaybackDevice {
       if (_disposed || epoch != _requestedEpoch) return;
       if (view['playing'] == true) {
         _ranges.arm(binding);
-        if (rearm || !player.state.playing) {
+        // A clock reply can arrive after native EOF with this same generation.
+        // media_kit.play() rewinds completed media to zero; an observation must
+        // never become a fresh Play. Rust issues a new generation for explicit
+        // Play/AB restart, while reopened media still needs its initial Play.
+        if (rearm || changed || trackChanged) {
           if (onNativeLog != null) {
             final eof = await _commands.observe(
               epoch,

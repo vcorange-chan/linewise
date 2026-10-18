@@ -1,0 +1,198 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/workspace/playback_events.dart';
+
+/// Controlled native IO only. The adapter, broker and EOF delivery are real.
+/// The replay-on-completed behavior is media_kit 1.2.6 NativePlayer.play's
+/// documented-in-source behavior, not an OMP playback decision.
+class _Native extends Fake implements NativePlayer {
+  @override
+  PlayerState state = PlayerState();
+  final calls = <String>[];
+  final properties = <String, String>{
+    'pause': 'yes',
+    'eof-reached': 'no',
+    'seeking': 'no',
+    'end': 'none',
+  };
+
+  void reachEof() {
+    properties['pause'] = 'yes';
+    properties['eof-reached'] = 'yes';
+    state = state.copyWith(playing: false, completed: true);
+  }
+
+  @override
+  Future<String> getProperty(
+    String property, {
+    bool waitForInitialization = true,
+  }) async => properties[property] ?? '';
+
+  @override
+  Future<void> setProperty(
+    String property,
+    String value, {
+    bool waitForInitialization = true,
+  }) async {
+    properties[property] = value;
+  }
+
+  @override
+  Future<void> open(
+    Playable playable, {
+    bool play = true,
+    bool synchronized = true,
+  }) async {
+    calls.add('open');
+    state = PlayerState();
+    properties['eof-reached'] = 'no';
+  }
+
+  @override
+  Future<void> pause({bool synchronized = true}) async {
+    calls.add('pause');
+    properties['pause'] = 'yes';
+    state = state.copyWith(playing: false);
+  }
+
+  @override
+  Future<void> seek(Duration duration, {bool synchronized = true}) async {
+    calls.add('seek:${duration.inMilliseconds}');
+    properties['eof-reached'] = 'no';
+    state = state.copyWith(position: duration, completed: false);
+  }
+
+  @override
+  Future<void> play({bool synchronized = true}) async {
+    calls.add('play');
+    if (state.completed) {
+      calls.add('implicit-rewind');
+      await seek(Duration.zero);
+    }
+    properties['pause'] = 'no';
+    state = state.copyWith(playing: true);
+  }
+
+  @override
+  Future<void> setRate(double rate, {bool synchronized = true}) async {}
+
+  @override
+  Future<void> setAudioTrack(
+    AudioTrack track, {
+    bool synchronized = true,
+  }) async {
+    calls.add('audio-track');
+  }
+
+  @override
+  Future<void> dispose({bool synchronized = true}) async {}
+}
+
+Map<String, dynamic> _view({
+  int generation = 7,
+  bool playing = true,
+  int position = 1500,
+  int? seek,
+}) => {
+  'material_id': 'course',
+  'sentence_id': 'sentence-2',
+  'generation': generation,
+  'audio_path': 'course.wav',
+  'source_path': 'course.wav',
+  'play_until_ms': 2000,
+  'position_ms': position,
+  'seek_ms': seek,
+  'playing': playing,
+  'rate': 1.0,
+};
+
+void main() {
+  test('a clock reply after native EOF cannot replay completed audio and EOF is delivered once', () async {
+    final native = _Native();
+    final ended = <PlaybackDeviceEvent>[];
+    final delivered = Completer<void>();
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (event) async {
+        ended.add(event);
+        if (!delivered.isCompleted) delivered.complete();
+      },
+    );
+    addTearDown(device.dispose);
+    await device.apply(_view());
+    // Complete the initial EOF=no observation before the controlled race.
+    await Future<void>.delayed(Duration.zero);
+    final initialPlays = native.calls.where((call) => call == 'play').length;
+    final clockReply = Completer<Map<String, dynamic>>();
+    final pendingClock = clockReply.future.then(device.apply);
+    // A pre-boundary clock is already in flight when native reaches B.
+    native.reachEof();
+    clockReply.complete(_view(position: 1980));
+    await pendingClock;
+    expect(
+      native.calls.where((call) => call == 'play').length,
+      initialPlays,
+      reason: 'An unchanged shared generation is an observation, not Play.',
+    );
+    expect(native.calls, isNot(contains('implicit-rewind')));
+    await delivered.future.timeout(const Duration(seconds: 2));
+    await Future<void>.delayed(Duration.zero);
+    expect(ended, hasLength(1));
+    expect(ended.single.ended, isTrue);
+    expect(ended.single.binding.generation, 7);
+    expect(ended.single.binding.playUntilMs, 2000);
+
+    // Rust acknowledges this EOF as paused, then explicitly replays sentence 2.
+    await device.apply(_view(generation: 8, playing: false, position: 2000));
+    await device.apply(_view(generation: 9, seek: 1500));
+    expect(native.state.position.inMilliseconds, 1500);
+    expect(native.state.playing, isTrue);
+    expect(native.calls, isNot(contains('implicit-rewind')));
+    expect(
+      native.calls.where((call) => call == 'play').length,
+      initialPlays + 1,
+    );
+  });
+
+  test('a new AB snapshot after a lost EOF reply still seeks Rust position before Play', () async {
+    final native = _Native();
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (_) async {},
+    );
+    addTearDown(device.dispose);
+    await device.apply(_view());
+    await Future<void>.delayed(Duration.zero);
+    native.reachEof();
+    final oldCalls = native.calls.length;
+    // Rust handled the AB Ended, but its seek-bearing reply was lost. The fresh
+    // generation's snapshot carries position, not another seek command.
+    await device.apply(_view(generation: 8));
+    expect(native.calls.sublist(oldCalls), ['pause', 'seek:1500', 'play']);
+    expect(native.state.position.inMilliseconds, 1500);
+    expect(native.state.playing, isTrue);
+    expect(native.calls, isNot(contains('implicit-rewind')));
+  });
+
+  test('a new shared Play resumes the paused position without seeking the sentence start', () async {
+    final native = _Native();
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (_) async {},
+    );
+    addTearDown(device.dispose);
+    await device.apply(_view());
+    native.state = native.state.copyWith(
+      position: const Duration(milliseconds: 1675),
+    );
+    await device.apply(_view(generation: 8, playing: false, position: 1675));
+    final pausedCalls = native.calls.length;
+    await device.apply(_view(generation: 9, position: 1675));
+    expect(native.state.position.inMilliseconds, 1675);
+    expect(native.state.playing, isTrue);
+    expect(native.calls.sublist(pausedCalls), ['pause', 'play']);
+  });
+}
