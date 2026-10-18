@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T22:25:05.8481453Z",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "completed_read_only_handoff_liveness_and_delivery_hash_recheck",
+  "original_owner_session": 62626,
+  "actual_owner_exit": 0,
+  "observation": {
+    "started_utc": "2026-10-18T20:34:43.8415215Z",
+    "ended_utc": "2026-10-18T22:24:44.3539462Z",
+    "duration_seconds": 6600.5124247,
+    "sample_count": 23,
+    "all_samples_responding": true,
+    "pid": 17464,
+    "birth_utc": "2026-10-18T18:27:09.9225804Z",
+    "stop_reason": "planned_handoff_observation_complete"
+  },
+  "delivery_integrity": {
+    "utc": "2026-10-18T21:19:43.7661238Z",
+    "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+    "reason": "Recheck after isolated native preview build and native/Android observations completed",
+    "all_five_match": true,
+    "files": [
+      {
+        "name": "OMP-geek-windows-x64-2c5e7a2e-setup.exe",
+        "bytes": 115668927,
+        "sha256": "2a95440636abfe6990229d76521668aaeef541231eae48eba9b4479d87df5919",
+        "matches_recorded": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-2c5e7a2e.zip",
+        "bytes": 135786740,
+        "sha256": "ba1b21e5c0a0512ab91e82523d16663ce35b81786e517238e333b37d2393b424",
+        "matches_recorded": true
+      },
+      {
+        "name": "OMP-geek-android-2c5e7a2e.apk",
+        "bytes": 133436956,
+        "sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13",
+        "matches_recorded": true
+      },
+      {
+        "name": "manifest-2c5e7a2e-Windows.json",
+        "bytes": 18689,
+        "sha256": "d0eb5a8f99df5c542e3993317685d521fee7a66927438e3817909255f1f11de1",
+        "matches_recorded": true
+      },
+      {
+        "name": "manifest-2c5e7a2e-Android.json",
+        "bytes": 22780,
+        "sha256": "3d30c6b1ebb714db8ce4cfcc7bd5c65dbdb296bb113e72ff1583096358d90f8c",
+        "matches_recorded": true
+      }
+    ],
+    "limits": "Read-only delivery-file hashes; not new application behavior or checklist completion."
+  },
+  "references": [
+    {
+      "path": "target/windows-installed-wake-liveness-20261019-01/result.json",
+      "bytes": 4340,
+      "sha256": "471b2279f1a6e52db637071cb2c50c6f0b389a993164f5e5895a12978880c14b"
+    },
+    {
+      "path": "target/windows-installed-wake-liveness-20261019-01/observe.ps1",
+      "bytes": 1859,
+      "sha256": "499b80c6acfda84a28c4fce249d6db2a674a29dbc7547ea9c85c40c6d3f7b7b2"
+    },
+    {
+      "path": "target/windows-installed-wake-liveness-20261019-01/samples.jsonl",
+      "bytes": 2599,
+      "sha256": "c0aa57f5007a587451310923e3c6ad01e44fbbe37b9215cf5c44f8782567ef32"
+    },
+    {
+      "path": "target/first-release-postparallel-integrity-20261019-01/result.json",
+      "bytes": 1404,
+      "sha256": "5f6b3c8a6dace4e1a6088e496c0291fd99f9320b25872c6b848930713ee7ccfc"
+    }
+  ],
+  "limits": [
+    "Read-only Get-Process identity and Responding, every five minutes; not continuous responsiveness or GUI interaction.",
+    "No playback, recording, model, cloud request, settings change, task mutation or performance/leak claim.",
+    "Separate from prior 60-minute resource observation; the intervening gap is not counted as sampled.",
+    "No additional checklist completion; 48/65 and human listening 0/5 remain."
+  ],
+  "diagnostic_notes": [
+    "An unquoted PowerShell git tag peel expression failed; corrected quoted read-only rev-parse confirmed the delivered source.",
+    "Summary duration conversion initially reparsed JSON DateTime using incompatible culture; corrected direct typed subtraction. Original observation and delivery files were unchanged."
+  ]
+}
