@@ -91,3 +91,5 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 独立8a40f99同源headless实际编译69346 exit0，501源码输入复核零漂移。原75465短样本actual0：6.763秒/3句/15词，CTC及Silero真实推理、原词原件先存、SQLite冷重开与同UUID空语义夹具重放通过；初次42.51秒、冷开0.51秒、独立进程峰值约756.6MiB。原80870跨窗口actual0：48.144秒合成样本21句/105词，timeline词实际跨20秒与40秒接缝仍完整；初次54.28秒、冷开0.61秒，231采样峰值约1055.1MiB。输入/模型/原生文件hash未变。子进程PATH仅System32，不使用Python；语义显式离线夹具，无外网。CTC/Silero真实证据不等于GUI、自然长课或人工试听通过；头两句未找到安全静音尾界则保原词边界和质量标记。
 
 Whisper仅本轮一次：原77168 actual0，49.11秒，15词正文、v2原件和真实退出通过；发布词戳为0，词戳能力仍未证明，不继续换模型重试。使用已有worker，未将其视为本分支新worker源码构建绑定。正式收条`validation/native-offline-next-real-model-20261019-01.json`。下一步仅官方ORT装箱误拒窄修/实际正负控制、严格检查及独立原生产物；仍不合并、不安装覆盖首版。
+
+官方ORT装箱误拒已窄修：固定已有Microsoft1.22.0 CPU分发包及DLL哈希，Windows ProductVersion仅记诊断，不误当语义版本；真实1.22.0 DLL正控接受、真实另一1.22.1 DLL负控拒绝，原a839a0 actual0/2通过。媒体CTC修复后all-targets严格Clippy原c4e4ba actual0。这不是构建/安装包验收，下一步仅独立产物与Android ABI编译。

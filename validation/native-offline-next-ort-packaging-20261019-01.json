@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-18T18:53:05.2867442Z",
+  "source_commit": "2c36f546c780d0a24e2e322238384087dd9e84e2",
+  "scope": "Windows local-model packaging recognizes official ORT distribution independently from its Windows build number",
+  "controls": {
+    "passed": 2,
+    "failed": 0,
+    "accepted": {
+      "package": "onnxruntime",
+      "version": "1.22.0",
+      "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+      "archive": "onnxruntime-1.22.0-cp312-cp312-win_amd64.whl",
+      "archive_sha256": "c0d534a43d1264d1273c2d4f00a5a588fa98d21117a3345b7104fa0bbcaadb9a",
+      "windows_product_version": "1.22.20250508.5.f217402"
+    },
+    "other_runtime_rejected": true,
+    "runtime_python_required": false
+  },
+  "actual_exit_code": 0,
+  "control_chunk": "a839a0",
+  "official_archive_sha256": "c0d534a43d1264d1273c2d4f00a5a588fa98d21117a3345b7104fa0bbcaadb9a",
+  "archive_member_hash_verified": true,
+  "actual_wrong_dll_product_version": "1.22.20250627.2.89746dc",
+  "media_strict": {
+    "command": "cargo clippy -p linewise-media --features ctc-onnx --all-targets --offline --locked -j 1 -- -D warnings",
+    "chunk": "c4e4ba",
+    "actual_exit_code": 0
+  },
+  "runtime_python_required": false,
+  "package_built": false,
+  "main_merged": false
+}
