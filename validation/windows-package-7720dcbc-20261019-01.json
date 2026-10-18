@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "scope": "Fixed Windows ZIP build, package static checks and real packaged DLL interfaces; GUI acceptance recorded separately",
+  "source_commit": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+  "source_root": "target/geek-client-source-01",
+  "short_path": "W:/",
+  "cache_reused": true,
+  "new_clone_or_build_target_created": false,
+  "build": {
+    "entry": "scripts/build-geek-release.ps1 -Target Windows -SkipChecks",
+    "actual_exit": 0,
+    "started_utc": "2026-10-18T13:55:29.7160472Z",
+    "ended_utc": "2026-10-18T14:03:54.9371272Z",
+    "cargo_jobs": 1,
+    "cmake_parallel_level": 1,
+    "playback_trace_enabled": false,
+    "mandatory_loader_notice_PE_archive_and_source_gates_retained": true,
+    "earlier_input_capture_failure": "Git quoted Chinese paths caused pre-SDK metadata capture to exit 1. Corrected with core.quotepath=false; source unchanged, no build was started by that attempt.",
+    "log": "target/windows-release-7720dcbc-20261018-01/build.log",
+    "exit_receipt": "target/windows-release-7720dcbc-20261018-01/build-exit.json"
+  },
+  "artifact": {
+    "path": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-7720dcbc.zip",
+    "bytes": 38625972,
+    "sha256": "f4d54bccdd9257f2fe8076f13dfc31c3b354d84ad331d5ebf09701e0123001aa",
+    "manifest": "target/geek-client-source-01/target/geek-release/manifest-7720dcbc-Windows.json",
+    "extracted_for_verification": "target/windows-release-7720dcbc-20261018-01/package-7720dcbc",
+    "packaged_dll_sha256": "870993b6093ddcb296d37aefda7095054ca6cf9774fe891ed58dacf39f8207c4",
+    "packaged_exe_sha256": "fdb5b6198c9367e61a5eca432e39797e54282ba6c6b2cfb5fc9798b73ef4a5ef"
+  },
+  "independent_static_checks": {
+    "actual_ZIP_extraction_contents_and_PE_imports_exit": 0,
+    "ZIP_media_notices_exit": 0,
+    "ZIP_runtime_notices_exit": 0,
+    "proof_prefix": "target/windows-release-7720dcbc-20261018-01/zip-",
+    "scope": "Actual archive bytes and extracted PE imports; no clean-machine or GUI claim"
+  },
+  "headless_reuse": {
+    "path": "target/speech-services-host-1fc4470-01/linewise-headless.exe",
+    "sha256": "ae69828896f05c21c2d677b43a5ce2ed3b3062cb8ea30fe184ffe6f12eb1b380",
+    "previous_build_receipt": "target/speech-services-host-1fc4470-01/build-result.json",
+    "rust_cargo_input_count": 482,
+    "canonical_Git_source_identical": true,
+    "raw_checkout_bytes_identical": false,
+    "raw_different_paths": 123,
+    "all_123_differences_proved_only_CRLF_vs_LF": true,
+    "canonical_source_diff_1fc4470_to_7720dcbc": [],
+    "proof": "target/windows-release-7720dcbc-20261018-01/headless-input-eol-analysis.json",
+    "headless_rebuilt": false
+  },
+  "actual_ZIP_Dll_contracts": {
+    "actual_exit": 0,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "test_files": [
+      "test/native_bridge_test.dart",
+      "test/native_transport_contract_test.dart",
+      "test/native_speech_transport_test.dart",
+      "test/native_processing_contract_test.dart"
+    ],
+    "evidence": [
+      "Unicode/precision roundtrip and persisted request replay between packaged DLL and reused headless",
+      "Handshake mismatch, events aliases and cancellation UUID ownership",
+      "Shared speech configuration to local WebSocket partial/final Hello",
+      "Subtitle/TXT/PCM processing, saved ASR raw replay without model execution, typed unsupported/missing-environment failures"
+    ],
+    "log": "target/windows-release-7720dcbc-20261018-01/native-contracts.log",
+    "exit_receipt": "target/windows-release-7720dcbc-20261018-01/native-exit.json",
+    "proof_directories_under_frozen_app_build": [
+      "native-transport-contract/actual-174404f6",
+      "native-speech-transport/actual-1e6535ce",
+      "native-processing-contract/actual-80665936"
+    ]
+  },
+  "actual_default_loader": {
+    "actual_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "test": "test/native_default_startup_test.dart",
+    "explicit_library_filename_supplied": false,
+    "only_library_directory_supplied": true,
+    "product_launch_handshake_session_open_close_passed": true,
+    "visible_GUI_started_by_test": false,
+    "log": "target/windows-release-7720dcbc-20261018-01/default-loader-runtime.log",
+    "exit_receipt": "target/windows-release-7720dcbc-20261018-01/default-loader-exit.json"
+  },
+  "preservation": {
+    "tracked_inputs": 1041,
+    "source_hashes_before_build_after_build_and_after_contracts_equal": true,
+    "frozen_source_clean": true,
+    "old_archived_packages_and_manifests_checked": 4,
+    "all_old_archived_bytes_preserved": true,
+    "unpacked_Release_directory_updated_by_normal_build": true,
+    "main_repository_later_a691_changes_excluded": true,
+    "proof": "target/windows-release-7720dcbc-20261018-01/final-result.json"
+  },
+  "limits": {
+    "full_Flutter_suite_repeated": false,
+    "model_inference_run": false,
+    "real_vendor_API_called": false,
+    "GUI_acceptance_completed_by_this_receipt": false,
+    "GUI_handoff": "Root separately launched the extracted package after explicit user authorization; its interaction results are outside this receipt.",
+    "Android_pause_or_sound_acceptance_claimed": false,
+    "progress_checkpoints_automatically_completed": false
+  }
+}
