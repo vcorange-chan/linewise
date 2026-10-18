@@ -149,6 +149,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-real-continue', action='store_true')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--minimum-free-gib', type=float, choices=(3.5, 3.35), default=3.5,
+                        help='Default 3.5 GiB; 3.35 is the user-authorized single low-memory continuation attempt')
+    parser.add_argument('--allow-low-memory-attempt', action='store_true',
+                        help='Explicit user authorization: observe memory for this one continuation instead of blocking startup')
     args = parser.parse_args()
     if not args.run_real_continue:
         parser.error('No database/model execution without explicit --run-real-continue')
@@ -159,7 +163,8 @@ def main():
     original_result, audio = pinned_original()
     original_exits = verify_recorded_actor_exits(original_result)
     prior_actors_exited(PRIOR_RUN)
-    free = require_available_memory()
+    minimum_gib = 0 if args.allow_low_memory_attempt else args.minimum_free_gib
+    free = require_available_memory(minimum_gib)
     provenance = headless_provenance()
     pcm, model = Path(audio['request']['pcm_path']), Path(audio['config']['model_dir']) / 'small.pt'
     if [file_hash(path) for path in (EXE_PATH, pcm, model)] != [EXE_SHA, PCM_SHA, MODEL_SHA]:
@@ -175,7 +180,12 @@ def main():
         'driver_sha256': file_hash(Path(__file__)),
         'shared_driver_sha256': file_hash(Path(__file__).with_name('windows_shutdown_asr_recovery.py')),
         'observer_status_helper_sha256': file_hash(Path(__file__).with_name('observer_status.py')),
-        'free_physical_bytes_before_start': free, 'headless_provenance': provenance,
+        'free_physical_bytes_before_start': free,
+        'minimum_free_gib_for_this_attempt': None if args.allow_low_memory_attempt else minimum_gib,
+        'memory_gate_mode': 'observe_only_user_authorized' if args.allow_low_memory_attempt else 'minimum_free',
+        'minimum_observed_host_free_bytes': free,
+        'latest_host_free_bytes': free, 'host_memory_samples': 1,
+        'headless_provenance': provenance,
         'original_recorded_exits_current_pid_check': original_exits, 'errors': []}
     log_file = (output / 'observations.jsonl').open('x', encoding='utf-8', buffering=1)
     def log(kind, value):
@@ -186,7 +196,16 @@ def main():
     def save():
         publish_status(output / 'status.json', report)
     fixture, client, handles, baseline = None, None, {}, None
+    next_memory_sample = 0.0
     def observe(snapshot):
+        nonlocal next_memory_sample
+        if time.monotonic() >= next_memory_sample:
+            available = require_available_memory(0)
+            report['minimum_observed_host_free_bytes'] = min(report['minimum_observed_host_free_bytes'], available)
+            report['latest_host_free_bytes'] = available
+            report['host_memory_samples'] += 1
+            log('host_memory', {'available_physical_bytes': available})
+            next_memory_sample = time.monotonic() + 5
         for binding in snapshot['bindings']:
             coordinator = binding['coordinator']
             if (coordinator['pid'], coordinator['start_token']) != (client.child.pid, client.handle.token):
@@ -235,7 +254,7 @@ def main():
             'service_config_sha256': file_hash(config), 'queue_submit_permitted': False})
         # Recheck just before the only model-bearing public call. Opening the
         # original NeedsManual database does not authorize automatic retry.
-        require_available_memory()
+        require_available_memory(minimum_gib)
         env = dict(os.environ, LINEWISE_SHUTDOWN_FIXTURE_KEY='explicit-local-fixture-not-a-user-secret')
         db = ORIGINAL_RUN / 'state.sqlite'
         command = [str(EXE_PATH), '--db', str(db), '--config', str(config)]

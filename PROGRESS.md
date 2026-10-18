@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+新增真实恢复证据：用户授权的一次低内存实验已通过。原95s Whisper任务复用块0/1，仅补2/3，四块齐全、Completed/22句，父/模型实际退出；启动约2.40GiB空闲、实测最低约0.61GiB，约155秒完成。见 `validation/windows-shutdown-low-memory-continue-20261018-01.json`。这是原bea headless任务与本机语义夹具，不代替最新两端界面取消恢复、真实API或App内存，固定检查点仍41/60；默认3.5GiB不改。整合319f46f Android原73113正在构建，模型与构建保持串行。
+
 当前主项为 **#39 设置重启留存**，并行 **#56 最新包与完整流程**。用户更正：切页似乎保留，但关闭重启后配置全空，保存时只看到输入处闪动、未见成功提示；撤回此前“真实 API 设置已确认持久化”的前置结论。保存按钮旁结果、即时提示与固定校验原因已补；新增七家服务的共用模型目录与选择。最新客户端完整 **165 passed / 27 环境 skip**、分析无问题，79个 lib/test/pub 输入前后不变；31项定向包括小屏反馈、模型异步隔离与实际本地文件新控制器冷读取，不代替手机重启。另确认旧无效密钥版本会阻挡修正保存，现仅加载当前配置引用，FFI lib20通过/1环境忽略、真实FFI传输3通过且无跳过；见 `validation/service-settings-and-models-regression-20261018-01.json`。接下来重建整合包。两条可复现拒绝路径均不能认定为用户这次的具体原因。同一份已生效配置在业务调用中没有重复整份 validate，也没有 API 试请求，不增加缓存。仍未进新包或真机通过，不加分。
 
 a1 Windows 包、同源 headless、静态及实际接口均已 actual0，正式 `validation/windows-client-candidate-static-20261018-01.json`、`validation/windows-client-native-contract-20261018-01.json`；24+1 passed/0fail/0skip、22隔离DB，仅接口与默认加载而非可见GUI/真实服务/模型。Android SRT旁路入队9后等待继续，旧自有坏窗口任务8已正常停止；原VTT灰置仍须新包复验，详见 `validation/android-playback-functional-a1-20261018-01.json`。0fa Android 已构建及静态检查通过，但不含后续保存反馈/模型列表，尚未安装；等整合候选一次验证，不另建0fa Windows。保持单重型构建/测试窗口，模型另排。

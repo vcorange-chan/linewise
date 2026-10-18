@@ -1,0 +1,221 @@
+{
+  "recorded_utc": "2026-10-18T08:53:52.7112904Z",
+  "status": "passed_real_original_uuid_continuation_not_full_app_acceptance",
+  "actual_exit_code": 0,
+  "request_id": "01a14cae-6a97-7e00-b837-66062e1f0fb4",
+  "original_run": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery\\bea00ce3-20261018-02",
+  "original_binary": {
+    "source_commit": "bea00ce3174707baea0dab34f878fdc24237c348",
+    "binary": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-native-pair-01\\linewise-headless.exe",
+      "bytes": 9662976,
+      "sha256": "6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911"
+    },
+    "build_receipt": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\headless-build-result-01.json",
+      "sha256": "445f26d7ced96178d34ed679f49b51ee37560c69bcbf1a022b6157ddb4ab8ef6"
+    },
+    "source_inputs": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\tracked-inputs.json",
+      "sha256": "f4720964f98d2c799c69805ad6f0563be4bb3af4d53eec7adadc84c1f4469652",
+      "count": 852
+    },
+    "build_log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\headless-build-01.log",
+      "sha256": "9e34bf2fa9d55c1947935515621a95552d583458a6dbf82648bc0665cdf51189"
+    }
+  },
+  "new_uuid_created": false,
+  "same_uuid_resume": true,
+  "original_prefix_indices": [
+    0,
+    1
+  ],
+  "newly_inferred_window_indices": [
+    2,
+    3
+  ],
+  "final_chunk_count": 4,
+  "complete_manifest_verified": true,
+  "original_prefix_raw_and_receipt_bytes_unchanged": true,
+  "original_immutable_files_unchanged": true,
+  "original_failed_reports_unchanged": true,
+  "no_repeated_prefix_scope": "Original raw/receipt bytes and generation retained; no prefix finals in new attempt; pinned pull protocol, no independent next_start instrumentation",
+  "material_result": {
+    "material_id": "c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a",
+    "sentence_count": 22
+  },
+  "actual_parent_exits": [
+    {
+      "pid": 33184,
+      "start_token": "filetime:01dd5edd79dc7145",
+      "exit_code": 0,
+      "same_handle_signalled": true,
+      "reader_joined": true
+    }
+  ],
+  "actual_runner_exits": [
+    {
+      "pid": 14840,
+      "start_token": "filetime:01dd5edd7b989930",
+      "same_handle_signalled": true
+    }
+  ],
+  "resources_settled": true,
+  "terminal": true,
+  "resource_observation": {
+    "user_authorization": "One low-memory experiment: observe rather than block; default3.5GiB unchanged",
+    "mode": "observe_only_user_authorized",
+    "started_utc": "2026-10-18T08:48:38.9803807Z",
+    "ended_utc": "2026-10-18T08:51:14.2313874Z",
+    "wall_seconds": 155.2510067,
+    "host_free_bytes_before_start": 2581815296,
+    "minimum_sampled_host_free_bytes": 658739200,
+    "latest_inference_phase_host_free_bytes": 1207369728,
+    "host_memory_samples": 31,
+    "host_sample_interval_seconds": 5,
+    "separate_process_sample_count": 2,
+    "runner_peak_working_set_kib_seen_in_samples": 2386976,
+    "runner_peak_scope": "Windows reports process historical peak at sampled instants; process was not sampled at exit, so this is a lower bound for its complete-run peak"
+  },
+  "existing_offline_controls": {
+    "actual_exit_code": 0,
+    "passed": 17,
+    "failed": 0
+  },
+  "failed_attempts_preserved": [
+    "Offline controls01: sandbox temporary-file permissions, 8 errors; normal-permission controls02/03 each17 passed",
+    "Attempt01:3.35GiB preflight failed before original database/model was opened; actual exit1, output absent; subsequent explicit user authorization enabled observation-only attempt02"
+  ],
+  "limitations": [
+    "Pinned bea00ce3 headless and original95s audio/Whisper-small task, not current319f46f GUI or Android process",
+    "One loopback semantic grouping call, no real API/translation or semantic quality acceptance",
+    "No precise next_start instrumentation; durable raw/receipt and new-generation finals provide the stated prefix evidence",
+    "Host process memory is not packaged App PSS or the Android400MB optimization target",
+    "One successful low-memory example does not establish a universal resource minimum; no global gate changed",
+    "Default status.json is only a running snapshot; terminal truth is actual exit plus immutable result.json",
+    "No additional60-checkpoint completion; actual-interface cancel/resume still needs current packages"
+  ],
+  "raw_files": {
+    "result.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/result.json",
+      "bytes": 3811,
+      "sha256": "0f2d537f45f3e388a651ec23b454d12e8b96b35681af15df9504de7437f5db49"
+    },
+    "before-resume-database.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/before-resume-database.json",
+      "bytes": 5099,
+      "sha256": "84f22a5f0d96d4aedb5a402d328ff17580d0fb9344ba7784641f7c304319ef5c"
+    },
+    "final-database.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/final-database.json",
+      "bytes": 9566,
+      "sha256": "6aff0229bbf9c58b64a94dbad48c122d58d54f09b7efd6fa013ce4b6b6868f29"
+    },
+    "original-files-before.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/original-files-before.json",
+      "bytes": 2157,
+      "sha256": "297eb4f1cb9cc3abd47298cfac279a6a37c37e6991bcc38ccd3eb7daced20e4f"
+    },
+    "continuation-intent.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/continuation-intent.json",
+      "bytes": 359,
+      "sha256": "5d4b4377f8c82c7cd43a4632950c82fc3d77c873a07d49f8795303eb7f314147"
+    },
+    "resume-ack.json": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/resume-ack.json",
+      "bytes": 376,
+      "sha256": "f1a89bd93bcc95b191fed0483dba5c1293c991f059e0db4c0ba14184c8d15ac3"
+    },
+    "observations.jsonl": {
+      "path": "target/windows-shutdown-asr-recovery/bea00ce3-20261018-02-continue-01/observations.jsonl",
+      "bytes": 584655,
+      "sha256": "81904f2761dc006aeaf9dd7024b7bc4edf0e40fd021887cedb2624a8074fec6b"
+    },
+    "attempt-start-01.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-start-01.json",
+      "bytes": 411,
+      "sha256": "e460ef4412c64424242d59fa441680a73e9fe8ede9be2c3e52eb26baab59c309"
+    },
+    "attempt-exit-01.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-exit-01.json",
+      "bytes": 396,
+      "sha256": "4412462570b871ab92e349e21de2819aaaa060d45a62834d1708ba2a62e60284"
+    },
+    "attempt-01.log": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-01.log",
+      "bytes": 798,
+      "sha256": "787b2e6564fae851f046c7956585da6a893e25b598f0897cb3e49c2cba05eb03"
+    },
+    "controls-exit-01.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-exit-01.json",
+      "bytes": 305,
+      "sha256": "5397a6b391c7085022596b755f1609241f3e759d6324782bae935b6f33854768"
+    },
+    "controls-01.log": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-01.log",
+      "bytes": 24691,
+      "sha256": "bfc3452e0397f1a6ab248b904d91412635816894a53aa93126e6179c6475cee1"
+    },
+    "controls-exit-02.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-exit-02.json",
+      "bytes": 305,
+      "sha256": "6769e0c8a3940dbea9358c95b781b248f3943a5fddf841adce77cd663e1025b9"
+    },
+    "controls-02.log": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-02.log",
+      "bytes": 121,
+      "sha256": "be211de717fd9ac6f3427a316e55a365be7e18c1e796a57f57edbfa29398c85f"
+    },
+    "controls-exit-03.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-exit-03.json",
+      "bytes": 324,
+      "sha256": "45687dc509f3d21728078214ababe8daed9cc1f8b145cc6e981c602e2f396b76"
+    },
+    "controls-03.log": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/controls-03.log",
+      "bytes": 121,
+      "sha256": "0e281f9dbe923fa585b7990bfc13355c614d859869d6b70271f47e6bfd49f760"
+    },
+    "attempt-start-02.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-start-02.json",
+      "bytes": 463,
+      "sha256": "4b8a75f08f6e50e40848b8a08e65983c8b2ab5d836d59312d6da099295de0c99"
+    },
+    "attempt-exit-02.json": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-exit-02.json",
+      "bytes": 400,
+      "sha256": "4f7e1c6698009f385f3c1393eefc7a96a6fc66b48065ad6be841777e3e8f8cdc"
+    },
+    "attempt-02.log": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/attempt-02.log",
+      "bytes": 90,
+      "sha256": "fb716b218a8692858e8a8f066f73bdc383edaad8189a888de921958e476e34bf"
+    },
+    "resource-samples-02.jsonl": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/resource-samples-02.jsonl",
+      "bytes": 1778,
+      "sha256": "bd6ce4c63edf15bea915b7d8016f2d233d45651eed7c390fdfbdb4d43e3f99c1"
+    },
+    "windows_shutdown_asr_continue.before-low-memory-override.py": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/windows_shutdown_asr_continue.before-low-memory-override.py",
+      "bytes": 19281,
+      "sha256": "d08980eb3309adfe66d1bbdbe75c32b2b61fc8b9b053dcb5a13512fc2b1bc9c5"
+    },
+    "windows_shutdown_asr_recovery.before-low-memory-override.py": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/windows_shutdown_asr_recovery.before-low-memory-override.py",
+      "bytes": 36919,
+      "sha256": "d0a8509f0b5a59c31b89dbc02755859d01024216a73c03703695b25bd0a959a7"
+    },
+    "windows_shutdown_asr_continue.asrun-02.py": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/windows_shutdown_asr_continue.asrun-02.py",
+      "bytes": 20322,
+      "sha256": "3b6400927c3f4b44c7bba431699707038787245baf19177b518b7479a6071d39"
+    },
+    "windows_shutdown_asr_recovery.asrun-02.py": {
+      "path": "target/windows-shutdown-low-memory-20261018-01/windows_shutdown_asr_recovery.asrun-02.py",
+      "bytes": 36919,
+      "sha256": "d0a8509f0b5a59c31b89dbc02755859d01024216a73c03703695b25bd0a959a7"
+    }
+  }
+}

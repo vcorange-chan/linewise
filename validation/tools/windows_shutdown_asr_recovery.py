@@ -459,7 +459,7 @@ def prior_actors_exited(run):
                 handle.close()
 
 
-def require_available_memory():
+def require_available_memory(minimum_gib=3.5):
     class MemoryStatus(C.Structure):
         _fields_ = [('length', W.DWORD), ('load', W.DWORD)] + [
             (name, C.c_ulonglong) for name in ('total_physical', 'available_physical',
@@ -471,8 +471,8 @@ def require_available_memory():
         raise C.WinError(C.get_last_error())
     # 2026-10-18: the user approved a 3.5 GiB floor for this host validation.
     # Historical frozen scripts/attempts retain their original resource gate.
-    if value.available_physical < 3.5 * 1024 ** 3:
-        raise RuntimeError('Less than 3.5 GiB free; preserve existing tasks and wait for a resource window')
+    if value.available_physical < minimum_gib * 1024 ** 3:
+        raise RuntimeError(f'Less than {minimum_gib:g} GiB free; preserve existing tasks and wait for a resource window')
     return value.available_physical
 
 
