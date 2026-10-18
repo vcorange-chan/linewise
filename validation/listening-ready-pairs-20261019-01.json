@@ -1,0 +1,202 @@
+{
+  "status": "five_pc_local_audio_caption_pairs_prepared_not_listened_or_imported",
+  "recorded_utc": "2026-10-18T20:38:22.804032+00:00",
+  "pair_count": 5,
+  "natural_clip_count": 4,
+  "independent_natural_source_count": 2,
+  "synthetic_control_count": 1,
+  "human_listening_passes": 0,
+  "app_import_performed": false,
+  "platform_transfer_performed": false,
+  "checks": {
+    "originals_and_entire_old_pack_unchanged": true,
+    "subtitle_endpoints_within_audio": true,
+    "new_selected_cue_payloads_and_notes_exactly_preserved": true,
+    "new_times_subtract_source_clip_offset": true,
+    "copied_pairs_byte_identical": true,
+    "sequential_ffmpeg_only": true,
+    "independent_ffprobe_five_pcm_and_sample_counts_match": true
+  },
+  "limits": [
+    "No human listening or word-boundary acceptance: 0/5.",
+    "No App import, course creation, UI operation, device directory creation or transfer.",
+    "No ASR/model/CTC/VAD or external request; caption text and timing are existing evidence only.",
+    "Four natural clips cover only two independent natural recordings; fifth is explicitly synthetic.",
+    "01 (9.459s) and 05 (6.763492s) are shorter than preferred 15-30s; reused intact for provenance.",
+    "Speaker tags, original disfluencies and probable transcript errors retained; cue grouping is not human alignment.",
+    "All earlier five candidates and source media remain unchanged."
+  ],
+  "directory": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01",
+  "manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\manifest.json",
+    "bytes": 17362,
+    "sha256": "0b041cdbe2da86941243768cdbbf98352dc1ef581556aea7928a3a99dbd64b52"
+  },
+  "originals_before": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\originals-before.json",
+    "bytes": 4344,
+    "sha256": "86ebeb7aa53463d26b6fde8a576678c0d2e037997132b7c7654f45fb35b3fb75"
+  },
+  "originals_after": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\originals-after.json",
+    "bytes": 4344,
+    "sha256": "86ebeb7aa53463d26b6fde8a576678c0d2e037997132b7c7654f45fb35b3fb75"
+  },
+  "clips": [
+    {
+      "id": "01",
+      "stem": "01-math0908",
+      "source_group": "math0908",
+      "kind": "natural_course_excerpt",
+      "duration_seconds": 9.459,
+      "pcm": {
+        "frames": 151344,
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2
+      },
+      "wav": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\01-math0908.wav",
+        "bytes": 302766,
+        "sha256": "d79c2c3655ac4233404f7373250c4f160606e0d2b1352eecc7c1d1816a6bb7ef"
+      },
+      "vtt": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\01-math0908.vtt",
+        "bytes": 281,
+        "sha256": "989813946d51844d919b1b6219e18ae1dbff14939d5038adbb588124060fecd8"
+      },
+      "plain_text": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\01-math0908.txt",
+        "bytes": 88,
+        "sha256": "5bf7d2f117f5df9d2281d30b4de762e3111f092a9746b8915142a3df86c3ce39"
+      },
+      "cue_count": 2
+    },
+    {
+      "id": "02",
+      "stem": "02-math0910",
+      "source_group": "math0910",
+      "kind": "natural_course_excerpt",
+      "duration_seconds": 20.16,
+      "pcm": {
+        "frames": 322560,
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2
+      },
+      "wav": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\02-math0910.wav",
+        "bytes": 645198,
+        "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+      },
+      "vtt": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\02-math0910.vtt",
+        "bytes": 827,
+        "sha256": "d998f0b18b1faafc6ca528a63ba7956365352c78f05c404e8cbb38c786ff95af"
+      },
+      "plain_text": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\02-math0910.txt",
+        "bytes": 260,
+        "sha256": "3328641793ca118d5b2d181c5ca68b2c40e2194750ddd434492d685c5d003efe"
+      },
+      "cue_count": 6
+    },
+    {
+      "id": "03",
+      "stem": "03-math0908-course-update",
+      "source_group": "math0908",
+      "kind": "natural_course_excerpt",
+      "duration_seconds": 16.935,
+      "pcm": {
+        "frames": 270960,
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2
+      },
+      "wav": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\03-math0908-course-update.wav",
+        "bytes": 541998,
+        "sha256": "9e13ba5038185ba9c4f98381be4c717231857950751f35f32d28ac6129629e49"
+      },
+      "vtt": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\03-math0908-course-update.vtt",
+        "bytes": 612,
+        "sha256": "0baef419dbac2e26ce1fbb568d5b7c2ebabc7b02a1c17bed0b10a6cc9c41e9e6"
+      },
+      "plain_text": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\03-math0908-course-update.txt",
+        "bytes": 205,
+        "sha256": "464345446d90a9f36e3926aae328fa95e5158851f4049842312c69347a312daa"
+      },
+      "cue_count": 4
+    },
+    {
+      "id": "04",
+      "stem": "04-math0910-twist",
+      "source_group": "math0910",
+      "kind": "natural_course_excerpt",
+      "duration_seconds": 19.825,
+      "pcm": {
+        "frames": 317200,
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2
+      },
+      "wav": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\04-math0910-twist.wav",
+        "bytes": 634478,
+        "sha256": "e7937bb26600cf32ed8aee769a928522aa2160a1e36630b94eb6786a3531b510"
+      },
+      "vtt": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\04-math0910-twist.vtt",
+        "bytes": 840,
+        "sha256": "9b1b31ce3530c80b32b139214d1aa4ff9a6a0a36eaf079d922185d22835e157b"
+      },
+      "plain_text": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\04-math0910-twist.txt",
+        "bytes": 266,
+        "sha256": "b89de0c631d7cc99ef064edddcb7799a55a2f58e45d294cf23539f91d1995fdc"
+      },
+      "cue_count": 6
+    },
+    {
+      "id": "05",
+      "stem": "05-synthetic-control",
+      "source_group": "synthetic-control",
+      "kind": "synthetic_control",
+      "duration_seconds": 6.7634920634920634,
+      "pcm": {
+        "frames": 149135,
+        "sample_rate_hz": 22050,
+        "channels": 1,
+        "sample_width_bytes": 2
+      },
+      "wav": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\05-synthetic-control.wav",
+        "bytes": 298316,
+        "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+      },
+      "vtt": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\05-synthetic-control.vtt",
+        "bytes": 189,
+        "sha256": "3b38983aa589f6338ebb1e174792ce21848af4a442d779706d51b6f98144f832"
+      },
+      "plain_text": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\05-synthetic-control.txt",
+        "bytes": 82,
+        "sha256": "0d127e0f7a2afc2d8afe6527494b9fcccfeca2ce677b1d0adf0f3b03665911ce"
+      },
+      "cue_count": 3
+    }
+  ],
+  "readme": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\README.md",
+    "bytes": 4078,
+    "sha256": "d8417250230b7b5c957530949203a6c4592d33b1c59df32423956bcd047e0c06"
+  },
+  "independent_ffprobe": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\listening-ready-pairs-20261019-01\\ffprobe-independent-check.json",
+    "bytes": 2435,
+    "sha256": "5f2565229503bdabeeb5fe9ab8cc9d023984136bf8a02437caa4a50e3e92463c"
+  }
+}
