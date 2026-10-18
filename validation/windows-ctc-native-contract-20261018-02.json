@@ -1,0 +1,798 @@
+{
+  "status": "passed_actual_native_contracts_and_default_loader_only",
+  "dll": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-01\\zip-members\\linewise_ffi.dll",
+    "bytes": 10622976,
+    "sha256": "675bb2284a61477d5dd7fb8d240fbaf5afc06cc6ca1b71c26c50a16cbbe52acb"
+  },
+  "headless": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-geek-ctc-native-pair-01\\linewise-headless.exe",
+    "bytes": 9998848,
+    "sha256": "4a478c3550a72f56874dde9dd5eddbd50dd608e9153b3f620277c3e54b5695d4"
+  },
+  "archive": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-windows-x64-6a9fda95.zip",
+    "bytes": 37742183,
+    "sha256": "6d52aaa89afa2f43cd9ef62a6a159039f411ec0fefa7561693902f9f37e436ec"
+  },
+  "actual_runs": [
+    {
+      "result": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-contract-tests-01-result.json",
+        "bytes": 326965,
+        "sha256": "106b83b3d5c3096b953cc2ab804b08318b2f8dab0a390e429b95a6c0b3262bb1"
+      },
+      "stdout": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-contract-tests-01.jsonl",
+        "bytes": 26095,
+        "sha256": "2320f755bb36d4c1f2095518656856f23a3895eb052b56cb07a1bd810580c397"
+      },
+      "stderr": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-contract-tests-01.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "actual_exit_code": 0,
+      "counts": {
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0
+      },
+      "default_loading_only_library_directory_not_filename": false
+    },
+    {
+      "result": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\default-loader-test-01-result.json",
+        "bytes": 320690,
+        "sha256": "b18d174da74f1a42765cc2346b7e8bc658f41fa87f0a4f88cd2e44b1678c9ff4"
+      },
+      "stdout": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\default-loader-test-01.jsonl",
+        "bytes": 1512,
+        "sha256": "132eb38ae4e0fcaa72e65b098909784f52c97fe787a7c7aaccec7de62e080c15"
+      },
+      "stderr": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\default-loader-test-01.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "actual_exit_code": 0,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "default_loading_only_library_directory_not_filename": true
+    }
+  ],
+  "counts": {
+    "native_passed": 24,
+    "default_loader_passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "new_databases_observed": 22,
+  "closed_database_audits": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\default-native-startup\\actual-32d39732\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\default-native-startup\\actual-32d39732\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "ae870a290b828aee6919a613b9c6251103316ead4ec876c90bc3b8d0797956ba"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\default-native-startup\\actual-32d39732\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 0,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\ffi\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\ffi\\state.sqlite",
+        "bytes": 327680,
+        "sha256": "113dafa048c89f6234537c97c9a7df998ff84c03359fa461fc9f5cdc5445e74e"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\ffi\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\rpc\\state.sqlite",
+        "bytes": 327680,
+        "sha256": "13c9cd614da625641a8f3a876fe0846f9fa6742877d73a75408902130709bdc1"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-2ff9079c\\rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\independent-rpc\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "be25feccbd4b4ddf612baf4204aa8992ca550f1f02cff5d66aa1b854ad007c2e"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "e201b99acbc93bcdc77c0f0079b310c5c3fee4e0e8001321e891fbb7bd9ec84f"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_pcm\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\independent-rpc\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "d763058075a8d2ed2d58ec14b26e47418ef4f30bec73ffab35e81d2d6bf0c6fa"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "37461f9bbe91e5cc25b46237ce993edb381d7b92e1d99dd9709acbae09874595"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\audio_source\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\independent-rpc\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "e8c1968f90d316d880013f340487e8299c26a2149a9ff00d7e214a710df413cb"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "5579d8ce56f1575ec775869a00927622aa165155037d3b4095500fc4b12509af"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\native_audio_source\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\independent-rpc\\state.sqlite",
+        "bytes": 327680,
+        "sha256": "758d85c7649da3b6a829f6f377930a98e6e94126c0e4a40ac1460e9c17319498"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\state.sqlite",
+        "bytes": 327680,
+        "sha256": "b2a31f3180768fde3130499225ed120e6910b4600bce47bc96e27cb9b75bc646"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\saved-transcript\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 1,
+        "raw_responses": 2
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\independent-rpc\\state.sqlite",
+        "bytes": 323584,
+        "sha256": "30c5881abbd578eb3054b26671beddbab115d57e6d2b7ef17e579b7ede42114e"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 4
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\state.sqlite",
+        "bytes": 323584,
+        "sha256": "5340f78d36b53a74adb442e87e7fef132334f57c8bd4eada665f2e2f4c406597"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\subtitle-prepare-attach\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 4
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\independent-rpc\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "20f1bdaba42e1b2ce179859c5198e84acc4a207ac36ab9093ccee6af7e464441"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 1,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "775199e3fab9640740fb223701170d321a0d936529edf2062f3aa9a1b85cc783"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-processing-contract\\actual-a15707aa\\text-file\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 0,
+        "processing_jobs": 2,
+        "raw_responses": 0
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\independent-rpc\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "05a1df89c9c28a3cff1582fbe3ff318bc29235cf3799e31ddc21252f30b1d160"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "7837b48ab9d500df71ae0c0382c0f2e08e60d6c7893d46053122ea75829df4b8"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\ass\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\independent-rpc\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "b8a099de856af86b38843ca81b2c7aa0d1bf1ebb85874834abc8e91efbb00ea4"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\state.sqlite",
+        "bytes": 307200,
+        "sha256": "613eeb482313690aa294506031255d3da58ce935874190ed723c426049f0dc7c"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\lrc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\independent-rpc\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\independent-rpc\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "d19c353b446523518eccff79f79fdaf8c681687a52a3b67714336eb49653950a"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\independent-rpc\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\state.sqlite",
+        "bytes": 315392,
+        "sha256": "e2b23325780a68978ea70e4208913598f998cf02b9b742c0e7a3da4417dbd099"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-subtitle-format-contract\\actual-3abaf470\\vtt\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 1,
+        "processing_jobs": 2,
+        "raw_responses": 1
+      },
+      "connection_closed_before_byte_audit": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-transport-contract\\actual-b2977bb2\\cancellation\\state.sqlite",
+      "main": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-transport-contract\\actual-b2977bb2\\cancellation\\state.sqlite",
+        "bytes": 323584,
+        "sha256": "6ee2ff3d27fcd6c35545252c5da679e6c61951afee728633427f5ad088713ee8"
+      },
+      "WAL": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\native-transport-contract\\actual-b2977bb2\\cancellation\\state.sqlite-wal",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "quick_check": [
+        "ok"
+      ],
+      "counts": {
+        "materials": 2,
+        "processing_jobs": 3,
+        "raw_responses": 3
+      },
+      "connection_closed_before_byte_audit": true
+    }
+  ],
+  "original_saved_DB_never_SQLite_opened": true,
+  "original_DB_main_and_all_existing_sidecars_file_hashes_preserved": true,
+  "immutable_source_DB_archive_preserved": true,
+  "workcopy_source_DB_audit": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\work\\state.sqlite",
+    "main": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\work\\state.sqlite",
+      "bytes": 327680,
+      "sha256": "a92121f7a2ca0c181df611a4158d286af6d8e8ff81286cd28963fcc587817aa2"
+    },
+    "WAL": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\work\\state.sqlite-wal",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "quick_check": [
+      "ok"
+    ],
+    "counts": {
+      "materials": 1,
+      "processing_jobs": 1,
+      "raw_responses": 2
+    },
+    "connection_closed_before_byte_audit": true
+  },
+  "test_sources": {
+    "test/native_bridge_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_bridge_test.dart",
+      "bytes": 6030,
+      "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c"
+    },
+    "test/native_transport_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_transport_contract_test.dart",
+      "bytes": 19444,
+      "sha256": "13173386fa878149e8ea8984b97466260a93afd8264831c79af35df769561142"
+    },
+    "test/native_workspace_events_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_workspace_events_test.dart",
+      "bytes": 17619,
+      "sha256": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf"
+    },
+    "test/native_import_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_import_test.dart",
+      "bytes": 3821,
+      "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d"
+    },
+    "test/native_entry_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_entry_contract_test.dart",
+      "bytes": 39473,
+      "sha256": "4ea92e6429e4d7bcf0607c296d60375acc7d2ccabd81cd4c8c0ac40522055b57"
+    },
+    "test/native_playback_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_playback_contract_test.dart",
+      "bytes": 25555,
+      "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f"
+    },
+    "test/native_subtitle_format_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_subtitle_format_contract_test.dart",
+      "bytes": 16436,
+      "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2"
+    },
+    "test/native_processing_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_processing_contract_test.dart",
+      "bytes": 31610,
+      "sha256": "cefcf6feec9b82cca83cbc42747d0ef4a0370fe51b22687094ab6c60409d4dc3"
+    },
+    "test/native_material_evidence_contract_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_material_evidence_contract_test.dart",
+      "bytes": 13329,
+      "sha256": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939"
+    },
+    "test/native_default_startup_test.dart": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\test\\native_default_startup_test.dart",
+      "bytes": 1730,
+      "sha256": "53416180cd55944fa16bdfe22c749c2fbfddc991fa1ef2a0b839f5b5fad57dd9"
+    }
+  },
+  "saved_input_identities": {
+    "LINEWISE_CONTRACT_PYTHON": {
+      "path": "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+      "bytes": 107312,
+      "sha256": "b847bb9f4e48c19f585c8bf7d8b355f3f8c6d2125717ece9c9d7e16fb9f09de8"
+    },
+    "LINEWISE_SAVED_ASR_RAW": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.json",
+      "bytes": 4682,
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5"
+    },
+    "LINEWISE_SAVED_ASR_PCM": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.wav",
+      "bytes": 960044,
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70"
+    },
+    "LINEWISE_SAVED_ASR_MODEL": {
+      "path": "C:\\Users\\1\\.cache\\whisper\\small.pt",
+      "bytes": 483617219,
+      "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
+    },
+    "LINEWISE_MATERIAL_SOURCE_DB": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\work\\state.sqlite",
+      "bytes": 327680,
+      "sha256": "a92121f7a2ca0c181df611a4158d286af6d8e8ff81286cd28963fcc587817aa2"
+    }
+  },
+  "owned_workcopy_pre_migration": {
+    "proof": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\upgrade-workcopy-01.json",
+      "bytes": 27606,
+      "sha256": "89e7c848cf76bf741bc3bd2bfbf1d7a647edaf3abbc6594a8a257212f8c3d1c6"
+    },
+    "headless_actual_exit": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\source-db-copies-01\\upgrade-headless-exit-01.json",
+      "bytes": 1433,
+      "sha256": "f972d9934c4e019497e731a17f2e5746ecfbbbc4cde5e855d44db369517503c7"
+    },
+    "schema_before": 17,
+    "schema_after": 18,
+    "old_business_columns_raw_and_material_unchanged": true,
+    "actual_exit_and_readers_joined_before_baseline_frozen": true,
+    "original_or_immutable_DB_opened": false,
+    "manual_schema_change": false
+  },
+  "prior_failed_attempt": {
+    "execution": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-contract-execution-01.json",
+      "bytes": 1542,
+      "sha256": "ca7634807444d4073cc5a6b4cabf28f9d03f604cd6297f2760abfb61642ae327"
+    },
+    "result": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-contract-run-result-01.json",
+      "bytes": 355086,
+      "sha256": "58b84eaa1531bb6d57138938f2dbaab9eaead55db471160108b9f30bce3c573a"
+    },
+    "log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-contract-owner-01.log",
+      "bytes": 483,
+      "sha256": "2a775e9d89b2887fd6148571b52c6728d7c2d1cc715a053a210d39d96cbbad1b"
+    },
+    "targeted_owned_cmd_stop": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-sdk-sandbox-stop-01.json",
+      "bytes": 1126,
+      "sha256": "a1844508c9c77b25df16b9f8c7d0d957111cabf79f503ed041ef5a30d5581f10"
+    },
+    "actual_exit_code": 1,
+    "reason_as_recorded": "Confirmed AppContainer FILE_WRITE_DATA denied for SDK lock; no lock holders, no Dart tests started. Stop only this owned cmd and preserve failed attempt.",
+    "scope_as_recorded": "No SDK ACL change, no lock deletion, no other user process terminated",
+    "new_attempt_success_does_not_relabel_original_failure": true
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-build-result-01.json",
+      "bytes": 2205,
+      "sha256": "1278bd1e464ac294672c31398d1488b47d985da598634aeb8955ca0623e75ecf"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\headless-build-result-01.json",
+      "bytes": 1755,
+      "sha256": "21aed58715178a40eb3798f52e00cbd7595e1582b5a50907c8834edfa54b2ca9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-build-result-01.json",
+      "bytes": 2521,
+      "sha256": "8a4d8e48f04b24672eacd3303b3607b8d9ae8e6aaeb19777851dd5d95fcf8a6c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-result-01.json",
+      "bytes": 10083,
+      "sha256": "4cb1eea091d6b88998dd0ee02f20bf49f4a39e85dc9625f8134bd2225da4d721"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\windows-static-execution-01.json",
+      "bytes": 1271,
+      "sha256": "a9ef63381cc66426738eb07b29aad093953d58a796b2edeb31047d71485cc3b6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\fixed-source.json",
+      "bytes": 1203,
+      "sha256": "613edd627a6b767c45aee4e897b0f0eac680b1b5d85092cf2de6f5ce4640ba70"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\tracked-inputs.json",
+      "bytes": 165472,
+      "sha256": "74502ecdd6417a70186b51194955979a996bf6ba1bada2369d60ade9b1723e6a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\preserved-files.json",
+      "bytes": 449833,
+      "sha256": "6ee3620030212cc26a2ddcdb29d004427363c3064d86f100c672c6c20a785974"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\jni-preparation.json",
+      "bytes": 12125,
+      "sha256": "75e8fba970147e79087fc95b730daf02d25b907693e1c4735d54dd49fc4b222d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-contract-run-result-01.json",
+      "bytes": 768709,
+      "sha256": "efd5ccf439c839be29ce19e93d3dc863cc36c9fe3f17b66a7940a973f4b9c602"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-contract-execution-01.json",
+      "bytes": 1589,
+      "sha256": "1b63ad14498b73bd5ac41697d10dc809db5db3f630283c2974c042525d5d45f3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\native-attempt-02\\native-run-inputs-01.json",
+      "bytes": 11858,
+      "sha256": "350c5e24c3afb5d2f75850e42a43d70b213f2d27b4ef27881b78962f599227be"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\run_native_contracts_02.py",
+      "bytes": 26915,
+      "sha256": "207dc3be0b9985cdf760472d9787ba6ae4f092374b820984c681c2bd83707bc1"
+    }
+  ],
+  "limitations": [
+    "Actual machine reporter counts are observed, not inherited 24/1. Any skip/error/nonzero command fails.",
+    "Saved raw/PCM/model are identity/import inputs. No model inference or external service; semantic replies are explicit loopback fixtures.",
+    "Default production launch uses only new ZIP library directory, not explicit filename; no visible packaged EXE, WM_CLOSE or clean-machine proof.",
+    "Only newly created isolated test databases are counted; no inherited 22-database expectation. Oracle connections explicitly close; new empty WAL/SHM on OWN copies are reported, not misclassified as original byte damage.",
+    "No Android, player output or human listening acceptance. All earlier candidate files and saved inputs remain preserved.",
+    "First sandbox attempt exited1 before Dart tests; original failure and targeted owned-cmd stop evidence are preserved separately.",
+    "Actual protocol/explicit loopback-fixture and saved-evidence tests; no new recognition or external service.",
+    "Native default launch is not execution of the packaged visible EXE or WM_CLOSE/GUI/clean-machine validation.",
+    "Historical transient empty WAL/SHM on OWN copies are reported in raw audits, not required to persist."
+  ],
+  "recorded_utc": "2026-10-18T04:20:26.432256+00:00",
+  "candidate_commit": "6a9fda959bfe958e5b03b5521cd288794d956b4f",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02",
+  "source_inputs_verified": 896,
+  "prior_files_preserved": 1795,
+  "source_and_prior_files_rechecked_at_archive": true,
+  "archiver": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\archive_windows_native_validation.py",
+    "bytes": 19714,
+    "sha256": "0b4377f0505549de49d633a7a211a6a172e826188d7b175abef838e71ba4485b"
+  }
+}

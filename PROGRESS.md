@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+6a9fda9 新ZIP实际接口24 passed与生产默认加载1 passed均零失败/零跳过，子命令及外层owner80183实际exit0；22新库完整性、896源/1795旧文件及原DB保全通过，正式 `validation/windows-ctc-native-contract-20261018-02.json`。测试副本经真实公开入口17→18升级，旧业务/raw/课程不变；首轮SDK沙箱写锁拒绝导致启动空转，定向停止后整体exit1原样保留，第二轮正常权限独立通过。已新增 `validation/releases/geek-candidate-6a9fda95.md` 并更新首次使用/人工清单指向新包；当前不再用旧bea测试后续TXT改动。真实模型、GUI及新APK安装仍未验，不加检查点。04:18:30Z无SDK/模型相关actor但空闲3,201,441,792B不足4GiB，未启动新模型尝试。
+
 6a9fda9 同源 Windows ZIP 与 headless 已实际构建完成（原 owner 77271、18660 均 terminal0），独立静态检查及正式归档均 exit0。ZIP 37,742,183B/SHA6d52aaa8…e436ec，DLL 10,622,976B/SHA675bb228…e52acb，headless 9,998,848B/SHA4a478c35…695d4；25成员与实际 Release 一致，896源和1795旧文件保全，见 `validation/windows-ctc-candidate-static-20261018-02.json`。最新包的实际接口/default loader、GUI、模型与设备验收仍另验，不加检查点。接口前置复核发现旧schema17测试DB在正常升级18后会被旧整行hash断言误判，正仅为自有测试副本补正常公开入口预迁移及旧业务数据不变检查，不改原库或产品断言。
 
 6a9fda9修复后的Android APK已实际构建及独立静态合并通过：130,149,739B/SHA4f4a8921…57b748，896源与1795旧文件保全不变；18native ELF/ZIP16KiB、四ORT官方原字节、两ABI各5真实JNI导出、两notice、正式ctc_runtime、AOT/loader/API3来源及原开发证书均核。旧474的strip失败保持失败且原件保留。见 `validation/android-ctc-candidate-static-20261018-02.json`。未安装/实际加载/JNI调用/模型/整课，不加检查点；同源Windows包已启动构建。
