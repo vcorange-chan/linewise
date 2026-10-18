@@ -1,0 +1,125 @@
+{
+  "status": "failed_partial_host_bridge_contracts_preserved",
+  "recorded_utc": "2026-10-18T12:25:43.270361+00:00",
+  "rust_source_base": "2af73eceb29688ed2859c62bfaa57361fce2815f",
+  "git_head_at_observation": "8f919a875189eb80d9dd6660f313083337a30091",
+  "actual_tool_session_id": 30497,
+  "actual_exit_code": 1,
+  "elapsed_test_seconds_from_reporter": 36,
+  "passed": 7,
+  "failed": 3,
+  "skipped": 0,
+  "inputs_count": 37,
+  "inputs_before_after_equal": true,
+  "binaries": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\speech-services-host-2af73ec-01\\linewise-headless.exe",
+      "bytes": 20870144,
+      "sha256": "7cf549a32c653b76ccba7d31c7739056e87aa80c18649e2c4da632f5cba750e4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\speech-services-host-2af73ec-01\\linewise_ffi.dll",
+      "bytes": 22491136,
+      "sha256": "b4766470c20dfbfda139b35be5aa5607b322a5bd1d11e5870fc410ac5bb20c59"
+    }
+  ],
+  "files": [
+    {
+      "path": "apps/linewise_app/test/native_speech_transport_test.dart",
+      "passed": 1,
+      "failed": 0,
+      "observed": "Actual shared speech config and ElevenLabs-shaped numeric-loopback WebSocket partial/final through NativeWorkspaceApi and FFI; synthetic PCM/key, no vendor."
+    },
+    {
+      "path": "apps/linewise_app/test/native_transport_contract_test.dart",
+      "passed": 3,
+      "failed": 0,
+      "observed": "Public config/credential failure codes and orphan credential handling, actual loopback metadata GET, FFI/RPC material/event aliases and cancellation isolation."
+    },
+    {
+      "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "passed": 3,
+      "failed": 3,
+      "observed": "Subtitle/Prepare/attachment, genuine TXT reading and already-saved real Whisper raw imports/replay passed. Three missing-runtime tests failed as specified below."
+    }
+  ],
+  "failures": [
+    {
+      "case": "audio_source",
+      "location": "apps/linewise_app/test/native_processing_contract_test.dart:828",
+      "expected_state": "needs_manual",
+      "actual_state": "awaiting_retry",
+      "private_sqlite_observation": {
+        "failure": {
+          "kind": "retryable",
+          "code": "provider_not_sent",
+          "task_id": null
+        },
+        "dispatch_attempt_audit_rows": 0,
+        "raw_responses_rows": 0
+      },
+      "diagnosis": "Historical test assumes manual classification. Current typed NotSent projection preserves retryable failure; no model send intent or response exists. No assertion or product code changed."
+    },
+    {
+      "case": "audio_pcm",
+      "observed_error": "session already open with a different database",
+      "diagnosis": "Cascaded: preceding failed case did not run a per-case finally close before the next DB open. This case did not reach its rejection assertion."
+    },
+    {
+      "case": "native_audio_source",
+      "observed_error": "session already open with a different database",
+      "diagnosis": "Same cascading session cleanup gap; not an independently observed native platform failure in this run."
+    }
+  ],
+  "boundaries": [
+    "A failed aggregate is not a complete bridge pass; skipped count is actually zero.",
+    "No new vendor requests, credentials file, model inference, GUI/device/SDK build or Rust compilation was used.",
+    "Existing real Whisper raw/PCM/model identity inputs were read and remain byte-identical; only saved evidence was imported.",
+    "Fixtures establish API behavior, not semantic or recognition quality.",
+    "Unchanged material, subtitle-format and playback contracts were not rerun as part of this narrow batch.",
+    "Original failure and private test DBs remain intact; no automatic rerun or metadata rewrite."
+  ],
+  "next_minimal_action": "Parent may separately update the stale NotSent expectation to the frozen retryable contract and add per-case cleanup, then authorize only affected no-model cases; this receipt remains failed unchanged.",
+  "refs": [
+    {
+      "path": "target\\speech-services-host-2af73ec-01\\build-result.json",
+      "bytes": 2894,
+      "sha256": "9ffadb81a7e5e284c4ae1beb8495ce733b1d3cc0fb4151314b89cd739f8e5b3e"
+    },
+    {
+      "path": "target\\speech-services-host-2af73ec-01\\host-contract-start.json",
+      "bytes": 926,
+      "sha256": "8bcf43520846cd924330f5e3d954e5d9d9bd187aed7685f2c4bd74417eff8355"
+    },
+    {
+      "path": "target\\speech-services-host-2af73ec-01\\contract-inputs-before.json",
+      "bytes": 8471,
+      "sha256": "86dd736016949955f2472b25b967d3e565d7247837fe8616d100e13d163cfdd9"
+    },
+    {
+      "path": "target\\speech-services-host-2af73ec-01\\contract-inputs-after.json",
+      "bytes": 8471,
+      "sha256": "86dd736016949955f2472b25b967d3e565d7247837fe8616d100e13d163cfdd9"
+    },
+    {
+      "path": "target\\speech-services-regression-20261018-01\\host-contract-02.log",
+      "bytes": 10184,
+      "sha256": "757a3728c09a889f93273df25ba6668906da443767ecf177a10a23b29d9e40ba"
+    },
+    {
+      "path": "apps\\linewise_app\\build\\native-speech-transport\\actual-d611e671\\evidence.json",
+      "bytes": 782,
+      "sha256": "c84042c473052e2ba27981edaa26ae4c32cc69d87bc86ca577d7c289e9ef589c"
+    },
+    {
+      "path": "apps\\linewise_app\\build\\native-transport-contract\\actual-5506c2cb\\evidence.json",
+      "bytes": 42008,
+      "sha256": "fab09176607b6c698df1c907900bc0505bd773f86ea4b75586f6bc96f3f0eafa"
+    },
+    {
+      "path": "apps\\linewise_app\\build\\native-processing-contract\\actual-73e18d04\\evidence.json",
+      "bytes": 96757,
+      "sha256": "d9408439bf68d086ad4f396ae7527f562b63625c06545e2c8e61c401fe7fd6c3"
+    }
+  ]
+}
