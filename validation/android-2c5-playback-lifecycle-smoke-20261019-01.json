@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T19:38:22.745511+00:00",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "passed_narrow_muted_Home_return_playback_smoke",
+  "actual_exit": 0,
+  "installed_candidate_evidence": {
+    "path": "validation/android-final-integration-2c5e7a2e-20261019-01.json",
+    "bytes": 16605,
+    "sha256": "f241ecddb36996264af73aadd4ea3d774cb7878d0433cba2a712d938d08e3430"
+  },
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-2c5e7a2e.apk",
+    "bytes": 133436956,
+    "sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13"
+  },
+  "android_signing": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "device": {
+    "alias": "physical-arm64-01",
+    "package": "dev.linewise.linewise_app",
+    "PID": 24919,
+    "start_token": "92372044",
+    "same_process_before_background_after_return_and_final": true
+  },
+  "course": {
+    "display_name": "课程2",
+    "sentence_count": 3,
+    "selected_ordinal": 2,
+    "existing_local_playable_course": true,
+    "initial_selection_only": true,
+    "no_reselection_after_Home": true
+  },
+  "preconditions": {
+    "awake": true,
+    "unlocked": true,
+    "other_active_audio": 0,
+    "route": {
+      "main_type": "0x0",
+      "bluetooth_name_present": false
+    },
+    "media_volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    }
+  },
+  "observations": {
+    "continuous_Play_before_Home_target_native_active": true,
+    "Home_followed_by_target_native_stopped": true,
+    "background_new_device_history": [
+      {
+        "device_time": "10-19 05:36:22:250",
+        "state": "started"
+      },
+      {
+        "device_time": "10-19 05:36:23:045",
+        "state": "stopped"
+      }
+    ],
+    "ordinary_MainActivity_return": {
+      "actual_exit": 0,
+      "launch_state": "HOT",
+      "force_stop": false
+    },
+    "returned_UI": {
+      "sentence_ordinal": 2,
+      "mode": "连续模式",
+      "play_button": "播放",
+      "native_active": 0
+    },
+    "direct_Play_without_reselect_target_native_active": true,
+    "direct_Play_and_final_Pause_device_history": [
+      {
+        "device_time": "10-19 05:36:29:013",
+        "state": "started"
+      },
+      {
+        "device_time": "10-19 05:36:29:302",
+        "state": "stopped"
+      }
+    ],
+    "restored_initial_mode_while_paused": "逐句精听",
+    "final_UI": {
+      "sentence_ordinal": 2,
+      "play_button": "播放",
+      "native_active": 0
+    }
+  },
+  "cleanup": {
+    "OMP_paused": true,
+    "no_active_audio": true,
+    "route_unchanged": true,
+    "restored": true,
+    "volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    }
+  },
+  "execution": {
+    "owner_session": "52306",
+    "actual_exit": 0,
+    "started_utc": "2026-10-18T19:35:59.8609642Z",
+    "ended_utc": "2026-10-18T19:36:44.1338076Z",
+    "all_recorded_command_exits_zero": true
+  },
+  "evidence_refs": [
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/actual-exit.json",
+      "bytes": 124,
+      "sha256": "de4656bc5d48669dae6e86b13233cde4b6b9a9353ece038281be43cd6249179f"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/background-identity.json",
+      "bytes": 50,
+      "sha256": "3783f7b4fa78e1ab1546c0ba8dcc93b5d7d1afca6fcbd042a6798b36e72f23c0"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/background-native-1.json",
+      "bytes": 1625,
+      "sha256": "baeeebbf7165e37bee26102a16722dfaa5cf3753d93095783d008f3c3b71719d"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/background-native-2.json",
+      "bytes": 1724,
+      "sha256": "fcab38922687c8fb29c3b0bb0f93a7bb3840135e907d72f7df116bb2ebcad18c"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/before.json",
+      "bytes": 1864,
+      "sha256": "00b88fe0cb8d3a1be80da6a2aca49615ab74cc383e86ba16c430467dde96d833"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/final-sentence2-paused.json",
+      "bytes": 2223,
+      "sha256": "30010f95a976cce5255074f8b721bc8cd043f09da9a00f73883940dfadf52cde"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/finally-paused.json",
+      "bytes": 2222,
+      "sha256": "fa2c25a34b3218949a246ea60764904b6cb6e963486a8dce5eab120c3dcfc075"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/muted.json",
+      "bytes": 163,
+      "sha256": "0530793de5718782d21da0704df6fc7bd190b50b7b5087d5119855cbf2c12f84"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/native-active-after-return.json",
+      "bytes": 1795,
+      "sha256": "6135827c389e09a0dfcf50f8a11983886bd62286a2493cafbe1540e502b7910f"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/native-active-before-home.json",
+      "bytes": 1639,
+      "sha256": "5cdb94d067ce841fd1ba850e53d735e4e6c4dae943a415286a9eb1d4cfbb0664"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/owner.log",
+      "bytes": 30515,
+      "sha256": "8ee4ec4938d1e2d0700283c88f50b5040316dff9ba9042c8f24b9059735003a4"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/preconditions.json",
+      "bytes": 737,
+      "sha256": "ed1d731c207d24fc0e848d9b8381a0c45dd921d04083c4671508bab724f50df5"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/restored-mode-sentence2-paused.json",
+      "bytes": 2223,
+      "sha256": "6cccd5a645286448a42c1cdd4c6334f2ac85254f949dcf94a28321cbe2803300"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/result.json",
+      "bytes": 23475,
+      "sha256": "45e67612711dc95a6e2a1845433701c6f270671138c51462dc420659f1680b91"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/return-main.json",
+      "bytes": 308,
+      "sha256": "95a117422e86f510d279a41a358a53560faa709b83e0ec7686b1a729a438727a"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/returned-sentence2-paused.json",
+      "bytes": 2037,
+      "sha256": "ca34a07a6dec80b0aefed9d0f8bf7b3d7c325960fc91b4dbc4b00bae4c45b706"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/run_smoke.py",
+      "bytes": 12227,
+      "sha256": "6f7ac7ebd9bf40cdf9a563c60df4005fb60f17d787820653853f9879b556a4d6"
+    },
+    {
+      "path": "target/android-2c5-playback-lifecycle-smoke-20261019-01/sentence2-continuous-paused.json",
+      "bytes": 1849,
+      "sha256": "857d017bab9525e5e95eecd4e3faefc2531ce2928b6ddc6fe37fc3c0a33fca15"
+    }
+  ],
+  "limitations": [
+    "仅当前已安装2c5候选、现有课程2第2句的一次静音Home返回播放功能冒烟；未改动产品代码。",
+    "AudioService目标PID/player真实started/stopped与界面状态为功能证据，不代签人耳听感、逐样本或数值位置连续性。",
+    "未验关窗/进程死亡重开、后台持续音频、完整App生命周期或性能；人工五素材试听仍0/5。",
+    "device_time与host UTC分别保留，未跨时钟相减或作毫秒指标。",
+    "无导入、API、模型、录音、素材传输、私有正文/数据库导出、安装、权限/安全或锁屏操作。",
+    "开发证书身份不等于正式分发身份。"
+  ]
+}
