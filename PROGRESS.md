@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+用户已明确裁定短CPU对齐实验**保持4GiB，等资源充足**，此前3.5GiB提议不再待批，不执行降门。35a同源Windows构建于05:25:55Z启动（root会话43792），已进入Building Windows application；W映射新建前为空且核对归属，仅用于固定source01。模型06及单次关闭优化诊断均已实际退出，SDK期间不启动模型。Windows/headless/独立静态和接口仍待终态验收，不加检查点。
+
 CTC真实模型已首次实际运行，05/06都保持失败记录，见 `validation/ctc-runtime-export-diagnostics-20261018-01.json`。05在模型加载、参考结果与ONNX生成后暴露工具将ModelProto误传GraphProto的错误；仅修graph.graph并通过5控制后，06的export子进程真实exit0，ORT实际完成推理但raw logits逐项数值门失败（maxabs0.003635764）。同一f64解码下15词/3句顺序与边界一致、置信度最大差2.1994e-5；不能据此把整体失败改为通过。原件/数值门/4GiB不改，后续仅单次独立关闭ORT图优化对照；Rust Session、长例及Android实际模型仍未验，仍41/60。
 
 35a新Android APK已实际构建并通过独立baseline、ORT、媒体通知三项及合并检查：原构建会话3704与检查会话19154均实际exit0；929源码/2802既有文件不变。APK130,258,072B/SHA1fa194323e61645e8a1518fe9b12064ba835153c7f15b6c89521c0c3659492bd，18native/双ABI ELF与ZIP16KiB、四ORT官方成员、JNI导出、AOT/默认loader及26文件通知均核。正式 `validation/android-notices-candidate-static-20261018-01.json`；仍是开发签名、完整来源8缺口保留，不是安装/模型/手机通过。05:14:30Z相关SDK/模型actor为空、可用4,203,315,200B低于4GiB，尚未启动模型；Windows同源包待继续，不加检查点。
