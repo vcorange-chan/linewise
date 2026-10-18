@@ -13,6 +13,8 @@
 
 ## 当前实现与验证状态
 
+- **媒体生产接线已实际可编译**：原11442检查actual0，VAD5＋对齐2＋ONNX11共18个不同控制通过，媒体all-targets严格Clippyactual0。首轮VAD两个硬链接沙箱权限失败及两处Clippy建议保留；同源提升5/0、窄修两个match guard后ONNX11/0。正式`validation/native-offline-next-media-20261019-01.json`。没有加载ORT模型或启动SDK；bootstrap生产装配检查继续中。
+
 - **最新实际结果**：root释放纯Rust窗口后，独立target单job离线完成core边界6条与身份1条，共7通过/0失败；core lib/tests严格Clippy0。正式`validation/native-offline-next-core-20261019-01.json`，原51483/53416actual0。其后可用内存1.40GiB，按root指示停止向媒体/ORT首次依赖编译扩展；没有运行模型、SDK或网络。下列“尚未编译”的描述为对应静态提交阶段记录。
 - 身份测试随后从JSON值等价加强为序列化字节完全相等，防止旧请求hash顺序漂移被测试漏过；仅改测试，actual chunk`099b75`exit0/1通过。增量缓存曾提示硬链接失败后复制，不影响actual0；随后使用本树`CARGO_INCREMENTAL=0`做core lib/tests严格Clippy，原`65746`actual0。不增加不同测试数，不回改01收条。
 

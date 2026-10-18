@@ -550,15 +550,11 @@ pub fn inspect_silero_model(
     let (mut graph, mut ir, mut opset) = (None, None, None);
     fields(&mut file, 0, bytes, |file, field| {
         match field.number {
-            1 if field.wire == 0 => {
-                if ir.replace(field.value).is_some() {
-                    return invalid("silero_duplicate_ir");
-                }
+            1 if field.wire == 0 && ir.replace(field.value).is_some() => {
+                return invalid("silero_duplicate_ir");
             }
-            7 if field.wire == 2 => {
-                if graph.replace((field.start, field.end)).is_some() {
-                    return invalid("silero_duplicate_graph");
-                }
+            7 if field.wire == 2 && graph.replace((field.start, field.end)).is_some() => {
+                return invalid("silero_duplicate_graph");
             }
             8 if field.wire == 2 => {
                 if opset.is_some() {
