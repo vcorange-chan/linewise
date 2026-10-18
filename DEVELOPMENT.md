@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **用户最新资源裁定：后续模型验证空闲内存底线改为3.5GiB。** 本次明确答复替代此前保持4GiB的安排；单模型、与重型SDK构建错开不变，旧脚本/失败/读数不回改，新运行沿参数入口或新版本应用。与Android400MB优化目标分开。用户已确认保存的是文字模型chat/completions API；手机旧96才显示全部桌面路径，main/35a已有平台过滤，另补Android无需FFmpeg/FFprobe/Python的说明。客户端完整测试144/0/27已过，但52846最终因一处多余非空断言告警exit1；仅移除该标记后，原会话48954正在最终验证。未执行的新Python归档器已删除，后续直接保存既有测试输出；仍41/60。
+
 - **共享评审修复已完整回归，客户端另在执行。** 原会话23012实际exit0：全workspace/all-features测试652 passed/0 failed/20 ignored、严格Clippy通过；316输入及71处literal include前后与归档时一致，正式 `validation/overdefense-rust-regression-20261018-01.json`。本批复用ASR首次解析、去掉重复plan guard/测试字段；executor不再新写Parsed/StateAdvanced，旧记录仍只读raw恢复；保留poison取消保护；修复重启后已受理取消的Interrupted任务被隐藏Cancel，未Stopped native仍不释放。两对状态图补实现说明，check-drift23对通过（仅标题/ADR守门）。用户API已保存并确认保留；Flutter原会话55567正在执行，尚无终态；新包须等本批完成后另冻结，35a不含此批，仍41/60。
 
 - **35a新包实际接口也已闭合，当前测试索引切到35a。** 原root会话46185实际exit0；24接口+1默认加载实际passed/0failed/0skip，22新测试库、旧库自有副本正常升级及929源/2802旧文件保全成立。正式 `validation/windows-notices-native-contract-20261018-01.json` 55,738B/SHAa6954c07d4ee00341502b2b6489b739281c66f4454bcce09fa7480ac3bde9e77；索引 `validation/releases/geek-candidate-35a8c1b5.md`。不是可见GUI、模型或手机验收。main评审修复完整Rust回归已启动，原会话23012，期间冻结Rust输入，不并行模型或其他SDK；仍41/60。
