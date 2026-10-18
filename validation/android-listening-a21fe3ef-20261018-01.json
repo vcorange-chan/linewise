@@ -34,11 +34,26 @@
       "tail_complete": true,
       "next_sentence_leaked": false,
       "restarted_after_stop": false
+    },
+    {
+      "check": "sentence_1_loop_then_pause_near_second_boundary",
+      "source": "User reply: loop normal and remains stopped after pause, 2026-10-18",
+      "loop_normal": true,
+      "pause_remained_stopped": true
+    },
+    {
+      "check": "continuous_pause_then_sentence_mode_sentence_2",
+      "source": "User reply: after switching back to sentence mode, sentence 2 was selected but playback restarted from sentence 1, 2026-10-18",
+      "passed": false,
+      "expected": "Play selected sentence 2 only",
+      "actual": "Audible playback started from sentence 1",
+      "follow_up_ui": "Sentence mode, sentence 2 selected, Play button visible (UI currently stopped)",
+      "cause": "Not yet determined; inspect retained range/loop and selected-sentence to native-command mapping"
     }
   ],
-  "status": "all_three_sentence_stops_confirmed; loop/pause and mode-switch checks pending",
+  "status": "failed_mode_switch_sentence_selection_mismatch; three natural stops and loop_pause remain confirmed",
   "limits": [
-    "Human material acceptance remains 0/5 until this material's remaining checks are confirmed.",
+    "Human material acceptance remains 0/5; sentence-selection mismatch requires repair and focused retest.",
     "This candidate predates vendor-error and operation-identity fixes in 2af73ec; it is not the final integrated release.",
     "No millisecond precision claim, no microphone or settings-cold-restart acceptance."
   ]
