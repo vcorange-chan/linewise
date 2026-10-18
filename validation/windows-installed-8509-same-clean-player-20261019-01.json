@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T17:17:36.408345+00:00",
+  "status": "passed_single_installed_libmpv_same_clean_stream_control",
+  "actual_exec_session": 27821,
+  "actual_exit_code": 0,
+  "test": {
+    "command": "flutter test --no-pub --concurrency=1 --reporter expanded test/media_kit_native_mode_test.dart --plain-name (same_clean_stream)",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "only_selected_variant": "same_clean_stream",
+    "case_elapsed_seconds_from_runner": 13
+  },
+  "candidate": "8509ec3",
+  "installed_library": {
+    "path": "target/windows-8509-installation-20261019-01/app/libmpv-2.dll",
+    "bytes": 29764622,
+    "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+  },
+  "authorized_audio": {
+    "path": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "bytes": 645198,
+    "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "duration_seconds": 20.16
+  },
+  "source_identity": {
+    "input_count": 101,
+    "inputs_before_after_equal": true,
+    "library_before_after_equal": true,
+    "audio_before_after_equal": true,
+    "test_source": {
+      "path": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "bytes": 13920,
+      "sha256": "fb2a52dfbc062779deb0d230dd60a5bac9220f0a6591bdc4515a45cb8c6c1ccd"
+    },
+    "adapter_source": {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 45864,
+      "sha256": "eb41500211ecfb2957e7d9d12a47ebc37bb243578977467b498630d09914bdff"
+    }
+  },
+  "observations": {
+    "projection_count": 16,
+    "snapshot_count": 17,
+    "call_counts": {
+      "pause": 14,
+      "open": 1,
+      "audio-track": 1,
+      "seek": 3,
+      "play": 5
+    },
+    "native_errors": [],
+    "last_observation_per_phase": {
+      "sentence 1 natural EOF before Select": {
+        "time-pos": "4.314588",
+        "pause": "no",
+        "eof-reached": "yes",
+        "end": "4.761",
+        "seeking": "no"
+      },
+      "first Select sentence 2 after EOF": {
+        "time-pos": "5.097218",
+        "pause": "no",
+        "eof-reached": "no",
+        "end": "12.421",
+        "seeking": "no"
+      },
+      "switch continuous": {
+        "time-pos": "5.327951",
+        "pause": "no",
+        "eof-reached": "no",
+        "end": "20.16",
+        "seeking": "no"
+      },
+      "select intensive sentence 2": {
+        "time-pos": "5.646480",
+        "pause": "no",
+        "eof-reached": "no",
+        "end": "12.421",
+        "seeking": "no"
+      },
+      "continuous resumes after intensive EOF": {
+        "time-pos": "12.667298",
+        "pause": "no",
+        "eof-reached": "no",
+        "end": "20.16",
+        "seeking": "no"
+      }
+    },
+    "all_observed_selected_external_audio_paths_same_clean_file": true,
+    "fixture_assertions_passed": [
+      "Natural sentence-one EOF then explicit selection of sentence two",
+      "Paused mode changes preserve position and resume without another selection",
+      "Two playing mode changes only update end; no intervening transport calls",
+      "Intensive EOF then explicit continuous Play resumes at B rather than A",
+      "Single clean file remains selected with one open and one audio-track operation"
+    ]
+  },
+  "evidence": {
+    "start.json": {
+      "path": "target/windows-8509-same-clean-player-20261019-01/start.json",
+      "bytes": 647,
+      "sha256": "bec5f014a37f079f6a5b59444d19e73928aaa975ccf4be923357c20a1eee9dec"
+    },
+    "result.json": {
+      "path": "target/windows-8509-same-clean-player-20261019-01/result.json",
+      "bytes": 316,
+      "sha256": "1e6148576d7d884c0feabc174afb52d39a753c2f74b149a361c41ce5d9826e9a"
+    },
+    "player-test-01.log": {
+      "path": "target/windows-8509-same-clean-player-20261019-01/player-test-01.log",
+      "bytes": 430,
+      "sha256": "828dd987d62c2ccf12f728cea5e07bb99c5711e22799811a59d0588192691010"
+    },
+    "inputs-before.json": {
+      "path": "target/windows-8509-same-clean-player-20261019-01/inputs-before.json",
+      "bytes": 18287,
+      "sha256": "6b14f82bf4a1aa7c297d79f88975cf3142844ed073133dfb8875d1feb24a05dd"
+    },
+    "inputs-after.json": {
+      "path": "target/windows-8509-same-clean-player-20261019-01/inputs-after.json",
+      "bytes": 18287,
+      "sha256": "6b14f82bf4a1aa7c297d79f88975cf3142844ed073133dfb8875d1feb24a05dd"
+    }
+  },
+  "native_probe": {
+    "path": "target/windows-8509-same-clean-player-20261019-01/proof/actual-ca518b22/probe.json",
+    "bytes": 44478,
+    "sha256": "30822c75860324dd4971b282b416529af927b3810ba7e50151c2cd9f37ede744"
+  },
+  "installation_receipt": {
+    "path": "target/windows-8509-installation-20261019-01/installation-result.json",
+    "bytes": 544,
+    "sha256": "b5cdd3177b42792e50c1848499a5b3f6c1a2809b9d7fb48d6f18519f17a91778"
+  },
+  "limits": [
+    "Actual media_kit/libmpv and OMP adapter with null audio/video sinks; no audible output or GUI window.",
+    "Projection inputs are explicit fixtures, not a live Rust policy or a complete GUI course.",
+    "No Android device, model, cloud request, Cargo build or full client matrix was exercised.",
+    "Observed times prove coarse course/sentence membership only; no millisecond accuracy, mute precision or human hearing acceptance.",
+    "The other three native-mode variants were deliberately not selected, not claimed passed."
+  ]
+}
