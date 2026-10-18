@@ -1,0 +1,645 @@
+#![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
+//! Declared alignment evidence over actual queue/SQLite/media IO. No ORT/JNI.
+use async_trait::async_trait;
+use linewise_bootstrap::{
+    alignment::TextFileRequest,
+    asr_chunk_stage::ChunkSessionIo,
+    native_alignment::NativeCtcConfig,
+    native_audio::NativeAudioPlatform,
+    native_stage::{NativeCall, NativeOutcome, NativeStagePort},
+    processing_queue::ProcessingCommand,
+    processing_runtime::ProcessingRuntime,
+};
+use linewise_core::{
+    cachekey::content_hash,
+    native_stage::{
+        NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeProcessPlatform,
+        NativeStageArtifact, NativeStageKey, NativeStageOperation, NativeStageRecord,
+        NativeStopProof, ProcessIncarnation,
+    },
+    TaskLifecycle,
+};
+use linewise_media::process::ProcessControl;
+use linewise_providers::{transport::RawProvider, ProviderError};
+use std::{
+    io::Write,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
+};
+struct Segments(Arc<AtomicUsize>);
+#[async_trait]
+impl RawProvider for Segments {
+    fn identity(&self) -> &str {
+        "native-ctc-declared-segments-v1"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(br#"{"sentences":["Hello world."]}"#.to_vec())
+    }
+}
+struct Native {
+    decode: AtomicUsize,
+    align: AtomicUsize,
+    unavailable: AtomicBool,
+    decode_failure: AtomicBool,
+    block_media: AtomicBool,
+    media_path: PathBuf,
+}
+impl NativeStagePort for Native {
+    fn execute(&self, record: &NativeStageRecord) -> NativeCall {
+        assert!(!self.unavailable.load(Ordering::SeqCst));
+        if matches!(
+            record.request.operation,
+            NativeStageOperation::Decode { .. }
+        ) && self.decode_failure.load(Ordering::SeqCst)
+        {
+            self.decode.fetch_add(1, Ordering::SeqCst);
+            std::thread::spawn(|| ()).join().unwrap();
+            return NativeCall {
+                artifact: None,
+                outcome: NativeOutcome::Failed,
+                exit: Some(NativeStopProof::after_actual_exit(record.key.clone())),
+            };
+        }
+        // The controlled runnable really finishes and joins before exit proof.
+        let record = record.clone();
+        let output = record.output_path.clone();
+        let bytes = match &record.request.operation {
+            NativeStageOperation::Decode { source } => {
+                self.decode.fetch_add(1, Ordering::SeqCst);
+                std::fs::read(&source.path).unwrap()
+            }
+            NativeStageOperation::Align { sentences, .. } => {
+                self.align.fetch_add(1, Ordering::SeqCst);
+                assert_eq!(sentences, &["Hello world."]);
+                if self.block_media.swap(false, Ordering::SeqCst) {
+                    std::fs::write(&self.media_path, b"controlled directory collision").unwrap();
+                }
+                br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#.to_vec()
+            }
+            _ => panic!("not an ASR fixture"),
+        };
+        let bytes = std::thread::spawn(move || {
+            let mut f = std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(output)
+                .unwrap();
+            f.write_all(&bytes).unwrap();
+            f.sync_all().unwrap();
+            bytes
+        })
+        .join()
+        .unwrap();
+        NativeCall {
+            artifact: Some(NativeStageArtifact {
+                file: NativeFileRef {
+                    path: record.output_path,
+                    sha256: content_hash(&bytes),
+                    byte_len: bytes.len() as u64,
+                },
+            }),
+            outcome: NativeOutcome::Artifact,
+            exit: Some(NativeStopProof::after_actual_exit(record.key)),
+        }
+    }
+    fn request_cancel(&self, _: &NativeStageKey) {}
+    fn wait_for_exit(&self, _: &NativeStageKey) -> NativeStopProof {
+        panic!("fixture call always joins")
+    }
+    fn release(&self, _: &NativeStageKey) {}
+}
+struct Platform(Arc<Native>);
+impl NativeAudioPlatform for Platform {
+    fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        if self.0.unavailable.load(Ordering::SeqCst) {
+            Err("fixture JVM unavailable".into())
+        } else {
+            Ok(self.0.clone())
+        }
+    }
+    fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        Err("not an ASR fixture".into())
+    }
+    fn recipe_hash(&self) -> String {
+        content_hash(b"unused ASR")
+    }
+    fn alignment_recipe_hash(&self) -> Result<String, String> {
+        Ok(content_hash(b"declared ORT+CTC+resampler recipe"))
+    }
+    fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        assert!(!self.0.unavailable.load(Ordering::SeqCst));
+        let process = ProcessIncarnation {
+            platform: NativeProcessPlatform::Android,
+            boot_identity: "controlled-boot".into(),
+            pid: 12,
+            start_token: "controlled-start".into(),
+        };
+        Ok(NativeExecutionProcesses {
+            coordinator: process.clone(),
+            runner: process,
+        })
+    }
+    fn prove_old_exit(
+        &self,
+        _: &NativeStageKey,
+        _: &NativeExecutionProcesses,
+    ) -> Option<NativeProcessDeathProof> {
+        None
+    }
+}
+fn folder() -> PathBuf {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let p = std::env::temp_dir().join(format!(
+        "native-ctc-{}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&p).unwrap();
+    p
+}
+fn wave(path: &std::path::Path) {
+    let mut b = Vec::new();
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&32036u32.to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&16000u32.to_le_bytes());
+    b.extend_from_slice(&32000u32.to_le_bytes());
+    b.extend_from_slice(&2u16.to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&32000u32.to_le_bytes());
+    for _ in 0..16000 {
+        b.extend_from_slice(&1200i16.to_le_bytes());
+    }
+    std::fs::write(path, b).unwrap();
+}
+#[test]
+fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
+    let root = folder();
+    let db = root.join("state.sqlite");
+    let text = root.join("source.txt");
+    let audio = root.join("source.wav");
+    let model = root.join("model.onnx");
+    std::fs::write(&text, b"Hello world.").unwrap();
+    wave(&audio);
+    std::fs::write(&model, b"explicit identity fixture, not ONNX weights").unwrap();
+    let jobs = root.join("alignment");
+    std::fs::create_dir(&jobs).unwrap();
+    let native = Arc::new(Native {
+        decode: AtomicUsize::new(0),
+        align: AtomicUsize::new(0),
+        unavailable: AtomicBool::new(false),
+        decode_failure: AtomicBool::new(false),
+        block_media: AtomicBool::new(true),
+        media_path: jobs.join("media"),
+    });
+    let segments = Arc::new(AtomicUsize::new(0));
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(&db, Arc::new(Segments(segments.clone()))).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "native-ctc-controlled".into(),
+        Arc::new(Platform(native.clone())),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(Arc::new(Segments(segments.clone()))))
+        .unwrap();
+    let command = ProcessingCommand::NativeTextFile {
+        request: TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000001811".into(),
+            source_path: text.clone(),
+            language: "en".into(),
+            audio_path: Some(audio.clone()),
+        },
+        config: NativeCtcConfig {
+            model_path: model.clone(),
+            job_root: jobs,
+        },
+    };
+    let id = command.request_id().to_owned();
+    handle
+        .enqueue(command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let first = futures::executor::block_on(handle.wait(&id)).unwrap();
+    assert_eq!(first.state, TaskLifecycle::NeedsManual);
+    assert!(handle.overview().unwrap().jobs[0].requires_native_runtime);
+    assert_eq!(native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(segments.load(Ordering::SeqCst), 1);
+    let conn = rusqlite::Connection::open(&db).unwrap();
+    assert_eq!(
+        conn.query_row("SELECT COUNT(*) FROM materials", [], |r| r.get::<_, u64>(0))
+            .unwrap(),
+        1,
+        "the controlled failure must occur after timed Material is stored"
+    );
+    for table in ["processing_commands", "file_commands"] {
+        assert_eq!(
+            conn.query_row(
+                &format!("SELECT COUNT(*) FROM {table} WHERE result IS NOT NULL"),
+                [],
+                |r| r.get::<_, u64>(0),
+            )
+            .unwrap(),
+            0,
+            "media failure must not publish a completed business receipt"
+        );
+    }
+    let raw: Vec<(String, Vec<u8>)> = {
+        let mut q = conn
+            .prepare("SELECT hash,bytes FROM raw_responses ORDER BY hash")
+            .unwrap();
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        rows.map(Result::unwrap).collect()
+    };
+    assert!(raw.len() >= 2);
+    let stages: Vec<Vec<u8>> = {
+        let mut q = conn
+            .prepare("SELECT record FROM native_stages ORDER BY stage_id")
+            .unwrap();
+        q.query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    assert_eq!(stages.len(), 2);
+    assert!(stages.iter().all(|bytes| {
+        serde_json::from_slice::<NativeStageRecord>(bytes)
+            .unwrap()
+            .state
+            == linewise_core::native_stage::NativeStageState::Stopped
+    }));
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    for p in [&text, &audio, &model, &native.media_path] {
+        std::fs::remove_file(p).unwrap();
+    }
+    native.unavailable.store(true, Ordering::SeqCst);
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(&db, Arc::new(Segments(segments.clone()))).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "native-ctc-reopened".into(),
+        Arc::new(Platform(native.clone())),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(Arc::new(Segments(segments.clone()))))
+        .unwrap();
+    let reopened = handle.get(&id).unwrap().unwrap();
+    assert_eq!(reopened.state, TaskLifecycle::NeedsManual);
+    handle.resume(&id, reopened.revision).unwrap();
+    let done = futures::executor::block_on(handle.wait(&id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed);
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let material = result["material_id"].as_str().unwrap();
+    {
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let assets = app.media_assets(material).unwrap().unwrap();
+        assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
+        assert!(std::path::Path::new(&assets.clean_audio_path).is_file());
+    }
+    assert_eq!(native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(segments.load(Ordering::SeqCst), 1);
+    let after: Vec<(String, Vec<u8>)> = {
+        let mut q = conn
+            .prepare("SELECT hash,bytes FROM raw_responses ORDER BY hash")
+            .unwrap();
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        rows.map(Result::unwrap).collect()
+    };
+    assert_eq!(raw, after);
+    let stages_after: Vec<Vec<u8>> = {
+        let mut q = conn
+            .prepare("SELECT record FROM native_stages ORDER BY stage_id")
+            .unwrap();
+        q.query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    assert_eq!(
+        stages, stages_after,
+        "recovery preserves original stopped provenance"
+    );
+    assert_eq!(
+        handle
+            .enqueue(command, 200, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    runtime.shutdown().unwrap();
+}
+#[test]
+fn legacy_python_configuration_and_textfile_json_stay_exactly_unchanged() {
+    let old = serde_json::json!({"text_file":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000001812","source_path":"old.txt","language":"en","audio_path":null},"config":{"python_executable":"python.exe","model_path":"model.pth","job_root":"jobs","decode":null}}});
+    let command: ProcessingCommand = serde_json::from_value(old.clone()).unwrap();
+    assert_eq!(
+        serde_json::to_string(&command).unwrap(),
+        r#"{"text_file":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000001812","source_path":"old.txt","language":"en","audio_path":null},"config":{"python_executable":"python.exe","model_path":"model.pth","job_root":"jobs","decode":null}}}"#
+    );
+    assert_eq!(serde_json::to_value(command).unwrap(), old);
+    let config = serde_json::json!({"model_path":"model.onnx","job_root":"jobs","python_executable":"must-not-sneak-in"});
+    assert!(serde_json::from_value::<NativeCtcConfig>(config).is_err());
+}
+
+#[test]
+fn missing_model_unsupported_language_no_audio_and_stopped_decode_failure_are_real_reading_drafts()
+{
+    for scenario in [
+        "missing_model",
+        "unsupported_language",
+        "missing_audio",
+        "decode_failed",
+    ] {
+        let root = folder();
+        let db = root.join("state.sqlite");
+        let text = root.join("original.txt");
+        let audio = root.join("original.wav");
+        let model = root.join("model.onnx");
+        std::fs::write(&text, b"Hello world.").unwrap();
+        wave(&audio);
+        if scenario != "missing_model" {
+            std::fs::write(&model, b"declared model identity only").unwrap();
+        }
+        let jobs = root.join("alignment");
+        std::fs::create_dir(&jobs).unwrap();
+        let native = Arc::new(Native {
+            decode: AtomicUsize::new(0),
+            align: AtomicUsize::new(0),
+            unavailable: AtomicBool::new(false),
+            decode_failure: AtomicBool::new(scenario == "decode_failed"),
+            block_media: AtomicBool::new(false),
+            media_path: jobs.join("media"),
+        });
+        let segments = Arc::new(AtomicUsize::new(0));
+        let app = linewise_bootstrap::assemble(
+            linewise_bootstrap::defaults::sqlite(&db, Arc::new(Segments(segments.clone())))
+                .unwrap(),
+        );
+        let mut runtime = ProcessingRuntime::start_suspended_with_native(
+            app,
+            "native-reading-fixture".into(),
+            Arc::new(Platform(native.clone())),
+        )
+        .unwrap();
+        let handle = runtime.handle();
+        futures::executor::block_on(handle.replace_provider(Arc::new(Segments(segments.clone()))))
+            .unwrap();
+        let command = ProcessingCommand::NativeTextFile {
+            request: TextFileRequest {
+                idempotency_key: "019a0000-0000-7000-8000-000000001813".into(),
+                source_path: text,
+                language: if scenario == "unsupported_language" {
+                    "zh"
+                } else {
+                    "en"
+                }
+                .into(),
+                audio_path: if scenario == "missing_audio" {
+                    None
+                } else {
+                    Some(audio)
+                },
+            },
+            config: NativeCtcConfig {
+                model_path: model,
+                job_root: jobs,
+            },
+        };
+        let id = command.request_id().to_owned();
+        handle
+            .enqueue(command, 100, &ProcessControl::default())
+            .unwrap();
+        let done = futures::executor::block_on(handle.wait(&id)).unwrap();
+        assert_eq!(done.state, TaskLifecycle::Completed, "{scenario}");
+        let result: serde_json::Value =
+            serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+        let material = result["material_id"].as_str().unwrap();
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let course = app.course(material).unwrap();
+        assert!(course.reading_only, "{scenario}");
+        assert!(app.media_assets(material).unwrap().is_none());
+        assert!(course
+            .sentences
+            .iter()
+            .all(|s| s.start_ms.is_none() && s.end_ms.is_none()));
+        drop(app);
+        assert_eq!(native.align.load(Ordering::SeqCst), 0);
+        assert_eq!(segments.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            native.decode.load(Ordering::SeqCst),
+            usize::from(scenario == "decode_failed")
+        );
+        runtime.shutdown().unwrap();
+    }
+}
+
+struct FaultAtSegmentation {
+    database: PathBuf,
+    request_id: String,
+    mode: &'static str,
+    model: PathBuf,
+}
+#[async_trait]
+impl RawProvider for FaultAtSegmentation {
+    fn identity(&self) -> &str {
+        "native-ctc-controlled-fault-v1"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        match self.mode {
+            "unknown" => {
+                let stores = linewise_storage::SqliteStores::open(&self.database).unwrap();
+                let job = stores.queue.get(&self.request_id).unwrap().unwrap();
+                let decoded = stores
+                    .native_stages
+                    .list_for_job(&self.request_id)
+                    .unwrap()
+                    .into_iter()
+                    .find(|s| matches!(s.request.operation, NativeStageOperation::Decode { .. }))
+                    .unwrap();
+                let pcm = decoded.artifact.unwrap().file;
+                let model = stores
+                    .native_stages
+                    .alignment_model(&self.request_id)
+                    .unwrap()
+                    .unwrap()
+                    .model;
+                let request = linewise_core::native_stage::NativeStageRequest::new(
+                    content_hash(b"native-text-align-onnx-v1"),
+                    NativeStageOperation::Align {
+                        pcm,
+                        model,
+                        sentences: vec!["Hello world.".into()],
+                        language: "en".into(),
+                    },
+                )
+                .unwrap();
+                let permit = stores
+                    .native_stages
+                    .permit(
+                        job.worker.as_ref().unwrap(),
+                        &self.request_id,
+                        job.generation,
+                        &request,
+                        "controlled-old-unknown",
+                        self.database
+                            .parent()
+                            .unwrap()
+                            .join("unknown-output.json")
+                            .to_str()
+                            .unwrap(),
+                    )
+                    .unwrap();
+                stores
+                    .native_stages
+                    .mark_running(&permit.key, permit.revision)
+                    .unwrap();
+            }
+            "storage" => {
+                rusqlite::Connection::open(&self.database)
+                    .unwrap()
+                    .execute_batch("ALTER TABLE native_stages RENAME TO native_stages_unavailable")
+                    .unwrap();
+            }
+            "missing_model" => {
+                std::fs::remove_file(&self.model).unwrap();
+            }
+            _ => unreachable!(),
+        }
+        Ok(br#"{"sentences":["Hello world."]}"#.to_vec())
+    }
+}
+#[test]
+fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_model_is_saved_unsupported(
+) {
+    for mode in ["unknown", "storage", "missing_model"] {
+        let root = folder();
+        let db = root.join("state.sqlite");
+        let text = root.join("original.txt");
+        let audio = root.join("original.wav");
+        let model = root.join("model.onnx");
+        std::fs::write(&text, b"Hello world.").unwrap();
+        wave(&audio);
+        std::fs::write(&model, b"admitted identity fixture").unwrap();
+        let jobs = root.join("alignment");
+        std::fs::create_dir(&jobs).unwrap();
+        let native = Arc::new(Native {
+            decode: AtomicUsize::new(0),
+            align: AtomicUsize::new(0),
+            unavailable: AtomicBool::new(false),
+            decode_failure: AtomicBool::new(false),
+            block_media: AtomicBool::new(false),
+            media_path: jobs.join("media"),
+        });
+        let platform: Arc<dyn NativeAudioPlatform> = Arc::new(Platform(native.clone()));
+        let request = TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000001814".into(),
+            source_path: text,
+            language: "en".into(),
+            audio_path: Some(audio),
+        };
+        let config = NativeCtcConfig {
+            model_path: model.clone(),
+            job_root: jobs,
+        };
+        let semantic = Arc::new(FaultAtSegmentation {
+            database: db.clone(),
+            request_id: request.idempotency_key.clone(),
+            mode,
+            model,
+        });
+        let mut app = linewise_bootstrap::assemble(
+            linewise_bootstrap::defaults::sqlite(&db, semantic).unwrap(),
+        );
+        let ingress = linewise_bootstrap::processing_queue::QueueIngress::from_app(&app)
+            .with_native_platform(platform.clone());
+        ingress
+            .enqueue(
+                ProcessingCommand::NativeTextFile {
+                    request: request.clone(),
+                    config: config.clone(),
+                },
+                100,
+                &ProcessControl::default(),
+            )
+            .unwrap();
+        let _worker = linewise_bootstrap::processing_queue::ProcessingWorker::open(
+            &ingress,
+            "controlled-native-failure".into(),
+        )
+        .unwrap();
+        // Controlled repository fixture: the real worker above retains the OS
+        // lock. Read its actual durable lease, rather than exposing a private
+        // production getter or manufacturing a different worker/exit receipt.
+        let lease = rusqlite::Connection::open(&db)
+            .unwrap()
+            .query_row(
+                "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
+                [],
+                |r| {
+                    Ok(linewise_core::processing_queue::WorkerLease {
+                        owner_id: r.get(0)?,
+                        term: r.get(1)?,
+                    })
+                },
+            )
+            .unwrap();
+        assert_eq!(lease.owner_id, "controlled-native-failure");
+        let job = app
+            .processing_queue_repo()
+            .claim_next(&lease)
+            .unwrap()
+            .unwrap();
+        let outcome =
+            futures::executor::block_on(linewise_bootstrap::native_alignment::import_text(
+                &mut app,
+                request.clone(),
+                config,
+                &job,
+                platform,
+                101,
+            ));
+        let conn = rusqlite::Connection::open(&db).unwrap();
+        if mode == "missing_model" {
+            let result = outcome.unwrap();
+            assert!(app.course(&result.material_id).unwrap().reading_only);
+            let saved:i64=conn.query_row("SELECT COUNT(*) FROM raw_responses WHERE CAST(bytes AS TEXT) LIKE '%alignment_model_unavailable%'",[],|r|r.get(0)).unwrap();
+            assert_eq!(saved, 1);
+        } else {
+            assert!(outcome.is_err(), "{mode}");
+            let drafts: i64 = conn
+                .query_row("SELECT COUNT(*) FROM reading_drafts", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(drafts, 0, "{mode}");
+            for table in ["file_commands", "processing_commands", "idempotency_keys"] {
+                let n: i64 = conn
+                    .query_row(
+                        &format!("SELECT COUNT(*) FROM {table} WHERE result IS NOT NULL"),
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(n, 0, "{mode}/{table}");
+            }
+        }
+        assert_eq!(native.align.load(Ordering::SeqCst), 0);
+        assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+    }
+}

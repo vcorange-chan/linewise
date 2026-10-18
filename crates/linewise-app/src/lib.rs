@@ -270,14 +270,39 @@ impl App {
         linear: Subtitle,
         grouping: SentenceGrouping,
     ) -> Result<CommandResult, AppError> {
+        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, true)
+    }
+    /// TXT has already completed Segment and Refill. Its shared storage tail
+    /// starts at Resegment, without reporting Segment backwards again.
+    fn store_aligned(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: SentenceGrouping,
+    ) -> Result<CommandResult, AppError> {
+        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, false)
+    }
+    fn store_confirmed_grouping(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: SentenceGrouping,
+        report_segment: bool,
+    ) -> Result<CommandResult, AppError> {
         linewise_core::validate::validate_subtitle(&linear)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
-        self.emit(Event::TaskStageChanged {
-            stage: Stage::Segment,
-            percent: 100,
-        })?;
+        if report_segment {
+            self.emit(Event::TaskStageChanged {
+                stage: Stage::Segment,
+                percent: 100,
+            })?;
+        }
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,
             percent: 0,

@@ -44,8 +44,10 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
         .map(serde_json::from_slice)
         .transpose()
         .map_err(|_| "queue result is invalid")?;
+    let requires_native_runtime = job.command.requires_native_runtime();
     Ok(JobView {
         summary: ProcessingJobSummary {
+            requires_native_runtime,
             request_id: job.command.request_id,
             operation: job.command.operation,
             enqueue_seq: job.enqueue_seq,

@@ -254,6 +254,35 @@ pub trait AsrChunkRepo: Send + Sync {
 /// A permit remains possibly executing until actual-exit or closed-dispatch-gate
 /// reclaim proof arrives. Neither is accepted from public JSON.
 pub trait NativeStageRepo: Send + Sync {
+    /// Trusted file admission records the model digest/recipe without copying
+    /// its weights. The envelope must already belong to this original UUID.
+    fn bind_alignment_model(
+        &self,
+        _request_id: &str,
+        _file_envelope: &str,
+        _binding: &crate::native_stage::NativeAlignmentBinding,
+    ) -> Result<crate::native_stage::NativeAlignmentBinding, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn alignment_model(
+        &self,
+        _request_id: &str,
+    ) -> Result<Option<crate::native_stage::NativeAlignmentBinding>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// An unavailable capability is a durable admission result, not a made-up
+    /// file digest. The same UUID cannot silently switch to a different model.
+    fn bind_alignment_unavailable(
+        &self,
+        _request_id: &str,
+        _file_envelope: &str,
+        _reason: &str,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn alignment_unavailable(&self, _request_id: &str) -> Result<Option<String>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     /// Bind before load/infer. Running is allowed only for a trusted idle local
     /// runner handshake; storage cannot prove the platform has not inferred.
     fn bind_execution_process(

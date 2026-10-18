@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-18T02:25:29.498817+00:00",
+  "status": "windows_host_shared_native_text_queue_regression_passed",
+  "scope": {
+    "actual_host": "Windows x86_64",
+    "full_test_command": [
+      "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+      "test",
+      "--offline",
+      "--workspace",
+      "--all-features",
+      "-j",
+      "1",
+      "--",
+      "--test-threads=1"
+    ],
+    "strict_clippy_command": [
+      "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+      "clippy",
+      "--keep-going",
+      "--offline",
+      "--workspace",
+      "--all-features",
+      "--all-targets",
+      "-j",
+      "1",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "LINEWISE_*": "not passed"
+    },
+    "source_input_count": 290,
+    "changed_source_refs_in_owned_batch_count": 23,
+    "owned_source_refs_in_before_after_map": 22,
+    "owned_source_refs_outside_before_after_map": [
+      "crates/linewise-storage/migrations/0018.sql"
+    ],
+    "actual_final_full_test": {
+      "passed": 650,
+      "failed": 0,
+      "ignored": 20,
+      "test_result_summaries": 104,
+      "exit_code": 0
+    },
+    "actual_final_strict_clippy_exit_code": 0,
+    "source_before_after_equal": true,
+    "real_model_or_ort_or_jni_execution": false,
+    "android_target_cfg_compiled": false,
+    "device_or_sdk_operation": false,
+    "release_package_rebuilt": false,
+    "progress_score_changed": false,
+    "progress_score": "41/60"
+  },
+  "implementation_boundaries": [
+    "Adds NativeTextFile with distinct NativeCtcConfig and NativeStage Align JSON-raw preservation. Existing Python TextFile/CtcAlignmentConfig serialization and identities remain unchanged.",
+    "Admission binds a real model reference plus static alignment recipe or an explicit immutable unavailable reason. No model copies, invented digest or exit proof are created.",
+    "Saved completed file results and stopped native artifacts are replayed without reopening the original source, model, JVM or current runtime recipe.",
+    "Native alignment transport/storage/ownership/unknown failures cannot become a successful reading receipt. Real durably saved failed/unsupported responses and admitted unavailability can produce a reading draft.",
+    "requires_native_runtime is derived from the typed persisted command and projected as metadata; it does not mutate old serialized commands or task hashes.",
+    "TXT storage after Refill no longer emits a backwards Segment event; subtitle stage reporting and the monotonic queue guard are preserved.",
+    "Schema 0018 is append-only; prior migrations and command bytes were not modified."
+  ],
+  "meaningful_control_evidence": {
+    "native_alignment_four_tests": {
+      "log": {
+        "path": "target/native-ctc-shared-regression-20261018-02/native-fixed-targeted.log",
+        "byte_len": 878,
+        "sha256": "c60ee0bbfb38736799a3a6cffb3e6832887016a10a4a48cf6c938e73c1526eee"
+      },
+      "observed_test_summary": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "native_alignment_control_details": [
+      "Actual ProcessingRuntime plus SQLite, declared semantic/alignment evidence, real local WAV/media IO and controlled native runnable join; not actual ONNX inference or Android JNI.",
+      "Initial controlled media-directory collision happens only after a timed Material and both Stopped native records exist. processing_commands and file_commands completion results are still NULL.",
+      "Shutdown/drop the runtime, delete the external TXT/WAV/model, reassemble the same SQLite with a different owner and unavailable platform, explicitly resume the original UUID using its fresh revision, then complete the local media tail.",
+      "Original raw rows and stopped NativeStage record bytes remain identical; decode, alignment and semantic dispatch counts each remain exactly one.",
+      "Missing model, unsupported language, missing audio and a genuinely stopped decode failure produce real reading drafts without fabricated timing.",
+      "A prior Running/unknown Align or storage read failure does not create reading or completed business receipts; fresh missing-model observation first persists structured unsupported raw."
+    ],
+    "schema_and_native_stop_fourteen_tests": {
+      "log": {
+        "path": "target/native-ctc-shared-regression-20261018-03/storage-version-fixed.log",
+        "byte_len": 1491,
+        "sha256": "1498fa965beabed1a51da4f94aa9a1b05622624bd9d3c0bf3d620b59b78ae6d4"
+      },
+      "observed_test_summary": {
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "failure_diagnosis_retained": {
+      "log": {
+        "path": "target/native-ctc-shared-regression-20261018-02/native-diagnosis.log",
+        "byte_len": 1564,
+        "sha256": "4d4238a6412992aa59fae8b87b0e17cf61107895b523344388147e52505b1ecf"
+      },
+      "observed_test_summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    "diagnostic_note": "A temporary diagnostic exposed the real AppError stage-backwards cause, then was removed before successful targeted/full runs. No diagnostic logging remains in production source."
+  },
+  "failure_history_immutable": [
+    {
+      "attempt": 1,
+      "result": {
+        "path": "target/native-ctc-shared-regression-20261018-01/result.json",
+        "byte_len": 748,
+        "sha256": "f1677816093ad9d6783ab5bcfae7be4906a88f576318db524cb82977160e4770"
+      },
+      "inputs_before": {
+        "path": "target/native-ctc-shared-regression-20261018-01/inputs-before.json",
+        "byte_len": 35697,
+        "sha256": "5d8aa7cfbd2386fdf431d2d8d4a1c237372197bb94776b0e6a3e3f90e6c78db9"
+      },
+      "inputs_after": {
+        "path": "target/native-ctc-shared-regression-20261018-01/inputs-after.json",
+        "byte_len": 35697,
+        "sha256": "5d8aa7cfbd2386fdf431d2d8d4a1c237372197bb94776b0e6a3e3f90e6c78db9"
+      },
+      "input_count": 290,
+      "inputs_before_after_equal": true,
+      "exit_code": 1,
+      "test_log": {
+        "path": "target/native-ctc-shared-regression-20261018-01/full-rust-test.log",
+        "byte_len": 1483,
+        "sha256": "a9315bd2df1ff5e6324a86751e1aa7eafb8490f2b0202b57173888cb067051ff"
+      },
+      "phases": [
+        {
+          "phase": "full-rust-test",
+          "command": [
+            "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+            "test",
+            "--offline",
+            "--workspace",
+            "--all-features",
+            "-j",
+            "1",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit_code": 101,
+          "log": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-ctc-shared-regression-20261018-01\\full-rust-test.log",
+          "sha256": "a9315bd2df1ff5e6324a86751e1aa7eafb8490f2b0202b57173888cb067051ff",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "summaries": 0
+        }
+      ],
+      "cause": "Integration test called pub(crate) ProcessingWorker::lease; compilation failed before any tests executed.",
+      "fix": "The controlled test retains its real OS-lock-owning worker and reads that worker durable owner/term from its own SQLite fixture. No public lease API or new proof was exposed.",
+      "strict_clippy_executed": false
+    },
+    {
+      "attempt": 2,
+      "result": {
+        "path": "target/native-ctc-shared-regression-20261018-02/result.json",
+        "byte_len": 1087,
+        "sha256": "9b899eb6c5c81f24221e9a8f23b867d165849cbf7ce2f808881c1c1772378811"
+      },
+      "inputs_before": {
+        "path": "target/native-ctc-shared-regression-20261018-02/inputs-before.json",
+        "byte_len": 35699,
+        "sha256": "c87cd2b000ed654df3d043933a650372e1f352cd60d603ed98689ceea1a9d210"
+      },
+      "inputs_after": {
+        "path": "target/native-ctc-shared-regression-20261018-02/inputs-after.json",
+        "byte_len": 35699,
+        "sha256": "c87cd2b000ed654df3d043933a650372e1f352cd60d603ed98689ceea1a9d210"
+      },
+      "input_count": 290,
+      "inputs_before_after_equal": true,
+      "exit_code": 1,
+      "test_log": {
+        "path": "target/native-ctc-shared-regression-20261018-02/full-rust-test.log",
+        "byte_len": 19973,
+        "sha256": "1d7499d3aa652523316a8065496258a75816c88ff9285833bd59b3be1b683837"
+      },
+      "phases": [
+        {
+          "phase": "full-rust-test",
+          "command": [
+            "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+            "test",
+            "--offline",
+            "--workspace",
+            "--all-features",
+            "-j",
+            "1",
+            "--",
+            "--test-threads=1"
+          ],
+          "started_at": "2026-10-18T02:04:15.305280+00:00",
+          "ended_at": "2026-10-18T02:08:04.076961+00:00",
+          "exit_code": 101,
+          "log": "target\\native-ctc-shared-regression-20261018-02\\full-rust-test.log",
+          "log_sha256": "1d7499d3aa652523316a8065496258a75816c88ff9285833bd59b3be1b683837",
+          "passed": 134,
+          "failed": 1,
+          "ignored": 2,
+          "test_result_summaries": 34
+        }
+      ],
+      "cause": "TXT Segment -> Refill -> shared store_grouped emitted Segment again. Durable monotonic stage guard correctly rejected processing stage cannot move backwards before Material storage.",
+      "fix": "Private store_aligned skips only the repeated Segment event and shares the same validation, Resegment and storage tail. Subtitle store_grouped events, serialized requests and fingerprints stay unchanged. Cold-restart regression now asserts Material exists and completion receipts remain NULL at the controlled media failure.",
+      "strict_clippy_executed": false,
+      "changed_input_paths_since_previous_attempt": [
+        "crates/linewise-bootstrap/tests/native_alignment.rs"
+      ]
+    },
+    {
+      "attempt": 3,
+      "result": {
+        "path": "target/native-ctc-shared-regression-20261018-03/result.json",
+        "byte_len": 1088,
+        "sha256": "88e430e19c943c1636eb53897ec0ed1edc85d371bbc1ce58d669ff7bdcc24d05"
+      },
+      "inputs_before": {
+        "path": "target/native-ctc-shared-regression-20261018-03/inputs-before.json",
+        "byte_len": 35699,
+        "sha256": "e4b636b7ccc9ca4ad42609c55b267146c978df9001b5b2c77d3efa03fb8e9332"
+      },
+      "inputs_after": {
+        "path": "target/native-ctc-shared-regression-20261018-03/inputs-after.json",
+        "byte_len": 35699,
+        "sha256": "e4b636b7ccc9ca4ad42609c55b267146c978df9001b5b2c77d3efa03fb8e9332"
+      },
+      "input_count": 290,
+      "inputs_before_after_equal": true,
+      "exit_code": 1,
+      "test_log": {
+        "path": "target/native-ctc-shared-regression-20261018-03/full-rust-test.log",
+        "byte_len": 67242,
+        "sha256": "71086bcb0d3ca74a00ffc34b855fe4538870a915838751315b6dadb142368938"
+      },
+      "phases": [
+        {
+          "phase": "full-rust-test",
+          "command": [
+            "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+            "test",
+            "--offline",
+            "--workspace",
+            "--all-features",
+            "-j",
+            "1",
+            "--",
+            "--test-threads=1"
+          ],
+          "started_at": "2026-10-18T02:14:17.161238+00:00",
+          "ended_at": "2026-10-18T02:19:39.329506+00:00",
+          "exit_code": 101,
+          "log": "target\\native-ctc-shared-regression-20261018-03\\full-rust-test.log",
+          "log_sha256": "71086bcb0d3ca74a00ffc34b855fe4538870a915838751315b6dadb142368938",
+          "passed": 581,
+          "failed": 1,
+          "ignored": 19,
+          "test_result_summaries": 89
+        }
+      ],
+      "cause": "Old schema-15 upgrade test still expected current schema 17 after the new append-only migration 0018 correctly upgraded to 18.",
+      "fix": "Updated only that current-version assertion to 18; stored command-byte assertions and future-version-19 rejection remain intact.",
+      "strict_clippy_executed": false,
+      "changed_input_paths_since_previous_attempt": [
+        "crates/linewise-app/src/lib.rs",
+        "crates/linewise-app/src/text_import.rs",
+        "crates/linewise-bootstrap/tests/native_alignment.rs"
+      ]
+    },
+    {
+      "attempt": 4,
+      "result": {
+        "path": "target/native-ctc-shared-regression-20261018-04/result.json",
+        "byte_len": 1744,
+        "sha256": "6995c076e4be1ebb64319670d955bdb0618f6286941876d4ea36736913fc29a1"
+      },
+      "inputs_before": {
+        "path": "target/native-ctc-shared-regression-20261018-04/inputs-before.json",
+        "byte_len": 35699,
+        "sha256": "fd41885ce69fe17349afb7ce25f80173a3a938aafba910b0069f09cb8b433ed6"
+      },
+      "inputs_after": {
+        "path": "target/native-ctc-shared-regression-20261018-04/inputs-after.json",
+        "byte_len": 35699,
+        "sha256": "fd41885ce69fe17349afb7ce25f80173a3a938aafba910b0069f09cb8b433ed6"
+      },
+      "input_count": 290,
+      "inputs_before_after_equal": true,
+      "exit_code": 0,
+      "test_log": {
+        "path": "target/native-ctc-shared-regression-20261018-04/full-rust-test.log",
+        "byte_len": 75536,
+        "sha256": "9503adadfd0a81bd3c04eb202c47022fe68ce72c44763e74fbd18570add7b629"
+      },
+      "phases": [
+        {
+          "phase": "full-rust-test",
+          "command": [
+            "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+            "test",
+            "--offline",
+            "--workspace",
+            "--all-features",
+            "-j",
+            "1",
+            "--",
+            "--test-threads=1"
+          ],
+          "started_at": "2026-10-18T02:21:24.131490+00:00",
+          "ended_at": "2026-10-18T02:22:30.143195+00:00",
+          "exit_code": 0,
+          "log": "target\\native-ctc-shared-regression-20261018-04\\full-rust-test.log",
+          "log_sha256": "9503adadfd0a81bd3c04eb202c47022fe68ce72c44763e74fbd18570add7b629",
+          "passed": 650,
+          "failed": 0,
+          "ignored": 20,
+          "test_result_summaries": 104
+        },
+        {
+          "phase": "strict-clippy",
+          "command": [
+            "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+            "clippy",
+            "--keep-going",
+            "--offline",
+            "--workspace",
+            "--all-features",
+            "--all-targets",
+            "-j",
+            "1",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "started_at": "2026-10-18T02:22:30.149252+00:00",
+          "ended_at": "2026-10-18T02:23:22.199810+00:00",
+          "exit_code": 0,
+          "log": "target\\native-ctc-shared-regression-20261018-04\\strict-clippy.log",
+          "log_sha256": "6ccdf3bc6b4594e48e5a09f12ef88a5366e76389ad97cfb48690791a21339278"
+        }
+      ],
+      "strict_clippy_executed": true,
+      "strict_clippy_log": {
+        "path": "target/native-ctc-shared-regression-20261018-04/strict-clippy.log",
+        "byte_len": 964,
+        "sha256": "6ccdf3bc6b4594e48e5a09f12ef88a5366e76389ad97cfb48690791a21339278"
+      },
+      "changed_input_paths_since_previous_attempt": [
+        "crates/linewise-storage/tests/native_stage.rs"
+      ]
+    }
+  ],
+  "current_source_refs": [
+    {
+      "path": "crates/linewise-core/src/native_stage.rs",
+      "byte_len": 15971,
+      "sha256": "1d7dcfe3447c4e75b53cf2caa12388a072b6b29b9a666099e7514794e7c79587",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "byte_len": 19534,
+      "sha256": "63696933491effb5a79f25281e1a8a74a85ecbdf9c89738ac32516091522d258",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-core/src/processing_queue.rs",
+      "byte_len": 12351,
+      "sha256": "5ed6da4ff0ea26b03641bf880071f6cb72ab6a67f74036512ba8387e3e17dd34",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/migrations/0018.sql",
+      "byte_len": 730,
+      "sha256": "43d084ff1e3e7d157d375234c0d7eefc3576770fcecee42b3c53035c0b715412",
+      "evidence_scope": "current_post_run_sha_only_not_in_original_290_before_after_map"
+    },
+    {
+      "path": "crates/linewise-storage/src/native_stage.rs",
+      "byte_len": 29363,
+      "sha256": "bd0b10523bfc6a98426fb4a7064a0409ead61af180bd56e1e35614321cb6f04f",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/src/processing_queue.rs",
+      "byte_len": 29487,
+      "sha256": "d51885767c525392f1527a852cbb2ded47d528ca52c355bce28c592a3e7ad0f6",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/src/sqlite.rs",
+      "byte_len": 24071,
+      "sha256": "5ec26b6044d36ed7feecc8ed41b472906d8d86157735e2199d99788ccbfeef0a",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/tests/native_alignment.rs",
+      "byte_len": 8183,
+      "sha256": "01f373bd7d33c2057412c0d314abe231eeb13e16036e8e70d9050e47bdb219a6",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/tests/text_memory_upgrade.rs",
+      "byte_len": 7855,
+      "sha256": "19e405136005714993e59b06ff36115bf9184e737c3112f20062334ec7a32f0b",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "byte_len": 2188,
+      "sha256": "8b6294a56e9c44554b5466079b55bab353a76fa12eca8c8c894498e4f49d5bf5",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment.rs",
+      "byte_len": 17990,
+      "sha256": "b7b2d4ee8c9a851fe0d54aabf3dbf219143814a4fc361021e40a045c20ff3fdd",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_audio.rs",
+      "byte_len": 15145,
+      "sha256": "fb327762dd127a4ddd3e79b8216e891df671ffe84a52c79835d2e62eb6bd47c5",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_stage.rs",
+      "byte_len": 29267,
+      "sha256": "e65af31ff9a3b1276898f40fb8b00e0461e779fe1b8d408949339a1962a1dc19",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/alignment.rs",
+      "byte_len": 20320,
+      "sha256": "8b742808bc4f0f8fc310627abbd98032965368a9786b6528bde3fe6dec0fd9be",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/file_commands.rs",
+      "byte_len": 8885,
+      "sha256": "7a6a19791d4987dc04428a4bfa859b81264e0bd4b145229001dc2a6b983f0aaf",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "byte_len": 35570,
+      "sha256": "8476e46631bbe4da919b70d5f4b40e9d0ff76ac511270d9cd28dce5ca24e598b",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "byte_len": 25250,
+      "sha256": "719d7e730f851fd5279f6b326e756189847c5b40b6f4f6ec3ff237fad25ce279",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "byte_len": 4850,
+      "sha256": "f4024b34edd5bcc8e6b4a6c1b4b14f12ca0444708a4859076e815c182bfc10ec",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/native_alignment.rs",
+      "byte_len": 25434,
+      "sha256": "5cc2db84f7d6c0224746ca27fe9dcb9b9a957c456b425cdb4bd8adf731077c64",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-app/src/text_import.rs",
+      "byte_len": 14319,
+      "sha256": "49e6b0c830125ea5f0db02eb6df950bbf674aa4b3fc607bbe2059871ec557dee",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-app/tests/text_import.rs",
+      "byte_len": 8761,
+      "sha256": "ff944eb35fae12f51dffcd2e47e71e9db4c36448d025258a1de9a80f8af78a54",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "byte_len": 12827,
+      "sha256": "0b63030ec57cf27c4b5034a42b625e986369c66a4e8b86068a6a9a2b1aff0e3a",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    },
+    {
+      "path": "crates/linewise-storage/tests/native_stage.rs",
+      "byte_len": 34136,
+      "sha256": "41f506cb9a1dc60a6bd9cc8583200d0c3bd3412ed646f979161c554ed035d5c4",
+      "evidence_scope": "matches_actual_before_after_290_input_map"
+    }
+  ],
+  "current_result": {
+    "path": "target/native-ctc-shared-regression-20261018-04/result.json",
+    "byte_len": 1744,
+    "sha256": "6995c076e4be1ebb64319670d955bdb0618f6286941876d4ea36736913fc29a1"
+  },
+  "current_runner": {
+    "path": "target/native-ctc-shared-regression-20261018-04/run.py",
+    "byte_len": 3155,
+    "sha256": "144ad6952311e5384f065e519a743317e4c11f2b88992745ec39cec45fb0ac29"
+  },
+  "limitations_and_follow_up": [
+    "Windows --all-features does not compile cfg(target_os=\"android\") paths. Android ABI checks, JNI/ORT execution, actual model import and device/FGS acceptance remain separate work.",
+    "Controlled native fixture and declared semantic output prove persistence, policy and lifecycle boundaries, not model quality or real external semantic-service behavior.",
+    "The 20 ignored tests were not executed; no ignored real-model/device test is counted as passed.",
+    "The original 290-path input map omits include_str migration0018.sql. Its current exact SHA is recorded, but no retrospective before SHA is invented; 22 of the 23 owned refs exactly match the actual bracketed map. This is an evidence-coverage gap, not a known source mutation.",
+    "Existing candidate packages do not contain this new source batch; no package delivery or full Android TXT-alignment acceptance is claimed.",
+    "Root peer identified migration18 collecting all legacy command blobs before backfill. That bounded-memory streaming follow-up is intentionally not edited into these frozen 650/strict-success bytes and will be a separate validated batch."
+  ]
+}

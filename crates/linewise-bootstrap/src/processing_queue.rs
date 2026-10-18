@@ -42,6 +42,10 @@ pub enum ProcessingCommand {
     Text {
         request: linewise_app::text_import::ProcessTextRequest,
     },
+    NativeTextFile {
+        request: TextFileRequest,
+        config: crate::native_alignment::NativeCtcConfig,
+    },
     TextFile {
         request: TextFileRequest,
         config: Option<CtcAlignmentConfig>,
@@ -72,7 +76,9 @@ impl ProcessingCommand {
         match self {
             Self::Subtitle { request } => &request.idempotency_key,
             Self::Text { request } => &request.idempotency_key,
-            Self::TextFile { request, .. } => &request.idempotency_key,
+            Self::TextFile { request, .. } | Self::NativeTextFile { request, .. } => {
+                &request.idempotency_key
+            }
             Self::AudioSource { request, .. }
             | Self::AudioPcm { request, .. }
             | Self::NativeAudioSource { request, .. } => &request.idempotency_key,
@@ -84,7 +90,7 @@ impl ProcessingCommand {
         match self {
             Self::Subtitle { .. } => ProcessingOperation::Subtitle,
             Self::Text { .. } => ProcessingOperation::TextMemory,
-            Self::TextFile { .. } => ProcessingOperation::TextFile,
+            Self::TextFile { .. } | Self::NativeTextFile { .. } => ProcessingOperation::TextFile,
             Self::AudioSource { .. } | Self::NativeAudioSource { .. } => {
                 ProcessingOperation::AudioSource
             }
@@ -115,6 +121,7 @@ pub struct QueueIngress {
     native_stages: Arc<dyn linewise_core::ports::NativeStageRepo>,
     files: FileCommandReader,
     service_identity: String,
+    native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
 pub(crate) enum PreparedAdmission {
     Existing(ProcessingJob),
@@ -135,7 +142,20 @@ impl QueueIngress {
             native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
+            native_platform: None,
         }
+    }
+    pub fn with_native_platform(
+        mut self,
+        platform: Arc<dyn crate::native_audio::NativeAudioPlatform>,
+    ) -> Self {
+        self.native_platform = Some(platform);
+        self
+    }
+    pub(crate) fn refresh_from_app(&self, app: &App) -> Self {
+        let mut next = Self::from_app(app);
+        next.native_platform = self.native_platform.clone();
+        next
     }
     pub fn snapshot(&self) -> Result<QueueSnapshot, String> {
         self.repo
@@ -197,6 +217,26 @@ impl QueueIngress {
         if let Some(files) = accepted.as_mut() {
             if files.result.is_none() {
                 capture_files(files, &command, control)?;
+                if let ProcessingCommand::NativeTextFile { request, config } = &command {
+                    let proof = files.seal()?;
+                    crate::native_alignment::admit_model(
+                        &*self.native_stages,
+                        &request.idempotency_key,
+                        proof.envelope(),
+                        config,
+                        self.native_platform.as_deref(),
+                        if !linewise_media::alignment::CtcAlignmentRuntime::supports_language(
+                            &request.language,
+                        ) {
+                            Some("language_not_installed")
+                        } else if !files.has_captured("audio") {
+                            Some("missing_audio")
+                        } else {
+                            None
+                        },
+                        control,
+                    )?;
+                }
             }
         }
         let envelope = accepted
@@ -223,6 +263,15 @@ impl QueueIngress {
         let reader = self.files.clone();
         let identity = &self.service_identity;
         let value = match command {
+            ProcessingCommand::NativeTextFile { request, config } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                "process_native_text_file",
+                request,
+                config,
+                now,
+            )?,
             ProcessingCommand::TextFile { request, config } => accept_with_reader(
                 reader,
                 identity,
@@ -282,7 +331,8 @@ fn capture_files(
     control: &ProcessControl,
 ) -> Result<(), String> {
     match command {
-        ProcessingCommand::TextFile { request, .. } => {
+        ProcessingCommand::TextFile { request, .. }
+        | ProcessingCommand::NativeTextFile { request, .. } => {
             files
                 .capture(
                     "text",
@@ -678,6 +728,19 @@ async fn execute_command(
             &app.prepare_course(request, now)
                 .await
                 .map_err(app_failure)?,
+        ),
+        ProcessingCommand::NativeTextFile { request, config } => serde_json::to_vec(
+            &crate::native_alignment::import_text(
+                app,
+                request,
+                config,
+                job,
+                native_platform
+                    .ok_or_else(|| local_failure("native alignment platform unavailable".into()))?,
+                now,
+            )
+            .await
+            .map_err(local_failure)?,
         ),
         ProcessingCommand::TextFile { request, config } => serde_json::to_vec(
             &crate::alignment::import_text(app, request, config, now)

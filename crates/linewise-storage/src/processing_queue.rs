@@ -387,12 +387,13 @@ impl ProcessingQueueRepo for SqliteStores {
             ));
         }
         tx.execute(
-            "INSERT INTO processing_jobs(request_id,command,state,operation,created_at_ms) VALUES(?1,?2,'queued',?3,?4)",
+            "INSERT INTO processing_jobs(request_id,command,state,operation,created_at_ms,requires_native_runtime) VALUES(?1,?2,'queued',?3,?4,?5)",
             params![
                 command.request_id,
                 serde_json::to_vec(command).map_err(corrupt)?,
                 serde_json::to_value(command.operation).map_err(corrupt)?.as_str().ok_or_else(|| corrupt("queue operation must be a string"))?,
-                command.created_at_ms
+                command.created_at_ms,
+                command.requires_native_runtime()
             ],
         )
         .map_err(io)?;
@@ -412,7 +413,7 @@ impl ProcessingQueueRepo for SqliteStores {
     fn overview(&self) -> Result<QueueOverview, StorageError> {
         let connection = self.lock()?;
         // Do not SELECT command/result or invoke the full job decoder here.
-        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,{ACTION_FACTS} FROM processing_jobs p ORDER BY p.enqueue_seq")).map_err(io)?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS} FROM processing_jobs p ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -433,6 +434,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 queue_depth += 1;
             }
             summaries.push(ProcessingJobSummary {
+                requires_native_runtime: row.get(10).map_err(io)?,
                 request_id: row.get(0).map_err(io)?,
                 operation: serde_json::from_value(serde_json::Value::String(operation))
                     .map_err(corrupt)?,
@@ -446,7 +448,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 cancel_requested: row.get(7).map_err(io)?,
                 created_at_ms: row.get(8).map_err(io)?,
                 failure,
-                allowed_actions: projected_actions(row, 10, state, row.get(7).map_err(io)?)?,
+                allowed_actions: projected_actions(row, 11, state, row.get(7).map_err(io)?)?,
             });
         }
         Ok(QueueOverview {

@@ -29,6 +29,20 @@ pub struct NewProcessingJob {
     pub created_at_ms: i64,
 }
 impl NewProcessingJob {
+    /// A transport hint derived from the admitted command, never an exit or
+    /// dispatch proof. No additional field is serialized into old commands.
+    pub fn requires_native_runtime(&self) -> bool {
+        serde_json::from_slice::<serde_json::Value>(&self.payload)
+            .ok()
+            .is_some_and(|v| {
+                v["version"] == 1
+                    && v["command"].as_object().is_some_and(|c| {
+                        c.len() == 1
+                            && (c.contains_key("native_audio_source")
+                                || c.contains_key("native_text_file"))
+                    })
+            })
+    }
     pub fn validate(&self) -> Result<(), &'static str> {
         if !valid_request_id(&self.request_id)
             || !(0..=253_402_214_400_000).contains(&self.created_at_ms)
@@ -125,6 +139,8 @@ pub struct QueueSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
+    #[serde(default)]
+    pub requires_native_runtime: bool,
     pub request_id: String,
     pub operation: ProcessingOperation,
     pub enqueue_seq: u64,

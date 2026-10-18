@@ -52,6 +52,12 @@ pub struct TextAlignmentResponse {
     pub subtitle: Option<Subtitle>,
     pub reason: Option<String>,
 }
+/// Internal caller policy, deliberately absent from all request/fingerprint DTOs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlignmentFailurePolicy {
+    ReadingFallback,
+    PreserveNativeFailure,
+}
 impl App {
     pub async fn process_text(
         &mut self,
@@ -72,6 +78,30 @@ impl App {
         request: ProcessTextRequest,
         alignment: Option<Arc<dyn RawProvider>>,
         now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
+        self.process_text_with_alignment_policy(
+            request,
+            alignment,
+            now_ms,
+            AlignmentFailurePolicy::ReadingFallback,
+            complete,
+        )
+        .await
+    }
+
+    /// Native execution failures cannot be converted into successful reading
+    /// receipts. Only a durably saved structured failed/unsupported response
+    /// may take the ordinary reading branch under this policy.
+    pub async fn process_text_with_alignment_policy<F>(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+        policy: AlignmentFailurePolicy,
         complete: F,
     ) -> Result<CommandResult, AppError>
     where
@@ -255,6 +285,9 @@ impl App {
         let reply = match aligned {
             Ok(reply) => reply,
             Err(AppError::Storage(error)) => return Err(AppError::Storage(error)),
+            Err(error) if policy == AlignmentFailurePolicy::PreserveNativeFailure => {
+                return Err(error)
+            }
             Err(AppError::Provider(linewise_providers::ProviderError::NotSent { .. })) => {
                 return self.save_reading(
                     &request,
@@ -326,7 +359,7 @@ impl App {
             percent: 100,
         })?;
         let groups = (0..raw.cues.len()).map(|i| vec![i]).collect();
-        let result = self.store_grouped(
+        let result = self.store_aligned(
             &source_hash,
             &fingerprint,
             raw.clone(),

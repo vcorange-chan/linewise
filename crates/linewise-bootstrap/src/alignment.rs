@@ -408,7 +408,29 @@ fn finish_text_media(
     if file_sha256(&pcm, &control).map_err(|e| e.to_string())? != pcm_hash {
         return Err("aligned PCM content changed before media attachment".into());
     }
-    let info = wav::inspect(&pcm).map_err(|e| e.to_string())?;
+    attach_text_media(
+        app,
+        result,
+        &pcm,
+        &pcm_hash,
+        &owned,
+        &config.job_root.join("media"),
+    )
+}
+
+/// Shared local tail for Python and native alignment. PCM is already decoded;
+/// this helper never starts FFmpeg, a model, JNI or another semantic request.
+pub(crate) fn attach_text_media(
+    app: &App,
+    result: &CommandResult,
+    pcm: &std::path::Path,
+    pcm_hash: &str,
+    source: &std::path::Path,
+    root: &std::path::Path,
+) -> Result<(), String> {
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let info = wav::inspect(pcm).map_err(|e| e.to_string())?;
     let plan = app
         .audio_plan(&result.material_id)
         .map_err(|e| e.to_string())?;
@@ -422,7 +444,7 @@ fn finish_text_media(
             && file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)
                 .ok()
                 .as_deref()
-                == Some(pcm_hash.as_str())
+                == Some(pcm_hash)
             && file_sha256(std::path::Path::new(&assets.clean_audio_path), &control)
                 .ok()
                 .as_deref()
@@ -434,11 +456,10 @@ fn finish_text_media(
             )
             .is_ok()
     });
-    let root = config.job_root.join("media");
     let assets = if reusable {
         previous.ok_or("text media unexpectedly disappeared")?
     } else {
-        crate::media::attach_pcm(app, &result.material_id, &pcm, &root, &control)?
+        crate::media::attach_pcm(app, &result.material_id, pcm, root, &control)?
     };
     app.check_cancelled().map_err(|e| e.to_string())?;
     if file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)
@@ -447,7 +468,7 @@ fn finish_text_media(
     {
         return Err("attached text audio differs from aligned PCM".into());
     }
-    let source_hash = file_sha256(&owned, &control).map_err(|e| e.to_string())?;
+    let source_hash = file_sha256(source, &control).map_err(|e| e.to_string())?;
     let retained = assets.source_media_path.as_deref().is_some_and(|path| {
         file_sha256(std::path::Path::new(path), &control)
             .ok()
@@ -457,7 +478,7 @@ fn finish_text_media(
     if !retained {
         // Only the existing media adapter classifies video formats. For an
         // audio-only source it simply retains the audio assets without a video.
-        let assets = crate::media::attach_video_source(app, &result.material_id, &owned, &root)?;
+        let assets = crate::media::attach_video_source(app, &result.material_id, source, root)?;
         if let Some(path) = assets.source_media_path {
             if file_sha256(std::path::Path::new(&path), &control).map_err(|e| e.to_string())?
                 != source_hash

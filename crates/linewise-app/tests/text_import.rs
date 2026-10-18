@@ -185,3 +185,63 @@ fn aligned_text_uses_common_store_and_never_groups_the_confirmed_sentences_twice
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
     assert_eq!(aligner.calls.load(Ordering::SeqCst), 1);
 }
+
+struct AlignmentTransportFailure(bool);
+#[async_trait]
+impl RawProvider for AlignmentTransportFailure {
+    fn identity(&self) -> &str {
+        "declared-native-transport-failure-v1"
+    }
+    fn capability(&self) -> linewise_providers::transport::DispatchCapability {
+        linewise_providers::transport::DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        if self.0 {
+            Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            })
+        } else {
+            Err(ProviderError::NotSent {
+                cause: linewise_providers::NotSentCause::InvalidInput {
+                    detail: "controlled native storage unavailable".into(),
+                },
+            })
+        }
+    }
+}
+#[test]
+fn native_alignment_transport_errors_never_publish_reading_while_legacy_policy_is_unchanged() {
+    use linewise_app::text_import::AlignmentFailurePolicy;
+    for ambiguous in [false, true] {
+        for strict in [false, true] {
+            let stores = SqliteStores::memory().unwrap();
+            let materials = stores.materials.clone();
+            let mut app = App::new(
+                stores,
+                response(serde_json::json!({"sentences":["Hello."]})),
+            );
+            let req = request("Hello.");
+            let outcome = futures::executor::block_on(app.process_text_with_alignment_policy(
+                req.clone(),
+                Some(Arc::new(AlignmentTransportFailure(ambiguous))),
+                100,
+                if strict {
+                    AlignmentFailurePolicy::PreserveNativeFailure
+                } else {
+                    AlignmentFailurePolicy::ReadingFallback
+                },
+                |_, _| Ok(()),
+            ));
+            if strict {
+                assert!(outcome.is_err());
+                assert!(materials
+                    .get_reading(&content_hash(&req.source))
+                    .unwrap()
+                    .is_none());
+            } else {
+                let result = outcome.unwrap();
+                assert!(app.course(&result.material_id).unwrap().reading_only);
+            }
+        }
+    }
+}

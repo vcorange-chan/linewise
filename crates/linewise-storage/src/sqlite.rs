@@ -58,7 +58,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 17 {
+        if version > 18 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -178,6 +178,31 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0017.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 17).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 18 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0018.sql"))
+                .map_err(io)?;
+            let commands: Vec<(String, Vec<u8>)> = {
+                let mut query = tx
+                    .prepare("SELECT request_id,command FROM processing_jobs")
+                    .map_err(io)?;
+                let rows = query
+                    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .map_err(io)?;
+                rows.collect::<Result<_, _>>().map_err(io)?
+            };
+            for (id, bytes) in commands {
+                let command: linewise_core::processing_queue::NewProcessingJob =
+                    serde_json::from_slice(&bytes).map_err(corrupt)?;
+                tx.execute(
+                    "UPDATE processing_jobs SET requires_native_runtime=?1 WHERE request_id=?2",
+                    rusqlite::params![command.requires_native_runtime(), id],
+                )
+                .map_err(io)?;
+            }
+            tx.pragma_update(None, "user_version", 18).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection

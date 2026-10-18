@@ -19,6 +19,8 @@ pub mod media;
 #[cfg(feature = "factory-media")]
 pub mod native_audio;
 #[cfg(feature = "factory-media")]
+pub mod native_alignment;
+#[cfg(feature = "factory-media")]
 pub mod native_stage;
 #[cfg(feature = "factory-media")]
 pub mod processing_api;

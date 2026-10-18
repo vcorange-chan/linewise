@@ -31,6 +31,12 @@ impl NativeFileRef {
 pub enum NativeStageKind {
     Decode,
     Transcribe,
+    Align,
+}
+impl NativeStageKind {
+    pub fn has_json_raw(self) -> bool {
+        matches!(self, Self::Transcribe | Self::Align)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,12 +50,19 @@ pub enum NativeStageOperation {
         model: NativeFileRef,
         language: String,
     },
+    Align {
+        pcm: NativeFileRef,
+        model: NativeFileRef,
+        sentences: Vec<String>,
+        language: String,
+    },
 }
 impl NativeStageOperation {
     pub fn kind(&self) -> NativeStageKind {
         match self {
             Self::Decode { .. } => NativeStageKind::Decode,
             Self::Transcribe { .. } => NativeStageKind::Transcribe,
+            Self::Align { .. } => NativeStageKind::Align,
         }
     }
     pub fn validate(&self) -> bool {
@@ -60,7 +73,37 @@ impl NativeStageOperation {
                 model,
                 language,
             } => pcm.validate() && model.validate() && label(language, 128),
+            Self::Align {
+                pcm,
+                model,
+                sentences,
+                language,
+            } => {
+                pcm.validate()
+                    && model.validate()
+                    && label(language, 128)
+                    && !sentences.is_empty()
+                    && sentences.iter().all(|s| !s.trim().is_empty())
+                    && sentences
+                        .iter()
+                        .try_fold(0usize, |n, s| n.checked_add(s.len()))
+                        .is_some_and(|n| n <= 16 * 1024 * 1024)
+            }
         }
+    }
+}
+
+/// Immutable admission identity, separate from the sealed original source
+/// copies and from artifacts. A model reference never claims it was loaded.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeAlignmentBinding {
+    pub model: NativeFileRef,
+    pub recipe_hash: String,
+}
+impl NativeAlignmentBinding {
+    pub fn validate(&self) -> bool {
+        self.model.validate() && hash(&self.recipe_hash)
     }
 }
 /// This hash binds the exact stage input, not the existing business/provider

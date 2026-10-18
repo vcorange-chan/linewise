@@ -137,7 +137,10 @@ impl ProcessingRuntime {
         ready: bool,
         native: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
     ) -> Result<Self, String> {
-        let ingress = QueueIngress::from_app(&app);
+        let mut ingress = QueueIngress::from_app(&app);
+        if let Some(platform) = native.as_ref() {
+            ingress = ingress.with_native_platform(platform.clone());
+        }
         let mut worker = ProcessingWorker::open(&ingress, owner_id)?;
         if let Some(platform) = native {
             worker.set_native_platform(&ingress, platform)?;
@@ -603,7 +606,7 @@ impl ProcessingHandle {
             .checked_add(1)
             .ok_or("service publication sequence exhausted")?;
         app.replace_provider(provider);
-        control.ingress = QueueIngress::from_app(&app);
+        control.ingress = control.ingress.refresh_from_app(&app);
         control.publication = publication;
         control.ready = true;
         notify(&self.shared, &mut control);

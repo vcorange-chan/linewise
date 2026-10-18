@@ -1,0 +1,485 @@
+//! Native TXT composition shares App text rules and local media completion.
+//! Only the platform port performs inference; saved raw decodes without a JVM.
+use crate::{
+    alignment::{attach_text_media, TextFileRequest},
+    native_audio::{deferred_stage_port, file_ref, NativeAudioPlatform},
+    native_stage::{NativeDriverError, NativeOutcome, NativeStageDriver},
+};
+use async_trait::async_trait;
+use linewise_app::{
+    cancellation::CancellationToken,
+    contract::CommandResult,
+    text_import::{LocalAlignmentRequest, ProcessTextRequest},
+    App,
+};
+use linewise_core::{
+    cachekey::content_hash,
+    native_stage::{
+        NativeAlignmentBinding, NativeFileRef, NativeStageOperation, NativeStageRequest,
+    },
+    ports::{NativeStageRepo, ProcessingQueueRepo},
+    processing_queue::ProcessingJob,
+};
+use linewise_media::{alignment::parse_alignment_response, process::ProcessControl, wav};
+use linewise_providers::{
+    transport::{DispatchCapability, RawProvider},
+    NotSentCause, ProviderError,
+};
+use serde::{Deserialize, Serialize};
+use std::{io::Read, path::PathBuf, sync::Arc};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeCtcConfig {
+    pub model_path: PathBuf,
+    pub job_root: PathBuf,
+}
+
+pub(crate) fn admit_model(
+    stages: &dyn NativeStageRepo,
+    request_id: &str,
+    envelope: &str,
+    config: &NativeCtcConfig,
+    platform: Option<&dyn NativeAudioPlatform>,
+    unavailable: Option<&str>,
+    control: &ProcessControl,
+) -> Result<Option<NativeAlignmentBinding>, String> {
+    if let Some(saved) = stages
+        .alignment_model(request_id)
+        .map_err(|e| e.to_string())?
+    {
+        return stages
+            .bind_alignment_model(request_id, envelope, &saved)
+            .map(Some)
+            .map_err(|e| e.to_string());
+    }
+    if let Some(reason) = stages
+        .alignment_unavailable(request_id)
+        .map_err(|e| e.to_string())?
+    {
+        stages
+            .bind_alignment_unavailable(request_id, envelope, &reason)
+            .map_err(|e| e.to_string())?;
+        return Ok(None);
+    }
+    let absent = |reason: &str| -> Result<Option<NativeAlignmentBinding>, String> {
+        if control.is_cancelled() {
+            return Err("file acceptance cancelled".into());
+        }
+        stages
+            .bind_alignment_unavailable(request_id, envelope, reason)
+            .map_err(|e| e.to_string())?;
+        Ok(None)
+    };
+    if let Some(reason) = unavailable {
+        return absent(reason);
+    }
+    let model = match file_ref(&config.model_path, control) {
+        Ok(value) if value.validate() => value,
+        _ => return absent("alignment_model_unavailable"),
+    };
+    let recipe_hash = match platform.and_then(|p| p.alignment_recipe_hash().ok()) {
+        Some(value) => value,
+        None => return absent("alignment_runtime_unavailable"),
+    };
+    let binding = NativeAlignmentBinding { model, recipe_hash };
+    stages
+        .bind_alignment_model(request_id, envelope, &binding)
+        .map(Some)
+        .map_err(|e| e.to_string())
+}
+
+struct NativeCtcProvider {
+    identity: String,
+    binding: NativeAlignmentBinding,
+    pcm: NativeFileRef,
+    job: ProcessingJob,
+    root: PathBuf,
+    broker: String,
+    platform: Arc<dyn NativeAudioPlatform>,
+    stages: Arc<dyn NativeStageRepo>,
+    queue: Arc<dyn ProcessingQueueRepo>,
+    cancellation: CancellationToken,
+}
+fn not_sent(message: &str) -> ProviderError {
+    ProviderError::NotSent {
+        cause: NotSentCause::InvalidInput {
+            detail: message.into(),
+        },
+    }
+}
+impl NativeCtcProvider {
+    fn fresh_unavailable(&self) -> Result<Option<&'static str>, ProviderError> {
+        let records = self
+            .stages
+            .list_for_job(&self.job.command.request_id)
+            .map_err(|_| not_sent("native records unavailable"))?;
+        if records
+            .iter()
+            .any(|r| r.state != linewise_core::native_stage::NativeStageState::Stopped)
+        {
+            return Err(ProviderError::Ambiguous {
+                task_ref: self.job.command.request_id.clone(),
+            });
+        }
+        let current = self
+            .queue
+            .get(&self.job.command.request_id)
+            .map_err(|_| not_sent("native queue unavailable"))?
+            .ok_or_else(|| not_sent("native queue missing"))?;
+        if current.worker != self.job.worker || current.generation != self.job.generation {
+            return Err(not_sent("native worker ownership changed"));
+        }
+        if self.cancellation.is_cancelled() || current.cancel_requested {
+            return Err(ProviderError::Cancelled);
+        }
+        if !matches!(
+            current.state,
+            linewise_core::TaskLifecycle::Active | linewise_core::TaskLifecycle::Restoring
+        ) {
+            return Err(not_sent("native queue is not executing"));
+        }
+        // This is only a fresh no-dispatch capability observation. It never
+        // grants exit evidence for old permits or recovers a missing raw.
+        let model_available = std::fs::metadata(&self.binding.model.path)
+            .is_ok_and(|m| m.is_file() && m.len() == self.binding.model.byte_len);
+        if !model_available {
+            return Ok(Some("alignment_model_unavailable"));
+        }
+        if self.platform.alignment_recipe_hash().ok().as_deref()
+            != Some(self.binding.recipe_hash.as_str())
+        {
+            return Ok(Some("alignment_runtime_unavailable"));
+        }
+        Ok(None)
+    }
+    fn request(&self, bytes: &[u8]) -> Result<NativeStageRequest, ProviderError> {
+        let input: LocalAlignmentRequest =
+            serde_json::from_slice(bytes).map_err(|_| not_sent("invalid alignment request"))?;
+        if input.operation != "align_text"
+            || input.source_hash != self.pcm.sha256
+            || input.audio_path != self.pcm.path
+        {
+            return Err(not_sent("native alignment PCM identity changed"));
+        }
+        NativeStageRequest::new(
+            content_hash(b"native-text-align-onnx-v1"),
+            NativeStageOperation::Align {
+                pcm: self.pcm.clone(),
+                model: self.binding.model.clone(),
+                sentences: input.sentences,
+                language: input.language,
+            },
+        )
+        .map_err(not_sent)
+    }
+    fn driver(&self) -> Result<NativeStageDriver, ProviderError> {
+        NativeStageDriver::new(
+            self.stages.clone(),
+            self.queue.clone(),
+            deferred_stage_port(self.platform.clone()),
+            &self.root,
+            self.broker.clone(),
+        )
+        .map_err(|_| not_sent("native alignment storage unavailable"))
+    }
+    fn recorded_raw(&self, request: &NativeStageRequest) -> Result<Option<Vec<u8>>, ProviderError> {
+        let records = self
+            .stages
+            .list_for_job(&self.job.command.request_id)
+            .map_err(|_| not_sent("native records unavailable"))?;
+        if let Some(old) = records
+            .iter()
+            .rev()
+            .find(|r| r.key.stage_id == request.stage_id)
+        {
+            if old.request != *request {
+                return Err(not_sent("native alignment request changed"));
+            }
+            if old.state == linewise_core::native_stage::NativeStageState::Stopped
+                && (old.artifact.is_some() || std::path::Path::new(&old.output_path).is_file())
+            {
+                let result = self
+                    .driver()?
+                    .run(&self.job, request.clone(), self.cancellation.clone())
+                    .map_err(|_| ProviderError::Ambiguous {
+                        task_ref: self.job.command.request_id.clone(),
+                    })?;
+                return Ok(result.raw);
+            }
+        }
+        Ok(None)
+    }
+}
+#[async_trait]
+impl RawProvider for NativeCtcProvider {
+    fn identity(&self) -> &str {
+        &self.identity
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
+        self.request(bytes)?;
+        self.fresh_unavailable()?;
+        Ok(())
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let request = self.request(bytes)?;
+        if let Some(raw) = self.recorded_raw(&request)? {
+            return Ok(raw);
+        }
+        if let Some(reason) = self.fresh_unavailable()? {
+            return serde_json::to_vec(
+                &serde_json::json!({"status":"unsupported","subtitle":null,"reason":reason}),
+            )
+            .map_err(|_| not_sent("cannot encode native capability observation"));
+        }
+        let result = self
+            .driver()?
+            .run_with_admission(&self.job, request, self.cancellation.clone(), |record| {
+                let processes = self
+                    .platform
+                    .processes()
+                    .map_err(|_| NativeDriverError::InvalidRequest)?;
+                self.stages
+                    .bind_execution_process(&record.key, record.revision, &processes)
+                    .map_err(|_| NativeDriverError::Storage)?;
+                Ok(())
+            })
+            .map_err(|error| match error {
+                NativeDriverError::Cancelled => ProviderError::Cancelled,
+                NativeDriverError::InputChanged | NativeDriverError::InvalidRequest => {
+                    not_sent("native alignment input or admission unavailable")
+                }
+                _ => ProviderError::Ambiguous {
+                    task_ref: task.into(),
+                },
+            })?;
+        // Driver already saved exact raw and confirmed actual exit, including
+        // any complete late response. App still decides cancellation afterwards.
+        if let Some(raw) = result.raw {
+            return Ok(raw);
+        }
+        if result.outcome == NativeOutcome::Cancelled {
+            return Err(ProviderError::Cancelled);
+        }
+        Err(ProviderError::Ambiguous {
+            task_ref: task.into(),
+        })
+    }
+    async fn continue_local_chunks(
+        &self,
+        _: &str,
+        bytes: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        // This is only a saved-artifact bridge across executor's Sent/raw ACK
+        // gap. No stopped artifact means no new whole alignment dispatch.
+        let request = match self.request(bytes) {
+            Ok(r) => r,
+            Err(e) => return Some(Err(e)),
+        };
+        match self.recorded_raw(&request) {
+            Ok(Some(raw)) => Some(Ok(raw)),
+            Ok(None) => None,
+            Err(e) => Some(Err(e)),
+        }
+    }
+    fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        let input: LocalAlignmentRequest =
+            serde_json::from_slice(bytes).map_err(|_| "invalid saved alignment request")?;
+        parse_alignment_response(raw, &input.sentences, &input.language)
+            .map_err(|e| e.to_string())?;
+        Ok(raw.to_vec())
+    }
+}
+
+pub async fn import_text(
+    app: &mut App,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+) -> Result<CommandResult, String> {
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    let mut accepted = crate::file_commands::accept(
+        app,
+        &request.idempotency_key,
+        "process_native_text_file",
+        &request,
+        &config,
+        now,
+    )?;
+    // Success is published only after media completion, so replay needs no
+    // model, source, JVM, runtime recipe or second native invocation.
+    if let Some(result) = accepted.result.take() {
+        return Ok(result);
+    }
+    let cancellation = app.cancellation_token();
+    let control = ProcessControl::from_shared_cancel(cancellation.shared_flag());
+    let text_path = accepted
+        .capture(
+            "text",
+            Some(&request.source_path),
+            Some(16 * 1024 * 1024),
+            &control,
+        )?
+        .ok_or("text input missing")?;
+    let source_audio = accepted.capture(
+        "audio",
+        request.audio_path.as_deref().filter(|p| p.is_file()),
+        None,
+        &control,
+    )?;
+    let mut source = Vec::new();
+    std::fs::File::open(text_path)
+        .and_then(|f| f.take(16 * 1024 * 1024 + 1).read_to_end(&mut source))
+        .map_err(|_| "text input unreadable")?;
+    if source.len() > 16 * 1024 * 1024 {
+        return Err("text input exceeds size limit".into());
+    }
+    let stages = app.native_stage_repo();
+    let binding = stages
+        .alignment_model(&request.idempotency_key)
+        .map_err(|e| e.to_string())?;
+    let unavailable = stages
+        .alignment_unavailable(&request.idempotency_key)
+        .map_err(|e| e.to_string())?;
+    if binding.is_none() && unavailable.is_none() {
+        return Err("native model admission missing".into());
+    }
+    let broker = format!(
+        "native-ctc-v1:{}",
+        content_hash(
+            &serde_json::to_vec(&(&job.command.request_id, &job.worker, job.generation))
+                .map_err(|_| "invalid native worker")?
+        )
+    );
+    let root = config.job_root.join("native");
+    let pcm = if let Some(audio) = source_audio.as_ref().filter(|_| {
+        binding.is_some()
+            && linewise_media::alignment::CtcAlignmentRuntime::supports_language(&request.language)
+    }) {
+        let decode = NativeStageRequest::new(
+            content_hash(b"native-text-source-decode-v1"),
+            NativeStageOperation::Decode {
+                source: file_ref(audio, &control)?,
+            },
+        )
+        .map_err(str::to_owned)?;
+        let driver = NativeStageDriver::new(
+            stages.clone(),
+            app.processing_queue_repo(),
+            deferred_stage_port(platform.clone()),
+            &root,
+            broker.clone(),
+        )
+        .map_err(|_| "native decoder unavailable")?;
+        let decoded = driver.run_with_admission(job, decode, cancellation.clone(), |record| {
+            let processes = platform
+                .processes()
+                .map_err(|_| NativeDriverError::InvalidRequest)?;
+            stages
+                .bind_execution_process(&record.key, record.revision, &processes)
+                .map_err(|_| NativeDriverError::Storage)?;
+            Ok(())
+        });
+        match decoded {
+            Ok(decoded) => decoded.record.artifact.map(|a| a.file),
+            Err(error) => {
+                app.check_cancelled().map_err(|e| e.to_string())?;
+                let unresolved = stages
+                    .list_for_job(&request.idempotency_key)
+                    .map_err(|e| e.to_string())?
+                    .iter()
+                    .any(|r| r.state != linewise_core::native_stage::NativeStageState::Stopped);
+                if unresolved
+                    || matches!(
+                        error,
+                        NativeDriverError::Storage
+                            | NativeDriverError::OwnershipChanged
+                            | NativeDriverError::PreviousStageUnresolved
+                            | NativeDriverError::PublishedArtifactNeedsRecovery
+                    )
+                {
+                    return Err(format!("native text decode: {error:?}"));
+                }
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let alignment: Option<Arc<dyn RawProvider>> = pcm.as_ref().map(|pcm| {
+        let identity = format!(
+            "local-ctc-onnx-v1:{}",
+            content_hash(
+                &serde_json::to_vec(binding.as_ref().expect("ready alignment"))
+                    .expect("validated alignment binding")
+            )
+        );
+        Arc::new(NativeCtcProvider {
+            identity,
+            binding: binding
+                .clone()
+                .expect("PCM is constructed only for ready alignment"),
+            pcm: pcm.clone(),
+            job: job.clone(),
+            root,
+            broker,
+            platform,
+            stages,
+            queue: app.processing_queue_repo(),
+            cancellation,
+        }) as Arc<dyn RawProvider>
+    });
+    let audio_duration_ms = pcm
+        .as_ref()
+        .map(|p| {
+            wav::inspect(std::path::Path::new(&p.path))
+                .map(|i| i.duration_ms())
+                .map_err(|e| e.to_string())
+        })
+        .transpose()?;
+    let _binding = accepted.bind(app)?;
+    app.process_text_with_alignment_policy(
+        ProcessTextRequest {
+            idempotency_key: request.idempotency_key,
+            source,
+            language: request.language,
+            audio_path: pcm.as_ref().map(|p| p.path.clone()).or_else(|| {
+                source_audio
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned())
+            }),
+            audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
+            audio_duration_ms,
+        },
+        alignment,
+        now,
+        linewise_app::text_import::AlignmentFailurePolicy::PreserveNativeFailure,
+        |app, result| {
+            if app.course(&result.material_id)?.reading_only {
+                return Ok(());
+            }
+            let pcm = pcm
+                .as_ref()
+                .ok_or_else(|| linewise_app::AppError::Invalid("aligned PCM missing".into()))?;
+            let source = source_audio.as_ref().ok_or_else(|| {
+                linewise_app::AppError::Invalid("sealed source audio missing".into())
+            })?;
+            attach_text_media(
+                app,
+                result,
+                std::path::Path::new(&pcm.path),
+                &pcm.sha256,
+                source,
+                &config.job_root.join("media"),
+            )
+            .map_err(linewise_app::AppError::Invalid)
+        },
+    )
+    .await
+    .map_err(|e| e.to_string())
+}

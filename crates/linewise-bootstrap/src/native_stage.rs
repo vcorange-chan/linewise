@@ -178,8 +178,7 @@ impl NativeStageDriver {
             }
             if let Some(artifact) = &old.artifact {
                 let raw = self.verify_artifact(old, artifact)?;
-                if old.request.operation.kind() == NativeStageKind::Transcribe
-                    && self.stages.raw(&old.key)? != raw
+                if old.request.operation.kind().has_json_raw() && self.stages.raw(&old.key)? != raw
                 {
                     return Err(NativeDriverError::ArtifactInvalid);
                 }
@@ -547,7 +546,7 @@ impl NativeStageDriver {
         }
         Ok(directory.join(match kind {
             NativeStageKind::Decode => "decoded.wav",
-            NativeStageKind::Transcribe => "response.json",
+            NativeStageKind::Transcribe | NativeStageKind::Align => "response.json",
         }))
     }
     fn published_candidate(&self, record: &NativeStageRecord) -> Option<NativeStageArtifact> {
@@ -584,7 +583,7 @@ impl NativeStageDriver {
                 }
                 Ok(None)
             }
-            NativeStageKind::Transcribe => {
+            NativeStageKind::Transcribe | NativeStageKind::Align => {
                 if artifact.file.byte_len > RAW_LIMIT {
                     return Err(NativeDriverError::RawTooLarge);
                 }
@@ -630,7 +629,8 @@ fn retry_persistence<T>(
 fn inputs(operation: &NativeStageOperation) -> Vec<&NativeFileRef> {
     match operation {
         NativeStageOperation::Decode { source } => vec![source],
-        NativeStageOperation::Transcribe { pcm, model, .. } => vec![pcm, model],
+        NativeStageOperation::Transcribe { pcm, model, .. }
+        | NativeStageOperation::Align { pcm, model, .. } => vec![pcm, model],
     }
 }
 fn identify(path: &Path) -> Result<NativeFileRef, NativeDriverError> {

@@ -43,6 +43,10 @@ pub trait NativeAudioPlatform: Send + Sync {
     fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String>;
     fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String>;
     fn recipe_hash(&self) -> String;
+    /// Static ONNX/CTC/resampler recipe; never model loading or JVM access.
+    fn alignment_recipe_hash(&self) -> Result<String, String> {
+        Err("native alignment is unavailable".into())
+    }
     /// This platform executes JNI on the current process's synchronous stack.
     fn processes(&self) -> Result<NativeExecutionProcesses, String>;
     fn prove_old_exit(
@@ -51,7 +55,7 @@ pub trait NativeAudioPlatform: Send + Sync {
         processes: &NativeExecutionProcesses,
     ) -> Option<NativeProcessDeathProof>;
 }
-fn file_ref(path: &Path, control: &ProcessControl) -> Result<NativeFileRef, String> {
+pub(crate) fn file_ref(path: &Path, control: &ProcessControl) -> Result<NativeFileRef, String> {
     let path = path
         .canonicalize()
         .map_err(|_| "native input unavailable")?;
@@ -88,6 +92,14 @@ fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct DecodeState {
     io: Option<Arc<dyn NativeStagePort>>,
     cancelled: Vec<NativeStageKey>,
+}
+pub(crate) fn deferred_stage_port(
+    platform: Arc<dyn NativeAudioPlatform>,
+) -> Arc<dyn NativeStagePort> {
+    Arc::new(DeferredDecode {
+        platform,
+        state: Mutex::new(DecodeState::default()),
+    })
 }
 struct DeferredDecode {
     platform: Arc<dyn NativeAudioPlatform>,

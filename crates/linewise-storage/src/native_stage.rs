@@ -118,10 +118,14 @@ fn decode(stored: Stored) -> Result<StageWithRaw, StorageError> {
         &stored.raw,
         &stored.raw_hash,
     ) {
-        (Some(artifact), NativeStageKind::Transcribe, Some(raw), Some(hash))
-            if content_hash(raw) == *hash
-                && artifact.file.sha256 == *hash
-                && artifact.file.byte_len == raw.len() as u64 => {}
+        (
+            Some(artifact),
+            NativeStageKind::Transcribe | NativeStageKind::Align,
+            Some(raw),
+            Some(hash),
+        ) if content_hash(raw) == *hash
+            && artifact.file.sha256 == *hash
+            && artifact.file.byte_len == raw.len() as u64 => {}
         (None, _, None, None) | (Some(_), NativeStageKind::Decode, None, None) => {}
         _ => return Err(corrupt("native raw artifact checksum mismatch")),
     }
@@ -221,6 +225,114 @@ impl SqliteStores {
     }
 }
 impl NativeStageRepo for SqliteStores {
+    fn bind_alignment_model(
+        &self,
+        request_id: &str,
+        envelope: &str,
+        binding: &linewise_core::native_stage::NativeAlignmentBinding,
+    ) -> Result<linewise_core::native_stage::NativeAlignmentBinding, StorageError> {
+        if !binding.validate() {
+            return Err(corrupt("invalid native alignment binding"));
+        }
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        let accepted: Option<String> = tx
+            .query_row(
+                "SELECT envelope_hash FROM file_commands WHERE request_id=?1",
+                [request_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        if accepted.as_deref() != Some(envelope) {
+            return Err(conflict("alignment input envelope changed"));
+        }
+        let unavailable: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM native_alignment_models WHERE request_id=?1 AND unavailable_reason IS NOT NULL)", [request_id], |r| r.get(0)).map_err(io)?;
+        if unavailable {
+            return Err(conflict(
+                "alignment unavailable admission cannot change model",
+            ));
+        }
+        let bytes = serde_json::to_vec(binding).map_err(corrupt)?;
+        let old: Option<(String, Vec<u8>, String)> = tx.query_row("SELECT envelope,binding,binding_hash FROM native_alignment_models WHERE request_id=?1", [request_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(io)?;
+        if let Some((old_envelope, old_bytes, old_hash)) = old {
+            if content_hash(&old_bytes) != old_hash {
+                return Err(corrupt("alignment binding checksum mismatch"));
+            }
+            if old_envelope != envelope || old_bytes != bytes {
+                return Err(conflict("alignment model or recipe changed"));
+            }
+        } else {
+            tx.execute("INSERT INTO native_alignment_models(request_id,envelope,binding,binding_hash) VALUES(?1,?2,?3,?4)", params![request_id,envelope,bytes,content_hash(&bytes)]).map_err(io)?;
+        }
+        tx.commit().map_err(io)?;
+        Ok(binding.clone())
+    }
+    fn alignment_model(
+        &self,
+        request_id: &str,
+    ) -> Result<Option<linewise_core::native_stage::NativeAlignmentBinding>, StorageError> {
+        let connection = self.lock()?;
+        let row: Option<(Vec<u8>,String,String,String)> = connection.query_row("SELECT a.binding,a.binding_hash,a.envelope,f.envelope_hash FROM native_alignment_models a JOIN file_commands f ON f.request_id=a.request_id WHERE a.request_id=?1 AND a.binding IS NOT NULL", [request_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional().map_err(io)?;
+        row.map(|(bytes, hash, envelope, accepted)| {
+            if content_hash(&bytes) != hash || envelope != accepted {
+                return Err(corrupt("alignment binding checksum or envelope mismatch"));
+            }
+            let value: linewise_core::native_stage::NativeAlignmentBinding =
+                serde_json::from_slice(&bytes).map_err(corrupt)?;
+            if !value.validate() {
+                return Err(corrupt("invalid native alignment binding"));
+            }
+            Ok(value)
+        })
+        .transpose()
+    }
+    fn bind_alignment_unavailable(
+        &self,
+        request_id: &str,
+        envelope: &str,
+        reason: &str,
+    ) -> Result<(), StorageError> {
+        if !matches!(
+            reason,
+            "missing_audio"
+                | "language_not_installed"
+                | "alignment_model_unavailable"
+                | "alignment_runtime_unavailable"
+        ) {
+            return Err(corrupt("invalid alignment unavailable reason"));
+        }
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        let accepted: Option<String> = tx
+            .query_row(
+                "SELECT envelope_hash FROM file_commands WHERE request_id=?1",
+                [request_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        if accepted.as_deref() != Some(envelope) {
+            return Err(conflict("alignment input envelope changed"));
+        }
+        let old: Option<(String,Option<String>)> = tx.query_row("SELECT envelope,unavailable_reason FROM native_alignment_models WHERE request_id=?1", [request_id], |r| Ok((r.get(0)?,r.get(1)?))).optional().map_err(io)?;
+        if let Some((old_envelope, old_reason)) = old {
+            if old_envelope != envelope || old_reason.as_deref() != Some(reason) {
+                return Err(conflict("alignment admission cannot change capability"));
+            }
+        } else {
+            tx.execute("INSERT INTO native_alignment_models(request_id,envelope,unavailable_reason) VALUES(?1,?2,?3)",params![request_id,envelope,reason]).map_err(io)?;
+        }
+        tx.commit().map_err(io)
+    }
+    fn alignment_unavailable(&self, request_id: &str) -> Result<Option<String>, StorageError> {
+        let connection = self.lock()?;
+        connection.query_row("SELECT a.unavailable_reason FROM native_alignment_models a JOIN file_commands f ON f.request_id=a.request_id WHERE a.request_id=?1 AND a.envelope=f.envelope_hash AND a.unavailable_reason IS NOT NULL",[request_id],|r|r.get(0)).optional().map_err(io)
+    }
     fn bind_execution_process(
         &self,
         key: &NativeStageKey,
@@ -322,7 +434,10 @@ impl NativeStageRepo for SqliteStores {
             }
             linewise_core::native_stage::NativeStageOperation::Transcribe {
                 pcm, model, ..
-            } => pcm.path == output_path || model.path == output_path,
+            }
+            | linewise_core::native_stage::NativeStageOperation::Align { pcm, model, .. } => {
+                pcm.path == output_path || model.path == output_path
+            }
         };
         if overwrites_input {
             return Err(conflict("native output must not overwrite an input"));
@@ -411,7 +526,7 @@ impl NativeStageRepo for SqliteStores {
                 return Err(conflict("native artifact is outside its reserved output"));
             }
             match (old.request.operation.kind(), raw) {
-                (NativeStageKind::Transcribe, Some(bytes))
+                (NativeStageKind::Transcribe | NativeStageKind::Align, Some(bytes))
                     if artifact.file.byte_len == bytes.len() as u64
                         && artifact.file.sha256 == content_hash(bytes) => {}
                 (NativeStageKind::Decode, None) => {}
@@ -476,7 +591,7 @@ impl NativeStageRepo for SqliteStores {
             ));
         }
         match (old.request.operation.kind(), raw) {
-            (NativeStageKind::Transcribe, Some(bytes))
+            (NativeStageKind::Transcribe | NativeStageKind::Align, Some(bytes))
                 if artifact.file.byte_len == bytes.len() as u64
                     && artifact.file.sha256 == content_hash(bytes) => {}
             (NativeStageKind::Decode, None) => {}

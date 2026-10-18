@@ -92,6 +92,12 @@ pub fn accept_with_reader<R: Serialize, C: Serialize>(
     })
 }
 impl AcceptedFiles {
+    pub(crate) fn has_captured(&self, role: &str) -> bool {
+        self.manifest
+            .as_ref()
+            .and_then(|m| m.inputs.get(role))
+            .is_some_and(Option::is_some)
+    }
     pub fn seal(&mut self) -> Result<SealedFiles, String> {
         let mut next = self
             .manifest

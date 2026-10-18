@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+Android TXT原生队列与只增schema18已补共享源码，完整Windows host Rust650 passed/20 ignored、全workspace严格Clippy通过。回归实测抓到TXT对齐后重复Segment事件倒退，现跳过该重复事件并保持单调闸门；真实SQLite冷重启控制证明媒体失败后原UUID可复用已存对齐/raw补全，原源/模型移除及JVM不可用均不重发。另保留未确认原生退出/存储错误为失败，不冒充阅读成功。见 `validation/android-native-text-queue-20261018-01.json`：290源前后相同，但迁移0018.sql仅有事后SHA，缺口明确保留。尚未真实ORT/JNI/Android完整运行；客户端与Android专用分支另验，仍41/60。
+
 Android TXT对齐所需共享ORT/PCM组件已新增：可选动态ORT执行、受限窗口及独立Rust解码/重采样身份；31项组件控制通过、5项已有环境忽略、严格Clippy通过，83输入前后相同。首PCM控制错误及两轮lint失败均保留；未真实加载模型、未覆盖JNI/Android/完整制课，不加检查点。见 `validation/android-ctc-media-component-20261018-01.json`。客户端/队列/JNI配套仍待整体验证；上轮“ORT未接”是旧提交范围，不能据此把本轮组件控制写成整链通过。
 
 新bea第二轮真实普通关闭已确认：95秒任务完成块0/1后关闭，父进程exit0、reader join及模型同HANDLE退出成立，已存前缀保留；核验工具随后因failure JSON BLOB不能序列化而exit1，尚未执行恢复。现仅修诊断字段解码并补原UUID显式续作驱动，17项离线控制通过；原失败/空after-close记录保留。首次显式续作被空闲内存不足4GiB的预检拒绝，未打开原数据库或模型；不算恢复通过。见 `validation/windows-shutdown-asr-serialization-20261018-01.json`，仍41/60。
