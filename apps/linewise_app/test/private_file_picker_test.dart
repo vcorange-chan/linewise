@@ -326,6 +326,33 @@ void main() {
     },
   );
 
+  test('optional VAD selection uses the shared inspector and keeps failed imports private', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    var valid = false;
+    var inspections = 0;
+    final selected = _SelectedFile('silero.onnx', [8, 9, 10, 11]);
+    picker.selected = selected;
+    api.inspect = (command) async {
+      expect(command.keys, ['inspect_silero_model']);
+      final path = (command['inspect_silero_model'] as Map)['path'] as String;
+      expect(path, endsWith('.part'));
+      expect(await File(path).readAsBytes(), selected.bytes);
+      inspections++;
+      if (!valid) throw const FormatException('silero_incompatible_io');
+      return {'format': 'silero-onnx-16k-recurrent-v1'};
+    };
+    await expectLater(
+      pickPrivateAcousticModel(workspace),
+      throwsFormatException,
+    );
+    expect(await Directory('${root.path}/models').list().toList(), isEmpty);
+    valid = true;
+    final path = await pickPrivateAcousticModel(workspace);
+    expect(inspections, 2);
+    expect(picker.requestedType, FileType.custom);
+    expect(await File(path!).readAsBytes(), selected.bytes);
+  });
+
   test(
     'Windows retains custom extension filters for subtitle and both models',
     () async {

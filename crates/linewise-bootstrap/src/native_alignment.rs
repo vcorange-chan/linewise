@@ -50,6 +50,36 @@ pub struct NativeVadConfig {
 /// Import metadata only: never constructs an ORT Session or starts inference.
 /// Both transports call this leaf instead of duplicating model validation.
 pub fn inspection_command(value: &serde_json::Value) -> Result<Option<String>, String> {
+    if value.get("inspect_silero_model").is_some() {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Input {
+            path: PathBuf,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Command {
+            inspect_silero_model: Input,
+        }
+        let command: Command = serde_json::from_value(value.clone())
+            .map_err(|_| "silero_invalid_inspection_request")?;
+        #[cfg(feature = "factory-native-ctc")]
+        {
+            let inspected = linewise_media::ctc_onnx::inspect_silero_model(
+                &command.inspect_silero_model.path,
+                None,
+            )
+            .map_err(|error| error.code().to_owned())?;
+            return serde_json::to_string(&inspected)
+                .map(Some)
+                .map_err(|_| "silero_invalid_inspection_response".into());
+        }
+        #[cfg(not(feature = "factory-native-ctc"))]
+        {
+            let _ = command.inspect_silero_model.path;
+            return Err("silero_runtime_not_built".into());
+        }
+    }
     if value.get("inspect_alignment_model").is_none() {
         return Ok(None);
     }

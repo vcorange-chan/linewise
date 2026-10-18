@@ -172,6 +172,7 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _pathNames = {
     'local_whisper_model_path': '本地语音识别模型（GGML .bin）',
     'local_alignment_model_path': '英文文稿对齐模型（OMP ONNX）',
+    'local_acoustic_model_path': '句子音频边界模型（Silero ONNX，可选）',
   };
   void _loadLearning(WorkspaceController workspace) {
     _learningInitialized = true;
@@ -212,10 +213,13 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     }
     for (final path in _pathNames.keys) {
+      if (path == 'local_acoustic_model_path' && !Platform.isWindows) continue;
       _paths[path] = TextEditingController(
-        text: path == 'local_whisper_model_path'
-            ? workspace.localWhisperModelPath
-            : workspace.localAlignmentModelPath,
+        text: switch (path) {
+          'local_whisper_model_path' => workspace.localWhisperModelPath,
+          'local_alignment_model_path' => workspace.localAlignmentModelPath,
+          _ => workspace.localAcousticModelPath,
+        },
       );
     }
     Future<void>(() => _loadSecrets(workspace));
@@ -1151,6 +1155,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                 await pickPrivateModel(workspace!),
                               'local_alignment_model_path' =>
                                 await pickPrivateAlignmentModel(workspace!),
+                              'local_acoustic_model_path' =>
+                                await pickPrivateAcousticModel(workspace!),
                               _ => throw StateError('Unknown model selection'),
                             };
                             if (mounted && selected != null) {
@@ -1164,6 +1170,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         }, failureMessage: '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'),
                   icon: const Icon(Icons.folder_open),
                 ),
+                if (path.key == 'local_acoustic_model_path')
+                  IconButton(
+                    tooltip: '不使用边界修整',
+                    onPressed: _savingSettings || _importingModel
+                        ? null
+                        : () => setState(() => path.value.clear()),
+                    icon: const Icon(Icons.close),
+                  ),
               ],
             ),
           ),

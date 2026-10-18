@@ -30,7 +30,7 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 - 独立分支定向编译/测试、VAD输出契约与取消/原件保留控制。
 - 模型短样本验证窗口（需root安排资源，不并跑发布构建）。
 - 原生Whisper词戳不可靠时的明确降级；不冒用旧Python词戳能力。
-- Android VAD端口和新增模型导入/打包能力；不改生成FFI或Windows系统unsafe封装。
+- Android VAD端口和实际模型打包能力；不改生成FFI或Windows系统unsafe封装。
 - 无Python环境的制课、重开与播放，以及困难句首句尾人工试听。
 - 首版发出后由主代理决定合并，当前没有merge或cherry-pick。
 
@@ -55,4 +55,6 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 }
 ```
 
-模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。后续UI模型组件导入应只收集此配置，算法不进Dart。本树尚未增加VAD组件选择界面，也尚未接Android VAD JNI。
+模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。Windows设置已准备可选Silero导入及关闭按钮，复用私有ONNX复制与Rust轻量检查；只收集路径，算法不进Dart。Rust检查复用已有有界ONNX容器读器，确认输入输出/无外部权重引用及hash，不加载ORT。尚未接Android VAD JNI，因此Android不展示此项，后台也明确拒绝未支持的声学请求。
+
+该第三批已静态格式/diff检查。独立树尚无pub get，Dart格式命令提示flutter_lints包未解析；格式退出0不等于analyze通过。没有运行Flutter、模型或Rust编译，仍等待主线资源窗口。

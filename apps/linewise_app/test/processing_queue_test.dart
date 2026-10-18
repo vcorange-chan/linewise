@@ -420,6 +420,7 @@ void main() {
         'alignment_python': 'legacy/python.exe',
         'alignment_model_path': 'legacy/model.pth',
         'local_alignment_model_path': 'private/alignment.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
       };
       controller.runtimePaths = {
         'ffmpeg_path': 'installed/ffmpeg.exe',
@@ -432,6 +433,7 @@ void main() {
       expect(config, {
         'model_path': 'private/alignment.onnx',
         'job_root': '${root.path}/alignment',
+        'acoustic': {'model_path': 'private/silero.onnx'},
         'decode': {
           'ffmpeg': 'installed/ffmpeg.exe',
           'ffprobe': 'installed/ffprobe.exe',

@@ -527,6 +527,132 @@ pub fn decoder_identity() -> String {
     format!("{DECODER_RECIPE_VERSION}:{}", sha(include_bytes!("ctc.rs")))
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct InspectedSileroModel {
+    pub format: &'static str,
+    pub model_sha256: String,
+    pub model_bytes: u64,
+}
+/// Reuses the bounded ONNX container reader. Import checks do not initialize ORT.
+/// Operator support/actual probability shape are checked only by explicit use.
+pub fn inspect_silero_model(
+    path: &Path,
+    expected_hash: Option<&str>,
+) -> Result<InspectedSileroModel> {
+    if expected_hash.is_some_and(|hash| !is_sha(hash)) {
+        return invalid("silero_invalid_expected_sha256");
+    }
+    let mut file = File::open(path)?;
+    let bytes = file.metadata()?.len();
+    if bytes == 0 || bytes > 32 * 1024 * 1024 {
+        return invalid("silero_model_size_unsupported");
+    }
+    let (mut graph, mut ir, mut opset) = (None, None, None);
+    fields(&mut file, 0, bytes, |file, field| {
+        match field.number {
+            1 if field.wire == 0 => {
+                if ir.replace(field.value).is_some() {
+                    return invalid("silero_duplicate_ir");
+                }
+            }
+            7 if field.wire == 2 => {
+                if graph.replace((field.start, field.end)).is_some() {
+                    return invalid("silero_duplicate_graph");
+                }
+            }
+            8 if field.wire == 2 => {
+                if opset.is_some() {
+                    return invalid("silero_multiple_opsets_unsupported");
+                }
+                let (mut domain, mut version) = (String::new(), None);
+                fields(file, field.start, field.end, |file, value| {
+                    match value.number {
+                        1 => domain = text(file, value)?,
+                        2 if value.wire == 0 => version = Some(value.value),
+                        _ => return invalid("silero_invalid_opset"),
+                    }
+                    Ok(())
+                })?;
+                if !domain.is_empty() || !matches!(version, Some(16 | 17)) {
+                    return invalid("silero_unsupported_opset");
+                }
+                opset = version;
+            }
+            20 | 25 => return invalid("silero_training_or_functions_unsupported"),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    if !matches!(ir, Some(7..=10)) || opset.is_none() {
+        return invalid("silero_unsupported_ir_or_opset");
+    }
+    let (start, end) = graph.ok_or(OnnxCtcError::Invalid("silero_graph_missing"))?;
+    scan_tensors(&mut file, start, end, Container::Graph, 0)?;
+    let (mut inputs, mut outputs) = (BTreeMap::new(), BTreeMap::new());
+    fields(&mut file, start, end, |file, field| {
+        if field.number == 11 || field.number == 12 {
+            if field.wire != 2 {
+                return invalid("silero_invalid_graph_io");
+            }
+            let tensor = tensor_descriptor(file, field.start, field.end)?;
+            let values = if field.number == 11 {
+                &mut inputs
+            } else {
+                &mut outputs
+            };
+            if values.insert(tensor.name.clone(), tensor).is_some() {
+                return invalid("silero_duplicate_io");
+            }
+        }
+        Ok(())
+    })?;
+    fn descriptor(
+        values: &BTreeMap<String, TensorDescriptor>,
+        name: &str,
+        element_type: u64,
+        dims: &[u64],
+    ) -> bool {
+        values.get(name).is_some_and(|tensor| {
+            tensor.element_type == element_type
+                && tensor.dimensions.len() == dims.len()
+                && tensor
+                    .dimensions
+                    .iter()
+                    .zip(dims)
+                    .all(|(actual, expected)| actual.is_none_or(|actual| actual == *expected))
+        })
+    }
+    if inputs.len() != 3
+        || outputs.len() != 2
+        || !descriptor(&inputs, "input", 1, &[1, 576])
+        || !descriptor(&inputs, "state", 1, &[2, 1, 128])
+        || !descriptor(&inputs, "sr", 7, &[])
+        || !descriptor(&outputs, "output", 1, &[1, 1])
+        || !descriptor(&outputs, "stateN", 1, &[2, 1, 128])
+    {
+        return invalid("silero_incompatible_io");
+    }
+    file.seek(SeekFrom::Start(0))?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    let model_sha256 = format!("{:x}", digest.finalize());
+    if expected_hash.is_some_and(|hash| !hash.eq_ignore_ascii_case(&model_sha256)) {
+        return invalid("silero_model_identity_changed");
+    }
+    Ok(InspectedSileroModel {
+        format: "silero-onnx-16k-recurrent-v1",
+        model_sha256,
+        model_bytes: bytes,
+    })
+}
+
 #[derive(Default, Clone)]
 pub struct CtcCancellation {
     inner: Arc<CancellationInner>,
