@@ -205,6 +205,7 @@ void main() {
         ...ui.preferences,
         'local_whisper_model_path': 'private/ggml-small.bin',
         'local_alignment_model_path': 'private/ctc.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
       };
       ui.runtimePaths = {
         'ffmpeg_path': 'installed/ffmpeg.exe',
@@ -226,6 +227,11 @@ void main() {
       final alignment = tester.widget<TextField>(_field('英文文稿对齐模型（OMP ONNX）'));
       expect(alignment.readOnly, isTrue);
       expect(alignment.controller!.text, 'private/ctc.onnx');
+      final acoustic = tester.widget<TextField>(
+        _field('句子音频边界模型（Silero ONNX，可选）'),
+      );
+      expect(acoustic.readOnly, isTrue);
+      expect(acoustic.controller!.text, 'private/silero.onnx');
       for (final label in [
         'Whisper 程序',
         'Whisper 模型目录',
@@ -240,6 +246,58 @@ void main() {
       expect(ui.preferences['whisper_model'], 'saved-small');
       await tester.pumpWidget(const SizedBox.shrink());
       ui.dispose();
+    },
+  );
+
+  testWidgets(
+    'optional acoustic model can be disabled without clearing the CTC model',
+    (tester) async {
+      controller.dispose();
+      final ui = _SaveUiController(api, root);
+      controller = ui;
+      ui.preferences = {
+        ...ui.preferences,
+        'local_alignment_model_path': 'private/ctc.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
+      };
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      final disable = find.byTooltip('不使用边界修整');
+      await tester.scrollUntilVisible(
+        disable,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(disable);
+      expect(
+        tester
+            .widget<TextField>(_field('句子音频边界模型（Silero ONNX，可选）'))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      expect(
+        tester.widget<TextField>(_field('英文文稿对齐模型（OMP ONNX）')).controller!.text,
+        'private/ctc.onnx',
+      );
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(ui.calls.single.preferences['local_acoustic_model_path'], '');
+      expect(
+        ui.calls.single.preferences['local_alignment_model_path'],
+        'private/ctc.onnx',
+      );
+      ui.saveGate.complete('服务设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 
@@ -261,13 +319,21 @@ void main() {
       tester.view.physicalSize = const Size(844, 600);
       await tester.pump();
       final save = find.byKey(const ValueKey('save-settings'));
-      Future<void> scrollTo(Finder target, {bool backward = false}) =>
-          tester.scrollUntilVisible(
-            target,
-            backward ? -350 : 350,
-            scrollable: find.byType(Scrollable).first,
-            maxScrolls: 30,
-          );
+      Future<void> scrollTo(Finder target, {bool backward = false}) async {
+        // Flush form/caret layout before scrolling. Saving deliberately keeps
+        // an activity indicator running, so do not wait for all animations.
+        await tester.pump();
+        await tester.scrollUntilVisible(
+          target,
+          backward ? -350 : 350,
+          scrollable: find.byType(Scrollable).first,
+          maxScrolls: 30,
+        );
+        await tester.pump();
+        await tester.ensureVisible(target);
+        await tester.pump();
+      }
+
       await scrollTo(save);
       await tester.tap(save);
       await tester.pump();

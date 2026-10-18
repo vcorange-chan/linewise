@@ -143,7 +143,12 @@ void main() {
           'routes': {'group_fragments': 'chosen', 'translate': 'chosen'},
         },
         {'draft-key': 'synthetic-api-key'},
-        {'whisper_model': 'saved-small'},
+        {
+          'whisper_model': 'saved-small',
+          'local_alignment_model_path': 'private/ctc.onnx',
+          'local_acoustic_model_path': 'private/silero.onnx',
+          'alignment_model_path': 'legacy/ctc.pth',
+        },
       );
       expect(first.notice, contains('服务配置校验通过'));
       final body = await File('${root.path}/settings.json').readAsString();
@@ -163,6 +168,9 @@ void main() {
       expect(reopened.serviceConfig['routes']['group_fragments'], 'chosen');
       expect(reopened.serviceConfig['routes']['translate'], 'chosen');
       expect(reopened.preferences['whisper_model'], 'saved-small');
+      expect(reopened.localAlignmentModelPath, 'private/ctc.onnx');
+      expect(reopened.localAcousticModelPath, 'private/silero.onnx');
+      expect(reopened.preferences['alignment_model_path'], 'legacy/ctc.pth');
       expect(nextApi.configuredKeys[reference], 'synthetic-api-key');
       expect(nextApi.configureCalls, 1);
       final configured = nextApi.configureCalls;

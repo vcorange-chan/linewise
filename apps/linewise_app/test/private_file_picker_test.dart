@@ -351,6 +351,14 @@ void main() {
     expect(inspections, 2);
     expect(picker.requestedType, FileType.custom);
     expect(await File(path!).readAsBytes(), selected.bytes);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final androidPath = await pickPrivateAcousticModel(workspace);
+    expect(picker.requestedType, FileType.any);
+    expect(picker.requestedExtensions, isNull);
+    expect(inspections, 3);
+    expect(androidPath, isNot(path));
+    expect(await File(androidPath!).readAsBytes(), selected.bytes);
+    expect(await File(path).readAsBytes(), selected.bytes);
   });
 
   test(

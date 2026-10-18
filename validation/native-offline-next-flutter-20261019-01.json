@@ -1,0 +1,993 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-18T18:14:26.3124582Z",
+  "branch": "codex/native-offline-next",
+  "basis_commit": "881cfc5",
+  "scope": "Independent next-version Flutter model configuration/import controls; not geek first release and not merged",
+  "dependency_resolution": {
+    "command": "flutter --no-version-check pub get --offline --enforce-lockfile",
+    "original_session": 5954,
+    "actual_exit_code": 0,
+    "log": "target/native-offline-validation-20261019-01/flutter-pub-offline-01.log",
+    "log_sha256": "aa7952192cd5c8456e3e7d5010372bec1e33603bd47f8915b73ef1c2f9253f33",
+    "lockfile_unchanged": true,
+    "package_config_sha256": "c7d855f672345e3c17676ae3361e7912a5630974cfed2bad6eed78ae5458ec8d",
+    "note": "Pub prints a generic Downloading packages stage label even in enforced offline mode; installed global cache used, no package upgrade"
+  },
+  "test_command": "flutter --no-version-check test --no-pub --concurrency=1 --machine",
+  "runs": [
+    {
+      "log": "target/native-offline-validation-20261019-01/flutter-native-model-tests-01.jsonl",
+      "log_sha256": "2d99032d9cb2513386ba3f3e8c37734f3c103108f7ca5db38ed27760a493260f",
+      "original_session": 6441,
+      "actual_exit_code": 1,
+      "passed": 52,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "Android subtitle selection avoids MIME filtering and copies supported files",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "unsupported subtitle selection is rejected before reading or copying",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "cancelled Android selection creates no private files",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "failed private copy never publishes the original-name callback",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "import name defaults to original selection and remains editable before submission",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "Android bin picker still checks the Whisper header before publication",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "model extensions are checked before either model importer reads bytes",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "ONNX selection waits for shared inspection of the complete partial",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "optional VAD selection uses the shared inspector and keeps failed imports private",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/private_file_picker_test.dart",
+          "name": "Windows retains custom extension filters for subtitle and both models",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "alignment model is checked as a complete private partial before publish",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "alignment validation failure retains the previous model and removes only the partial",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "incomplete alignment copy never reaches native validation",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "complete quantized stream publishes identical bytes in a private version",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "wrong format, incomplete header and short copy never publish a path",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/local_model_import_test.dart",
+          "name": "interrupted import keeps the previous model and removes the partial copy",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "blocked configuration restores queue polling and cancel before App is available",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "failed startup configuration keeps resume and new work blocked but cancel available",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "uncertain settings publication cannot bypass the guard through queue resume",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "short-flow does not inspect stale failure before resume ACK",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "admission frees UI for second input and never switches the selected course",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "Windows audio admission preserves the selected course and durable identity",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "runtime defaults are read once after settings without overwriting explicit preferences",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "runtime metadata failure does not disable service configuration or reading imports",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "new native TXT config does not reuse old Python model preferences",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "shared media.ffmpeg_not_configured rejection explains the missing tool without an accepted job",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "shared media.ffprobe_not_configured rejection explains the missing tool without an accepted job",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "lost audio ACK reads the original task before touching removed input",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "file speech admission failure shows actionable settings guidance without changing routes",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "lost ACK queries the original ID before opening a removed source",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "subtitle bytes and TXT/prepare transport preserve UUID and explicit configuration",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "name metadata does not resubmit an admitted UUID or change the business command",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "rename and delete bypass service restore and only hide after a successful revision ACK",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "course rename uses the returned display name without a new business request",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "named jobs expose only backend-authorized rename and list removal",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "legacy intent without receipt kind keeps business-result semantics",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "queue control bypasses blocked App reads, keeps CAS and never retries a conflict",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "startup exposes restored queue while local App reads are still blocked",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "late queue snapshot cannot overwrite a newer cancellation projection",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "UI follows allowed_actions, not a second permission table",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "queue page shows each persisted job stage without unrelated session percentages",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/processing_queue_test.dart",
+          "name": "ASR failure uses neutral engine guidance and actual HTTP or WS fields",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "native model settings replace manual program fields and do not reinterpret legacy models",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "optional acoustic model can be disabled without clearing the CTC model",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "save feedback stays visible and retry keeps the edited form on a small screen",
+          "result": "error",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "early settings uses separately arriving saved sources and never resets edits",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "failed service file read has a real retry without publishing empty defaults",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "learning failure exposes retry and leaves edited service fields alone",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "late secure read cannot refill a key the user typed and then cleared",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "secure read failure retries once in flight and preserves a replacement key",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_controller_test.dart",
+          "name": "cold start combines optional speech without rewriting either saved domain",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_controller_test.dart",
+          "name": "saved service settings and immutable key reference survive a fresh controller",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_controller_test.dart",
+          "name": "uncertain service rollback blocks new and retried dispatch until settings save succeeds",
+          "result": "success",
+          "skipped": false
+        }
+      ]
+    },
+    {
+      "log": "target/native-offline-validation-20261019-01/flutter-native-model-settings-02.jsonl",
+      "log_sha256": "e9db0f7ad2e7d3c2ae1161e5e8d777dcb03b8ca134935bde6e1e1f4882330311",
+      "original_session": 97204,
+      "actual_exit_code": 1,
+      "passed": 7,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "native model settings replace manual program fields and do not reinterpret legacy models",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "optional acoustic model can be disabled without clearing the CTC model",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "save feedback stays visible and retry keeps the edited form on a small screen",
+          "result": "error",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "early settings uses separately arriving saved sources and never resets edits",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "failed service file read has a real retry without publishing empty defaults",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "learning failure exposes retry and leaves edited service fields alone",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "late secure read cannot refill a key the user typed and then cleared",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "secure read failure retries once in flight and preserves a replacement key",
+          "result": "success",
+          "skipped": false
+        }
+      ]
+    },
+    {
+      "log": "target/native-offline-validation-20261019-01/flutter-native-model-settings-03.jsonl",
+      "log_sha256": "caef5abacbe470a09aade8aaabf835e7a1a9de65b39cec31c61e17180ddf9f5c",
+      "original_session": 12192,
+      "actual_exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "native model settings replace manual program fields and do not reinterpret legacy models",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "optional acoustic model can be disabled without clearing the CTC model",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "save feedback stays visible and retry keeps the edited form on a small screen",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "early settings uses separately arriving saved sources and never resets edits",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "failed service file read has a real retry without publishing empty defaults",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "learning failure exposes retry and leaves edited service fields alone",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "late secure read cannot refill a key the user typed and then cleared",
+          "result": "success",
+          "skipped": false
+        },
+        {
+          "suite": "C:/Users/1/Documents/OMP/working/native-offline-next/apps/linewise_app/test/settings_initialization_test.dart",
+          "name": "secure read failure retries once in flight and preserves a replacement key",
+          "result": "success",
+          "skipped": false
+        }
+      ]
+    }
+  ],
+  "failure_notes": [
+    "First round: 52/1/0; existing small-screen retry tap missed center y618 outside600px viewport after additional model row. All new acoustic import/UI-disable/cold-controller assertions passed.",
+    "Second round: 7/1/0; initial helper fix incorrectly waited for all animations while intentionally busy spinner kept animating. Preserved failure.",
+    "Final changed settings file:8/0/0 after explicit form/caret frame pumps and ensureVisible. No production or assertion weakening. Other four test files source unchanged and45 cases reused."
+  ],
+  "combined_distinct_passed": 53,
+  "combined_distinct_failed": 0,
+  "combined_is_not_single_full_app_run": true,
+  "analysis": {
+    "original_session": 5017,
+    "actual_exit_code": 0,
+    "items": 9,
+    "command": "flutter --no-version-check analyze --no-pub lib/src/workspace/controller.dart lib/src/workspace/platform.dart lib/src/workspace/local_model_import.dart lib/src/pages/settings_page.dart test/private_file_picker_test.dart test/local_model_import_test.dart test/processing_queue_test.dart test/settings_initialization_test.dart test/settings_controller_test.dart",
+    "log": "target/native-offline-validation-20261019-01/flutter-native-model-analyze-01.log",
+    "log_sha256": "48d670b0f23571bf8ff11c9897c2785942af8ae8418d31858c4bcb2859bc7769",
+    "result": "No issues found",
+    "reported_seconds": 146.2
+  },
+  "production_dart_changed_in_this_batch": false,
+  "source_snapshot_timing": "Final Dart/test revision before analyzer launch; exactly one test helper changed since first five-file test run, both failed logs retained",
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/analysis_options.yaml",
+      "sha256": "42dffab3e4a02a3c3724e40394dbafba6bd355fd7d1d4b8f01f26cd5e89a2d95"
+    },
+    {
+      "path": "apps/linewise_app/flutter_rust_bridge.yaml",
+      "sha256": "d2d2397b44e2fc019dd7a6c0594a06cdeb11de8de9805b73bd39d42881298a30"
+    },
+    {
+      "path": "apps/linewise_app/lib/main.dart",
+      "sha256": "ce1386dec682aaa50a79af49780d7a4a6b75e476ced9b4b91ac1567681ea37f3"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/app.dart",
+      "sha256": "ad5dc5188e64a49964effa9e54245115ddb8084e4efe4cfa11f824a31814b593"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/bridge/bridge.dart",
+      "sha256": "2910bf732fc48d6b7ec0340394ffbf74ba2c5cf4893dad2b527b53b1e80e0020"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/bridge/commands.dart",
+      "sha256": "c17110c83d8ddd77fb83092e3cf123f14d7fc8cbc44a213405ecdfd59cbf0c22"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/bridge/events.dart",
+      "sha256": "b44013322e1e0b352e541939c6269444e2860e0a0fd84a7f4f25252db9220325"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "sha256": "3442eb65eaf8dff48804373cd4b8f487710d88abb4e60116392154789b9d5a56"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/progress_page.dart",
+      "sha256": "048112a05e9f285b484886bee2c4c1166f013c86cb82a88a19dfc7178a4b2adf"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/recall_page.dart",
+      "sha256": "3e012326bc7c10316bc30ab105b8121e723f831bf4bdb06da06b6cf250dfe67c"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/review_page.dart",
+      "sha256": "ddaa7923a5e86f277a9014c8726e62f5a3bede0408064f4dd447fb7e6aac5cba"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+      "sha256": "7ed8ffd50cf1473a0e2de489f51d8f0a418cb9ef20c0d70ad986b01161ef695d"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/study_page.dart",
+      "sha256": "96ab21ef3ca394618cd866bef1a7a8702e7e0ff441dd896585263851e9a23612"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/echo.dart",
+      "sha256": "40930a316165cd752770cf3e6401d98d712b3fe9ecdf5c8c5e1436b0ef7ec06f"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/events.dart",
+      "sha256": "3d37ea6d2f7828817224394c92107b63edf5602eb8e4a868cbdff2d33a8f858b"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/events.freezed.dart",
+      "sha256": "cde7265a2716b0470e87fde3d2ff4f1da308f23731ceb7ca4c51e6004c7c3c6c"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/handshake.dart",
+      "sha256": "24f6f1caf37cc2bc1d99c62906cdec1d2c60034428e8c3a2dad987485aee57da"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/session.dart",
+      "sha256": "382060871fcde978f10427550c9b6a3bb960ac00f62ba6cc7105a25039b49b95"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/workspace_events.dart",
+      "sha256": "b29fd6af87fce2072f8b4515f09e0d322064eee65a4f514e7bea757364e4a0e2"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/api/workspace_events.freezed.dart",
+      "sha256": "e1a38c09371f713a97503d586bd3e883bf4b978c8a84ae0bb78e04d36607ffac"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.dart",
+      "sha256": "ffdfd17c7002ecf60136a17ca332feca5a64f093011f7f03decda3d297d98c90"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.io.dart",
+      "sha256": "028c0a83a0a77e27c4583a145dbbba67e001e265f5179e747a47c3643f156af6"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/rust/frb_generated.web.dart",
+      "sha256": "b7fb154e9a12cee94d7a8fecee3a13a266c6a128a60b1c4f8862e7bcb8a80629"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/command_palette.dart",
+      "sha256": "4f4cd63fcd8998afb6cf97ab2e21d16d876b5bdc199d209d4b596a9c6bfdb3df"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/nav_model.dart",
+      "sha256": "e003c61381f46ba444649a9541b1a1d263b9edf33f440b50587ba8e990e06109"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/shell_scaffold.dart",
+      "sha256": "07302dab3eb380d79faae3f9c7c270511075c276ef129e2f0e39aa2afde7e234"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/widgets.dart",
+      "sha256": "0b6e8c86caf6e3d5bf3a270ba35243292aff9eee4ef400b88cd60cc061752a49"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/theme.dart",
+      "sha256": "4f17f1a7c798108e391fde162ee51190f596ab9696748bc797a600d0be46034b"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/widgets/voice_answer_input.dart",
+      "sha256": "520b6c0eb199fb627a1051571fd89c5d8bd1aa7d70cbb546de1d67b03dfbb423"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "e08ff33707b318391dc23ac83db517f7545c62f48fba22c3eb66f3ca3ad89acd"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/local_model_import.dart",
+      "sha256": "3a802d972a5cdd268cd9cdfd2284a810e96b064fc9d0078c6fa5991c7549d52a"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart",
+      "sha256": "ef038be3c5e36c958f62d337e178ad77917df3c877d9559654f0406a29176918"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/native_commands.dart",
+      "sha256": "252a26e32620c31f7143a205533986cc11fbc598448e9de780e80cc105edfb7a"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/native_range_events.dart",
+      "sha256": "6816bc8048874b7f07f6dd51e591a0f30a1234fe6bd9a6dd1bedf6c85f2cdc40"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/native_runtime_lifetime.dart",
+      "sha256": "5cad810442e6936829d6206fd92dde7defc918a75aaf0c69243e70a1d9167f10"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/outbox.dart",
+      "sha256": "0a30fafd636a94db1de798cf42fc950cd934c8074549f345568fa5c6aa73feb5"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "2df24573e1ba00d085dd6dcd1e2debec26cd6d3ca2bc2a470a320601830148e6"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/playback_events.dart",
+      "sha256": "6ef3b60527d8bb680e57405714418e2a3b61acdb5eec571cf678a48495adeea8"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "sha256": "ad0719ba64eef0d44a670920e107b7384f65a6678397aafd0a51014b6fc2cafc"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+      "sha256": "023b318462d6a287745a01c8fc8b2d951891e80b10aa6d34d15e40a5a2b18dae"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/realtime_dictation.dart",
+      "sha256": "d6bbb7dcc0f1d7ce828e83ee2fb6845f067f804843234843631500b2bafdb93e"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/service_models.dart",
+      "sha256": "2fdf1302117a8b96120c6e63c64c02b71c2db14e4317cdb91d09d4cf066c0907"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/session_lifetime.dart",
+      "sha256": "64dc4f9092cd4585f5a673919e1bc4899e498ae64e288d5a370bf511da91e501"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/settings_store.dart",
+      "sha256": "916abee8e9caaddaba242d19b4f7b59a77468772eef091e86df8b58ba03358f1"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/speech_settings.dart",
+      "sha256": "a0ac49756a4031b305271739e5faa44fca4ec2c2774c3293beeb222af7db7216"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/ui.dart",
+      "sha256": "a2eee841e094cd597b3f5ca39a227140c4d2af4dcf9309f55c42807f0620f6cc"
+    },
+    {
+      "path": "apps/linewise_app/pubspec.lock",
+      "sha256": "dadc6cdf08e387e7da0b75f05bcd4689435b8ac9c1643474f5006fd7fff9e2b2"
+    },
+    {
+      "path": "apps/linewise_app/pubspec.yaml",
+      "sha256": "e3adbdd8234857e71d5b9cc44ff3a56a1371537580a08a52b59d9ca3255e9ed6"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/analysis_options.yaml",
+      "sha256": "6cb5ec6808a5fd2a2acc4a866cff8761f34efa536f691219251f93688ffa8f53"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/bin/build_tool.dart",
+      "sha256": "12b0b44884ee36164b2f71111efc859b1fb0b5d690bb68c8213074e9dfe38e90"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/build_tool.dart",
+      "sha256": "363b9137fcffb4d0a2b15b869cd6e8ebacf7ec13a36b8b3ae808304f12c17684"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/android_environment.dart",
+      "sha256": "c163291b92c1a4b24e4549642a6cda6f3ab524a59d8370dacf1589547dccf737"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/artifacts_provider.dart",
+      "sha256": "46ef875c9191acfb3f06625bf0d3e2d5da5f6fb12bd36f9bb59f20d2edfadc0d"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/build_cmake.dart",
+      "sha256": "4eb4b5f884d3688421876b8713456f68c51fbbdf4ff56ae059109fdc5897fb4b"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/build_gradle.dart",
+      "sha256": "63e63418216565bae8b1e1c3fa50b8c872f7706b689d2b5b11f6e2d6e3a66349"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/build_pod.dart",
+      "sha256": "eef48296bfbce61164c71596775c4400f6a15441d7895dbca1f7f264746f53e7"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/build_tool.dart",
+      "sha256": "8f93b6df784f67375568775de72641a3e32e25cdca89a798bf603615ef1e9d55"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/builder.dart",
+      "sha256": "aee9a3fd54f2f8f1901948c1b4a3cf32f6775653817d93881ca90c28fab18570"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/cargo.dart",
+      "sha256": "dbd19f431dc2a3347b64b23c06929e88d0ae0077b173e70016648b20b5e67741"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/crate_hash.dart",
+      "sha256": "4fbe239a8d42faede8c23b57721159980ea57bba21f5f003abc3bec6bf352f68"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/environment.dart",
+      "sha256": "5b6cc946e545e78928b15ffb7eec6a7ea73227f1e3c0aa85323d42cf3e4147cb"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/logging.dart",
+      "sha256": "a9040b71b546027bc22fdee1f4367f8bbabc1a2c9ed89f8e821bc3565e97f3d0"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/options.dart",
+      "sha256": "abcf4e0afb96058a074e53fe797518c47c589e4440df0afb262d27dd25e98381"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/precompile_binaries.dart",
+      "sha256": "3148e241cb33c663b58b4ad6e80c98e7ac91ef6f8dc155b6c155fbe256a80578"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/rustup.dart",
+      "sha256": "71bad604676b01a01659c87b5c21b8d4240cd579b0b83e7549654fb694fd2334"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/target.dart",
+      "sha256": "b505360f9624059c9ce3ebcf478336a6e1cf3a308396787519baef55798b2aa2"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/util.dart",
+      "sha256": "7baa9fff80a3da72383698f1205b17c96e8acb5b7499413072ba70a371852a0a"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/lib/src/verify_binaries.dart",
+      "sha256": "1f26883a2cc42ce868512f7633cfc145753340cfc4f8012b5507dcbee23361d1"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/pubspec.lock",
+      "sha256": "d16c36cbd3089b521fab03a8ced72e46f768021438486835233a1f655913372a"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/cargokit/build_tool/pubspec.yaml",
+      "sha256": "b49e13fa7bd97fc05b9ff40eb58ae749981c1b7f1ca81b7ef54db542c1c04d3f"
+    },
+    {
+      "path": "apps/linewise_app/rust_builder/pubspec.yaml",
+      "sha256": "f8eee67e7df31d280ecba3cfddbcd646ff561fde8dc9ae01444cecbf05438feb"
+    },
+    {
+      "path": "apps/linewise_app/test/android_queue_transport_test.dart",
+      "sha256": "959e4972bb6801868fa62be59118e54cc64519bd3a940ee3a8de71d987f9e1fc"
+    },
+    {
+      "path": "apps/linewise_app/test/boundary_test.dart",
+      "sha256": "b0bf736deb10bfdcd29fc39488644ea286d79eb75990976ca23bb545eeab4a12"
+    },
+    {
+      "path": "apps/linewise_app/test/local_model_import_test.dart",
+      "sha256": "86eaec0d02d0bb8ea14593af50e19c46d5ed2f8c889fae4f77270981708359b7"
+    },
+    {
+      "path": "apps/linewise_app/test/media_configuration_failure_test.dart",
+      "sha256": "8887f434420f4d1736801f3a2c5cebaca2e94f6f913ef601bb5893882dd11b5f"
+    },
+    {
+      "path": "apps/linewise_app/test/media_kit_native_mode_test.dart",
+      "sha256": "fb2a52dfbc062779deb0d230dd60a5bac9220f0a6591bdc4515a45cb8c6c1ccd"
+    },
+    {
+      "path": "apps/linewise_app/test/media_kit_projection_test.dart",
+      "sha256": "8ad3d734fb16d8c9c8abecadbcf6b10cf4c2d8e432cb1aee5611eb6270e70c10"
+    },
+    {
+      "path": "apps/linewise_app/test/native_audio_success_contract_test.dart",
+      "sha256": "d2243d3c739b8d1abe9761ac6df64117e35ff5616f265839ae9f43b0fe74206d"
+    },
+    {
+      "path": "apps/linewise_app/test/native_bridge_test.dart",
+      "sha256": "fce0a05e81c5f474133b0fbde82b502d1d74302d818e6d5eebff759d3690b24c"
+    },
+    {
+      "path": "apps/linewise_app/test/native_button_test.dart",
+      "sha256": "745a88d91f13d2ee8a2032c52abd7d78eb6df778bb61f37ecc82b471ad19ce5e"
+    },
+    {
+      "path": "apps/linewise_app/test/native_commands_test.dart",
+      "sha256": "7a9ef9be1da7a3c953de861119a45a8453feba295d3ed4339cf3aebd07f5bd90"
+    },
+    {
+      "path": "apps/linewise_app/test/native_default_startup_test.dart",
+      "sha256": "53416180cd55944fa16bdfe22c749c2fbfddc991fa1ef2a0b839f5b5fad57dd9"
+    },
+    {
+      "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "sha256": "4ea92e6429e4d7bcf0607c296d60375acc7d2ccabd81cd4c8c0ac40522055b57"
+    },
+    {
+      "path": "apps/linewise_app/test/native_import_test.dart",
+      "sha256": "4f12bf57b10872632bb3f7979110611669e3f6e56ed1df3b4bbebc465f9b635d"
+    },
+    {
+      "path": "apps/linewise_app/test/native_material_evidence_contract_test.dart",
+      "sha256": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939"
+    },
+    {
+      "path": "apps/linewise_app/test/native_media_fixture_test.dart",
+      "sha256": "e37a959b7a6212f844551a03fcd636a80b9cba6c813fc0a78c942ca7479f92c5"
+    },
+    {
+      "path": "apps/linewise_app/test/native_media_memory_protocol_test.dart",
+      "sha256": "3af387f24971ec4e2a10fe320ff3d87053d9f0d05522ae489bb8806447540166"
+    },
+    {
+      "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+      "sha256": "b571e776c97add020249b03a510e7428a411dc621b3a44e77f4928b08f86b21f"
+    },
+    {
+      "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "sha256": "31077f6789523ad5ecce6216c91093de1e2bfcf86d4d22051ff6dcd3ae192f5f"
+    },
+    {
+      "path": "apps/linewise_app/test/native_range_events_test.dart",
+      "sha256": "98da4cb9d015a73a731fbbe2297248b1f11d8db96a0c7c09be96a677c562add6"
+    },
+    {
+      "path": "apps/linewise_app/test/native_runtime_lifetime_test.dart",
+      "sha256": "6dd769f91d9ec8ad875238dc0d2b0aeda8aaf84429f2a4977b179cfa21a37716"
+    },
+    {
+      "path": "apps/linewise_app/test/native_speech_transport_test.dart",
+      "sha256": "2d71a682f6b5d16665c92b200d76476ae93042acbe2f5700dc973172d3a0fb73"
+    },
+    {
+      "path": "apps/linewise_app/test/native_subtitle_format_contract_test.dart",
+      "sha256": "adec07eee1f86cb5b65f4969b9b63a09ecb5ac0c9d7a71d80932d983334e14f2"
+    },
+    {
+      "path": "apps/linewise_app/test/native_transport_contract_test.dart",
+      "sha256": "0221eccd9f6b800c16f9bd6d5cb1cdee58e0c747fb1e01c0324c1366b768ecf2"
+    },
+    {
+      "path": "apps/linewise_app/test/native_workspace_events_test.dart",
+      "sha256": "160f1508a137089cb46fa249385ff73d6ab9c6f9da8b0202fa07943797e0bfaf"
+    },
+    {
+      "path": "apps/linewise_app/test/outbox_completion_test.dart",
+      "sha256": "99f4234cabba47e4775b17483af5899a7ae7b873c1ee39fcdce7f96efe3a3999"
+    },
+    {
+      "path": "apps/linewise_app/test/outbox_test.dart",
+      "sha256": "f313faa32e200c91531b353666a41895d861764a8c00e4e1a38b61c22fd31721"
+    },
+    {
+      "path": "apps/linewise_app/test/playback_events_test.dart",
+      "sha256": "466dad03fa57fa96ca0961e941e89967deae3d6c5c19788c52290a68cf9669f5"
+    },
+    {
+      "path": "apps/linewise_app/test/playback_text_test.dart",
+      "sha256": "ee4dc6adaf6e583dfaf1d82e282a4f7088cf61f7351b4211df6249fcd543ed43"
+    },
+    {
+      "path": "apps/linewise_app/test/populated_viewport_test.dart",
+      "sha256": "31a3d7bb232fbd9e9b6b756827200ab9a203c96525720638e9e466661d5aefed"
+    },
+    {
+      "path": "apps/linewise_app/test/private_file_picker_test.dart",
+      "sha256": "1874a0dfa42f0baaadfa41ce74bb5b1a1ee74f0f9c55e4a9eb32873de5071e1b"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "sha256": "5e220cae0512bc4041d4995ebbc2f1a8da382491853929fe400e86990e8e33fb"
+    },
+    {
+      "path": "apps/linewise_app/test/service_model_picker_test.dart",
+      "sha256": "db6a42facbe513241a3141269bcc6c99fd172cf4a11733a5cf2e5cdeee84f2c5"
+    },
+    {
+      "path": "apps/linewise_app/test/settings_controller_test.dart",
+      "sha256": "a6a9582f9c4b11a5a44b400b6544348e15268f8fb0aaa552b116d708dc843e11"
+    },
+    {
+      "path": "apps/linewise_app/test/settings_initialization_test.dart",
+      "sha256": "ead95223257cc6e4d205e50c4a70676c7aa43e2faa9b271239246b825d9411f0"
+    },
+    {
+      "path": "apps/linewise_app/test/settings_store_test.dart",
+      "sha256": "95fcfeb410df6eb8d43571c165a69814f7383ccaa2e4815f2335a5b70909d303"
+    },
+    {
+      "path": "apps/linewise_app/test/small_screen_layout_test.dart",
+      "sha256": "77a6853e8167d8b7eece89d35916227115fb0f6dd685099e0cd8474eba5d0bc7"
+    },
+    {
+      "path": "apps/linewise_app/test/speech_settings_test.dart",
+      "sha256": "1ebda2666e214b94ff20968f3a6d4e2b273213758f41bbb31c8dae6a6ae65788"
+    },
+    {
+      "path": "apps/linewise_app/test/validation_lifecycle_test.dart",
+      "sha256": "a7afa2a4a0470414ace6ca0935b2df107fa4ec096b796160815be4b2b1a89999"
+    },
+    {
+      "path": "apps/linewise_app/test/voice_answer_input_test.dart",
+      "sha256": "991ecc756031c52ce12d3c77a4465492ed4db17dd75e4dd7fe891a2983756b74"
+    },
+    {
+      "path": "apps/linewise_app/test/widget_test.dart",
+      "sha256": "92e234bfec886b707302061e107055fdf18e29fc80ff23fce9af54e4ad6de710"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_close_test.dart",
+      "sha256": "1e97fe1db475842f4684027e0c45a1ac73ed962611477c8a6fd5943d44dc97d2"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_events_test.dart",
+      "sha256": "5a9062eba90fcb831378dcaeafe7fddef1c6bb67ff39e41d8aa77eafdf102eff"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_start_test.dart",
+      "sha256": "9c6c8cfffded01da674a5321893e1bf55ffc195ec267509bad1236ba0a4175bf"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_test.dart",
+      "sha256": "39f2e1c374a23af38dba40830738a3fe0e25ab96cfed33cd76d3fb9e4ab775b7"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_bridge_contract.dart",
+      "sha256": "6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_media_fixture.dart",
+      "sha256": "e86dc8f55b64059d8563867711489a28e340f36f32979b1c5d8d8fe0316a9b6f"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_media_memory.dart",
+      "sha256": "c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f"
+    },
+    {
+      "path": "apps/linewise_app/tool/android_short_flow.dart",
+      "sha256": "93b38127949ad034f4e88bdcf9a63471fbf85863ccdf12c20d35dc8624613424"
+    },
+    {
+      "path": "apps/linewise_app/tool/native_range_functional_validation.dart",
+      "sha256": "e10c49af9a1e0debfd924a9f975d140a732a0528dbd4263427d9419a4a5e590c"
+    },
+    {
+      "path": "apps/linewise_app/tool/native_validation.dart",
+      "sha256": "b03586cc0b1690deb41c97a9142d9eac836eb9d465ad22193e8df0611ba8db75"
+    },
+    {
+      "path": "apps/linewise_app/tool/pause_boundary_validation.dart",
+      "sha256": "77dcaf275d39ae0b92e0031048dcba88c98b9410345f4cb3dbb055b8dc7566bf"
+    },
+    {
+      "path": "apps/linewise_app/tool/processing_action_wait.dart",
+      "sha256": "f2364f3fb9b74c850366ea865ad1bca1e263e41971aad23610048da424586e5d"
+    },
+    {
+      "path": "apps/linewise_app/tool/windows_short_flow.dart",
+      "sha256": "38451961893ef3009707209d58833e3614ed14a398809867639eb2623bdad3bc"
+    }
+  ],
+  "source_unchanged_after_analysis": true,
+  "model_or_ort_loaded": false,
+  "real_shared_inspector_invoked": false,
+  "android_sdk_or_gradle_invoked": false,
+  "client_package_build": false,
+  "api_request_or_user_secret_read": false,
+  "android_model_or_device_validation": false,
+  "manual_listening": false
+}

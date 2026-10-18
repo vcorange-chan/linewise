@@ -13,6 +13,8 @@
 
 ## 当前实现与验证状态
 
+- **Flutter定向批已通过**：本树`pub get --offline --enforce-lockfile`actual0，锁文件未改；共用模型复制/失败清理、Windows/Android选择器、可选VAD关闭、NativeTextFile配置和新控制器重开读取模型路径，共53个不同控制组合通过。首轮原6441为52/1/0；旧小屏保存重试按钮未完全入屏，修测试时首次误用全局动画settle（原97204为7/1/0），再改为明确表单/光标布局帧及ensureVisible，原12192设置文件8/0/0；不改生产、不放宽断言，其他4文件45项复用首轮通过。9个受影响Dart文件定向analyze原5017 actual0，124源码输入前后未变。正式`validation/native-offline-next-flutter-20261019-01.json`。没有构建客户端、启动Android SDK/Gradle、运行模型或请求云服务。
+
 - **入口与冷重开补验已通过**：独立headless/FFI全功能Rust检查原50455 actual0；已存在的声学范围控制加强为实际关闭并重新装配App/SQLite，50ms余量内书签恢复、原词100ms证据不变，actual chunk33dc5c 1/0，不重复计新增案例。收条`validation/native-offline-next-entries-20261019-01.json`，提交ac28c90。
 - **Android薄桥控制已通过**：沿已有Align permit/LocalCtc/JNI单次同步调用透传可选模型及不透明策略，CTC返回后共用媒体VAD尾处理；不新增阶段、队列或退出协议。独立standalone Kotlin/JVM实际9/0；Rust实际5/0，FFI all-features/all-targets严格Clippy0。真实JNI函数体纳入host-test编译，宿主runtime绑定明确unsupported；新增host分支缺Result类型的首次E0282失败保留，补显式类型后同组5/0。`javap`确认JNI为long+8个String→byte[]。未启动Gradle/SDK/模型，未编译含Android系统类的NativeStageRunner；尚未交叉编译、打APK、跑真机或真实Silero模型。正式`validation/native-offline-next-android-20261019-01.json`。本批仍不合并首版。
 
@@ -37,7 +39,7 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 ## 仍需完成
 
-- Flutter新增模型控制/设置接线的分析与定向测试；Rust core/media/bootstrap/storage/FFI既有控制已通过，详见上方收条。
+- 包装原生运行组件并在无Python子进程环境完成真实短链；Rust和Flutter定向控制已通过，详见上方收条。
 - 模型短样本验证窗口（需root安排资源，不并跑发布构建）。
 - 原生Whisper词戳不可靠时的明确降级；不冒用旧Python词戳能力。
 - Android实际交叉编译与VAD模型打包/运行能力；不改生成FFI或Windows系统unsafe封装。
@@ -67,7 +69,7 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 模型路径在受理时解析/哈希并保存，不随活设置改变；模型、ORT或能力缺失均不转Python。Windows/Android设置共用可选Silero导入及关闭按钮，复用私有ONNX复制与Rust轻量检查；只收集路径，算法不进Dart。Rust检查复用已有有界ONNX容器读器，确认输入输出/无外部权重引用及hash，不加载ORT。Android源码能力现已接既有JNI，实际模型运行尚未验证。
 
-该第三批已静态格式/diff检查。独立树尚无pub get，Dart格式命令提示flutter_lints包未解析；格式退出0不等于analyze通过。没有运行Flutter、模型或Rust编译，仍等待主线资源窗口。
+初次第三批提交时的历史状态：只有静态格式/diff检查；当时独立树尚无pub get，Dart格式提示flutter_lints包未解析，格式退出0不等于analyze通过。随后已完成上文Rust与Flutter定向验证；真实模型及人工试听仍未完成，不以控制夹具代替。
 
 ## 资源窗口后的最小验证顺序
 
