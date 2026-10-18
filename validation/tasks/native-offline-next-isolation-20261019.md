@@ -4,6 +4,10 @@
 
 ## 最新状态（真实模型批次已提交）
 
+睡眠窗口后续：独立原生分支`b2a87ff`已完成Android ARM64/x86_64实际链接、ELF/16KiB/JNI导出和全部媒体Kotlin编译，267输入前后不变；其Windows原生包按新提交另行冻结构建。另树`codex/native-media-preservation`的`b8fffe4`已验证原始PCM/Material证据绑定与清洗重制保留范围：媒体4项、Native Alignment7项及四crate严格检查均退出0、242输入不变。两个分支**仍未合主线，彼此也未混入冻结安装包**。
+
+真实回退控制已在主线提交`f6823ab`：从关闭的schema20模型测试库只读备份私有副本，固定首版2c5程序明确拒绝打开，版本和34表内容及原件/音轨摘要未变；不写回user_version、不重发、不操作用户安装。见`validation/windows-2c5e7a2e-future-schema-rejection-20261019-01.json`。这证明版本拒绝有效，不代表20库能直接由19客户端回退读取。
+
 独立分支`e66ebdb`/`2c36f54`已保存真实模型证据：6.763秒短样本CTC＋Silero得到3句15词；48.144秒跨20/40秒窗口得到21句105词，两者首次执行与同UUID新进程冷重放均实际退出0，原件、输入和模型摘要不变。Silero的真实recipe与模型SHA已核，未把可选降级算作VAD通过。跨窗headless实测峰值约1.03GiB；这是短样本原生进程，非完整App或长课性能结论，也不受400MB优化目标阻塞。句子仍有`no_quiet_end`质量标记，不强制扩张、不代签听感。
 
 Whisper按约定只运行一次：原生worker＋约60MB GGML转录15词、保存原件并退出通过，**有效词戳仍0**，明确降级；不换模型或重复运行以补绿。用户运行链的PATH仅System32，未使用Python；开发验证工具仍可使用Python。
