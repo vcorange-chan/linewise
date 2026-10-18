@@ -31,8 +31,8 @@ pub struct SileroConfig {
     pub policy: BoundaryPolicy,
 }
 
-fn ort_error(error: ort::Error) -> OnnxCtcError {
-    OnnxCtcError::Runtime(error.to_string())
+fn ort_error(_error: ort::Error) -> OnnxCtcError {
+    OnnxCtcError::Invalid("silero_onnx_runtime_failed")
 }
 fn invalid<T>(code: &'static str) -> Result<T> {
     Err(OnnxCtcError::Invalid(code))
@@ -154,8 +154,11 @@ pub fn refine_audio(
         }
         start = end;
     }
-    // Reject concurrent replacement; the raw provenance identifies loaded bytes.
-    if file_sha256(&config.model_path, &control).map_err(media_error)? != config.model_sha256 {
+    // All inference is complete. A late cancel cannot erase completed evidence;
+    // bounded identity verification still rejects concurrent model replacement.
+    if file_sha256(&config.model_path, &ProcessControl::default()).map_err(media_error)?
+        != config.model_sha256
+    {
         return invalid("silero_model_identity_changed");
     }
     let anchors = subtitle
