@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **清洗降级批次已完成整体验证，待同源新包。** 正常主机完整Rust778通过/0失败/18显式忽略、107个父测试目标、严格Clippy0，502输入前后不变；计数排除测试辅助进程重复输出。完整Flutter232/0/32、整App分析0，157输入不变；其后只更新原环境skip的native合同旧Strip期望并单文件分析0，真实DLL/headless合同待新包。正式 `validation/basic-cleanup-adoption-20261019-01.json` 与 `validation/basic-cleanup-full-client-20261019-01.json`；首轮沙箱权限失败、第二轮过时fixture失败原件保留。规则见 `validation/tasks/basic-cleanup-adoption-20261019.md`。本机分支不合并，人工0/5、总检查点46/65不变。
+
 - **a62fc15 自动媒体衔接已提交，清洗降级批次回归中。** 音频导入/Prepare复用已有媒体完成尾部，保存媒体后才写完成收条；失败保留识别/翻译，重试不新增模型调用。定向Rust10项、Dart32项和相应strict/analyze已通过，见 `validation/audio-media-completion-20261019-01.json`。root当前进一步收窄新清洗候选权限，核心6项和preparation集成7项通过；完整Rust运行中，完整Flutter232/0/32与分析0已实际结束。未把未完成构建写为通过。
 - **8509安装版正常冷启动已补实证。** 窗口×关闭29304实际退出0，Explorer重开同一安装EXE为29620；课程两句、译文、第2句游标、文字两模型/四用途、豆包文件与听写两用途及三张遮罩凭据均留存。第2句可播放后自然暂停，切连续保留第2句与暂停状态并可直接播放；完整往返/听感仍未代签。见 `validation/windows-8509-install-and-gui-20261019-01.json`。Android8509构建、保数据安装、默认启动及Home返回已通过并提交d2cd3a7；下方‘整包中’属于此前时点。
 

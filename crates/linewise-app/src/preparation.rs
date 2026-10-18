@@ -21,6 +21,26 @@ pub struct PrepareCourseRequest {
 struct Translation {
     translation: String,
 }
+
+fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<&'static str> {
+    match error {
+        AppError::ResponseFormat(_) => Some(if verification {
+            "核对结果格式未通过，已保留原句"
+        } else {
+            "编辑响应格式未通过，已保留原句"
+        }),
+        AppError::Provider(_) | AppError::ProviderDetailed(_) | AppError::Ambiguous(_) => {
+            Some(if verification {
+                "本次修改未完成独立核对，已保留原句；未自动重发请求"
+            } else {
+                "本次可选清洗未完成，已保留原句；未自动重发请求"
+            })
+        }
+        // Cancellation, damaged raw evidence, changed identity and persistence
+        // failures are not a model's optional suggestion and stay strict.
+        _ => None,
+    }
+}
 impl App {
     /// Preparation consumes the text registry only. Changing a file-ASR route
     /// must not change its admission or completed-business service identity.
@@ -45,6 +65,65 @@ impl App {
         .await?;
         self.check_cancelled()?;
         Ok(result)
+    }
+    async fn cleanup_candidate(
+        &self,
+        language: &str,
+        sentence: &linewise_core::Sentence,
+    ) -> Result<(Option<EditScript>, Option<String>), AppError> {
+        let reject = |reason: &str| Ok((None, Some(reason.to_owned())));
+        // Keep the original request bytes, task identity and saved-raw replay.
+        // Only adoption of a new suggestion becomes narrower; no extra retry.
+        let script: EditScript = match self
+            .recorded(serde_json::json!({
+                "operation":"rewrite_sentence", "language":language, "sentence":sentence
+            }))
+            .await
+        {
+            Ok(script) => script,
+            Err(error) => {
+                self.check_cancelled()?;
+                return match optional_cleanup_failure(&error, false) {
+                    Some(reason) => reject(reason),
+                    None => Err(error),
+                };
+            }
+        };
+        if linewise_core::validate::validate_edit_script(&sentence.raw_text, &script).is_err() {
+            return reject("编辑格式未通过，已保留原句");
+        }
+        if enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns).is_err() {
+            return reject("修改超出允许范围，已保留原句");
+        }
+        if let Err(reason) =
+            linewise_core::basic_cleanup::check_candidate(language, sentence, &script)
+        {
+            return reject(reason);
+        }
+        let edited = apply_edit_script(&sentence.raw_text, &script);
+        if edited == sentence.raw_text {
+            return Ok((Some(script), None));
+        }
+        let verdict: EquivalenceVerdict = match self
+            .recorded(serde_json::json!({
+                "operation":"verify_equivalence", "language":language,
+                "original":sentence.raw_text, "edited":edited
+            }))
+            .await
+        {
+            Ok(verdict) => verdict,
+            Err(error) => {
+                self.check_cancelled()?;
+                return match optional_cleanup_failure(&error, true) {
+                    Some(reason) => reject(reason),
+                    None => Err(error),
+                };
+            }
+        };
+        match verdict {
+            EquivalenceVerdict::Pass => Ok((Some(script), None)),
+            EquivalenceVerdict::Mismatch { .. } => reject("语义核对未通过，已保留原句"),
+        }
     }
     pub async fn prepare_course(
         &mut self,
@@ -113,38 +192,7 @@ impl App {
                 stage: Stage::Rewrite,
                 percent: (index * 100 / material.sentences.len().max(1)) as u8,
             })?;
-            let script:EditScript=self.recorded(serde_json::json!({"operation":"rewrite_sentence","language":material.raw.lang,"sentence":sentence})).await?;
-            let mut fallback = None;
-            let accepted = match linewise_core::validate::validate_edit_script(
-                &sentence.raw_text,
-                &script,
-            ) {
-                Err(_) => {
-                    fallback = Some("编辑格式未通过，已保留原句".into());
-                    None
-                }
-                Ok(()) => match enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns) {
-                    Err(_) => {
-                        fallback = Some("修改超出允许范围，已保留原句".into());
-                        None
-                    }
-                    Ok(()) => {
-                        let edited = apply_edit_script(&sentence.raw_text, &script);
-                        if edited == sentence.raw_text {
-                            Some(script)
-                        } else {
-                            let verdict:EquivalenceVerdict=self.recorded(serde_json::json!({"operation":"verify_equivalence","language":material.raw.lang,"original":sentence.raw_text,"edited":edited})).await?;
-                            match verdict {
-                                EquivalenceVerdict::Pass => Some(script),
-                                EquivalenceVerdict::Mismatch { .. } => {
-                                    fallback = Some("语义核对未通过，已保留原句".into());
-                                    None
-                                }
-                            }
-                        }
-                    }
-                },
-            };
+            let (accepted, fallback) = self.cleanup_candidate(&material.raw.lang, sentence).await?;
             let cleaned =
                 crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
             prepared.push((id.clone(), accepted, fallback, cleaned));

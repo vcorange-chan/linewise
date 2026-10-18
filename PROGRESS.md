@@ -1,5 +1,7 @@
 # 六阶段进度
 
+2026-10-19 清洗降级批次收口：**完整Rust778通过/0失败/18显式忽略、严格Clippy0；完整Flutter232通过/0失败/32环境跳过、分析0。** Rust502输入和客户端157输入各自前后不变，排除辅助子进程重复计数；旧沙箱与旧fixture失败不删除。对应 `validation/basic-cleanup-adoption-20261019-01.json`、`validation/basic-cleanup-full-client-20261019-01.json`。源码将连同a62fc15媒体自动衔接固定为同一版本，复用两端现有缓存整包；当前8509仍为上一候选，不把新源码验证冒充新安装包通过。固定检查点仍46/65=70.8%，人工0/5。
+
 2026-10-19 后续实证：8509 Windows正常关闭/冷重启后，课程、翻译、句子游标和所有已配文字/语音用途继续保留；Android8509已保数据更新并默认启动、Home返回同进程，分别见 `validation/windows-8509-install-and-gui-20261019-01.json` 与 `validation/android-final-integration-8509ec3b-20261019-01.json`。自动音频衔接a62fc15已提交；新清洗权限/回退批核心6项、集成7项通过，完整客户端232通过/0失败/32环境跳过及分析0，完整Rust仍在运行。以上不新增固定检查点，仍46/65，人工0/5；新改动尚待固定同源两端包。
 
 2026-10-19 最新固定检查点 **46/65=70.8%，人工试听0/5**。本批只增加“Windows导入页实际文件→制课”：固定8509 Windows ZIP与安装EXE实际构建/安装退出0，自动复用FFmpeg/FFprobe、正常启动及原设置读取通过；真实GUI短课任务2识别、任务3整理/翻译完成，用户补做现有音频准备后明确确认“有声音了”。不把单次出声算作模式往返/五素材试听通过。正式 `validation/windows-8509-install-and-gui-20261019-01.json`。旧超时任务1已停止且保留记录，新任务正常接续；ASR/Prepare与音频准备的自动衔接由providers代理修复。Android8509双ABI JNI重编及重新整包已实际退出0，正在保数据安装，不跳守门。独立本机开发已fork到`codex/native-offline-next`，首版发出前不合并，见 `validation/tasks/native-offline-next-isolation-20261019.md`。以下批次百分比保留其历史时点。

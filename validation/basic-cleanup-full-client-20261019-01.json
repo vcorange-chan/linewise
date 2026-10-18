@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "status": "passed_with_explicit_environment_skips",
+  "date": "2026-10-19",
+  "scope": "Complete default Flutter client suite and whole App analyzer; no real provider/model/native opt-in. Not a package or device acceptance.",
+  "original_exec_session": 67734,
+  "original_exec_actual_exit": 0,
+  "execution": {
+    "commands": [
+      "flutter test --no-pub --concurrency=1 --machine",
+      "flutter analyze --no-pub"
+    ],
+    "cwd": "apps/linewise_app",
+    "start_utc": "2026-10-18T17:47:04.8110667Z",
+    "finished_utc": "2026-10-18T17:52:36.8702696Z",
+    "elapsed_seconds": 332.0592811,
+    "existing_main_cache": true,
+    "new_build_cache": false,
+    "production_source_edits": false,
+    "native_or_api_opt_in": false,
+    "cleared_environment_names": []
+  },
+  "full_test": {
+    "passed": 232,
+    "failed": 0,
+    "skipped": 32,
+    "total_non_hidden": 264,
+    "actual_exit": 0,
+    "machine_done_success": true,
+    "machine_elapsed_seconds": 177.685,
+    "skips": [
+      {
+        "name": "real media_kit mode switches preserve requested audio and shared position (external_wav)",
+        "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+      },
+      {
+        "name": "real media_kit mode switches preserve requested audio and shared position (source_equals_raw)",
+        "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+      },
+      {
+        "name": "real media_kit mode switches preserve requested audio and shared position (video_source)",
+        "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+      },
+      {
+        "name": "real media_kit mode switches preserve requested audio and shared position (same_clean_stream)",
+        "reason": "Set explicit libmpv, natural WAV and proof directory for native mode diagnosis"
+      },
+      {
+        "name": "real AudioSource and AudioPcm independent FFI/RPC first calls and durable replay",
+        "reason": "Explicit fixed tools and LINEWISE_REAL_SHORT_ASR=1 required; loads real small model"
+      },
+      {
+        "name": "native DLL: Unicode/precision roundtrip and persisted command replay",
+        "reason": "Set LINEWISE_FFI_LIBRARY and LINEWISE_HEADLESS_EXE for native integration"
+      },
+      {
+        "name": "production launch loads the packaged library with its default name",
+        "reason": null
+      },
+      {
+        "name": "independent FFI/RPC: import replay conflict export dictation and four ratings",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "independent FFI/RPC: blocked active queue, queued cancel and persistent completion",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "independent FFI/RPC: settings limits review choices and original errors",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "independent FFI/RPC: bookmark and no-media playback projection contracts",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "independent FFI/RPC: real missing-audio reading draft and forbidden operations",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "independent FFI/RPC: same-context NotSent original UUID resume",
+        "reason": "Set both native artifact paths for independent-entry integration"
+      },
+      {
+        "name": "actual FFI import dispatches the configured local HTTP grouping route",
+        "reason": "Set LINEWISE_FFI_LIBRARY for real FFI import"
+      },
+      {
+        "name": "saved real word evidence survives typed FFI/JSON RPC at exact f32 bits without any dispatch",
+        "reason": "Set current API3 native pair, Python and an explicitly completed saved-ASR database"
+      },
+      {
+        "name": "real FFI declared import guards plan and shared renderer produce distinct PCM",
+        "reason": "Explicit same-source DLL required; no model involved"
+      },
+      {
+        "name": "actual media: independent FFI/RPC playback, current EOF, AB, mode and reopen",
+        "reason": "Set fixed candidate DLL, same-source headless and Python for real contracts"
+      },
+      {
+        "name": "direct subtitle, preparation and PCM attachment replay through actual RPC and queue",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "TXT file direct/legacy replay and distinct memory Text both persist real reading drafts",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "actual saved Whisper raw imports via direct FFI then RPC and queue without rerunning a model",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "audio_pcm: real unsupported/missing-environment rejection persists and never starts a model",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "native_audio_source: real unsupported/missing-environment rejection persists and never starts a model",
+        "reason": "Set fixed DLL/headless/Python paths for actual processing entry contracts"
+      },
+      {
+        "name": "actual shared speech profile yields partial and final Hello over FFI",
+        "reason": "Set LINEWISE_FFI_LIBRARY to the same-source host library"
+      },
+      {
+        "name": "vtt: actual FFI/RPC import, exact visible text/time, replay and error parity",
+        "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+      },
+      {
+        "name": "ass: actual FFI/RPC import, exact visible text/time, replay and error parity",
+        "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+      },
+      {
+        "name": "lrc: actual FFI/RPC import, exact visible text/time, replay and error parity",
+        "reason": "Set fixed native DLL/headless/Python paths for actual format import contracts"
+      },
+      {
+        "name": "real FFI handshake mismatch, ping sequence and closed-session original errors",
+        "reason": "Set fixed DLL and same-source headless"
+      },
+      {
+        "name": "independent actual get_material and events_since RPC aliases match workspace polling",
+        "reason": "Set fixed DLL and same-source headless"
+      },
+      {
+        "name": "actual legacy begin/cancel does not reset an active cancellation or cancel the next UUID",
+        "reason": "Set fixed DLL and same-source headless"
+      },
+      {
+        "name": "typed live/backlog events retain canonical sequence across FFI and both RPC aliases",
+        "reason": "Set new same-source typed-event DLL and headless executable"
+      },
+      {
+        "name": "cancelled receiver is isolated and real session close ends old stream before new workspace events",
+        "reason": "Set new same-source typed-event DLL and headless executable"
+      }
+    ]
+  },
+  "analyzer": {
+    "actual_exit": 0,
+    "issues": 0,
+    "reported_elapsed_seconds": 136.7
+  },
+  "source_identity": {
+    "file_count": 157,
+    "before_sha256": "c8a43bb00ed93c4f1bf4ee0ac654a6449df45498252d022ef9a01e6e4b7bf714",
+    "after_sha256": "c8a43bb00ed93c4f1bf4ee0ac654a6449df45498252d022ef9a01e6e4b7bf714",
+    "unchanged": true,
+    "scope": [
+      "pubspec.yaml",
+      "pubspec.lock",
+      "lib/**",
+      "test/**",
+      "tool/**",
+      "analysis_options.yaml",
+      "dart_test.yaml",
+      "windows/**",
+      "android/**"
+    ],
+    "inventory": "Git tracked plus unignored untracked, sorted unique paths and actual file length/content SHA256."
+  },
+  "evidence": [
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/run.ps1",
+      "bytes": 3303,
+      "sha256": "590e5dcb8b21c6c012ac599aec1c7f61311141a23e784fc648af1752ffa070d8"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/start.json",
+      "bytes": 295,
+      "sha256": "854b42783e5f45ad22f4dc91c156685e25c16abe963405045edf3008d27cac49"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/source-before.json",
+      "bytes": 30933,
+      "sha256": "0755e64ffbe2fe6f0f36c8d4a32a86f9929f6e1d9577a98b0f3f7afc8e868612"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/source-after.json",
+      "bytes": 30933,
+      "sha256": "1f517ad666c32aaf5d9249363e6d29044d605bd44f89afc06cd141024286e9f8"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/test-exit.json",
+      "bytes": 78,
+      "sha256": "3cce0e506b40ba04ce24504dc72601e5207e74c3400076e770002c743ed76785"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/exit.json",
+      "bytes": 387,
+      "sha256": "78e7489b6983fbf954c5d0109ae90f723621076f8a5c2342021964df2cb7d6a2"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/flutter-test-machine-01.log",
+      "bytes": 168847,
+      "sha256": "4eacdc23f6daedb4ee6288eb5310849997289488c1e31d7babb6d1894f9f39a4"
+    },
+    {
+      "path": "target/basic-cleanup-full-client-20261019-01/flutter-analyze-01.log",
+      "bytes": 100,
+      "sha256": "1e5f24f20947b033c61bf594fbd00ae20c49396057057bc5becf5629c26b9673"
+    }
+  ],
+  "limits": [
+    "32 explicit environment skips are not passed native bridge, hardware, model or real API tests.",
+    "No Cargo build, SDK app build, installation, GUI launch, device interaction or new real supplier request.",
+    "Incidental post-terminal CIM query was denied by sandbox; real original exec exit0 and test/analyzer exits are independently recorded.",
+    "Raw machine log is unchanged; summary parser ignores non-object JSON lines."
+  ]
+}

@@ -199,6 +199,8 @@ fn unknown_invalid_and_insufficient_seams_never_guess_or_redispatch() {
                         AppError::Ambiguous(_)
                             | AppError::Provider(ProviderError::Ambiguous { .. })
                     ));
+                } else if matches!(outcome, Outcome::ExtraField) {
+                    assert!(matches!(error, AppError::ResponseFormat(_)));
                 } else {
                     assert!(matches!(error, AppError::Invalid(_)));
                 }

@@ -19,6 +19,7 @@ struct Provider {
     calls: AtomicUsize,
     unknown_group: bool,
     unknown_rewrite: bool,
+    unknown_translation: bool,
 }
 impl Provider {
     fn new(id: &'static str) -> Self {
@@ -27,6 +28,7 @@ impl Provider {
             calls: AtomicUsize::new(0),
             unknown_group: false,
             unknown_rewrite: false,
+            unknown_translation: false,
         }
     }
     fn calls(&self) -> usize {
@@ -43,13 +45,22 @@ impl RawProvider for Provider {
         let input: Value = serde_json::from_slice(bytes).unwrap();
         if (input["operation"] == "group_fragments" && self.unknown_group)
             || (input["operation"] == "rewrite_sentence" && self.unknown_rewrite)
+            || (input["operation"] == "translate" && self.unknown_translation)
         {
             return Err(ProviderError::Ambiguous {
                 task_ref: task.into(),
             });
         }
-        assert_eq!(input["operation"], "group_fragments");
-        Ok(br#"{"groups":[[0]]}"#.to_vec())
+        let response = match input["operation"].as_str().unwrap() {
+            "group_fragments" => serde_json::json!({"groups":[[0]]}),
+            "rewrite_sentence" => serde_json::json!({
+                "schema_version":2,
+                "ops":[{"op":"keep","src_span":{"start":0,"end":input["sentence"]["raw_text"].as_str().unwrap().chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}]
+            }),
+            "translate" => serde_json::json!({"translation":"你好。"}),
+            operation => panic!("unexpected fixture operation: {operation}"),
+        };
+        Ok(serde_json::to_vec(&response).unwrap())
     }
 }
 const KEY: &str = "019a0000-0000-7000-8000-000000000151";
@@ -236,7 +247,7 @@ fn legacy_pending_without_service_proof_stops_before_any_new_dispatch() {
 fn preparation_uses_the_same_context_guard_without_changing_its_existing_fingerprint() {
     futures::executor::block_on(async {
         let first = Arc::new(Provider {
-            unknown_rewrite: true,
+            unknown_translation: true,
             ..Provider::new("service-P1")
         });
         let second = Arc::new(Provider::new("service-P2"));
@@ -250,7 +261,44 @@ fn preparation_uses_the_same_context_guard_without_changing_its_existing_fingerp
         assert!(app.prepare_course(input.clone(), 101).await.is_err());
         app.replace_provider(second.clone());
         assert!(app.prepare_course(input, 102).await.is_err());
-        assert_eq!(first.calls(), 2);
+        assert_eq!(first.calls(), 3);
+        assert_eq!(second.calls(), 0);
+    });
+}
+
+#[test]
+fn optional_unknown_rewrite_completes_original_and_cold_replay_never_resends_it() {
+    futures::executor::block_on(async {
+        let path = db();
+        let first = Arc::new(Provider {
+            unknown_rewrite: true,
+            ..Provider::new("service-P1")
+        });
+        let mut app = App::new(SqliteStores::open(&path).unwrap(), first.clone());
+        let material = app.process_subtitle(request(), 100).await.unwrap();
+        let input = PrepareCourseRequest {
+            request_id: "019a0000-0000-7000-8000-000000000154".into(),
+            material_id: material.material_id,
+            target_language: "zh".into(),
+        };
+        let course = app.prepare_course(input.clone(), 101).await.unwrap();
+        assert_eq!(course.sentences[0].raw_text, "Hello.");
+        assert_eq!(course.sentences[0].clean_text, "Hello.");
+        assert!(course.sentences[0].fallback_reason.is_some());
+        assert_eq!(course.sentences[0].translation.as_deref(), Some("你好。"));
+        assert_eq!(first.calls(), 3);
+        drop(app);
+        let mut app = App::new(SqliteStores::open(&path).unwrap(), first.clone());
+        let reopened = app.prepare_course(input.clone(), 102).await.unwrap();
+        assert_eq!(
+            serde_json::to_value(reopened).unwrap(),
+            serde_json::to_value(course).unwrap()
+        );
+        assert_eq!(first.calls(), 3);
+        let second = Arc::new(Provider::new("service-P2"));
+        app.replace_provider(second.clone());
+        assert!(app.prepare_course(input, 103).await.is_err());
+        assert_eq!(first.calls(), 3);
         assert_eq!(second.calls(), 0);
     });
 }
