@@ -1,0 +1,121 @@
+{
+  "schema": "linewise.workspace_validation.v1",
+  "date_local": "2026-10-19",
+  "scope": "Full shared Rust regression after ADR-CODEX-10 one-clean-stream mode policy (0168700), including existing a691 mute changes; not a package or device acceptance",
+  "status": "failed_one_realtime_handshake_cancellation_contract",
+  "source_head": "0168700807f1d8e5ccb708d3731b2eb99f50dcea",
+  "execution": {
+    "session": 32685,
+    "actual_wrapper_exit": 1,
+    "reuse_target": "target",
+    "jobs": 1,
+    "incremental": 0,
+    "offline": true,
+    "normal_windows_permissions": true,
+    "no_models_or_external_api_or_gui": true
+  },
+  "inputs": {
+    "before": "target/playback-workspace-20261019-01/inputs-before.json",
+    "after": "target/playback-workspace-20261019-01/inputs-after.json",
+    "count_before": 485,
+    "count_after": 485,
+    "all_bytes_unchanged": true,
+    "coverage": "All tracked crates files (Rust, SQL, fixture and embedded script data), root Cargo/toolchain/config inputs, and two app Android files explicitly embedded by FFI",
+    "literal_include_references": 71,
+    "literal_includes_missing_from_snapshot": 0,
+    "coverage_receipt": "target/playback-workspace-20261019-01/include-coverage.json"
+  },
+  "tests": {
+    "command": "cargo test --workspace --all-features --offline --no-fail-fast",
+    "actual_exit": 101,
+    "started_utc": "2026-10-18T14:38:14.343016Z",
+    "ended_utc": "2026-10-18T14:46:53.8105873Z",
+    "parent_targets": 105,
+    "passed": 733,
+    "failed": 1,
+    "ignored": 20,
+    "raw_summaries": 110,
+    "excluded_nested_child_summaries": 5,
+    "counting_rule": "Last test-result summary in each parent Cargo Running/Doc-tests block; nested child-process summaries are excluded",
+    "log": "target/playback-workspace-20261019-01/workspace-tests.log",
+    "target_summary": "target/playback-workspace-20261019-01/test-summary.json",
+    "failure": {
+      "target": "linewise-providers --test realtime_asr_contract",
+      "test": "handshake_pending_queue_reports_full_and_cancellation_does_not_wait_for_a_reply",
+      "target_passed": 14,
+      "target_failed": 1,
+      "first_failure": "server thread recv_timeout(4 seconds) returned Timeout at realtime_asr_contract.rs:333",
+      "secondary_failure": "release.send returned SendError at realtime_asr_contract.rs:352 after the server thread exited",
+      "source_not_changed": true,
+      "assertions_not_weakened": true,
+      "repeat_not_attempted": true,
+      "followup": "Reported to root and provider owner; fixture scheduling vs cancellation implementation requires diagnosis before claiming full regression passes"
+    },
+    "ignored_conditions": [
+      "test speech::source_tests::actual_source_decode_keeps_identity_stable_and_recovers_uncommitted_cache ... ignored, requires explicit installed FFmpeg/ffprobe and PCM fixture",
+      "test downloaded_long_vtt_uses_shared_durable_queue_and_replays_without_dispatch ... ignored, requires explicit private VTT input paths; fixture semantic output, no models",
+      "test atomic_publisher_child ... ignored, helper entered only by the parent process-kill regression",
+      "test actual_whisper_enters_shared_app_and_sqlite_then_replays_without_runtime ... ignored, requires installed desktop Whisper small model and explicit PCM fixture",
+      "test actual_ctc_preserves_txt_in_shared_app_and_sqlite_then_replays_after_restart ... ignored, requires explicit installed TorchAudio 2.7, local CTC weights and PCM fixture",
+      "test actual_installed_llm_and_ctc_keep_txt_through_sqlite_and_restart ... ignored, requires already installed Ollama model, TorchAudio CTC weights and explicit PCM fixture; never downloads",
+      "test actual_python_prepared_identity_cancel_before_load_and_close_reap_exact_child ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; suspended process only, no model",
+      "test actual_vtt_files_parse_and_linearize_without_platform_precleaning ... ignored, explicit private VTT input paths and workspace proof directory required",
+      "test whisper_session::tests::actual_installed_whisper_worker_preserves_v2_raw_word_evidence ... ignored, explicit local Python/model/hello WAV and serial model window required",
+      "test whisper_session::tests::oversized_ack_is_bounded_and_joined_protocol_error_does_not_erase_actual_exit ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::published_raw_survives_missing_ack_and_cancellation_joins_actual_reader ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::suspended_prepare_load_once_resume_cursor_and_immutable_final ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::wrong_key_poison_and_flooded_reader_close_never_repeat_work_or_deadlock ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test actual_ctc_long_audio_uses_acoustic_anchors_and_preserves_every_original_slice ... ignored, requires installed TorchAudio, local CTC weights and explicitly generated >120s speech fixture",
+      "test actual_android_asr_response_passes_shared_rust_validation ... ignored, replays a response produced by real Android JNI inference",
+      "test actual_ffmpeg_extracts_local_audio_and_rendered_output_decodes ... ignored, requires explicit local FFmpeg executable paths",
+      "test actual_local_whisper_returns_replayable_word_evidence ... ignored, runs installed Whisper model against an explicit local speech fixture",
+      "test actual_process_timeout_and_cancellation_reap_ffmpeg ... ignored, requires explicit local FFmpeg executable path",
+      "test four_hour_streaming_render_keeps_every_frame ... ignored, four-hour PCM streaming stress test writes about 922 MB temporarily",
+      "test native_jvm::tests::synchronous_jvm_call_retains_ownership_through_cancel_and_clears_exceptions ... ignored, requires explicit installed JDK; launches a real host JVM, not Android/JNI model acceptance"
+    ]
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --offline -- -D warnings",
+    "actual_exit": 0,
+    "started_utc": "2026-10-18T14:46:53.8168899Z",
+    "ended_utc": "2026-10-18T14:47:42.646602Z",
+    "log": "target/playback-workspace-20261019-01/workspace-clippy.log"
+  },
+  "limits": [
+    "This full regression is not green: one realtime handshake cancellation contract failed.",
+    "Passing playback tests do not replace current package/device playback acceptance or human listening.",
+    "Ignored resource/platform/helper tests remain ignored and are not counted as passed.",
+    "No real models, external service requests, visible GUI, or new package builds were started.",
+    "Source freeze was released only after both commands exited and the after-input snapshot matched."
+  ],
+  "evidence_hashes": [
+    {
+      "path": "target/playback-workspace-20261019-01/inputs-before.json",
+      "sha256": "3b36513aeb80abab11d4c76eaec32b649a8de02da863ce408fa0d11379c9661c"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/inputs-after.json",
+      "sha256": "2616342a757c85cffb5f29190b88f417f288708bda360b7982ba13bc7a53db43"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/include-coverage.json",
+      "sha256": "a46d243946f749328dd80d1b665285edd0be315cdd47e708e1adc20aa00c3aaf"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/workspace-tests.log",
+      "sha256": "3a4f747ab1335ed5ffb1497c91d0910b71a80b41373f521049c08db195451f1d"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/workspace-clippy.log",
+      "sha256": "400e7c916d23ff6f8604f5743355e8296f54278bd16af1b8bc9babe3294986c1"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/test-summary.json",
+      "sha256": "fe02b91c877bd382f5a2eea8843357115df1af30a797799c58e360172cd31849"
+    },
+    {
+      "path": "target/playback-workspace-20261019-01/result.json",
+      "sha256": "ce1d58839c9ce3b686f6aed0dd2efdf4337de79285f335a24a5ad191df4a8fa0"
+    }
+  ]
+}
