@@ -782,7 +782,18 @@ void main() {
           ),
         ),
       );
-      final reply = await _beginExit(tester);
+      // Isolate this owner's deliberate unmount from Flutter's copied global
+      // observer list, which also contains the disposable EditableText listener.
+      // Actual platform-message exit coverage remains in the preceding controls.
+      final shell =
+          tester.state(find.byType(ShellPage)) as WidgetsBindingObserver;
+      final reply = (await tester.runAsync(
+        () async => _ExitReply(
+          shell.didRequestAppExit().then(
+            (response) => {'response': response.name},
+          ),
+        ),
+      ))!;
       await tester.pumpWidget(const SizedBox());
       creation.complete(controller);
       expect(await _receiveExit(tester, reply), {'response': 'exit'});
@@ -811,12 +822,30 @@ void main() {
           home: ShellPage(workspace: controller, bridge: bridge),
         ),
       );
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      Future<void> lifecycle(AppLifecycleState state) async {
+        await tester.runAsync(() async {
+          await TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .handlePlatformMessage(
+                'flutter/lifecycle',
+                const StringCodec().encodeMessage(state.toString()),
+                null,
+              );
+        });
+        await tester.pump();
+      }
+
+      await lifecycle(AppLifecycleState.paused);
+      expect(tester.binding.lifecycleState, AppLifecycleState.paused);
       expect(await _receiveExit(tester, await _beginExit(tester)), {
         'response': 'exit',
       });
       expect(api.closes, 0);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(controller.closing, isFalse);
+      await lifecycle(AppLifecycleState.resumed);
+      expect(tester.binding.lifecycleState, AppLifecycleState.resumed);
+      expect(api.closes, 0);
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(controller.close);
       controller.dispose();

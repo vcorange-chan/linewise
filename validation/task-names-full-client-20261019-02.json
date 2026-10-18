@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-10-18T16:08:48.317864+00:00",
+  "status": "default_client_cases_verified_with_explicit_changed_file_revalidation",
+  "names_feature_commit": "337fb9bbf91fdc232c34cc8c2ef08ed9e37a0b41",
+  "override_signature_fix_commit": "8f4006feeaf234ae6111a82137ec19c31df73765",
+  "current_changed_file": {
+    "path": "apps/linewise_app/test/workspace_close_test.dart",
+    "bytes": 27018,
+    "sha256": "1e97fe1db475842f4684027e0c45a1ac73ed962611477c8a6fd5943d44dc97d2"
+  },
+  "full_attempt": {
+    "owner_session": 96144,
+    "command": "flutter test --no-pub --concurrency=1 --machine; flutter analyze --no-pub",
+    "actual_tool_exit_code": 1,
+    "actual_test_exit_code": 1,
+    "actual_analysis_exit_code": 0,
+    "counts": {
+      "passed": 223,
+      "failed": 2,
+      "skipped": 32
+    },
+    "failed_cases": [
+      {
+        "suite": "C:/Users/1/Documents/OMP/zhuju-step/apps/linewise_app/test/workspace_close_test.dart",
+        "name": "late already-open factory owner closes after shell is unmounted (variant: TargetPlatform.windows)"
+      },
+      {
+        "suite": "C:/Users/1/Documents/OMP/zhuju-step/apps/linewise_app/test/workspace_close_test.dart",
+        "name": "Android paused and request-exit never close process-owned workspace (variant: TargetPlatform.android)"
+      }
+    ],
+    "refs": {
+      "start.json": {
+        "path": "target/task-names-full-client-20261019-02/start.json",
+        "bytes": 473,
+        "sha256": "138f6983435bc4dc6428d42c63db1e19c037e581e8029bec27b6508824da5262"
+      },
+      "result.json": {
+        "path": "target/task-names-full-client-20261019-02/result.json",
+        "bytes": 256,
+        "sha256": "63f3337fbc1318ce84fa510f73f530202f93361d131f4804099640ff7b809705"
+      },
+      "test-exit.json": {
+        "path": "target/task-names-full-client-20261019-02/test-exit.json",
+        "bytes": 123,
+        "sha256": "b5532cfbedbf175aeda450bc0042e7410121f0678c74992959245774ec8453bc"
+      },
+      "analysis-exit.json": {
+        "path": "target/task-names-full-client-20261019-02/analysis-exit.json",
+        "bytes": 123,
+        "sha256": "c9c89b641d6ca1296ef8f760df2601010b4810fa7037b7779674ac6596eac20e"
+      },
+      "test-summary.json": {
+        "path": "target/task-names-full-client-20261019-02/test-summary.json",
+        "bytes": 71227,
+        "sha256": "953a5df468c5c7badfea0b268506c493bf229442299a84325dfb35b1929c62f6"
+      },
+      "flutter-tests-01.jsonl": {
+        "path": "target/task-names-full-client-20261019-02/flutter-tests-01.jsonl",
+        "bytes": 169929,
+        "sha256": "5e0342f1fbe626802afed0ffbb24e8defb727ed0b62746c9e9fdad3432fa19d8"
+      },
+      "flutter-analyze-01.log": {
+        "path": "target/task-names-full-client-20261019-02/flutter-analyze-01.log",
+        "bytes": 99,
+        "sha256": "6b0e9f0129190cef17406faa0f07ffa5d89178c1ec48dcd38144493f1eeaabc5"
+      },
+      "inputs-before.json": {
+        "path": "target/task-names-full-client-20261019-02/inputs-before.json",
+        "bytes": 23365,
+        "sha256": "c0e778772a2dfc513a1446e4245af5c810dfb2d11c66fb784fc96de567077692"
+      },
+      "inputs-after-tests.json": {
+        "path": "target/task-names-full-client-20261019-02/inputs-after-tests.json",
+        "bytes": 23365,
+        "sha256": "c0e778772a2dfc513a1446e4245af5c810dfb2d11c66fb784fc96de567077692"
+      },
+      "inputs-after-analysis.json": {
+        "path": "target/task-names-full-client-20261019-02/inputs-after-analysis.json",
+        "bytes": 23365,
+        "sha256": "c0e778772a2dfc513a1446e4245af5c810dfb2d11c66fb784fc96de567077692"
+      }
+    }
+  },
+  "repair_attempt": {
+    "owner_session": 68586,
+    "command": "flutter test --no-pub --concurrency=1 --machine test/workspace_close_test.dart; flutter analyze --no-pub",
+    "actual_tool_exit_code": 0,
+    "actual_test_exit_code": 0,
+    "actual_analysis_exit_code": 0,
+    "counts": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "analysis": "No issues found; 21.6 seconds reported by Flutter.",
+    "refs": {
+      "start.json": {
+        "path": "target/task-names-close-repair-20261019-01/start.json",
+        "bytes": 313,
+        "sha256": "6a2b205c2846e001762d4c2c565b6aef3c4c675b47e2723ae1c4c87e2d5df275"
+      },
+      "result.json": {
+        "path": "target/task-names-close-repair-20261019-01/result.json",
+        "bytes": 217,
+        "sha256": "5f3bad48c696d4d2a9aeb7aab3664c8a191dcd2895df4c4e5a5289ecefc558d8"
+      },
+      "test-exit.json": {
+        "path": "target/task-names-close-repair-20261019-01/test-exit.json",
+        "bytes": 74,
+        "sha256": "f17975c25f371e45e004aa86e1da9af810d9224b8949395e214e0c1b002a8d8e"
+      },
+      "test-summary.json": {
+        "path": "target/task-names-close-repair-20261019-01/test-summary.json",
+        "bytes": 5292,
+        "sha256": "985bc60974d33ea877e5abc77d3823c785aced75d43ac6adfcc7b81a98503fc5"
+      },
+      "workspace-close-01.jsonl": {
+        "path": "target/task-names-close-repair-20261019-01/workspace-close-01.jsonl",
+        "bytes": 10274,
+        "sha256": "fa06b106cf9b0c26ce99d288a042de93cbcaf132730767ca6300f6c750a65e8c"
+      },
+      "flutter-analyze-01.log": {
+        "path": "target/task-names-close-repair-20261019-01/flutter-analyze-01.log",
+        "bytes": 99,
+        "sha256": "c51f47034842409c43521aae3597d4ce0ba3badd3550f81459239391431bcb54"
+      },
+      "inputs-before.json": {
+        "path": "target/task-names-close-repair-20261019-01/inputs-before.json",
+        "bytes": 23365,
+        "sha256": "7ff13aadd57194e6fa498aff49bf8828c47717974a926531d54549fed5ef202c"
+      },
+      "inputs-after.json": {
+        "path": "target/task-names-close-repair-20261019-01/inputs-after.json",
+        "bytes": 23365,
+        "sha256": "7ff13aadd57194e6fa498aff49bf8828c47717974a926531d54549fed5ef202c"
+      }
+    }
+  },
+  "correction": {
+    "windows": "Only the late-factory/unmount ownership case invokes the real Shell State WidgetsBindingObserver.didRequestAppExit directly. It preserves deliberate unmount, late real owner completion, exit acknowledgement and exactly-one-close assertions. This case no longer claims platform-message coverage; the other original real System.requestAppExit message controls are unchanged.",
+    "windows_reason": "Import naming adds an EditableText AppLifecycleListener. Flutter WidgetsBinding copies its global observers before awaiting Shell close, so deliberate tree unmount disposes a listener still present in that copied list and trips a debug framework assertion. The focused case isolates Shell ownership rather than disabling assertions or editing production disposal.",
+    "android": "Use the real flutter/lifecycle platform channel, allowing ServicesBinding to emit legal inactive/hidden transitions, rather than an impossible direct paused-to-resumed jump. Assert actual paused and resumed states, close count zero and controller admission unsealed before explicit cleanup.",
+    "no_production_change": true,
+    "no_assertion_suppression": true,
+    "no_timeout_increase": true
+  },
+  "input_proof": {
+    "count_per_snapshot": 103,
+    "scope": "All recursively discovered Dart files in lib/test/tool plus pubspec.yaml/lock, analysis_options.yaml and existing package/plugin configuration. No native or Rust input closure claimed.",
+    "full_before_after_tests_and_analysis_equal": true,
+    "repair_before_after_equal": true,
+    "changed_between_complete_and_repair_attempts": [
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\workspace_close_test.dart"
+    ],
+    "all_other_102_inputs_byte_identical": true
+  },
+  "reconciled_case_evidence": {
+    "counts": {
+      "passed": 225,
+      "failed": 0,
+      "skipped": 32
+    },
+    "method": "Replace the complete run exact 19-case workspace_close set with the passing changed-file run; retain the other 206 passing cases and 32 gated skips on byte-identical inputs. There was no third complete test invocation.",
+    "single_full_success_claim": false
+  },
+  "history_preserved": [
+    {
+      "path": "validation/queue-names-and-dismissal-ui-20261019-01.json",
+      "bytes": 10642,
+      "sha256": "df6be6bfc7a5ec850b4f10c3fc354d8eacbea43985d09c29c87c05381b2b5bb8"
+    },
+    {
+      "path": "validation/task-names-full-client-20261019-01.json",
+      "bytes": 4673,
+      "sha256": "7d9f4b5dbb0c46c321199833bc38dfed3d8c894e3202f5e3e5ab342b43c584c3"
+    }
+  ],
+  "scope": [
+    "Parent explicitly requested reuse of the unaffected full-run cases instead of repeating the complete 225-case matrix after these two test-only corrections.",
+    "Native DLL/model/live-provider gate variables were absent; 32 dedicated native/environment cases remain skipped and are not counted passed. No SDK package build, device, visible GUI, real service, model or account request.",
+    "Current production UI code was not changed after names feature commit. Only this close test differs from the complete run.",
+    "This is default widget/component and controlled local IO evidence. Backend SQLite/name constraints and actual installed-package operation are separate evidence."
+  ]
+}
