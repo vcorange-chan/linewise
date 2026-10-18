@@ -430,9 +430,20 @@ fn capture_files(
         ProcessingCommand::AudioSource { request, .. }
         | ProcessingCommand::AudioPcm { request, .. }
         | ProcessingCommand::NativeAudioSource { request, .. } => {
-            files
+            let source = files
                 .capture("source", Some(&request.pcm_path), None, control)?
                 .ok_or("source input missing")?;
+            #[cfg(windows)]
+            if let ProcessingCommand::AudioSource { config, .. } = command {
+                crate::speech::validate_source_decode_configuration(
+                    &source,
+                    files.captured_hash("source").ok_or("source hash missing")?,
+                    &crate::speech::SourceDecodeConfig::from(config),
+                    control,
+                )?;
+            }
+            #[cfg(not(windows))]
+            let _ = source;
         }
         ProcessingCommand::LocalTranscript { request } => {
             files
@@ -776,6 +787,12 @@ fn app_failure(error: AppError) -> JobFailure {
             (FailureKind::Retryable, "provider_unavailable", None)
         }
         AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
+        AppError::Invalid(code) if code == "media.ffmpeg_not_configured" => {
+            (FailureKind::Manual, "media.ffmpeg_not_configured", None)
+        }
+        AppError::Invalid(code) if code == "media.ffprobe_not_configured" => {
+            (FailureKind::Manual, "media.ffprobe_not_configured", None)
+        }
         _ => (FailureKind::Manual, "processing_requires_review", None),
     };
     JobFailure {

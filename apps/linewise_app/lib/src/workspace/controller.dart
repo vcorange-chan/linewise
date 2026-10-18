@@ -10,6 +10,7 @@ import 'playback_events.dart';
 import 'settings_store.dart';
 import 'queue_transport.dart';
 import 'session_lifetime.dart';
+import 'media_configuration_failure.dart';
 
 export 'service_models.dart';
 export 'speech_settings.dart';
@@ -1056,6 +1057,8 @@ class WorkspaceController extends ChangeNotifier {
           ? _configurationLoadingNotice
           : error is NativePauseUnconfirmed
           ? nativePauseUnconfirmedNotice
+          : error is MediaConfigurationFailure
+          ? error.message
           : error is SettingsPublicationFailure
           ? (error.validationMessage != null
                 ? '服务配置校验失败：${error.validationMessage} 设置未能保存。${_serviceConfigurationUncertain ? '请重新保存服务设置后再进行制课，本地课程仍可浏览。' : '之前已保存的设置仍保留。'}'

@@ -166,29 +166,11 @@ pub(crate) fn prepare_source(
     })?;
     let pcm = directory.join("decoded.wav");
     let manifest = directory.join("source.json");
-    let verified = (|| -> Option<()> {
-        if std::fs::metadata(&manifest).ok()?.len() > 4096 {
-            return None;
-        }
-        let stored: SourceManifest =
-            serde_json::from_slice(&std::fs::read(&manifest).ok()?).ok()?;
-        if stored.version != 1 || stored.source_hash != source_hash {
-            return None;
-        }
-        let info = wav::inspect(&pcm).ok()?;
-        if info.duration_ms() == 0
-            || info.duration_ms() > 14_400_000
-            || info.duration_ms() != stored.duration_ms
-        {
-            return None;
-        }
-        if file_sha256(&pcm, control).ok()? != stored.pcm_hash {
-            return None;
-        }
-        Some(())
-    })()
-    .is_some();
+    let verified = valid_source_cache(&pcm, &manifest, &source_hash, control);
     if !verified {
+        if let Some(code) = missing_decode_tool(config) {
+            return Err(code.into());
+        }
         let ffprobe = config
             .ffprobe
             .as_ref()
@@ -262,6 +244,78 @@ pub(crate) fn prepare_source(
         path: pcm,
         origin_hash: Some(source_hash),
     })
+}
+
+fn missing_decode_tool(config: &SourceDecodeConfig) -> Option<&'static str> {
+    if config.ffmpeg.as_os_str().is_empty() {
+        Some("media.ffmpeg_not_configured")
+    } else if config
+        .ffprobe
+        .as_ref()
+        .is_none_or(|path| path.as_os_str().is_empty())
+    {
+        Some("media.ffprobe_not_configured")
+    } else {
+        None
+    }
+}
+
+/// The worker and admission use the same existing cache evidence. File hashes,
+/// duration and version remain mandatory; mere file presence is not a cache hit.
+fn valid_source_cache(
+    pcm: &Path,
+    manifest: &Path,
+    source_hash: &str,
+    control: &ProcessControl,
+) -> bool {
+    (|| -> Option<()> {
+        if std::fs::metadata(manifest).ok()?.len() > 4096 {
+            return None;
+        }
+        let stored: SourceManifest =
+            serde_json::from_slice(&std::fs::read(manifest).ok()?).ok()?;
+        if stored.version != 1 || stored.source_hash != source_hash {
+            return None;
+        }
+        let info = wav::inspect(pcm).ok()?;
+        if info.duration_ms() == 0
+            || info.duration_ms() > 14_400_000
+            || info.duration_ms() != stored.duration_ms
+            || file_sha256(pcm, control).ok()? != stored.pcm_hash
+        {
+            return None;
+        }
+        Some(())
+    })()
+    .is_some()
+}
+
+/// Only a fresh Windows source admission needs this structural check. Known
+/// PCM and verified decoded output need no executable. It never launches tools,
+/// inspects model configuration or contacts a speech/text service.
+#[cfg(windows)]
+pub(crate) fn validate_source_decode_configuration(
+    source: &Path,
+    source_hash: &str,
+    config: &SourceDecodeConfig,
+    control: &ProcessControl,
+) -> Result<(), String> {
+    let Some(code) = missing_decode_tool(config) else {
+        return Ok(());
+    };
+    if wav::inspect(source).is_ok() {
+        return Ok(());
+    }
+    let directory = config.job_root.join("imports").join(source_hash);
+    if valid_source_cache(
+        &directory.join("decoded.wav"),
+        &directory.join("source.json"),
+        source_hash,
+        control,
+    ) {
+        return Ok(());
+    }
+    Err(code.into())
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@ import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/processing_jobs.dart';
 import 'package:linewise_app/src/workspace/queue_transport.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
+import 'package:linewise_app/src/workspace/media_configuration_failure.dart';
 
 import '../tool/processing_action_wait.dart';
 
@@ -39,6 +40,7 @@ class _Api implements WorkspaceApi {
   Completer<void>? localGate, courseGate, actionGate, configureGate;
   Completer<void>? configureEntered, eventRead;
   bool rejectAction = false, rejectConfigure = false;
+  Object? admissionFailure;
   int configurationCalls = 0;
   Future<dynamic> Function()? snapshot;
   @override
@@ -58,6 +60,9 @@ class _Api implements WorkspaceApi {
   Future<dynamic> write(PendingWrite request) async {
     writes.add(request);
     if (isQueueSubmission(request.route)) {
+      if (admissionFailure case final failure?) {
+        throw failure;
+      }
       final value = job(request.id);
       jobs = [...jobs, value];
       return {...value, 'result': null};
@@ -311,6 +316,35 @@ void main() {
       },
     });
   }, skip: !Platform.isWindows);
+
+  for (final (code, tool) in [
+    ('media.ffmpeg_not_configured', 'FFmpeg'),
+    ('media.ffprobe_not_configured', 'FFprobe'),
+  ]) {
+    test(
+      'shared $code rejection explains the missing tool without an accepted job',
+      () async {
+        api.admissionFailure = MediaConfigurationFailure.fromNativeMessage(
+          code,
+        )!;
+        controller.course = {
+          'material_id': 'selected',
+          'sentences': <dynamic>[],
+        };
+        await controller.importAudio('private/input.mp4', 'en');
+        expect(controller.notice, contains(tool));
+        expect(controller.notice, contains('设置'));
+        expect(controller.notice, contains('重新导入'));
+        expect(controller.notice, isNot(contains('private')));
+        expect(controller.busy, false);
+        expect(controller.materialId, 'selected');
+        expect(controller.processingJobs, isEmpty);
+        expect(controller.lastSubmittedJobId, isNull);
+        expect(api.writes, hasLength(1));
+        expect(controller.pending.single.id, api.writes.single.id);
+      },
+    );
+  }
 
   test(
     'lost audio ACK reads the original task before touching removed input',

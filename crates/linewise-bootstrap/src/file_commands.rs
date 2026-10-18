@@ -93,6 +93,15 @@ pub fn accept_with_reader<R: Serialize, C: Serialize>(
     })
 }
 impl AcceptedFiles {
+    #[cfg(windows)]
+    pub(crate) fn captured_hash(&self, role: &str) -> Option<&str> {
+        self.manifest
+            .as_ref()?
+            .inputs
+            .get(role)?
+            .as_ref()
+            .map(|file| file.sha256.as_str())
+    }
     pub(crate) fn has_captured(&self, role: &str) -> bool {
         self.manifest
             .as_ref()

@@ -28,13 +28,25 @@ import 'native_runtime_lifetime.dart';
 import 'session_lifetime.dart';
 import 'settings_store.dart';
 import 'realtime_dictation.dart';
+import 'media_configuration_failure.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
 const _mediaChannel = MethodChannel('dev.linewise/media');
 
-Future<dynamic> _readNativeCommand(Map<String, dynamic> command) async =>
-    jsonDecode(await native.workspaceCommand(commandJson: jsonEncode(command)));
+Future<dynamic> _readNativeCommand(Map<String, dynamic> command) async {
+  try {
+    return jsonDecode(
+      await native.workspaceCommand(commandJson: jsonEncode(command)),
+    );
+  } on AnyhowException catch (error) {
+    final failure = MediaConfigurationFailure.fromNativeMessage(error.message);
+    if (failure != null) {
+      throw failure;
+    }
+    rethrow;
+  }
+}
 
 Future<void> _prepareNativeRuntime() async {
   final prepared = await _mediaChannel.invokeMethod<bool>(

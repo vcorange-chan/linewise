@@ -98,11 +98,11 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
             language: "en".into(),
         },
         config: WhisperConfig {
-            executable: "missing-python".into(),
-            ffmpeg: "missing-ffmpeg".into(),
-            ffprobe_path: None,
-            model_dir: "missing-whisper-model".into(),
-            model: "small".into(),
+            executable: "".into(),
+            ffmpeg: "".into(),
+            ffprobe_path: Some("".into()),
+            model_dir: "".into(),
+            model: "".into(),
             job_root: root.join("jobs"),
         },
     };
@@ -310,4 +310,216 @@ fn replace_services_refreshes_admission_and_same_uuid_conflicts_after_switch() {
     drop(handle);
     drop(runtime);
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(windows)]
+mod decode_admission {
+    use super::*;
+    use linewise_bootstrap::{
+        native_audio::NativeAudioConfig,
+        processing_queue::{ProcessingWorker, QueueIngress},
+    };
+    use linewise_core::cachekey::content_hash;
+    use std::path::{Path, PathBuf};
+
+    fn setup() -> (PathBuf, linewise_app::App, Arc<Fixture>, Arc<Fixture>) {
+        let root = std::env::temp_dir().join(format!(
+            "media-decode-admission-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let text = Arc::new(Fixture {
+            speech: false,
+            calls: AtomicUsize::new(0),
+        });
+        let speech = Arc::new(Fixture {
+            speech: true,
+            calls: AtomicUsize::new(0),
+        });
+        let mut app = assemble(defaults::sqlite(root.join("app.sqlite"), text.clone()).unwrap());
+        app.replace_services(text.clone(), Some(speech.clone()));
+        (root, app, text, speech)
+    }
+
+    fn config(root: &Path) -> WhisperConfig {
+        WhisperConfig {
+            executable: "".into(),
+            ffmpeg: "".into(),
+            ffprobe_path: Some("".into()),
+            model_dir: "".into(),
+            model: "".into(),
+            job_root: root.join("jobs"),
+        }
+    }
+
+    fn request(root: &Path, n: u32) -> AudioFileRequest {
+        AudioFileRequest {
+            idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
+            pcm_path: root.join("source.mp4"),
+            language: "en".into(),
+        }
+    }
+
+    #[test]
+    fn missing_tools_reject_before_queue_and_do_not_block_other_input_routes() {
+        let (root, mut app, text, speech) = setup();
+        std::fs::write(root.join("source.mp4"), b"non-PCM container fixture").unwrap();
+        let ingress = QueueIngress::from_app(&app);
+        for (n, ffmpeg, ffprobe, expected) in [
+            (901, "", Some(""), "media.ffmpeg_not_configured"),
+            (902, "configured-ffmpeg", None, "media.ffprobe_not_configured"),
+            (
+                903,
+                "configured-ffmpeg",
+                Some(""),
+                "media.ffprobe_not_configured",
+            ),
+        ] {
+            let mut config = config(&root);
+            config.ffmpeg = ffmpeg.into();
+            config.ffprobe_path = ffprobe.map(Into::into);
+            let error = ingress
+                .enqueue(
+                    ProcessingCommand::AudioSource {
+                        request: request(&root, n),
+                        config,
+                    },
+                    100,
+                    &ProcessControl::default(),
+                )
+                .unwrap_err();
+            assert_eq!(error, expected);
+            assert!(ingress.snapshot().unwrap().jobs.is_empty());
+            assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(speech.calls.load(Ordering::SeqCst), 0);
+        }
+        ingress
+            .enqueue(
+                ProcessingCommand::Subtitle {
+                    request: linewise_app::contract::ProcessSubtitleRequest {
+                        idempotency_key: "019a0000-0000-7000-8000-000000000904".into(),
+                        source: b"1\n00:00:00,000 --> 00:00:00,500\nHello.\n".to_vec(),
+                        format: linewise_core::SubtitleFormat::Srt,
+                        language: "en".into(),
+                        media_duration_ms: Some(1000),
+                    },
+                },
+                100,
+                &ProcessControl::default(),
+            )
+            .unwrap();
+        let mut worker = ProcessingWorker::open(&ingress, "media-decode-owner".into()).unwrap();
+        assert_eq!(
+            worker.run_next(&mut app).unwrap().unwrap().state,
+            TaskLifecycle::Completed
+        );
+        // These routes have their own decoder/runtime and must not acquire the
+        // Windows source-tool requirement merely because the cloud is selected.
+        for command in [
+            ProcessingCommand::AudioPcm {
+                request: request(&root, 905),
+                config: config(&root),
+            },
+            ProcessingCommand::NativeAudioSource {
+                request: request(&root, 906),
+                config: NativeAudioConfig {
+                    model_path: "".into(),
+                    job_root: root.join("native-jobs"),
+                },
+            },
+        ] {
+            assert_eq!(
+                ingress
+                    .enqueue(command, 100, &ProcessControl::default())
+                    .unwrap()
+                    .state,
+                TaskLifecycle::Queued
+            );
+        }
+        assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(speech.calls.load(Ordering::SeqCst), 0);
+        drop(worker);
+        drop(ingress);
+        drop(app);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn verified_decode_cache_works_without_tools_and_replay_keeps_original_identity() {
+        let (root, mut app, text, speech) = setup();
+        let source = b"non-PCM source represented by an already verified decode";
+        std::fs::write(root.join("source.mp4"), source).unwrap();
+        let cache = root.join("jobs/imports").join(content_hash(source));
+        std::fs::create_dir_all(&cache).unwrap();
+        let pcm = cache.join("decoded.wav");
+        let mut wave = b"RIFF".to_vec();
+        wave.extend_from_slice(&32036u32.to_le_bytes());
+        wave.extend_from_slice(b"WAVEfmt ");
+        wave.extend_from_slice(&16u32.to_le_bytes());
+        wave.extend_from_slice(&1u16.to_le_bytes());
+        wave.extend_from_slice(&1u16.to_le_bytes());
+        wave.extend_from_slice(&16000u32.to_le_bytes());
+        wave.extend_from_slice(&32000u32.to_le_bytes());
+        wave.extend_from_slice(&2u16.to_le_bytes());
+        wave.extend_from_slice(&16u16.to_le_bytes());
+        wave.extend_from_slice(b"data");
+        wave.extend_from_slice(&32000u32.to_le_bytes());
+        wave.resize(32044, 0);
+        std::fs::write(&pcm, &wave).unwrap();
+        let mut manifest = serde_json::json!({
+            "version":1,"source_hash":content_hash(source),
+            "pcm_hash":"not-the-decoded-file-hash","duration_ms":1000
+        });
+        let manifest_path = cache.join("source.json");
+        std::fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        let ingress = QueueIngress::from_app(&app);
+        let command = ProcessingCommand::AudioSource {
+            request: request(&root, 907),
+            config: config(&root),
+        };
+        assert_eq!(
+            ingress
+                .enqueue(command.clone(), 100, &ProcessControl::default())
+                .unwrap_err(),
+            "media.ffmpeg_not_configured"
+        );
+        assert!(ingress.snapshot().unwrap().jobs.is_empty());
+        manifest["pcm_hash"] = serde_json::json!(content_hash(&wave));
+        std::fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        let accepted = ingress
+            .enqueue(command.clone(), 100, &ProcessControl::default())
+            .unwrap();
+        let mut worker = ProcessingWorker::open(&ingress, "decode-cache-owner".into()).unwrap();
+        let done = worker.run_next(&mut app).unwrap().unwrap();
+        assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+        assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+        std::fs::remove_file(root.join("source.mp4")).unwrap();
+        std::fs::remove_file(&pcm).unwrap();
+        let replay = ingress
+            .enqueue(command.clone(), 200, &ProcessControl::default())
+            .unwrap();
+        assert_eq!(replay.result, done.result);
+        let mut changed = command;
+        if let ProcessingCommand::AudioSource { config, .. } = &mut changed {
+            config.ffmpeg = "new-tool-setting".into();
+        }
+        let error = ingress
+            .enqueue(changed, 300, &ProcessControl::default())
+            .unwrap_err();
+        assert!(error.contains("conflicts"), "{error}");
+        let saved = ingress.get(&accepted.command.request_id).unwrap().unwrap();
+        assert_eq!(saved.command, accepted.command);
+        assert_eq!(saved.result, done.result);
+        assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+        drop(worker);
+        drop(ingress);
+        drop(app);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

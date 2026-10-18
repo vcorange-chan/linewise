@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T15:01:09.027650+00:00",
+  "status": "passed_targeted_media_tool_admission_and_public_error_projection",
+  "production_change": "Windows AudioSource with missing media tool paths is rejected before processing queue admission when neither direct PCM nor the existing verified decoded cache can be used.",
+  "fixed_public_codes": [
+    "media.ffmpeg_not_configured",
+    "media.ffprobe_not_configured"
+  ],
+  "actual_runs": {
+    "rust": {
+      "session_id": 70771,
+      "actual_exit_code": 0,
+      "targets": [
+        "processing_queue",
+        "processing_runtime",
+        "speech_service_queue"
+      ],
+      "target_pass_counts": [
+        6,
+        17,
+        5
+      ],
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0
+    },
+    "clippy": {
+      "session_id": 45427,
+      "actual_exit_code": 0,
+      "package": "linewise-bootstrap",
+      "all_features": true,
+      "all_targets": true,
+      "warnings_denied": true
+    },
+    "dart": {
+      "session_id": 50311,
+      "actual_exit_code": 0,
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "analyzed_files": 5,
+      "analysis_exit_code": 0,
+      "analysis_result": "No issues found!",
+      "format_exit_code": 0
+    }
+  },
+  "frozen_input_counts": {
+    "rust_test_inputs": 182,
+    "clippy_inputs": 213,
+    "direct_dart_inputs": 5
+  },
+  "input_scopes": {
+    "rust_test_inputs": "Tracked crate src files, crate/workspace manifests and lock, SQL migrations, plus the three named bootstrap test targets; unrelated providers/tests were deliberately outside this test scope.",
+    "clippy_inputs": "Same source/manifests/SQL plus all bootstrap test Rust files.",
+    "direct_dart_inputs": "Five named modified Dart lib/test files only, not a full transitive Flutter proof."
+  },
+  "verified_behaviors": [
+    "Empty FFmpeg, missing FFprobe and Some(empty FFprobe) produce exact public codes with no processing_job or provider dispatch.",
+    "Rejected source admissions leave no FIFO head; the next valid subtitle job actually completes.",
+    "Cloud PCM import completes with all Whisper/media executable/model configuration empty and replays after original input removal without another provider call.",
+    "AudioPcm and NativeAudioSource admission do not acquire a Windows FFmpeg requirement. Native admission here is not Android JNI/device verification.",
+    "A cached decoded WAV is usable without tools only with the existing manifest version/source hash/duration/decoded-file hash evidence; a mismatched hash is rejected.",
+    "Completed cache-backed source import replays after original source and decoded WAV removal; changing tool configuration under the same UUID conflicts and leaves original command/result unchanged.",
+    "Known local execution configuration failures retain fixed public codes; arbitrary native exception prose is neither interpreted nor displayed.",
+    "UI notices name the missing tool and direct the user to settings/new import; the selected course and original pending request identity remain intact."
+  ],
+  "preserved_contracts": [
+    "No migration, task payload version, source cache key or manifest format changes.",
+    "Already accepted or completed requests retain their original payload and response; no live tool-config substitution on Resume.",
+    "Cloud users are not required to configure local Whisper.",
+    "No vendor/network service probes or repeat whole-service validation.",
+    "No public arbitrary OS error, path or credential text."
+  ],
+  "limitations": [
+    "Targeted backend integration and controlled widget/transport tests, not a newly built release package or actual GUI acceptance.",
+    "No full workspace rerun after this batch; preceding full Rust evidence is a different source state.",
+    "No real FFmpeg invocation, Whisper model, vendor API call or Android native runtime in this batch.",
+    "Production AppData and existing task database were not opened or changed during this implementation/test batch.",
+    "Old generic task failure records were not rewritten; existing tasks are not repaired by changing their frozen configuration."
+  ],
+  "checkpoint_added": false,
+  "source_files": {
+    "crates/linewise-bootstrap/src/file_commands.rs": {
+      "sha256": "cfd064984263f453a463bf95b682b2e83e484f15f32d20e9b75252973a2047c2"
+    },
+    "crates/linewise-bootstrap/src/processing_queue.rs": {
+      "sha256": "e07573b23d30ea51f83bd7d86e28b20336a8301500bd6dac238d16f8385770d0"
+    },
+    "crates/linewise-bootstrap/src/speech.rs": {
+      "sha256": "0d607ba5b6a7636364e25d2f4a1229bd9c8a9c52b0a181f90502bbc4db89b653"
+    },
+    "crates/linewise-bootstrap/tests/speech_service_queue.rs": {
+      "sha256": "2653146f9c6a760e9b8f73809e95595b12066549c4ab5b63740476e7ce4c3d3e"
+    },
+    "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart": {
+      "sha256": "ef60adc86d3253072b26e9f8dc7519e20ae2a38d0bb39c2b490134ccbdfb4afd"
+    },
+    "apps/linewise_app/lib/src/workspace/platform.dart": {
+      "sha256": "52c4350b311128dd5f73d897d4b49925ced59abae71c123764e6ed6517e85be8"
+    },
+    "apps/linewise_app/lib/src/workspace/controller.dart": {
+      "sha256": "2096afbc3d0a504a52141c19e7ebf17540552b22270daa679733c0388f6c2322"
+    },
+    "apps/linewise_app/test/media_configuration_failure_test.dart": {
+      "sha256": "3925db6e6a916baba7b773db31ab3a3bcf726076345628626d49d278e3c79fe8"
+    },
+    "apps/linewise_app/test/processing_queue_test.dart": {
+      "sha256": "72a89d443c031d0f620757a720fc06bd4f3afb0bea89a2d813b5a2a3f6b698a9"
+    }
+  },
+  "artifacts": {
+    "target\\media-decode-admission-20261019-01\\clippy-01-exit.json": {
+      "bytes": 79,
+      "sha256": "8719ca0f553a90bb6a961b16641ede16d4da80070b5be0e3f036294bbe60c445"
+    },
+    "target\\media-decode-admission-20261019-01\\clippy-01.log": {
+      "bytes": 780,
+      "sha256": "f6f77a85b277eb701a3cbb053c3aca9ece0950a78c9a9fa94f8c5598fd01c2d3"
+    },
+    "target\\media-decode-admission-20261019-01\\clippy-inputs-after.json": {
+      "bytes": 33480,
+      "sha256": "b31b63d2da09be403f4b2bc8f34a0e2855395534b8a74288d5143c8b9cecbe3b"
+    },
+    "target\\media-decode-admission-20261019-01\\clippy-inputs-before.json": {
+      "bytes": 33480,
+      "sha256": "b31b63d2da09be403f4b2bc8f34a0e2855395534b8a74288d5143c8b9cecbe3b"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-analyze-01-exit.json": {
+      "bytes": 79,
+      "sha256": "73a902225d46a1c50d3e495c0d7f3edd9704447141ae5bd96cba269a285411e6"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-analyze-01.log": {
+      "bytes": 164,
+      "sha256": "6b4389968ddbe9d0d7360f8683db3dc3818312480b370e9b75e8a484bc84309c"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-format-01.log": {
+      "bytes": 109,
+      "sha256": "919ca238bc9cd168aadc64bf0ca8d521825ce78e1fdac72e7c7c8be5d78a18a9"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-inputs-after.json": {
+      "bytes": 742,
+      "sha256": "83e453d3068639b7c3c20a09ddfaa9fa550d90ae34b91ba896b2e7bcb96cd152"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-inputs-before.json": {
+      "bytes": 742,
+      "sha256": "83e453d3068639b7c3c20a09ddfaa9fa550d90ae34b91ba896b2e7bcb96cd152"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-tests-01-exit.json": {
+      "bytes": 79,
+      "sha256": "07cd5d82112bb1134403efad8929142e59faf32b9038a0997de6712a97c5c86c"
+    },
+    "target\\media-decode-admission-20261019-01\\dart-tests-01.log": {
+      "bytes": 3618,
+      "sha256": "7ad1e52b066a67c9e6dd7b2855bf9ea55370cd679c5aa04502eb37fe202a2a12"
+    },
+    "target\\media-decode-admission-20261019-01\\rust-inputs-after-tests.json": {
+      "bytes": 28498,
+      "sha256": "ce023be2ff07d6103c412153342a8a97c8ffb5070a4bc42861bbdf3ee186d8cc"
+    },
+    "target\\media-decode-admission-20261019-01\\rust-inputs-before.json": {
+      "bytes": 28498,
+      "sha256": "ce023be2ff07d6103c412153342a8a97c8ffb5070a4bc42861bbdf3ee186d8cc"
+    },
+    "target\\media-decode-admission-20261019-01\\rust-tests-01-exit.json": {
+      "bytes": 79,
+      "sha256": "da30d36ee1d880cbd90d657084935c8114f923f264f4df0347040519f65b8203"
+    },
+    "target\\media-decode-admission-20261019-01\\rust-tests-01.log": {
+      "bytes": 3913,
+      "sha256": "ae0a4bfffd55755196b75b681588fcd2e3c95b961a4d76966134b32effcd69f4"
+    }
+  }
+}
