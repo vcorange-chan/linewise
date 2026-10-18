@@ -1,0 +1,39 @@
+{
+  "validation_id": "voice-waveform-visibility-20261018-01",
+  "status": "passed_widget_scope_not_yet_packaged",
+  "user_observation": "Android recording/stop, sixty-second ending and editable text work; waveform below the input was not visible. Actual service-module wiring remains unknown.",
+  "finding": "711 already samples actual PCM peaks; a 100x22 linear-scale strip was hard to see.",
+  "change": "Full-width 44-high waveform beneath the input; fixed -60..0 dBFS display of actual PCM peaks, silence baseline; no generated samples or timer animation.",
+  "tests": {
+    "session": 66846,
+    "exit_code": 0,
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "analyze_exit_code": 0,
+    "log": "target/voice-waveform-20261018-02/tests-02.log",
+    "analyze_log": "target/voice-waveform-20261018-02/analyze-02.log",
+    "first_failed_log": "target/voice-waveform-20261018-01/tests-01.log",
+    "first_failure": "Added test did not await PCM append/capture backpressure receipt. Only test synchronization corrected; original failure retained."
+  },
+  "source_hashes_after_test": [
+    {
+      "path": "apps/linewise_app/lib/src/widgets/voice_answer_input.dart",
+      "sha256": "520b6c0eb199fb627a1051571fd89c5d8bd1aa7d70cbb546de1d67b03dfbb423"
+    },
+    {
+      "path": "apps/linewise_app/test/voice_answer_input_test.dart",
+      "sha256": "991ecc756031c52ce12d3c77a4465492ed4db17dd75e4dd7fe891a2983756b74"
+    }
+  ],
+  "preserved": [
+    "Captured PCM bytes unchanged",
+    "No PCM means no simulated waveform",
+    "Stop hides waveform",
+    "Existing sixty-second, permission, errors, editing and disposal controls pass"
+  ],
+  "limits": [
+    "No new package, physical microphone, vendor session or device waveform observation.",
+    "The complete Android microphone checklist remains pending; progress stays 44/65."
+  ]
+}

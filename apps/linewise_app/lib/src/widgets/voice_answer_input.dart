@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../workspace/realtime_dictation.dart';
@@ -160,22 +162,22 @@ class _VoiceAnswerInputState extends State<VoiceAnswerInput>
         ),
         if (phase != DictationPhase.idle) ...[
           const SizedBox(height: 6),
+          if (recording) ...[
+            SizedBox(
+              key: const ValueKey('dictation-waveform'),
+              width: double.infinity,
+              height: 44,
+              child: CustomPaint(
+                painter: _VoiceWaveform(
+                  List<double>.of(dictation!.levels),
+                  Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
           Row(
             children: [
-              if (recording) ...[
-                SizedBox(
-                  key: const ValueKey('dictation-waveform'),
-                  width: 100,
-                  height: 22,
-                  child: CustomPaint(
-                    painter: _VoiceWaveform(
-                      List<double>.of(dictation!.levels),
-                      Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
               Text(switch (phase) {
                 DictationPhase.starting => '正在准备麦克风…',
                 DictationPhase.recording =>
@@ -225,7 +227,12 @@ class _VoiceWaveform extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 24; i++) {
       final index = i - (24 - levels.length);
-      final level = index < 0 ? 0.0 : levels[index];
+      final peak = index < 0 ? 0.0 : levels[index];
+      // PCM peak is linear full-scale amplitude. A fixed -60..0 dBFS display
+      // makes normal speech visible without inventing samples or auto-gain.
+      final level = peak <= 0
+          ? 0.0
+          : ((20 * math.log(peak) / math.ln10 + 60) / 60).clamp(0.0, 1.0);
       final half = (1 + level * (size.height / 2 - 1));
       final x = (i + 0.5) * size.width / 24;
       canvas.drawLine(
@@ -237,5 +244,6 @@ class _VoiceWaveform extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VoiceWaveform oldDelegate) => true;
+  bool shouldRepaint(_VoiceWaveform oldDelegate) =>
+      color != oldDelegate.color || !listEquals(levels, oldDelegate.levels);
 }

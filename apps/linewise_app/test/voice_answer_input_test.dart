@@ -97,7 +97,98 @@ Future<void> _show(
   ),
 );
 
+class _WaveformCanvas implements Canvas {
+  final heights = <double>[];
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) {
+    heights.add((p2.dy - p1.dy).abs());
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+CustomPainter _waveformPainter(WidgetTester tester) => tester
+    .widget<CustomPaint>(
+      find.descendant(
+        of: find.byKey(const ValueKey('dictation-waveform')),
+        matching: find.byType(CustomPaint),
+      ),
+    )
+    .painter!;
+
+List<double> _barHeights(CustomPainter painter) {
+  final canvas = _WaveformCanvas();
+  painter.paint(canvas, const Size(320, 44));
+  return canvas.heights;
+}
+
+Future<void> _deliverPcm(
+  WidgetTester tester,
+  _Recorder recorder,
+  _Api api,
+  List<int> bytes,
+  int expectedBytes,
+) async {
+  recorder.audio.add(Uint8List.fromList(bytes));
+  // The real pump pauses capture while the prior append is in flight.
+  for (var frame = 0; frame < 10; frame++) {
+    await tester.pump(const Duration(milliseconds: 1));
+    if (api.audio.length == expectedBytes) break;
+  }
+  expect(api.audio.length, expectedBytes, reason: 'PCM append must complete');
+  await tester.pump();
+}
+
 void main() {
+  testWidgets(
+    'waveform below the answer responds only to real PCM and hides on stop',
+    (tester) async {
+      final input = TextEditingController();
+      final api = _Api();
+      final recorder = _Recorder();
+      await _show(tester, input, api, recorder);
+      expect(find.byKey(const ValueKey('dictation-waveform')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+      await tester.pump();
+      final waveform = find.byKey(const ValueKey('dictation-waveform'));
+      final answer = find.byKey(const ValueKey('dictation-input'));
+      expect(tester.getSize(waveform).width, tester.getSize(answer).width);
+      expect(tester.getSize(waveform).height, 44);
+      expect(
+        tester.getTopLeft(waveform).dy,
+        greaterThan(tester.getBottomLeft(answer).dy),
+      );
+      final noAudio = _waveformPainter(tester);
+      expect(_barHeights(noAudio), everyElement(2.0));
+      await tester.pump(const Duration(seconds: 1));
+      expect(_waveformPainter(tester).shouldRepaint(noAudio), isFalse);
+      expect(api.audio, isEmpty);
+
+      await _deliverPcm(tester, recorder, api, [0, 0], 2);
+      expect(_barHeights(_waveformPainter(tester)).last, 2.0);
+      await _deliverPcm(tester, recorder, api, [0, 1], 4); // PCM16 peak 256.
+      final quiet = _barHeights(_waveformPainter(tester));
+      expect(quiet.last, greaterThan(10));
+      expect(quiet.take(23), everyElement(2.0));
+      await _deliverPcm(tester, recorder, api, [0, 64], 6); // PCM16 peak 16384.
+      final louder = _barHeights(_waveformPainter(tester));
+      expect(louder.last, greaterThan(quiet.last));
+      expect(louder[22], quiet.last);
+      expect(api.audio, [0, 0, 0, 1, 0, 64]);
+
+      await tester.tap(find.byIcon(Icons.stop));
+      await tester.pump();
+      expect(waveform, findsNothing);
+      expect(api.audioAtFinish, 6);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(recorder.disposed, isTrue);
+      input.dispose();
+    },
+  );
+
   testWidgets(
     'unconfigured dictation explains the missing use without recording or changing the answer',
     (tester) async {
