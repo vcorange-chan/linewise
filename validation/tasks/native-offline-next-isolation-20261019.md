@@ -10,7 +10,9 @@
 
 正式收条在该独立树`validation/native-offline-next-windows-package-20261019-01.json`与`validation/native-offline-next-natural-{fixture,model}-20261019-01.json`。另树`codex/native-release-preview`已整批接入首版自动媒体和受限清洗，修正测试夹具后单条完整Prepare/媒体恢复控制通过；仍不合主线。
 
-预览Rust检查随后收口：`9c953d5`完整workspace **803通过/0失败/18忽略**，旧strict因新增测试helper类型复杂度退出101并保留；`0ff32ee`仅将该测试返回类型改为别名，随后定向8项和完整workspace strict均退出0，1129输入不变，收条提交`c8b2a59`。这是两个源码快照的组合证据，不写成同一次同源全绿。对应独立树`validation/native-release-preview-20261019-{03,04}.json`。预览Windows整包另待SDK空闲后固定源码构建；不把上述源码验证写成已装包或真实自然模型通过。
+预览Rust检查随后收口：`9c953d5`完整workspace **803通过/0失败/18忽略**，旧strict因新增测试helper类型复杂度退出101并保留；`0ff32ee`仅将该测试返回类型改为别名，随后定向8项和完整workspace strict均退出0，1129输入不变，收条提交`c8b2a59`。这是两个源码快照的组合证据，不写成同一次同源全绿。对应独立树`validation/native-release-preview-20261019-{03,04}.json`。后续仅补两处离线构建支持固定为`6899074`，1130输入不变，私有FFI预编译实际退出0；完整Flutter/Windows预览包另验，不把源码验证写成已装包或真实自然模型通过。
+
+原先等90分钟测试结束再用SDK的安排已更正：本机Flutter源码确认cache启动锁在更新/pub后释放，独立项目/target、同锁定版本及offline条件下走正常锁即可并行。因此完整预览driver已启动，不删锁、不设置绕锁环境变量；第一版2c5与用户安装仍不动。新包仍必须实际通过原装箱门，不因并行而跳过。
 
 睡眠窗口后续：独立原生分支`b2a87ff`已完成Android ARM64/x86_64实际链接、ELF/16KiB/JNI导出和全部媒体Kotlin编译，267输入前后不变；其Windows原生包按新提交另行冻结构建。另树`codex/native-media-preservation`的`b8fffe4`已验证原始PCM/Material证据绑定与清洗重制保留范围：媒体4项、Native Alignment7项及四crate严格检查均退出0、242输入不变。两个分支**仍未合主线，彼此也未混入冻结安装包**。
 

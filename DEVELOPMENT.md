@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **固定首版新增窄窗口与资源观察。** 已安装Windows在594/430像素宽检查导入、进度、设置和学习页，滚动/换行/答题框/保存动作可达；已恢复原1268×714窗口与第2句连续暂停。另原8239进程观察实际退出0：60分钟61次采样均响应，同PID/出生时间，最后约7分钟有上述布局操作，不写成纯空闲或长任务内存结论。正式收条`validation/windows-2c5e7a2e-installed-{compact-layout,resource-observation}-20261019-01.json`，提交c9c6db9/d3decee。清洗回原文时um仍可能计漏写，不能宣称所有语气词已全局免责（20b9345）。PROGRESS已前置当前48/65和六阶段条形，65个勾选/历史段落原样保留。
+
+- **并行调度更正：Flutter启动锁不等于整段测试独占SDK。** 直接核对本机SDK：`flutter_command_runner.dart`获取cache锁，`flutter_command.dart`约1979在缓存更新/pub后的finally释放，再执行命令。两树/target隔离、锁定同版本且offline时，正常启动互斥后可并行；不得设置FLUTTER_ALREADY_LOCKED、删锁或绕锁，也不能把此结论扩大为共用项目输出/升级SDK仍可并发。据此已撤销等90分钟长测结束的安排，6899074预览在独立树执行正常pub/analyze/test/pack；首版不重建、不安装、不合并。此教训属于agent调度经验，个人错题本待用户醒后询问再决定，不在睡眠时弹问。
+
 - **2c5实际二进制自动媒体/原UUID恢复补检通过。** 固定headless经loopback OpenAI multipart/chat＋私有SQLite，自动raw/clean、合法Um清洗后媒体失败保正文/译文、新PID同UUID只补音轨及第三PID重放无新增请求（总5）均通过；3actor正常退出/reader收尾，5输入不变。原01/02分别为fixture时间戳粒度断言/缺finish_reason的失败，原件保留，仅修fixture未改产品。标准PCM快速路径未执行FFmpeg，不代签GUI/厂商质量。提交596e103，正式`validation/windows-2c5e7a2e-audio-media-completion-20261019-01.json`；仍48/65、人工0/5。
 
 - **2c5 Android模式往返静音实测补齐。** 既有三句短课第2句逐句自然停、切连续可进第3句；从第2句连续播放尽早暂停后切逐句，未重选句即观测目标音频启动，原59405 actual0。前轮97659 actual1与未触达01均保留，02系统历史已证明当时短尾也播放约2.4秒；不把采样延迟说产品故障。提交9c9c22b及`validation/android-2c5-muted-playback-smoke-20261019.md`，最终第2句暂停、原音量4已恢复，无录音/云/模型/素材传输。仍48/65、人工0/5；主线包不重建。
