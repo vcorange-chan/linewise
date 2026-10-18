@@ -25,7 +25,7 @@ impl App {
     /// Preparation consumes the text registry only. Changing a file-ASR route
     /// must not change its admission or completed-business service identity.
     pub fn prepare_provider_identity(&self) -> &str {
-        self.provider.identity()
+        self.processing_identity_for(linewise_core::processing_queue::ProcessingOperation::Prepare)
     }
     async fn recorded<T: serde::de::DeserializeOwned>(
         &self,

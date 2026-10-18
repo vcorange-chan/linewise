@@ -4,8 +4,36 @@ use linewise_core::{
     execution::valid_request_id,
     file_command::{FileCommandReceipt, FileInputManifest},
     ports::IdempotencyStore,
+    processing_queue::ProcessingOperation,
 };
 use std::sync::{Arc, Mutex};
+
+/// One dependency rule for admission, file envelopes and business receipts.
+/// Saved transcripts already carry their ASR evidence; only executing file ASR
+/// depends on the currently admitted speech service.
+#[derive(Clone, Copy)]
+pub enum ProcessingServiceScope {
+    Text,
+    FileSpeech,
+}
+impl ProcessingServiceScope {
+    pub fn for_operation(operation: ProcessingOperation) -> Self {
+        match operation {
+            ProcessingOperation::AudioSource | ProcessingOperation::AudioPcm => Self::FileSpeech,
+            ProcessingOperation::Subtitle
+            | ProcessingOperation::TextMemory
+            | ProcessingOperation::TextFile
+            | ProcessingOperation::LocalTranscript
+            | ProcessingOperation::Prepare => Self::Text,
+        }
+    }
+    pub fn identity<'a>(self, text: &'a str, file_speech: &'a str) -> &'a str {
+        match self {
+            Self::Text => text,
+            Self::FileSpeech => file_speech,
+        }
+    }
+}
 
 #[derive(Clone)]
 pub(crate) struct FileContext {
@@ -70,6 +98,12 @@ impl App {
     pub fn processing_provider_identity(&self) -> &str {
         &self.service_identity
     }
+    pub fn processing_identity_for(&self, operation: ProcessingOperation) -> &str {
+        ProcessingServiceScope::for_operation(operation).identity(
+            self.provider.identity(),
+            self.processing_provider_identity(),
+        )
+    }
     pub fn enter_file_command(
         &self,
         key: &str,
@@ -98,6 +132,7 @@ impl App {
         &self,
         key: &str,
         fingerprint: &str,
+        operation: ProcessingOperation,
         now: i64,
     ) -> Result<linewise_core::ports::IdemBegin, AppError> {
         let context = self
@@ -109,7 +144,7 @@ impl App {
             Some(context) if context.key == key => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.processing_provider_identity(),
+                self.processing_identity_for(operation),
                 Some(&context.envelope),
                 now,
             )?,
@@ -121,7 +156,7 @@ impl App {
             None => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.processing_provider_identity(),
+                self.processing_identity_for(operation),
                 None,
                 now,
             )?,

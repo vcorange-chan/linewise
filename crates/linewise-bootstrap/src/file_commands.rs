@@ -49,14 +49,15 @@ impl Drop for PendingCopy {
 pub(crate) fn accept<R: Serialize, C: Serialize>(
     app: &App,
     key: &str,
-    operation: &str,
+    operation: (linewise_core::processing_queue::ProcessingOperation, &str),
     request: &R,
     config: &C,
     now: i64,
 ) -> Result<AcceptedFiles, String> {
+    let (service_operation, operation) = operation;
     accept_with_reader(
         app.file_command_reader(),
-        app.processing_provider_identity(),
+        app.processing_identity_for(service_operation),
         key,
         operation,
         request,

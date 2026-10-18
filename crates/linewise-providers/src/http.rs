@@ -1,18 +1,18 @@
 //! OpenAI-compatible 非流式 HTTP adapter；wire bytes 交给 app 保存后才解包。
 //! 无隐式重试、无重定向、无启动探测。blocking runtime 只在独立线程创建/释放。
 use crate::{
-    NotSentCause, ProviderError,
-    config::{Operation, ProviderConfig, Secret, SecretResolver, invalid},
+    config::{invalid, Operation, ProviderConfig, Secret, SecretResolver},
     transport::{ProviderFailure, RawProvider},
+    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
-use reqwest::{Url, blocking::Client, redirect::Policy};
-use serde_json::{Value, json};
+use reqwest::{blocking::Client, redirect::Policy, Url};
+use serde_json::{json, Value};
 use std::{
     io::Read,
     sync::{
-        Arc,
         atomic::{AtomicUsize, Ordering},
+        Arc,
     },
     time::Duration,
 };
@@ -253,7 +253,7 @@ fn send_blocking(
         );
         return Err(ProviderFailure {
             error,
-            details: Some(details),
+            details: Some(Box::new(details)),
         });
     }
     Ok(raw)

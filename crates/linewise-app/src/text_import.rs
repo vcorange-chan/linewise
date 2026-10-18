@@ -150,9 +150,12 @@ impl App {
         let fingerprint = content_hash(&identity);
         // Do not use begin_import's already-material shortcut: it finishes the
         // receipt before a caller's remaining local stage can run.
-        if let IdemBegin::Replayed(bytes) =
-            self.begin_import_command(&request.idempotency_key, &fingerprint, now_ms)?
-        {
+        if let IdemBegin::Replayed(bytes) = self.begin_import_command(
+            &request.idempotency_key,
+            &fingerprint,
+            linewise_core::processing_queue::ProcessingOperation::TextMemory,
+            now_ms,
+        )? {
             let result =
                 serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
             complete(self, &result)?;

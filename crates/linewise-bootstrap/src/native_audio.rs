@@ -344,7 +344,10 @@ pub(crate) async fn process_source_with_provider_typed(
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "process_native_audio_source",
+        (
+            linewise_core::processing_queue::ProcessingOperation::AudioSource,
+            "process_native_audio_source",
+        ),
         &request,
         &config,
         now,

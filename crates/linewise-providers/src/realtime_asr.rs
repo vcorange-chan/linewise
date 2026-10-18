@@ -3,24 +3,24 @@
 //! https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
 //! Other provider kinds are configuration boundaries, not advertised adapters.
 use crate::config::SecretResolver;
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
     io::{self, Read},
     net::{Shutdown, TcpStream, ToSocketAddrs},
-    sync::{Arc, Mutex, mpsc},
+    sync::{mpsc, Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 use tungstenite::{
-    Error as WsError, Message,
     client::IntoClientRequest,
     handshake::HandshakeError,
-    http::{Uri, header::HeaderValue},
+    http::{header::HeaderValue, Uri},
     protocol::WebSocketConfig,
     stream::MaybeTlsStream,
+    Error as WsError, Message,
 };
 
 const QUEUED_CHUNKS: usize = 64;
@@ -904,15 +904,13 @@ fn handshake_failure(error: WsError, key: &str) -> Failure {
                 .or_else(|| value["detail"].as_str())
                 .or_else(|| value["error"]["message"].as_str())
                 .or_else(|| value["message"].as_str());
-            if let Some(message) = message {
-                Some(Failure::redacted(
+            message.map(|message| {
+                Failure::redacted(
                     code.as_deref().unwrap_or("asr.provider_rejected"),
                     message,
                     key,
-                ))
-            } else {
-                None
-            }
+                )
+            })
         } else {
             None
         }

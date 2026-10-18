@@ -45,7 +45,10 @@ pub async fn import_local_transcript(
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "import_local_transcript",
+        (
+            linewise_core::processing_queue::ProcessingOperation::LocalTranscript,
+            "import_local_transcript",
+        ),
         &request,
         &(),
         now,
@@ -112,7 +115,7 @@ pub async fn import_local_transcript(
         identity: format!("android-whisper-cpp-v1:{model_hash}"),
         bytes,
     });
-    app.process_audio(
+    app.process_saved_transcript(
         ProcessAudioRequest {
             idempotency_key: request.idempotency_key,
             audio_path: owned_pcm.to_string_lossy().into_owned(),

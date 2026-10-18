@@ -7,8 +7,10 @@ use crate::{
     speech::{AudioFileRequest, WhisperConfig},
 };
 use linewise_app::{
-    contract::ProcessSubtitleRequest, file_commands::FileCommandReader,
-    preparation::PrepareCourseRequest, App, AppError,
+    contract::ProcessSubtitleRequest,
+    file_commands::{FileCommandReader, ProcessingServiceScope},
+    preparation::PrepareCourseRequest,
+    App, AppError,
 };
 use linewise_core::{
     cachekey::content_hash,
@@ -131,7 +133,7 @@ pub struct QueueIngress {
     native_stages: Arc<dyn linewise_core::ports::NativeStageRepo>,
     files: FileCommandReader,
     service_identity: String,
-    prepare_service_identity: String,
+    text_service_identity: String,
     file_speech_identity: Option<String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
@@ -148,7 +150,9 @@ impl QueueIngress {
             native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
-            prepare_service_identity: app.prepare_provider_identity().to_owned(),
+            text_service_identity: app
+                .processing_identity_for(ProcessingOperation::TextMemory)
+                .to_owned(),
             file_speech_identity: app
                 .configured_file_speech()
                 .map(|provider| provider.identity().to_owned()),
@@ -203,14 +207,11 @@ impl QueueIngress {
             return Err("request UUID v7 required".into());
         }
         let existing = self.get(command.request_id())?;
-        let service_identity = if matches!(&command, ProcessingCommand::Prepare { .. }) {
-            &self.prepare_service_identity
-        } else {
-            &self.service_identity
-        };
+        let service_identity = ProcessingServiceScope::for_operation(command.operation())
+            .identity(&self.text_service_identity, &self.service_identity);
         if existing
             .as_ref()
-            .is_some_and(|old| old.command.service_identity != *service_identity)
+            .is_some_and(|old| old.command.service_identity != service_identity)
         {
             return Err("queue request UUID conflicts with its original command or service".into());
         }
@@ -238,7 +239,7 @@ impl QueueIngress {
             if old.command.payload_hash != payload_hash
                 || old.command.payload != payload
                 || old.command.operation != command.operation()
-                || old.command.service_identity != *service_identity
+                || old.command.service_identity != service_identity
             {
                 return Err(
                     "queue request UUID conflicts with its original command or service".into(),
@@ -281,7 +282,7 @@ impl QueueIngress {
             operation: command.operation(),
             payload,
             payload_hash,
-            service_identity: service_identity.clone(),
+            service_identity: service_identity.to_owned(),
             file_envelope: envelope,
             created_at_ms: now_ms,
         };
@@ -334,7 +335,8 @@ impl QueueIngress {
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
         let reader = self.files.clone();
-        let identity = &self.service_identity;
+        let identity = ProcessingServiceScope::for_operation(command.operation())
+            .identity(&self.text_service_identity, &self.service_identity);
         let value = match command {
             ProcessingCommand::NativeTextFile { request, config } => accept_with_reader(
                 reader,
@@ -638,11 +640,7 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
-        let expected_identity = if matches!(&payload.command, ProcessingCommand::Prepare { .. }) {
-            app.prepare_provider_identity()
-        } else {
-            app.processing_provider_identity()
-        };
+        let expected_identity = app.processing_identity_for(payload.command.operation());
         if expected_identity != job.command.service_identity {
             return self.manual(&job, "service_context_changed");
         }
@@ -757,7 +755,10 @@ impl ProcessingWorker {
 
 fn app_failure(error: AppError) -> JobFailure {
     let (error, details) = match error {
-        AppError::ProviderDetailed(failure) => (AppError::Provider(failure.error), failure.details),
+        AppError::ProviderDetailed(failure) => (
+            AppError::Provider(failure.error),
+            failure.details.map(|details| *details),
+        ),
         error => (error, None),
     };
     let (kind, code, task_id) = match error {
@@ -853,11 +854,7 @@ async fn execute_command(
             let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_source_file_with_provider_typed(
-                    app,
-                    request,
-                    config,
-                    Some(provider),
-                    now,
+                    app, request, config, provider, now,
                 )
                 .await
                 .map_err(app_failure)?,

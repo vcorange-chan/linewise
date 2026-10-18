@@ -10,12 +10,12 @@ use std::{
     time::Instant,
 };
 use tungstenite::{
-    Error as WsError, Message,
     client::IntoClientRequest,
-    handshake::{HandshakeError, client::ClientHandshake},
+    handshake::{client::ClientHandshake, HandshakeError},
     http::HeaderValue,
     protocol::WebSocketConfig,
     stream::MaybeTlsStream,
+    Error as WsError, Message,
 };
 
 const RESOURCE: &str = "volc.seedasr.sauc.duration";
@@ -433,7 +433,7 @@ fn handshake_failure(
         let error = classify_http_failure(status, raw, &details, None, task, true);
         return ProviderFailure {
             error,
-            details: Some(details),
+            details: Some(Box::new(details)),
         };
     }
     before_send("asr.websocket_handshake_failed").into()

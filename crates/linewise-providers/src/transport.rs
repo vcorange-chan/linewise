@@ -5,7 +5,7 @@ use async_trait::async_trait;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderFailure {
     pub error: ProviderError,
-    pub details: Option<linewise_core::processing_queue::ProviderFailureDetails>,
+    pub details: Option<Box<linewise_core::processing_queue::ProviderFailureDetails>>,
 }
 impl From<ProviderError> for ProviderFailure {
     fn from(error: ProviderError) -> Self {

@@ -37,6 +37,37 @@ impl App {
         asr: Arc<dyn RawProvider>,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.process_audio_for_operation(
+            request,
+            asr,
+            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            now_ms,
+        )
+        .await
+    }
+    /// Import an already recorded response without depending on a configured
+    /// file-ASR service. Fingerprints and provider task bytes remain unchanged.
+    pub async fn process_saved_transcript(
+        &mut self,
+        request: ProcessAudioRequest,
+        response: Arc<dyn RawProvider>,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.process_audio_for_operation(
+            request,
+            response,
+            linewise_core::processing_queue::ProcessingOperation::LocalTranscript,
+            now_ms,
+        )
+        .await
+    }
+    async fn process_audio_for_operation(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        operation: linewise_core::processing_queue::ProcessingOperation,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
         let asr = crate::cancellation::guard_provider(asr, self.cancellation_token());
         if !valid_request_id(&request.idempotency_key) {
@@ -87,6 +118,7 @@ impl App {
             &request.idempotency_key,
             &fingerprint,
             material_hash,
+            operation,
             now_ms,
         )? {
             return Ok(result);

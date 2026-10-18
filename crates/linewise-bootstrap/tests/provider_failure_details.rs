@@ -7,20 +7,20 @@ use linewise_bootstrap::{
     speech::{AudioFileRequest, WhisperConfig},
 };
 use linewise_core::{
-    TaskLifecycle,
     dispatch_audit::DispatchAuditEvent,
     processing_queue::{FailureKind, ProviderFailureDetails},
+    TaskLifecycle,
 };
 use linewise_media::process::ProcessControl;
 use linewise_providers::{
-    ProviderError,
     transport::{ProviderFailure, RawProvider, UnconfiguredProvider},
+    ProviderError,
 };
 use std::{
     io::Write,
     sync::{
-        Arc,
         atomic::{AtomicUsize, Ordering},
+        Arc,
     },
     time::Duration,
 };
@@ -43,13 +43,13 @@ impl RawProvider for Limited {
             error: ProviderError::RateLimited {
                 retry_after: Some(2000),
             },
-            details: Some(ProviderFailureDetails {
+            details: Some(Box::new(ProviderFailureDetails {
                 http_status: Some(429),
                 ws_message_type: None,
                 vendor_code: Some("quota_exceeded".into()),
                 message: "余额不足，请检查服务账户。".into(),
                 request_id: Some("vendor-request-1".into()),
-            }),
+            })),
         })
     }
 }
@@ -136,13 +136,11 @@ fn audio_queue_persists_detailed_failure_across_guard_path_executor_and_sqlite_r
     // Dispatch auditing still classifies the original rate-limit outcome, not
     // a forged permanent rejection or a JSON task id.
     let task = limited.1.lock().unwrap().clone().unwrap();
-    assert!(
-        checkpoints
-            .dispatch_audit(&task)
-            .unwrap()
-            .iter()
-            .any(|entry| matches!(entry.event, DispatchAuditEvent::RateLimited { .. }))
-    );
+    assert!(checkpoints
+        .dispatch_audit(&task)
+        .unwrap()
+        .iter()
+        .any(|entry| matches!(entry.event, DispatchAuditEvent::RateLimited { .. })));
     runtime.shutdown().unwrap();
     drop(runtime);
     drop(handle);

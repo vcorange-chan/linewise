@@ -58,30 +58,11 @@ impl From<&WhisperConfig> for SourceDecodeConfig {
 
 /// 无字幕视频/MP3入口先在本地抽轨，再进入同一个ASR/分组链。
 /// source_path与pcm_path为同一JSON字段的兼容别名，Flutter不负责FFmpeg规则。
-pub async fn process_source_file(
-    app: &mut App,
-    request: AudioFileRequest,
-    config: WhisperConfig,
-    now_ms: i64,
-) -> Result<CommandResult, String> {
-    process_source_file_with_provider(app, request, config, None, now_ms).await
-}
-pub(crate) async fn process_source_file_with_provider(
-    app: &mut App,
-    request: AudioFileRequest,
-    config: WhisperConfig,
-    asr: Option<Arc<dyn RawProvider>>,
-    now_ms: i64,
-) -> Result<CommandResult, String> {
-    process_source_file_with_provider_typed(app, request, config, asr, now_ms)
-        .await
-        .map_err(|e| e.to_string())
-}
 pub(crate) async fn process_source_file_with_provider_typed(
     app: &mut App,
     request: AudioFileRequest,
     config: WhisperConfig,
-    asr: Option<Arc<dyn RawProvider>>,
+    asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
     app.check_cancelled()?;
@@ -91,7 +72,10 @@ pub(crate) async fn process_source_file_with_provider_typed(
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "process_source_file",
+        (
+            linewise_core::processing_queue::ProcessingOperation::AudioSource,
+            "process_source_file",
+        ),
         &request,
         &config,
         now_ms,
@@ -101,11 +85,6 @@ pub(crate) async fn process_source_file_with_provider_typed(
         return Ok(result);
     }
     let cancel = app.cancellation_token();
-    let asr = match asr {
-        Some(provider) => provider,
-        None => whisper_provider_with_cancel(config.clone(), cancel.clone())
-            .map_err(AppError::Invalid)?,
-    };
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     let source = request.pcm_path.clone();
     let decode_config = SourceDecodeConfig::from(&config);
@@ -593,7 +572,10 @@ pub async fn process_audio_typed(
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "process_pcm_audio",
+        (
+            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            "process_pcm_audio",
+        ),
         &request,
         &asr.identity(),
         now_ms,
@@ -633,18 +615,6 @@ pub async fn process_audio_typed(
         None,
     )
     .await
-}
-#[allow(dead_code)] // Retain the historical String entry; queue calls the typed form.
-pub(crate) async fn process_audio_with_origin(
-    app: &mut App,
-    request: AudioFileRequest,
-    asr: Arc<dyn RawProvider>,
-    now_ms: i64,
-    origin_hash: Option<String>,
-) -> Result<CommandResult, String> {
-    process_audio_with_origin_typed(app, request, asr, now_ms, origin_hash)
-        .await
-        .map_err(|e| e.to_string())
 }
 pub(crate) async fn process_audio_with_origin_typed(
     app: &mut App,

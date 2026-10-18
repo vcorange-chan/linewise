@@ -197,18 +197,29 @@ impl App {
         let mut fingerprint = fingerprint_for(if vtt { 2 } else { 1 })?;
         let source_hash = content_hash(&request.source);
         let mut legacy_vtt = false;
-        let begun =
-            match self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms) {
-                // A conflicting v2 begin commits nothing. Only the identical old
-                // source/options/service binding can accept v1. Keep its original
-                // semantic request bytes/task IDs, including unknown dispatches.
-                Err(AppError::Storage(StorageError::Conflict(_))) if vtt => {
-                    fingerprint = fingerprint_for(1)?;
-                    legacy_vtt = true;
-                    self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms)?
-                }
-                result => result?,
-            };
+        let begun = match self.begin_import(
+            &request.idempotency_key,
+            &fingerprint,
+            &source_hash,
+            linewise_core::processing_queue::ProcessingOperation::Subtitle,
+            now_ms,
+        ) {
+            // A conflicting v2 begin commits nothing. Only the identical old
+            // source/options/service binding can accept v1. Keep its original
+            // semantic request bytes/task IDs, including unknown dispatches.
+            Err(AppError::Storage(StorageError::Conflict(_))) if vtt => {
+                fingerprint = fingerprint_for(1)?;
+                legacy_vtt = true;
+                self.begin_import(
+                    &request.idempotency_key,
+                    &fingerprint,
+                    &source_hash,
+                    linewise_core::processing_queue::ProcessingOperation::Subtitle,
+                    now_ms,
+                )?
+            }
+            result => result?,
+        };
         if let Some(result) = begun {
             return Ok(result);
         }
@@ -241,10 +252,13 @@ impl App {
         key: &str,
         fingerprint: &str,
         source_hash: &str,
+        operation: linewise_core::processing_queue::ProcessingOperation,
         now_ms: i64,
     ) -> Result<Option<CommandResult>, AppError> {
         self.check_cancelled()?;
-        if let IdemBegin::Replayed(bytes) = self.begin_import_command(key, fingerprint, now_ms)? {
+        if let IdemBegin::Replayed(bytes) =
+            self.begin_import_command(key, fingerprint, operation, now_ms)?
+        {
             return serde_json::from_slice(&bytes)
                 .map(Some)
                 .map_err(|e| AppError::Invalid(e.to_string()));

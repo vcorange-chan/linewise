@@ -227,7 +227,10 @@ where
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "process_text_file",
+        (
+            linewise_core::processing_queue::ProcessingOperation::TextFile,
+            "process_text_file",
+        ),
         &request,
         &config,
         now_ms,

@@ -306,7 +306,10 @@ pub async fn import_text(
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
-        "process_native_text_file",
+        (
+            linewise_core::processing_queue::ProcessingOperation::TextFile,
+            "process_native_text_file",
+        ),
         &request,
         &config,
         now,

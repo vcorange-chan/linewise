@@ -1,16 +1,16 @@
 use crate::AppError;
 use linewise_core::{
-    DispatchStep,
     cachekey::content_hash,
     dispatch_audit::{
-        DispatchAuditEntry, DispatchAuditEvent, NotSentProof, RetryDecision, retry_decision,
+        retry_decision, DispatchAuditEntry, DispatchAuditEvent, NotSentProof, RetryDecision,
     },
     execution::Checkpoint,
     ports::CheckpointRepo,
+    DispatchStep,
 };
 use linewise_providers::{
-    NotSentCause, ProviderError,
     transport::{DispatchCapability, RawProvider},
+    NotSentCause, ProviderError,
 };
 use serde::de::DeserializeOwned;
 
@@ -194,7 +194,7 @@ pub async fn execute<T: DeserializeOwned>(
                     error: ProviderError::Ambiguous {
                         task_ref: task_id.into(),
                     },
-                    details: Some(details),
+                    details: Some(Box::new(details)),
                 })
             } else {
                 AppError::Invalid(format!("response envelope: {error}"))

@@ -2,10 +2,10 @@
 //! decoding is a separate, replayable operation after the executor stores them.
 //! No redirects, transport retries, model probes, or automatic provider fallback.
 use crate::{
-    NotSentCause, ProviderError,
-    config::{Secret, SecretResolver, invalid},
+    config::{invalid, Secret, SecretResolver},
     http::validate_endpoint,
     transport::{ProviderFailure, RawProvider},
+    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
 use linewise_core::{
@@ -14,7 +14,7 @@ use linewise_core::{
     timing::WordSpan,
 };
 use reqwest::{
-    blocking::{Client, multipart},
+    blocking::{multipart, Client},
     redirect::Policy,
 };
 use serde::{Deserialize, Serialize};
@@ -692,7 +692,7 @@ fn send_file(
         let error = classify_http_failure(status, &raw, &detail, retry_after, task, false);
         return Err(ProviderFailure {
             error,
-            details: Some(detail),
+            details: Some(Box::new(detail)),
         });
     }
     // A successful HTTP body is returned even if JSON/timing is invalid. Only
