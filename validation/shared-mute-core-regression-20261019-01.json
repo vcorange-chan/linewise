@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "status": "passed_all_core_features_tests",
+  "recorded_utc": "2026-10-18T14:04:10.718279+00:00",
+  "source_fix_commit": "a69157c969ef9c3ed88a3c43fb120d2c68d79449",
+  "command": "cargo test --offline -p linewise-core --all-features",
+  "actual_session_id": 28395,
+  "actual_exit_code": 0,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "cargo_target": "existing main target"
+  },
+  "results": {
+    "targets_with_summaries": 13,
+    "passed": 283,
+    "failed": 0,
+    "ignored": 1
+  },
+  "ignored_scope": "Private VTT input/env-dependent import regression is explicitly ignored; see exact log.",
+  "input_count": 56,
+  "inputs_before_after_equal": true,
+  "refs": [
+    {
+      "path": "target/shared-mute-core-regression-20261019-01/core-all-features-01.log",
+      "bytes": 23718,
+      "sha256": "884d6cc4e87c016b5bb43a353f74e363f0f741d5b2abd25b25087f9b5797be6a"
+    },
+    {
+      "path": "target/shared-mute-core-regression-20261019-01/test-result-01.json",
+      "bytes": 152,
+      "sha256": "20acbb723075e96e2527545166ed2e0f2af6d78127b72667a7f8b9d918396c3c"
+    },
+    {
+      "path": "target/shared-mute-core-regression-20261019-01/inputs-before.json",
+      "bytes": 9619,
+      "sha256": "c446d9312d07a2b4f673e66fc9eb7e34b25e8b7806c4fd16556f73317e09ab55"
+    },
+    {
+      "path": "target/shared-mute-core-regression-20261019-01/inputs-after.json",
+      "bytes": 9336,
+      "sha256": "6e5609c6fc84622b8e7c3a455e660406059c0932b9ee9924de25b0db8e153ab6"
+    },
+    {
+      "path": "validation/shared-mute-grounding-20261018-01.json",
+      "bytes": 5383,
+      "sha256": "7805cac61ccfb3daf58e4d9c015f6b5975dd3902fe7d9b163dfed95f17fe5bbc"
+    }
+  ],
+  "scope": [
+    "All core unit/integration/doc tests including 7 mute grounding cases; no full workspace or duplicate strict Clippy (prior strict proof linked).",
+    "No SDK, real vendor/API, ASR/ORT model, phone, GUI or renderer was executed in this run.",
+    "Existing scripts, raw responses, Material, word timing/confidence and request UUID/hash are unchanged."
+  ],
+  "rerender_preparation": {
+    "status": "read_only_plan_not_executed",
+    "shared_entry": "headless attach_audio -> bootstrap media::attach_audio_request -> app.audio_plan -> core plan_mute -> PcmWavRenderer/verify_rendered",
+    "input_database": "target/cloud-course-short-20261018-02-01b/course.sqlite",
+    "material_id": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "copy_scope": "Copy quiescent source main+nonempty WAL into a new owned directory, SQLite backup only that copy; never mutate original DB/media. Abort if any copied processing job is nonterminal.",
+    "invocation": "<new-headless-containing-a691> --db <owned-copy/course.sqlite> --script <owned-copy/rerender.jsonl>",
+    "rpc_method": "attach_audio",
+    "rpc_params": {
+      "request_id": "allocate fresh UUID v7 for local media rebuild only; retain original ASR/Prepare UUIDs",
+      "material_id": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+      "source_path": null,
+      "workspace_dir": "new owned target render directory"
+    },
+    "no_network": "Do not pass --config, --replay or credential environment; default UnconfiguredProvider. No process_audio/prepare_course RPC.",
+    "idempotency": "New media rebuild UUID is required because plan changed; old media UUID must not be rebound to a changed fingerprint. Original ASR/Prepare commands/results remain untouched.",
+    "expected_facts": [
+      "Derived mute 18390..18510ms for saved sentence3 Delete; 16000Hz frames [294240,296160) all zero, 1920 frames.",
+      "Sample rate/channels/frame count remain source 16000Hz/mono/322560 frames; raw WAV same bytes as source.",
+      "Only actual mute+30ms fade support may differ; original source/raw files and saved response/script/task/audit bytes unchanged.",
+      "New MediaAssets.contract and rendered_sha256 bind new output. Close stdin, wait actual headless exit and reader join. No human-audition success claimed."
+    ],
+    "blocked_until": "New same-source headless build explicitly authorized by root; do not use old host binary and claim new grounding."
+  }
+}
