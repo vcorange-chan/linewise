@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T17:09:46.574606+00:00",
+  "status": "course_and_media_completed_with_rewrite_validation_fallback_same_uuid_replay_verified",
+  "scope": "One authorized natural 20.16-second file through shared headless/App/SQLite; not GUI, vendor quality, local model, installer, Android or final package acceptance",
+  "actual_execution": {
+    "first_session_id": 92372,
+    "first_actual_exit_code": 1,
+    "first_exit_cause": "Post-completion read-only auditor retained ElevenLabs-only provider assertion; all business RPCs and normal actor shutdown had completed",
+    "first_failure_preserved": true,
+    "replay_only_actual_exit_code": 0,
+    "no_new_uuid_or_business_after_first_course": true,
+    "start_utc": "2026-10-18T17:06:47.6965497Z",
+    "course_actor_closed_before": "2026-10-18T17:07:41.1263754Z",
+    "first_driver_wall_seconds": 53.429826
+  },
+  "binary": {
+    "path": "target/native-model-smoke-20261019-01/bin/linewise-headless.exe",
+    "bytes": 22159872,
+    "sha256": "739db6f8611816e41fdcd0583bf4c75a77904952ed1177ebd12c41b9aa4ba4b2"
+  },
+  "source": {
+    "path": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "bytes": 645198,
+    "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "duration_seconds": 20.16,
+    "sha256_before": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "sha256_after": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+  },
+  "request_identities": {
+    "new_database": true,
+    "prepare_request_id": "01a14ffa-ef4a-76d9-8853-4a25804f2ca5",
+    "allocated_utc": "2026-10-18T17:06:47.7550432Z",
+    "media_request_id": "01a14ffa-ef4a-7fda-8e10-3bf8ea41e885",
+    "import_request_id": "01a14ffa-ef31-7b3a-8360-f193684f4c80",
+    "old_failed_database_untouched": true
+  },
+  "configured_services": {
+    "file_asr": {
+      "provider_id": "doubao",
+      "model": "bigmodel",
+      "credential_ref": "VOLCENGINE_SPEECH_API_KEY"
+    },
+    "main_text": {
+      "endpoint": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-flash",
+      "credential_ref": "DEEPSEEK_API_KEY"
+    },
+    "independent_verify": {
+      "endpoint": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      "model": "doubao-seed-2-0-lite-260215",
+      "credential_ref": "VOLCENGINE_ARK_API_KEY",
+      "selection_evidence": "validation/windows-settings-cold-start-20261019-01.json",
+      "actually_dispatched": false
+    }
+  },
+  "facts": {
+    "jobs": [
+      {
+        "request_id": "01a14ffa-ef31-7b3a-8360-f193684f4c80",
+        "state": "completed",
+        "stage": "resegment",
+        "generation": 1,
+        "file_speech": {
+          "kind": "cloud",
+          "identity": "cloud-file-asr-v1:doubao:bigmodel:80739368a512e5cbb73ea91909a93527a6bb57ba43b1356ef9980378232d9f71"
+        },
+        "service_identity": "services-v1:cloud-file-asr-v1:doubao:bigmodel:80739368a512e5cbb73ea91909a93527a6bb57ba43b1356ef9980378232d9f71:eb02765b0c746ba58ec2f9fed0cf0257a293878f68ed5be942408cec234a57bc"
+      },
+      {
+        "request_id": "01a14ffa-ef4a-76d9-8853-4a25804f2ca5",
+        "state": "completed",
+        "stage": "translate",
+        "generation": 1,
+        "file_speech": null,
+        "service_identity": "chat-json-v1:fc4a505e782c5b05e0d62f84a83a2aa07ebee856a76ab141445e5200cae492f8"
+      }
+    ],
+    "counts": {
+      "materials": 1,
+      "sentences": 2,
+      "tasks": 6,
+      "task_dispatch": 6,
+      "checkpoints": 18,
+      "raw_responses": 6,
+      "dispatch_attempt_audit": 12,
+      "sentence_analysis": 2,
+      "translation_cache_local": 2,
+      "processing_commands": 2
+    },
+    "raw_response_models_actual": {
+      "doubao_binary_response": 1,
+      "deepseek-flash": 5
+    },
+    "raw_responses": [
+      {
+        "task_id": "036f974d6ecfa73ebbc18919df431b51f71ab0c3ab35a189dee025c8dbdee019",
+        "sha256": "8f0103a58886ef7176476f7c8ac196c9774695b02257f65cee05f53a5a76cd53",
+        "bytes": 5433,
+        "model": null
+      },
+      {
+        "task_id": "265c0248292ffa0da06a9a7f0ae871021fbfc268a1d37081cfbdfa0afd6648a4",
+        "sha256": "9e548b0627724ff603a8d08e8cfdc498aeb0980a0a6e64a1a75ddf2126d919ae",
+        "bytes": 1769,
+        "model": "deepseek-flash"
+      },
+      {
+        "task_id": "426932b0c0a9e2fd00820c5a101dfd7943ad45c515eb5f0ae24677a4c7dd9c5e",
+        "sha256": "5e77c63dbf1055fb7566c2eceb234fc1c5247e42d8963a33993bce83c55eb776",
+        "bytes": 2094,
+        "model": "deepseek-flash"
+      },
+      {
+        "task_id": "7a9db704b1ebd6fed0534a1d58064304f1cfe3a03de75f63b334c26dfb7487d4",
+        "sha256": "d379123e9868bc33344685f690476dd73f01aa1fc8f976c3ce50083f55918467",
+        "bytes": 7211,
+        "model": "deepseek-flash"
+      },
+      {
+        "task_id": "cb4d6ccdb71d82897e15ad8e74815f121fc4f5bedfd5265679b9883ab2874dce",
+        "sha256": "3d9cffe2d69bcb96505ac3a8bab68ce6b20bd534fe7f2d92acf7323266f0e64a",
+        "bytes": 11784,
+        "model": "deepseek-flash"
+      },
+      {
+        "task_id": "e7ad42edd2670ced0f08b53b1b64f3968c06c7b4a50885f9782156666fddff25",
+        "sha256": "4ea3b6c6661113bc398e52b841ae18c4fe97a159b56ce6b190da3d5b21a4979d",
+        "bytes": 1384,
+        "model": "deepseek-flash"
+      }
+    ],
+    "all_dispatch_attempts_one": true,
+    "same_uuid_replay": {
+      "business_digest_before": "0e6d6cdee48160508f9d58aab776c410f25d85ad2aca3a87d1f3c69e4524de89",
+      "business_digest_after": "0e6d6cdee48160508f9d58aab776c410f25d85ad2aca3a87d1f3c69e4524de89",
+      "raw_dispatch_analysis_translation_unchanged": true,
+      "export_bytes_identical": true
+    },
+    "sentence_count": 2,
+    "translated_sentences": 2,
+    "fallback_reasons": {
+      "编辑格式未通过，已保留原句": 2
+    },
+    "rewrite_rejection": {
+      "actual_schema_version": 2,
+      "invalid_combinations_observed": [
+        "strip+filler",
+        "strip+self_correction"
+      ],
+      "existing_rule": "Strip permits only NonSpeech; invalid scripts retained source sentence before independent verification",
+      "parser_or_rule_was_not_weakened": true
+    },
+    "independent_verify_requests": 0,
+    "media_contract": {
+      "mute_spans": {
+        "spans": []
+      },
+      "rendered_pcm_samples": 322560,
+      "sample_rate_hz": 16000,
+      "source_pcm_samples": 322560
+    },
+    "assets": {
+      "raw_audio_path": {
+        "path": "target/cloud-course-short-20261019-01/media/963d35f7de2a0f9635218c8bd4d5b4126081a8d8db8fafa2d077bb0ebdb48c45-1792343260839709300/raw.wav",
+        "bytes": 645198,
+        "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "frames": 322560
+      },
+      "clean_audio_path": {
+        "path": "target/cloud-course-short-20261019-01/media/963d35f7de2a0f9635218c8bd4d5b4126081a8d8db8fafa2d077bb0ebdb48c45-1792343260839709300/clean.wav",
+        "bytes": 645198,
+        "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+        "sample_rate_hz": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "frames": 322560
+      }
+    },
+    "actual_actor_exits": {
+      "course": {
+        "pid": 24688,
+        "stdin_close_error": null,
+        "forced_termination": false,
+        "reader_joined": true,
+        "actual_exit_code": 0
+      },
+      "replay": {
+        "pid": 6164,
+        "actual_exit_code": 0,
+        "forced_termination": false,
+        "stdin_close_error": null,
+        "reader_joined": true
+      }
+    }
+  },
+  "provenance": {
+    "old_success_auditor": {
+      "path": "validation/tools/real_cloud_course_audit.py",
+      "bytes": 3707,
+      "sha256": "014e9120ca263380b31e23d6a4cede910c36e7512cb5403a505e05976ac4eb3d"
+    },
+    "private_doubao_auditor": {
+      "path": "target/cloud-course-short-preparation-20261019-01/audit-doubao.py",
+      "bytes": 3766,
+      "sha256": "00dc7c0a98d8980a7e5ab0acea7924d5c12ac6489b67ae8f20e2157acacb4ba1"
+    },
+    "private_main_driver": {
+      "path": "target/cloud-course-short-preparation-20261019-01/run.ps1",
+      "bytes": 11538,
+      "sha256": "bb9cd837932db79a94c3a4aaa4d27e82e697d3dbfc51f7d55cfd61abf2ab0c50"
+    },
+    "private_replay_driver": {
+      "path": "target/cloud-course-short-preparation-20261019-01/replay-only.ps1",
+      "bytes": 8649,
+      "sha256": "0e42d41675b7fc030591700858c2928ff70618c41498f872f27f5de1b16a0c43"
+    },
+    "main_driver_log": {
+      "path": "target/cloud-course-short-preparation-20261019-01/driver-real-01.log",
+      "bytes": 1309,
+      "sha256": "c36872360361f3689c61f14aca35df43cc6fa9b89ebfbe2234d8c659fdadbdec"
+    },
+    "main_driver_actual_exit": {
+      "path": "target/cloud-course-short-preparation-20261019-01/driver-real-01-exit.json",
+      "bytes": 82,
+      "sha256": "f549b6c78cee0d0e39338e9aae1f2e9033212ffa2b74b6232c392b1de85374d9"
+    },
+    "replay_log": {
+      "path": "target/cloud-course-short-preparation-20261019-01/replay-only-01.log",
+      "bytes": 392,
+      "sha256": "49582ae382e7c88d3f49a25740e33375dec1b678452df1a55800324bf4781704"
+    },
+    "replay_actual_exit": {
+      "path": "target/cloud-course-short-preparation-20261019-01/replay-only-01-exit.json",
+      "bytes": 82,
+      "sha256": "bae3c416a3f8941a31fd9e158558befd972df22c372654b59410481282d0db08"
+    },
+    "audit_change": "Only selected provider/model assertion ElevenLabs/scribe_v2 to Doubao/bigmodel; all original evidence checks retained. Original tracked auditor and first failed result untouched."
+  },
+  "evidence": [
+    {
+      "path": "target/cloud-course-short-20261019-01/task-identities-before-send.json",
+      "bytes": 314,
+      "sha256": "3e2b05c0a61d9cc0d869eb777edefd35ea26e431b2b95fa93da3ba337b349bcc"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/services.json",
+      "bytes": 1140,
+      "sha256": "df8b74ca7d0882898079b8f8884edaf3f2b4c1126de176104866a2d1bb2902c3"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-actor.json",
+      "bytes": 274,
+      "sha256": "ded37077758c6a6eb512f688c26661274b811bcacc61216b059796996b5b3d71"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-requests.jsonl",
+      "bytes": 1836,
+      "sha256": "6d4fe1f9ea584cc7133b8548a1267afc4745458e06c4523cca0315af0222b49c"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-responses.jsonl",
+      "bytes": 8813,
+      "sha256": "3b9d7a81d456fce2193273f4648c7326961060a7094663960f0c83e1c9fb2d94"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-exit.json",
+      "bytes": 134,
+      "sha256": "47771ab67abb976600d782948911ac493975e215d0e861c2c3430de1f12a1948"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-tail.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/import-result.json",
+      "bytes": 113,
+      "sha256": "107fb22db6872ce8b1562f1fffb6b5d1a4485257b21a0be0360d1d056d45e379"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/import-terminal.json",
+      "bytes": 566,
+      "sha256": "ac96da481f44c5b85de689988677ca55681378d5f97dadf794e7c463cd211725"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/prepare-result.json",
+      "bytes": 2888,
+      "sha256": "3fa6af65b24a13750b9106b6ddb02bdac30f91135d7e7199116fe01e6112c935"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/prepare-terminal.json",
+      "bytes": 3454,
+      "sha256": "3001c19317a17e6b85f7a876dc740b0763fcbe60af44d31324b76501f45a6dc7"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/media-result.json",
+      "bytes": 799,
+      "sha256": "dfec0e9b4d73d461611f473db6105248bbb82073f0f4119eeb53acfccb52d73a"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-export.json",
+      "bytes": 2888,
+      "sha256": "3fa6af65b24a13750b9106b6ddb02bdac30f91135d7e7199116fe01e6112c935"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/result.json",
+      "bytes": 696,
+      "sha256": "ea660c5673d7f6a5f4bc389e13076f30a94ef4d38c9ec4ed5b5809bfc0e90181"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/audit-before-replay.json",
+      "bytes": 7564,
+      "sha256": "0f48f98cbc2249b8c98cc9a9dc43858acb14c492ccba2db4bac36da056d1b770"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-actor.json",
+      "bytes": 273,
+      "sha256": "149ebd10b76368959f6ce0ddf331e90a6fdfd24334259f0533610c064d00d1e1"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-requests.jsonl",
+      "bytes": 1146,
+      "sha256": "0620afa6056285ee58dd2f6238aae93c0782ee83392c496858c898dc1f7b3138"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-responses.jsonl",
+      "bytes": 4858,
+      "sha256": "46d489981d2ce2e6be501cac02176a093629d713250c9bbf17d07eac147a6bbf"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-exit.json",
+      "bytes": 133,
+      "sha256": "3e0f9ec37f7a6b36e4c2859fcd343b0b73738f69b7cf64e634e360c1a8c58b5b"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/replay-tail.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/import-replay.json",
+      "bytes": 113,
+      "sha256": "107fb22db6872ce8b1562f1fffb6b5d1a4485257b21a0be0360d1d056d45e379"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/prepare-replay.json",
+      "bytes": 2888,
+      "sha256": "3fa6af65b24a13750b9106b6ddb02bdac30f91135d7e7199116fe01e6112c935"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/course-export-reopened.json",
+      "bytes": 2888,
+      "sha256": "3fa6af65b24a13750b9106b6ddb02bdac30f91135d7e7199116fe01e6112c935"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/audit-after-replay.json",
+      "bytes": 7564,
+      "sha256": "0f48f98cbc2249b8c98cc9a9dc43858acb14c492ccba2db4bac36da056d1b770"
+    },
+    {
+      "path": "target/cloud-course-short-20261019-01/result-replay-only.json",
+      "bytes": 339,
+      "sha256": "3bfafe4c911a0c8f854467300536a4718144313c1133bfc8d74aa6fd3bbda2fd"
+    }
+  ],
+  "limitations": [
+    "The course and translation completed, but both rewrite scripts were invalid; no independent Ark call occurred, so this is not complete cleanup/equivalence acceptance.",
+    "No mute was authorized; clean PCM equals raw PCM, preserving 322560 samples.",
+    "Credentials were read only into child process memory/environment; configuration stores environment reference names, not key values.",
+    "No vendor availability probe, model download/local inference, SDK/Cargo rebuild, device operation or unknown-task retry.",
+    "Preparation had one PowerShell inline-quoting error before any run directory/actor/request; corrected literal here-string preparation passed AST validation.",
+    "Existing unknown user jobs and all prior run directories were untouched."
+  ]
+}
