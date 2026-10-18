@@ -14,7 +14,13 @@
 
 旧 JSON 缺字段按 None 读取并保持省略序列化；旧无绑定范围不会在重制中被悄悄升级为已证明范围。原件仍保留；不自动重跑模型。沿用尚未公开交付的下一版 schema20，不改首版 schema19 数据或安装包。该实验分支的新 JSON 不应交给此前 schema20 实验二进制读取。
 
-## 验证状态
+## 运行结果
+
+独占窗口释放后，固定 `5b9bdfb6628be8fcc2bc33f962486fba6cb66112` 的原执行句柄 `31327` 实际退出0：新媒体控制4通过/0失败/0跳过，既有 Native Alignment 7通过/0失败/0跳过，bootstrap/core/storage/app 四个 crate 的相应 feature、all-targets 严格 Clippy 退出0。242个Rust/Cargo输入前后SHA一致，`offline`、单job、独立target；没有全workspace或真实模型回归。
+
+正式收条 `validation/native-media-preservation-20261019-01.json`，原日志与输入摘要在本树 `target/native-media-preservation-check-20261019-01/`。这里的清洗控制种入已结构校验的有据删除分析，不冒充云改写/独立核对调用；已保存 Native Align 控制则实际走原件检查、身份封存、重制与冷开。与主线 Prepare 完成尾段的整合仍须在未来合并批次核对，当前没有合并。
+
+## 源码提交时的验证状态（历史）
 
 源码已完成，`rustfmt` 与 `git diff --check` 通过。下列运行控制已准备，尚待独占编译窗口释放，**目前不宣称测试通过**：
 
