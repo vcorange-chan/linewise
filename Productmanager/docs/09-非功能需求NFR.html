@@ -44,7 +44,7 @@ strong{color:#fff}
 <tr>
 <td>NFR-T1</td>
 <td>句末自动暂停功能可靠</td>
-<td>不截当前句尾词、不串入下一句；暂停/播放/AB 循环/双轨换源状态一致、无竞态残留；真机人工试听通过（ADR-CODEX-05）</td>
+<td>不截当前句尾词、不串入下一句；暂停/播放/AB 循环/Mode切换状态一致、无竞态残留；真机人工试听通过（ADR-CODEX-05）</td>
 </tr>
 <tr>
 <td>NFR-T2</td>
@@ -58,8 +58,8 @@ strong{color:#fff}
 </tr>
 <tr>
 <td>NFR-T4</td>
-<td>双音频换源</td>
-<td>仅在句边界切换（绝不在句中切源）；切换保留播放位置；重载中断 100–300ms 可接受</td>
+<td>同流模式切换（ADR-CODEX-10）</td>
+<td>连续/逐句共用处理版音频与清洗文本；切Mode保持位置、当前句、音轨及playing/paused，不换源、不seek、不自动播放；播放中切逐句到当前句末停，切连续自然前进</td>
 </tr>
 <tr>
 <td>NFR-T5</td>
@@ -73,7 +73,7 @@ strong{color:#fff}
 <li><strong>验收方法</strong>：
 <ol>
 <li><strong>有界播放验证</strong>：原生范围路径（<code>end=</code> + keep-open）下，每句播放不越过句边界进入下一句，不截当前句尾词；</li>
-<li><strong>状态一致性</strong>：暂停/播放/AB 循环/换源操作的状态通知与实际动作一致，旧异步操作被取消或隔离，无竞态残留；</li>
+<li><strong>状态一致性</strong>：暂停/播放/AB 循环/Mode切换操作的状态通知与实际动作一致，旧异步操作被取消或隔离，无竞态残留；</li>
 <li><strong>真机人工试听</strong>：不少于 5 段不同素材逐句过一遍，人耳无可察觉异常即为通过。</li>
 </ol>
 </li>

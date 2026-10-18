@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-10-18T14:30:01.570987+00:00",
+  "decision": "ADR-CODEX-10",
+  "decision_status": "User confirmed; document sync is not code, package or manual acceptance.",
+  "scope": "22 existing Productmanager md/html files plus dedicated ADR; 87 exact replacements. Historical 01 untouched; old 02 rows 15/22/R4 explicitly superseded. No code, SDK, GUI, progress or previous validation edits.",
+  "initial_other_ai_diff": "target/adr10-doc-sync-20261019-01/initial-other-ai.diff",
+  "isolated_patch": "target/adr10-doc-sync-20261019-01/own-head.patch",
+  "isolated_patch_check_actual_exit": 0,
+  "check_drift": {
+    "actual_exit": 0,
+    "pairs": 23,
+    "scope": "Titles, ADR markers and specified stale patterns only; separate text inspection below."
+  },
+  "text_residual_inspection": {
+    "obsolete_active_mode_source_bindings": 0,
+    "retained_history": [
+      "01 original requirements",
+      "02 rows 15,22,R4 with explicit superseded labels"
+    ],
+    "additional_conflict_fixes": [
+      "05 second user flow",
+      "07 acceptance method",
+      "13 test fixture item 5",
+      "diagrams/11 sequence flow"
+    ]
+  },
+  "own_document_whitespace_check_actual_exit": 0,
+  "unrelated_existing_whitespace": "Whole repo diff-check still reports three pre-existing blank-space lines in generated workspace_events.freezed.dart; preserved.",
+  "implementation_acceptance": {
+    "shared_code": "Separate task and evidence; not established by document edits.",
+    "latest_packages": "7720 predates ADR10; new rule package verification pending.",
+    "human_listening": "Not claimed; ADR-CODEX-05 functional_v3 remains."
+  },
+  "files": [
+    {
+      "path": "Productmanager/docs/02-用户决策记录.html",
+      "starting_sha256": "b333192d06efc5e4bba27663ad2391384c874f8ea06811e32a028080f4db3384",
+      "final_working_sha256": "c0bd016107f9b89467eb164339a790176593781ff7bbfe111daee18856c44828",
+      "isolated_head_sha256": "ee649483d55244b329439efa69bd60a9d9b65a6adc47de93eeaf94cf3f577a47",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/02-用户决策记录.md",
+      "starting_sha256": "ea2d0b5d1e38743ce9c8f02b6ee8e1b23e70497489e544ac0f3e040ace85b394",
+      "final_working_sha256": "8e32a7f21c4836aa550e8e4c0464e6596f03e67c21c8bfd73925eac61ca60ee7",
+      "isolated_head_sha256": "ec5d90a042191bc2dc855395c8f88fd6291371deaf6db222913e621e6d23c3e0",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/03-PRD.md",
+      "starting_sha256": "3047a6b4ed504e4b849f9545e89f74a6d58d2d7fa98a73d64c0617344c3af1e5",
+      "final_working_sha256": "9259c5ac5d632ba944df47f982fa65113996ce7559f842c1ed8eff1cdfa53451",
+      "isolated_head_sha256": "9259c5ac5d632ba944df47f982fa65113996ce7559f842c1ed8eff1cdfa53451",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/04-业务逻辑.md",
+      "starting_sha256": "156c412a0dc72c88c67b7d129e0b815d879b89d69ee4d3c820208bea5f291d3a",
+      "final_working_sha256": "31a737e7968a8e69fd346a4ab53b4399e615ce5af2af9e14afba787030c3e676",
+      "isolated_head_sha256": "1c39172b2cb8b98cf019f9626a8fc0d6dd46f870b65a50ffddc41e12f723b913",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.html",
+      "starting_sha256": "c1ca64cc74327669471017fb53675d0148dc1c23d3483e6541b59a2b5f2ab2d8",
+      "final_working_sha256": "a3ea5df52c3729b021ea7efe4b67f5a1b87ba0d93969a029aa5a18d4dbd617bf",
+      "isolated_head_sha256": "06a730f62439da935e02b86f4de8af0d031e0bb79382ee8c877138898e822d55",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.md",
+      "starting_sha256": "83aaaa60fbce57da29748f1e106e5e9e1fde1c56fb884d4f9fa7bdcebbd015e4",
+      "final_working_sha256": "f264962256c0ab8a7202b77185d4b6dde7ca6067168c30aa4e1d9d42e868e1d9",
+      "isolated_head_sha256": "127793859330210f9a30c65c3c407a977a1ccea0bbd75b5a74f00c93ff8907b5",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.html",
+      "starting_sha256": "c4770ebb941d7c6cd64041e9ca4fc6a6c7fb3320dcfb140c92c92094971f36e9",
+      "final_working_sha256": "59c01dd4c780614d213d58280103662c18ced213c6aa86d200485e9c6339113a",
+      "isolated_head_sha256": "49d2daa881ce957bda565b0191a838d642d780420c8ce7848a305507afb58257",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.md",
+      "starting_sha256": "de1d5a605121e13f9598b1a5ab8ba66c29f96c5cbb227569ca7127519e1da6d3",
+      "final_working_sha256": "0bf58e95d4dfa6b3ea06409ac6d71f38a72a2b99ab1eacaac94090a617ff02c3",
+      "isolated_head_sha256": "3c8ab34e8a2b1a72e66cb9f7a0066dfccc6b783586ba446def3bcc65efed5e4a",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/07-验收标准与矩阵.html",
+      "starting_sha256": "10e4431b282f43926355bfab2313a7ddb996c71313e443c9658b48241bfb8c3a",
+      "final_working_sha256": "50cd0bb6c3a0446eeac21db57002b204de4b4d2b3f503210810104e8db015881",
+      "isolated_head_sha256": "b9634d9dde9ab380c51b2cbe4f4d6976dbf6278fc13f6e7f8d6f12aed3ec56f9",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/07-验收标准与矩阵.md",
+      "starting_sha256": "9b065a748a5e6ba00860faee72ca96609256c3a27632fdf2b017eed921c37143",
+      "final_working_sha256": "574d298931d25edfd4ca01f166b4ba587601414a7ec9770b462f5661ebd4a285",
+      "isolated_head_sha256": "1b97cc4269ba0151b1165d01e88409f10ee4d8d295fc780437010ffbc80e3dd3",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/08-术语表.md",
+      "starting_sha256": "edecc6c808c642ebbb8603766e18f59091ebe517c1fd5ea619ff769c6154cedf",
+      "final_working_sha256": "131b3036f3d69406b938d5252f40bb09d23586cfa5ad8ed718afd3010cea918c",
+      "isolated_head_sha256": "f377d54782446061ac760dfd0f9d855a2cb778a7bb4533f8c5647e2b2bd50cb6",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/09-非功能需求NFR.html",
+      "starting_sha256": "5b33251918757f14d7261868e225c5a3174afb0add0458fd81756d9e86cb5d97",
+      "final_working_sha256": "15f4dcc456c23b657b083cd1dcfd9be4440c89a301a629340972dc7b458c5f15",
+      "isolated_head_sha256": "47063aac7d2225130d11c73ea0ed07f816818d334b3cf9b1a1c6702664f8c8cf",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/09-非功能需求NFR.md",
+      "starting_sha256": "629ecd38a431ec97f489c21f5c11a06356f0f9842f646a5e9458e7781c63a7b0",
+      "final_working_sha256": "06a544b586dc6ac8ef035b167565a8c151eac7d63b7ec21b6aedc89f4a19a9f0",
+      "isolated_head_sha256": "c1638a5bad02895043975a4f5d9a1d57728d880309cd1e273902cbac15d61cae",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/13-测试与夹具.md",
+      "starting_sha256": "d63e29a29ce81fd79259dcc30f4b22c759520496159faf6b62e828014a7006f0",
+      "final_working_sha256": "a6a3f41842d84bc917ce473f55a6e3f1eb362690d522ab5405b9c1c849e82b09",
+      "isolated_head_sha256": "6821ebd321a8da54bb0f83fe016a3224925dae218fd4e31907d96b2d00feefb7",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/diagrams/08-数据流图-Dataflow.html",
+      "starting_sha256": "525dd100559dc28f47afd5580b6b3bd2b4026e8113011ef544880aa3a2cfe690",
+      "final_working_sha256": "7d8197e561e9b2ed34a061e7d5f1d86567c6e77b2c574d3ebb269ed840af1b5f",
+      "isolated_head_sha256": "14709750ec7385ea74c3e9f0dca061347c4438acdde9243d0c6a336dabe6fac7",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/diagrams/08-数据流图-Dataflow.md",
+      "starting_sha256": "fac7c1d0e8d9f34dc3edb3846b60167b026b1dab1ff302ff75a87c0bebdc375e",
+      "final_working_sha256": "50181f8e170662a45940e61adcd53cac2a2794d7438ab6d23b687b4dfc80e6a5",
+      "isolated_head_sha256": "75ee48b9a48bf6e49e26df0d491e45a8e85452fa19f81aceb2404dd02c67a59c",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/diagrams/11-时序图×3.html",
+      "starting_sha256": "c8f18f85b79366b86a4e8a108a482c25b7c333a3ea31c4aaba2b7bb853a00435",
+      "final_working_sha256": "7b0747883ed87b11f435559f56732499d1876c63b4fb93508a3777e8870a638b",
+      "isolated_head_sha256": "82f89d4fc7d6ee27318cfcf01b75fd0aee19b7270667c713bbf000085385eca4",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/diagrams/11-时序图×3.md",
+      "starting_sha256": "ea839dc1f515ce26c411931ee8921afb91a23c60949e4ba580533835a58f2e86",
+      "final_working_sha256": "db64f4981d8459a65daefa04eb7d7e5abe85e4f35bd3ca8b35c27bb8fecb9b6e",
+      "isolated_head_sha256": "a59f3989ad3cde8465dbe6d39475bb15ea74601c850fc7c9922a2682498a62fc",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/diagrams/14-LLD3-判分引擎.html",
+      "starting_sha256": "6466096894b36baa0a369380acde15ba0c83d4888bdce5d54419e173203a03f1",
+      "final_working_sha256": "8a8776b157cb5e20610a4ea4c93e3499405c6ba959f9962916b3ccab8cb0c7d0",
+      "isolated_head_sha256": "8a8776b157cb5e20610a4ea4c93e3499405c6ba959f9962916b3ccab8cb0c7d0",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/diagrams/14-LLD3-判分引擎.md",
+      "starting_sha256": "1fcab396d32cf781541e50c6092ffb1119b3c5d0943c299486de57c90284f715",
+      "final_working_sha256": "f71eaa9fe45f2b75ac37082b897301d199c83f9e5ae1ae20290c54d68fa71dab",
+      "isolated_head_sha256": "f71eaa9fe45f2b75ac37082b897301d199c83f9e5ae1ae20290c54d68fa71dab",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    },
+    {
+      "path": "Productmanager/docs/diagrams/15-LLD4-句末暂停回路.html",
+      "starting_sha256": "97b373afe87145baeb66be03a0c959b4ad495166ebfa31d915c6769a4385839e",
+      "final_working_sha256": "bfd98899233c37b258dd1a77a900addc04b9b067a34bd1212f0df3b6afc8baeb",
+      "isolated_head_sha256": "22104dec9fe2ffc98379f96a750fef349bc4878ea0db600206f2ea86507644c5",
+      "only_own_operations_since_start": true,
+      "style_unchanged": true
+    },
+    {
+      "path": "Productmanager/docs/diagrams/15-LLD4-句末暂停回路.md",
+      "starting_sha256": "17e3c1f6f6f1114463542e0eaf0d07bffa83bf7093ac96d9c500102589d51a12",
+      "final_working_sha256": "4242b41c2e9e1c8595d95db0eab7b261ec278a29980b2cd14cadb706cdb3a36b",
+      "isolated_head_sha256": "2640aecbebc8df324555d512e89e174fd25cd79869bed689b8ab87487cab45b2",
+      "only_own_operations_since_start": true,
+      "style_unchanged": null
+    }
+  ]
+}

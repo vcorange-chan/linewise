@@ -46,7 +46,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
     <span class="go">→</span>
     <div class="corezone" style="flex:2;display:flex;gap:8px;align-items:center">
       <div class="nd judge" style="flex:1"><b>core 唯一状态机</b><br><small>模式、句边界、AB终点；拒绝旧代与重复完成；决定暂停/循环/继续</small></div>
-      <div class="nd judge" style="flex:1"><b>边界护栏</b><br><small>双音频只在句边界换源、位置保留；每个 await 后核对课与代次</small></div>
+      <div class="nd judge" style="flex:1"><b>边界护栏</b><br><small>ADR-CODEX-10：Mode只切句末暂停、保留位置/当前句/音轨/playing或paused；每个 await 后核对课与代次</small></div>
     </div>
     <span class="go">→</span>
     <div class="nd act"><b>执行器</b><br><small>平台命令串行；目标 end= + keep-open；旧 play 后追加 pause 确认</small></div>
@@ -64,10 +64,10 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="b"><b>验收只看功能</b>①不越句边界不截词 ②状态无竞态 ③不少于 5 段真机人工试听；一次 10 样本基线归档不阻塞发布</div>
 </div>
 
-<h2>15.3 双音频换源（NFR-T4）</h2>
-<h2>双音频换源与时间轴不变量</h2>
+<h2>15.3 同流模式切换（NFR-T4，ADR-CODEX-10）</h2>
+<h2>同流模式切换与时间轴不变量</h2>
 <div class="controls">
-  <div class="ctl"><b>NFR-T4 换源</b><br>连续↔精听仅句边界切换；位置保留（两版解码域 PCM 样本数相等，ADR-U0-01）；重载中断 100–300ms 可接受</div>
+  <div class="ctl"><b>NFR-T4 同流模式切换</b><br>两模式共用处理版音频+清洗文本；切Mode保留位置/当前句/音轨/playing或paused，不换源、不seek、暂停不自播；播放中切逐句到当前句末停，切连续自然前进</div>
   <div class="ctl"><b>NFR-T5 不变量</b><br>处理后与原始解码域 PCM 样本数相等（静音不裁剪，不以压缩帧计，ADR-U0-01）；句 start/end 静音前后不变；暂停回路对两版零改动</div>
 </div>
 
@@ -76,7 +76,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
 <table>
 <tr><th>项</th><th>验收</th></tr>
 <tr><td>暂停验收</td><td>功能级（ADR-CODEX-05）：有界播放+状态无竞态+真机试听；范围路径探针一次 10 样本基线归档</td></tr>
-<tr><td>双音频换源</td><td>句边界自动换源；位置无缝保留；中断 100–300ms</td></tr>
+<tr><td>同流模式切换</td><td>Mode不换轨、不seek、不自播；位置/当前句/音轨/playing或paused保持。旧pending_mode书签按新暂停策略恢复，不执行旧边界换轨</td></tr>
 <tr><td>AB/重播</td><td>到点精确（NFR-T3）</td></tr>
 <tr><td>变速</td><td>0.5–2x scaletempo 下句末点仍对齐（时钟语义不变）</td></tr>
 <tr><td>headless</td><td>用单调序号替墙钟，回路判定可在无音频时钟的 CI 中对拍（trace/diff=0）</td></tr>

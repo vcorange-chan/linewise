@@ -110,8 +110,8 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <h3>1.2 播放与判分</h3>
 <ol class="accept-list" start="6" style="counter-reset:item 5">
-  <li class="li-play"><span class="cat">播放与判分</span> — 句末自动暂停<b>功能可靠</b>：不截词、不串入下一句，暂停/AB 循环/换源状态一致无竞态，真机人工试听通过（ADR-CODEX-05）；0.5–2.0x 保音高变速、AB 循环可用。</li>
-  <li class="li-play">双音频换源仅在句边界；切换后播放位置保留。</li>
+  <li class="li-play"><span class="cat">播放与判分</span> — 句末自动暂停<b>功能可靠</b>：不截词、不串入下一句，暂停/AB 循环/模式切换状态一致无竞态，真机人工试听通过（ADR-CODEX-05）；0.5–2.0x 保音高变速、AB 循环可用。</li>
+  <li class="li-play">Mode切换不换源、不seek、不自动播放；位置、当前句、音轨及playing/paused保持。播放中切逐句到当前句末停，切连续自然前进；暂停切换仍暂停（ADR-CODEX-10）。</li>
   <li class="li-play">评分标点/大小写零误判（静默判对，<b>ADR-U0-05</b> Q15）；同音词不判错、黄标显示原文词（Marked）、缩读快读（gonna/wanna/I'm 保留原形、无开关）静默判对；每语种归一化插件过测试集。</li>
   <li class="li-play">打字听写在 IME <code>compositionend</code> 后判分（CJK/日文组词期不判分）。</li>
 </ol>
@@ -120,8 +120,8 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <ol class="accept-list" start="10" style="counter-reset:item 9">
   <li class="li-silence"><span class="cat">音频静音处理</span> — 静音预处理生成<b>独立新文件</b>，原始音频永不覆盖，可追溯（<code>mute_spans</code> + checksum）。</li>
   <li class="li-silence">结巴/语气词区间被静音，其余语音<b>原样保留</b>——无 TTS、无重录、无变速、无音高改动。</li>
-  <li class="li-silence"><b>逐词一致</b>：精听时听到的词 == 清洗版显示词（抽查删除/替换密集句）。</li>
-  <li class="li-silence">连续播放模式音频=原始音频、字幕=原始字幕（自动绑定，无需切换/还原）。</li>
+  <li class="li-silence"><b>逐词一致</b>：连续与逐句精听均使用同一处理版音频与清洗文本（抽查删除/替换密集句）。</li>
+  <li class="li-silence">连续与逐句只差句末自动暂停；切换不返回第一句、不重新打开同一音轨；原始音频/文本独立保留供核对，不绑定连续模式（ADR-CODEX-10）。</li>
   <li class="li-silence"><b>误静音率</b>：未被编辑脚本标记删除的实义词不得被静音；<b>漏静音率</b>：被删 token 对应区间必须静音到位；对齐失败词零误静音（只删文本不静音）。</li>
   <li class="li-silence">静音边界无爆音（20–50ms fade 生效）；连续静音段已合并；静音后保留原时长，句 start/end 不变；处理后音频与原始<b>解码域 PCM 样本数相等（不以压缩帧计，ADR-U0-01）</b>＋静音段样本全零。</li>
   <li class="li-silence">grounded=true 修正不产生"文本有词、音频无音"的不对齐（自我修正 / ASR 错字场景抽查）。</li>
@@ -314,7 +314,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <h3>4.4 平台与时序</h3>
 <ul class="method-list">
-  <li>libmpv 功能验收（functional_v3：不截尾词、不串下一句，暂停/播放/AB/换源状态一致，旧异步隔离，不少于 5 段不同素材真机试听）；双音频换源位置保留实测；处理后/原始音频解码域 PCM 样本数相等校验（ADR-U0-01）。</li>
+  <li>libmpv 功能验收（functional_v3：不截尾词、不串下一句，暂停/播放/AB/Mode切换状态一致，旧异步隔离，不少于 5 段不同素材真机试听）；同流Mode切换位置/当前句/音轨及playing或paused保持实测（ADR-CODEX-10）；处理后/原始音频解码域 PCM 样本数相等校验（ADR-U0-01）。</li>
   <li>视频零上云用抓包/流量审计验证；本轮验证本地模型导入、校验、保存、重启及缺模型提示（ADR-CODEX-06）；OTA 及有真实配置能力时的回退留后续；崩溃恢复（中断/关应用后任务续跑+完成通知）验证。</li>
 </ul>
 

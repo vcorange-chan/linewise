@@ -81,7 +81,7 @@ strong{color:#fff}
 <hr>
 <h2>3. 契约规范</h2>
 <h3>3.1 契约三件套（同为一等契约，各自 golden）</h3>
-<p><strong>命令目录</strong>：意图，返回 Ack/错误，写命令必带 idempotency_key。示例：import_material / start_processing / resume / cancel / submit_dictation / apply_revision / seek_sentence / undo / redo / sync / set_cloud_consent / ota 命令族。交互边界命令化：<code>dictation_input(text, composition_active)</code>（IME 组词期不判分）；模式自动绑定由 Rust 状态机决定源，UI 绝不自己 switch；换源只在句边界。</p>
+<p><strong>命令目录</strong>：意图，返回 Ack/错误，写命令必带 idempotency_key。示例：import_material / start_processing / resume / cancel / submit_dictation / apply_revision / seek_sentence / undo / redo / sync / set_cloud_consent / ota 命令族。交互边界命令化：<code>dictation_input(text, composition_active)</code>（IME 组词期不判分）；ADR-CODEX-10：Rust统一决定句末自动暂停策略；连续/逐句共用处理版音频与清洗文本。Mode立即更新暂停策略并保持位置/当前句/音轨/playing或paused，不触发换源、seek或自动播放；UI只转发意图、渲染投影，传输层只串行执行与隔离旧代。</p>
 <p><strong>查询通道</strong>：幂等只读可任意重发，最小形态=初始快照+事件流 fold，ViewState 即其返回 schema。</p>
 <p><strong>事件目录</strong>：单向推送，UI 不轮询；负载带单调序号（轮询兜底只拉增量）。增量事件：TaskStageChanged（Stage 类型化枚举 asr/segment/refill/resegment/rewrite/mute/translate/export；export＝学习数据导出（错题/复习 JSON，用户可取文件）；学习总结导出＝未来需求登记，ADR-U0-05）、QuotaEntitlementChanged、ModelStateChanged/ModelDownloadProgress、SentenceScored、SilenceDegraded、CloudConsentChanged。</p>
 <p>节流契约分层：契约部分=进度事件 percent 单调非减、允许合并丢中间值、每 stage 至少一条、终态事件必达携最终值（进 golden 断言）；实现部分=200ms 间隔等数值留实现文档可调。</p>
@@ -137,7 +137,7 @@ struct EditOp {
 <ol>
 <li>唯一 FFI 面 + 三通道（命令/查询/事件），壳对核心的全部认知=三张目录，别无旁路。</li>
 <li>语义状态而非视图状态（ViewState）；canonical 投影在 Rust 侧只此一份，fold 逻辑不下放每壳（两原型 <code>hide/src/zh/bi</code> vs <code>off/en/zh/both</code> 同义漂移是已发生实例）。</li>
-<li>业务规则壳内零驻留：判分/护栏/换源规则全在 Rust；IME 判分边界、模式绑定命令化。</li>
+<li>业务规则壳内零驻留：判分/护栏/模式暂停策略全在 Rust；IME 判分边界与模式意图命令化。</li>
 <li>ViewContract 清单（页面×语义元素×事件×canonical 枚举）：从两原型提炼，是壳的验收基准。</li>
 </ol>
 <h3>4.2 五层证据金字塔</h3>

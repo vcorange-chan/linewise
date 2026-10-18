@@ -97,7 +97,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <div class="legend">
   <span>🟩 输入/本地抽取</span>
   <span>🟦 L3媒体运行时</span>
-  <span>🟪 解析/模式绑定</span>
+  <span>🟪 解析/暂停策略</span>
   <span>🟧 ASR/重写</span>
   <span>🟥 LLM切句</span>
   <span>🟩 翻译</span>
@@ -215,9 +215,9 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <div class="arrow"></div>
 
   <div class="node c-mode">
-    <span class="tag">模式自动绑定</span>
-    连续播放 → 原始音视频 + 原始字幕<br>
-    精听/听写 → 处理后音频 + 清洗版（唯一显示），判分锚清洗版
+    <span class="tag">统一播放流（ADR-CODEX-10）</span>
+    连续/逐句 → 同一处理版音频 + 清洗版；只切句末自动暂停开关<br>
+    切换保留位置/当前句/音轨/playing或paused；暂停不自播；判分仍锚清洗版
   </div>
   <div class="arrow"></div>
 
@@ -246,7 +246,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
 <!-- ===== 2. 用户操作流 ===== -->
 <div class="section userflow">
-<h2>2. 用户操作流（含双模式自动绑定）</h2>
+<h2>2. 用户操作流（同一播放流与句末暂停开关）</h2>
 
 <div class="flow">
   <div class="node c-input">
@@ -273,11 +273,11 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 </div>
 
 <div class="mode-box">
-  <div class="mode-title" style="text-align:center;margin-bottom:8px">学习页（模式自动换源，用户无感知，无需切换/还原操作）</div>
+  <div class="mode-title" style="text-align:center;margin-bottom:8px">学习页（连续与逐句共用播放流，仅句末自动暂停不同）</div>
   <div class="mode-row">
     <div class="mode-title">连续播放（看剧式）</div>
     <ul>
-      <li>原始音视频 + 原始字幕；卡拉OK 句高亮；不判分</li>
+      <li>处理版音频 + 清洗文本；句高亮；自然前进</li>
     </ul>
   </div>
   <div class="mode-row">
@@ -291,7 +291,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     </ul>
   </div>
   <div style="font-size:.76rem;color:#555;margin-top:8px;padding:6px;background:#fff;border-radius:6px">
-    <b>换源规则：</b>仅在句边界切换（绝不在句中切源）；切换保留播放位置（两版音频时长 1:1，位置无缝保留）
+    <b>Mode规则：</b>不换源、不seek；保留位置/当前句/音轨与playing或paused。播放中切逐句到当前句末停，切连续自然前进；暂停切换不自播（ADR-CODEX-10）
   </div>
 </div>
 

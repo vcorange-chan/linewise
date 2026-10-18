@@ -80,7 +80,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="arrow-d">▾</div>
   <div class="stage s-storage"><span class="carrier"><span class="bound b3">③</span> 迁移链 · 每块落盘</span><b>12 · 双轨入库 SQLite</b><div class="body">原始/清洗文本 · 编辑脚本 · 双音频路径 · 词级戳映射 · 时间轴；学习记录与任务队列同库不同表。</div></div>
   <div class="arrow-d">▾</div>
-  <div class="stage s-shell"><b>13 · 模式自动绑定</b><div class="body">状态机决定源，UI 绝不自己 switch；换源只在句边界。continuous=原始音视频+原始字幕；intensive=处理版音频+清洗版（两版等长，位置无缝保留）。</div></div>
+  <div class="stage s-shell"><b>13 · 统一播放流（ADR-CODEX-10）</b><div class="body">Rust决定句末暂停策略，UI只执行投影。continuous/intensive共用处理版音频+清洗文本；仅句末自动暂停开关不同。切Mode保持位置、当前句、音轨与playing/paused，不换源、不seek、暂停不自播。</div></div>
   <div class="arrow-d">▾</div>
   <div class="stage s-core"><span class="carrier">submit_dictation(text, composition_active) · SentenceScored</span><b>14 · 学习 / 判分 / SRS</b><div class="body">免责词表（delete 词）＋每语种归一化插件；IME 监听 compositionend 组词期不判分；多写词不计分独立标注；score → FSRS 调度（core）→ srs_queue → 错题自动入复习集。</div></div>
 </div>
