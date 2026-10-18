@@ -1,0 +1,19 @@
+{
+  "validation_id": "speech-services-workspace-20261018-04",
+  "source_commit": "a21fe3ef678df0fd190bddbdc6436a67edf015e3",
+  "command": "cargo test --offline --workspace --all-features --no-fail-fast",
+  "environment": { "CARGO_BUILD_JOBS": "1", "CARGO_INCREMENTAL": "0" },
+  "session": 31374,
+  "exit_code": 0,
+  "test_result_summaries": 108,
+  "passed": 705,
+  "failed": 0,
+  "ignored": 20,
+  "log": "target/speech-services-regression-20261018-01/rust-tests-04.log",
+  "log_sha256": "05e85c6baffa8d4df3554610c944720b2c51972b0b1a3a8c46aca9e136717ec2",
+  "limits": [
+    "Counts are summed Cargo test-result summaries, including doctests; ignored resource/platform tests remain ignored.",
+    "This run predates the vendor-errors-merged follow-up and does not validate those subsequent edits.",
+    "Does not substitute for final package installation, GUI operations or human listening."
+  ]
+}

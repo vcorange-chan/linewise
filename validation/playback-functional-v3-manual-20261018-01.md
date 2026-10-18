@@ -2,15 +2,17 @@
 
 状态：待执行，0/5 人工确认。日期：2026-10-18。规则：functional_v3，人耳听当前句尾词是否完整、是否串入下一句；不计毫秒。
 
+**短素材已备**：`target/playback-listening-pack-20261018-01/`，五个独立来源的 WAV 共约 2.37 MB、均 ≤30 秒；按目录内 `试听顺序.md` 使用。01/02 有 VTT，05 有旧识别文字参考，03/04 缺可确认配套的字幕/句边界。单线程 FFmpeg 只抽取 01/03/04；02/05 直接复制既有短 WAV；原音频/视频/字幕哈希前后不变。未运行模型、API、SDK、设备、播放器，也未生成 App 完成课程。
+
 先由开发侧在最终候选中准备带音频、句子范围可审查的短课程，记下 Windows/Android 包身份和课程名，再请用户试听。下列源文件已只读确认存在并有音轨；并不表示课程已生成、句子切点已正确或已经试听。未经确认的识别/对齐结果先在审查页修正，不能把算法错切归为播放停止失误。
 
 | 编号 | 不同素材与准备范围 | 已知参考/准备状态 | 人工结果 |
 | --- | --- | --- | --- |
-| A | 下载目录 `0908[MATH2302_S2_2026_ST-s1-low.mp4`，参考原时间 10.510–17.969 秒 | 配套同名 VTT 两句：“All right, uh, good morning everybody.” / “Thank you for coming at this ungodly hour, um.”；字幕为候选参考，尚未人工对切点；短课程待准备 | 待确认 |
-| B | 下载目录 `0910[MATH2302_S2_2026_ST-audio.mp3`；优先使用已准备 20.16 秒自然短课 `target/android-real-api-short-media-20261018-01/OMP-course-short.wav` + 同目录 VTT | 与 A 不同课次；六完整 cue，原件及统一时间平移见 `validation/android-real-api-short-media-20261018-01.json`；App 完成课尚待确认 | 待确认 |
-| C | 下载目录 `ComputerArchitectureLecture1.mp4`，候选选取 120–140 秒附近一段完整语句 | 原片 10114.472925 秒、H264/AAC；没有本轮已核字幕。先准备短片及人工审查完整句，不将 120/140 秒直接当句子切点 | 待确认 |
-| D | 下载目录 `launch-film-zh.mp4`，15.08 秒短片 | H264/AAC、含音轨；语音内容和语言尚未由本轮试听确认。若无清晰完整语句，替换为下载目录 `videoplayback.mp4` 中经人工确认的语句，记录替换及边界后才计数 | 待确认 |
-| E | 既有 Windows03 的独立合成语音对照：`target/windows-short-proof-03/linewise.sqlite.inputs/01a14adb-bfa3-7978-ba2a-6a309937aa36/source-34324-1792257277985522000-0.wav`，6.763492 秒 | 明确为合成素材，参考全文 “Hello. This is a local audio test. We keep every word on the same timeline.”；已有范围诊断不代表人工听过；作为不同内容的对照，不冒充自然课堂 | 待确认 |
+| A | 短包 `01-math0908.wav` + `01-math0908.vtt`，9.459 秒 | 原视频 9.510–18.969 秒，两原字幕及 NOTE 不改正文、时间统一减 9510ms；两句各保原端点且首尾留上下文。字幕仍为候选参考，尚未人工对切点 | 待确认 |
+| B | 短包 `02-math0910.wav` + `02-math0910.vtt`，20.16 秒 | 与 A 不同课次；既有六 cue 自然短课字节原样复制，统一平移来源见 `validation/android-real-api-short-media-20261018-01.json`；App 完成课尚待确认 | 待确认 |
+| C | 短包 `03-computer-architecture-candidate.wav`，20 秒 | 来自下载目录原视频 120–140 秒，没有可确认配套的字幕；这两个时刻只表示抽取窗口，不宣称尾词完整或句子切点正确 | 待确认 |
+| D | 短包 `04-launch-zh-candidate.wav`，15.08 秒 | 原短片完整音轨；尚未人工确认清晰语句及句边界。若无合适语句，用另外经确认的不同材料替换后才计数 | 待确认 |
+| E | 短包 `05-synthetic-control.wav` + `05-synthetic-reference.txt`，6.763492 秒 | 既有独立合成语音的字节相同副本；文字参考 “Hello. This is a local audio test. We keep every word on the same timeline.” 来自旧 Windows03 识别投影，尚非人工纠正文稿，不编造句/词时间 | 待确认 |
 
 每段只需按以下步骤操作并反馈，不要求统计延迟：
 

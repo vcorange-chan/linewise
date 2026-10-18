@@ -129,6 +129,8 @@
 
 ## 2026-10-18 开发批次记录
 
+固定客户端提交 a21fe3e 的全 workspace/all-features 离线回归终态通过：705 passed / 20 ignored / 0 failed，含 doctest，详见 `validation/speech-services-workspace-20261018-04.json`。客户端定向界面、存储及真实宿主语音桥验证已在 a21fe3e 提交；该版本的干净独立 checkout 正构建 Android、随后 Windows，两端最终安装/启动及人工试听仍待实测。并行厂商错误契约补核不修改固定构建源，后续修补必须另行验证并明确包版本。试听短素材准备和只读文档冲突核对已保存，未据此勾选人工验收；当前固定进度仍为 42/65。
+
 现行 14e011d 生产源完整回归通过：Rust 全功能 590 passed/20 ignored/0 failed，严格全功能全目标 Clippy、Flutter 100 passed/8 个原生环境 skips、全项目 analyze 均通过，记录 `validation/current-regression-20261018-05.json`。9d6c5a1 仅过滤空正文/空词/原始零宽的 Whisper 标记，所有原始 segment 仍先校验精确帧界，可见句 id 与旧成功请求投影不变。原 Windows UUID 已从保存的第 9 块原件继续；Android ecd5 原生实现已有空正文过滤，其独立四小时实机流程也已开始，二者尚无全程完成结论。ecd5 新 DLL/headless 的 8 项实际回归另见 `validation/windows-entry-expanded-ecd5-20261018-01.json`；最新 14e Windows 候选仍在独立构建/验证，不提前勾最新多入口或最终包。
 
 设置页英文 CTC 配置文案校正为“模型文件”，文件选择提示同步为“选择模型文件”；实际运行接口只接收单个本地权重文件，旧“目录”标签会误导配置。仅文案改动，Dart format 与定向 analyze 通过。人工清单同步已通过的 Android 生命周期事实，API/试听仍等待用户醒后。默认 Android Release 另有实际 TXT 无音频导入、原文逐字保留、阅读模式无播放/听写与无服务残留验证，见 `crates/linewise-media/android/validation/android-release-reading-20261018-02.json`；不把阅读稿当 CTC 对齐成功。
