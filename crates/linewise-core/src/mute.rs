@@ -57,8 +57,85 @@ pub struct MutePlan {
     pub degraded_ops: Vec<usize>,
 }
 
+/// Locate complete ASR words through the existing Unicode word-token contract.
+/// Punctuation/spacing may be attached differently by a service, but every
+/// spoken token must match once in full order. No substring search, case folding
+/// or repeated-word guessing can establish audio evidence.
+fn source_word_spans(
+    sentence: &crate::segmentation::Sentence,
+) -> Option<Vec<crate::edit_script::Span>> {
+    use crate::edit_script::Span;
+    if sentence.words.is_empty() || sentence.start_ms >= sentence.end_ms {
+        return None;
+    }
+    let source = crate::guard::word_segments(&sentence.raw_text);
+    let mut cursor: usize = 0;
+    let mut spans = Vec::with_capacity(sentence.words.len());
+    for (index, word) in sentence.words.iter().enumerate() {
+        if word.start_ms >= word.end_ms
+            || word.start_ms < sentence.start_ms
+            || word.end_ms > sentence.end_ms
+            || word
+                .confidence
+                .is_some_and(|value| !value.is_finite() || !(0.0..=1.0).contains(&value))
+            || (index > 0 && sentence.words[index - 1].end_ms > word.start_ms)
+        {
+            return None;
+        }
+        let tokens = crate::guard::word_segments(&word.text);
+        let end = cursor.checked_add(tokens.len())?;
+        let matched = source.get(cursor..end)?;
+        if tokens.is_empty()
+            || matched
+                .iter()
+                .zip(&tokens)
+                .any(|(source, evidence)| source.text != evidence.text)
+        {
+            return None;
+        }
+        spans.push(Span {
+            start: matched.first()?.span.start,
+            end: matched.last()?.span.end,
+        });
+        cursor = end;
+    }
+    (cursor == source.len()).then_some(spans)
+}
+
+/// A returned range is derived grounding for this Delete only. Neither the
+/// persisted script nor the ASR words are changed. An explicit denial or a
+/// contradictory supplied range cannot be repaired by this derivation.
+fn grounded_delete_range(
+    op: &crate::edit_script::EditOp,
+    words: &[crate::edit_script::Span],
+) -> Option<crate::timing::WordSpanRange> {
+    use crate::{edit_script::EditOpKind, timing::WordSpanRange};
+    if op.op != EditOpKind::Delete || op.grounded == Some(false) {
+        return None;
+    }
+    let overlaps = |word: &crate::edit_script::Span| {
+        word.start < op.src_span.end && op.src_span.start < word.end
+    };
+    let first = words.iter().position(overlaps)?;
+    let last = words.iter().rposition(overlaps)?;
+    if words[first..=last]
+        .iter()
+        .any(|word| word.start < op.src_span.start || word.end > op.src_span.end)
+    {
+        return None;
+    }
+    let range = WordSpanRange {
+        from_word: first.try_into().ok()?,
+        to_word: (last + 1).try_into().ok()?,
+    };
+    if op.ts.is_some_and(|supplied| supplied != range) {
+        return None;
+    }
+    Some(range)
+}
+
 /// 将有据 Delete 展开为内侧全零区间。两侧保护带保留给渲染器 fade，
-/// 不推测词戳、不静音 Substitute/Strip/未锚定操作。
+/// 缺失的词下标只从完整原词证据派生，不推测词戳，不静音 Substitute/Strip。
 pub fn plan_mute(
     sentence: &crate::segmentation::Sentence,
     script: &crate::edit_script::EditScript,
@@ -70,29 +147,7 @@ pub fn plan_mute(
     }
     crate::validate::validate_edit_script(&sentence.raw_text, script)
         .map_err(|e| format!("invalid edit script: {e:?}"))?;
-    let source_words = crate::guard::word_segments(&sentence.raw_text);
-    let evidence_words: Vec<String> = sentence
-        .words
-        .iter()
-        .flat_map(|w| {
-            crate::guard::word_segments(&w.text)
-                .into_iter()
-                .map(|w| w.text)
-        })
-        .collect();
-    let evidence_valid = !sentence.words.is_empty()
-        && source_words
-            .iter()
-            .map(|w| &w.text)
-            .eq(evidence_words.iter())
-        && sentence.words.iter().enumerate().all(|(index, w)| {
-            w.start_ms < w.end_ms
-                && w.start_ms >= sentence.start_ms
-                && w.end_ms <= sentence.end_ms
-                && w.confidence
-                    .is_some_and(|value| value.is_finite() && (0.0..=1.0).contains(&value))
-                && (index == 0 || sentence.words[index - 1].end_ms <= w.start_ms)
-        });
+    let source_words = source_word_spans(sentence);
     let mut plan = MutePlan {
         mute_spans: MuteSpans::default(),
         degraded_ops: vec![],
@@ -101,43 +156,15 @@ pub fn plan_mute(
         if op.op != EditOpKind::Delete {
             continue;
         }
-        if op.grounded != Some(true) || !evidence_valid {
-            plan.degraded_ops.push(index);
-            continue;
-        }
-        let Some(range) = op.ts else {
+        let Some(range) = source_words
+            .as_deref()
+            .and_then(|words| grounded_delete_range(op, words))
+        else {
             plan.degraded_ops.push(index);
             continue;
         };
         let from = range.from_word as usize;
         let to = range.to_word as usize;
-        if from >= to || to > sentence.words.len() {
-            plan.degraded_ops.push(index);
-            continue;
-        }
-        // 同音或重复词也不能以词面相同就错接到另一个位置：要求全局词序下的
-        // 累计 token 位置，且 Delete 的字符区间覆盖完整相应 token。
-        let before: usize = sentence.words[..from]
-            .iter()
-            .map(|w| crate::guard::word_segments(&w.text).len())
-            .sum();
-        let count: usize = sentence.words[from..to]
-            .iter()
-            .map(|w| crate::guard::word_segments(&w.text).len())
-            .sum();
-        if count == 0
-            || before + count > source_words.len()
-            || source_words.iter().enumerate().any(|(i, w)| {
-                let inside = before <= i && i < before + count;
-                let overlap = w.span.start < op.src_span.end && op.src_span.start < w.span.end;
-                inside != overlap
-                    || (inside
-                        && (w.span.start < op.src_span.start || w.span.end > op.src_span.end))
-            })
-        {
-            plan.degraded_ops.push(index);
-            continue;
-        }
         let start = sentence.words[from]
             .start_ms
             .saturating_add(protection_ms)

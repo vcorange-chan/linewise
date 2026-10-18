@@ -1,0 +1,118 @@
+{
+  "checks": [
+    {
+      "tests_executed": 0,
+      "inputs": {
+        "sha256": "6844ae9c6724f88a7e67627456dccdc4b5f9f5198b765777766f09293491f8c7",
+        "bytes": 1444,
+        "path": "target\\shared-mute-grounding-regression-20261018-01\\inputs-before.json"
+      },
+      "reason": "E0689 cursor integer inference; fixed with explicit usize without changing assertions",
+      "session_id": 85012,
+      "log": {
+        "sha256": "38880f220f7e617a7f89b46acb1ceec223a4af482cf946e229a2981c7754d7be",
+        "bytes": 613,
+        "path": "target\\shared-mute-grounding-regression-20261018-01\\mute-planning-01.log"
+      },
+      "actual_exit_code": 101,
+      "command": "cargo test --offline -p linewise-core --test mute_planning"
+    },
+    {
+      "passed": 7,
+      "log": {
+        "sha256": "dbcbb01905505ff390e4233ecc1470439e8d8c2c92a5a4220ed3d933ea24329d",
+        "bytes": 929,
+        "path": "target\\shared-mute-grounding-regression-20261018-01\\mute-planning-02.log"
+      },
+      "failed": 0,
+      "actual_exit_code": 0,
+      "ignored": 0,
+      "command": "cargo test --offline -p linewise-core --test mute_planning"
+    },
+    {
+      "command": "cargo clippy --offline -p linewise-core --all-features --all-targets -- -D warnings",
+      "actual_exit_code": 0,
+      "session_id": 38869,
+      "log": {
+        "sha256": "1f9591a31eb7eaf8f950d3c99420d2e82fa0d3f46ee1667a3634202fe2543b75",
+        "bytes": 168,
+        "path": "target\\shared-mute-grounding-regression-20261018-01\\core-clippy-02.log"
+      }
+    }
+  ],
+  "input_refs": [
+    {
+      "sha256": "d2ca854eb7ad29d779db6e02699fa626a364aea242bc8c3c354f8433fd24d563",
+      "bytes": 1444,
+      "path": "target\\shared-mute-grounding-regression-20261018-01\\inputs-before-02.json"
+    },
+    {
+      "sha256": "53b25157a82b317cf69463937e97fa985201586e5a7f19b000773f1368bea511",
+      "bytes": 1444,
+      "path": "target\\shared-mute-grounding-regression-20261018-01\\inputs-after-02.json"
+    }
+  ],
+  "schema_version": 1,
+  "behavior": [
+    "Derive Delete acoustic grounding only from full ordered Unicode word tokens and complete valid nonoverlapping ASR word intervals; existing UAX punctuation/spacing contract retained",
+    "Explicit grounded=false is never promoted; contradictory supplied ts is not repaired; partial ASRWord, missing/reordered evidence and invalid timing remain degraded",
+    "Unknown confidence remains None and does not invalidate otherwise exact timing; invalid Some confidence is still rejected; no invented numeric scores or thresholds",
+    "Sanitized saved-response case src_span [69,73) matches word range [13,14), source time 18340..18560ms and protected mute 18390..18510ms; saved script bytes and words unchanged",
+    "Existing text Delete exemption remains unchanged; no global filler blacklist or model re-request"
+  ],
+  "coverage": [
+    "existing fully anchored and wrong-range behavior",
+    "None confidence with retained word timing",
+    "real-case-shaped null grounded/ts derivation and saved-script immutability",
+    "explicit false and partial multi-token ASRWord refusal",
+    "NaN/infinite/out-of-range confidence; overlapping/out-of-sentence/zero intervals; absent or incomplete repeated words",
+    "Chinese and decomposed Unicode scalar spans; no NFC guessing",
+    "valid source punctuation attached differently by ASR words retains exact lexical match"
+  ],
+  "contracts": [
+    {
+      "sha256": "17bf9d58baf7676d6afdc033d0370a54d8dfb5f15fb388446d5f5bf5a9f0cc9d",
+      "bytes": 1693,
+      "path": "AGENTS.md"
+    },
+    {
+      "sha256": "156c412a0dc72c88c67b7d129e0b815d879b89d69ee4d3c820208bea5f291d3a",
+      "bytes": 7033,
+      "path": "Productmanager/docs/04-业务逻辑.md"
+    },
+    {
+      "sha256": "98a04c58bc5c3f0069598841932949026629c2e7e3b9fdfcf3ce55171b8e438b",
+      "bytes": 3948,
+      "path": "Productmanager/docs/diagrams/12-LLD1-静音渲染器.md"
+    }
+  ],
+  "input_count": 9,
+  "source_refs": [
+    {
+      "sha256": "1ddbff078a597ad3aac130108d5065ffa9a173ac7609c5003abc78c33c4c0b5d",
+      "bytes": 15252,
+      "path": "crates/linewise-core/src/mute.rs"
+    },
+    {
+      "sha256": "1ea0323dcecb6698ca785455f60cfbab433f406d9d3b752d5119e2f8d652a02c",
+      "bytes": 10531,
+      "path": "crates/linewise-core/tests/mute_planning.rs"
+    }
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "target": "existing repository target",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_BUILD_JOBS": "1"
+  },
+  "limitations": [
+    "Targeted host core checks only; no full workspace regression, real vendor/API/model/SDK/device/microphone/GUI execution",
+    "No rerender of existing course audio or human audio verification",
+    "Existing raw/script/material/UUID/request hashes unchanged; Eleven logprob remains in original saved response and confidence DTO remains None",
+    "MutePlan.degraded_ops remains available; App/UI degradation metadata propagation was not changed"
+  ],
+  "scope": "Shared pure mute planning; no IO or mutation of saved script/words/raw, no changes to provider projection, task identity, App or Flutter",
+  "recorded_utc": "2026-10-18T13:56:50.8992949Z",
+  "status": "passed_targeted_core_regression_and_strict_clippy",
+  "inputs_before_after_equal": true
+}
