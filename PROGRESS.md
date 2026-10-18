@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+CTC真实模型已首次实际运行，05/06都保持失败记录，见 `validation/ctc-runtime-export-diagnostics-20261018-01.json`。05在模型加载、参考结果与ONNX生成后暴露工具将ModelProto误传GraphProto的错误；仅修graph.graph并通过5控制后，06的export子进程真实exit0，ORT实际完成推理但raw logits逐项数值门失败（maxabs0.003635764）。同一f64解码下15词/3句顺序与边界一致、置信度最大差2.1994e-5；不能据此把整体失败改为通过。原件/数值门/4GiB不改，后续仅单次独立关闭ORT图优化对照；Rust Session、长例及Android实际模型仍未验，仍41/60。
+
 35a新Android APK已实际构建并通过独立baseline、ORT、媒体通知三项及合并检查：原构建会话3704与检查会话19154均实际exit0；929源码/2802既有文件不变。APK130,258,072B/SHA1fa194323e61645e8a1518fe9b12064ba835153c7f15b6c89521c0c3659492bd，18native/双ABI ELF与ZIP16KiB、四ORT官方成员、JNI导出、AOT/默认loader及26文件通知均核。正式 `validation/android-notices-candidate-static-20261018-01.json`；仍是开发签名、完整来源8缺口保留，不是安装/模型/手机通过。05:14:30Z相关SDK/模型actor为空、可用4,203,315,200B低于4GiB，尚未启动模型；Windows同源包待继续，不加检查点。
 
 最新媒体通知补充已冻结为 `35a8c1b520c925e8b8e00c1d04c7904d714f3b1e`，使用 `target/geek-notices-source-01`。root 独立复核929个源码输入、2802个既有文件及双ABI Whisper六源身份后，于04:48:53Z启动Android正式构建；截至04:55Z原执行会话3704仍实际存续，日志到Rust ARM64原生库编译，尚无终态或新包通过结论。收条位于 `target/geek-notices-release-preparation-20261018-01/`。保持单构建、无模型并行；Windows及原生接口核验脚本只准备，等待Android实际成功和独立检查后再执行。当前用户测试候选仍6a9，不增加检查点。

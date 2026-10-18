@@ -1,0 +1,161 @@
+{
+  "recorded_utc": "2026-10-18T05:22:48.864994+00:00",
+  "status": "failed_model_export_parity_preserved_not_runtime_acceptance",
+  "runs": [
+    {
+      "run_id": "v2-20261018-05",
+      "owner": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export-owner-v2-20261018-05.json",
+        "bytes": 15389,
+        "sha256": "0f793e93c839ad0617499e4d8e4568cb9a6a2a39900451a496ca57e9006e7248"
+      },
+      "result": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-05\\result.json",
+        "bytes": 3395,
+        "sha256": "ff5c2ca09c79fdeeb8c68bc1e1964e6b00933e38ab0698cddbb52d6a889d3b88"
+      },
+      "actual_owner_exit_code": 1,
+      "children": [
+        {
+          "phase": "export",
+          "pid": 24040,
+          "argv": [
+            "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "-s",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_3.py",
+            "--execute",
+            "--child",
+            "export",
+            "--out",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-05"
+          ],
+          "started_utc": "2026-10-18T05:17:06Z",
+          "exit_code": 1,
+          "exited_utc": "2026-10-18T05:18:01Z"
+        }
+      ],
+      "failure": {
+        "type": "AttributeError",
+        "message": "initializer",
+        "evidence": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-05\\export-failure.json",
+          "bytes": 1532,
+          "sha256": "dc8392a0537beb24ba3de49b613f0255bd0bf2691e98e1c74989194bbdd7a0f2"
+        }
+      },
+      "protected_input_count": 13,
+      "protected_inputs_current_equal": true
+    },
+    {
+      "run_id": "v2-20261018-06",
+      "owner": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export-owner-v2-20261018-06.json",
+        "bytes": 17317,
+        "sha256": "9e6ab87deaadfa851353563949fb3dce25da763b5bee1f3aeb77d91f788fcd59"
+      },
+      "result": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\result.json",
+        "bytes": 4017,
+        "sha256": "61af967a04a7ef79285884e7c2fdc1abccb830522dc6f31df82ab753d0622661"
+      },
+      "actual_owner_exit_code": 1,
+      "children": [
+        {
+          "phase": "export",
+          "pid": 43448,
+          "argv": [
+            "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "-s",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_4.py",
+            "--execute",
+            "--child",
+            "export",
+            "--out",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06"
+          ],
+          "started_utc": "2026-10-18T05:20:48Z",
+          "exit_code": 0,
+          "exited_utc": "2026-10-18T05:21:10Z"
+        },
+        {
+          "phase": "ort",
+          "pid": 43368,
+          "argv": [
+            "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "-s",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_4.py",
+            "--execute",
+            "--child",
+            "ort",
+            "--out",
+            "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06"
+          ],
+          "started_utc": "2026-10-18T05:21:10Z",
+          "exit_code": 1,
+          "exited_utc": "2026-10-18T05:21:14Z"
+        }
+      ],
+      "failure": {
+        "type": "RuntimeError",
+        "message": "backend_parity_outside_predeclared_bounds",
+        "evidence": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-failure.json",
+          "bytes": 885,
+          "sha256": "4cf85b08f5134e5fbd730e1019c15ebd0b04081265757747ed5abe5145817f2e"
+        }
+      },
+      "protected_input_count": 13,
+      "protected_inputs_current_equal": true
+    }
+  ],
+  "graph_guard_fix_preparation": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export-graph-fix-preparation-v2_4-01.json",
+    "bytes": 4417,
+    "sha256": "2b905dbbb75d796f423a9633fd49aa6413b54dd812b9102b748ffdb1d816737d"
+  },
+  "run05_root_cause": "Tool passed ModelProto to a GraphProto traversal; run06 fixed only graph.graph.",
+  "run06_export_child_exited0": true,
+  "run06_actual_ORT": {
+    "result": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\ort-result.json",
+      "bytes": 2796,
+      "sha256": "6b0cb5810640eb0b12a876fa13c490f8f7c8fb4afcf05588610937b5657aab54"
+    },
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "pytorch_module_imported": false,
+    "logits": {
+      "shape": [
+        1,
+        337,
+        29
+      ],
+      "max_absolute_error": 0.0036357641220092773,
+      "mean_absolute_error": 0.00022352176893036813,
+      "atol": 0.0001,
+      "rtol": 0.001,
+      "allclose": false
+    },
+    "ctc": {
+      "parity_algorithm": "same_numpy_f64_stay_advance_skip_v2",
+      "legacy_python_or_rust_bit_equivalence_claimed": false,
+      "words": 15,
+      "sentences": 3,
+      "max_boundary_delta_ms": 0,
+      "max_confidence_delta": 2.199411392211914e-05,
+      "confidence_gate": 0.5,
+      "max_boundary_delta_allowed_ms": 0,
+      "max_confidence_delta_allowed": 0.0001,
+      "original_word_order_equal": true
+    }
+  },
+  "resource_floor_bytes_unchanged": 4294967296,
+  "model_children_serial_actual_exit_observed": true,
+  "limitations": [
+    "Run05 and run06 both remain failed; no accepted backend numerical parity.",
+    "Valid word evidence does not make the failed raw-logit gate pass.",
+    "No Rust Session, Android JNI, App, long source, cancellation or recovery acceptance.",
+    "Follow-up ORT optimizer diagnosis must use separate output and preserve both runs."
+  ]
+}
