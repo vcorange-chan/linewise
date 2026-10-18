@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-19",
+  "source_commit": "8509ec3bb01e669d6f806b65b9ddf2541cd71882",
+  "scope": "Real Windows installer, startup, persisted settings and GUI course jobs; playback acceptance remains incomplete.",
+  "build": {
+    "actual_exit": 0,
+    "source_inputs": 1099,
+    "source_inputs_unchanged": true,
+    "source_clean": true,
+    "proof_directory": "target/geek-final-integration-20261019-01/windows-8509ec3b",
+    "installer": "target/geek-client-source-01/target/geek-release/OMP-geek-windows-x64-8509ec3b-setup.exe",
+    "installer_bytes": 115655597,
+    "installer_sha256": "452604334a11b2cf15e6f2ad098017d4617061d106192aa025ea62da104c38e8",
+    "zip_bytes": 135774010,
+    "zip_sha256": "9f462d3875dd4fd1c141a6121b4e51561706ffa448af9372bc0901c51b578c0f",
+    "previous_artifacts_preserved": true,
+    "optional_local_models_requested": false,
+    "runtime_python_required": false
+  },
+  "installation": {
+    "proof_directory": "target/windows-8509-installation-20261019-01",
+    "actual_exit": 0,
+    "started_utc": "2026-10-18T17:13:05.6810144Z",
+    "ended_utc": "2026-10-18T17:13:32.5448706Z",
+    "destination": "target/windows-8509-installation-20261019-01/app",
+    "reused_existing_ffmpeg": true,
+    "reused_existing_ffprobe": true,
+    "new_tool_payload_copy_required": false,
+    "windows_restart_required": false,
+    "system_path_changed": false,
+    "user_data_cleared": false,
+    "side_effects": ["Current-user Start Menu shortcut and uninstall registration created by the real installer."]
+  },
+  "startup_and_settings": {
+    "launch": "Explorer double-click of installed linewise_app.exe",
+    "actual_pid": 29304,
+    "visible_ready": true,
+    "text_profiles_read": ["deepseek-flash", "doubao-seed-2-1-pro-260915"],
+    "text_routes_read": ["sentence editing", "document editing", "independent verification", "translation"],
+    "speech_profile_read": "Doubao speech model 2.0",
+    "file_and_dictation_routes_both_read": true,
+    "stored_credentials": "Nonempty masked UI fields only; no secret values extracted.",
+    "new_same_binary_close_and_restart_tested": false
+  },
+  "gui_course": {
+    "source": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "source_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "source_duration_seconds": 20.16,
+    "default_display_name": "OMP-course-short.wav",
+    "old_task_1": "Existing WS 15 / 45000081 unknown-result task stopped through the UI; original inputs and records retained, no retry or hide/delete requested.",
+    "new_task_2": "Audio ASR completed; opened saved result with two original sentences.",
+    "new_task_3": "Prepare and translate completed; opened saved result with two Chinese translations.",
+    "original_text_preserved_on_cleaning_fallback": true,
+    "independent_verification_reached": "Not established by GUI; separate headless receipt explicitly records no Ark call after edit-script rejection.",
+    "learning_page_opened": true,
+    "sentence_2_selection_and_mode_change_observed": true,
+    "playback_passed": false,
+    "playback_observation": "Initial Play before media attachment produced a generic operation-failed notice. User then performed the existing media-preparation flow and explicitly reported sound is now audible. Whole mode-roundtrip and multi-sample listening acceptance remain incomplete.",
+    "user_confirmed_audio_audible": true,
+    "audible_confirmation": "User directly said 有声音了; this confirms current-course sound, not the complete playback acceptance matrix.",
+    "diagnostic_limit": "Read-only diagnostic child processes again exposed inconsistent Windows MSIX-projected SQLite views. A backup probe saw an empty projected view and stopped before headless startup. No inference of user-data loss, no main/WAL merge or restoration, and no business replay followed.",
+    "ui_input_paused": "Computer Use detected other input; latest observation showed continuous mode. Root stopped app input to avoid competing with the user.",
+    "pending_old_requests_retried": false,
+    "microphone_capture_or_upload_performed": false,
+    "manual_listening_samples_passed": 0
+  },
+  "related_receipts": [
+    "validation/real-cloud-course-short-20261019-01.json",
+    "validation/windows-installed-8509-same-clean-player-20261019-01.json"
+  ],
+  "remaining": [
+    "Actual GUI mode-roundtrip playback and independent material listening remain to verify.",
+    "Shared audio-import/Prepare media handoff is being fixed so the user need not select the same audio again.",
+    "Close and restart this installed binary, then reopen the course and settings.",
+    "Real microphone interaction and user listening remain separate.",
+    "Android fixed build/install is owned by the Android agent; not inferred from Windows.",
+    "Build manifests retain unresolved third-party source/notice correspondence; this receipt grants no public distribution approval."
+  ]
+}

@@ -2,6 +2,9 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **8509实包与GUI、后续媒体交接。** Windows构建原79331及真实安装原20686均退出0；安装自动复用现有FFmpeg/FFprobe。已从Explorer启动安装目录EXE，真实GUI任务2语音识别、任务3整理翻译完成，用户在现有音频准备后确认出声；不能把此结果当完整模式/人工试听通过。细节见`validation/windows-8509-install-and-gui-20261019-01.json`；已安装库真实mpv同流单项1/0/0见6d58c8c。providers代理正复用既有TXT completion/attach模式补音频导入及Prepare媒体交接；不重发已完成ASR/chat、不改清洗协议，不再深挖没有证据的冷启动/broker问题。Android实际双ABI JNI重编成功、固定8509 attempt02整包中，attempt01身份检查失败保留。
+- **本机下一版隔离分支。** 用户直接要求fork当前源码；`C:/Users/1/Documents/OMP/working/native-offline-next`与`codex/native-offline-next`独立开发，起点8509，首版发出前严禁merge/cherry-pick。主线不再为本机Whisper/CTC/Silero模型试验等候；独立代理当前只做源码/格式检查，编译与真模型不提前宣称通过。详见`validation/tasks/native-offline-next-isolation-20261019.md`。用户最新清洗建议按现有协议收窄权限、非法候选拒绝后回原句、合法修改发布前核对、基础内容/时间证据仍严格；不新增第二处理链或状态机。
+
 - **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。
 
 - **当前验证与提交。** 客户端00eb050已提交，完整Flutter229/0/32、analyze0、132输入不变。全Rust762/0/18+strict0、499输入不变；随后只补真实Whisper原件的测试oracle，媒体5/0/5+strict0，不再跑模型。Whisper短样本正确保留正文、原件与退出证据，但候选词戳有非正区间，诚实降级words为空；旧强制非空测试首轮101保留，不宣称词戳能力通过。TXT第二轮得到3句阅读稿，尚未证实可播放对齐；模型工作按最新裁定停止，证据保留。真实云短课采用已授权20.16秒文件与豆包/DeepSeek/方舟；旧未知请求不自动重发。

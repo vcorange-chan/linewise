@@ -1,5 +1,7 @@
 # 六阶段进度
 
+2026-10-19 本批实物：固定8509 Windows ZIP与安装EXE已实际构建/安装退出0，自动复用FFmpeg/FFprobe、正常启动及原设置读取通过。真实GUI短课任务2识别、任务3整理/翻译完成，用户补做现有音频准备后明确确认“有声音了”；尚未把单次出声算作模式往返/五素材试听通过。正式 `validation/windows-8509-install-and-gui-20261019-01.json`。旧超时任务1已停止且保留记录，新任务正常接续；ASR/Prepare与音频准备仍需自动衔接，providers代理正在最小共享修复。Android8509首轮因旧JNI源码身份不匹配拒绝，已重编真实双ABI并重新整包，不跳守门。独立本机开发已fork到`codex/native-offline-next`，首版发出前不合并，见 `validation/tasks/native-offline-next-isolation-20261019.md`。当前固定检查点仍45/65，人工试听0/5。
+
 2026-10-19 最新发布裁定：**优先真实云制课、正常媒体播放和可投入使用的 Windows/Android 客户端；本机模型与离线制作延期到下一版，不再阻挡本轮发布。** TXT 本轮先按文字/阅读能力处理，不把文字模型输出冒充有音频证据的时间定位。历史65项清单保留，不把延期项勾成完成；当前已验收仍45/65，人工试听0/5。
 
 当前客户端已提交00eb050：完整Flutter229通过/0失败/32环境跳过、全App分析0，132输入不变，见 `validation/native-runtime-full-client-20261019-01.json`。本轮共享Rust完整回归762通过/0失败/18显式忽略、全workspace严格Clippy0、499输入不变，见 `validation/native-runtime-workspace-20261019-01.json`；其后仅补真实原件的测试回放，媒体5通过/5忽略及strict0。已完成的原生代码保留为可选能力，Windows默认云包只准备安装助手和FFmpeg/FFprobe；两端固定构建与真实云制课正在推进，未把这些源码验证算成最终包/实机通过。
