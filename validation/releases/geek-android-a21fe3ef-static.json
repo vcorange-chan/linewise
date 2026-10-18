@@ -1,0 +1,32 @@
+{
+  "validation_id": "geek-android-a21fe3ef-static",
+  "status": "build_and_mandatory_package_checks_passed",
+  "source_commit": "a21fe3ef678df0fd190bddbdc6436a67edf015e3",
+  "build_session": 36313,
+  "exit_code": 0,
+  "artifact": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-a21fe3ef.apk",
+    "bytes": 132879808,
+    "sha256": "7b19776b50a34b8f7fdc8f101c9a4fa8a0240d05c75c74d1bf3e50990faed915"
+  },
+  "manifest": "target/geek-speech-source-01/target/geek-release/manifest-a21fe3ef-Android.json",
+  "log": "target/geek-speech-release-20261018-01/android-build-01.log",
+  "script_checks_skipped": true,
+  "separate_source_regression": "validation/speech-services-workspace-20261018-04.json",
+  "mandatory_checks_remained_enabled": [
+    "default loader",
+    "arm64-v8a and x86_64 native inputs",
+    "APK native contents and 16 KiB alignment",
+    "Whisper and CTC runtime identities",
+    "packaged notices",
+    "APK signature and expected public certificate"
+  ],
+  "expected_certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+  "device_connection_observed": "SM-X520 R5GL112SCMN online; no OMP Activity service listed",
+  "installed_this_candidate": false,
+  "limits": [
+    "This candidate predates vendor-error and operation-identity follow-up fixes; it is not the final integrated release.",
+    "Static checks do not prove GUI, microphone, lifecycle or human listening acceptance.",
+    "Keep the Android build directory for cache reuse; freeze and validate follow-up source before updating it."
+  ]
+}
