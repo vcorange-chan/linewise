@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "scope": "Fixed 2af73ec host DLL/headless native_processing_contract_test only",
+  "rust_source_base": "2af73eceb29688ed2859c62bfaa57361fce2815f",
+  "production_changed": false,
+  "prior_failure": {
+    "session": 30497,
+    "actual_exit": 1,
+    "three_file_passed": 7,
+    "failed": 3,
+    "skipped": 0,
+    "log": "target/speech-services-regression-20261018-01/host-contract-02.log",
+    "cause": "Old audio_source assertion required NeedsManual instead of typed NotSent AwaitingRetry. Missing per-fixture native session cleanup then caused two session-already-open cascades."
+  },
+  "shared_contract": {
+    "source": "crates/linewise-bootstrap/src/processing_queue.rs::app_failure plus core processing_queue::transition",
+    "not_sent": "ProviderError::NotSent -> retryable/provider_not_sent -> AwaitingRetry; explicit user retry only",
+    "native_platform_absent": "Windows NativeAudioSource without platform -> manual/local_processing_requires_review -> NeedsManual",
+    "no_accept_either_state": true
+  },
+  "test_changes": [
+    "Each variant asserts exact state, failure kind and stable code",
+    "A successful FFI open immediately registers per-test close, including configure/assert failures",
+    "RPC child cleanup is registered immediately; close joins once, with owned-child kill/join only if graceful close fails or times out",
+    "Existing per-stage explicit closes, replay equality, SQLite task_dispatch/raw counts and saved-ASR checks retained"
+  ],
+  "actual_result": {
+    "session": 11907,
+    "actual_exit": 0,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "fixture_errors": [],
+    "log": "target/native-processing-contract-repair-20261018-01/processing-contract-01.log",
+    "result": "target/native-processing-contract-repair-20261018-01/result.json",
+    "proof": "apps/linewise_app/build/native-processing-contract/actual-db50516d/evidence.json"
+  },
+  "exact_failure_receipts": [
+    {
+      "case": "audio_source",
+      "state": "awaiting_retry",
+      "failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      },
+      "task_dispatch": 0,
+      "raw_responses": 0,
+      "independent_state": "awaiting_retry",
+      "independent_failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      }
+    },
+    {
+      "case": "audio_pcm",
+      "state": "awaiting_retry",
+      "failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      },
+      "task_dispatch": 0,
+      "raw_responses": 0,
+      "independent_state": "awaiting_retry",
+      "independent_failure": {
+        "code": "provider_not_sent",
+        "kind": "retryable",
+        "task_id": null
+      }
+    },
+    {
+      "case": "native_audio_source",
+      "state": "needs_manual",
+      "failure": {
+        "code": "local_processing_requires_review",
+        "kind": "manual",
+        "task_id": null
+      },
+      "task_dispatch": 0,
+      "raw_responses": 0,
+      "independent_state": "needs_manual",
+      "independent_failure": {
+        "code": "local_processing_requires_review",
+        "kind": "manual",
+        "task_id": null
+      }
+    }
+  ],
+  "analyze": {
+    "session": 25484,
+    "actual_exit": 0,
+    "issues": 0,
+    "log": "target/native-processing-contract-repair-20261018-01/analyze-01.log"
+  },
+  "input_guard": {
+    "before": "target/native-processing-contract-repair-20261018-01/inputs-before.json",
+    "after": "target/native-processing-contract-repair-20261018-01/inputs-after.json",
+    "inherited_wide_input_count": 37,
+    "unchanged": 36,
+    "all_37_unchanged": false,
+    "changes": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\realtime_dictation.dart",
+        "before": "1ffab99513650d859e331915d4d1ad5ea4efb670aedbd720400b1b72085285ed",
+        "after": "9b8e0a6ec932119aaeef906904a96b06a1c7ad00a5eb919e6e6b704102df740d",
+        "classification": "Unrelated UI input inherited from the broader original three-file manifest; not imported by this processing test or generated Rust bridge dependency graph."
+      }
+    ],
+    "relevant_test_bridge_binary_fixture_hashes_unchanged": true
+  },
+  "limits": [
+    "Only synthetic local HTTP protocol fixtures; no real vendor API",
+    "Existing real ASR raw imported; model file read for identity only, no model inference",
+    "Not current Doubao realtime implementation acceptance",
+    "Does not replace the separately recorded default full-client or Android listening tests",
+    "Original failed run and original databases preserved"
+  ],
+  "evidence_hashes": [
+    {
+      "path": "apps/linewise_app/test/native_processing_contract_test.dart",
+      "sha256": "31077f6789523ad5ecce6216c91093de1e2bfcf86d4d22051ff6dcd3ae192f5f"
+    },
+    {
+      "path": "apps/linewise_app/build/native-processing-contract/actual-db50516d/evidence.json",
+      "sha256": "74091ff3b6ac6e2cd2362f19bba0bfbfa08b9cc49f09638a9d6b2f7a18d7505e"
+    },
+    {
+      "path": "target/native-processing-contract-repair-20261018-01/start.json",
+      "sha256": "1ca8f094836cf3fbd0297bc21ba5c1ad2fd015ceaf4fe78cd6092d2b41e8f9d3"
+    },
+    {
+      "path": "target/native-processing-contract-repair-20261018-01/processing-contract-01.log",
+      "sha256": "7c99dd66640da37278edde853e61bd9f32f5f9723ed6294e21b4fb384fcf8be6"
+    },
+    {
+      "path": "target/native-processing-contract-repair-20261018-01/analyze-01.log",
+      "sha256": "c273f66431edbe3a5a4c6e317b5404917a27ef7515b10d486d8fbe19ca4ab066"
+    },
+    {
+      "path": "target/speech-services-regression-20261018-01/host-contract-02.log",
+      "sha256": "757a3728c09a889f93273df25ba6668906da443767ecf177a10a23b29d9e40ba"
+    },
+    {
+      "path": "target/speech-services-host-2af73ec-01/linewise_ffi.dll",
+      "sha256": "b4766470c20dfbfda139b35be5aa5607b322a5bd1d11e5870fc410ac5bb20c59"
+    },
+    {
+      "path": "target/speech-services-host-2af73ec-01/linewise-headless.exe",
+      "sha256": "7cf549a32c653b76ccba7d31c7739056e87aa80c18649e2c4da632f5cba750e4"
+    }
+  ]
+}

@@ -142,6 +142,7 @@ class _Rpc {
   final diagnostics = StringBuffer();
   final pending = <int, Completer<Map<String, dynamic>>>{};
   var serial = 0;
+  Future<void>? _closing;
   Future<Map<String, dynamic>> raw(String method, dynamic params) async {
     final id = ++serial;
     final done = Completer<Map<String, dynamic>>();
@@ -166,14 +167,22 @@ class _Rpc {
 
   Future<dynamic> query(Map<String, dynamic> command) =>
       call('workspace_command', command);
-  Future<void> close() async {
-    await process.stdin.close();
-    expect(
-      await process.exitCode.timeout(const Duration(seconds: 30)),
-      0,
-      reason: diagnostics.toString(),
-    );
-    expect(pending, isEmpty);
+  Future<void> close() => _closing ??= _close();
+
+  Future<void> _close() async {
+    var exited = false;
+    try {
+      await process.stdin.close();
+      final code = await process.exitCode.timeout(const Duration(seconds: 30));
+      exited = true;
+      expect(code, 0, reason: diagnostics.toString());
+      expect(pending, isEmpty);
+    } finally {
+      if (!exited) {
+        process.kill();
+        await process.exitCode.timeout(const Duration(seconds: 5));
+      }
+    }
   }
 }
 
@@ -283,19 +292,27 @@ void main() {
       Directory('${suite.path}/$name').create();
   Future<void> open(Directory folder) async {
     await native.openSession(dbPath: '${folder.path}/state.sqlite');
+    // An assertion or configuration error must not leak the global FFI owner
+    // into the next fixture. Explicit closes below keep their earlier timing.
+    addTearDown(native.closeSession);
     await native.configureServices(
       configJson: jsonEncode(fixture.config),
       secretsJson: jsonEncode({_ref: _key}),
     );
   }
 
-  Future<_Rpc> rpc(Directory folder) async => _Rpc(
-    await Process.start(
-      headless!,
-      ['--db', '${folder.path}/state.sqlite', '--config', config.path],
-      environment: {_ref: _key},
-    ),
-  );
+  Future<_Rpc> rpc(Directory folder) async {
+    final entry = _Rpc(
+      await Process.start(
+        headless!,
+        ['--db', '${folder.path}/state.sqlite', '--config', config.path],
+        environment: {_ref: _key},
+      ),
+    );
+    addTearDown(entry.close);
+    return entry;
+  }
+
   Future<dynamic> oracle(Directory folder) async {
     final result = await Process.run(python!, [
       '-c',
@@ -825,8 +842,21 @@ print(json.dumps(out))
           );
         }
         final rejected = await _settled(id);
-        expect(rejected['state'], 'needs_manual');
-        expect(rejected['failure']['kind'], 'manual');
+        final needsNativePlatform = variant == 'native_audio_source';
+        expect(
+          rejected['state'],
+          needsNativePlatform ? 'needs_manual' : 'awaiting_retry',
+        );
+        expect(
+          rejected['failure']['kind'],
+          needsNativePlatform ? 'manual' : 'retryable',
+        );
+        expect(
+          rejected['failure']['code'],
+          needsNativePlatform
+              ? 'local_processing_requires_review'
+              : 'provider_not_sent',
+        );
         await native.closeSession();
         final count = fixture.calls.length;
         final entry = await rpc(root);
