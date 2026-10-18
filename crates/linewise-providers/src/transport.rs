@@ -11,6 +11,7 @@ impl From<ProviderError> for ProviderFailure {
     fn from(error: ProviderError) -> Self {
         let serialized_details = match &error {
             ProviderError::RejectedPermanent { detail, .. } => Some(detail.as_str()),
+            ProviderError::Unavailable { source_detail } => Some(source_detail.as_str()),
             ProviderError::NotSent {
                 cause: NotSentCause::TransportBeforeSend { detail },
             } => Some(detail.as_str()),

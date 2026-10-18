@@ -3,24 +3,24 @@
 //! https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
 //! Other provider kinds are configuration boundaries, not advertised adapters.
 use crate::config::SecretResolver;
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
-    io,
+    io::{self, Read},
     net::{Shutdown, TcpStream, ToSocketAddrs},
-    sync::{Arc, Mutex, mpsc},
+    sync::{mpsc, Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 use tungstenite::{
-    Error as WsError, Message,
     client::IntoClientRequest,
-    handshake::{HandshakeError, client::ClientHandshake},
-    http::{Uri, header::HeaderValue},
+    handshake::HandshakeError,
+    http::{header::HeaderValue, Uri},
     protocol::WebSocketConfig,
     stream::MaybeTlsStream,
+    Error as WsError, Message,
 };
 
 const QUEUED_CHUNKS: usize = 64;
@@ -322,9 +322,10 @@ fn endpoint_uri(config: &RealtimeAsrConfig) -> Result<Uri, String> {
         .parse()
         .map_err(|_| "asr.invalid_endpoint")?;
     let host = uri.host().ok_or("asr.invalid_endpoint")?;
+    let allowed_transport = uri.scheme_str() == Some("wss")
+        || uri.scheme_str() == Some("ws") && matches!(host, "127.0.0.1" | "[::1]" | "::1");
     if uri.authority().is_none_or(|a| a.as_str().contains('@'))
-        || !matches!(uri.scheme_str(), Some("wss"))
-            && !(uri.scheme_str() == Some("ws") && matches!(host, "127.0.0.1" | "[::1]" | "::1"))
+        || !allowed_transport
         || uri.query().is_some()
     {
         return Err("asr.invalid_endpoint".into());
@@ -447,20 +448,191 @@ fn run(
         .write_buffer_size(0)
         .max_message_size(Some(MAX_MESSAGE_BYTES))
         .max_frame_size(Some(MAX_MESSAGE_BYTES));
-    let (mut socket, _) =
-        tungstenite::client_tls_with_config(request, socket, Some(websocket_config), None)
-            .map_err(|error| handshake_failure(error, key))?;
-    {
-        let control = shared
-            .socket
-            .lock()
-            .map_err(|_| Failure::local("asr.session_unavailable", "录音会话不可用。"))?;
-        control
-            .as_ref()
-            .ok_or_else(|| Failure::local("asr.session_unavailable", "录音会话不可用。"))?
-            .set_read_timeout(Some(Duration::from_millis(20)))
-            .map_err(transport_error)?;
+    // Borrow the transport for the upgrade, so a rejected upgrade cannot drop
+    // the unread HTTP error body. TLS and WS verification remain library-owned.
+    let mut transport = tls_transport(socket, host, uri.scheme_str() == Some("wss"))?;
+    let error = match tungstenite::client::client_with_config(
+        request,
+        &mut transport,
+        Some(websocket_config),
+    ) {
+        Ok((mut socket, _)) => return run_connected(&mut socket, receiver, shared, key),
+        Err(error) => error,
+    };
+    match error {
+        HandshakeError::Failure(mut error) => {
+            if let WsError::Http(response) = &mut error {
+                // Failure to obtain the complete bounded body retains the
+                // actual HTTP status; never present truncated JSON as a reason.
+                if complete_error_body(&mut transport, response).is_err() {
+                    *response.body_mut() = None;
+                }
+            }
+            Err(handshake_failure(error, key))
+        }
+        HandshakeError::Interrupted(_) => Err(handshake_failure(
+            WsError::Io(io::Error::from(io::ErrorKind::WouldBlock)),
+            key,
+        )),
     }
+}
+
+fn tls_transport(
+    socket: TcpStream,
+    host: &str,
+    tls: bool,
+) -> Result<MaybeTlsStream<TcpStream>, Failure> {
+    if !tls {
+        return Ok(MaybeTlsStream::Plain(socket));
+    }
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let config = rustls::ClientConfig::builder()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let host = rustls::pki_types::ServerName::try_from(host.to_owned())
+        .map_err(|_| Failure::local("asr.invalid_endpoint", "语音服务主机不可用。"))?;
+    let connection = rustls::ClientConnection::new(Arc::new(config), host)
+        .map_err(|_| Failure::local("asr.connection_failed", "语音安全连接不可用。"))?;
+    Ok(MaybeTlsStream::Rustls(rustls::StreamOwned::new(
+        connection, socket,
+    )))
+}
+
+fn complete_error_body(
+    transport: &mut MaybeTlsStream<TcpStream>,
+    response: &mut tungstenite::http::Response<Option<Vec<u8>>>,
+) -> io::Result<()> {
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    let length = response
+        .headers()
+        .get("content-length")
+        .map(|value| {
+            value
+                .to_str()
+                .map_err(|_| invalid())?
+                .parse::<usize>()
+                .map_err(|_| invalid())
+        })
+        .transpose()?;
+    if length.is_some_and(|length| length > MAX_MESSAGE_BYTES) {
+        return Err(invalid());
+    }
+    let chunked = response
+        .headers()
+        .get("transfer-encoding")
+        .map(|value| {
+            value
+                .to_str()
+                .map(|value| value.eq_ignore_ascii_case("chunked"))
+        })
+        .transpose()
+        .map_err(|_| invalid())?
+        .unwrap_or(false);
+    let initial = response.body_mut().take().unwrap_or_default();
+    if initial.len() > MAX_MESSAGE_BYTES {
+        return Err(invalid());
+    }
+    let mut reader = ErrorBodyReader {
+        initial: io::Cursor::new(initial),
+        transport,
+        deadline: Instant::now() + CONNECT_TIMEOUT,
+    };
+    let mut body = Vec::new();
+    if chunked {
+        loop {
+            let mut line = Vec::new();
+            while !line.ends_with(b"\r\n") {
+                if line.len() >= 128 {
+                    return Err(invalid());
+                }
+                let mut byte = [0];
+                reader.read_exact(&mut byte)?;
+                line.push(byte[0]);
+            }
+            let length = std::str::from_utf8(&line[..line.len() - 2])
+                .map_err(|_| invalid())?
+                .split(';')
+                .next()
+                .ok_or_else(invalid)?;
+            let length = usize::from_str_radix(length.trim(), 16).map_err(|_| invalid())?;
+            if length == 0 {
+                break;
+            }
+            if length > MAX_MESSAGE_BYTES - body.len() {
+                return Err(invalid());
+            }
+            let offset = body.len();
+            body.resize(offset + length, 0);
+            reader.read_exact(&mut body[offset..])?;
+            let mut ending = [0; 2];
+            reader.read_exact(&mut ending)?;
+            if ending != *b"\r\n" {
+                return Err(invalid());
+            }
+        }
+    } else if let Some(length) = length {
+        body.resize(length, 0);
+        reader.read_exact(&mut body)?;
+    } else {
+        reader
+            .take(MAX_MESSAGE_BYTES as u64 + 1)
+            .read_to_end(&mut body)?;
+        if body.len() > MAX_MESSAGE_BYTES {
+            return Err(invalid());
+        }
+    }
+    *response.body_mut() = Some(body);
+    Ok(())
+}
+
+struct ErrorBodyReader<'a> {
+    initial: io::Cursor<Vec<u8>>,
+    transport: &'a mut MaybeTlsStream<TcpStream>,
+    deadline: Instant,
+}
+impl Read for ErrorBodyReader<'_> {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        let count = self.initial.read(bytes)?;
+        if count != 0 || bytes.is_empty() {
+            return Ok(count);
+        }
+        let remaining = self
+            .deadline
+            .checked_duration_since(Instant::now())
+            .filter(|remaining| !remaining.is_zero())
+            .ok_or_else(|| io::Error::from(io::ErrorKind::TimedOut))?;
+        let tcp = match &self.transport {
+            MaybeTlsStream::Plain(tcp) => tcp,
+            MaybeTlsStream::Rustls(tls) => &tls.sock,
+            _ => return Err(io::Error::from(io::ErrorKind::Unsupported)),
+        };
+        tcp.set_read_timeout(Some(remaining))?;
+        self.transport.read(bytes)
+    }
+}
+
+fn run_connected(
+    socket: &mut tungstenite::WebSocket<&mut MaybeTlsStream<TcpStream>>,
+    receiver: mpsc::Receiver<Command>,
+    shared: &Shared,
+    key: &str,
+) -> Result<(), Failure> {
+    // Configure the actor's actual IO handle, rather than relying on socket
+    // option propagation from the separately retained cancellation handle.
+    let transport = match &mut **socket.get_mut() {
+        MaybeTlsStream::Plain(transport) => transport,
+        MaybeTlsStream::Rustls(transport) => &mut transport.sock,
+        _ => {
+            return Err(Failure::local(
+                "asr.connection_failed",
+                "语音连接类型不可用。",
+            ));
+        }
+    };
+    transport
+        .set_read_timeout(Some(Duration::from_millis(20)))
+        .map_err(|_| Failure::local("asr.connection_failed", "语音连接不可用。"))?;
     let mut transcript = Transcript::default();
     let mut pending_audio: Option<Vec<u8>> = None;
     let mut finish_deadline = None;
@@ -632,11 +804,8 @@ fn wire_failure(error: WsError, key: &str) -> Failure {
         key,
     )
 }
-fn handshake_failure(
-    error: HandshakeError<ClientHandshake<MaybeTlsStream<TcpStream>>>,
-    key: &str,
-) -> Failure {
-    if let HandshakeError::Failure(WsError::Http(response)) = &error {
+fn handshake_failure(error: WsError, key: &str) -> Failure {
+    if let WsError::Http(response) = &error {
         if let Some(value) = response
             .body()
             .as_ref()

@@ -70,6 +70,16 @@ pub enum ProcessingCommand {
 struct Payload {
     version: u32,
     command: ProcessingCommand,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file_speech: Option<FileSpeechBinding>,
+}
+/// Non-secret execution identity captured before admission. Historical payloads
+/// without this field keep their explicitly persisted local configuration.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum FileSpeechBinding {
+    Cloud { identity: String },
+    LocalWhisper { identity: String },
 }
 impl ProcessingCommand {
     pub fn request_id(&self) -> &str {
@@ -99,7 +109,7 @@ impl ProcessingCommand {
             Self::Prepare { .. } => ProcessingOperation::Prepare,
         }
     }
-    fn decode(job: &ProcessingJob) -> Result<Self, String> {
+    fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
         let payload: Payload =
             serde_json::from_slice(&job.command.payload).map_err(|_| "invalid queue payload")?;
@@ -109,7 +119,7 @@ impl ProcessingCommand {
         {
             return Err("queue payload identity mismatch".into());
         }
-        Ok(payload.command)
+        Ok(payload)
     }
 }
 
@@ -124,16 +134,10 @@ pub struct QueueIngress {
     file_speech_identity: Option<String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
-pub(crate) enum PreparedAdmission {
-    Existing(ProcessingJob),
-    New(NewProcessingJob),
-}
+pub(crate) struct PreparedAdmission(NewProcessingJob);
 impl PreparedAdmission {
     pub(crate) fn command(&self) -> &NewProcessingJob {
-        match self {
-            Self::Existing(job) => &job.command,
-            Self::New(command) => command,
-        }
+        &self.0
     }
 }
 impl QueueIngress {
@@ -196,15 +200,33 @@ impl QueueIngress {
         if !linewise_core::execution::valid_request_id(command.request_id()) {
             return Err("request UUID v7 required".into());
         }
+        let existing = self.get(command.request_id())?;
+        if existing
+            .as_ref()
+            .is_some_and(|old| old.command.service_identity != self.service_identity)
+        {
+            return Err("queue request UUID conflicts with its original command or service".into());
+        }
+        // Legacy admissions keep their original payload bytes. New admissions
+        // resolve the route once; processing reads only the saved binding.
+        let legacy = existing.as_ref().is_some_and(|old| {
+            serde_json::from_slice::<Payload>(&old.command.payload)
+                .is_ok_and(|payload| payload.file_speech.is_none())
+        });
+        let file_speech = if legacy {
+            None
+        } else {
+            self.resolve_file_speech(&command)?
+        };
         let payload = serde_json::to_vec(&Payload {
             version: 1,
             command: command.clone(),
+            file_speech: file_speech.clone(),
         })
         .map_err(|_| "invalid processing command")?;
         let payload_hash = content_hash(&payload);
         // Preserve first admission time on replay. The repository still compares
         // the complete request, input envelope and service identity atomically.
-        let existing = self.get(command.request_id())?;
         if let Some(old) = &existing {
             if old.command.payload_hash != payload_hash
                 || old.command.payload != payload
@@ -215,9 +237,9 @@ impl QueueIngress {
                     "queue request UUID conflicts with its original command or service".into(),
                 );
             }
-            return Ok(PreparedAdmission::Existing(old.clone()));
+            return Ok(PreparedAdmission(old.command.clone()));
         }
-        let mut accepted = self.accept_files(&command, now_ms)?;
+        let mut accepted = self.accept_files(&command, file_speech.as_ref(), now_ms)?;
         if let Some(files) = accepted.as_mut() {
             if files.result.is_none() {
                 capture_files(files, &command, control)?;
@@ -256,11 +278,51 @@ impl QueueIngress {
             file_envelope: envelope,
             created_at_ms: now_ms,
         };
-        Ok(PreparedAdmission::New(job))
+        Ok(PreparedAdmission(job))
+    }
+    fn resolve_file_speech(
+        &self,
+        command: &ProcessingCommand,
+    ) -> Result<Option<FileSpeechBinding>, String> {
+        let local_identity = match command {
+            ProcessingCommand::AudioSource { config, .. }
+            | ProcessingCommand::AudioPcm { config, .. } => {
+                if let Some(identity) = &self.file_speech_identity {
+                    return Ok(Some(FileSpeechBinding::Cloud {
+                        identity: identity.clone(),
+                    }));
+                }
+                crate::speech::whisper_provider(config.clone())
+                    .map_err(|_| "speech.file_not_configured: select a cloud service or configure local Whisper")?
+                    .identity().to_owned()
+            }
+            ProcessingCommand::NativeAudioSource { config, .. } => {
+                if let Some(identity) = &self.file_speech_identity {
+                    return Ok(Some(FileSpeechBinding::Cloud {
+                        identity: identity.clone(),
+                    }));
+                }
+                if config.model_path.as_os_str().is_empty() {
+                    return Err("speech.file_not_configured: select a cloud service or configure local Whisper".into());
+                }
+                format!(
+                    "local-native-whisper-v1:{}",
+                    content_hash(
+                        &serde_json::to_vec(config)
+                            .map_err(|_| "invalid native speech configuration")?
+                    )
+                )
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some(FileSpeechBinding::LocalWhisper {
+            identity: local_identity,
+        }))
     }
     fn accept_files(
         &self,
         command: &ProcessingCommand,
+        file_speech: Option<&FileSpeechBinding>,
         now: i64,
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
@@ -304,8 +366,11 @@ impl QueueIngress {
                 now,
             )?,
             ProcessingCommand::AudioPcm { request, config } => {
-                let asr_identity = match &self.file_speech_identity {
-                    Some(identity) => identity.clone(),
+                let asr_identity = match file_speech {
+                    Some(
+                        FileSpeechBinding::Cloud { identity }
+                        | FileSpeechBinding::LocalWhisper { identity },
+                    ) => identity.clone(),
                     None => crate::speech::whisper_provider(config.clone())?
                         .identity()
                         .to_owned(),
@@ -562,7 +627,7 @@ impl ProcessingWorker {
                 .settle_cancel(&self.lease, key, job.generation, job.revision)
                 .map_err(|_| "queue cancellation settlement failed".into());
         }
-        let command = match ProcessingCommand::decode(&job) {
+        let payload = match ProcessingCommand::decode(&job) {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
@@ -595,7 +660,8 @@ impl ProcessingWorker {
             };
         let result = futures::executor::block_on(execute_command(
             app,
-            command,
+            payload.command,
+            payload.file_speech.as_ref(),
             &job,
             self.native_platform.clone(),
             job.command.created_at_ms,
@@ -693,6 +759,9 @@ fn app_failure(error: AppError) -> JobFailure {
         AppError::Provider(linewise_providers::ProviderError::NotSent { .. }) => {
             (FailureKind::Retryable, "provider_not_sent", None)
         }
+        AppError::Provider(linewise_providers::ProviderError::Unavailable { .. }) => {
+            (FailureKind::Retryable, "provider_unavailable", None)
+        }
         AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
         _ => (FailureKind::Manual, "processing_requires_review", None),
     };
@@ -706,6 +775,7 @@ fn app_failure(error: AppError) -> JobFailure {
 async fn execute_command(
     app: &mut App,
     command: ProcessingCommand,
+    file_speech: Option<&FileSpeechBinding>,
     job: &ProcessingJob,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
     now: i64,
@@ -717,19 +787,23 @@ async fn execute_command(
         details: None,
     };
     match command {
-        ProcessingCommand::NativeAudioSource { request, config } => serde_json::to_vec(
-            &crate::native_audio::process_source_typed(
-                app,
-                request,
-                config,
-                job,
-                native_platform
-                    .ok_or_else(|| local_failure("native audio platform unavailable".into()))?,
-                now,
+        ProcessingCommand::NativeAudioSource { request, config } => {
+            let cloud = cloud_for_job(app, file_speech).map_err(local_failure)?;
+            serde_json::to_vec(
+                &crate::native_audio::process_source_with_provider_typed(
+                    app,
+                    request,
+                    config,
+                    job,
+                    native_platform
+                        .ok_or_else(|| local_failure("native audio platform unavailable".into()))?,
+                    cloud,
+                    now,
+                )
+                .await
+                .map_err(app_failure)?,
             )
-            .await
-            .map_err(app_failure)?,
-        ),
+        }
         ProcessingCommand::Subtitle { request } => serde_json::to_vec(
             &app.process_subtitle(request, now)
                 .await
@@ -764,7 +838,7 @@ async fn execute_command(
                 .map_err(local_failure)?,
         ),
         ProcessingCommand::AudioSource { request, config } => {
-            let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
+            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_source_file_with_provider_typed(
                     app,
@@ -778,7 +852,7 @@ async fn execute_command(
             )
         }
         ProcessingCommand::AudioPcm { request, config } => {
-            let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
+            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_audio_typed(app, request, provider, now)
                     .await
@@ -803,8 +877,9 @@ fn speech_for_job(
     app: &App,
     job: &ProcessingJob,
     config: &WhisperConfig,
+    binding: Option<&FileSpeechBinding>,
 ) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
-    if let Some(provider) = app.configured_file_speech() {
+    if let Some(provider) = cloud_for_job(app, binding)? {
         return Ok(provider);
     }
     #[cfg(windows)]
@@ -815,6 +890,19 @@ fn speech_for_job(
     {
         let _ = job;
         crate::speech::whisper_provider_with_cancel(config.clone(), app.cancellation_token())
+    }
+}
+
+fn cloud_for_job(
+    app: &App,
+    binding: Option<&FileSpeechBinding>,
+) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
+    match binding {
+        Some(FileSpeechBinding::Cloud { identity }) => app
+            .file_speech_by_identity(identity)
+            .map(Some)
+            .ok_or_else(|| "admitted speech service is unavailable".into()),
+        Some(FileSpeechBinding::LocalWhisper { .. }) | None => Ok(None),
     }
 }
 

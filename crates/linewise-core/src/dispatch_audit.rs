@@ -22,7 +22,10 @@ pub enum DispatchAuditEvent {
     PermanentRejected {
         code: u32,
     },
-    Unavailable,
+    Unavailable {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        retry_at_ms: Option<i64>,
+    },
     Ambiguous,
     Cancelled,
     /// 可信本地只读adapter确认停止，无外部付费/写副作用；仅用户命令可再试。
@@ -46,6 +49,12 @@ impl<'de> Deserialize<'de> for DispatchAuditEvent {
         #[serde(deny_unknown_fields)]
         struct Rate {
             retry_at_ms: i64,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Unavailable {
+            #[serde(default)]
+            retry_at_ms: Option<i64>,
         }
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -88,11 +97,17 @@ impl<'de> Deserialize<'de> for DispatchAuditEvent {
                     response_hash: value.response_hash,
                 })
             }
-            "intent" | "unavailable" | "ambiguous" | "cancelled" | "local_cancelled" => {
+            "unavailable" => {
+                let value: Unavailable =
+                    serde_json::from_value(fields).map_err(D::Error::custom)?;
+                Ok(Self::Unavailable {
+                    retry_at_ms: value.retry_at_ms,
+                })
+            }
+            "intent" | "ambiguous" | "cancelled" | "local_cancelled" => {
                 let _: Empty = serde_json::from_value(fields).map_err(D::Error::custom)?;
                 Ok(match kind.as_str() {
                     "intent" => Self::Intent,
-                    "unavailable" => Self::Unavailable,
                     "ambiguous" => Self::Ambiguous,
                     "local_cancelled" => Self::LocalCancelled,
                     _ => Self::Cancelled,
@@ -145,6 +160,7 @@ pub fn validate_append(
                 last.event,
                 DispatchAuditEvent::NotSent { .. }
                     | DispatchAuditEvent::RateLimited { .. }
+                    | DispatchAuditEvent::Unavailable { .. }
                     | DispatchAuditEvent::LocalCancelled
             ) && last.attempt.checked_add(1) == Some(next.attempt)
                 && next.event == DispatchAuditEvent::Intent =>
@@ -172,9 +188,17 @@ pub fn retry_decision(entries: &[DispatchAuditEntry], now_ms: i64) -> RetryDecis
                 .checked_add(1)
                 .map(|attempt| RetryDecision::Allowed { attempt })
                 .unwrap_or(RetryDecision::Terminal),
-            DispatchAuditEvent::Intent
-            | DispatchAuditEvent::Ambiguous
-            | DispatchAuditEvent::Unavailable => RetryDecision::Ambiguous,
+            DispatchAuditEvent::Unavailable {
+                retry_at_ms: Some(deadline),
+            } if now_ms < deadline => RetryDecision::WaitUntil(deadline),
+            // Legacy kind-only Unavailable carries the same trusted
+            // no-execution meaning, but has no stored backoff deadline.
+            DispatchAuditEvent::Unavailable { .. } => last
+                .attempt
+                .checked_add(1)
+                .map(|attempt| RetryDecision::Allowed { attempt })
+                .unwrap_or(RetryDecision::Terminal),
+            DispatchAuditEvent::Intent | DispatchAuditEvent::Ambiguous => RetryDecision::Ambiguous,
             _ => RetryDecision::Terminal,
         },
     }
@@ -219,13 +243,51 @@ mod tests {
             serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"local_cancelled"}"#).unwrap(),
             DispatchAuditEvent::LocalCancelled
         );
-        assert!(serde_json::from_str::<DispatchAuditEvent>(
-            r#"{"kind":"local_cancelled","proof":"ui-claim"}"#
-        )
-        .is_err());
+        assert!(
+            serde_json::from_str::<DispatchAuditEvent>(
+                r#"{"kind":"local_cancelled","proof":"ui-claim"}"#
+            )
+            .is_err()
+        );
         assert!(
             serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"intent","proof":"fake"}"#)
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn unavailable_keeps_backoff_and_legacy_trusted_no_execution_semantics() {
+        let entries = vec![
+            entry(1, DispatchAuditEvent::Intent),
+            entry(
+                1,
+                DispatchAuditEvent::Unavailable {
+                    retry_at_ms: Some(500),
+                },
+            ),
+        ];
+        assert_eq!(retry_decision(&entries, 499), RetryDecision::WaitUntil(500));
+        assert_eq!(
+            retry_decision(&entries, 500),
+            RetryDecision::Allowed { attempt: 2 }
+        );
+        assert!(validate_append(&entries, &entry(2, DispatchAuditEvent::Intent)).is_ok());
+        assert!(validate_append(&entries, &entry(1, DispatchAuditEvent::Intent)).is_err());
+        let old: DispatchAuditEvent = serde_json::from_str(r#"{"kind":"unavailable"}"#).unwrap();
+        assert_eq!(old, DispatchAuditEvent::Unavailable { retry_at_ms: None });
+        assert_eq!(
+            serde_json::to_string(&old).unwrap(),
+            r#"{"kind":"unavailable"}"#
+        );
+        assert_eq!(
+            retry_decision(&[entry(1, old)], 0),
+            RetryDecision::Allowed { attempt: 2 }
+        );
+        assert!(
+            serde_json::from_str::<DispatchAuditEvent>(
+                r#"{"kind":"unavailable","retry_at_ms":500,"proof":true}"#
+            )
+            .is_err()
         );
     }
 }

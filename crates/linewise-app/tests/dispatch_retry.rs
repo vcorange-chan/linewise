@@ -1,17 +1,17 @@
 use async_trait::async_trait;
 use futures::executor::block_on;
-use linewise_app::{executor, AppError};
+use linewise_app::{AppError, executor};
 use linewise_core::{
     dispatch_audit::{DispatchAuditEntry, DispatchAuditEvent},
     ports::{CheckpointRepo, StorageError},
 };
-use linewise_providers::{transport::RawProvider, NotSentCause, ProviderError};
+use linewise_providers::{NotSentCause, ProviderError, transport::RawProvider};
 use linewise_storage::SqliteStores;
 use std::{
     collections::VecDeque,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Mutex,
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
@@ -67,11 +67,13 @@ fn user_retry_requires_durable_safe_error_and_keeps_one_checkpoint_chain() {
         let provider = Provider::new(error);
         assert!(run(&*stores.checkpoints, &provider).is_err());
         assert_eq!(provider.calls.load(Ordering::SeqCst), 1); // 没有后台自动重试。
-        assert!(stores
-            .checkpoints
-            .raw_response("task-retry")
-            .unwrap()
-            .is_none());
+        assert!(
+            stores
+                .checkpoints
+                .raw_response("task-retry")
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(
             stores
                 .checkpoints
@@ -112,9 +114,6 @@ fn retry_after_and_unknown_or_cancelled_outcomes_never_dispatch_again() {
             task_ref: "task-retry".into(),
         },
         ProviderError::Cancelled,
-        ProviderError::Unavailable {
-            source_detail: "service busy without no-execution receipt".into(),
-        },
         ProviderError::RejectedPermanent {
             code: 401,
             detail: "open settings".into(),
@@ -134,6 +133,50 @@ fn retry_after_and_unknown_or_cancelled_outcomes_never_dispatch_again() {
             2
         );
     }
+}
+#[test]
+fn proven_unavailable_retries_only_on_explicit_call_after_durable_backoff() {
+    let stores = SqliteStores::memory().unwrap();
+    let provider = Provider::new(ProviderError::Unavailable {
+        source_detail: "WS upgrade 503 before any inference frame".into(),
+    });
+    assert!(run(&*stores.checkpoints, &provider).is_err());
+    let audit = stores.checkpoints.dispatch_audit("task-retry").unwrap();
+    let DispatchAuditEvent::Unavailable {
+        retry_at_ms: Some(deadline),
+    } = audit[1].event
+    else {
+        panic!("unavailable must persist its backoff deadline")
+    };
+    // No hidden retry; an early user call only returns the remaining wait.
+    assert!(matches!(
+        run(&*stores.checkpoints, &provider),
+        Err(AppError::Provider(ProviderError::RateLimited { .. }))
+    ));
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    std::thread::sleep(std::time::Duration::from_millis(
+        deadline.saturating_sub(now).max(0) as u64 + 1,
+    ));
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        run(&*stores.checkpoints, &provider).unwrap(),
+        serde_json::json!({"answer":42})
+    );
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        stores
+            .checkpoints
+            .dispatch_audit("task-retry")
+            .unwrap()
+            .iter()
+            .map(|entry| entry.attempt)
+            .collect::<Vec<_>>(),
+        [1, 1, 2, 2]
+    );
 }
 struct LostOutcome(std::sync::Arc<dyn CheckpointRepo>);
 impl CheckpointRepo for LostOutcome {

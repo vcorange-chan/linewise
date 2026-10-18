@@ -1,16 +1,16 @@
 use crate::AppError;
 use linewise_core::{
+    DispatchStep,
     cachekey::content_hash,
     dispatch_audit::{
-        retry_decision, DispatchAuditEntry, DispatchAuditEvent, NotSentProof, RetryDecision,
+        DispatchAuditEntry, DispatchAuditEvent, NotSentProof, RetryDecision, retry_decision,
     },
     execution::Checkpoint,
     ports::CheckpointRepo,
-    DispatchStep,
 };
 use linewise_providers::{
-    transport::{DispatchCapability, RawProvider},
     NotSentCause, ProviderError,
+    transport::{DispatchCapability, RawProvider},
 };
 use serde::de::DeserializeOwned;
 
@@ -104,12 +104,12 @@ pub async fn execute<T: DeserializeOwned>(
                     Some(RetryDecision::WaitUntil(deadline)) => {
                         return Err(AppError::Provider(ProviderError::RateLimited {
                             retry_after: Some(deadline.saturating_sub(now_ms()).max(0) as u64),
-                        }))
+                        }));
                     }
                     Some(RetryDecision::Terminal) => {
                         return Err(AppError::Invalid(
                             "dispatch attempt reached a terminal outcome".into(),
-                        ))
+                        ));
                     }
                     _ => return Err(AppError::Ambiguous(task_id.into())),
                 }
@@ -147,6 +147,7 @@ pub async fn execute<T: DeserializeOwned>(
                             &failure.error,
                             now_ms(),
                             provider.capability(),
+                            attempt,
                         )))?;
                     }
                     return Err(if failure.details.is_some() {
@@ -217,6 +218,7 @@ fn error_disposition(
     error: &ProviderError,
     now: i64,
     capability: DispatchCapability,
+    attempt: u32,
 ) -> DispatchAuditEvent {
     match error {
         ProviderError::NotSent { cause } => DispatchAuditEvent::NotSent {
@@ -232,7 +234,16 @@ fn error_disposition(
         ProviderError::RejectedPermanent { code, .. } => {
             DispatchAuditEvent::PermanentRejected { code: *code }
         }
-        ProviderError::Unavailable { .. } => DispatchAuditEvent::Unavailable,
+        ProviderError::Unavailable { .. } => DispatchAuditEvent::Unavailable {
+            retry_at_ms: Some(
+                now.saturating_add(
+                    linewise_providers::ProviderRetryPolicy::default()
+                        .backoff_ms(error, attempt.saturating_sub(1))
+                        .unwrap_or(0)
+                        .min(i64::MAX as u64) as i64,
+                ),
+            ),
+        },
         ProviderError::Ambiguous { .. } => DispatchAuditEvent::Ambiguous,
         ProviderError::Cancelled if capability == DispatchCapability::LocalReadOnly => {
             DispatchAuditEvent::LocalCancelled

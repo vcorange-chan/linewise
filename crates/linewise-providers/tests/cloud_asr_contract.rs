@@ -1,14 +1,14 @@
 #![cfg(feature = "http")]
 use futures::executor::block_on;
-use linewise_core::{cachekey::content_hash, Subtitle};
+use linewise_core::{Subtitle, cachekey::content_hash};
 use linewise_providers::{
+    ProviderError,
     cloud_asr::{
-        cloud_asr_presets, cloud_asr_provider, extract_cloud_asr_error, CloudAsrConfig,
-        CloudAsrKind,
+        CloudAsrConfig, CloudAsrKind, cloud_asr_presets, cloud_asr_provider,
+        extract_cloud_asr_error,
     },
     config::MemorySecrets,
     transport::{DispatchCapability, RawProvider},
-    ProviderError,
 };
 use serde_json::json;
 use std::{
@@ -17,8 +17,9 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     sync::{
+        Arc,
         atomic::{AtomicU64, Ordering},
-        mpsc, Arc,
+        mpsc,
     },
     time::Duration,
 };
@@ -167,9 +168,10 @@ fn both_multipart_protocols_preserve_wire_before_request_bound_decode() {
         let body = String::from_utf8_lossy(&wire[header_end + 4..]);
         assert!(body.contains("filename=\"audio.wav\""));
         assert!(!body.contains("private-local-course-name"));
-        assert!(wire
-            .windows(audio.bytes.len())
-            .any(|part| part == audio.bytes));
+        assert!(
+            wire.windows(audio.bytes.len())
+                .any(|part| part == audio.bytes)
+        );
         match kind {
             CloudAsrKind::OpenAiWhisper => {
                 assert!(headers.contains("authorization: bearer contract-secret-only"));
@@ -422,9 +424,11 @@ fn decoder_keeps_valid_segments_but_rejects_language_or_cue_boundary_corruption(
     assert_eq!(subtitle.cues[0].text, "Hello world.");
     assert!(subtitle.cues[0].words.is_empty());
     raw["segments"][0]["end"] = json!(0.05);
-    assert!(provider
-        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
-        .is_err());
+    assert!(
+        provider
+            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+            .is_err()
+    );
     raw = serde_json::from_slice(&openai_raw()).unwrap();
     raw["language"] = json!("chinese");
     assert_eq!(
@@ -511,6 +515,8 @@ fn doubao_local_file_ws_sends_official_binary_frames_and_saves_exact_gzip_final(
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();
+        // The callback's HTTP error type is fixed by tungstenite's public API.
+        #[allow(clippy::result_large_err)]
         let mut ws = tungstenite::accept_hdr(stream, |request: &Request, response: Response| {
             assert_eq!(request.headers()["X-Api-Key"], "contract-secret-only");
             assert_eq!(
@@ -604,4 +610,46 @@ fn doubao_file_disconnect_is_unknown_and_catalog_contains_only_real_transports()
             assert!(choice.max_file_bytes.is_none());
         }
     }
+}
+
+#[test]
+fn doubao_upgrade_503_is_proven_unavailable_before_any_audio_is_sent() {
+    let mut audio = Audio::new();
+    pcm_wave(&mut audio);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("ws://{}/stream", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            socket.read_exact(&mut byte).unwrap();
+            request.push(byte[0]);
+            assert!(request.len() < 16_384);
+        }
+        assert!(request.starts_with(b"GET /stream HTTP/1.1\r\n"));
+        let body = br#"{"error":{"code":"service_busy","message":"Try later"}}"#;
+        let mut response = format!(
+            "HTTP/1.1 503 Service Unavailable\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        )
+        .into_bytes();
+        response.extend_from_slice(body);
+        socket.write_all(&response).unwrap();
+        let mut after_upgrade = Vec::new();
+        socket.read_to_end(&mut after_upgrade).unwrap();
+        assert!(
+            after_upgrade.is_empty(),
+            "Rejected upgrade must send no ASR frame"
+        );
+    });
+    let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
+    let failure =
+        block_on(asr.send_detailed("upgrade-no-inference", &audio.request())).unwrap_err();
+    assert!(matches!(failure.error, ProviderError::Unavailable { .. }));
+    assert_eq!(failure.details.unwrap().http_status, 503);
+    server.join().unwrap();
 }

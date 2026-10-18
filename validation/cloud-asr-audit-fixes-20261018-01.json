@@ -1,0 +1,174 @@
+{
+  "validation_id": "cloud-asr-audit-fixes-20261018-01",
+  "created_utc": "2026-10-18T10:19:49.2938745Z",
+  "base": "546c59d",
+  "status": "targeted_94_passed_and_workspace_all_targets_all_features_clippy_passed",
+  "test_cases": [
+    {
+      "session": 55381,
+      "log": {
+        "sha256": "9f859fbcb360c2cff4756dad171cee579ec4d0ce207e0bf0c8f099dcf8105177",
+        "path": "target/speech-services-regression-20261018-01/identity-and-runtime-01.log"
+      },
+      "passed": 30,
+      "name": "identity-and-runtime-01",
+      "exit_code": 0
+    },
+    {
+      "session": 94733,
+      "log": {
+        "sha256": "d91f9d28147088d215237bccc9c71dda4dc1592147617c91c2aec64f18e782a2",
+        "path": "target/speech-services-regression-20261018-01/provider-fixes-02.log"
+      },
+      "passed": 38,
+      "name": "provider-fixes-02",
+      "exit_code": 0
+    },
+    {
+      "session": 94733,
+      "log": {
+        "sha256": "44159ec7502198b18952dbc5693c7227bc1fa6ffa80b6e1e1fbe094fd3b0cd07",
+        "path": "target/speech-services-regression-20261018-01/unavailable-core-01.log"
+      },
+      "passed": 2,
+      "name": "unavailable-core-01",
+      "exit_code": 0
+    },
+    {
+      "session": 94733,
+      "log": {
+        "sha256": "fcb3c7688f01285b496b0a1229fd9e13cf2be736647a5b91b4865cf63873ae40",
+        "path": "target/speech-services-regression-20261018-01/unavailable-app-01.log"
+      },
+      "passed": 4,
+      "name": "unavailable-app-01",
+      "exit_code": 0
+    },
+    {
+      "name": "shared-cue-core-01",
+      "session": 48522,
+      "log": {
+        "path": "target/speech-services-regression-20261018-01/shared-cue-core-01.log",
+        "sha256": "a8295440f4634a33076ee6e7f30054a12a87b9618757c80472105d21d7a0bee5"
+      },
+      "exit_code": 0,
+      "passed": 19
+    },
+    {
+      "name": "shared-cue-app-01",
+      "session": 48522,
+      "log": {
+        "path": "target/speech-services-regression-20261018-01/shared-cue-app-01.log",
+        "sha256": "7129091535ca19b051b927cfa73d171c050fcbb10b7fa165784ccaff4314f8d6"
+      },
+      "exit_code": 0,
+      "passed": 1
+    },
+    {
+      "name": "audit-fixes-clippy-05",
+      "session": 70496,
+      "log": {
+        "path": "target/speech-services-regression-20261018-01/audit-fixes-clippy-05.log",
+        "sha256": "dfad5c3b0d1781c0299d300b95a41532c41102a3a05c3b07f4091627f47c4a59"
+      },
+      "exit_code": 0,
+      "kind": "cargo clippy --offline --workspace --all-targets --all-features -- -D warnings"
+    }
+  ],
+  "failed": 0,
+  "source_refs": [
+    {
+      "sha256_after_validation": "da6a6abf8f73fe03606209bd8f54fccfffc2b6d46fca6bd8d4984f37604c570c",
+      "path": "crates/linewise-app/src/lib.rs"
+    },
+    {
+      "sha256_after_validation": "f8e388c9a10b300f9e007cecb89aaa042e066c6161916448ee163883c3e39646",
+      "path": "crates/linewise-app/src/executor.rs"
+    },
+    {
+      "sha256_after_validation": "139077c1801494733bcbe98823fcd43043a5bc469c9f56ec8ec192771713c39e",
+      "path": "crates/linewise-app/tests/dispatch_retry.rs"
+    },
+    {
+      "sha256_after_validation": "bb10047284ee952f4605f5a3b3823641bb8ade1931e79a4ce314ba37cd23f1ac",
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs"
+    },
+    {
+      "sha256_after_validation": "63b65a3470a7c4c5bfe2f55aedd9f5449b5455973a439aaf3a8de96e8c165afc",
+      "path": "crates/linewise-bootstrap/src/native_audio.rs"
+    },
+    {
+      "sha256_after_validation": "7f443a7f21b2ced1686d27e2826b3458422bf6a4ba39623078748b63d63984f3",
+      "path": "crates/linewise-bootstrap/tests/speech_service_queue.rs"
+    },
+    {
+      "sha256_after_validation": "e6d22771afa80580845500920d5722561aab76403e9488323689126c57f38cc4",
+      "path": "crates/linewise-core/src/dispatch_audit.rs"
+    },
+    {
+      "sha256_after_validation": "397c5904e2c6b4c963617370a757bd1b5a17536c5bde63e2e44b8809936fd668",
+      "path": "crates/linewise-providers/Cargo.toml"
+    },
+    {
+      "sha256_after_validation": "1dc528163791a99285d693b90a1a1a6a6b3da15bbf045f7d95325d6b6a52d865",
+      "path": "crates/linewise-providers/src/cloud_asr.rs"
+    },
+    {
+      "sha256_after_validation": "b39c8a3340ba39703be13ea0c65e44e2e08c6392d92c63018e7dbe3c428e0977",
+      "path": "crates/linewise-providers/src/cloud_asr/doubao.rs"
+    },
+    {
+      "sha256_after_validation": "3acb6a0c5dbb94067491fa8bf4bd8ad07d56c65270ebd55d6caabdf00997e45d",
+      "path": "crates/linewise-providers/src/realtime_asr.rs"
+    },
+    {
+      "sha256_after_validation": "9266a0652b40241f9010ea43ff02fe1159ed6ef9dbf29d31ec9a756e55ae1e22",
+      "path": "crates/linewise-providers/src/transport.rs"
+    },
+    {
+      "sha256_after_validation": "8d166ce2fecf7a4e7d5d0a5e89f57587480990453d65e6e7939255e85c6dbf2d",
+      "path": "crates/linewise-providers/tests/cloud_asr_contract.rs"
+    },
+    {
+      "sha256_after_validation": "e1c57adc990789f866a1925fc588ae843f37349c3c44d75d468216d62da783db",
+      "path": "crates/linewise-providers/tests/model_catalog_contract.rs"
+    },
+    {
+      "sha256_after_validation": "f7850b685bb4587892e0f159425dcc8fda50b2826a48e5cf12d0d3ef77774344",
+      "path": "crates/linewise-providers/tests/realtime_asr_contract.rs"
+    },
+    {
+      "sha256_after_validation": "e5a934c05b7881f49f4b5f911b60292bd0250ff21a2b7196839d835814d4dc9c",
+      "path": "Cargo.lock"
+    },
+    {
+      "sha256_after_validation": "c0ec3de75b3b1a8e74a535bfbc1dfe31a75de2f7bdc3063af54b662e52537364",
+      "path": "crates/linewise-core/src/segmentation.rs"
+    },
+    {
+      "sha256_after_validation": "aac91850d524978f44a4d154d02c45bb2376f3a7b6765f829b73a5a578a94c28",
+      "path": "crates/linewise-app/tests/asr_cue_granularity.rs"
+    }
+  ],
+  "findings": {
+    "F9": "Paced WS file budget is audio duration plus configured response timeout. HTTP timeout unchanged. Pure mono/stereo four-hour budget control passed; not a real four-hour cloud run or promise of vendor session support.",
+    "F4": "Unavailable only for known no-execution outcomes such as rejected WS upgrade before audio. POST 5xx and sent-but-unknown stay Ambiguous. New audit stores optional retry_at_ms, old kind-only records remain readable. Only explicit same-task retry is permitted after backoff.",
+    "critical_identity": "Provider resolved once at admission and persisted in job.command payload. Execution uses saved identity lookup. replace_services atomically refreshes ingress. Missing cloud/local config is rejected. Provider/model remain visible in cloud identity.",
+    "F1": "User approved A. Shared join preserves existing whitespace rather than injecting an extra separator. Vendor source cues/raw/word times unchanged. Declared segment-level and word-level ASR outputs reach the same App sentence, persist original evidence, and replay UUID without extra dispatch. Completed materials are not migrated; unfinished derivation uses the corrected join with original requests."
+  },
+  "preserved_failures": [
+    "target/speech-services-regression-20261018-01/rust-tests-03.log",
+    "target/speech-services-regression-20261018-01/provider-fixes-01.log"
+  ],
+  "limits": [
+    "No new actual vendor API call; user already confirmed API usability.",
+    "No rebuilt Windows GUI/APK, microphone, final-package playback, human listening or full-workspace passing claim.",
+    "Source references are collected after targeted validation, not a before/after whole-workspace immutability proof."
+  ],
+  "checkpoint_count": "41/65 (63.1%) unchanged",
+  "post_test_style_changes": [
+    "Equivalent endpoint boolean simplification.",
+    "Private PreparedAdmission retains only the command its caller consumes; no serialized shape change.",
+    "Two local test callback lint exemptions for tungstenite-owned fixed HTTP error type; assertions unchanged."
+  ]
+}

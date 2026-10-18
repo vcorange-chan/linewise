@@ -329,6 +329,17 @@ pub async fn process_source_typed(
     platform: Arc<dyn NativeAudioPlatform>,
     now: i64,
 ) -> Result<CommandResult, AppError> {
+    process_source_with_provider_typed(app, request, config, job, platform, None, now).await
+}
+pub(crate) async fn process_source_with_provider_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    config: NativeAudioConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    cloud: Option<Arc<dyn RawProvider>>,
+    now: i64,
+) -> Result<CommandResult, AppError> {
     app.check_cancelled()?;
     let mut accepted = crate::file_commands::accept(
         app,
@@ -399,7 +410,7 @@ pub async fn process_source_typed(
         .ok_or_else(|| AppError::Invalid("native decode did not produce complete PCM".into()))?
         .file;
     app.check_cancelled()?;
-    let provider: Arc<dyn RawProvider> = if let Some(cloud) = app.configured_file_speech() {
+    let provider: Arc<dyn RawProvider> = if let Some(cloud) = cloud {
         // Cloud speech uses the same system-decoded PCM and durable file
         // envelope, without opening a local model or starting a chunk runtime.
         cloud

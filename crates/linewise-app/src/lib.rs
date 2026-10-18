@@ -95,7 +95,11 @@ impl App {
                 let mut identity = provider.identity().as_bytes().to_vec();
                 identity.push(0);
                 identity.extend_from_slice(speech.identity().as_bytes());
-                format!("services-v1:{}", content_hash(&identity))
+                format!(
+                    "services-v1:{}:{}",
+                    speech.identity(),
+                    content_hash(&identity)
+                )
             }
             None => provider.identity().to_owned(),
         };
@@ -105,6 +109,13 @@ impl App {
     }
     pub fn configured_file_speech(&self) -> Option<Arc<dyn RawProvider>> {
         self.file_speech.clone()
+    }
+    /// Execution looks up the admitted identity; it never selects a new route.
+    pub fn file_speech_by_identity(&self, identity: &str) -> Option<Arc<dyn RawProvider>> {
+        self.file_speech
+            .as_ref()
+            .filter(|provider| provider.identity() == identity)
+            .cloned()
     }
     /// Independent admission/status access; never waits for a processing App lock.
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {

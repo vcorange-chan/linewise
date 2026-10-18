@@ -133,6 +133,7 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
     assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
     assert_eq!(text.calls.load(Ordering::SeqCst), 1);
     runtime.shutdown().unwrap();
+    drop(handle);
     std::fs::remove_file(pcm).unwrap();
     let mut restarted = ProcessingRuntime::start_suspended(
         assemble(defaults::sqlite(&db, text.clone()).unwrap()),
@@ -148,5 +149,165 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
     assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
     assert_eq!(text.calls.load(Ordering::SeqCst), 1);
     restarted.shutdown().unwrap();
+    drop(handle);
+    drop(restarted);
+    drop(runtime);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+fn configured_cloud(model: &str) -> Arc<dyn RawProvider> {
+    use linewise_providers::cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind};
+    cloud_asr_provider(
+        CloudAsrConfig {
+            provider: CloudAsrKind::ElevenLabs,
+            endpoint: "https://api.elevenlabs.io/v1/speech-to-text".into(),
+            model: model.into(),
+            credential_ref: "test-key-version".into(),
+            timeout_ms: 1_000,
+        },
+        Arc::new(MemorySecrets::default()),
+    )
+    .unwrap()
+}
+
+#[test]
+fn cloud_admission_persists_provider_and_model_in_job_command() {
+    use linewise_bootstrap::processing_queue::QueueIngress;
+    let root = std::env::temp_dir().join(format!(
+        "speech-identity-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("source.wav");
+    std::fs::write(&source, b"admission-only fixture").unwrap();
+    let text = Arc::new(Fixture {
+        speech: false,
+        calls: AtomicUsize::new(0),
+    });
+    let mut app = assemble(defaults::sqlite(root.join("app.sqlite"), text).unwrap());
+    let speech = configured_cloud("scribe_v2");
+    let speech_identity = speech.identity().to_owned();
+    app.replace_services(
+        Arc::new(Fixture {
+            speech: false,
+            calls: AtomicUsize::new(0),
+        }),
+        Some(speech),
+    );
+    let ingress = QueueIngress::from_app(&app);
+    let job = ingress
+        .enqueue(
+            ProcessingCommand::AudioPcm {
+                request: AudioFileRequest {
+                    idempotency_key: "019a0000-0000-7000-8000-000000000801".into(),
+                    pcm_path: source,
+                    language: "en".into(),
+                },
+                config: WhisperConfig {
+                    executable: "".into(),
+                    ffmpeg: "".into(),
+                    ffprobe_path: None,
+                    model_dir: "".into(),
+                    model: "".into(),
+                    job_root: root.join("jobs"),
+                },
+            },
+            100,
+            &ProcessControl::default(),
+        )
+        .unwrap();
+    assert!(job
+        .command
+        .service_identity
+        .contains("elevenlabs:scribe_v2"));
+    let payload: serde_json::Value = serde_json::from_slice(&job.command.payload).unwrap();
+    assert_eq!(payload["file_speech"]["kind"], "cloud");
+    assert_eq!(payload["file_speech"]["identity"], speech_identity);
+    drop(ingress);
+    drop(app);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn replace_services_refreshes_admission_and_same_uuid_conflicts_after_switch() {
+    let root = std::env::temp_dir().join(format!(
+        "speech-switch-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let text = Arc::new(Fixture {
+        speech: false,
+        calls: AtomicUsize::new(0),
+    });
+    let mut runtime = ProcessingRuntime::start_suspended(
+        assemble(defaults::sqlite(root.join("app.sqlite"), text.clone()).unwrap()),
+        "speech-switch-owner".into(),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    let publish = |model| {
+        Arc::new(SpeechRuntime {
+            settings: None,
+            file_provider: Some(configured_cloud(model)),
+            realtime_config: None,
+            secrets: Arc::new(MemorySecrets::default()),
+        })
+    };
+    futures::executor::block_on(handle.replace_services(text.clone(), publish("scribe_v1")))
+        .unwrap();
+    let source = root.join("source.wav");
+    std::fs::write(&source, b"admission-only fixture").unwrap();
+    let command = ProcessingCommand::AudioPcm {
+        request: AudioFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000802".into(),
+            pcm_path: source,
+            language: "en".into(),
+        },
+        config: WhisperConfig {
+            executable: "".into(),
+            ffmpeg: "".into(),
+            ffprobe_path: None,
+            model_dir: "".into(),
+            model: "".into(),
+            job_root: root.join("jobs"),
+        },
+    };
+    let admitted = handle
+        .enqueue(command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    assert!(admitted
+        .command
+        .service_identity
+        .contains("elevenlabs:scribe_v1"));
+    let _ = futures::executor::block_on(handle.wait(command.request_id())).unwrap();
+    futures::executor::block_on(handle.replace_services(text, publish("scribe_v2"))).unwrap();
+    let error = match handle.enqueue(command.clone(), 200, &ProcessControl::default()) {
+        Ok(_) => panic!("changed service must conflict"),
+        Err(error) => error,
+    };
+    assert!(error.contains("conflicts"), "{error}");
+    let mut next_command = command;
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut next_command {
+        request.idempotency_key = "019a0000-0000-7000-8000-000000000803".into();
+    }
+    let next = handle
+        .enqueue(next_command, 300, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&next.command.payload).unwrap();
+    assert!(payload["file_speech"]["identity"]
+        .as_str()
+        .unwrap()
+        .contains("elevenlabs:scribe_v2"));
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
     std::fs::remove_dir_all(root).unwrap();
 }

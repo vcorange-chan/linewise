@@ -411,16 +411,20 @@ pub(crate) const fn is_cjk(c: char) -> bool {
 }
 
 /// 碎片文本无损拼接：连接符按脚本区分——相邻两侧边界任一侧为 CJK
-/// （无空格脚本）时不插连接符，其余插单空格（如 `"今天天气"+"很好"`
+/// （无空格脚本）或任一侧已有空白时不插连接符，其余插单空格（如 `"今天天气"+"很好"`
 /// → `"今天天气很好"`、`"hello"+"world"` → `"hello world"`）。
+/// 原片段内已有的空白/标点原样保留，不 trim 或合并空白。
 /// UAX#29 下空格恒为词边界、不并词，两种连接符均保持词序列不变。
 pub(crate) fn join_cue_texts(parts: &[&str]) -> String {
     let mut raw = String::new();
     for (index, part) in parts.iter().enumerate() {
         if index > 0 {
-            let prev_cjk = parts[index - 1].chars().next_back().is_some_and(is_cjk);
-            let next_cjk = part.chars().next().is_some_and(is_cjk);
-            if !prev_cjk && !next_cjk {
+            let previous = parts[index - 1].chars().next_back();
+            let next = part.chars().next();
+            let boundary_has_separator =
+                previous.is_some_and(char::is_whitespace) || next.is_some_and(char::is_whitespace);
+            let boundary_has_cjk = previous.is_some_and(is_cjk) || next.is_some_and(is_cjk);
+            if !boundary_has_separator && !boundary_has_cjk {
                 raw.push(' ');
             }
         }
@@ -589,6 +593,39 @@ mod tests {
             assert!(first_word_divergence(
                 parts.iter().flat_map(|text| text.unicode_words()),
                 joined.unicode_words(),
+            )
+            .is_none());
+        }
+    }
+
+    #[test]
+    fn cue_join_preserves_existing_boundary_whitespace_and_punctuation() {
+        assert_eq!(join_cue_texts(&["Hello ", "world."]), "Hello world.");
+        assert_eq!(join_cue_texts(&["Hello", " world."]), "Hello world.");
+        // Two source spaces stay two; this fixes only an injected separator.
+        assert_eq!(join_cue_texts(&["Hello ", " world."]), "Hello  world.");
+        assert_eq!(
+            join_cue_texts(&["  Hello\t", "world.\n"]),
+            "  Hello\tworld.\n"
+        );
+        assert_eq!(
+            join_cue_texts(&["Hello\u{a0}", "world."]),
+            "Hello\u{a0}world."
+        );
+        assert_eq!(join_cue_texts(&["你好\n", "world!"]), "你好\nworld!");
+        assert_eq!(join_cue_texts(&["Hello,", "world!"]), "Hello, world!");
+        assert_eq!(join_cue_texts(&["今天", "天气！"]), "今天天气！");
+        for parts in [
+            vec!["Hello ", "world."],
+            vec!["Hello", " world."],
+            vec!["Hello ", " world."],
+            vec!["  Hello\t", "world.\n"],
+            vec!["Hello\u{a0}", "world."],
+            vec!["你好\n", "world!"],
+        ] {
+            assert!(first_word_divergence(
+                parts.iter().flat_map(|text| text.unicode_words()),
+                join_cue_texts(&parts).unicode_words(),
             )
             .is_none());
         }

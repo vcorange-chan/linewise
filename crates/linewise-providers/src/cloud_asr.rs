@@ -209,8 +209,17 @@ pub fn cloud_asr_provider(
         return Err("settings.invalid_profile".into());
     }
     let bytes = serde_json::to_vec(&config).map_err(|_| "settings.invalid_configuration")?;
+    let provider_id = match config.provider {
+        CloudAsrKind::OpenAiWhisper => "openai",
+        CloudAsrKind::ElevenLabs => "elevenlabs",
+        CloudAsrKind::DoubaoStreamingFile => "doubao",
+    };
     Ok(Arc::new(CloudAsrProvider {
-        identity: format!("cloud-file-asr-v1:{}", content_hash(&bytes)),
+        identity: format!(
+            "cloud-file-asr-v1:{provider_id}:{}:{}",
+            config.model,
+            content_hash(&bytes)
+        ),
         config,
         secrets,
     }))

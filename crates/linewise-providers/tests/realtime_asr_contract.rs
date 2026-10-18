@@ -1,6 +1,6 @@
 #![cfg(feature = "realtime")]
 
-use base64::{engine::general_purpose::STANDARD, Engine};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use linewise_providers::{
     config::MemorySecrets,
     realtime_asr::{
@@ -8,17 +8,17 @@ use linewise_providers::{
         RealtimeAsrSession,
     },
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
-    sync::{mpsc, Arc},
+    sync::{Arc, mpsc},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 use tungstenite::{
-    handshake::server::{Request, Response},
     Message, WebSocket,
+    handshake::server::{Request, Response},
 };
 
 const KEY: &str = "controlled-synthetic-key";
@@ -49,6 +49,8 @@ fn server(run: impl FnOnce(WebSocket<TcpStream>) + Send + 'static) -> (String, J
         socket
             .set_write_timeout(Some(Duration::from_secs(4)))
             .unwrap();
+        // The callback's HTTP error type is fixed by tungstenite's public API.
+        #[allow(clippy::result_large_err)]
         let socket = tungstenite::accept_hdr(socket, |request: &Request, response: Response| {
             assert_eq!(request.headers()["xi-api-key"], KEY);
             let query = request.uri().query().unwrap();
@@ -131,7 +133,8 @@ fn manual_finish_sends_real_audio_once_and_partial_replaces_the_whole_answer() {
     session.wait_closed().unwrap();
     let final_events = session.drain_events().unwrap();
     assert!(
-        matches!(&final_events.last().unwrap().event, RealtimeAsrEventKind::Completed { text } if text == "Hello.")
+        matches!(&final_events.last().unwrap().event, RealtimeAsrEventKind::Completed { text } if text == "Hello."),
+        "Actual final events: {final_events:?}"
     );
     assert!(final_events.last().unwrap().seq > drafts.last().unwrap().seq);
     server.join().unwrap();
@@ -174,7 +177,8 @@ fn committed_prefix_and_replaced_partial_ignore_delayed_timestamp_duplicates() {
     );
     session.finish_input().unwrap();
     session.wait_closed().unwrap();
-    assert!(session.drain_events().unwrap().iter().any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { text } if text == "Hello. world!")));
+    let final_events = session.drain_events().unwrap();
+    assert!(final_events.iter().any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { text } if text == "Hello. world!")), "Actual final events: {final_events:?}");
     server.join().unwrap();
 }
 
@@ -248,12 +252,16 @@ fn close_without_final_never_promotes_a_partial_to_completed() {
     session.wait_closed().unwrap();
     let events = session.drain_events().unwrap();
     assert!(events.iter().any(|event| matches!(&event.event, RealtimeAsrEventKind::DraftReplace { text } if text == "unfinished")));
-    assert!(events
-        .iter()
-        .any(|event| matches!(&event.event, RealtimeAsrEventKind::Failed { .. })));
-    assert!(!events
-        .iter()
-        .any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { .. })));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(&event.event, RealtimeAsrEventKind::Failed { .. }))
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { .. }))
+    );
     server.join().unwrap();
 }
 
@@ -308,20 +316,22 @@ fn rejected_handshake_exposes_the_service_error_instead_of_a_generic_failure() {
         let body =
             json!({"detail":{"status":"quota_exceeded","message":format!("No credits for {KEY}")}})
                 .to_string();
-        write!(
-            socket,
-            "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-            body.len(),
-            body
-        )
-        .unwrap();
+        let head = format!(
+            "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        );
+        socket.write_all(head.as_bytes()).unwrap();
+        // An HTTP response body need not share a TCP read with its headers.
+        thread::sleep(Duration::from_millis(20));
+        socket.write_all(body.as_bytes()).unwrap();
     });
     let session = session(endpoint);
     session.wait_closed().unwrap();
     let events = session.drain_events().unwrap();
     assert!(
         matches!(&events[0].event, RealtimeAsrEventKind::Failed { code, message }
-        if code == "quota_exceeded" && message.contains("No credits") && !message.contains(KEY))
+        if code == "quota_exceeded" && message.contains("No credits") && !message.contains(KEY)),
+        "Actual rejection events: {events:?}"
     );
     server.join().unwrap();
 }

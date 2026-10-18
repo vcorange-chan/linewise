@@ -30,6 +30,9 @@ fn server(status: u16, body: Vec<u8>) -> (String, Receiver<String>, JoinHandle<(
                 Err(error) => panic!("fixture accept failed: {error}"),
             }
         };
+        // Windows accepts inherit the listener's nonblocking mode. The request
+        // reader below is deliberately blocking, bounded by its read timeout.
+        socket.set_nonblocking(false).unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
@@ -67,9 +70,11 @@ fn metadata_get_preserves_path_and_bearer_and_filters_without_name_guesses() {
     let request = incoming.recv_timeout(Duration::from_secs(5)).unwrap();
     worker.join().unwrap();
     assert!(request.starts_with("GET /compatible/v1/models HTTP/1.1\r\n"));
-    assert!(request
-        .lines()
-        .any(|line| line.eq_ignore_ascii_case("authorization: Bearer fixture-secret")));
+    assert!(
+        request
+            .lines()
+            .any(|line| line.eq_ignore_ascii_case("authorization: Bearer fixture-secret"))
+    );
     assert!(!request.contains("chat/completions"));
     assert_eq!(result.source, "service");
     assert_eq!(

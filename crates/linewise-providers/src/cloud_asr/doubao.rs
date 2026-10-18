@@ -39,6 +39,13 @@ struct Wave {
     bytes: u64,
     channels: u16,
 }
+fn file_deadline_budget(wave: &Wave, response_timeout_ms: u64) -> Duration {
+    // Local files are sent at real-time pace. The ordinary request timeout is
+    // additional response/connection budget, not a one-hour audio-length cap.
+    let frames = wave.bytes / (u64::from(wave.channels) * 2);
+    Duration::from_millis(frames.div_ceil(16))
+        .saturating_add(Duration::from_millis(response_timeout_ms))
+}
 fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
     let bad = || invalid("asr.requires_16khz_pcm16_wav");
     let mut header = [0; 12];
@@ -212,7 +219,7 @@ pub(super) fn send_file(
             80
         });
     let connect_timeout = Duration::from_millis(config.timeout_ms.min(30_000));
-    let deadline = Instant::now() + Duration::from_millis(config.timeout_ms);
+    let deadline = Instant::now() + file_deadline_budget(&wave, config.timeout_ms);
     let addresses = (host.trim_matches(['[', ']']), port)
         .to_socket_addrs()
         .map_err(|_| before_send("asr.connection_failed"))?;
@@ -428,8 +435,41 @@ fn handshake_failure(
                 detail,
             };
         }
+        if (500..600).contains(&status) {
+            // The upgrade was rejected before any ASR configuration or audio
+            // frame was sent. Unlike POST 5xx, this proves no inference ran.
+            return ProviderError::Unavailable {
+                source_detail: detail,
+            };
+        }
         // No full-client config/audio was sent when the WS upgrade failed.
         return before_send(&detail);
     }
     before_send("asr.websocket_handshake_failed")
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+
+    #[test]
+    fn paced_four_hour_file_keeps_response_budget_after_final_audio() {
+        for channels in [1, 2] {
+            let wave = Wave {
+                offset: 44,
+                bytes: 16_000 * 14_400 * u64::from(channels) * 2,
+                channels,
+            };
+            assert_eq!(
+                file_deadline_budget(&wave, 3_600_000),
+                Duration::from_secs(18_000)
+            );
+        }
+        let short = Wave {
+            offset: 44,
+            bytes: 32_000,
+            channels: 1,
+        };
+        assert_eq!(file_deadline_budget(&short, 2_000), Duration::from_secs(3));
+    }
 }
