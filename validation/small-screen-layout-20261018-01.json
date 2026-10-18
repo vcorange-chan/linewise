@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "status": "passed_simulated_layout_checks_only",
+  "recorded_utc": "2026-10-18T13:10:30.460744+00:00",
+  "scope": "Production Flutter page/widget layout with declared populated fixtures; no device, native player, microphone, service or performance acceptance.",
+  "viewports": [
+    {
+      "logical_width": 320,
+      "logical_height": 640,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    },
+    {
+      "logical_width": 320,
+      "logical_height": 800,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    },
+    {
+      "logical_width": 360,
+      "logical_height": 640,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    },
+    {
+      "logical_width": 360,
+      "logical_height": 800,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    },
+    {
+      "logical_width": 390,
+      "logical_height": 640,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    },
+    {
+      "logical_width": 390,
+      "logical_height": 800,
+      "device_pixel_ratio": 1,
+      "text_scale": 1.3
+    }
+  ],
+  "actual_results": {
+    "widget_tests": {
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "log": {
+        "path": "target/small-screen-layout-20261018-01/tests-01.log",
+        "bytes": 1422,
+        "sha256": "3935f253ef0840d4e5b7320856745286cb090f2498c98644cafc8ce8efd45d96"
+      },
+      "execution": {
+        "path": "target/small-screen-layout-20261018-01/result.json",
+        "bytes": 231,
+        "sha256": "d97699a6fd4a9b94654f585963c40a258948618bbf50ca56ba274fec6ad3afe9"
+      }
+    },
+    "analysis": {
+      "exit_code": 0,
+      "message": "No issues found!",
+      "log": {
+        "path": "target/small-screen-layout-20261018-01/analyze-02.log",
+        "bytes": 60,
+        "sha256": "083069cdf83904bd5ef82d7e6f6739572b28bc7a23449cccb24f86c1897faa67"
+      },
+      "execution": {
+        "path": "target/small-screen-layout-20261018-01/analyze-result-02.json",
+        "bytes": 184,
+        "sha256": "26450dc0cf6aad9bfd65180d5c9dfa44f13f50de06bcf425f9ae6263627add0d"
+      }
+    }
+  },
+  "test_source": {
+    "path": "apps/linewise_app/test/small_screen_layout_test.dart",
+    "bytes": 12074,
+    "sha256": "77a6853e8167d8b7eece89d35916227115fb0f6dd685099e0cd8474eba5d0bc7"
+  },
+  "test_source_after_widget_run": "Added braces around one existing continue-only if body for the analyzer lint; no expectation or behavior changed. Final source passed targeted analysis.",
+  "coverage": [
+    "StudyPage with actual course/sentence fixtures and reachable play/sentence/answer/submit controls",
+    "Current production VoiceAnswerInput in the same viewport with injected recorder PCM bytes and Stop, no hardware recording",
+    "SettingsPage with saved chat profile, two speech profiles and file/dictation routes; vertically reachable model/use/save controls",
+    "ProgressPage with AwaitingRetry/asr state, HTTP 429 business code/reason/request ID, reachable cancel/resume controls",
+    "Vertical scroll scan checks framework exceptions and on-screen interactive horizontal bounds; all required controls must be hit-testable during traversal"
+  ],
+  "production_layout_changes": [],
+  "history": [
+    {
+      "analysis_exit_code": 1,
+      "reason": "One curly_braces_in_flow_control_structures info in new test; corrected only that block.",
+      "log": {
+        "path": "target/small-screen-layout-20261018-01/analyze-01.log",
+        "bytes": 240,
+        "sha256": "1ed600e3ea61856a8a20f8bea94183181aa4ba1ce6c1bb12cd6568f01627950a"
+      }
+    }
+  ],
+  "limitations": [
+    "Logical viewport simulation, not a physical small phone or tablet performance measurement.",
+    "Fixtures are explicit test data; no actual course import, cloud API, microphone hardware or WebSocket service was exercised.",
+    "Active waveform tested through the existing recorder injection seam; StudyPage itself was tested populated but no native recorder was opened.",
+    "No GUI/build/install/ADB/model call or check-point completion claim."
+  ]
+}
