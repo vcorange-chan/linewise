@@ -1,5 +1,140 @@
 # 六阶段进度
 
+当前固定检查点：**48/65 = 73.8%，人工试听0/5。** 下表按已验收检查点统计，条形仅作近似显示；它不是耗时或代码量估计。延期工作保留未勾，不通过删目标抬高百分比。
+
+**第一版两端包已经交付。** 固定源码为2c5e7a2e，Windows已安装、Android已保数据更新；安装包位置、真实平台证据、已知限制和醒后操作见[交付索引](validation/releases/geek-2c5e7a2e-20261019.md)及[引导验收单](validation/releases/geek-cloud-user-acceptance-20261019.md)。本机模型/离线制作仍在独立分支，不替换第一版；本轮不再追逐毫秒级指标或400MB门槛。
+
+最新补检只补相应证据，不把窄窗口、静音播放、模块测试或隔离下一版结果代签为完整GUI、真实录音和人工试听。历史批次移到检查点之后，原数值与原结论保留其时间范围。
+| 阶段 | 已验收 | 百分比 | 进度 |
+|---|---:|---:|---|
+| 1 契约与平台风险 | 9/11 | 81.8% | ████████░░ |
+| 2 真实制课链 | 9/12 | 75% | ███████▌░░ |
+| 3 媒体与播放 | 7/10 | 70% | ███████░░░ |
+| 4 Windows 学习闭环 | 8/11 | 72.7% | ███████░░░ |
+| 5 Android 产品化 | 9/11 | 81.8% | ████████░░ |
+| 6 稳定与发布 | 6/10 | 60% | ██████░░░░ |
+
+## 1 契约与平台风险
+
+- [x] 产品、架构、变更边界和暂不实现项核对
+- [x] UUID 请求重放与内容业务去重分层
+- [x] app/bootstrap 共用装配路径
+- [x] SQLite 只增迁移与版本拒绝
+- [x] FFI/headless 共用命令及结果来源
+- [x] 无配置启动零外部请求
+- [x] Windows 实际 DLL 桥接与 Unicode 往返
+- [x] Android 交叉编译、ABI/16 KiB 检查及失败码传播
+- [ ] 最新完整 GUI 与所有桥接接口在两端启动
+- [ ] 最新版本多入口契约一致性完整验收
+- [x] 第三方识别失败展示状态、业务错误码与原因，不做上传前提示或费用检查（新增；共享适配/持久化及21项错误展示widget验收通过，见validation/vendor-error-module-acceptance-20261018-01.json；最终两端安装流程另验）
+
+## 2 真实制课链
+
+- [x] 文字服务配置、凭据引用和四类文字用途集中路由的实际 HTTP 协议验证
+- [x] 成功响应原件先保存再解包、错误按证据分类
+- [x] Windows 实际本机 Whisper → 词戳 → app → SQLite
+- [x] 字幕/ASR 复用无损分组、二切与持久化
+- [x] 重写格式/规则锁/语义回退业务回归
+- [x] 翻译与内容请求缓存、重放不再次派发
+- [x] 真实进程断点恢复与有证据的用户重试
+- [ ] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）
+- [ ] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）
+- [ ] TXT 强制对齐完整链与降级阅读稿
+- [x] 文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）
+- [x] OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）
+
+## 3 媒体与播放
+
+- [x] Windows 实际音视频抽轨
+- [x] Android 系统实际解码
+- [x] 有据词戳→保护带静音计划与无据降级
+- [x] PCM 流式渲染、同样本数、静音全零、文件校验
+- [x] Windows/Android 同输入处理文件字节一致
+- [x] 音轨偏移、间隙、尾部和编码 padding 时间轴验证
+- [ ] 两端实际播放器加载原视频和处理音轨
+- [ ] 句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；原 engine_boundary_v2 毫秒级口径已降为基线记录，不阻塞发布）
+- [x] 实际 AB 循环和速度切换验收
+- [ ] TXT 对齐后逐词/逐句播放验收
+
+## 4 Windows 学习闭环
+
+- [x] 真实本地课程查询和学习数据导出业务
+- [x] 听写判分/IME 闸门/免责词/错词原子保存
+- [x] 句级 FSRS 四档、到期查询、重放与重启
+- [x] 导入页实际文件→制课（8509安装版真实GUI选择20.16秒WAV、识别/整理翻译任务完成、打开课程及用户确认音频可听；现有手动音频准备步骤仍需自动衔接，不据此勾选完整Windows流程。见validation/windows-8509-install-and-gui-20261019-01.json）
+- [ ] 进度页真实事件、取消与恢复
+- [x] 复查页 diff/还原/采纳流程
+- [x] 学习页实际播放与键盘听写（不含新增麦克风识别）
+- [x] 复习页实际四档动作与持久记录
+- [x] 设置页文字／文件ASR／实时听写凭据与模型配置重启可用（7720 Windows实际GUI保存、正常退出及新进程冷启动，文字四用途/文件与实时用途/掩码密钥保留、设置文件hash一致；见validation/windows-settings-cold-start-20261019-01.json，不代替实际录音或整课）
+- [ ] Windows 完整流程人工/自动操作验收
+- [ ] Windows麦克风听写：输入框、波形、录音／停止、60秒结束、文字可编辑；验证界面及共用服务模块接线，后续业务复用既有流程（新增）
+
+## 5 Android 产品化
+
+- [x] SDK/NDK/Rust 跨架构构建
+- [x] ABI 一致、16 KiB 对齐与假成功打包守门
+- [x] 系统 MediaExtractor/Codec、取消、源文件保护专项实测
+- [x] 完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）
+- [x] SAF 文件导入与授权回收
+- [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
+- [x] Android 本机 ASR 实际运行（历史模拟器JNI：small和base-q5_1跑通15词；保留证据，不要求不支持的目标设备离线兼容）
+- [x] Android 学习/键盘听写/复习/播放完整流程（03真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听或新增麦克风验收）
+- [x] 生命周期、前后台与返回恢复
+- [ ] 小屏布局和设备性能验收
+- [ ] Android同等录音界面、权限/生命周期、60秒结束及共用服务模块接线；后续业务复用既有流程（新增，不要求三家分别全链验收）
+
+## 6 稳定与发布
+
+- [x] 最新 Rust workspace 全功能回归与严格 Clippy
+- [x] 进程 kill、半事务、未知结果与安全重试恢复
+- [x] 四小时 PCM 流式压力与样本验证
+- [x] 旧 SQLite 升级、学习失败原子回滚和未来版本拒绝
+- [ ] 完整业务多入口结果一致性
+- [ ] 最新 Flutter/原生桥/端到端回归
+- [ ] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）
+- [ ] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用
+- [x] Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）
+- [x] Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）
+
+证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
+
+2026-10-18 固定 ecd5bc5 Release APK 已在实体 Android 上完成生命周期复验，增加阶段 5 一项，总 **41/60=68.3%**（80/70/70/60/90/40%）。安装包哈希相符、不清数据；实际销毁旧 Activity 并创建新 Activity、PID 不变，原 UUID 的四个识别窗口连续。第二窗后 Home，下一窗实际后台开始；结束 25 秒后服务自动消失，普通 Launcher 返回保留原 Dart 进度页与任务，再次 SAF 选择返回私有副本成功。证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`；前轮服务滞留失败记录不改。后段因未配置语义服务 NeedsManual，不算完整制课；长任务性能、用户 API 和人工试听仍未完成。
+
+2026-10-18 用户休息期间继续自动项：d724b222 固定源已实际产出 Windows ZIP 和双 ABI Android Release APK（开发证书），后者已保留数据更新安装、安装 APK 哈希相符。新 ZIP 的四项实际原生回归、全量 Flutter 100 passed/4 个环境 skips、项目 analyze、六页有内容小屏回归通过；默认 Windows 隐藏启动仅证明 DLL/握手，未验可见 GUI 或正常关闭。自然课程 TXT 的置信不足阅读降级及移除测试外部文件后原 UUID 重放通过；不算自然对齐成功。证据见 `validation/releases/geek-candidate-d724b222.json`、`validation/windows-geek-candidate-01-summary.json`、`validation/current-client-regression-20261018-07.json`、`validation/natural-text-fallback-20261018-01.json`。默认 Android 短任务/真正 Activity 重建及四小时真实推理继续，API 填写与五段人工试听待用户醒后；本批不提前勾最终交付和整机项，总数仍 40/60。
+
+2026-10-18 复核两端已归档的实际范围运行，补勾阶段 3 的 AB 循环与速度切换一项，总 **40/60=66.7%**（阶段 1–6：80/70/70/60/80/40%）。Windows 03 / Android 07 均在真实播放器上验证三个 EOF 回跳、已处理 Ended 丢回执后的原代重放、暂停保持、取消循环和 1.25 倍率；证据 `validation/windows-short-03-summary.json`、`crates/linewise-media/android/validation/android-native-ranges-20261017-07.json`。原视频显示、五段人工试听、最终默认包仍是独立未完成项，不将本次状态验收扩成听辨通过。顶部旧 38/60 汇总同时纠正，历史批次记录保留。
+
+2026-10-18 默认 Android 07 的实际 SAF 导入/私有封存与授权回收后恢复增加阶段 5 一项，总 **39/60=65%**（阶段 1–6：80/70/60/60/80/40%）。95 秒 A/B 自然音频均实际选择并私有接收；B 杀进程后系统 URI grant 表未见本 App 授权，默认重启仍可沿原 UUID 使用封存输入续推。独立数据库、PCM、原件和数字 native 入口日志核对：取消保留 A 已完成 3 块；B 旧块 0 在 kill 前/冷启/续作后字节不变，新代仅执行块 1/2/3，四块最终 accepted/manifest 完整；Home 期间实际开始下一块，返回保持同 PID/原 UUID。证据 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后续分句因未配置语义服务 NeedsManual，不计整课 Completed；同 PID Activity 真正销毁重建、长任务内存与最终包仍另验，不据此勾选整个生命周期项。
+
+2026-10-18 Android 03 增加阶段 5 学习闭环一项，总 38/60。完整实机包/实际 SAF/FGS/JNI/共享 Rust 队列已执行制课、queued 取消、03 原 Prepare UUID NotSent→同 UUID Resume→Completed、播放/暂停、听写、良好评级、SQLite 关闭重开；工具 errors=[]，独立数据库复核 gen1/rev3→gen2/rev7、同 task 的 attempt1 NotSent/attempt2 response，且 native stages 停止、App/服务退出。证据 `crates/linewise-media/android/validation/android-public-native-20261017-03.json`。逐词时间仍因原始无效区间降级，HTTP 语义为明确夹具；预置模型、公开诊断入口、未做授权回收/生命周期/范围试听/active ASR 取消或 kill，不一并勾选其他项。02 失败记录及其未完成原任务保留，不冒充已恢复。
+
+2026-10-17 本批新增阶段 4 的复查流程一项，总 37/60。06j 固定 DLL `b7d2972b...87e320` 中实际 restore/adopt widget callback 均调用，可见 diff、旧课保留和新修订存在；原 SQLite 已保存响应及 sentence_choices 只读复核首句 restored=true、raw_text=clean_text，结果 SHA256 `3cd6bb2c...e7db15`，零业务重发。证据为 `validation/windows-06j-summary.json` 与 `validation/windows-06j-restored-response.json`。use-clean 按钮、系统另存选择器、Windows 全流程与 Android 全链未据此验收。
+
+**当前/历史口径分界（ADR-CODEX-05，2026-10-18）**：CODEX-03 的 `engine_boundary_v2`（≤30ms、N≥30、冷热分列、环回诊断）已整块废除，句末暂停改为功能级 `functional_v3` 验收（不截词不串句、状态无竞态、5 段真机试听），见阶段 3 检查点。下文既有 50/80ms/30ms 各轮数值与失败结论均为历史记录，保留不回改，不作为现行门槛。环回探针代码保留 tool/ 供研究，不再继续投入。
+
+05f 本次仅增加安全凭据存储一项，总 36/60。完整 APK 安装哈希与构建产物一致，实际安全存储 roundtrip、设置新 controller 重启及密钥与普通设置分离均通过；测试使用独立临时凭据引用并清理。该轮所有独立场景运行到 completed_at，但整轮仍失败：稳定 audio-pts 八次偏差 100ms、原 MPEG4 视频轨不可用、失效视图原生 pause=no。H.264 对照实际显示及审查采纳/导出分项通过，不能据此勾选原 MPEG4、完整 Android 流程或暂停精度。新播放代次与自然结束适配将另立新轮实测。
+
+本批共享文件接收/持久重放已落地：源文件移除后的完成请求恢复、真实 kill 后未知派发不重发、旧任务身份保留均有回归，全 workspace/all-features 和严格 Clippy 通过。属于现有恢复检查点的补全，总进度保持 35/60。用户提供的单句 WAV 经验作为后续范围/自然 EOF 设计参考，旧项目样本不是 OMP 验收证据；切点、引擎音频时钟和实际声音输出分别计量。Windows 05e 稳定 audio-pts 最大偏差 90ms，尚未达到当前 80ms 门，不能用即时查询值或 P95 替代最大值。
+
+内存推进安排（用户已明确同意）：400MB 保留为优化目标，暂不阻挡六阶段推进；优先完成两端业务闭环和正式包，暂停围绕该数值反复试模型/容量补丁。冻结 NFR 的 Android 中端机 400MB 未计为通过；x86 模拟器 profile 约 515MB 只报告该环境事实，不能当作 ARM 真机 release 结论。发布门须结合目标机长任务、播放并行、取消后释放和系统终止情况实测再定；本安排不豁免未完成的稳定性验收。
+
+播放测量口径更正：Windows 02/03/04/05b 原生 runner 的既有暂停数值读取的是 MPV `time-pos`（视频时受帧更新影响），不能作为更高精度的 `audio-pts` 音频时钟证据。保留各轮原始数值与功能操作记录，阶段 3 的句末暂停/边界换源仍未验收；后续 runner 显式记录 clock_property 并重新测量，不将旧记录冒充新时钟结果。学习页播放、听写和四档持久化功能证据仍有效，总进度不增加。
+
+本次增加阶段 5 的完整 APK 安装启动项，总 35/60。完整主包 build_id `20261017T091559Z-17d21ee0cc32`，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`；安装后的 run `20261017T091922Z-acb7190857b3` 同时验证 Flutter 首帧、首选 ABI 的真实 Rust 库映射、JNI 15 词识别及取消。完整调试 App 峰值 607,576,064 bytes，未达到 400MB，不勾选设备性能；后续性能模式/正式包、真机、完整学习流程独立验收。不可变摘要已随 `0af2ef1` 提交，详见 `crates/linewise-media/android/ASR.md`。
+
+历史第 02 轮增加 1 项：`target/windows-native-proof-02/native_validation.json` 与实际 Windows runner 记录证明原生 MPV / Rust DLL / SQLite 接通，8 次句末 `time-pos` 位置差为 23/11/22/20/11/21/19/9ms，最大 23ms；旧 runner 误标为 audio-clock，不能作为音频时钟或物理停止验收。真实听写判分和复习记录保存通过，六页已渲染截图，errors=[]。据此验收阶段 4 的“学习页实际播放与听写”。导入分组使用明确离线夹具，复习只操作 good；不据此勾选导入页真实制课、全四档、设置重启、Android 播放或完整产品流程。
+
+短英文 TXT 已实际完成 CTC → 共用 App → SQLite → 重启（3 句、15 词），长媒体、中文、Android 对齐及播放仍待验证，阶段 2/3 对应项暂不勾选。
+
+Windows 第三轮原生运行已建立真实视频纹理，`time-pos` 位置差最大 53ms（8 次中 1 次超过 50ms，均小于 80ms；这些数值不计音频时钟验收）；活动 Texture 的页面截图等待触发测试 watchdog，该轮不是完整通过。第二轮的黑色视频截图不能证明可见视频；原音频播放、听写证据仍有效。视频帧和页面截图将分开验证。
+
+第四轮 `target/windows-native-proof-04/native_validation.json` errors=[]，真实 again/hard/good/easy 四档均写入并完成请求，当时增加阶段 4 一项，总 34/60。8 次 `time-pos` 位置差 15/51/47/50/54/13/50/46ms，最大 54ms（2 次超 50ms，均小于 80ms；不计音频时钟验收）。还验证无音频后该位置停止更新、练习后还原生成并存修订、新修订复用原始 PCM、TXT 真阅读稿及安全凭据/普通设置分离重开；完整模型配置和 diff/推测采纳仍待实际界面验收，不勾选其完整检查点。该轮原生帧来自黑色媒体夹具，页面截图明确遮罩 Texture；可辨彩色画面与两端原视频/音轨验收仍待后续测试。
+
+Android 不可变证据：`target/media-android-proof/asr-runs/20261017T084257Z-e539bafff7b8/`，base-q5_1 模型 SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`，15 词真值一致、8.835 秒、目标进程峰值 394,256,384 bytes。该测试未启动 FlutterEngine，不能代替完整 App 前台并发内存验收。small F16 和 Q4 均仍超过 400MB；旧 latest 别名会被后续运行更新，引用实测时使用不可变 run 目录。
+
+## 历史批次记录（以下保留当时状态，不作为当前总进度）
+
 2026-10-19 固定2c5交付二进制的自动媒体补检通过：全新合成非零PCM经实际headless/HTTP适配自动建raw/clean；合法有据Um清洗后私有媒体尾段受控失败，保正文/译文；新进程原UUID仅补媒体，再次冷重放ASR/分组/清洗/独立核对/翻译总调用仍5次。三进程均退出0，16000样本不变、静音区全零、保留区非零。首两轮fixture错误实际退出1保留；声明服务/PCM快速路径不代签真实厂商质量、GUI或FFmpeg执行。见`validation/windows-2c5e7a2e-audio-media-completion-20261019-01.json`，提交596e103；仍48/65、人工0/5。
 
 2026-10-19 交付后Android静音实机补检：既有三句短课第2句逐句自然停、连续进入第3句；第2句连续暂停→逐句→不重选句直接播放，目标原生音频流确实启动，窄复测实际退出0。前轮短尾采样断言失败保留，系统历史证实播放已启动，不能记产品未启动；原音量4已恢复、设备留第2句暂停。见`validation/android-2c5-muted-playback-smoke-20261019.md`。仅补功能接线证据，不代签听感或数值位置连续性，仍48/65=73.8%、人工0/5。
@@ -137,125 +272,3 @@ Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.8
 本轮自动项补充（仍41/60）：媒体诊断的共享FFI/协议定向回归6项通过、主机采集离线控制38项通过；新媒体Profile已构建并独立静态核验，见 `validation/android-media-memory-profile-build-20261018-01.json`，尚未部署；不能算真机播放或内存验收。首四小时在424/480时被测试工具状态发布故障中断，原件全部保全，原任务Cancelled不再Resume；工具已通过真实文件锁控制，另起独立UUID/数据库完整复验，现480终态审计通过，不拼接两轮结果。设备Play Protect本人选择、真实API和人工试听留待用户醒后；来源与启动身份见 `DEVELOPMENT.md` 当前快照。
 
 源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；固定55a73355新源随后完整workspace597 passed/20 ignored、全targets严格Clippy、客户端110 passed/27 skips和完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`。旧96候选和运行中的旧四小时headless不含此修复；新Windows包已构建并静态核验，新包接口/默认加载已通过，两端新包整机验收仍待执行；本轮不增加检查点，不覆盖旧595项基线。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
-
-| 阶段 | 已验收 | 百分比 |
-|---|---:|---:|
-| 1 契约与平台风险 | 9/11 | 81.8% |
-| 2 真实制课链 | 9/12 | 75% |
-| 3 媒体与播放 | 7/10 | 70% |
-| 4 Windows 学习闭环 | 8/11 | 72.7% |
-| 5 Android 产品化 | 9/11 | 81.8% |
-| 6 稳定与发布 | 6/10 | 60% |
-
-## 1 契约与平台风险
-- [x] 产品、架构、变更边界和暂不实现项核对
-- [x] UUID 请求重放与内容业务去重分层
-- [x] app/bootstrap 共用装配路径
-- [x] SQLite 只增迁移与版本拒绝
-- [x] FFI/headless 共用命令及结果来源
-- [x] 无配置启动零外部请求
-- [x] Windows 实际 DLL 桥接与 Unicode 往返
-- [x] Android 交叉编译、ABI/16 KiB 检查及失败码传播
-- [ ] 最新完整 GUI 与所有桥接接口在两端启动
-- [ ] 最新版本多入口契约一致性完整验收
-- [x] 第三方识别失败展示状态、业务错误码与原因，不做上传前提示或费用检查（新增；共享适配/持久化及21项错误展示widget验收通过，见validation/vendor-error-module-acceptance-20261018-01.json；最终两端安装流程另验）
-
-## 2 真实制课链
-- [x] 文字服务配置、凭据引用和四类文字用途集中路由的实际 HTTP 协议验证
-- [x] 成功响应原件先保存再解包、错误按证据分类
-- [x] Windows 实际本机 Whisper → 词戳 → app → SQLite
-- [x] 字幕/ASR 复用无损分组、二切与持久化
-- [x] 重写格式/规则锁/语义回退业务回归
-- [x] 翻译与内容请求缓存、重放不再次派发
-- [x] 真实进程断点恢复与有证据的用户重试
-- [ ] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）
-- [ ] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）
-- [ ] TXT 强制对齐完整链与降级阅读稿
-- [x] 文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）
-- [x] OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）
-
-## 3 媒体与播放
-- [x] Windows 实际音视频抽轨
-- [x] Android 系统实际解码
-- [x] 有据词戳→保护带静音计划与无据降级
-- [x] PCM 流式渲染、同样本数、静音全零、文件校验
-- [x] Windows/Android 同输入处理文件字节一致
-- [x] 音轨偏移、间隙、尾部和编码 padding 时间轴验证
-- [ ] 两端实际播放器加载原视频和处理音轨
-- [ ] 句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；原 engine_boundary_v2 毫秒级口径已降为基线记录，不阻塞发布）
-- [x] 实际 AB 循环和速度切换验收
-- [ ] TXT 对齐后逐词/逐句播放验收
-
-## 4 Windows 学习闭环
-- [x] 真实本地课程查询和学习数据导出业务
-- [x] 听写判分/IME 闸门/免责词/错词原子保存
-- [x] 句级 FSRS 四档、到期查询、重放与重启
-- [x] 导入页实际文件→制课（8509安装版真实GUI选择20.16秒WAV、识别/整理翻译任务完成、打开课程及用户确认音频可听；现有手动音频准备步骤仍需自动衔接，不据此勾选完整Windows流程。见validation/windows-8509-install-and-gui-20261019-01.json）
-- [ ] 进度页真实事件、取消与恢复
-- [x] 复查页 diff/还原/采纳流程
-- [x] 学习页实际播放与键盘听写（不含新增麦克风识别）
-- [x] 复习页实际四档动作与持久记录
-- [x] 设置页文字／文件ASR／实时听写凭据与模型配置重启可用（7720 Windows实际GUI保存、正常退出及新进程冷启动，文字四用途/文件与实时用途/掩码密钥保留、设置文件hash一致；见validation/windows-settings-cold-start-20261019-01.json，不代替实际录音或整课）
-- [ ] Windows 完整流程人工/自动操作验收
-- [ ] Windows麦克风听写：输入框、波形、录音／停止、60秒结束、文字可编辑；验证界面及共用服务模块接线，后续业务复用既有流程（新增）
-
-## 5 Android 产品化
-- [x] SDK/NDK/Rust 跨架构构建
-- [x] ABI 一致、16 KiB 对齐与假成功打包守门
-- [x] 系统 MediaExtractor/Codec、取消、源文件保护专项实测
-- [x] 完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）
-- [x] SAF 文件导入与授权回收
-- [x] 系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）
-- [x] Android 本机 ASR 实际运行（历史模拟器JNI：small和base-q5_1跑通15词；保留证据，不要求不支持的目标设备离线兼容）
-- [x] Android 学习/键盘听写/复习/播放完整流程（03真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听或新增麦克风验收）
-- [x] 生命周期、前后台与返回恢复
-- [ ] 小屏布局和设备性能验收
-- [ ] Android同等录音界面、权限/生命周期、60秒结束及共用服务模块接线；后续业务复用既有流程（新增，不要求三家分别全链验收）
-
-## 6 稳定与发布
-- [x] 最新 Rust workspace 全功能回归与严格 Clippy
-- [x] 进程 kill、半事务、未知结果与安全重试恢复
-- [x] 四小时 PCM 流式压力与样本验证
-- [x] 旧 SQLite 升级、学习失败原子回滚和未来版本拒绝
-- [ ] 完整业务多入口结果一致性
-- [ ] 最新 Flutter/原生桥/端到端回归
-- [ ] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）
-- [ ] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用
-- [x] Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）
-- [x] Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）
-
-证据索引：`DEVELOPMENT.md`、`ANDROID_VALIDATION.md`、`validation/android-05f-summary.json`、`crates/linewise-media/README.md`、`crates/linewise-media/android/README.md`、`crates/linewise-bootstrap/tests/speech_pipeline.rs`。
-
-2026-10-18 固定 ecd5bc5 Release APK 已在实体 Android 上完成生命周期复验，增加阶段 5 一项，总 **41/60=68.3%**（80/70/70/60/90/40%）。安装包哈希相符、不清数据；实际销毁旧 Activity 并创建新 Activity、PID 不变，原 UUID 的四个识别窗口连续。第二窗后 Home，下一窗实际后台开始；结束 25 秒后服务自动消失，普通 Launcher 返回保留原 Dart 进度页与任务，再次 SAF 选择返回私有副本成功。证据 `crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json`；前轮服务滞留失败记录不改。后段因未配置语义服务 NeedsManual，不算完整制课；长任务性能、用户 API 和人工试听仍未完成。
-
-2026-10-18 用户休息期间继续自动项：d724b222 固定源已实际产出 Windows ZIP 和双 ABI Android Release APK（开发证书），后者已保留数据更新安装、安装 APK 哈希相符。新 ZIP 的四项实际原生回归、全量 Flutter 100 passed/4 个环境 skips、项目 analyze、六页有内容小屏回归通过；默认 Windows 隐藏启动仅证明 DLL/握手，未验可见 GUI 或正常关闭。自然课程 TXT 的置信不足阅读降级及移除测试外部文件后原 UUID 重放通过；不算自然对齐成功。证据见 `validation/releases/geek-candidate-d724b222.json`、`validation/windows-geek-candidate-01-summary.json`、`validation/current-client-regression-20261018-07.json`、`validation/natural-text-fallback-20261018-01.json`。默认 Android 短任务/真正 Activity 重建及四小时真实推理继续，API 填写与五段人工试听待用户醒后；本批不提前勾最终交付和整机项，总数仍 40/60。
-
-2026-10-18 复核两端已归档的实际范围运行，补勾阶段 3 的 AB 循环与速度切换一项，总 **40/60=66.7%**（阶段 1–6：80/70/70/60/80/40%）。Windows 03 / Android 07 均在真实播放器上验证三个 EOF 回跳、已处理 Ended 丢回执后的原代重放、暂停保持、取消循环和 1.25 倍率；证据 `validation/windows-short-03-summary.json`、`crates/linewise-media/android/validation/android-native-ranges-20261017-07.json`。原视频显示、五段人工试听、最终默认包仍是独立未完成项，不将本次状态验收扩成听辨通过。顶部旧 38/60 汇总同时纠正，历史批次记录保留。
-
-2026-10-18 默认 Android 07 的实际 SAF 导入/私有封存与授权回收后恢复增加阶段 5 一项，总 **39/60=65%**（阶段 1–6：80/70/60/60/80/40%）。95 秒 A/B 自然音频均实际选择并私有接收；B 杀进程后系统 URI grant 表未见本 App 授权，默认重启仍可沿原 UUID 使用封存输入续推。独立数据库、PCM、原件和数字 native 入口日志核对：取消保留 A 已完成 3 块；B 旧块 0 在 kill 前/冷启/续作后字节不变，新代仅执行块 1/2/3，四块最终 accepted/manifest 完整；Home 期间实际开始下一块，返回保持同 PID/原 UUID。证据 `crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json`。B 后续分句因未配置语义服务 NeedsManual，不计整课 Completed；同 PID Activity 真正销毁重建、长任务内存与最终包仍另验，不据此勾选整个生命周期项。
-
-2026-10-18 Android 03 增加阶段 5 学习闭环一项，总 38/60。完整实机包/实际 SAF/FGS/JNI/共享 Rust 队列已执行制课、queued 取消、03 原 Prepare UUID NotSent→同 UUID Resume→Completed、播放/暂停、听写、良好评级、SQLite 关闭重开；工具 errors=[]，独立数据库复核 gen1/rev3→gen2/rev7、同 task 的 attempt1 NotSent/attempt2 response，且 native stages 停止、App/服务退出。证据 `crates/linewise-media/android/validation/android-public-native-20261017-03.json`。逐词时间仍因原始无效区间降级，HTTP 语义为明确夹具；预置模型、公开诊断入口、未做授权回收/生命周期/范围试听/active ASR 取消或 kill，不一并勾选其他项。02 失败记录及其未完成原任务保留，不冒充已恢复。
-
-2026-10-17 本批新增阶段 4 的复查流程一项，总 37/60。06j 固定 DLL `b7d2972b...87e320` 中实际 restore/adopt widget callback 均调用，可见 diff、旧课保留和新修订存在；原 SQLite 已保存响应及 sentence_choices 只读复核首句 restored=true、raw_text=clean_text，结果 SHA256 `3cd6bb2c...e7db15`，零业务重发。证据为 `validation/windows-06j-summary.json` 与 `validation/windows-06j-restored-response.json`。use-clean 按钮、系统另存选择器、Windows 全流程与 Android 全链未据此验收。
-
-**当前/历史口径分界（ADR-CODEX-05，2026-10-18）**：CODEX-03 的 `engine_boundary_v2`（≤30ms、N≥30、冷热分列、环回诊断）已整块废除，句末暂停改为功能级 `functional_v3` 验收（不截词不串句、状态无竞态、5 段真机试听），见阶段 3 检查点。下文既有 50/80ms/30ms 各轮数值与失败结论均为历史记录，保留不回改，不作为现行门槛。环回探针代码保留 tool/ 供研究，不再继续投入。
-
-05f 本次仅增加安全凭据存储一项，总 36/60。完整 APK 安装哈希与构建产物一致，实际安全存储 roundtrip、设置新 controller 重启及密钥与普通设置分离均通过；测试使用独立临时凭据引用并清理。该轮所有独立场景运行到 completed_at，但整轮仍失败：稳定 audio-pts 八次偏差 100ms、原 MPEG4 视频轨不可用、失效视图原生 pause=no。H.264 对照实际显示及审查采纳/导出分项通过，不能据此勾选原 MPEG4、完整 Android 流程或暂停精度。新播放代次与自然结束适配将另立新轮实测。
-
-本批共享文件接收/持久重放已落地：源文件移除后的完成请求恢复、真实 kill 后未知派发不重发、旧任务身份保留均有回归，全 workspace/all-features 和严格 Clippy 通过。属于现有恢复检查点的补全，总进度保持 35/60。用户提供的单句 WAV 经验作为后续范围/自然 EOF 设计参考，旧项目样本不是 OMP 验收证据；切点、引擎音频时钟和实际声音输出分别计量。Windows 05e 稳定 audio-pts 最大偏差 90ms，尚未达到当前 80ms 门，不能用即时查询值或 P95 替代最大值。
-
-内存推进安排（用户已明确同意）：400MB 保留为优化目标，暂不阻挡六阶段推进；优先完成两端业务闭环和正式包，暂停围绕该数值反复试模型/容量补丁。冻结 NFR 的 Android 中端机 400MB 未计为通过；x86 模拟器 profile 约 515MB 只报告该环境事实，不能当作 ARM 真机 release 结论。发布门须结合目标机长任务、播放并行、取消后释放和系统终止情况实测再定；本安排不豁免未完成的稳定性验收。
-
-播放测量口径更正：Windows 02/03/04/05b 原生 runner 的既有暂停数值读取的是 MPV `time-pos`（视频时受帧更新影响），不能作为更高精度的 `audio-pts` 音频时钟证据。保留各轮原始数值与功能操作记录，阶段 3 的句末暂停/边界换源仍未验收；后续 runner 显式记录 clock_property 并重新测量，不将旧记录冒充新时钟结果。学习页播放、听写和四档持久化功能证据仍有效，总进度不增加。
-
-本次增加阶段 5 的完整 APK 安装启动项，总 35/60。完整主包 build_id `20261017T091559Z-17d21ee0cc32`，SHA256 `2201e8c59c238a6e04df07d3131d6dfb510483233bd7121bc5d0826289c0ae9b`；安装后的 run `20261017T091922Z-acb7190857b3` 同时验证 Flutter 首帧、首选 ABI 的真实 Rust 库映射、JNI 15 词识别及取消。完整调试 App 峰值 607,576,064 bytes，未达到 400MB，不勾选设备性能；后续性能模式/正式包、真机、完整学习流程独立验收。不可变摘要已随 `0af2ef1` 提交，详见 `crates/linewise-media/android/ASR.md`。
-
-历史第 02 轮增加 1 项：`target/windows-native-proof-02/native_validation.json` 与实际 Windows runner 记录证明原生 MPV / Rust DLL / SQLite 接通，8 次句末 `time-pos` 位置差为 23/11/22/20/11/21/19/9ms，最大 23ms；旧 runner 误标为 audio-clock，不能作为音频时钟或物理停止验收。真实听写判分和复习记录保存通过，六页已渲染截图，errors=[]。据此验收阶段 4 的“学习页实际播放与听写”。导入分组使用明确离线夹具，复习只操作 good；不据此勾选导入页真实制课、全四档、设置重启、Android 播放或完整产品流程。
-
-短英文 TXT 已实际完成 CTC → 共用 App → SQLite → 重启（3 句、15 词），长媒体、中文、Android 对齐及播放仍待验证，阶段 2/3 对应项暂不勾选。
-
-Windows 第三轮原生运行已建立真实视频纹理，`time-pos` 位置差最大 53ms（8 次中 1 次超过 50ms，均小于 80ms；这些数值不计音频时钟验收）；活动 Texture 的页面截图等待触发测试 watchdog，该轮不是完整通过。第二轮的黑色视频截图不能证明可见视频；原音频播放、听写证据仍有效。视频帧和页面截图将分开验证。
-
-第四轮 `target/windows-native-proof-04/native_validation.json` errors=[]，真实 again/hard/good/easy 四档均写入并完成请求，当时增加阶段 4 一项，总 34/60。8 次 `time-pos` 位置差 15/51/47/50/54/13/50/46ms，最大 54ms（2 次超 50ms，均小于 80ms；不计音频时钟验收）。还验证无音频后该位置停止更新、练习后还原生成并存修订、新修订复用原始 PCM、TXT 真阅读稿及安全凭据/普通设置分离重开；完整模型配置和 diff/推测采纳仍待实际界面验收，不勾选其完整检查点。该轮原生帧来自黑色媒体夹具，页面截图明确遮罩 Texture；可辨彩色画面与两端原视频/音轨验收仍待后续测试。
-
-Android 不可变证据：`target/media-android-proof/asr-runs/20261017T084257Z-e539bafff7b8/`，base-q5_1 模型 SHA256 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`，15 词真值一致、8.835 秒、目标进程峰值 394,256,384 bytes。该测试未启动 FlutterEngine，不能代替完整 App 前台并发内存验收。small F16 和 Q4 均仍超过 400MB；旧 latest 别名会被后续运行更新，引用实测时使用不可变 run 目录。
