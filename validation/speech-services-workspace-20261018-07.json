@@ -1,0 +1,49 @@
+{
+  "validation_id": "speech-services-workspace-20261018-07",
+  "status": "passed_complete_workspace_and_strict_clippy",
+  "source_basis": "0625066 Doubao realtime transport plus pending FFI warning-level logging change; exact 230 Rust/Cargo inputs matched before and after.",
+  "test": {
+    "command": "cargo test --offline --workspace --all-features --no-fail-fast",
+    "session": 44723,
+    "exit_code": 0,
+    "parent_targets": 104,
+    "passed": 723,
+    "failed": 0,
+    "ignored": 20,
+    "counting_rule": "Last summary in each parent Running/Doc-tests block, excluding nested child duplicate summaries",
+    "log": "target/speech-services-regression-20261018-01/rust-tests-07.log",
+    "sha256": "3beabc417dc1cb0cb55b252f5125ed499aed4c292fbde9a7fd374f98a2ae8ebb"
+  },
+  "clippy": {
+    "command": "cargo clippy --offline --workspace --all-features --all-targets -- -D warnings",
+    "session": 18835,
+    "exit_code": 0,
+    "log": "target/speech-services-regression-20261018-01/clippy-07.log",
+    "sha256": "997ab992dadfec55ee5068d4498cfd0627f9272ac5c448b6beb03dcd5209f2ad"
+  },
+  "source_inputs": {
+    "count": 230,
+    "unchanged": true,
+    "file": "target/speech-services-regression-20261018-01/inputs-07-before.json",
+    "sha256": "0eb39e2fcb7b2189881c58a76b58934d057060f6edc927e1d2e1eefca035eade",
+    "cargo_lock_change": "Only add existing log dependency to linewise_ffi; no package version updates."
+  },
+  "preserved_attempt": {
+    "session": 57000,
+    "outer_exit_code": 1,
+    "interrupted": true,
+    "log": "target/speech-services-regression-20261018-01/rust-tests-06.log",
+    "reason": "Sandbox denied Windows fixture hard_link (OS code 5), dependent recovery test hung; owned session interrupted, no residual Cargo/native_stage_driver process found. No source or assertion relaxation; complete rerun in permitted environment passed."
+  },
+  "verified": [
+    "Doubao file/realtime codec and cancel/session contracts",
+    "Vendor handshake header-only errors and redaction",
+    "Existing request identity, queue cancellation, recovery and persistent raw/receipt controls",
+    "FFI init retains backtraces and warnings without FRB template Trace transport dumps"
+  ],
+  "limits": [
+    "20 explicit resource/platform helper tests ignored as declared, not silently passed.",
+    "No actual vendor calls, microphone, Android cfg/JNI, final GUI or human listening acceptance.",
+    "Playback ownership Dart repair is separate and does not change these Rust inputs."
+  ]
+}

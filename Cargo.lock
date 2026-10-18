@@ -1092,6 +1092,7 @@ dependencies = [
  "linewise-core",
  "linewise-media",
  "linewise-providers",
+ "log",
  "serde",
  "serde_json",
 ]

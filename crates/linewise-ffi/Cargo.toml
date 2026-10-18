@@ -21,6 +21,7 @@ native-ctc = ["linewise-media/ctc-onnx"]
 [dependencies]
 # frb 运行时与 codegen 版本严格一致（=2.13.0）
 flutter_rust_bridge = "=2.13.0"
+log = "0.4"
 
 # 命令 DTO 复用 core serde 类型（frb 原生类型映射，不另造平行类型）
 linewise-core = { workspace = true }

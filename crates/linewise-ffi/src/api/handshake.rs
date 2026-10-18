@@ -25,10 +25,13 @@ pub struct InitResponse {
     pub api_version: u32,
 }
 
-/// frb 初始化钩子（模板惯例）：注册默认用户工具（panic/错误钩子），零业务。
+/// Register panic diagnostics and warnings without logging transport payloads.
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
-    flutter_rust_bridge::setup_default_user_utils();
+    // The FRB template enables Trace, including WebSocket audio and headers.
+    // Provider failures reach the UI through typed results, not wire dumps.
+    flutter_rust_bridge::setup_log_to_console(log::LevelFilter::Warn);
+    flutter_rust_bridge::setup_backtrace();
 }
 
 /// ping 响应：全局单调序号（与事件流同一序号源，见 [`super::events`]）。
