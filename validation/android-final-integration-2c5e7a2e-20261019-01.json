@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "passed_build_install_default_startup_and_idle_lifecycle_only",
+  "created_utc": "2026-10-18T18:33:56.424787+00:00",
+  "build_refs": [
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/build-start.json",
+      "bytes": 1113,
+      "sha256": "69d3f5e3d0a981bcd99420324738a15d87dca6981bec6bbfce2b58bd3c923ff4"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/build-exit.json",
+      "bytes": 214,
+      "sha256": "73f2dbe10ae6f3c654f27b9b634611167b1d97c1154127c054814c0e9259294c"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/build-result.json",
+      "bytes": 2435,
+      "sha256": "7140ce3cf6a4b72c04b7ed5320b7d5395dc46ad5a96000e73b6196f4e24b1929"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/build.log",
+      "bytes": 26436,
+      "sha256": "66bc92604745669acc1e0e8acd1a024f2774b65c5fa4529cf619c696016e98ca"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/inputs-before.json",
+      "bytes": 144386,
+      "sha256": "1b7b32676760f51e981fa736260201512665243bfc8cda5ba67da04d5483fc89"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/inputs-after.json",
+      "bytes": 144386,
+      "sha256": "1b7b32676760f51e981fa736260201512665243bfc8cda5ba67da04d5483fc89"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/prior-artifacts.json",
+      "bytes": 1955,
+      "sha256": "a2c3e67e8c0269206203dc05e6a3d4f469e244c519c42c86bc73dfe57064db7e"
+    }
+  ],
+  "actual_build_exit": 0,
+  "input_count": 1111,
+  "source_clean": true,
+  "source_inputs_unchanged": true,
+  "prior_artifacts_unchanged": 12,
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-2c5e7a2e.apk",
+    "bytes": 133436956,
+    "sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13"
+  },
+  "manifest": {
+    "path": "target/geek-speech-source-01/target/geek-release/manifest-2c5e7a2e-Android.json",
+    "bytes": 22780,
+    "sha256": "3d30c6b1ebb714db8ce4cfcc7bd5c65dbdb296bb113e72ff1583096358d90f8c"
+  },
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "2c8b91309236a16367e7046dfc4e7ecbdacf4d962061adf1694a936529721a24",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "ffdfd17c7002ecf60136a17ca332feca5a64f093011f7f03decda3d297d98c90",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "android_signing": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "native_inputs": {
+    "native_inputs": [
+      {
+        "abi": "arm64-v8a",
+        "bytes": 1794864,
+        "sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null,
+        "adapter_inputs": {
+          "version": 1,
+          "sources": {
+            "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "2fbc2b0d7cd783efc68536c1451a917a12221870c0f644ab1d558a1172fb0811",
+            "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+            "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+            "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ac7223cd42fe4a5258e109688c48c644d1d99b566ecd1c44476b4b4f663e38a4",
+            "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+            "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48",
+            "crates/linewise-media/native-whisper/shared_engine.hpp": "728fcf8af35441f2f83ec0fe9cb2504589e23fe4c80ee6e271339f7c8e50c255"
+          },
+          "decoder_init_overlay": null
+        },
+        "build_run_id": "20261018T171411Z-6fa2141b23a0"
+      },
+      {
+        "abi": "x86_64",
+        "bytes": 2087064,
+        "sha256": "2682e9183c9f53126d8794f7acf4ec81cf0a3663fa76246a3ecf24662e44f1c5",
+        "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+        "decoder_init_overlay": null,
+        "adapter_inputs": {
+          "version": 1,
+          "sources": {
+            "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "2fbc2b0d7cd783efc68536c1451a917a12221870c0f644ab1d558a1172fb0811",
+            "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+            "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+            "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ac7223cd42fe4a5258e109688c48c644d1d99b566ecd1c44476b4b4f663e38a4",
+            "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+            "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48",
+            "crates/linewise-media/native-whisper/shared_engine.hpp": "728fcf8af35441f2f83ec0fe9cb2504589e23fe4c80ee6e271339f7c8e50c255"
+          },
+          "decoder_init_overlay": null
+        },
+        "build_run_id": "20261018T171411Z-6fa2141b23a0"
+      }
+    ]
+  },
+  "ctc_runtime": {
+    "runtime": "onnxruntime-android",
+    "version": "1.22.0",
+    "verified_abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "official_aar": {
+      "url": "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar",
+      "sha256": "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2"
+    },
+    "resolver_binding": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaChannel.kt",
+      "sha256": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc",
+      "accepted_runtime_sha256": [
+        "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+        "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+      ]
+    },
+    "native_members": [
+      {
+        "abi": "arm64-v8a",
+        "entry": "lib/arm64-v8a/libonnxruntime.so",
+        "bytes": 18214224,
+        "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e"
+      },
+      {
+        "abi": "arm64-v8a",
+        "entry": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+        "bytes": 100600,
+        "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758"
+      },
+      {
+        "abi": "x86_64",
+        "entry": "lib/x86_64/libonnxruntime.so",
+        "bytes": 21880016,
+        "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+      },
+      {
+        "abi": "x86_64",
+        "entry": "lib/x86_64/libonnxruntime4j_jni.so",
+        "bytes": 90728,
+        "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324"
+      }
+    ],
+    "notices": [
+      {
+        "entry": "assets/onnxruntime-1.22.0/LICENSE.txt",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+        "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\LICENSE.txt"
+      },
+      {
+        "entry": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+        "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\ThirdPartyNotices.txt"
+      }
+    ],
+    "scope": "Exact packaged byte identity and notice gate only; no runtime, model, device or legal approval."
+  },
+  "runtime_notice_source": {
+    "bytes": 23607,
+    "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+  },
+  "source_correspondence_confirmed": false,
+  "unresolved_count": 8,
+  "device_alias": "physical-arm64-01",
+  "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "installed_before_sha256": "51512e0d95435435810cb318afe9572c443336dc375ee4a198b1131ddd182402",
+  "installed_after_sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13",
+  "install_actual_exit": 0,
+  "launch_actual_exit": 0,
+  "ready_label_observed": true,
+  "same_PID_and_start_token_all_samples": true,
+  "idle_FGS_absent_all_samples": true,
+  "memory_samples": [
+    {
+      "phase": "foreground-before-home",
+      "observed_utc": "2026-10-18T18:33:46.093232+00:00",
+      "pid": 24919,
+      "start_token": "92372044",
+      "memory": {
+        "total_pss_kb": 355332,
+        "total_rss_kb": 474992,
+        "java_heap_pss_kb": 2304,
+        "native_heap_pss_kb": 75528
+      },
+      "native_media_service_present": false
+    },
+    {
+      "phase": "background-home",
+      "observed_utc": "2026-10-18T18:33:50.098507+00:00",
+      "pid": 24919,
+      "start_token": "92372044",
+      "memory": {
+        "total_pss_kb": 149199,
+        "total_rss_kb": 267676,
+        "java_heap_pss_kb": 1520,
+        "native_heap_pss_kb": 73996
+      },
+      "native_media_service_present": false
+    },
+    {
+      "phase": "foreground-returned",
+      "observed_utc": "2026-10-18T18:33:53.979766+00:00",
+      "pid": 24919,
+      "start_token": "92372044",
+      "memory": {
+        "total_pss_kb": 351045,
+        "total_rss_kb": 469576,
+        "java_heap_pss_kb": 1544,
+        "native_heap_pss_kb": 75860
+      },
+      "native_media_service_present": false
+    }
+  ],
+  "startup_error_markers": {
+    "rust_init_fail": 0,
+    "fatal_exception": 0,
+    "unsatisfied_link": 0
+  },
+  "device_refs": [
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/after-install-hash.json",
+      "bytes": 428,
+      "sha256": "4eab9232cc63d278424ec8240ab42d70da193afbc5aeccedbebe7ced98e82f55"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/after-install-path.json",
+      "bytes": 305,
+      "sha256": "af5912aec03c3419528c89fa3c0c9ba5583e0c38b6973ddd7136413302936712"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/background-home-pid.json",
+      "bytes": 196,
+      "sha256": "12c008e58e6efe76aba56c10003a7736962e81fd1e96588dde588ff613e57e3d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/background-home.json",
+      "bytes": 323,
+      "sha256": "fae2ffcb5a775276d507b60def14723601f6a5aaf41cc004c2bc18ae1cd3d3bc"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/before-install-hash.json",
+      "bytes": 428,
+      "sha256": "ab5e0f45f8e54ce1acd6a0d1f81683a83d730d18a2a4063417469b5fea42222a"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/before-install-path.json",
+      "bytes": 305,
+      "sha256": "e2e76ba96514df81f082166fcf0cdce66303a50bad0ec8b5f0d2daf489c179c6"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/device-abi.json",
+      "bytes": 199,
+      "sha256": "8c2ac2b426ebc3f70fd41c112ecd2d04c76ecf61b3ee229c3b6725bd13b2eb3d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/device-model.json",
+      "bytes": 191,
+      "sha256": "2982c0fdd619767321472064699f8a9c4374e20191346b46805b1f2a5a30eb99"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/foreground-before-home-pid.json",
+      "bytes": 196,
+      "sha256": "12c008e58e6efe76aba56c10003a7736962e81fd1e96588dde588ff613e57e3d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/foreground-before-home.json",
+      "bytes": 330,
+      "sha256": "c3a0ae3dcd20a77b7f96de18266e255c531f30bb381f9c6f73bd15ee74013747"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/foreground-returned-pid.json",
+      "bytes": 196,
+      "sha256": "12c008e58e6efe76aba56c10003a7736962e81fd1e96588dde588ff613e57e3d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/foreground-returned.json",
+      "bytes": 327,
+      "sha256": "ba63c7f788030f7f42363ba69172f8fb6d2bd6b9b5f56a7db642b01a7a518456"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/home.json",
+      "bytes": 193,
+      "sha256": "e006eb97ae8527e84d4f1ad59030da29e4574ed38bf83a1a590420f0c4cb4f67"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/install-r.json",
+      "bytes": 325,
+      "sha256": "c11021101bf5580058049fe1f9e4ddd00887bd2b2e37b1e1cc3dc61f8ca0db50"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/launch-main.json",
+      "bytes": 425,
+      "sha256": "c3d77431dee5fbf545c076b5cd0e3f4af72cf18ccc45c950c522ee7f7672b968"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/online.json",
+      "bytes": 153,
+      "sha256": "ef7961907afd3da7e8e82fea8edc3c7fd1b499912371382f41a9fa45eee85320"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/return-main.json",
+      "bytes": 503,
+      "sha256": "af260b75c63ff28d188fc22e13d2abbef2e797a1b328201868f273372f0c443e"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/returned-ui.json",
+      "bytes": 284,
+      "sha256": "f6294800fa1ba52815eb3053a8ef8a4956a1b548deb0b8194cea8b2810169159"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/start.json",
+      "bytes": 777,
+      "sha256": "9bbd07a0fdb0ee23066cb4612c30df76d60739a2b77e28bbceadfb5114b53367"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/startup-log-whitelist.json",
+      "bytes": 163,
+      "sha256": "bc8cfef6f3ce56538c5880ba8b1a2f8dedc7644386f892f644e048f3231ec5d7"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-2c5e7a2e/device-acceptance-01/startup-ui.json",
+      "bytes": 284,
+      "sha256": "f6294800fa1ba52815eb3053a8ef8a4956a1b548deb0b8194cea8b2810169159"
+    }
+  ],
+  "scope": [
+    "No WAV/VTT copy or embedding; rejected material transfer remains unexecuted.",
+    "No service reconfiguration, secret/DB read, API, model, microphone or recording action.",
+    "Install-r preserves data by update mode; no DB content audit or clear/uninstall.",
+    "Idle Home/return is not processing/FGS automatic-exit, playback, hearing or performance acceptance.",
+    "Memory is raw kB; no 400MB or timing threshold. Public developer signing is not distribution approval."
+  ]
+}
