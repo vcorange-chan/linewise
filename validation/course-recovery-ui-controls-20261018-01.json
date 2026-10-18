@@ -1,0 +1,61 @@
+{
+  "no_checkpoint_added": true,
+  "actual_session_id": 52611,
+  "passed": 25,
+  "direct_inputs_unchanged": true,
+  "tests": [
+    "apps/linewise_app/test/processing_queue_test.dart",
+    "apps/linewise_app/test/android_queue_transport_test.dart"
+  ],
+  "actual_exit_code": 0,
+  "preserved_prior_attempt": {
+    "log": "target\\course-recovery-ui-20261018-01\\tests-01.log",
+    "session_id": 24916,
+    "status": "controlled interruption before any Dart test output",
+    "actual_exit_code": 1
+  },
+  "limitations": [
+    "Faked transport and widget controls, no current APK or Windows GUI",
+    "No real microphone, JNI or model inference",
+    "Only 7 named direct inputs hashed, not full transitive Flutter sources",
+    "Does not complete actual-interface cancel/recover checkpoint"
+  ],
+  "artifacts": [
+    "target\\course-recovery-ui-20261018-01\\tests-02.log",
+    "target\\course-recovery-ui-20261018-01\\tests-02-exit.json",
+    "target\\course-recovery-ui-20261018-01\\inputs-02-before.json",
+    "target\\course-recovery-ui-20261018-01\\inputs-02-after.json"
+  ],
+  "direct_input_count": 7,
+  "artifact_hashes": [
+    {
+      "sha256": "7199d437321b255f62b7a0163fb48618d02359301654b0d83b5a8763b2401a42",
+      "path": "target\\course-recovery-ui-20261018-01\\tests-02.log"
+    },
+    {
+      "sha256": "9989df577bdd9dd64dd8751536a066154acd5f42eb104526f8ef5ddc337a7040",
+      "path": "target\\course-recovery-ui-20261018-01\\tests-02-exit.json"
+    },
+    {
+      "sha256": "5d1e316731594acebde978e9d4355974ef31dad062f5604865c721897d5f7bd8",
+      "path": "target\\course-recovery-ui-20261018-01\\inputs-02-before.json"
+    },
+    {
+      "sha256": "5d1e316731594acebde978e9d4355974ef31dad062f5604865c721897d5f7bd8",
+      "path": "target\\course-recovery-ui-20261018-01\\inputs-02-after.json"
+    }
+  ],
+  "status": "passed_existing_queue_widget_and_android_transport_controls",
+  "scope": [
+    "cancel/resume forwards original request identity and Rust CAS",
+    "queue restored while App reads blocked",
+    "late queue snapshot cannot replace newer cancellation state",
+    "Android foreground admission before original resume",
+    "UI uses Rust allowed_actions and persisted per-job stage",
+    "HTTP/WS vendor errors preserve public fields"
+  ],
+  "schema_version": 1,
+  "skipped": 0,
+  "recorded_utc": "2026-10-18T13:12:29.4152048Z",
+  "failed": 0
+}
