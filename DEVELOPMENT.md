@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **最新固定源2af73ec全量验证完成，开始缓存复用构建。** Rust原45150实际0，104父target去重统计718通过/0失败/20忽略；严格Clippy原16905实际0。正式 `validation/speech-services-workspace-20261018-05.json`，含任务身份分操作、纯文字不受speech切换影响、持久云身份及厂商错误回归。Android旧候选a21已保留数据安装并正常GUI准备首份试听课：用户明确批准停止任务9，任务10完成3句，SAF选择配套WAV并准备；用户确认第1句尾词完整、不串句、不自行重播。详见 `validation/android-listening-a21fe3ef-20261018-01.json`，整段尚未通过，0/5不变。Android复用原geek-speech-source-01缓存构建2af，Windows先核旧geek-client-source-01/W缓存，单重编译窗口；不把旧包当最终修复包。进度42/65。
+
 - **录音/设置与新host接线验证已保存，待两端整合包。** `validation/voice-settings-native-20261018-01.json`：首批25项存储/冷启动通过，4项录音夹具缺异步取消收条及1项Dropdown getter不兼容已修，原断言保留；第二批4录音+3设置+1真实新DLL到本机WS接线均通过，4800字节及草稿/最终文本已核。完整Flutter原1441为193 passed/13 skips/1旧设置标题断言失败；仅更新实际“文字服务配置”后原72897定向4/4通过，六变动文件分析No issues/0，原完整分析5条info已修。不是新跑的完整零失败全套，也不是实际麦克风/Android权限/最终包冷重启。原3796同源debug DLL+headless构建0。记录后提交客户端小批，再从固定提交构建两端，不带入其他AI未提交产品文档；进度仍42/65。
 
 - **合并文件ASR模块项已按用户范围完成：42/65=64.6%。** OpenAI/ElevenLabs文件multipart、豆包本地文件WS回退共用providers归一，11项文件协议合同及3项共享队列/SQLite/重放控制通过；供应商API可用性采用用户已明确确认的结果，不再逐家重跑客户端或构建。验收依据单列`validation/file-asr-module-acceptance-20261018-01.json`，不声称OMP新增真实账号调用、整课或最终包已通过。录音/设置首轮25项存储/冷启动通过，4项录音测试收尾与1项Dropdown夹具编译问题已修，第二轮4录音+3语音设置+真实新DLL到本机WS的1接线全部通过；全客户端第一次193 passed/13 skips/1旧设置标题断言失败，现按实际“文字服务配置”修断言，定向复验及5条info清理后分析进行中。新host DLL/headless已真实构建0，尚非新Release包。

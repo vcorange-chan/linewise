@@ -1,0 +1,45 @@
+{
+  "validation_id": "android-listening-a21fe3ef-20261018-01",
+  "source_commit": "a21fe3ef678df0fd190bddbdc6436a67edf015e3",
+  "device": "Samsung SM-X520 / R5GL112SCMN",
+  "installation": {
+    "session": 94029,
+    "exit_code": 0,
+    "adb_result": "Success",
+    "mode": "install -r; existing app data preserved",
+    "log": "target/android-listening-a21fe3ef-20261018-01/install-01.log",
+    "artifact_sha256": "7b19776b50a34b8f7fdc8f101c9a4fa8a0240d05c75c74d1bf3e50990faed915"
+  },
+  "ui_observations": [
+    "Normal GUI launched after installation.",
+    "Selected OMP-course-short.vtt through the system file chooser; subtitle task 10 queued behind task 9.",
+    "User explicitly approved stopping task 9. Normal Stop button changed task 9 to stopped and retained its record.",
+    "Task 10 completed at split-long-sentences stage; opened its result with three sentences.",
+    "Selected matching OMP-course-short.wav through the system chooser and prepared current-course audio.",
+    "GUI confirmed audio ready; opened learning page and selected sentence listening mode before human playback."
+  ],
+  "material": "B / 02-math0910 / 20.16-second natural English short course",
+  "manual_feedback": [
+    {
+      "sentence": 1,
+      "text": "Anyways, um, we left with a few examples of surfaces.",
+      "source": "User reply in this conversation, 2026-10-18",
+      "tail_complete": true,
+      "next_sentence_leaked": false,
+      "restarted_after_stop": false
+    },
+    {
+      "sentences": [2, 3],
+      "source": "User reply: both sentences normal, 2026-10-18",
+      "tail_complete": true,
+      "next_sentence_leaked": false,
+      "restarted_after_stop": false
+    }
+  ],
+  "status": "all_three_sentence_stops_confirmed; loop/pause and mode-switch checks pending",
+  "limits": [
+    "Human material acceptance remains 0/5 until this material's remaining checks are confirmed.",
+    "This candidate predates vendor-error and operation-identity fixes in 2af73ec; it is not the final integrated release.",
+    "No millisecond precision claim, no microphone or settings-cold-restart acceptance."
+  ]
+}

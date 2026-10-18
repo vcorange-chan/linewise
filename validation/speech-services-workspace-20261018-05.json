@@ -1,0 +1,38 @@
+{
+  "validation_id": "speech-services-workspace-20261018-05",
+  "source_commit": "2af73eceb29688ed2859c62bfaa57361fce2815f",
+  "test": {
+    "command": "cargo test --offline --workspace --all-features --no-fail-fast",
+    "session": 45150,
+    "exit_code": 0,
+    "parent_target_summaries": 104,
+    "counting_rule": "Use the last summary in each parent target block; exclude duplicated spawned-child summaries.",
+    "passed": 718,
+    "failed": 0,
+    "ignored": 20,
+    "log": "target/speech-services-regression-20261018-01/rust-tests-05.log",
+    "log_bytes": 85777,
+    "log_sha256": "a2403efef397cd211613a5935bba78dd4c6b308839ca04f0ef046ea7f59ba03c"
+  },
+  "clippy": {
+    "command": "cargo clippy --offline --workspace --all-features --all-targets -- -D warnings",
+    "session": 16905,
+    "exit_code": 0,
+    "log": "target/speech-services-regression-20261018-01/audit-fixes-clippy-06.log",
+    "log_bytes": 974,
+    "log_sha256": "0f3572e6204b81b22ba7272cacdbf725d7a6a10334af6e9715309826211fe890"
+  },
+  "environment": { "CARGO_BUILD_JOBS": "1", "CARGO_INCREMENTAL": "0" },
+  "verified": [
+    "Queued text, subtitle, text-file and saved-transcript jobs remain independent of file-speech configuration changes.",
+    "Prepare admission and completion use the same operation-specific service identity.",
+    "Actual configuration registry identity excludes file and realtime speech settings for text operations.",
+    "Cloud audio jobs retain admitted provider/model binding and conflicting replay protection.",
+    "Vendor failure details, including distinct HTTP and WS facts, remain compatible with persisted queue records."
+  ],
+  "limits": [
+    "Host Windows tests do not cover Android cfg/JNI or physical devices.",
+    "Twenty explicit resource/platform tests remain ignored; no actual cloud request or model run was performed.",
+    "Does not substitute for final package installation, GUI workflows or human listening."
+  ]
+}

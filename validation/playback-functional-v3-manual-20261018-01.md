@@ -9,7 +9,7 @@
 | 编号 | 不同素材与准备范围 | 已知参考/准备状态 | 人工结果 |
 | --- | --- | --- | --- |
 | A | 短包 `01-math0908.wav` + `01-math0908.vtt`，9.459 秒 | 原视频 9.510–18.969 秒，两原字幕及 NOTE 不改正文、时间统一减 9510ms；两句各保原端点且首尾留上下文。字幕仍为候选参考，尚未人工对切点 | 待确认 |
-| B | 短包 `02-math0910.wav` + `02-math0910.vtt`，20.16 秒 | 与 A 不同课次；既有六 cue 自然短课字节原样复制，统一平移来源见 `validation/android-real-api-short-media-20261018-01.json`；App 完成课尚待确认 | 待确认 |
+| B | 短包 `02-math0910.wav` + `02-math0910.vtt`，20.16 秒 | 与 A 不同课次；六 cue 原样复制。Android a21fe3ef 实际 GUI 导入同字节 OMP-course-short.vtt，任务10完成为3句，再选择配套 WAV 并准备音频；任务9经用户批准正常停止，资料保留。详见 `validation/android-listening-a21fe3ef-20261018-01.json` | 用户确认全部3句尾词完整、未串句、停后未重播；循环暂停与切模式待确认，尚不计整段通过 |
 | C | 短包 `03-computer-architecture-candidate.wav`，20 秒 | 来自下载目录原视频 120–140 秒，没有可确认配套的字幕；这两个时刻只表示抽取窗口，不宣称尾词完整或句子切点正确 | 待确认 |
 | D | 短包 `04-launch-zh-candidate.wav`，15.08 秒 | 原短片完整音轨；尚未人工确认清晰语句及句边界。若无合适语句，用另外经确认的不同材料替换后才计数 | 待确认 |
 | E | 短包 `05-synthetic-control.wav` + `05-synthetic-reference.txt`，6.763492 秒 | 既有独立合成语音的字节相同副本；文字参考 “Hello. This is a local audio test. We keep every word on the same timeline.” 来自旧 Windows03 识别投影，尚非人工纠正文稿，不编造句/词时间 | 待确认 |
