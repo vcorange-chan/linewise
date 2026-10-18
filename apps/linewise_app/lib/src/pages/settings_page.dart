@@ -170,15 +170,8 @@ class _SettingsPageState extends State<SettingsPage> {
     'translate': '翻译',
   };
   static const _pathNames = {
-    'ffmpeg_path': 'FFmpeg 程序',
-    'ffprobe_path': 'FFprobe 程序',
-    'whisper_executable': 'Whisper 程序',
-    'whisper_model_dir': 'Whisper 模型目录',
-    'whisper_model': 'Whisper 模型名称',
-    'android_whisper_model_path': 'Android Whisper 模型文件',
-    'alignment_python': '英文文稿对齐 Python 程序',
-    'alignment_model_path': '英文 CTC 模型文件',
-    'android_alignment_model_path': 'Android 英文文稿对齐模型（OMP 格式）',
+    'local_whisper_model_path': '本地语音识别模型（GGML .bin）',
+    'local_alignment_model_path': '英文文稿对齐模型（OMP ONNX）',
   };
   void _loadLearning(WorkspaceController workspace) {
     _learningInitialized = true;
@@ -220,7 +213,9 @@ class _SettingsPageState extends State<SettingsPage> {
     }
     for (final path in _pathNames.keys) {
       _paths[path] = TextEditingController(
-        text: workspace.preferences[path] as String? ?? '',
+        text: path == 'local_whisper_model_path'
+            ? workspace.localWhisperModelPath
+            : workspace.localAlignmentModelPath,
       );
     }
     Future<void>(() => _loadSecrets(workspace));
@@ -830,7 +825,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('文字服务配置', style: TextStyle(fontSize: 17)),
         const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
-        const Text('服务、用途和本地工具填写后，请点击下方“保存服务与工具设置”；看到保存成功提示后再关闭应用。'),
+        const Text('服务、用途和本地模型调整后，请点击下方“保存服务与模型设置”；看到保存成功提示后再关闭应用。'),
         const Text('保存仅检查本地配置，不会自动发送测试对话。'),
         if (_presetsError case final message?) Text(message),
         if (!_servicesInitialized &&
@@ -1107,24 +1102,29 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: 24),
-        const Text('本地工具', style: TextStyle(fontSize: 17)),
-        Text(
-          Platform.isAndroid
-              ? '音视频处理由 App 提供，无需另装 FFmpeg、FFprobe 或 Python。先导入本地 Whisper 模型用于语音识别；启动不会下载或加载模型。'
-              : '仅在处理时使用已安装的工具；启动不会下载或加载模型。英文 TXT 可先选择音频再导入进行本地对齐；没有配置或对齐失败时保存为阅读稿。',
+        const Text('本地模型与运行组件', style: TextStyle(fontSize: 17)),
+        const Text(
+          '无需安装 Python。语音识别与英文文稿对齐分别导入模型，启动不会下载或加载模型。没有音频或对齐模型时，TXT 可保存为阅读稿。',
         ),
-        if (Platform.isAndroid)
-          const Text(
-            'Whisper 模型用于无字幕识别；英文对齐模型用于给已有文稿添加时间。两种模型分别导入，对齐模型须兼容 OMP 格式。',
-          ),
+        if (Platform.isWindows) ...[
+          if (workspace?.runtimePathsNotice case final message?) Text(message),
+          for (final component in const {
+            'ffmpeg_path': '音视频转换组件',
+            'ffprobe_path': '音视频信息组件',
+            'whisper_executable': '本地语音识别组件',
+            'ctc_runtime_path': '本地文稿对齐组件',
+          }.entries)
+            Text(
+              '${component.value}：${(workspace?.runtimePaths[component.key] as String? ?? '').isNotEmpty ? '已就绪' : '尚未准备'}',
+            ),
+          const Text('运行组件由安装程序准备，无需手动填写程序路径。'),
+        ],
         if (_importingModel)
           const Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text('正在导入并检查模型，请稍候。'),
           ),
-        for (final path in _paths.entries.where(
-          (entry) => entry.key.startsWith('android_') == Platform.isAndroid,
-        ))
+        for (final path in _paths.entries)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(
@@ -1133,53 +1133,37 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: TextField(
                     controller: path.value,
                     enabled: !_savingSettings,
+                    readOnly: true,
                     decoration: InputDecoration(
                       labelText: _pathNames[path.key],
                     ),
                   ),
                 ),
-                if (path.key.endsWith('_path') ||
-                    path.key == 'whisper_executable' ||
-                    path.key == 'alignment_python')
-                  IconButton(
-                    tooltip:
-                        path.key == 'android_whisper_model_path' ||
-                            path.key == 'android_alignment_model_path'
-                        ? '导入本地模型'
-                        : path.key == 'alignment_model_path'
-                        ? '选择模型文件'
-                        : '选择程序',
-                    onPressed: !available
-                        ? null
-                        : () => showActionError(
-                            context,
-                            () async {
-                              setState(() => _importingModel = true);
-                              try {
-                                final selected = switch (path.key) {
-                                  'android_whisper_model_path' =>
-                                    await pickPrivateModel(workspace!),
-                                  'android_alignment_model_path' =>
-                                    await pickPrivateAlignmentModel(workspace!),
-                                  _ => await pickExecutable(),
-                                };
-                                if (mounted && selected != null) {
-                                  path.value.text = selected;
-                                }
-                              } finally {
-                                if (mounted) {
-                                  setState(() => _importingModel = false);
-                                }
-                              }
-                            },
-                            failureMessage:
-                                path.key == 'android_whisper_model_path' ||
-                                    path.key == 'android_alignment_model_path'
-                                ? '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'
-                                : '文件无法读取或保存，请重新选择。',
-                          ),
-                    icon: const Icon(Icons.folder_open),
-                  ),
+                IconButton(
+                  tooltip: '导入本地模型',
+                  onPressed: !available || _importingModel
+                      ? null
+                      : () => showActionError(context, () async {
+                          setState(() => _importingModel = true);
+                          try {
+                            final selected = switch (path.key) {
+                              'local_whisper_model_path' =>
+                                await pickPrivateModel(workspace!),
+                              'local_alignment_model_path' =>
+                                await pickPrivateAlignmentModel(workspace!),
+                              _ => throw StateError('Unknown model selection'),
+                            };
+                            if (mounted && selected != null) {
+                              path.value.text = selected;
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() => _importingModel = false);
+                            }
+                          }
+                        }, failureMessage: '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'),
+                  icon: const Icon(Icons.folder_open),
+                ),
               ],
             ),
           ),
@@ -1194,7 +1178,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     workspace!.serviceSettingsLoading
                 ? null
                 : () => _saveSettings(workspace),
-            child: Text(_savingSettings ? '正在保存…' : '保存服务与工具设置'),
+            child: Text(_savingSettings ? '正在保存…' : '保存服务与模型设置'),
           ),
         ),
         if (_saveNotice case final message?)

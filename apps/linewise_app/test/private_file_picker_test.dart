@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
@@ -66,6 +65,13 @@ class _Picker extends FilePickerPlatform {
 }
 
 class _UnusedApi implements WorkspaceApi {
+  Future<dynamic> Function(Map<String, dynamic>)? inspect;
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) {
+    if (inspect != null) return inspect!(command);
+    throw StateError('File selection must not dispatch a workspace operation');
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError(
     'File selection must not dispatch a workspace operation',
@@ -74,22 +80,23 @@ class _UnusedApi implements WorkspaceApi {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('dev.linewise/media');
   late Directory root;
   late WorkspaceController workspace;
   late FilePickerPlatform previousPicker;
   late _Picker picker;
+  late _UnusedApi api;
 
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     previousPicker = FilePickerPlatform.instance;
     picker = _Picker();
+    api = _UnusedApi();
     FilePickerPlatform.instance = picker;
     root = await Directory('build/test-private-file-picker')
         .create(recursive: true);
     root = await root.createTemp('case-');
     workspace = WorkspaceController(
-      api: _UnusedApi(),
+      api: api,
       root: root,
       outbox: RequestOutbox(
         Directory('${root.path}/outbox'),
@@ -99,8 +106,6 @@ void main() {
   });
 
   tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
     FilePickerPlatform.instance = previousPicker;
     debugDefaultTargetPlatformOverride = null;
     workspace.dispose();
@@ -284,33 +289,42 @@ void main() {
     },
   );
 
-  test('Android ONNX selection still waits for native inspection of the complete partial', () async {
-    var valid = false;
-    var inspections = 0;
-    final selected = _SelectedFile('alignment.ONNX', [8, 9, 10, 11]);
-    picker.selected = selected;
-    // This mocks the inspection transport only; real ONNX validity remains native.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          expect(call.method, 'validateAlignmentModel');
-          final path = (call.arguments as Map)['path'] as String;
-          expect(path, endsWith('.part'));
-          expect(await File(path).readAsBytes(), selected.bytes);
-          inspections++;
-          return valid;
-        });
-    await expectLater(
-      pickPrivateAlignmentModel(workspace),
-      throwsFormatException,
-    );
-    expect(await Directory('${root.path}/models').list().toList(), isEmpty);
-    valid = true;
-    final path = await pickPrivateAlignmentModel(workspace);
-    expect(picker.requestedType, FileType.any);
-    expect(picker.requestedExtensions, isNull);
-    expect(inspections, 2);
-    expect(await File(path!).readAsBytes(), selected.bytes);
-  });
+  test(
+    'ONNX selection waits for shared inspection of the complete partial',
+    () async {
+      var valid = false;
+      var inspections = 0;
+      final selected = _SelectedFile('alignment.ONNX', [8, 9, 10, 11]);
+      picker.selected = selected;
+      // Inspection transport only; actual ONNX validity stays in shared Rust.
+      api.inspect = (command) async {
+        expect(command.keys, ['inspect_alignment_model']);
+        final path =
+            (command['inspect_alignment_model'] as Map)['path'] as String;
+        expect(path, endsWith('.part'));
+        expect(await File(path).readAsBytes(), selected.bytes);
+        inspections++;
+        if (!valid) throw const FormatException('ctc.invalid_model');
+        return {'format': 'linewise-ctc-onnx-ls960-v1'};
+      };
+      await expectLater(
+        pickPrivateAlignmentModel(workspace),
+        throwsFormatException,
+      );
+      expect(await Directory('${root.path}/models').list().toList(), isEmpty);
+      valid = true;
+      final path = await pickPrivateAlignmentModel(workspace);
+      expect(picker.requestedType, FileType.any);
+      expect(picker.requestedExtensions, isNull);
+      expect(inspections, 2);
+      expect(await File(path!).readAsBytes(), selected.bytes);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final windowsPath = await pickPrivateAlignmentModel(workspace);
+      expect(picker.requestedType, FileType.custom);
+      expect(inspections, 3);
+      expect(await File(windowsPath!).readAsBytes(), selected.bytes);
+    },
+  );
 
   test(
     'Windows retains custom extension filters for subtitle and both models',

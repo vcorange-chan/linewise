@@ -42,6 +42,8 @@ class _Api implements WorkspaceApi {
   bool rejectAction = false, rejectConfigure = false;
   Object? admissionFailure;
   int configurationCalls = 0;
+  bool rejectRuntimePaths = false;
+  Map<String, dynamic> runtimePaths = {};
   String? renamedJobMaterial;
   Future<dynamic> Function()? snapshot;
   @override
@@ -74,6 +76,12 @@ class _Api implements WorkspaceApi {
   @override
   Future<dynamic> query(Map<String, dynamic> command) async {
     queries.add(command);
+    if (command.containsKey('runtime_paths')) {
+      if (rejectRuntimePaths) {
+        throw StateError('controlled runtime metadata unavailable');
+      }
+      return runtimePaths;
+    }
     if (command.containsKey('events_since')) {
       if (eventRead?.isCompleted == false) eventRead!.complete();
       return <dynamic>[];
@@ -316,9 +324,13 @@ void main() {
   test('Windows audio admission preserves the selected course and durable identity', () async {
     controller.course = {'material_id': 'selected', 'sentences': <dynamic>[]};
     controller.preferences = {
-      'whisper_executable': 'installed/whisper.exe',
-      'whisper_model_dir': 'installed/models',
-      'whisper_model': 'small',
+      'whisper_executable': 'old/python-whisper.exe',
+      'whisper_model_dir': 'old/models',
+      'whisper_model': 'old-small',
+      'local_whisper_model_path': 'installed/models/ggml-small.bin',
+    };
+    controller.runtimePaths = {
+      'whisper_executable': 'installed/linewise-whisper-worker.exe',
       'ffmpeg_path': 'installed/ffmpeg.exe',
       'ffprobe_path': 'installed/ffprobe.exe',
     };
@@ -340,16 +352,114 @@ void main() {
           'language': 'en',
         },
         'config': {
-          'executable': 'installed/whisper.exe',
+          'runtime': 'whisper_cpp_v1',
+          'executable': 'installed/linewise-whisper-worker.exe',
           'ffmpeg': 'installed/ffmpeg.exe',
-          'model_dir': 'installed/models',
-          'model': 'small',
+          'model_dir': File('installed/models/ggml-small.bin').parent.path,
+          'model': 'ggml-small.bin',
           'job_root': '${root.path}/speech',
           'ffprobe_path': 'installed/ffprobe.exe',
         },
       },
     });
+    expect(controller.preferences['whisper_model'], 'old-small');
   }, skip: !Platform.isWindows);
+
+  test('runtime defaults are read once after settings without overwriting explicit preferences', () async {
+    await File('${root.path}/settings.json').writeAsString(
+      jsonEncode({
+        'services': {'profiles': [], 'routes': {}},
+        'preferences': {
+          'ffmpeg_path': 'user/ffmpeg.exe',
+          'whisper_model': 'old-pt',
+        },
+      }),
+    );
+    api.runtimePaths = {
+      'ffmpeg_path': 'user/ffmpeg.exe',
+      'ffprobe_path': 'installed/ffprobe.exe',
+      'whisper_executable': 'installed/worker.exe',
+    };
+    await controller.start();
+    expect(controller.runtimePaths, api.runtimePaths);
+    expect(controller.preferences, {
+      'ffmpeg_path': 'user/ffmpeg.exe',
+      'whisper_model': 'old-pt',
+    });
+    await controller.reloadServiceSettings();
+    await controller.importAudio('new.wav', 'en');
+    expect(
+      api.queries.where((query) => query.containsKey('runtime_paths')).single,
+      {
+        'runtime_paths': {
+          'ffmpeg_path': 'user/ffmpeg.exe',
+          'ffprobe_path': null,
+        },
+      },
+    );
+  }, skip: !Platform.isWindows);
+
+  test('runtime metadata failure does not disable service configuration or reading imports', () async {
+    api.rejectRuntimePaths = true;
+    await controller.start();
+    expect(controller.runtimePaths, isEmpty);
+    expect(controller.runtimePathsNotice, contains('本地运行组件'));
+    await controller.importSubtitle('reading.txt', 'en');
+    expect(api.writes, hasLength(1));
+    expect(
+      (await processingCommand(api.writes.single))['text_file']['config'],
+      isNull,
+    );
+    expect(api.configurationCalls, 1);
+  }, skip: !Platform.isWindows);
+
+  test(
+    'new native TXT config does not reuse old Python model preferences',
+    () async {
+      controller.preferences = {
+        'alignment_python': 'legacy/python.exe',
+        'alignment_model_path': 'legacy/model.pth',
+        'local_alignment_model_path': 'private/alignment.onnx',
+      };
+      controller.runtimePaths = {
+        'ffmpeg_path': 'installed/ffmpeg.exe',
+        'ffprobe_path': 'installed/ffprobe.exe',
+      };
+      await controller.importSubtitle('new.txt', 'en', audioPath: 'audio.wav');
+      final config = (await processingCommand(
+        api.writes.single,
+      ))['native_text_file']['config'];
+      expect(config, {
+        'model_path': 'private/alignment.onnx',
+        'job_root': '${root.path}/alignment',
+        'decode': {
+          'ffmpeg': 'installed/ffmpeg.exe',
+          'ffprobe': 'installed/ffprobe.exe',
+          'job_root': '${root.path}/alignment-decode',
+        },
+      });
+      await controller.importSubtitle('no-audio.txt', 'en');
+      expect(
+        (await processingCommand(api.writes.last))['text_file']['config'],
+        isNull,
+      );
+      controller.preferences.remove('local_alignment_model_path');
+      await controller.importSubtitle(
+        'no-native-model.txt',
+        'en',
+        audioPath: 'audio.wav',
+      );
+      expect(
+        (await processingCommand(api.writes.last))['text_file']['config'],
+        isNull,
+      );
+      expect(
+        controller.preferences['alignment_model_path'],
+        'legacy/model.pth',
+      );
+    },
+    skip: !Platform.isWindows,
+  );
 
   for (final (code, tool) in [
     ('media.ffmpeg_not_configured', 'FFmpeg'),

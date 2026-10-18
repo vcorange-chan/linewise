@@ -67,7 +67,12 @@ Map<String, dynamic> _savedSettings() => {
     ],
     'routes': {'group_fragments': 'saved'},
   },
-  'preferences': {'whisper_model': 'saved-small'},
+  'preferences': {
+    'whisper_model': 'saved-small',
+    'alignment_python': 'old/python.exe',
+    'alignment_model_path': 'old/ctc.pth',
+    'ffmpeg_path': 'user/ffmpeg.exe',
+  },
 };
 
 class _SaveUiController extends WorkspaceController {
@@ -193,6 +198,52 @@ void main() {
   });
 
   testWidgets(
+    'native model settings replace manual program fields and do not reinterpret legacy models',
+    (tester) async {
+      final ui = _SaveUiController(api, root);
+      ui.preferences = {
+        ...ui.preferences,
+        'local_whisper_model_path': 'private/ggml-small.bin',
+        'local_alignment_model_path': 'private/ctc.onnx',
+      };
+      ui.runtimePaths = {
+        'ffmpeg_path': 'installed/ffmpeg.exe',
+        'ffprobe_path': 'installed/ffprobe.exe',
+        'whisper_executable': 'installed/worker.exe',
+        'ctc_runtime_path': 'installed/onnxruntime.dll',
+      };
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        _field('本地语音识别模型（GGML .bin）'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      final whisper = tester.widget<TextField>(_field('本地语音识别模型（GGML .bin）'));
+      expect(whisper.readOnly, isTrue);
+      expect(whisper.controller!.text, 'private/ggml-small.bin');
+      final alignment = tester.widget<TextField>(_field('英文文稿对齐模型（OMP ONNX）'));
+      expect(alignment.readOnly, isTrue);
+      expect(alignment.controller!.text, 'private/ctc.onnx');
+      for (final label in [
+        'Whisper 程序',
+        'Whisper 模型目录',
+        'Whisper 模型名称',
+        '英文文稿对齐 Python 程序',
+        'FFmpeg 程序',
+        'FFprobe 程序',
+      ]) {
+        expect(_field(label), findsNothing);
+      }
+      expect(ui.preferences['alignment_model_path'], 'old/ctc.pth');
+      expect(ui.preferences['whisper_model'], 'saved-small');
+      await tester.pumpWidget(const SizedBox.shrink());
+      ui.dispose();
+    },
+  );
+
+  testWidgets(
     'save feedback stays visible and retry keeps the edited form on a small screen',
     (tester) async {
       controller.dispose();
@@ -232,6 +283,12 @@ void main() {
       expect(ui.calls.single.services['routes']['group_fragments'], 'saved');
       expect(ui.calls.single.secrets, {'saved-key': 'synthetic-user-key'});
       expect(ui.calls.single.preferences['whisper_model'], 'saved-small');
+      expect(ui.calls.single.preferences['alignment_python'], 'old/python.exe');
+      expect(
+        ui.calls.single.preferences['alignment_model_path'],
+        'old/ctc.pth',
+      );
+      expect(ui.calls.single.preferences['ffmpeg_path'], 'user/ffmpeg.exe');
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
       expect(find.text('正在保存…'), findsOneWidget);
 
@@ -239,7 +296,7 @@ void main() {
         '完整 chat/completions 地址',
         '模型名称',
         'API 密钥',
-        'Whisper 模型名称',
+        '本地语音识别模型（GGML .bin）',
       ]) {
         await scrollTo(
           _field(label),
@@ -261,6 +318,12 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
 
       // These controls prove UI feedback, not actual disk publication.
+      // Let the temporary toast leave the small viewport before retrying;
+      // the persistent result must remain available after it disappears.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.widget<Text>(result).data, contains('设置未能保存'));
       expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
       await scrollTo(_field('模型名称'), backward: true);
       expect(
@@ -354,9 +417,13 @@ void main() {
         'edited-model',
       );
       expect(
-        tester.widget<TextField>(_field('Whisper 模型名称')).controller!.text,
-        'saved-small',
+        tester
+            .widget<TextField>(_field('本地语音识别模型（GGML .bin）'))
+            .controller!
+            .text,
+        '',
       );
+      expect(controller.preferences['whisper_model'], 'saved-small');
     },
   );
 

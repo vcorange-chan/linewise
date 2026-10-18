@@ -673,13 +673,9 @@ Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
     version: _uuid.v7(),
     expectedBytes: selected.lengthSync(),
     validate: (file) async {
-      final valid = await _mediaChannel.invokeMethod<bool>(
-        'validateAlignmentModel',
-        {'path': file.path},
-      );
-      if (valid != true) {
-        throw const FormatException('Unsupported local alignment model');
-      }
+      await workspace.api.query({
+        'inspect_alignment_model': {'path': file.path},
+      });
     },
   );
 }

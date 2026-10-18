@@ -94,6 +94,9 @@ class WorkspaceController extends ChangeNotifier {
     'routes': <String, dynamic>{},
   };
   Map<String, dynamic> preferences = {};
+  Map<String, dynamic> runtimePaths = {};
+  String? runtimePathsNotice;
+  bool _runtimePathsLoaded = false;
   bool serviceSettingsLoaded = false;
   bool learningSettingsLoaded = false;
   String? serviceSettingsReadError;
@@ -123,6 +126,19 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
   String? get materialId => course?['material_id'] as String?;
+  String get localWhisperModelPath =>
+      _localModelPath('local_whisper_model_path', 'android_whisper_model_path');
+  String get localAlignmentModelPath => _localModelPath(
+    'local_alignment_model_path',
+    'android_alignment_model_path',
+  );
+  String _localModelPath(String key, String oldAndroidKey) {
+    if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
+    return Platform.isAndroid
+        ? preferences[oldAndroidKey] as String? ?? ''
+        : '';
+  }
+
   bool get readingOnly => course?['reading_only'] == true;
   Map<String, dynamic>? get currentSentence {
     final id = playback?['sentence_id'];
@@ -205,6 +221,7 @@ class WorkspaceController extends ChangeNotifier {
       fileRead = true;
       // Actual disk values can be displayed while configure waits for App.
       _notify();
+      await _loadRuntimePaths();
       await _configure(services, exists ? await loadSecrets?.call() ?? {} : {});
       _serviceConfigurationUncertain = false;
       if (notice == _configurationLoadingNotice ||
@@ -219,6 +236,26 @@ class WorkspaceController extends ChangeNotifier {
       _serviceConfigurationLoading = false;
       _notify();
     }
+  }
+
+  Future<void> _loadRuntimePaths() async {
+    if (!Platform.isWindows || _runtimePathsLoaded) return;
+    _runtimePathsLoaded = true;
+    try {
+      runtimePaths = Map<String, dynamic>.from(
+        await _query({
+          'runtime_paths': {
+            'ffmpeg_path': preferences['ffmpeg_path'],
+            'ffprobe_path': preferences['ffprobe_path'],
+          },
+        }) as Map,
+      );
+      runtimePathsNotice = null;
+    } catch (_) {
+      runtimePaths = {};
+      runtimePathsNotice = '本地运行组件状态暂时无法读取，请重新启动应用；云服务设置仍可使用。';
+    }
+    _notify();
   }
 
   void _startEventPolling() {
@@ -562,30 +599,21 @@ class WorkspaceController extends ChangeNotifier {
         'format': path.split('.').last.toLowerCase(),
         if (path.toLowerCase().endsWith('.txt')) ...{
           'audio_path': audioPath,
-          if (Platform.isAndroid &&
+          if ((Platform.isAndroid || Platform.isWindows) &&
               audioPath != null &&
               audioPath.isNotEmpty &&
-              (preferences['android_alignment_model_path'] as String? ?? '')
-                  .isNotEmpty)
+              localAlignmentModelPath.isNotEmpty)
             'native_alignment_config': {
-              'model_path': preferences['android_alignment_model_path'],
+              'model_path': localAlignmentModelPath,
               'job_root': '${root.path}/alignment',
-            },
-          'alignment_config':
-              !Platform.isWindows ||
-                  (preferences['alignment_python'] as String? ?? '').isEmpty ||
-                  (preferences['alignment_model_path'] as String? ?? '').isEmpty
-              ? null
-              : {
-                  'python_executable': preferences['alignment_python'],
-                  'model_path': preferences['alignment_model_path'],
-                  'job_root': '${root.path}/alignment',
-                  'decode': {
-                    'ffmpeg': preferences['ffmpeg_path'],
-                    'ffprobe': preferences['ffprobe_path'],
-                    'job_root': '${root.path}/alignment-decode',
-                  },
+              if (Platform.isWindows)
+                'decode': {
+                  'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+                  'ffprobe': runtimePaths['ffprobe_path'],
+                  'job_root': '${root.path}/alignment-decode',
                 },
+            },
+          'alignment_config': null,
         },
       }, displayName: displayName);
       if (queueProcessing) {
@@ -622,18 +650,23 @@ class WorkspaceController extends ChangeNotifier {
         'language': language,
         if (queued && Platform.isAndroid)
           'native_config': {
-            'model_path': preferences['android_whisper_model_path'] ?? '',
+            'model_path': localWhisperModelPath,
             'job_root': '${root.path}/speech',
           }
         else ...{
-          'android_model_path': preferences['android_whisper_model_path'],
+          'android_model_path': localWhisperModelPath,
           'whisper_config': {
-            'executable': preferences['whisper_executable'] ?? '',
-            'ffmpeg': preferences['ffmpeg_path'] ?? '',
-            'model_dir': preferences['whisper_model_dir'] ?? '',
-            'model': preferences['whisper_model'] ?? 'base',
+            'runtime': 'whisper_cpp_v1',
+            'executable': runtimePaths['whisper_executable'] ?? '',
+            'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+            'model_dir': localWhisperModelPath.isEmpty
+                ? ''
+                : File(localWhisperModelPath).parent.path,
+            'model': localWhisperModelPath.isEmpty
+                ? ''
+                : File(localWhisperModelPath).uri.pathSegments.last,
             'job_root': '${root.path}/speech',
-            'ffprobe_path': preferences['ffprobe_path'],
+            'ffprobe_path': runtimePaths['ffprobe_path'],
           },
         },
       }, displayName: displayName);
