@@ -1,0 +1,314 @@
+{
+  "schema_version": 1,
+  "status": "passed_actual_first_release_refuses_isolated_future_database",
+  "fixed_headless_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "reason": "First release supports schema<=19; isolated next-version branch has real schema20 model/alignment evidence. Verify actual delivered binary refuses an independently backed-up future DB without damaging business data.",
+  "source_database": "C:/Users/1/Documents/OMP/working/native-offline-next/target/native-offline-model-20261019-01/state.sqlite",
+  "source_owner_confirmation": "native_offline_next confirmed all first-run/reopen model and headless processes actually exited0, no worker/DB connection remained, and source would not be written again; source is branch test data, not user data.",
+  "source_provenance": "working/native-offline-next/validation/native-offline-next-real-model-20261019-01.json",
+  "backup": {
+    "method": "SQLite Connection.backup from URI mode=ro source; includes WAL-visible state, no immutable=1 shortcut",
+    "destination": "target/future-schema-2c5-20261019-01/private-schema20.sqlite",
+    "source_and_clone_before_snapshots_equal": true,
+    "user_version_never_assigned": true,
+    "only_clone_passed_to_2c5": true
+  },
+  "execution": {
+    "tool_chunk_id": "85ddaa",
+    "session_id": null,
+    "driver_actual_exit": 0,
+    "headless_actual_exit": 1,
+    "headless_stdout_bytes": 0,
+    "headless_stderr": "Error: Corrupt(\"database version newer than supported\")\n",
+    "argv": [
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\headless-2c5e7a2e\\linewise-headless.exe",
+      "--db",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite"
+    ],
+    "stdin_bytes": 0,
+    "config_passed": false,
+    "started_utc": "2026-10-18T19:10:52Z",
+    "ended_utc": "2026-10-18T19:10:53Z"
+  },
+  "input_identity": {
+    "before": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\packaged_future_schema_guard.py",
+        "exists": true,
+        "bytes": 8100,
+        "sha256": "4a9b6bd9bf0c330c4ef3e8dbe7aa4bd82fc8f34aa7c65a8e7d2c2da349e394d1"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\headless-2c5e7a2e\\linewise-headless.exe",
+        "exists": true,
+        "bytes": 11848192,
+        "sha256": "a93b0da15176cab39469b58f1ee041ef979486a4631825def6e5b0facc689f39"
+      }
+    ],
+    "after": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\packaged_future_schema_guard.py",
+        "exists": true,
+        "bytes": 8100,
+        "sha256": "4a9b6bd9bf0c330c4ef3e8dbe7aa4bd82fc8f34aa7c65a8e7d2c2da349e394d1"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\headless-2c5e7a2e\\linewise-headless.exe",
+        "exists": true,
+        "bytes": 11848192,
+        "sha256": "a93b0da15176cab39469b58f1ee041ef979486a4631825def6e5b0facc689f39"
+      }
+    ],
+    "unchanged": true,
+    "product_recompiled": false
+  },
+  "database_evidence": {
+    "source_version_before": 20,
+    "source_version_after": 20,
+    "clone_version_before": 20,
+    "clone_version_after": 20,
+    "integrity_before": "ok",
+    "integrity_after": "ok",
+    "all_table_count": 35,
+    "all_tables_digest_before": "b1d77d61cd441bb91cfc603c36e57ef2b8acc031e9e466843ccb7cc564698489",
+    "all_tables_digest_after": "b1d77d61cd441bb91cfc603c36e57ef2b8acc031e9e466843ccb7cc564698489",
+    "schema_digest_before": "a4720a6a65433c3373101fbda30e4b07aaa7cf9e8ac1170a2d1a0b478cd4c23b",
+    "schema_digest_after": "a4720a6a65433c3373101fbda30e4b07aaa7cf9e8ac1170a2d1a0b478cd4c23b",
+    "all_source_business_rows_unchanged": true,
+    "all_clone_business_rows_unchanged": true,
+    "counts": {
+      "asr_chunks": 0,
+      "asr_plans": 0,
+      "checkpoints": 6,
+      "course_metadata": 1,
+      "course_revisions": 0,
+      "dispatch_attempt_audit": 4,
+      "file_commands": 1,
+      "idempotency_keys": 1,
+      "learning_results": 0,
+      "learning_settings": 0,
+      "ledger": 0,
+      "material_media": 1,
+      "materials": 1,
+      "native_alignment_models": 1,
+      "native_execution_processes": 1,
+      "native_process_deaths": 0,
+      "native_stages": 1,
+      "playback_bookmarks": 0,
+      "practice_events": 0,
+      "processing_commands": 1,
+      "processing_job_metadata": 1,
+      "processing_jobs": 1,
+      "processing_worker": 1,
+      "raw_responses": 2,
+      "reading_drafts": 0,
+      "sentence_analysis": 0,
+      "sentence_choices": 0,
+      "sentences": 3,
+      "sqlite_sequence": 1,
+      "srs_records": 0,
+      "study_daily_usage": 0,
+      "task_dispatch": 2,
+      "tasks": 2,
+      "translation_cache_local": 0,
+      "wrong_words": 0
+    },
+    "raw_response_identities": [
+      {
+        "stored_hash": "8c93fd9106aafa63f2311ebd552788690fe2ca7852638d36ed71ca1bb02a094b",
+        "actual_sha256": "8c93fd9106aafa63f2311ebd552788690fe2ca7852638d36ed71ca1bb02a094b",
+        "bytes": 100
+      },
+      {
+        "stored_hash": "51cf1cd70fa18cd441c4346b083f4e10f2ade2aa71cc9f1d468c23e6c7fdf48a",
+        "actual_sha256": "51cf1cd70fa18cd441c4346b083f4e10f2ade2aa71cc9f1d468c23e6c7fdf48a",
+        "bytes": 2032
+      }
+    ],
+    "original_media_readonly_identities": [
+      {
+        "kind": "raw_audio_path",
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\media\\5e015722f8c40957426fdd72dc81ae36a73897c2a03c6fa8074868f3da7abd59-1792349105840626400\\raw.wav",
+        "exists": true,
+        "bytes": 298316,
+        "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+      },
+      {
+        "kind": "clean_audio_path",
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\media\\5e015722f8c40957426fdd72dc81ae36a73897c2a03c6fa8074868f3da7abd59-1792349105840626400\\clean.wav",
+        "exists": true,
+        "bytes": 298316,
+        "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+      }
+    ],
+    "original_media_files_unchanged": true
+  },
+  "sqlite_file_changes": {
+    "source_before": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite",
+        "exists": true,
+        "bytes": 331776,
+        "sha256": "c189e976efcd4527b2f35825c302f58d3b617efb6921948517bc02a08ab40ed9"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite-wal",
+        "exists": false
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite-shm",
+        "exists": false
+      }
+    ],
+    "source_after": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite",
+        "exists": true,
+        "bytes": 331776,
+        "sha256": "c189e976efcd4527b2f35825c302f58d3b617efb6921948517bc02a08ab40ed9"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite-wal",
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\state.sqlite-shm",
+        "exists": true,
+        "bytes": 32768,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      }
+    ],
+    "source_main_database_bytes_unchanged": true,
+    "source_auxiliary_identities_unchanged": false,
+    "explanation": "Opening the closed WAL-mode source with mode=ro for snapshot/backup created a normal zero-byte -wal and 32768-byte -shm. Source main database SHA and all business/raw/media content remained unchanged. These auxiliary files were retained; no cleanup or user_version rewrite attempted.",
+    "clone_before": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite",
+        "exists": true,
+        "bytes": 331776,
+        "sha256": "bde8086f95c40561951564d25e9a4f956210e3aede42fd083c5ee6265abb5d6b"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite-wal",
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite-shm",
+        "exists": true,
+        "bytes": 32768,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      }
+    ],
+    "clone_after": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite",
+        "exists": true,
+        "bytes": 331776,
+        "sha256": "bde8086f95c40561951564d25e9a4f956210e3aede42fd083c5ee6265abb5d6b"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite-wal",
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\future-schema-2c5-20261019-01\\private-schema20.sqlite-shm",
+        "exists": true,
+        "bytes": 32768,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      }
+    ],
+    "clone_all_file_identities_unchanged": true
+  },
+  "invariants": {
+    "future_database_explicitly_rejected": true,
+    "no_automatic_schema_downgrade": true,
+    "no_business_or_raw_or_media_damage": true,
+    "no_new_dispatch_or_checkpoint_rows": true,
+    "no_automatic_request_replay": true,
+    "no_provider_configuration": true,
+    "formal_user_database_or_installation_touched": false,
+    "models_or_sdk_run": 0,
+    "external_requests": 0
+  },
+  "limits": [
+    "Only actual fixed headless opening a private backup; not actual installed GUI downgrade testing.",
+    "This verifies refusal, not schema20-to19 conversion or any promise that old release can read future data.",
+    "Original raw/clean paths retained in clone metadata were hashed read-only; the old binary refused before any media/worker processing.",
+    "Development-only Python driver is not shipped or required as product runtime.",
+    "Normal SQLite WAL/SHM filesystem housekeeping is distinguished from business-data modification.",
+    "Global release checkpoints remain 48/65; no additional GUI/manual acceptance inferred."
+  ],
+  "artifacts": [
+    {
+      "path": "validation/tools/packaged_future_schema_guard.py",
+      "bytes": 8100,
+      "sha256": "4a9b6bd9bf0c330c4ef3e8dbe7aa4bd82fc8f34aa7c65a8e7d2c2da349e394d1"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/result.json",
+      "bytes": 2977,
+      "sha256": "0fcc6d224e8b4c0ccf91d049c5d84c5f135fc1330c328a7687f51fc5e2b70253"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/source-before.json",
+      "bytes": 8001,
+      "sha256": "67a16b6d5aea10ed0734cc0b628e09391b36f6526ef11d72a6c23a7996af785f"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/source-after.json",
+      "bytes": 8211,
+      "sha256": "72658001dd2ab782298d6e6788f750c2d7fd8737eacd5a82d11d68eba06ffb5a"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/clone-before.json",
+      "bytes": 8181,
+      "sha256": "b8dfc35e6934a97aa8e526c52703716fb73007b19baec9688ee88f58dd116381"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/clone-after.json",
+      "bytes": 8181,
+      "sha256": "b8dfc35e6934a97aa8e526c52703716fb73007b19baec9688ee88f58dd116381"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/headless-exit.json",
+      "bytes": 435,
+      "sha256": "a583ee912e03f308e8e9ded8eee952ada789f20d55ec2866ca6a1d2a503ab244"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/headless.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01/headless.stderr.log",
+      "bytes": 56,
+      "sha256": "f77aa836d07ecfc875cde50bdb427a8ae4f81f37118124beec8e98a89f274593"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01.actual-exit.json",
+      "bytes": 124,
+      "sha256": "1cec624c1043a8e4f1cbc722b111aec920f72dbeff88a6ff9a633c12ad0ed5a6"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01.stdout.log",
+      "bytes": 277,
+      "sha256": "6075e94744b9d1b4823eda4b08618f9d22a83c0b1395e7cabcb0959722b4bbcb"
+    },
+    {
+      "path": "target/future-schema-2c5-20261019-01.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "../working/native-offline-next/validation/native-offline-next-real-model-20261019-01.json",
+      "bytes": 22624,
+      "sha256": "2e1e25b0d0c6f4bdecb8a26b9bc0a3d594b6d8f443f49826cae9f371487a5294"
+    }
+  ]
+}
