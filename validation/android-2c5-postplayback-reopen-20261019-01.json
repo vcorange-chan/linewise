@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T21:01:50.948451+00:00",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "completed_narrow_stop_reopen_readback_with_initial_diagnostic_failure_preserved",
+  "actual_owner_results": {
+    "force_stop_smoke_owner34033": 1,
+    "existing_course_readback_owner42494": 0
+  },
+  "actual_successful_commands": {
+    "OMP_only_force_stop": {
+      "args": [
+        "shell",
+        "am",
+        "force-stop",
+        "dev.linewise.linewise_app"
+      ],
+      "started_utc": "2026-10-18T20:58:59.605236+00:00",
+      "ended_utc": "2026-10-18T20:58:59.825371+00:00",
+      "actual_exit": 0
+    },
+    "normal_MainActivity_start": {
+      "args": [
+        "shell",
+        "am",
+        "start",
+        "-W",
+        "-n",
+        "dev.linewise.linewise_app/.MainActivity"
+      ],
+      "started_utc": "2026-10-18T20:59:00.108200+00:00",
+      "ended_utc": "2026-10-18T20:59:00.603679+00:00",
+      "actual_exit": 0
+    },
+    "old_process_absent_pidof_exit": 1,
+    "target_service_absent_after_stop": true,
+    "Ready_UI_observed_after_normal_start": true
+  },
+  "preconditions": {
+    "queue_depth": 0,
+    "visible_task_sequences": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "no_active_restoring_cancelling_task_in_complete_scroll": true,
+    "no_task_cancel_or_mutation": true,
+    "microphone_idle_UI_confirmed": true,
+    "keyboard_current_mInputShown_false": true,
+    "sentence2_intensive_paused": true,
+    "audio_idle": true,
+    "volume": 4
+  },
+  "reopen_behavior": {
+    "normal_start_requires_choosing_existing_course": true,
+    "observed_empty_study_message": "先从导入页选择本地课程。",
+    "initial_diagnostic_failure": "Owner34033 incorrectly expected an already-open course immediately after launch; original actual1/result/log retained. This empty page is not classified as a product failure.",
+    "existing_course_opened": "课程2",
+    "sentence_count": 3,
+    "extra_sentence_selection": false,
+    "saved_sentence_after_existing_card_open": {
+      "sentence_ordinal": 2,
+      "play_button": "播放",
+      "mode": "逐句精听"
+    },
+    "before_identity": {
+      "pid": 24919,
+      "start_token": "92372044"
+    },
+    "after_identity": {
+      "pid": 7871,
+      "start_token": "93243860"
+    }
+  },
+  "settings_readback": {
+    "file_asr_and_dictation_asr_route_UI_fingerprints_equal": true,
+    "route_UI_fingerprints": {
+      "文件制课识别": {
+        "selected_UI_fingerprint": "da970318e90428d835a4ce3a4d9858a6cc3b9bf66fe975d47d3eac154ebbd03b",
+        "enabled": "true"
+      },
+      "听写答题语音输入": {
+        "selected_UI_fingerprint": "d92dad38db8fbeb01bce60dec1c0b7459d39a71c3d831094986c5b5cebfa1f80",
+        "enabled": "true"
+      }
+    },
+    "at_least_one_nonempty_password_mask_before_after": true,
+    "plaintext_key_or_user_body_recorded": false,
+    "configuration_edited_or_saved": false,
+    "no_account_API_verification_claimed": true
+  },
+  "final": {
+    "identity": {
+      "pid": 7871,
+      "start_token": "93243860"
+    },
+    "UI": {
+      "sentence_ordinal": 2,
+      "play_button": "播放",
+      "mode": "逐句精听"
+    },
+    "volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    },
+    "route": {
+      "main_type": "0x0",
+      "bluetooth_name_present": false
+    },
+    "all_started_audio_count": 0,
+    "OMP_service_record_absent": true,
+    "keyboard_current_shown": false
+  },
+  "evidence_refs": [
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force_stop_smoke.py",
+      "bytes": 9824,
+      "sha256": "48951968744836199265ed9fc9ad87780e5b1709264f373a61683fe7aa11df31"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force-stop-owner.log",
+      "bytes": 25506,
+      "sha256": "dc4ee5f8980ecf505a9c6f365c9a1a8136dcce85961ccc475fd66115ec1933e9"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force-stop-actual-exit.json",
+      "bytes": 124,
+      "sha256": "b2d78470c29349f277444cddd5893a4cf19750b5bee875428ef0c070b0205e62"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force-stop-result.json",
+      "bytes": 35455,
+      "sha256": "f0a94eed39e8ddd52efc7759a096f4693562a3fa3db7e84ac30b664a102bc7c4"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force-precondition-queue.json",
+      "bytes": 2310,
+      "sha256": "c21e2895ea3a60b2d4a1a577da1fe25a5c9f97a0b65640f1830107507236c2c4"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/settings-before-reopen.json",
+      "bytes": 1886,
+      "sha256": "187087512fc8334d6b91323a7a495f4ee8f0b83ca4437e3113f59fad5dd617e3"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/reopen-ui-readonly.json",
+      "bytes": 1094,
+      "sha256": "3f3b01446417ce94367728e29bef7cdce783e0193d86da79e4449a57ec6d8fe7"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/existing-course2-control.json",
+      "bytes": 1598,
+      "sha256": "b1afe2505207f3f53dd85c247ba1303d172149a43aa323a007230b98b275c9ae"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/readback_smoke.py",
+      "bytes": 3087,
+      "sha256": "691e204348c5f46c6e4587103fe36da3b6ab8be68404228ac7f54ad548bdfa84"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/readback-owner.log",
+      "bytes": 12015,
+      "sha256": "664e5a208a40f5f95c05d0275f3a9c744e0ebe031be7522006f68e0be69f2724"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/readback-actual-exit.json",
+      "bytes": 124,
+      "sha256": "06cbc8d32fc14bf171a1a1f8ad824c1d4119875f4e12dc4aa28b6c15ed342972"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/reopen-readback-result.json",
+      "bytes": 15800,
+      "sha256": "e2c17d1390a1576a0b1cad3e376a3c91ef8e648d79b268c9ecd9bd3b64ff593c"
+    },
+    {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/settings-after-existing-course-open.json",
+      "bytes": 1886,
+      "sha256": "187087512fc8334d6b91323a7a495f4ee8f0b83ca4437e3113f59fad5dd617e3"
+    }
+  ],
+  "long_observation": {
+    "path": "validation/android-2c5-60min-playback-observation-20261019-01.json",
+    "bytes": 20640,
+    "sha256": "c6acbe2c49a37a020100d424833a7a38a52c019b453d77a5880df9ce2dd2962c"
+  },
+  "limitations": [
+    "仅播放长观察后的空闲OMP强制停止一次、普通启动和显式打开现有课程的窄验收；不代表活动任务被杀恢复或整个App生命周期。",
+    "初始owner实际1保留，后续只读/既有课程打开owner0独立记录；不把错误诊断期待重写为原owner通过。",
+    "用途仅核公开UI指纹与非空掩码存在，不是密钥明文读取、全部凭据逐字节或真实付费API验收。",
+    "未再次播放/录音/提交/导入/清数据/卸载/改权限或安全设置，不操作其他App。",
+    "人工五素材听感仍0/5，未更新总进度。"
+  ]
+}

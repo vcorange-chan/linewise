@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T21:01:04.357456+00:00",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "partial_actual_IME_open_focus_observed_scroll_reachability_not_completed",
+  "actual_attempt_exit_codes": [
+    1,
+    1,
+    1
+  ],
+  "actual_observations": {
+    "tablet_current_display_only": true,
+    "keyboard_current_mInputShown_true": true,
+    "answer_field_focused": true,
+    "IME_open_facts": [
+      {
+        "kind": "control",
+        "label": "逐句精听",
+        "bounds": "[305,263][468,267]",
+        "enabled": "true"
+      },
+      {
+        "kind": "sentence_selector",
+        "ordinal": 2,
+        "bounds": "[131,285][2273,373]"
+      },
+      {
+        "kind": "answer_editable",
+        "bounds": "[131,583][2273,712]",
+        "focused": "true",
+        "content_recorded": false
+      },
+      {
+        "kind": "control",
+        "label": "语音输入（最长60秒）",
+        "bounds": "[2189,605][2273,689]",
+        "enabled": "true"
+      }
+    ],
+    "no_text_input_submit_or_microphone": true,
+    "later_current_keyboard_confirmed_closed_before_force_stop": true
+  },
+  "failures_preserved": [
+    {
+      "attempt": 1,
+      "cause": "Own diagnostic regex had invalid \\m escape; not an App layout failure.",
+      "script": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-01/ime_smoke.py",
+        "bytes": 6056,
+        "sha256": "d097a10526fb52f71ae6b6fbd97934d97093dce7c268cd0e0aa33e41446cb5ef"
+      },
+      "actual_exit": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-01/ime-actual-exit.json",
+        "bytes": 124,
+        "sha256": "1dce426e675d1eaf095a58e782fb01e2136aeb9ae91cf266fdb1e2ec960bd223"
+      },
+      "result": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-01/ime-result.json",
+        "bytes": 5121,
+        "sha256": "eea41ad06b5631b4c4629fbe476a40f5b26052ff7567b723592cb062630caa67"
+      },
+      "log": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-01/ime-owner.log",
+        "bytes": 3437,
+        "sha256": "215e2797d397b1b10aa74508c391c9f5115852e45d97c6174c1a9087c3273ee1"
+      }
+    },
+    {
+      "attempt": 2,
+      "cause": "Own diagnostic OR-ed current mInputShown with cached IME service mIsInputViewShown, falsely treating hidden current keyboard as shown.",
+      "script": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-02/ime_smoke.py",
+        "bytes": 6325,
+        "sha256": "c82ff4d031432004e2b3b0036dc59f75e1b8187170c775b56e7eb39467d8ebb0"
+      },
+      "actual_exit": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-02/ime-actual-exit.json",
+        "bytes": 124,
+        "sha256": "c2f9bdb119201a9f3570ec6281ffccc570f5212e65720ac950c2510a6417a34c"
+      },
+      "result": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-02/ime-result.json",
+        "bytes": 4841,
+        "sha256": "baccbf5b7ad40dd9a805c2484f6fcf4e05e3e8f7452b0934ca3fef179dcf75b7"
+      },
+      "log": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-02/ime-owner.log",
+        "bytes": 3257,
+        "sha256": "3712e6d6af4f85342dc815a61e391ac59ecb42e7006ff4c55ac127e382883268"
+      }
+    },
+    {
+      "attempt": 3,
+      "cause": "Actual keyboard open/focus captured, then diagnostic unique-scroll-container assertion stopped before reachability observations; no proof of App overflow or stuck keyboard.",
+      "script": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/ime_smoke.py",
+        "bytes": 6390,
+        "sha256": "4c929c6d99cf31f72eaf95399a3f8d5f82e766d3ec72d412e02735b9362a0a27"
+      },
+      "actual_exit": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/ime-actual-exit.json",
+        "bytes": 124,
+        "sha256": "c9e0d2753372ffe53c68c531a751a9da4fbca8db4b0bca544c04a70e8b273539"
+      },
+      "result": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/ime-result.json",
+        "bytes": 6983,
+        "sha256": "e07aa6b4b6b30d276d11e03f761d203b0b7f3e34c40ed05ca51a285eed6b50c3"
+      },
+      "log": {
+        "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/ime-owner.log",
+        "bytes": 4630,
+        "sha256": "6041e1f38bfffc1390c88cd3ff2cd86393136850fa02f168e02f5e5366b29160"
+      }
+    }
+  ],
+  "cleanup_corroboration": {
+    "proof": {
+      "path": "target/android-2c5-postplayback-ui-smoke-20261019-03/force-stop-result.json",
+      "bytes": 35455,
+      "sha256": "f0a94eed39e8ddd52efc7759a096f4693562a3fa3db7e84ac30b664a102bc7c4"
+    },
+    "field": "steps.before_force.current_keyboard_shown=false; UI sentence2 intensive paused; volume4; audio idle"
+  },
+  "limitations": [
+    "未完成键盘打开时播放/Mode/选句/提交控件全可滚动触达的实际验证，不能记布局通过，也不能把诊断断言当产品缺陷。",
+    "物理平板当前显示条件，不冒充小屏手机/所有IME/性能或整App生命周期验收。",
+    "无文本输入或正文/凭据导出、无提交/录音/API/播放/权限/显示设置改动。",
+    "失败原件均保留，未为补绿再跑IME；正常页面需要滚动本身不构成缺陷。"
+  ]
+}

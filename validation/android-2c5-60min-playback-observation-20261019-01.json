@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-18T20:58:32.729619+00:00",
+  "candidate_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "status": "passed_60min_muted_local_playback_observation_only",
+  "actual_owner_exit": 0,
+  "owner_session": "31847",
+  "installed_candidate_evidence": {
+    "path": "validation/android-final-integration-2c5e7a2e-20261019-01.json",
+    "bytes": 16605,
+    "sha256": "f241ecddb36996264af73aadd4ea3d774cb7878d0433cba2a712d938d08e3430"
+  },
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-2c5e7a2e.apk",
+    "bytes": 133436956,
+    "sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13"
+  },
+  "development_signing": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "observation": {
+    "started_utc": "2026-10-18T19:53:22.044236+00:00",
+    "ended_utc": "2026-10-18T20:53:25.441285+00:00",
+    "elapsed_wall_seconds": 3603.3910000000033,
+    "controlled_pause_mode_and_Home_interactions": true,
+    "uninterrupted_audio_duration_claimed": false,
+    "existing_course_display_name": "课程2",
+    "sentence_ordinal": 2,
+    "sample_count": 13,
+    "same_process_identity": {
+      "pid": 24919,
+      "start_token": "92372044"
+    },
+    "all_13_samples_unlocked_native_active_same_sentence_and_identity": true,
+    "loop_enabled_and_cleared_via_existing_UI": true
+  },
+  "queue_precondition": {
+    "initial_visible_queue_depth": 0,
+    "visible_task_sequences": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "observed_states_all_terminal": true,
+    "sequence4_not_seen_in_scrolled_viewports": true,
+    "no_private_database_audit": true,
+    "no_task_mutation_or_cancellation": true
+  },
+  "interactions": {
+    "mode_pause_play_at_minutes": [
+      10,
+      20,
+      40,
+      50
+    ],
+    "each_pause_observed_stopped_and_direct_Play_observed_native_active": true,
+    "Home_at_minute": 30,
+    "Home_native_stopped": true,
+    "normal_MainActivity_return_same_process_sentence2_paused": true,
+    "direct_Play_without_reselect_observed_native_active": true
+  },
+  "memory_units": "kB from actual target-process dumpsys meminfo App Summary (PSS/RSS are different measures)",
+  "memory_summary": {
+    "java_heap_pss_kB": {
+      "first": 12908,
+      "last": 3204,
+      "minimum_observed": 3196,
+      "maximum_observed": 12908
+    },
+    "native_heap_pss_kB": {
+      "first": 69340,
+      "last": 88732,
+      "minimum_observed": 68348,
+      "maximum_observed": 88796
+    },
+    "total_pss_kB": {
+      "first": 397087,
+      "last": 402097,
+      "minimum_observed": 370073,
+      "maximum_observed": 406995
+    },
+    "total_rss_kB": {
+      "first": 521396,
+      "last": 524080,
+      "minimum_observed": 492044,
+      "maximum_observed": 531956
+    }
+  },
+  "samples": [
+    {
+      "observed_utc": "2026-10-18T19:53:25.485398+00:00",
+      "elapsed_seconds": 0.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 12908,
+        "native_heap_pss_kB": 69340,
+        "total_pss_kB": 397087,
+        "total_rss_kB": 521396
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T19:58:25.326099+00:00",
+      "elapsed_seconds": 300.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3452,
+        "native_heap_pss_kB": 69320,
+        "total_pss_kB": 382564,
+        "total_rss_kB": 504228
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:03:25.370037+00:00",
+      "elapsed_seconds": 600.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3196,
+        "native_heap_pss_kB": 69388,
+        "total_pss_kB": 382427,
+        "total_rss_kB": 504020
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:08:25.393516+00:00",
+      "elapsed_seconds": 900.0,
+      "mode": "连续模式",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 4148,
+        "native_heap_pss_kB": 69540,
+        "total_pss_kB": 388806,
+        "total_rss_kB": 513168
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:13:25.231034+00:00",
+      "elapsed_seconds": 1200.0,
+      "mode": "连续模式",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3220,
+        "native_heap_pss_kB": 69196,
+        "total_pss_kB": 383199,
+        "total_rss_kB": 505160
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:18:25.349718+00:00",
+      "elapsed_seconds": 1500.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 4172,
+        "native_heap_pss_kB": 69656,
+        "total_pss_kB": 388624,
+        "total_rss_kB": 513568
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:23:25.187113+00:00",
+      "elapsed_seconds": 1800.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3220,
+        "native_heap_pss_kB": 69408,
+        "total_pss_kB": 383098,
+        "total_rss_kB": 505040
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:28:25.266974+00:00",
+      "elapsed_seconds": 2100.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3992,
+        "native_heap_pss_kB": 68656,
+        "total_pss_kB": 375455,
+        "total_rss_kB": 500380
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:33:25.452986+00:00",
+      "elapsed_seconds": 2400.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3216,
+        "native_heap_pss_kB": 68348,
+        "total_pss_kB": 370073,
+        "total_rss_kB": 492044
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:38:25.329211+00:00",
+      "elapsed_seconds": 2700.0,
+      "mode": "连续模式",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 4160,
+        "native_heap_pss_kB": 68524,
+        "total_pss_kB": 375522,
+        "total_rss_kB": 500476
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:43:25.456257+00:00",
+      "elapsed_seconds": 3000.0,
+      "mode": "连续模式",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3196,
+        "native_heap_pss_kB": 68460,
+        "total_pss_kB": 370713,
+        "total_rss_kB": 492684
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:48:25.374716+00:00",
+      "elapsed_seconds": 3300.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 4180,
+        "native_heap_pss_kB": 88796,
+        "total_pss_kB": 406995,
+        "total_rss_kB": 531956
+      }
+    },
+    {
+      "observed_utc": "2026-10-18T20:53:25.407154+00:00",
+      "elapsed_seconds": 3600.0,
+      "mode": "逐句精听",
+      "native_active": 1,
+      "memory": {
+        "java_heap_pss_kB": 3204,
+        "native_heap_pss_kB": 88732,
+        "total_pss_kB": 402097,
+        "total_rss_kB": 524080
+      }
+    }
+  ],
+  "cleanup": {
+    "paused": true,
+    "clear_loop_button_executed": true,
+    "UI": {
+      "sentence_ordinal": 2,
+      "play_button": "播放",
+      "mode": "逐句精听"
+    },
+    "no_active_audio": true,
+    "route_unchanged": true,
+    "original_volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    },
+    "restored_volume": {
+      "index": 4,
+      "minimum": 0,
+      "maximum": 15
+    },
+    "restored": true,
+    "same_identity": {
+      "pid": 24919,
+      "start_token": "92372044"
+    }
+  },
+  "evidence_refs": [
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/actual-exit.json",
+      "bytes": 124,
+      "sha256": "6de86dde5e24eae17aa1862f05587bff1f5dade06112ae398890695bfb7f223c"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/before.json",
+      "bytes": 2003,
+      "sha256": "afe1291fba8570afc044f5d16a947408a3c9b1c67ba27f29eb366b57b0eccb1f"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/finally-native-stopped.json",
+      "bytes": 2157,
+      "sha256": "a1cbeca5931362df39e5562f426228d87fccf293b0b6ef10e6d38275023b20d2"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/home-native-stopped.json",
+      "bytes": 10222,
+      "sha256": "b4c26a3d5e8f68ee6d4fe82b6b93cec5f9dba13a2add84503cbb785f640b7036"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/home-return-native-active.json",
+      "bytes": 5301,
+      "sha256": "fe4c7df9865531943913bbaa88a79f76d50e2e4dfc9e2bf79d991614ff728f6d"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/host-poller-summary-error.json",
+      "bytes": 903,
+      "sha256": "6c23c0a2ae4bb2cffe34dfd747ad28976704f3622452577d729e55eeabbfe09b"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/initial-native-active.json",
+      "bytes": 2069,
+      "sha256": "6c65cbcb13cdff9198f6850ad14eb649a7538aa69ac141ba3df7dddbccc2dcc3"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-00.txt",
+      "bytes": 3482,
+      "sha256": "3fcc8275b15abe8b0e26fab516eb204ef1c898d8e8e4d4700c136df11401b769"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-01.txt",
+      "bytes": 3482,
+      "sha256": "61e811889f50ff80712b0af8b2b01661756f1dea00c6775d0db005667e851ac4"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-02.txt",
+      "bytes": 3482,
+      "sha256": "94451d3c586d6c257b91234fb7c193c92da19eaff2552cc57f15942991a36fce"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-03.txt",
+      "bytes": 3482,
+      "sha256": "ce53187c0869ad06d4544f5a7721315431b9752022d1d13f2e0262905cb9e924"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-04.txt",
+      "bytes": 3482,
+      "sha256": "73832a9ac8fffb2dde07bb8ce875c448989ecd7165578499c7b9cbab68499757"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-05.txt",
+      "bytes": 3482,
+      "sha256": "a809419dc1ebca0f5d09e3de30cc06c4837cfd9785df720f8e6ad56e723edc58"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-06.txt",
+      "bytes": 3482,
+      "sha256": "023fe464e384cb74bfed328f6efc618dd04be077725ea215537f24dfd3fc9ab2"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-07.txt",
+      "bytes": 3482,
+      "sha256": "90535ec5dbb57955da4a769cfd092cdef8e2d3af63917198296f7f3187664a53"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-08.txt",
+      "bytes": 3482,
+      "sha256": "e5c5f2abd307ef0ac1b09d89a556b9d78bc59b7598ddf44076070ff5da87d21e"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-09.txt",
+      "bytes": 3482,
+      "sha256": "08e2e70a85652716eb91fc4cd38384c2c91e4b9eb643622551b1df65f1328d8c"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-10.txt",
+      "bytes": 3482,
+      "sha256": "83938fa486d5a68ba65e13cfc5f765aaca701ab631609e7c457fb214bd17528f"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-11.txt",
+      "bytes": 3482,
+      "sha256": "3ce3792dde43a263d0283c7bd25a7d0437fb9273e46fb3461935296805fd5662"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/meminfo-12.txt",
+      "bytes": 3482,
+      "sha256": "ef5e7c470f5ac45b9f2c0024a383b13df38be8fc28d89d17921c4583151ac3c9"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/observation-completed.json",
+      "bytes": 176,
+      "sha256": "bee28bd26caa4c276c87a904d68d488f8112e7ca80d15e1552e87547ea963693"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/observation-start.json",
+      "bytes": 270,
+      "sha256": "2101eabe113d8f4705c0a7de046b6167d456c482d2721dfd10d44bc873e825f3"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/ordinary-return.json",
+      "bytes": 486,
+      "sha256": "8bc096ac051f1c9deb6f5ad5c29d584c490160a6198658636c2fe711a25e3fcf"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/owner.log",
+      "bytes": 121156,
+      "sha256": "0a613b22122aaa6755148e28ab2c200443a40908e576597609cd0d4579682324"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/paused-02.json",
+      "bytes": 2561,
+      "sha256": "30406fb8d4c1fde1bea2f195e029fe14018d3cce5150e1a8a55fd628570b8025"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/paused-04.json",
+      "bytes": 3773,
+      "sha256": "9d11e7da8d707707000ce64eafcc42b894edeba91c4b8b438cc6ef477362a1ab"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/paused-08.json",
+      "bytes": 6399,
+      "sha256": "5cfcd330cd0d5c16465911b8b44d4371f22569e39c9d095afb7da8df2ac05f64"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/paused-10.json",
+      "bytes": 743,
+      "sha256": "98d2fd7f4e099dd461bcde71ec9d0dc8a43207bb855447a9313b5a6df595e1cc"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/preparation.json",
+      "bytes": 763,
+      "sha256": "96f2da2a6232a7361222a076e4103977659aae02ed7f1c830befb3329879e5ae"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/queue-gate.json",
+      "bytes": 1254,
+      "sha256": "128caaaf0bdd51c48a8ee710e38cb0de8c50e7d9e16a566f14f217c26cf4ae2a"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/result.json",
+      "bytes": 78732,
+      "sha256": "d10415a021f2e47eee71774f34e676061ff5594507dafa7b9a98000f9448327a"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/resumed-02.json",
+      "bytes": 2675,
+      "sha256": "7661602a25ca82b08caa914d6bb6917279e9c991b998965b3bd86d3735256861"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/resumed-04.json",
+      "bytes": 3887,
+      "sha256": "f06c1a516292fd7e4b52898a6243c35450a407bb954447dd0399a66b310c86fe"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/resumed-08.json",
+      "bytes": 6412,
+      "sha256": "a4793b3d3fd2b0b6ff1c2c8bc7713b1985ea8daeacd22f397a32498e0e5ffc5a"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/resumed-10.json",
+      "bytes": 857,
+      "sha256": "6741e2f669d1fe6d3bb4c5da9641e0813bb18fd40d78bdeb84a52ffd1d765b50"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/run_observation.py",
+      "bytes": 16653,
+      "sha256": "945dca31ade6d929f75ab5d0063b9a0ca2b628766fc4c39c105d17dff7f1cd2b"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-00.json",
+      "bytes": 2434,
+      "sha256": "7e8b8732fc9dc9b584fb5a12b6cb58dd571171304d699fe61d915c2b0d0158cb"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-01.json",
+      "bytes": 2621,
+      "sha256": "b2b2ad1318d51abec185e0363ca424bf26a60e33b820f424c969bad6b38a6c24"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-02.json",
+      "bytes": 2807,
+      "sha256": "e5e4806af16229ea26862f638dbd3337089533a7e85c88d0ec86610b3542e0e2"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-03.json",
+      "bytes": 3737,
+      "sha256": "3944ed92fcbe71b8c069cf763e048652814518466ddb1b3a8ef35dc518789ce2"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-04.json",
+      "bytes": 3924,
+      "sha256": "425238aaf25e8dfa60ac7463cc00fea84f9bf57138ea859664e7454fb01a170a"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-05.json",
+      "bytes": 4296,
+      "sha256": "e63b3e83553bdaf574caf4149ed4c482b3a6c05e3fbc501ef142efa4075fe0af"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-06.json",
+      "bytes": 5226,
+      "sha256": "93028b3985a860491cd641eed621ced837d800d56cdc9667f6c480ae412b8e2c"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-07.json",
+      "bytes": 5784,
+      "sha256": "b75336ee02fe4d7f37c5f0bab70e5b8aa8c2fb9928f1613bb54d5478665851f5"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-08.json",
+      "bytes": 6156,
+      "sha256": "2f208e7037181cecaf2cde6b3bd12a757b3ccb8ffb6d052ccde3b84e9f742c4d"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-09.json",
+      "bytes": 6528,
+      "sha256": "bc224df235c83563757c2d173e551b93f4e1395ab2346eae5d3844ae48996c48"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-10.json",
+      "bytes": 6529,
+      "sha256": "3e7120bdd2ddbbdaae713f354be0ad58da4be36f23d1fe48393eab4af4f2d561"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-11.json",
+      "bytes": 1879,
+      "sha256": "b953fdf12c9816d7c9da486322c1d74b4615a72c00d316b7438470b9ab637617"
+    },
+    {
+      "path": "target/android-2c5-60min-playback-observation-20261019-02/sample-12.json",
+      "bytes": 2437,
+      "sha256": "7fcf3fe81651347630880fa482822b53c09435fcefa957e6a4925df716b53713"
+    }
+  ],
+  "preserved_attempt01": {
+    "actual_exit": 1,
+    "reason": "Initial exact-label parser missed merged multiline Flutter queue semantics before any mute/playback change.",
+    "source": {
+      "path": "target/android-2c5-60min-playback-observation-20261019-01/run_observation.py",
+      "bytes": 16140,
+      "sha256": "772c295a55fdb081ac6188f9edc040f2b99b2818ffaa39383f1a27e3c8b96fb1"
+    },
+    "actual_exit_ref": {
+      "path": "target/android-2c5-60min-playback-observation-20261019-01/actual-exit.json",
+      "bytes": 124,
+      "sha256": "56f307eaed94b3295937b13724dd6f7ee238412d1879c7b2201fb0b2960ea7fb"
+    },
+    "result": {
+      "path": "target/android-2c5-60min-playback-observation-20261019-01/result.json",
+      "bytes": 6418,
+      "sha256": "573a95c03e554e391f76b5d04ab9a17a0c91c2223a42abc16c8dfcee0fa790cc"
+    },
+    "readonly_diagnosis": {
+      "path": "target/android-2c5-60min-playback-observation-20261019-01/queue-readonly-splitline-diagnosis.json",
+      "bytes": 398,
+      "sha256": "5913d12132aa673deb1b671c6bc9e4a4acaeeecc7b9425362b6c6583cf554b0c"
+    }
+  },
+  "limitations": [
+    "仅现有课程2第2句静音本地循环的60分钟墙钟观察，包含计划内暂停、Mode及Home交互，不声称不间断60分钟音频。",
+    "13次原生音频活跃/同PID与出生标记是离散功能观测，不代签人工听感、逐样本连续性、循环边界精度或所有潜在瞬间。",
+    "内存55分钟PSS/Native上升原样保留；不设400MB硬门，不据此判无泄漏或整App性能通过。",
+    "未并行ASR/模型/API/录音；不代表后台持续音频、完整生命周期或系统杀进程恢复验收；人工五素材试听仍0/5。",
+    "队列首屏0排队且所见状态均终态，但滚动视口未出现序号4；保留UI范围限制，不宣称私有DB全量任务审计。",
+    "无导入、素材传输、设置编辑/权限/安全/电源/显示改动；开发签名并非正式分发身份。",
+    "末次宿主轮询摘要的空行notify异常单独留档，设备观察owner真实actual0及原始结果不改。"
+  ]
+}
