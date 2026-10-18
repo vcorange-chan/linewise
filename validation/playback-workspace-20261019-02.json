@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T15:15:43.042292+00:00",
+  "status": "passed_full_workspace_and_strict_clippy",
+  "scope": "Final shared Rust regression after course retry/identity corrections, a691 mute grounding and 5948 retained-handshake cancellation fix; not a package/device/GUI/provider-account acceptance",
+  "source_head_at_start": "5948f218ccb319bbdacd0873f1bdedc534325966",
+  "source_head_at_end": "47f4fa7934cab46679fbc488caaa8b630e04de35",
+  "execution": {
+    "actual_session_id": 48978,
+    "actual_wrapper_exit_code": 0,
+    "single_cargo_lane": true,
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "target": "existing main target",
+    "runner_reuse": "Exact prior01 runner and summarizer with proof-directory string replaced to02; prior logs/receipts unchanged"
+  },
+  "tests": {
+    "command": "cargo test --workspace --all-features --offline --no-fail-fast",
+    "actual_exit_code": 0,
+    "started_utc": "2026-10-18T15:07:37.4173560Z",
+    "ended_utc": "2026-10-18T15:14:01.4345840Z",
+    "passed": 736,
+    "failed": 0,
+    "ignored": 20,
+    "parent_targets": 105,
+    "raw_summaries": 110,
+    "excluded_nested_summaries": 5,
+    "counting_rule": "Last test-result summary in each parent Cargo Running/Doc-tests block; nested child-process summaries are excluded",
+    "ignored_details": "Preserved exactly in test-summary.json; environmental/model/device cases were not silently counted as pass."
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --offline -- -D warnings",
+    "actual_exit_code": 0,
+    "started_utc": "2026-10-18T15:14:01.4391001Z",
+    "ended_utc": "2026-10-18T15:14:35.5475853Z"
+  },
+  "inputs": {
+    "count_before": 485,
+    "count_after": 485,
+    "all_bytes_unchanged": true,
+    "coverage": "All tracked crates files (Rust, SQL, embedded scripts/data/notices), root Cargo/toolchain/config and the two app Android files explicitly embedded by FFI",
+    "literal_include_references": 71,
+    "missing_literal_includes": 0
+  },
+  "refs": [
+    {
+      "path": "target/playback-workspace-20261019-02/run.ps1",
+      "bytes": 3335,
+      "sha256": "762dc69403c6dc863c0c04211de99d3d765de48ffc5df79eb5f51fd8d430fc3f"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/summarize.ps1",
+      "bytes": 2154,
+      "sha256": "7f1def14db54552997cd9c6dce041ba09552f5605f1bcd8ab24f0df2f9c2f427"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/start.json",
+      "bytes": 356,
+      "sha256": "b7e2e7233cc28b8de7cb1eff7340fad56549a04b8d7c786845aa781cec48bd08"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/workspace-tests.log",
+      "bytes": 87210,
+      "sha256": "bba471b3888a5c2d2e43da994abd6f954fa7ae51383a45b92500408287974c26"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/workspace-clippy.log",
+      "bytes": 568,
+      "sha256": "06efd1e86e654d78542f05f9724b23619533d2031eaad02084e68ad8f4618474"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/test-exit.json",
+      "bytes": 124,
+      "sha256": "d0a89cb9cee38684495dc7eb6100628622277a40cd346ba22d22687d164cf92e"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/clippy-exit.json",
+      "bytes": 124,
+      "sha256": "bc2d82a71b3484637187a150a2396dcc6b81827cbdc4de86b5a79efb4ccea94a"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/test-summary.json",
+      "bytes": 43326,
+      "sha256": "f71bdb0a05e34247c14492e7c4184ca2ac6b868ae63addc5e47c4d76139bef99"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/inputs-before.json",
+      "bytes": 96005,
+      "sha256": "980900b7ec5746977e380f5ac507e35436773198955380808c11bea438c7895b"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/inputs-after.json",
+      "bytes": 96005,
+      "sha256": "16af1876b5763a3c03297b14f4b93300f43917572548ff311d2fb69ff6820fad"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/include-coverage.json",
+      "bytes": 15743,
+      "sha256": "8c01db6ad5385bc1ec3f30cd928ed7a1b45d2d493a4200f8c4b119f9ce21a2f2"
+    },
+    {
+      "path": "target/playback-workspace-20261019-02/result.json",
+      "bytes": 203,
+      "sha256": "f00bf23f3a56066e43aac95e204d575bdc536247501fa8a48f5ffe38beedd9a7"
+    }
+  ],
+  "preserved_failure_chain": [
+    {
+      "path": "validation/playback-workspace-20261019-01.json",
+      "bytes": 8309,
+      "sha256": "9e6a0c24b5c1469462dd39b70f0468c3d2df6a4b183f716dcc53cf9ef1347e54"
+    },
+    {
+      "path": "validation/realtime-handshake-cancellation-20261019-01.json",
+      "bytes": 5992,
+      "sha256": "765bb035a80485d721e04795b22688b12c1180918701a9679761a49f36bc3e98"
+    }
+  ],
+  "limitations": [
+    "Full Rust host regression only; Android cfg/JNI/device, Flutter GUI and actual account/model runs are separate evidence.",
+    "The20 explicitly ignored tests remain unexecuted in this command.",
+    "Does not erase prior workspace733pass/1fail or stronger cancellation fixture14pass/1fail evidence.",
+    "Does not claim existing7720 packages contain later5948 or a691 production changes.",
+    "No real ASR model, supplier request, SDK build, visible GUI or device action started by this run."
+  ]
+}
