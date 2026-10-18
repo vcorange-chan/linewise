@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T14:20:33.649562+00:00",
+  "status": "verified_saved_course_rerender_and_same_uuid_replay_with_initial_actor_exit_observation_gap",
+  "scope": "Actual local headless/App/SQLite/media rendering from an existing real cloud course; no provider call or new ASR/Prepare execution; not GUI/device/human audition",
+  "grounding_source_fix": "a69157c969ef9c3ed88a3c43fb120d2c68d79449",
+  "source_course_receipt": {
+    "path": "validation/real-cloud-course-short-20261018-02.json",
+    "bytes": 13856,
+    "sha256": "d116089b66ac93d5d432e5016229b094d41c692696026aa3b3829e8c95d2ae47"
+  },
+  "source_core_regression": {
+    "path": "validation/shared-mute-core-regression-20261019-01.json",
+    "bytes": 4241,
+    "sha256": "7140da146b2b4e0941c994396f11e2ee84e9bdf8c3aed4fd3f7484cea480dd76"
+  },
+  "build": {
+    "actual_session_id": 42808,
+    "command": "cargo build --offline -p linewise-headless",
+    "actual_exit_code": 0,
+    "git_head_at_build": "acd50ad97ee242280b9f70d1f4fc00cda5737a3b",
+    "input_count": 488,
+    "inputs_before_after_equal": true,
+    "fixed_executable": {
+      "path": "target/shared-mute-host-a69157c-20261019-01/linewise-headless.exe",
+      "bytes": 20657664,
+      "sha256": "1eb1de06066b2757c4866643efbbc8196c10a60c450133f6e242732b130a2313"
+    },
+    "refs": [
+      {
+        "path": "target/shared-mute-host-a69157c-20261019-01/build-result.json",
+        "bytes": 512,
+        "sha256": "4233ed39970cbb0bb3769f36f17c53615adc24eb0885356fcdcff9e7db73e46f"
+      },
+      {
+        "path": "target/shared-mute-host-a69157c-20261019-01/headless-build-01.log",
+        "bytes": 882,
+        "sha256": "93f2a1a15ccd5d201f8b18035ef9f653d14be45694920f6f3c74fcd32c7abd12"
+      },
+      {
+        "path": "target/shared-mute-host-a69157c-20261019-01/inputs-before.json",
+        "bytes": 91731,
+        "sha256": "d5d6f62c7c6e02a806e47dfd9b417b213d1430ea6461d46d64ba4055e1d31249"
+      },
+      {
+        "path": "target/shared-mute-host-a69157c-20261019-01/inputs-after.json",
+        "bytes": 91731,
+        "sha256": "d5d6f62c7c6e02a806e47dfd9b417b213d1430ea6461d46d64ba4055e1d31249"
+      }
+    ]
+  },
+  "media_request": {
+    "request_id": "01a14f60-937c-7383-8a5e-7a49137a8cd5",
+    "material_id": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "operation": "attach_audio, source_path:null; then workspace export",
+    "new_uuid_scope": "New local-media fingerprint includes the new mute plan; no reuse/rebinding of prior media UUID. Original ASR and Prepare UUIDs unchanged.",
+    "database": "Owned copy only, main+nonempty WAL copied then backup applied to that copy; original DB never opened for writing.",
+    "configured_provider": "UnconfiguredProvider; no --config, --replay or credential environment",
+    "request_before_dispatch": {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/request-before-dispatch.json",
+      "bytes": 801,
+      "sha256": "158e0483d196405282cf277a3e4dd02ffc3bd0cfb3c436e6a9a1ef77ad5e686a"
+    },
+    "script": {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/rerender.jsonl",
+      "bytes": 483,
+      "sha256": "f08f66eb312591b5ef57826338a831ee11bb84e56be33769bd2aae2f8116628e"
+    }
+  },
+  "actual_pcm": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "sample_width_bytes": 2,
+    "frames": 322560,
+    "zero_interval_frames": [
+      294240,
+      296160
+    ],
+    "zero_frames": 1920,
+    "original_interval_had_nonzero_pcm": true,
+    "fade_frames_per_side": 480,
+    "outside_mute_and_fade_byte_identical": true
+  },
+  "mute_spans": [
+    {
+      "end_ms": 18510,
+      "reason": "filler",
+      "start_ms": 18390
+    }
+  ],
+  "new_media_refs": {
+    "raw": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shared-mute-cloud-rerender-20261019-01\\media\\963d35f7de2a0f9635218c8bd4d5b4126081a8d8db8fafa2d077bb0ebdb48c45-1792333094325091200\\raw.wav",
+      "bytes": 645198,
+      "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+    },
+    "clean": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shared-mute-cloud-rerender-20261019-01\\media\\963d35f7de2a0f9635218c8bd4d5b4126081a8d8db8fafa2d077bb0ebdb48c45-1792333094325091200\\clean.wav",
+      "bytes": 645198,
+      "sha256": "c7ce1367b9ec562af98b9e3119c4290b5971d436d4c125b13e33fd6adae71c8c"
+    }
+  },
+  "preservation": {
+    "original_files_before_after_equal": true,
+    "business_table_count": 29,
+    "business_tables_before_after_equal": true,
+    "raw_responses": 9,
+    "task_dispatch_rows": 9,
+    "dispatch_attempt_audit_rows": 18,
+    "old_idempotency_rows_unchanged": true,
+    "only_added_local_media_key": "01a14f60-937c-7383-8a5e-7a49137a8cd5",
+    "source_script_material_request_identity_unchanged": true,
+    "export_unchanged": true
+  },
+  "first_attempt_observation": {
+    "actual_tool_exit_code": 1,
+    "failure": "Observer used nonexistent _stdout_thread attribute after communicate returned; runtime actual field is stdout_thread. Business responses/media were already saved.",
+    "initial_actor_pid": 3572,
+    "actual_actor_exit_code": null,
+    "reader_join_receipt": null,
+    "later_read_only_observation": "Original PID 3572 not present; not treated as an exit-code receipt.",
+    "no_forced_termination": true,
+    "note": {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/observation-failure-01.json",
+      "bytes": 522,
+      "sha256": "1d6a116e3f15614d204e78dc8207f9ad76a48e5690ac0b11207b2babcadee8c3"
+    }
+  },
+  "same_uuid_saved_result_replay": {
+    "actual_tool_exit_code": 0,
+    "actor": {
+      "pid": 44884,
+      "actual_exit_code": 0,
+      "wait_returned": true,
+      "stdout_reader_joined": true,
+      "stderr_reader_joined": true,
+      "elapsed_seconds": 0.057874999998603016,
+      "forced_termination": false,
+      "script_eof_normal_shutdown": true
+    },
+    "responses_equal": true,
+    "render_files_unchanged_no_second_render": true,
+    "new_asr_or_prepare_calls": false
+  },
+  "refs": [
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/result.json",
+      "bytes": 2318,
+      "sha256": "2ecb89f9695d1b2c756757fb38335ddedf23760f9a446326cb21b711b87fb79a"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/actor-start.json",
+      "bytes": 315,
+      "sha256": "89f3893e9d5ce99638e57c19ad24cde69a347369124d1e2a1c7605afddff18cf"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/responses.jsonl",
+      "bytes": 11362,
+      "sha256": "330aa3854499d9562e1c27c5e9ea62aa170aef7931ba8a1a1a334bbdf70a4d6a"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/replay-actor-start.json",
+      "bytes": 626,
+      "sha256": "fd45929b8f6d400fa1a6e4516fbb0cff4a8ad12f196d0aeebce3d50a317c8a2e"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/replay-actor-exit.json",
+      "bytes": 244,
+      "sha256": "69d3e1ba71dbbb943587ea8c5d801a5c4434e2360e4bd0c7b75b730da7e3f996"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/replay-responses.jsonl",
+      "bytes": 11362,
+      "sha256": "330aa3854499d9562e1c27c5e9ea62aa170aef7931ba8a1a1a334bbdf70a4d6a"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/replay-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/source-preservation-before.json",
+      "bytes": 1803,
+      "sha256": "f97620a053d8597ad875d7855e95f251005c19967b6b0f65234b3f4e36020e86"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/source-preservation-after.json",
+      "bytes": 1767,
+      "sha256": "f60d26a1ecfb2f553e4db25eb367fe74042bc62d692e1ac021aa87ecef199097"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/business-before.json",
+      "bytes": 3593,
+      "sha256": "187672ad6345db5d094ee3b4a45d5f91ed991d58963c039414193bcc91e26e5d"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/business-after-render.json",
+      "bytes": 3593,
+      "sha256": "187672ad6345db5d094ee3b4a45d5f91ed991d58963c039414193bcc91e26e5d"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/business-after-replay.json",
+      "bytes": 3593,
+      "sha256": "187672ad6345db5d094ee3b4a45d5f91ed991d58963c039414193bcc91e26e5d"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/idempotency-before.json",
+      "bytes": 332,
+      "sha256": "8594d64f58a0a4052432d2ad7c0ea54e9a9bf3033e90df89c5ae734d1f28b29b"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/idempotency-after-render.json",
+      "bytes": 442,
+      "sha256": "36030718a3882be2f86de693b3259df15f0357a9ed9ffd673d62461403522213"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/idempotency-after-replay.json",
+      "bytes": 442,
+      "sha256": "36030718a3882be2f86de693b3259df15f0357a9ed9ffd673d62461403522213"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/media-before-replay.json",
+      "bytes": 638,
+      "sha256": "3b2cf8576df521790357048039c46099967f114f17954279595e7b9e8f56088d"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/media-after-replay.json",
+      "bytes": 638,
+      "sha256": "3b2cf8576df521790357048039c46099967f114f17954279595e7b9e8f56088d"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/old-assets.json",
+      "bytes": 807,
+      "sha256": "40839118b828dec19cc4ba96ea92696696e0959ce876bac7d7b6f1bd4b34e35b"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/media-result.json",
+      "bytes": 913,
+      "sha256": "e39cb3c5d10fcad93e4ca45923b79c81f8632de416ac778a482b876ea7416913"
+    },
+    {
+      "path": "target/shared-mute-cloud-rerender-20261019-01/course-export.json",
+      "bytes": 21165,
+      "sha256": "ef4b1f9f0ad7d6de498f5b5ac65fa899fb92f19b714fc582c8d63a6718d86501"
+    }
+  ],
+  "limitations": [
+    "No human audition, GUI, Android, ASR quality or new supplier-runtime acceptance.",
+    "First render actor exit code and directly recorded reader state were lost to observer failure; this gap is retained, not replaced with replay exit0.",
+    "Second actor only replayed the same local-media UUID/result; no second render or supplier request.",
+    "Does not modify original cloud-course DB, raw responses, EditScript, Material, confidence values or paid-request identities.",
+    "Does not claim current 7720 application bundles contain a691 grounding repair."
+  ]
+}
