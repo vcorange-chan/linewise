@@ -48,6 +48,15 @@ object NativeStageRunner {
                             if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
                         }, confirmedExit)
                 }
+                is StageOperation.Align -> {
+                    verifyInput(operation.pcm, cancelled); verifyInput(operation.model, cancelled)
+                    enteredPlatform = true
+                    LocalCtc.alignRawWithLifecycle(operation.model, operation.pcm,
+                        operation.language, operation.sentences, cancelled, { raw ->
+                            emit(publishRaw(raw, target.path))
+                            if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
+                        }, confirmedExit)
+                }
             }
         } finally {
             // Explicit no-start receipt: no platform/native call was entered.

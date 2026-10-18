@@ -94,6 +94,32 @@ impl NativeAudioPlatform for AndroidAudioPlatform {
             .unwrap(),
         )
     }
+    fn alignment_recipe_hash(&self) -> Result<String, String> {
+        #[cfg(target_os = "android")]
+        {
+            let sources = [
+                content_hash(include_bytes!("../../linewise-media/src/ctc.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
+                content_hash(include_bytes!("native_ctc.rs")),
+                content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt")),
+                content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt")),
+                content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt")),
+                content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt")),
+                content_hash(include_bytes!("../../../apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt")),
+                content_hash(include_bytes!("../../../apps/linewise_app/android/app/build.gradle.kts")),
+            ];
+            Ok(content_hash(&serde_json::to_vec(&(
+                "android-ort1.22.0-api22-ctc-original-txt-v1",
+                "official-aar-sha256:04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2",
+                linewise_media::ctc_onnx::decoder_identity(),
+                linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
+                sources,
+            )).map_err(|_| "invalid native alignment recipe")?))
+        }
+        #[cfg(not(target_os = "android"))]
+        Err("Android native alignment runtime is unavailable".into())
+    }
     fn processes(&self) -> Result<NativeExecutionProcesses, String> {
         if native_jvm::bridge().is_none() {
             return Err("Android processing service is not ready".into());

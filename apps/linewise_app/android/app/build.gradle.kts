@@ -76,3 +76,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Runtime only. Models remain explicitly user-selected local files.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+}

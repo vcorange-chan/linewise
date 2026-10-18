@@ -27,7 +27,7 @@ def main():
     android = repository / "crates/linewise-media/android"
     kotlin = android / "src/main/kotlin/dev/linewise/media"
     sources = [kotlin / name for name in (
-        "LocalSpeechCall.kt", "LocalWhisper.kt", "LocalMediaDecoder.kt",
+        "LocalSpeechCall.kt", "LocalWhisper.kt", "LocalCtc.kt", "LocalMediaDecoder.kt",
         "NativeResourceCleanup.kt", "NativeStageCoordinator.kt", "NativeStageWire.kt", "NativeStageRunner.kt",
         "LocalWhisperSession.kt", "NativeChunkEnvelope.kt",
         "NativeChunkCoordinator.kt", "NativeForegroundAdmission.kt", "NativeChunkBroker.kt",

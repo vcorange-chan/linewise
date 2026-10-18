@@ -22,6 +22,8 @@ mod bootstrap;
 mod frb_generated;
 #[cfg(any(target_os = "android", test))]
 pub mod native_chunk_adapter;
+#[cfg(any(target_os = "android", all(test, feature = "native-ctc")))]
+pub mod native_ctc;
 #[cfg(any(target_os = "android", test))]
 pub mod native_jvm;
 #[cfg(any(target_os = "android", test))]

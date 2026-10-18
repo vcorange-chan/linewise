@@ -1,0 +1,420 @@
+{
+  "schema_version": 1,
+  "reviewed_at_utc": "2026-10-18T02:31:45.380111+00:00",
+  "scope": "Android CTC JNI adapter ARM64 cfg compilation and injected pure-JVM coordination only",
+  "status": "android_cfg_and_injected_jvm_controls_passed_runtime_unverified",
+  "android_cfg_check": {
+    "evidence": {
+      "result.json": {
+        "path": "target/android-ctc-cfg-check-20261018-01/attempt-01/result.json",
+        "bytes": 6158,
+        "sha256": "c9342a583bbfec20726920c855aee13dda38362e3a03d0a322b2d870c52599d0"
+      },
+      "inputs-before.json": {
+        "path": "target/android-ctc-cfg-check-20261018-01/attempt-01/inputs-before.json",
+        "bytes": 32744,
+        "sha256": "d62e50ca2237b60b4544631d50cc8482334f089589513dc898164b5a22dc8709"
+      },
+      "inputs-after.json": {
+        "path": "target/android-ctc-cfg-check-20261018-01/attempt-01/inputs-after.json",
+        "bytes": 32744,
+        "sha256": "d62e50ca2237b60b4544631d50cc8482334f089589513dc898164b5a22dc8709"
+      },
+      "cargo-check.log": {
+        "path": "target/android-ctc-cfg-check-20261018-01/attempt-01/cargo-check.log",
+        "bytes": 3019,
+        "sha256": "0b8eba6aee00811ac490dd1d00b77df9d783e6cef9a6632ff317e219a6368094"
+      },
+      "started.json": {
+        "path": "target/android-ctc-cfg-check-20261018-01/attempt-01/started.json",
+        "bytes": 4602,
+        "sha256": "b922b4304d4d96c605e7672f8f390c2c76bac4167085092c31ab11e7f2e39916"
+      }
+    },
+    "driver": {
+      "path": "target/android-ctc-cfg-check-20261018-01/run.py",
+      "bytes": 7870,
+      "sha256": "bcc2b6a93b4677e3a257f14ecdb228da55a2e4cbf7657e61703cfb95e15c156b"
+    },
+    "actual_command": [
+      "C:\\Users\\1\\.cargo\\bin\\cargo.exe",
+      "check",
+      "--offline",
+      "--locked",
+      "--target",
+      "aarch64-linux-android",
+      "--lib",
+      "-p",
+      "linewise_ffi",
+      "-j1"
+    ],
+    "cwd": "C:\\Users\\1\\Documents\\OMP\\zhuju-step",
+    "environment_overrides": {
+      "CC_aarch64_linux_android": "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\aarch64-linux-android23-clang.cmd",
+      "AR_aarch64_linux_android": "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\llvm-ar.exe",
+      "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER": "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\aarch64-linux-android23-clang.cmd",
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_NET_OFFLINE": "true",
+      "ORT_SKIP_DOWNLOAD": "1",
+      "CARGO_TARGET_DIR": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target"
+    },
+    "started_at_utc": "2026-10-18T02:28:02.039243+00:00",
+    "finished_at_utc": "2026-10-18T02:30:27.734940+00:00",
+    "terminal": true,
+    "actual_cargo_exit_code": 0,
+    "passed": true,
+    "input_count": 268,
+    "input_sha_maps_before_after_equal": true,
+    "rustc": {
+      "argv": [
+        "C:\\Users\\1\\.cargo\\bin\\rustc.exe",
+        "-Vv"
+      ],
+      "exit_code": 0,
+      "stdout": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-pc-windows-msvc\nrelease: 1.95.0\nLLVM version: 22.1.2\n",
+      "stderr": ""
+    },
+    "tool_inputs": {
+      "C:\\Users\\1\\.cargo\\bin\\cargo.exe": "86478e53f769379d7f0ebfa7c9aa97cb76ca92233f79aa2cc0dbee2efaac73c7",
+      "C:\\Users\\1\\.cargo\\bin\\rustup.exe": "86478e53f769379d7f0ebfa7c9aa97cb76ca92233f79aa2cc0dbee2efaac73c7",
+      "C:\\Users\\1\\.cargo\\bin\\rustc.exe": "86478e53f769379d7f0ebfa7c9aa97cb76ca92233f79aa2cc0dbee2efaac73c7",
+      "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\source.properties": "c00aa236fdb205e9be9edd9e2169763e48aca52735efff4e16f34205d49783b5",
+      "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\aarch64-linux-android23-clang.cmd": "f0664247fa48840824bf700effc9e100769092c6c54d5e7dee8662c1a8d50ee6",
+      "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\ndk\\28.2.13676358\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\llvm-ar.exe": "f17d96f5f207a887e620c82afcdf2a55fd3bb1db69f50c8cd3061184d3664bc8"
+    },
+    "head_before": "b53385816fed29c4c1fc73104d65a22d6544d2b4",
+    "head_after": "4051e913bb72f6fee0d5b7b47931c14e6b106924",
+    "source_identity_basis": "Physical input map; this was a dirty main-workspace check across HEAD changes, not a clean fixed-release-ref build",
+    "checked_android_only_source_branches": [
+      "native_ctc Android module with five extern system JNI definitions",
+      "AndroidAudioPlatform.alignment_recipe_hash Android branch",
+      "linewise-media ctc-onnx target feature and Android runtime binding cfg"
+    ],
+    "jni_definitions": [
+      "Java_dev_linewise_media_LocalCtc_inspectNative",
+      "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+      "Java_dev_linewise_media_LocalCtc_alignNative",
+      "Java_dev_linewise_media_LocalCtc_cancelNative",
+      "Java_dev_linewise_media_LocalCtc_releaseNative"
+    ],
+    "linked_export_symbols_verified": false,
+    "guard_limit": "The original 268-input guard omitted SQL include_str compilation inputs; it is not a complete closure of every Rust compile-time input. Original maps are retained unchanged. A separate broader 316-input root regression does not retroactively backfill this guard.",
+    "checked_jni_definition_count": 5
+  },
+  "pure_jvm_coordination": {
+    "evidence": {
+      "summary.json": {
+        "path": "target/local-ctc-coordination/9d41a4f7a63841098b1f7769711f5a24/summary.json",
+        "bytes": 5000,
+        "sha256": "e47f31b3ae7e36a70142d25d2e0601375f93ec7ff07df4a2809f777426272ce8"
+      },
+      "compile.log": {
+        "path": "target/local-ctc-coordination/9d41a4f7a63841098b1f7769711f5a24/compile.log",
+        "bytes": 245,
+        "sha256": "447a33162e8c0157fbcf9bda2f514f7511a2920d37d35a5afc3d321cebcb3df0"
+      },
+      "test.log": {
+        "path": "target/local-ctc-coordination/9d41a4f7a63841098b1f7769711f5a24/test.log",
+        "bytes": 62,
+        "sha256": "1025061b639fbb295a3178d458fbd284a8495cf433b148bf66812f35527aa875"
+      },
+      "transport-source-map.json": {
+        "path": "target/local-ctc-coordination/9d41a4f7a63841098b1f7769711f5a24/transport-source-map.json",
+        "bytes": 3348,
+        "sha256": "cdf2d903f001735fdab05ef6ec95b19be7afdea6f630c6fa1f7088465e13d4d7"
+      }
+    },
+    "compile_argv": [
+      "C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\java.exe",
+      "-Xmx512m",
+      "-cp",
+      "C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-compiler-embeddable\\2.4.0\\f1a24af8bd111a83950236b1aec7a6d72a97e92c\\kotlin-compiler-embeddable-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-build-tools-api\\2.4.0\\46429d5887df2d02f33fe11a0c8444c5be5fd8da\\kotlin-build-tools-api-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-stdlib\\2.4.0\\4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c\\kotlin-stdlib-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-script-runtime\\2.4.0\\1de03f0ef3e208ab5f97ee6a587e9b8480447df6\\kotlin-script-runtime-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-reflect\\1.6.10\\1cbe9c92c12a94eea200d23c2bbaedaf3daf5132\\kotlin-reflect-1.6.10.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-daemon-embeddable\\2.4.0\\1ecabef3a8ba6a8e25654573d54edb7e4136e903\\kotlin-daemon-embeddable-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlinx\\kotlinx-coroutines-core-jvm\\1.8.0\\ac1dc37a30a93150b704022f8d895ee1bd3a36b3\\kotlinx-coroutines-core-jvm-1.8.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains\\annotations\\13.0\\919f0dfe192fb4e063e7dacadee7f8bb9a2672a9\\annotations-13.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.json\\json\\20180813\\8566b2b0391d9d4479ea225645c6ed47ef17fe41\\json-20180813.jar",
+      "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+      "-no-stdlib",
+      "-no-reflect",
+      "-jvm-target",
+      "17",
+      "-classpath",
+      "C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains.kotlin\\kotlin-stdlib\\2.4.0\\4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c\\kotlin-stdlib-2.4.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.jetbrains\\annotations\\13.0\\919f0dfe192fb4e063e7dacadee7f8bb9a2672a9\\annotations-13.0.jar;C:\\Users\\1\\.gradle\\caches\\modules-2\\files-2.1\\org.json\\json\\20180813\\8566b2b0391d9d4479ea225645c6ed47ef17fe41\\json-20180813.jar",
+      "-d",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\local-ctc-coordination\\9d41a4f7a63841098b1f7769711f5a24\\classes",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalSpeechCall.kt",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\LocalCtc.kt",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeStageCoordinator.kt",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\src\\main\\kotlin\\dev\\linewise\\media\\NativeStageWire.kt",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\tests\\LocalCtcTest.kt"
+    ],
+    "actual_compile_exit_code": 0,
+    "actual_test_exit_code": 0,
+    "passed_cases": 7,
+    "compiled_source_count": 5,
+    "sources_before_after_equal": true,
+    "actual_test_output": "LOCAL_CTC_COORDINATION_OK cases=7 no_models=true no_ort=true",
+    "compiled_sources": [
+      {
+        "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt",
+        "bytes": 2913,
+        "sha256": "d2d431ea1bf5edc47e6f49463ffee31be67073824af51424048324d7581a98dc",
+        "matches_before_and_after": true
+      },
+      {
+        "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt",
+        "bytes": 4303,
+        "sha256": "0e9963ed74aa3af003ebfbca0b6291a10a347dd78441f4b06cee5bd1c9fb5d7b",
+        "matches_before_and_after": true
+      },
+      {
+        "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+        "bytes": 6656,
+        "sha256": "adf4065a9455df5327ec81a353687a9c4a0c27ddc798317109992674f4d694be",
+        "matches_before_and_after": true
+      },
+      {
+        "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt",
+        "bytes": 2801,
+        "sha256": "f39e4bc807ac406c1b77868644ed2c2898c1cbcd9849d1976e829f5c288384cc",
+        "matches_before_and_after": true
+      },
+      {
+        "path": "crates/linewise-media/android/tests/LocalCtcTest.kt",
+        "bytes": 6476,
+        "sha256": "9aadaf8b506504cfcd1b100f6b08fa7c158d5eec5ebbeca0bd50e0dc31d699d3",
+        "matches_before_and_after": true
+      }
+    ],
+    "cases": [
+      "cancel before native registration does not invoke body; explicit no-call release once",
+      "complete raw returned after late cancellation is preserved before exit receipt",
+      "blocked cancellation watcher delays release and onExited until join",
+      "unconfirmed native registry release cannot produce onExited",
+      "raw publication callback failure still joins watcher and confirms native release",
+      "native failure requires actual release confirmation",
+      "Align wire preserves original Unicode sentence strings"
+    ],
+    "native_calls": "Injected fake JNI callbacks only; no native runtime library or model was loaded"
+  },
+  "owned_files": [
+    {
+      "path": "crates/linewise-ffi/Cargo.toml",
+      "bytes": 1762,
+      "sha256": "69f996fea135aea23aec359b1d608de385aa9ac0882f92e65c346d0f8a7b5b17",
+      "role": "cargo_target_feature_configuration",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-ffi/src/lib.rs",
+      "bytes": 1417,
+      "sha256": "723a86f82e685985f4c9d4b8266d6f7a271c924bedecd1fbbc6b32b8729fe8f6",
+      "role": "rust_android_cfg_checked",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-ffi/src/android_audio_platform.rs",
+      "bytes": 7382,
+      "sha256": "f7aee1625a009ecb821dbe67d344c68f66a491b87402df7c6bd4d19518050960",
+      "role": "rust_android_cfg_checked",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-ffi/src/native_ctc.rs",
+      "bytes": 9957,
+      "sha256": "86793879d92b95c7d780f97bd09073312f54ef6908992c7f53e6ddd429ba4831",
+      "role": "rust_android_cfg_checked",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+      "bytes": 6656,
+      "sha256": "adf4065a9455df5327ec81a353687a9c4a0c27ddc798317109992674f4d694be",
+      "role": "pure_jvm_compiled_and_controlled",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": true,
+      "matches_jvm_as_run_sha256": true
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt",
+      "bytes": 2801,
+      "sha256": "f39e4bc807ac406c1b77868644ed2c2898c1cbcd9849d1976e829f5c288384cc",
+      "role": "pure_jvm_compiled_and_controlled",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": true,
+      "matches_jvm_as_run_sha256": true
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt",
+      "bytes": 8670,
+      "sha256": "76bfd7b89d4fc9e13a1d22053354c3ce8eb8029afb4c7eb3e307dcaabc715dd9",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt",
+      "bytes": 4303,
+      "sha256": "0e9963ed74aa3af003ebfbca0b6291a10a347dd78441f4b06cee5bd1c9fb5d7b",
+      "role": "pure_jvm_compiled_and_controlled",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": true,
+      "matches_jvm_as_run_sha256": true
+    },
+    {
+      "path": "crates/linewise-media/android/tests/LocalCtcTest.kt",
+      "bytes": 6476,
+      "sha256": "9aadaf8b506504cfcd1b100f6b08fa7c158d5eec5ebbeca0bd50e0dc31d699d3",
+      "role": "pure_jvm_compiled_and_controlled",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": true,
+      "matches_jvm_as_run_sha256": true
+    },
+    {
+      "path": "crates/linewise-media/android/verify_local_ctc.py",
+      "bytes": 3524,
+      "sha256": "a3742198bfa03358618f398bad14bee6b8c713ba8e3e74c454f391d200c7392d",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_stage_runner.py",
+      "bytes": 9014,
+      "sha256": "2cebe39f41671a4b5a66eab9b3f2278662a0a2cdd2aa25ed206e74b97e4244a0",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt",
+      "bytes": 7430,
+      "sha256": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "apps/linewise_app/android/app/build.gradle.kts",
+      "bytes": 3646,
+      "sha256": "8fa6886c9f877177ba15c14c7adec8c097a118fc3761af15b41b36eae95d8e8d",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "apps/linewise_app/android/app/proguard-rules.pro",
+      "bytes": 471,
+      "sha256": "57904cb0b997d155c6de3b952a7c6df9e8b08a7961f8c42b8f8bf9083da066de",
+      "role": "current_static_source_or_configuration_reference",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": true,
+      "matches_cfg_as_run_sha256": true,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/LICENSE.txt",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+      "role": "license_text_current_reference_only",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+      "bytes": 326866,
+      "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+      "role": "license_text_current_reference_only",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    }
+  ],
+  "owned_files_count": 16,
+  "owned_files_all_match_frozen_transport_map": true,
+  "owned_files_present_in_cfg_guard_count": 12,
+  "owned_files_compiled_by_pure_jvm_count": 4,
+  "license_texts_current_refs": [
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/LICENSE.txt",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+      "role": "license_text_current_reference_only",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+      "bytes": 326866,
+      "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+      "role": "license_text_current_reference_only",
+      "matches_frozen_transport_source_map": true,
+      "present_in_cfg_268_input_guard": false,
+      "matches_cfg_as_run_sha256": null,
+      "present_in_pure_jvm_5_compiled_sources": false,
+      "matches_jvm_as_run_sha256": null
+    }
+  ],
+  "license_scope": "The two fixed ORT copyright/notices files are current local text references, not evidence of APK inclusion or complete media-license closure.",
+  "integration_design": {
+    "cancellation": "Existing LocalSpeechCall watcher only; Rust per-job tombstone registry retains pre-registration cancellation and release requires native-return confirmation after watcher join.",
+    "raw_preservation": "NativeStageRunner publishes complete alignment raw before its existing 16MiB consumption check; cancellation request/Java exception is not stop authority.",
+    "runtime_loading": "Lazy resolver uses app ClassLoader exact ORT path and official ABI entry hash; no eager ORT Session during ASR registration. Actual final APK entries and loader behavior remain unverified.",
+    "identity": "New alignment recipe hashes pinned ORT AAR and CTC/adapter/resampler source separately; existing Whisper recipe remains unchanged by this transport batch."
+  },
+  "not_validated": [
+    "Native shared-library final linking or actual exported symbol table",
+    "Complete Android Kotlin/Activity/Service/Gradle compilation",
+    "APK packaging or actual ORT member SHA/STORED alignment",
+    "Android device installation, JNI invocation or ClassLoader namespace/dlopen",
+    "Actual ORT Session construction, model inference, alignment quality or peak process memory",
+    "Python bit-equivalence or migration/resume compatibility of old checkpoints",
+    "Foreground-service lifecycle on device or full text/audio course flow"
+  ],
+  "execution_during_this_review": "Only existing evidence/current files read and this new receipt written; no Cargo, SDK, Gradle, device, model or tests executed"
+}

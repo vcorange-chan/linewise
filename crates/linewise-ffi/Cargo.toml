@@ -12,6 +12,12 @@ description = "linewise FFI 边界：flutter_rust_bridge 类型化 DTO 三通道
 [lib]
 crate-type = ["staticlib", "cdylib"]
 
+[features]
+default = []
+# Explicit host controls can compile the adapter without loading ORT. Android
+# always enables the media runtime through its target dependency below.
+native-ctc = ["linewise-media/ctc-onnx"]
+
 [dependencies]
 # frb 运行时与 codegen 版本严格一致（=2.13.0）
 flutter_rust_bridge = "=2.13.0"
@@ -38,3 +44,4 @@ jni = { version = "=0.21.1", features = ["invocation"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "=0.21.1"
+linewise-media = { workspace = true, features = ["ctc-onnx"] }

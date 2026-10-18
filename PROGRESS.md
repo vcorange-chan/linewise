@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+Android CTC原生适配批次：ARM64实际cargo check已exit0、268命名输入前后相同；注入JNI的纯JVM7项控制通过、5编译源前后不变，16适配源与冻结表相同。新模型检查/Align/取消退出注册及原件先保存链已补源码，见 `validation/android-ctc-jni-adapter-20261018-01.json`。cargo check不是最终链接/符号/APK/完整Kotlin或真实ORT Session通过；SQL未纳入该268表，完整编译输入另在05闭合。未手机操作，不加分，仍41/60。
+
 Android对齐模型私有导入及TXT原队列接线的客户端批次已过完整Flutter136 passed/27环境skip、完整analyze NoIssues/exit0，84个Dart及pub输入前后一致并独立复核，见 `validation/android-ctc-client-20261018-01.json`。复制/检查失败保留旧模型、原UUID先查ACK再前台许可及完成重放不启动服务均有控制；模型字节和API为声明夹具，不等同真实ONNX/SAF/Android/整课验收。Android专用Rust/JNI编译另在执行，仍41/60。
 
 Android TXT原生队列与只增schema18已补共享源码，完整Windows host Rust650 passed/20 ignored、全workspace严格Clippy通过。回归实测抓到TXT对齐后重复Segment事件倒退，现跳过该重复事件并保持单调闸门；真实SQLite冷重启控制证明媒体失败后原UUID可复用已存对齐/raw补全，原源/模型移除及JVM不可用均不重发。另保留未确认原生退出/存储错误为失败，不冒充阅读成功。见 `validation/android-native-text-queue-20261018-01.json`：290源前后相同，但迁移0018.sql仅有事后SHA，缺口明确保留。尚未真实ORT/JNI/Android完整运行；客户端与Android专用分支另验，仍41/60。

@@ -22,6 +22,12 @@ internal object NativeStageWire {
                 file(operation.getJSONObject("pcm")), file(operation.getJSONObject("model")),
                 operation.getString("language"),
             )
+            "align" -> StageOperation.Align(
+                file(operation.getJSONObject("pcm")), file(operation.getJSONObject("model")),
+                operation.getString("language"), operation.getJSONArray("sentences").let { array ->
+                    (0 until array.length()).map { array.getString(it) }
+                },
+            )
             else -> error("Unsupported native operation")
         }
         return StagePermit(keyJson, record.getString("output_path"), parsed)

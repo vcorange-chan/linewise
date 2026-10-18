@@ -8,6 +8,8 @@ internal data class StageFile(val path: String, val sha256: String, val byteLen:
 internal sealed class StageOperation {
     data class Decode(val source: StageFile) : StageOperation()
     data class Transcribe(val pcm: StageFile, val model: StageFile, val language: String) : StageOperation()
+    data class Align(val pcm: StageFile, val model: StageFile, val language: String,
+                     val sentences: List<String>) : StageOperation()
 }
 internal data class StagePermit(val keyJson: String, val outputPath: String, val operation: StageOperation,
                                 val admissionGeneration: Long? = null)
