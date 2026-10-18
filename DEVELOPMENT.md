@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **a1ef613客户端修复包正在实际构建，接续等待原会话60052。** main共享修复503c7a2、客户端a1ef613已提交；新干净工作区 `target/geek-client-source-01` 固定 `a1ef6130af1133e3d07b65122228e9559abb3347`，946源码、3832旧文件前后核对一致，六份Whisper源码=Gitblob=旧35a metadata后仅复用两SO/两JSON。prep `target/geek-client-release-preparation-20261018-01` 的freeze原会话14317实际0，既有JNI/source notice CLI实际0；root逐字核对模板仅四处身份替换、五份固定表hash及clean后，于06:25:13Z启动Android，原owner60052/Python9580，实际进程树收条 `android-live-processes-01.json`。日志已进入assembleRelease/固定media-kit依赖下载，尚未终态，不静默重启。旧W映射经归属/全build与native实际0/无consumer后核销，旧notices prep/windows-mapping-release-02.json保留。Windows、headless和两端独立检查均须等对应实际终态；复用已有检查脚本的身份适配已准备，未执行、无新归档器/模型/手机部署。用户手机API与连接已就绪；新包验后再安装，不移记35a/96，仍41/60。
+
 - **客户端最终回归已通过，进入新候选构建。** 原会话48954实际exit0：完整144 passed/0 failed/27环境skip、analyze No issues；85个Dart/pub输入前后及保存时逐项核对相同。直接保存既有结果 `validation/overdefense-client-regression-20261018-03.json` 与 `validation/overdefense-client-inputs-20261018-03.json`，不运行额外归档器。设置真实来源初始化、晚密钥不覆写、失败可重试、暂停门显式确认恢复、非空小屏布局均包含；旧55567/16658/41938/52846失败原件保留，详见审查回应。用户已确认文字API保存、手机保持连接；下一候选须包含本批后再更新，不移记35a/96。当前模型资源底线已获用户明确改为3.5GiB；仍41/60。
 
 - **用户最新资源裁定：后续模型验证空闲内存底线改为3.5GiB。** 本次明确答复替代此前保持4GiB的安排；单模型、与重型SDK构建错开不变，旧脚本/失败/读数不回改，新运行沿参数入口或新版本应用。与Android400MB优化目标分开。用户已确认保存的是文字模型chat/completions API；手机旧96才显示全部桌面路径，main/35a已有平台过滤，另补Android无需FFmpeg/FFprobe/Python的说明。客户端完整测试144/0/27已过，但52846最终因一处多余非空断言告警exit1；仅移除该标记后，原会话48954正在最终验证。未执行的新Python归档器已删除，后续直接保存既有测试输出；仍41/60。
