@@ -2,9 +2,9 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
-四小时日志截止00:05:29Z的360/480块阶段性内存采样已核对：1759次采样无>10秒断档，根独立复算一致，见 `validation/windows-4h-memory-sampling-interim-20261018-01.json`。仅Windows headless/Python进程，非完整App；未达到480与真实退出前，不计长课或设备性能通过，不因内存波动自行下无泄漏结论。
+Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.89975 秒、480/480 窗、230398396 帧，480 份原件/收条链、manifest、旧 Native key Stopped 及原 HANDLE 退出/reader join 已由终态独立副本审计通过，见 `validation/windows-4h-asr-final-20261018-01.json`。原任务随后因未配置语义服务停在 NeedsManual/segment，不是完整制课 Complete；旧424块工具故障记录保留，本轮独立 UUID 从零推理，未拼接旧原件。
 
-最终480原件/收条链/manifest/native与实际退出的独立审计器已补齐，13离线控制及独立peer通过，见 `validation/windows-4h-final-audit-preparation-20261018-02.json`。旧424前缀与破坏副本只作控制，当前正式CLI仍未执行，不计四小时或完整制课通过。
+完整内存日志2351次采样、Python2331次，最大采样间隔5.109秒；Python首末五分位 private 中位数约增加37.48MiB，10分钟分箱存在回落，不能用OLS正斜率或单调peakWS判泄漏，也不宣称无泄漏。只覆盖旧06f headless/Python，不是完整App、Android性能或新bea普通关闭模型恢复验收；不增加检查点，仍41/60。
 
 含后端会话隔离及Windows系统关窗修复的bea00ce3两端包已实际构建。Windows独立静态核验通过（852源身份、25成员/23实际清单/core10/12个x64 PE），实际新ZIP DLL/同源headless接口24 passed/0 skip和生产默认launch 1 passed/0 skip，两命令exit0；首wrapper因RO自身空WAL/SHM变化exit1保留，独立22库副本复核通过，见 `validation/windows-session-exit-native-contract-20261018-01.json`。Android同源APK 88,448,905B、SHA ab716710…592d74，852源/双ABI ELF与ZIP16KiB/JNI/AOT/默认库名/原开发证书独立核验通过，见 `validation/android-session-exit-candidate-static-20261018-01.json`，未安装，发行身份未确认。同源媒体Profile已构建并独立静态核验、未部署；GUI/真实模型关闭恢复/手机验收不提前勾选，总数仍41/60。
 
@@ -18,7 +18,7 @@
 
 含关闭恢复修复的55a73355 Windows ZIP已构建，833源身份/core10/真实manifest23/12PE静态检查通过，见 `validation/windows-shutdown-candidate-static-20261018-01.json`；随后实际ZIP DLL/同源headless24项接口及生产launch默认加载1项通过（均0 skip），见 `validation/windows-shutdown-native-contract-20261018-01.json`；GUI/最终发布仍待验。Android55 APK也已构建并独立静态核验通过，见 `validation/android-shutdown-candidate-static-20261018-01.json`；未安装，不将旧96实机结果移记。e515a7b另修未上机媒体诊断的回调/书签写链收尾，针对分析及peer通过，不算实机结果。总分仍41/60。
 
-本轮自动项补充（仍41/60）：媒体诊断的共享FFI/协议定向回归6项通过、主机采集离线控制38项通过；新媒体Profile已构建并独立静态核验，见 `validation/android-media-memory-profile-build-20261018-01.json`，尚未部署；不能算真机播放或内存验收。首四小时在424/480时被测试工具状态发布故障中断，原件全部保全，原任务Cancelled不再Resume；工具已通过真实文件锁控制，另起独立UUID/数据库完整复验，不拼接两轮结果。设备Play Protect本人选择、真实API和人工试听留待用户醒后；来源与启动身份见 `DEVELOPMENT.md` 当前快照。
+本轮自动项补充（仍41/60）：媒体诊断的共享FFI/协议定向回归6项通过、主机采集离线控制38项通过；新媒体Profile已构建并独立静态核验，见 `validation/android-media-memory-profile-build-20261018-01.json`，尚未部署；不能算真机播放或内存验收。首四小时在424/480时被测试工具状态发布故障中断，原件全部保全，原任务Cancelled不再Resume；工具已通过真实文件锁控制，另起独立UUID/数据库完整复验，现480终态审计通过，不拼接两轮结果。设备Play Protect本人选择、真实API和人工试听留待用户醒后；来源与启动身份见 `DEVELOPMENT.md` 当前快照。
 
 源码修复2ff068c已区分普通关闭与用户取消，受控runtime/SQLite/native退出及前缀恢复50项回归、5target严格Clippy通过；固定55a73355新源随后完整workspace597 passed/20 ignored、全targets严格Clippy、客户端110 passed/27 skips和完整目录Dart analyze NoIssues通过，见 `validation/shutdown-full-regression-20261018-01.json`。旧96候选和运行中的旧四小时headless不含此修复；新Windows包已构建并静态核验，新包接口/默认加载已通过，两端新包整机验收仍待执行；本轮不增加检查点，不覆盖旧595项基线。ADR-CODEX-06的OTA范围文档遗漏及HTML裁定漂移另已修复并提交。
 

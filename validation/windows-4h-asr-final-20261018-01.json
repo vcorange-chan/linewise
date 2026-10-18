@@ -1,0 +1,998 @@
+{
+  "status": "original_windows_local_ASR_480_complete_evidence_verified",
+  "observed_utc": "2026-10-18T01:01:04.727301+00:00",
+  "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+  "run_directory": "target/windows-4h-asr-20261018/20261017T213802Z",
+  "owner_session": 32220,
+  "result_scope": {
+    "ASR_480_complete": true,
+    "full_course_complete": false,
+    "job_state": "needs_manual",
+    "job_stage": "segment",
+    "failure": {
+      "code": "local_processing_requires_review",
+      "kind": "manual",
+      "task_id": null
+    },
+    "semantic_service": "unconfigured; no HTTP service or fixture used in this run",
+    "real_inference": "Installed Whisper small, CPU threads=1; all480 windows newly inferred in one fresh UUID/independent DB",
+    "source_content": "Repeated natural lecture, not4h of unique content",
+    "exact_duration_seconds": 14399.89975,
+    "short_of_exact_14400_seconds": 0.10025,
+    "same_UUID_resume_or_kill_test_this_run": false,
+    "old_424_chunks_reused": false
+  },
+  "source_and_runtime": {
+    "binary": {
+      "path": "target/windows-4h-headless-02/linewise-headless.exe",
+      "bytes": 17476096,
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    },
+    "build": {
+      "exe": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-4h-headless-02\\linewise-headless.exe",
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb",
+      "bytes": 17476096,
+      "source_commit": "9d6c5a198919c4df3d4c1efadf4615d684bb9705",
+      "source_inputs_verified_unchanged": 203,
+      "build_session": 88309,
+      "build_exit_code": 0,
+      "profile": "dev unoptimized; not GUI memory/performance"
+    },
+    "original_build_proof_files": [
+      {
+        "path": "target/windows-4h-headless-02/source-before.json",
+        "bytes": 36296,
+        "sha256": "292bcc057a4602283df5714c798c5db6d2db66e04b54226c55f9a995ccdcd46f"
+      },
+      {
+        "path": "target/windows-4h-headless-02/source-after.json",
+        "bytes": 36178,
+        "sha256": "a16dd93672d123b179a27af9abaa358eb1ae8375aad023ff31b4812d267c2803"
+      },
+      {
+        "path": "target/windows-4h-headless-02/artifacts.json",
+        "bytes": 428,
+        "sha256": "5a3cd7c191710fdd7aac8790a5189fdeb41ba7c3e435f0aded3cec509adbfb76"
+      }
+    ],
+    "producer_semantics_as_recorded_in_preparation02": [
+      {
+        "path": "crates/linewise-core/src/asr_chunks.rs",
+        "sha256": "e6e11f58e41734d6370222cf5154e7d918dce34d0955e950fde63ddcbb0ff947",
+        "bytes": 11663,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-core/src/native_stage.rs",
+        "sha256": "44505fc575fd42c65c72887bdfb97cb3177c13bd46839f3740d54f9b23ec411d",
+        "bytes": 14578,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-core/src/task.rs",
+        "sha256": "398cf5ece94b576d3fe3b65e7d44c6e750e6b0747f8ea2213a42d5509b820e69",
+        "bytes": 17276,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-storage/src/asr_chunks.rs",
+        "sha256": "132400e30505e479304c1cc42464bee7343236ee769d07c2e023d56b40378887",
+        "bytes": 17753,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-bootstrap/src/asr_chunks.rs",
+        "sha256": "4aff2c17d24c606e16afa6e741bfcd6e1e89c31335bebe5e7ad3a15504752540",
+        "bytes": 18723,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-bootstrap/src/asr_chunk_stage.rs",
+        "sha256": "bbcd3e8766f7f1e5624bbd14c418f8af64596c0f3eff302655efbff2023cacda",
+        "bytes": 16209,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-app/src/executor.rs",
+        "sha256": "3ef1ea4f46eaa362686f3e2fde3f96024bcc3422396cc0d4179f251d25a4256d",
+        "bytes": 9429,
+        "matches_original_headless_build_source": true
+      },
+      {
+        "path": "crates/linewise-media/src/whisper_chunk_worker.py",
+        "sha256": "9bf83048215f1f668a65c11d74724ec1117a1803d8cec02255efa83e212182e8",
+        "bytes": 9571,
+        "matches_original_9d6_git_blob_exactly": true,
+        "headless_source_map_did_not_enumerate_this_include_bytes_input": true
+      }
+    ],
+    "embedded_worker_source_note": "Original203 map omitted this include_bytes input; preparation02 separately verified exact9d6 Git blob. No claim that203map alone covered it.",
+    "input": {
+      "sha256": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+      "total_frames": 230398396,
+      "sample_rate_hz": 16000,
+      "duration_seconds": 14399.89975,
+      "content_kind": "Repeated natural lecture, not 4h of unique material."
+    },
+    "model": {
+      "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+      "name": "Existing small.pt",
+      "device": "cpu",
+      "threads": 1,
+      "engine_recipe_hash": "854bf9c62ce828eb4f917c228a92f69b654ce21300314457a1ccfcc5636d031f",
+      "download_performed": false,
+      "no_user_api_or_credentials": true
+    },
+    "plan": {
+      "version": 1,
+      "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+      "parent_task_id": "69c632ece3007e1fea7f431f9e6ba14f0fef0ab6372a6fbec9dd104a6ae39aaf",
+      "parent_request_hash": "b7bfad8c56077195d65873c54f8b24ee48d40ade70b8921849ead9d46dab3335",
+      "source_pcm_hash": "b5e7ff795e42e802aca4e00f773f30b551e10abfd553af9dbff1dae345f09ffb",
+      "model_hash": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+      "engine_recipe_hash": "854bf9c62ce828eb4f917c228a92f69b654ce21300314457a1ccfcc5636d031f",
+      "language": "en",
+      "sample_rate": 16000,
+      "channels": 1,
+      "total_frames": 230398396,
+      "chunk_frames": 480000,
+      "context_policy": "independent"
+    },
+    "frozen_as_run_tools": [
+      {
+        "path": "validation/tools/windows_4h_asr_monitor.py",
+        "bytes": 18203,
+        "sha256": "a1d1c83aa054b1a22cda9688a43e49a9bc2e535eadb3d461fe77d72d155106cb"
+      },
+      {
+        "path": "validation/tools/observer_status.py",
+        "bytes": 1919,
+        "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26"
+      },
+      {
+        "path": "validation/tools/test_observer_status.py",
+        "bytes": 4742,
+        "sha256": "d44852c5f64bfc7333fb1f50c37ff5b6fea924afa9f3fad01a3f698a84b31222"
+      }
+    ],
+    "not_new_bea_shutdown_behavior": true
+  },
+  "completion_evidence": {
+    "auditor_status": "original_ASR480_evidence_verified",
+    "parent_task_id": "69c632ece3007e1fea7f431f9e6ba14f0fef0ab6372a6fbec9dd104a6ae39aaf",
+    "parent_request_hash": "b7bfad8c56077195d65873c54f8b24ee48d40ade70b8921849ead9d46dab3335",
+    "plan_id": "76e5938717b688ef2ce46243aa0694aee33db133636c39704dea6877ef828477",
+    "accepted_chunks": 480,
+    "accepted_frame": 230398396,
+    "chain_hash": "c1afffd915c89210acf851d907b6582d60bc1bb18059f6c00225ddcbc8d1e13d",
+    "manifest": {
+      "version": 1,
+      "plan_id": "76e5938717b688ef2ce46243aa0694aee33db133636c39704dea6877ef828477",
+      "chunk_count": 480,
+      "total_frames": 230398396,
+      "chain_hash": "c1afffd915c89210acf851d907b6582d60bc1bb18059f6c00225ddcbc8d1e13d"
+    },
+    "first_chunk": {
+      "index": 0,
+      "window": {
+        "index": 0,
+        "start_frame": 0,
+        "end_frame": 480000
+      },
+      "raw_bytes": 5342,
+      "raw_sha256": "893e713bd89c38a90bd3611074c82f0d102dc37db5cc28f5020fb7dca2decba9",
+      "receipt_sha256": "7b06f9bd88924237c7cf2946e93ae03a705fc661dcf76cb695f72f6611616230",
+      "response_original_bytes": 4682,
+      "response_sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5",
+      "execution": {
+        "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+        "worker": {
+          "owner_id": "headless-17988",
+          "term": 1
+        },
+        "generation": 1,
+        "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+        "attempt": 1,
+        "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+        "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+      }
+    },
+    "last_chunk": {
+      "index": 479,
+      "window": {
+        "index": 479,
+        "start_frame": 229920000,
+        "end_frame": 230398396
+      },
+      "raw_bytes": 714,
+      "raw_sha256": "93271cfbdf18f42bcb19291e1008fae76534ee00649dc98f32d1bcf2fb2719f2",
+      "receipt_sha256": "72a98ee026cfee555b9c5e329447e7b2c751656daf590f09b07ef30c78e373ba",
+      "response_original_bytes": 41,
+      "response_sha256": "28545dfc5f975457ba4b2f664103068a4a6dcfd6c6853220c559f01544b46c76",
+      "execution": {
+        "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+        "worker": {
+          "owner_id": "headless-17988",
+          "term": 1
+        },
+        "generation": 1,
+        "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+        "attempt": 1,
+        "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+        "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+      }
+    },
+    "raw_receipt_hashes_and_windows_all480_bound_by": {
+      "path": "target/windows-4h-final-audit-20261018-01/final-audit.json",
+      "bytes": 520242,
+      "sha256": "c52c0d0da568f58dd5aad35f1bc0df027a6a47c66840114e2798d1cc39962708"
+    },
+    "native_keys_stopped": [
+      {
+        "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+        "worker": {
+          "owner_id": "headless-17988",
+          "term": 1
+        },
+        "generation": 1,
+        "stage_id": "47c1ae7b7d01a0edf9311f9114ccc35faa10ff545e0a57e1d14573aa175fdcee",
+        "attempt": 1,
+        "request_hash": "89d2d39e8eb738c75a4478d13c3cf2bcec4c5f1fced2c14618f72d74e0cb96b5",
+        "broker_session": "windows-whisper:0307e826f15be88ddf211a40577edbea9eceb50f316d56018043db56ed6cb1c4"
+      }
+    ],
+    "execution_domains": [
+      {
+        "coordinator": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 17988,
+          "start_token": "filetime:01dd5e7fca5597e8"
+        },
+        "runner": {
+          "platform": "windows",
+          "boot_identity": "nt-boot:f1b9ea8d-38bb-11f0-b046-c34f8ec4b079",
+          "pid": 15808,
+          "start_token": "filetime:01dd5e800fa72c08"
+        }
+      }
+    ],
+    "original_first5_raw_receipt_prefix_retained": true,
+    "ASR_to_terminal_observed_wall_seconds": 11818.547,
+    "monitor_end_elapsed_seconds": 11819.578
+  },
+  "actual_exit_evidence": {
+    "original_owner_tool_completion": {
+      "exit_code": 0,
+      "output_chunk": "a03d94",
+      "stdout": {
+        "run": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-4h-asr-20261018\\20261017T213802Z",
+        "status": "finished"
+      }
+    },
+    "original_same_handle_records": {
+      "log_sha256": "10d8b52e32102f1b6b957144de604b773adb464d599f2a6325a7aa56701b09ad",
+      "parent_exit": {
+        "utc": "2026-10-18T00:55:02Z",
+        "elapsed_seconds": 11819.578,
+        "kind": "headless_graceful_exit",
+        "pid": 17988,
+        "exit_code": 0,
+        "reader_joined": true,
+        "same_handle_exit_confirmed": true
+      },
+      "runner_exit": {
+        "utc": "2026-10-18T00:55:02Z",
+        "elapsed_seconds": 11819.578,
+        "kind": "final_bound_runner_exit",
+        "pid": 15808,
+        "role": "python",
+        "exited": true,
+        "start_token": "filetime:01dd5e800fa72c08",
+        "cpu_seconds": 11533.203125
+      },
+      "monitor_end": {
+        "utc": "2026-10-18T00:55:02Z",
+        "elapsed_seconds": 11819.578,
+        "kind": "monitor_end",
+        "status": "finished"
+      }
+    },
+    "readers_joined": true,
+    "runner_final_cpu_seconds": 11533.203125,
+    "independent_post_terminal_process_check": [
+      {
+        "pid": 17988,
+        "OpenProcess_error": 87,
+        "note": "Absence is supplementary only; original same-HANDLE wait is in frozen monitor exit records."
+      },
+      {
+        "pid": 15808,
+        "OpenProcess_error": 87,
+        "note": "Absence is supplementary only; original same-HANDLE wait is in frozen monitor exit records."
+      }
+    ],
+    "proof_boundary": "OS same-HANDLE exit and reader join records are required. PID absence and tool exit0 alone are not proof of480 completion."
+  },
+  "snapshot_provenance": {
+    "preparation": {
+      "path": "target/windows-4h-final-audit-20261018-01/snapshot-preparation.json",
+      "bytes": 3548,
+      "sha256": "0e61f94b30c42887b8535f8be18ec61954835ea03040852c3c97f395c2446f98"
+    },
+    "original_files_unchanged_before_after": true,
+    "original_SQLite_opened_by_root_snapshot_step": false,
+    "independent_snapshot": {
+      "path": "target/windows-4h-final-audit-20261018-01/snapshot.sqlite",
+      "bytes": 3756032,
+      "sha256": "a0e6ad5b022f261cb5e025fcb580662c108cc1d62f4a662fff53a9841ed64ba2"
+    },
+    "original_main_nonempty_WAL_copied_then_independent_WAL_free_snapshot": true,
+    "this_receipt_step_SQLite_connections": 0,
+    "this_receipt_step_accessed_original_database": false
+  },
+  "independent_readonly_review": {
+    "audit_CLI_reexecuted": false,
+    "all_report_file_refs_checked_SHA256": true,
+    "final_audit_and_snapshot_digest_agree": true,
+    "terminal_events_agree_with_owner_capture": true,
+    "memory_event_counts_distributions_all20bins_per_actor_recomputed_from_frozen_log": true,
+    "memory_OLS_recomputed_independently_using_statistics_linear_regression": true,
+    "raw_DB_chain_actual_validation_scope": "Performed once by root prepared auditor on post-terminal independent SQLite snapshot; this review checked resulting report binding and frozen log without rerunning SQL/CLI.",
+    "new_App_model_SDK_or_device_started": false,
+    "analysis_process_only": "Python standard-library report/hash/statistics review; no new App/model process."
+  },
+  "memory": {
+    "sample_count": 2351,
+    "event_count": 5189,
+    "event_kinds": {
+      "process_handle_opened": 2,
+      "public_rpc": 2352,
+      "sample": 2351,
+      "accepted_cursor_changed": 481,
+      "headless_graceful_exit": 1,
+      "final_bound_runner_exit": 1,
+      "monitor_end": 1
+    },
+    "first_sample_utc": "2026-10-17T21:38:33Z",
+    "last_sample_utc": "2026-10-18T00:55:01Z",
+    "sampling_gap_seconds": {
+      "min": 4.999999999999545,
+      "p10": 5.0,
+      "median": 5.015999999999622,
+      "p90": 5.031000000000859,
+      "max": 5.108999999999469,
+      "last": 5.04700000000048
+    },
+    "gaps_above10seconds": 0,
+    "actors": [
+      {
+        "role": "headless",
+        "pid": 17988,
+        "start_token": "filetime:01dd5e7fca5597e8",
+        "samples": 2351,
+        "first_elapsed_seconds": 30.547,
+        "last_elapsed_seconds": 11818.547,
+        "cpu_seconds_first": 28.59375,
+        "cpu_seconds_last": 610.890625,
+        "full_observed_distribution": {
+          "private_bytes": {
+            "min": 2375680,
+            "p10": 3559424.0,
+            "median": 5369856,
+            "p90": 5513216.0,
+            "max": 6627328,
+            "last": 6627328
+          },
+          "working_set_bytes": {
+            "min": 11415552,
+            "p10": 11685888.0,
+            "median": 14909440,
+            "p90": 16207872.0,
+            "max": 16240640,
+            "last": 13971456
+          },
+          "peak_working_set_bytes": {
+            "min": 12242944,
+            "p10": 15032320.0,
+            "median": 16171008,
+            "p90": 16240640.0,
+            "max": 20766720,
+            "last": 20766720
+          }
+        },
+        "post_first_accepted": {
+          "samples": 2324,
+          "ols_private_MiB_per_wall_hour_descriptive_only": 0.7574501615512859,
+          "first_fifth_private_median_bytes": 3612672.0,
+          "last_fifth_private_median_bytes": 5513216.0,
+          "last_minus_first_fifth_private_median_bytes": 1900544.0,
+          "relative_median_change_percent": 52.60770975056689,
+          "ten_minute_bins": [
+            {
+              "elapsed_bin_start_seconds": 0,
+              "samples": 87,
+              "cursor_min": 1,
+              "cursor_max": 17,
+              "private_median_bytes": 2781184,
+              "private_max_bytes": 2973696,
+              "working_set_median_bytes": 14438400,
+              "working_set_max_bytes": 14548992
+            },
+            {
+              "elapsed_bin_start_seconds": 600,
+              "samples": 120,
+              "cursor_min": 17,
+              "cursor_max": 40,
+              "private_median_bytes": 3452928.0,
+              "private_max_bytes": 3624960,
+              "working_set_median_bytes": 14839808.0,
+              "working_set_max_bytes": 15007744
+            },
+            {
+              "elapsed_bin_start_seconds": 1200,
+              "samples": 120,
+              "cursor_min": 40,
+              "cursor_max": 61,
+              "private_median_bytes": 3624960.0,
+              "private_max_bytes": 3747840,
+              "working_set_median_bytes": 14290944.0,
+              "working_set_max_bytes": 15036416
+            },
+            {
+              "elapsed_bin_start_seconds": 1800,
+              "samples": 119,
+              "cursor_min": 61,
+              "cursor_max": 84,
+              "private_median_bytes": 3878912,
+              "private_max_bytes": 3952640,
+              "working_set_median_bytes": 14471168,
+              "working_set_max_bytes": 14544896
+            },
+            {
+              "elapsed_bin_start_seconds": 2400,
+              "samples": 120,
+              "cursor_min": 84,
+              "cursor_max": 108,
+              "private_median_bytes": 4087808.0,
+              "private_max_bytes": 4227072,
+              "working_set_median_bytes": 14680064.0,
+              "working_set_max_bytes": 15036416
+            },
+            {
+              "elapsed_bin_start_seconds": 3000,
+              "samples": 120,
+              "cursor_min": 108,
+              "cursor_max": 139,
+              "private_median_bytes": 4433920.0,
+              "private_max_bytes": 4562944,
+              "working_set_median_bytes": 15214592.0,
+              "working_set_max_bytes": 15310848
+            },
+            {
+              "elapsed_bin_start_seconds": 3600,
+              "samples": 119,
+              "cursor_min": 139,
+              "cursor_max": 166,
+              "private_median_bytes": 4874240,
+              "private_max_bytes": 4874240,
+              "working_set_median_bytes": 15634432,
+              "working_set_max_bytes": 15642624
+            },
+            {
+              "elapsed_bin_start_seconds": 4200,
+              "samples": 120,
+              "cursor_min": 166,
+              "cursor_max": 187,
+              "private_median_bytes": 4812800.0,
+              "private_max_bytes": 4874240,
+              "working_set_median_bytes": 15642624.0,
+              "working_set_max_bytes": 15777792
+            },
+            {
+              "elapsed_bin_start_seconds": 4800,
+              "samples": 120,
+              "cursor_min": 188,
+              "cursor_max": 211,
+              "private_median_bytes": 5087232.0,
+              "private_max_bytes": 5087232,
+              "working_set_median_bytes": 15880192.0,
+              "working_set_max_bytes": 15888384
+            },
+            {
+              "elapsed_bin_start_seconds": 5400,
+              "samples": 119,
+              "cursor_min": 211,
+              "cursor_max": 241,
+              "private_median_bytes": 5369856,
+              "private_max_bytes": 5369856,
+              "working_set_median_bytes": 16150528,
+              "working_set_max_bytes": 16175104
+            },
+            {
+              "elapsed_bin_start_seconds": 6000,
+              "samples": 120,
+              "cursor_min": 242,
+              "cursor_max": 263,
+              "private_median_bytes": 5369856.0,
+              "private_max_bytes": 5369856,
+              "working_set_median_bytes": 16183296.0,
+              "working_set_max_bytes": 16203776
+            },
+            {
+              "elapsed_bin_start_seconds": 6600,
+              "samples": 119,
+              "cursor_min": 263,
+              "cursor_max": 288,
+              "private_median_bytes": 5369856,
+              "private_max_bytes": 5369856,
+              "working_set_median_bytes": 16207872,
+              "working_set_max_bytes": 16211968
+            },
+            {
+              "elapsed_bin_start_seconds": 7200,
+              "samples": 120,
+              "cursor_min": 289,
+              "cursor_max": 311,
+              "private_median_bytes": 5369856.0,
+              "private_max_bytes": 5369856,
+              "working_set_median_bytes": 16207872.0,
+              "working_set_max_bytes": 16207872
+            },
+            {
+              "elapsed_bin_start_seconds": 7800,
+              "samples": 120,
+              "cursor_min": 312,
+              "cursor_max": 335,
+              "private_median_bytes": 5369856.0,
+              "private_max_bytes": 5431296,
+              "working_set_median_bytes": 16207872.0,
+              "working_set_max_bytes": 16240640
+            },
+            {
+              "elapsed_bin_start_seconds": 8400,
+              "samples": 119,
+              "cursor_min": 335,
+              "cursor_max": 366,
+              "private_median_bytes": 5431296,
+              "private_max_bytes": 5472256,
+              "working_set_median_bytes": 11591680,
+              "working_set_max_bytes": 16240640
+            },
+            {
+              "elapsed_bin_start_seconds": 9000,
+              "samples": 120,
+              "cursor_min": 366,
+              "cursor_max": 392,
+              "private_median_bytes": 5472256.0,
+              "private_max_bytes": 5472256,
+              "working_set_median_bytes": 11665408.0,
+              "working_set_max_bytes": 11677696
+            },
+            {
+              "elapsed_bin_start_seconds": 9600,
+              "samples": 119,
+              "cursor_min": 392,
+              "cursor_max": 413,
+              "private_median_bytes": 5472256,
+              "private_max_bytes": 5472256,
+              "working_set_median_bytes": 11767808,
+              "working_set_max_bytes": 11894784
+            },
+            {
+              "elapsed_bin_start_seconds": 10200,
+              "samples": 120,
+              "cursor_min": 413,
+              "cursor_max": 434,
+              "private_median_bytes": 5513216.0,
+              "private_max_bytes": 5648384,
+              "working_set_median_bytes": 11993088.0,
+              "working_set_max_bytes": 12099584
+            },
+            {
+              "elapsed_bin_start_seconds": 10800,
+              "samples": 119,
+              "cursor_min": 434,
+              "cursor_max": 456,
+              "private_median_bytes": 5648384,
+              "private_max_bytes": 5648384,
+              "working_set_median_bytes": 12115968,
+              "working_set_max_bytes": 12148736
+            },
+            {
+              "elapsed_bin_start_seconds": 11400,
+              "samples": 84,
+              "cursor_min": 456,
+              "cursor_max": 480,
+              "private_median_bytes": 5787648.0,
+              "private_max_bytes": 6627328,
+              "working_set_median_bytes": 12210176.0,
+              "working_set_max_bytes": 13971456
+            }
+          ]
+        }
+      },
+      {
+        "role": "python",
+        "pid": 15808,
+        "start_token": "filetime:01dd5e800fa72c08",
+        "samples": 2331,
+        "first_elapsed_seconds": 120.734,
+        "last_elapsed_seconds": 11808.469,
+        "cpu_seconds_first": 1.78125,
+        "cpu_seconds_last": 11529.328125,
+        "full_observed_distribution": {
+          "private_bytes": {
+            "min": 1300684800,
+            "p10": 3110096896.0,
+            "median": 3255681024,
+            "p90": 3358187520.0,
+            "max": 4565037056,
+            "last": 3158085632
+          },
+          "working_set_bytes": {
+            "min": 256892928,
+            "p10": 1077481472.0,
+            "median": 1170345984,
+            "p90": 1623400448.0,
+            "max": 2487369728,
+            "last": 1118040064
+          },
+          "peak_working_set_bytes": {
+            "min": 256892928,
+            "p10": 3615952896.0,
+            "median": 3615952896,
+            "p90": 3615952896.0,
+            "max": 3615952896,
+            "last": 3615952896
+          }
+        },
+        "post_first_accepted": {
+          "samples": 2322,
+          "ols_private_MiB_per_wall_hour_descriptive_only": 11.448897617801709,
+          "first_fifth_private_median_bytes": 3234971648.0,
+          "last_fifth_private_median_bytes": 3274268672.0,
+          "last_minus_first_fifth_private_median_bytes": 39297024.0,
+          "relative_median_change_percent": 1.214756364999215,
+          "ten_minute_bins": [
+            {
+              "elapsed_bin_start_seconds": 0,
+              "samples": 87,
+              "cursor_min": 1,
+              "cursor_max": 17,
+              "private_median_bytes": 3211182080,
+              "private_max_bytes": 3786166272,
+              "working_set_median_bytes": 1690808320,
+              "working_set_max_bytes": 2257829888
+            },
+            {
+              "elapsed_bin_start_seconds": 600,
+              "samples": 120,
+              "cursor_min": 17,
+              "cursor_max": 40,
+              "private_median_bytes": 3242516480.0,
+              "private_max_bytes": 4013142016,
+              "working_set_median_bytes": 1679212544.0,
+              "working_set_max_bytes": 2487369728
+            },
+            {
+              "elapsed_bin_start_seconds": 1200,
+              "samples": 120,
+              "cursor_min": 40,
+              "cursor_max": 61,
+              "private_median_bytes": 3248304128.0,
+              "private_max_bytes": 4257030144,
+              "working_set_median_bytes": 1372254208.0,
+              "working_set_max_bytes": 2418376704
+            },
+            {
+              "elapsed_bin_start_seconds": 1800,
+              "samples": 119,
+              "cursor_min": 61,
+              "cursor_max": 84,
+              "private_median_bytes": 3253473280,
+              "private_max_bytes": 3885924352,
+              "working_set_median_bytes": 1242574848,
+              "working_set_max_bytes": 1893982208
+            },
+            {
+              "elapsed_bin_start_seconds": 2400,
+              "samples": 120,
+              "cursor_min": 84,
+              "cursor_max": 108,
+              "private_median_bytes": 3254861824.0,
+              "private_max_bytes": 4541644800,
+              "working_set_median_bytes": 1188712448.0,
+              "working_set_max_bytes": 2477318144
+            },
+            {
+              "elapsed_bin_start_seconds": 3000,
+              "samples": 120,
+              "cursor_min": 108,
+              "cursor_max": 139,
+              "private_median_bytes": 3260567552.0,
+              "private_max_bytes": 4271153152,
+              "working_set_median_bytes": 1162055680.0,
+              "working_set_max_bytes": 2050408448
+            },
+            {
+              "elapsed_bin_start_seconds": 3600,
+              "samples": 119,
+              "cursor_min": 139,
+              "cursor_max": 166,
+              "private_median_bytes": 3263021056,
+              "private_max_bytes": 4015783936,
+              "working_set_median_bytes": 1161007104,
+              "working_set_max_bytes": 1941278720
+            },
+            {
+              "elapsed_bin_start_seconds": 4200,
+              "samples": 120,
+              "cursor_min": 166,
+              "cursor_max": 187,
+              "private_median_bytes": 3264716800.0,
+              "private_max_bytes": 3853651968,
+              "working_set_median_bytes": 1150334976.0,
+              "working_set_max_bytes": 1670258688
+            },
+            {
+              "elapsed_bin_start_seconds": 4800,
+              "samples": 120,
+              "cursor_min": 188,
+              "cursor_max": 211,
+              "private_median_bytes": 3257407488.0,
+              "private_max_bytes": 3834036224,
+              "working_set_median_bytes": 1149519872.0,
+              "working_set_max_bytes": 1748414464
+            },
+            {
+              "elapsed_bin_start_seconds": 5400,
+              "samples": 119,
+              "cursor_min": 211,
+              "cursor_max": 241,
+              "private_median_bytes": 3265986560,
+              "private_max_bytes": 4150280192,
+              "working_set_median_bytes": 1153482752,
+              "working_set_max_bytes": 2079809536
+            },
+            {
+              "elapsed_bin_start_seconds": 6000,
+              "samples": 120,
+              "cursor_min": 242,
+              "cursor_max": 263,
+              "private_median_bytes": 3267031040.0,
+              "private_max_bytes": 4247367680,
+              "working_set_median_bytes": 1153966080.0,
+              "working_set_max_bytes": 2182529024
+            },
+            {
+              "elapsed_bin_start_seconds": 6600,
+              "samples": 119,
+              "cursor_min": 263,
+              "cursor_max": 288,
+              "private_median_bytes": 3269066752,
+              "private_max_bytes": 3932344320,
+              "working_set_median_bytes": 1157300224,
+              "working_set_max_bytes": 1841926144
+            },
+            {
+              "elapsed_bin_start_seconds": 7200,
+              "samples": 120,
+              "cursor_min": 289,
+              "cursor_max": 311,
+              "private_median_bytes": 3243913216.0,
+              "private_max_bytes": 4227497984,
+              "working_set_median_bytes": 1151201280.0,
+              "working_set_max_bytes": 1934491648
+            },
+            {
+              "elapsed_bin_start_seconds": 7800,
+              "samples": 120,
+              "cursor_min": 312,
+              "cursor_max": 335,
+              "private_median_bytes": 3240775680.0,
+              "private_max_bytes": 4193755136,
+              "working_set_median_bytes": 1144889344.0,
+              "working_set_max_bytes": 2114441216
+            },
+            {
+              "elapsed_bin_start_seconds": 8400,
+              "samples": 119,
+              "cursor_min": 335,
+              "cursor_max": 366,
+              "private_median_bytes": 3269246976,
+              "private_max_bytes": 4122746880,
+              "working_set_median_bytes": 1147592704,
+              "working_set_max_bytes": 2026078208
+            },
+            {
+              "elapsed_bin_start_seconds": 9000,
+              "samples": 120,
+              "cursor_min": 366,
+              "cursor_max": 392,
+              "private_median_bytes": 3273711616.0,
+              "private_max_bytes": 4362395648,
+              "working_set_median_bytes": 1155127296.0,
+              "working_set_max_bytes": 1839599616
+            },
+            {
+              "elapsed_bin_start_seconds": 9600,
+              "samples": 119,
+              "cursor_min": 392,
+              "cursor_max": 413,
+              "private_median_bytes": 3274264576,
+              "private_max_bytes": 4237426688,
+              "working_set_median_bytes": 1154785280,
+              "working_set_max_bytes": 2157727744
+            },
+            {
+              "elapsed_bin_start_seconds": 10200,
+              "samples": 120,
+              "cursor_min": 413,
+              "cursor_max": 434,
+              "private_median_bytes": 3274264576.0,
+              "private_max_bytes": 4170055680,
+              "working_set_median_bytes": 1156651008.0,
+              "working_set_max_bytes": 2090901504
+            },
+            {
+              "elapsed_bin_start_seconds": 10800,
+              "samples": 119,
+              "cursor_min": 434,
+              "cursor_max": 456,
+              "private_median_bytes": 3274362880,
+              "private_max_bytes": 4140969984,
+              "working_set_median_bytes": 1161666560,
+              "working_set_max_bytes": 2065760256
+            },
+            {
+              "elapsed_bin_start_seconds": 11400,
+              "samples": 82,
+              "cursor_min": 456,
+              "cursor_max": 479,
+              "private_median_bytes": 3275253760.0,
+              "private_max_bytes": 4565037056,
+              "working_set_median_bytes": 1168867328.0,
+              "working_set_max_bytes": 2138046464
+            }
+          ]
+        }
+      }
+    ],
+    "interpretation": {
+      "python": "Post-first-accepted ten-minute private medians range3211182080..3275253760 bytes with intervening decreases. First/last-fifth medians rise39297024 bytes(37.4765625MiB,about1.21%); OLS+11.4489MiB/wallhour is descriptive, not a leak threshold. No sustained monotonic per-chunk escalation is apparent in this run, but a leak-free claim is not established.",
+      "headless": "Private memory grows from early bins and plateaus around5MiB, with6.3203125MiB last/max. Increasing bookkeeping/cache is observed; no attribution or indefinite bound is claimed.",
+      "peak": "Python sampled private max4565037056B; sampled WSmax2487369728B, OS lifetime peakWS3615952896B. Lifetime peak monotonicity is not live memory growth; sampled private is not residentRAM.",
+      "target": "This CPU small worker does not meet400MB. This run does not optimize/reduce model-weight memory.",
+      "measurement_scope": "Headless coordinator and bound Python only, not complete Flutter App/Android/GPU/whole-system. Concurrent builds and paging confound WS; no host-pressure time series.",
+      "verdict": "Complete-run memory observation available; no leak-free,400MB,fullApp or device performance acceptance claimed."
+    },
+    "limitations": [
+      "PrivateUsage is committed private process memory, not resident RAM or Python heap alone.",
+      "WorkingSetSize is current resident working set and is affected by OS paging and concurrent builds.",
+      "PeakWorkingSetSize is a lifetime OS high-water mark, not monotonic live growth.",
+      "PrivateUsage is sampled, with no recorded PeakPrivateUsage; brief commit spikes may be missed.",
+      "OLS and bin summaries describe this run only; warmup, varying chunk content and allocator caching confound leak diagnosis.",
+      "Only the headless coordinator and its bound Python runner are observed; no Flutter GUI, decoder subprocess tree, GPU allocator or whole-system memory is measured.",
+      "No concurrent host free-memory/build-pressure series was collected by this monitor.",
+      "Final480 completion, raw/hash chain/manifest, native stop receipts and same-HANDLE parent/runner/reader exits require independent verification."
+    ]
+  },
+  "historical_failures_retained": {
+    "original424_interruption": "validation/windows-4h-observer-status-failure-20261018-01.json",
+    "fresh_start_receipt": {
+      "path": "validation/windows-4h-asr-fresh-start-20261018-01.json",
+      "bytes": 10209,
+      "sha256": "e58c532480bde1714327639188aa44f1537280ad2be5bd0f127990c855ea850c"
+    },
+    "earlier_interim360": "validation/windows-4h-memory-sampling-interim-20261018-01.json",
+    "earlier_auditor_preparation01_not_rewritten": true,
+    "monitor_exitcode_classifier_not_acceptance_gate": true
+  },
+  "acceptance_limits": {
+    "score": "41/60 unchanged",
+    "new_bea_normal_close_real_model_verified": false,
+    "complete_GUI_or_Android_memory_or_playback_verified": false,
+    "natural_unique4hour_or_transcription_quality_verified": false,
+    "semantic_or_course_Complete": false,
+    "no_user_API_or_credentials": true,
+    "no_download_or_model_change": true
+  },
+  "references": [
+    {
+      "path": "target/windows-4h-final-audit-20261018-01/snapshot-preparation.json",
+      "bytes": 3548,
+      "sha256": "0e61f94b30c42887b8535f8be18ec61954835ea03040852c3c97f395c2446f98"
+    },
+    {
+      "path": "target/windows-4h-final-audit-20261018-01/final-audit.json",
+      "bytes": 520242,
+      "sha256": "c52c0d0da568f58dd5aad35f1bc0df027a6a47c66840114e2798d1cc39962708"
+    },
+    {
+      "path": "target/windows-4h-final-audit-20261018-01/final-memory.json",
+      "bytes": 42215,
+      "sha256": "3f02fa8cf8d2e12e690e986fc33068bc9ebcb2292ba99588ab58de28e2094278"
+    },
+    {
+      "path": "target/windows-4h-final-audit-20261018-01/observations.snapshot.jsonl",
+      "bytes": 3151742,
+      "sha256": "10d8b52e32102f1b6b957144de604b773adb464d599f2a6325a7aa56701b09ad"
+    },
+    {
+      "path": "target/windows-4h-final-audit-20261018-01/snapshot.sqlite",
+      "bytes": 3756032,
+      "sha256": "a0e6ad5b022f261cb5e025fcb580662c108cc1d62f4a662fff53a9841ed64ba2"
+    },
+    {
+      "path": "target/windows-4h-asr-final-observation-20261018-01/terminal-observation.json",
+      "bytes": 4739,
+      "sha256": "ecd04f7e5c44df462a3f864611dfc420c32e27265c0f1a9c9559e51c42cf244c"
+    },
+    {
+      "path": "target/windows-4h-asr-final-observation-20261018-01/status.json",
+      "bytes": 1698,
+      "sha256": "fc9793a2aac831b3841d84f0713548df61566b7b73bde0ea1545c3a38d820224"
+    },
+    {
+      "path": "validation/windows-4h-asr-fresh-start-20261018-01.json",
+      "bytes": 10209,
+      "sha256": "e58c532480bde1714327639188aa44f1537280ad2be5bd0f127990c855ea850c"
+    },
+    {
+      "path": "validation/windows-4h-final-audit-preparation-20261018-02.json",
+      "bytes": 11587,
+      "sha256": "82cd44f7fc7e8ca1b90ea9b18b2b3235011baee621e31a593c632c90bf709385"
+    },
+    {
+      "path": "validation/tools/windows_4h_final_audit.py",
+      "bytes": 26312,
+      "sha256": "e13156340aa2edd407afcc2a8e8dc8f4a45d2c12a4ca9fa5c5951be75a01f8aa"
+    },
+    {
+      "path": "validation/tools/windows_4h_final_audit_test.py",
+      "bytes": 12089,
+      "sha256": "221d1c576cc4182896d6c53db398ee64561ffba3761f278a74f70a0ad7071540"
+    },
+    {
+      "path": "validation/tools/windows_4h_memory_review.py",
+      "bytes": 6108,
+      "sha256": "f1d13c7ccd01f282ea5fd127ccd9305ce76636cd99904bb93246d514114c9125"
+    },
+    {
+      "path": "target/windows-4h-headless-02/source-before.json",
+      "bytes": 36296,
+      "sha256": "292bcc057a4602283df5714c798c5db6d2db66e04b54226c55f9a995ccdcd46f"
+    },
+    {
+      "path": "target/windows-4h-headless-02/source-after.json",
+      "bytes": 36178,
+      "sha256": "a16dd93672d123b179a27af9abaa358eb1ae8375aad023ff31b4812d267c2803"
+    },
+    {
+      "path": "target/windows-4h-headless-02/artifacts.json",
+      "bytes": 428,
+      "sha256": "5a3cd7c191710fdd7aac8790a5189fdeb41ba7c3e435f0aded3cec509adbfb76"
+    },
+    {
+      "path": "target/windows-4h-headless-02/linewise-headless.exe",
+      "bytes": 17476096,
+      "sha256": "06f9bba5a23bce2f825e11709fc463361ac1ba2c3fc7b12acb3da6ae22ed86eb"
+    },
+    {
+      "path": "validation/tools/windows_4h_asr_monitor.py",
+      "bytes": 18203,
+      "sha256": "a1d1c83aa054b1a22cda9688a43e49a9bc2e535eadb3d461fe77d72d155106cb"
+    },
+    {
+      "path": "validation/tools/observer_status.py",
+      "bytes": 1919,
+      "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26"
+    },
+    {
+      "path": "validation/tools/test_observer_status.py",
+      "bytes": 4742,
+      "sha256": "d44852c5f64bfc7333fb1f50c37ff5b6fea924afa9f3fad01a3f698a84b31222"
+    }
+  ]
+}
