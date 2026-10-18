@@ -4,6 +4,12 @@
 
 ## 最新状态（真实模型批次已提交）
 
+**后续批次已收口至独立分支`20a3650`。** Windows原生ZIP/安装器以`b2a87ff`固定源码构建并实际退出0，65成员解包一致、递归PE/运行库/notice守门通过，无Python运行文件；worker在仅System32的PATH空启动退出0，不是再次模型推理。仅在独立树`target/geek-release`，未安装、未替换首版，也不包含另树的媒体身份修复。
+
+自然20.16秒数学课堂另验后**未通过声学证据门**：首次夹具漏句间空格，只得阅读稿、没有加载模型，原件保留；修夹具后原文/音频/字幕不变，真实CTC执行47.17秒、native实际退出0，失败原件已保存，仍保留完整3句阅读稿。driver退出1、Silero未运行、不造词戳；未调阈值/换模型/重复Whisper。该统一原因也涵盖无效跨度或非有限数值，原件不足以定位具体词，不能直接称某词置信偏低。只读冷开无新派发，峰值约1028MiB。真实自然边界、GUI模型全链与Android真机模型仍留下一版。
+
+正式收条在该独立树`validation/native-offline-next-windows-package-20261019-01.json`与`validation/native-offline-next-natural-{fixture,model}-20261019-01.json`。另树`codex/native-release-preview`已整批接入首版自动媒体和受限清洗，修正测试夹具后单条完整Prepare/媒体恢复控制通过；完整workspace回归仍在执行，不据此宣布预览可发布，不合主线。
+
 睡眠窗口后续：独立原生分支`b2a87ff`已完成Android ARM64/x86_64实际链接、ELF/16KiB/JNI导出和全部媒体Kotlin编译，267输入前后不变；其Windows原生包按新提交另行冻结构建。另树`codex/native-media-preservation`的`b8fffe4`已验证原始PCM/Material证据绑定与清洗重制保留范围：媒体4项、Native Alignment7项及四crate严格检查均退出0、242输入不变。两个分支**仍未合主线，彼此也未混入冻结安装包**。
 
 真实回退控制已在主线提交`f6823ab`：从关闭的schema20模型测试库只读备份私有副本，固定首版2c5程序明确拒绝打开，版本和34表内容及原件/音轨摘要未变；不写回user_version、不重发、不操作用户安装。见`validation/windows-2c5e7a2e-future-schema-rejection-20261019-01.json`。这证明版本拒绝有效，不代表20库能直接由19客户端回退读取。
