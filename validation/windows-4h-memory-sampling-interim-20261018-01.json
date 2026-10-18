@@ -1,0 +1,160 @@
+{
+  "validation_id": "windows-4h-memory-sampling-interim-20261018-01",
+  "recorded_at_utc": "2026-10-18T00:07:47.899707+00:00",
+  "status": "interim_sampling_analysis_not_acceptance",
+  "run": "target/windows-4h-asr-20261018/20261017T213802Z",
+  "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+  "frozen_cutoff_utc": "2026-10-18T00:05:29Z",
+  "accepted_cursor_in_frozen_log": 360,
+  "required_total_chunks": 480,
+  "sample_count": 1759,
+  "sampling_gap_seconds": {
+    "min": 4.999999999999545,
+    "p10": 5.0,
+    "median": 5.015999999999622,
+    "p90": 5.030999999999949,
+    "max": 5.108999999999469,
+    "last": 5.014999999999418
+  },
+  "gaps_above_10_seconds": 0,
+  "actor_summaries": [
+    {
+      "role": "headless",
+      "pid": 17988,
+      "start_token": "filetime:01dd5e7fca5597e8",
+      "samples": 1759,
+      "full_observed_distribution": {
+        "private_bytes": {
+          "min": 2375680,
+          "p10": 3452928.0,
+          "median": 4874240,
+          "p90": 5369856.0,
+          "max": 5468160,
+          "last": 5468160
+        },
+        "working_set_bytes": {
+          "min": 11415552,
+          "p10": 14269644.8,
+          "median": 15634432,
+          "p90": 16207872.0,
+          "max": 16240640,
+          "last": 11628544
+        },
+        "peak_working_set_bytes": {
+          "min": 12242944,
+          "p10": 14868480.0,
+          "median": 15659008,
+          "p90": 16211968.0,
+          "max": 16240640,
+          "last": 16240640
+        }
+      }
+    },
+    {
+      "role": "python",
+      "pid": 15808,
+      "start_token": "filetime:01dd5e800fa72c08",
+      "samples": 1741,
+      "full_observed_distribution": {
+        "private_bytes": {
+          "min": 1300684800,
+          "p10": 3106902016.0,
+          "median": 3250171904,
+          "p90": 3355811840.0,
+          "max": 4541644800,
+          "last": 3285917696
+        },
+        "working_set_bytes": {
+          "min": 256892928,
+          "p10": 1079185408.0,
+          "median": 1186242560,
+          "p90": 1650667520.0,
+          "max": 2487369728,
+          "last": 1162002432
+        },
+        "peak_working_set_bytes": {
+          "min": 256892928,
+          "p10": 3615952896.0,
+          "median": 3615952896,
+          "p90": 3615952896.0,
+          "max": 3615952896,
+          "last": 3615952896
+        }
+      }
+    }
+  ],
+  "sampling_basis": {
+    "api": "GetProcessMemoryInfo(PROCESS_MEMORY_COUNTERS_EX), GetProcessTimes, persistent real Windows HANDLE keyed by pid/FILETIME",
+    "nominal_interval_seconds": 5,
+    "source_file": "validation/tools/windows_4h_asr_monitor.py",
+    "source_ranges": [
+      "ObservedProcess.sample",
+      "main sample loop memory/process binding",
+      "finally same-HANDLE final exit sampling"
+    ],
+    "first_python_sample_elapsed_seconds": 120.734,
+    "complete_process_scope": [
+      "headless coordinator17988",
+      "bound Python runner15808"
+    ],
+    "not_measured": [
+      "Full Flutter GUI/App memory",
+      "PrivateUsage lifetime peak between samples",
+      "GPU/process-tree totals",
+      "Concurrent host free-memory/build-pressure time series"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "target/windows-4h-memory-review-20261018-01/capture.json",
+      "bytes": 1166,
+      "sha256": "5eb884d52c15a2610aec38f27d52d44b0ac72512e31a7225c3437cffbfd832e8"
+    },
+    {
+      "path": "target/windows-4h-memory-review-20261018-01/observations.snapshot.jsonl",
+      "bytes": 2354530,
+      "sha256": "50c8d03acce2f643a4d0d30af11cfbb919f7c05f5b478d47641f0a453835daac"
+    },
+    {
+      "path": "target/windows-4h-memory-review-20261018-01/summary.json",
+      "bytes": 32720,
+      "sha256": "fb06eb436ff9c9bd45c8f571bc460e8469784a1a2a8ad1fd1e4aa8ff1226e467"
+    },
+    {
+      "path": "target/windows-4h-memory-review-20261018-01/review.json",
+      "bytes": 3695,
+      "sha256": "ab2c109f8942dcd875656e633be980b5a06046f37f16743a81e9fd7b7c025992"
+    },
+    {
+      "path": "target/windows-4h-memory-review-20261018-01/summary-root-review.json",
+      "bytes": 32720,
+      "sha256": "fb06eb436ff9c9bd45c8f571bc460e8469784a1a2a8ad1fd1e4aa8ff1226e467"
+    },
+    {
+      "path": "validation/tools/windows_4h_memory_review.py",
+      "bytes": 6108,
+      "sha256": "f1d13c7ccd01f282ea5fd127ccd9305ce76636cd99904bb93246d514114c9125"
+    }
+  ],
+  "root_verification": {
+    "analyzer_result_matches_original_summary": true,
+    "independent_sample_count": 1759,
+    "independent_python_sample_count": 1741,
+    "same_recorded_python_identity": true,
+    "independent_python_sampled_private_max_bytes": 4541644800
+  },
+  "four_hour_pass": false,
+  "complete_App_memory_pass": false,
+  "leak_free_claimed": false,
+  "limits": [
+    "PrivateUsage is committed private process memory, not resident RAM or Python heap alone.",
+    "WorkingSetSize is current resident working set and is affected by OS paging and concurrent builds.",
+    "PeakWorkingSetSize is a lifetime OS high-water mark, not monotonic live growth.",
+    "PrivateUsage is sampled, with no recorded PeakPrivateUsage; brief commit spikes may be missed.",
+    "OLS and bin summaries describe this run only; warmup, varying chunk content and allocator caching confound leak diagnosis.",
+    "Only the headless coordinator and its bound Python runner are observed; no Flutter GUI, decoder subprocess tree, GPU allocator or whole-system memory is measured.",
+    "No concurrent host free-memory/build-pressure series was collected by this monitor.",
+    "Final480 completion, raw/hash chain/manifest, native stop receipts and same-HANDLE parent/runner/reader exits require independent verification."
+  ],
+  "next": "After original monitor and same actors/readers actually exit, capture a new immutable complete log and rerun the same analyzer; independently verify480 chunks, raw hash chain, manifest and native exit. This log cursor is not a new HANDLE liveness claim."
+}

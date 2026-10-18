@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+四小时日志截止00:05:29Z的360/480块阶段性内存采样已核对：1759次采样无>10秒断档，根独立复算一致，见 `validation/windows-4h-memory-sampling-interim-20261018-01.json`。仅Windows headless/Python进程，非完整App；未达到480与真实退出前，不计长课或设备性能通过，不因内存波动自行下无泄漏结论。
+
 含后端会话隔离及Windows系统关窗修复的bea00ce3 ZIP已实际构建，独立静态核验通过（852源身份、25成员/23实际清单/core10/12个x64 PE，见 `validation/windows-session-exit-candidate-static-20261018-01.json`）。随后实际ZIP DLL/同源新headless接口24 passed/0 skip和生产默认launch 1 passed/0 skip，两命令exit0；首核验wrapper因两个只读创建的空WAL/SHM返回1保留，独立22库副本复核通过，见 `validation/windows-session-exit-native-contract-20261018-01.json`，不把原wrapper改为0。Android同源包从canonical C单job构建中，GUI/真实模型关闭恢复/手机验收不提前勾选，总数仍41/60。
 
 本轮后端关闭隔离的27项定向测试、三crate严格Clippy及生成错误通道核对通过，见 `validation/session-close-scope-20261018-01.json`；系统关窗客户端另已通过19项控制、最终全客户端129 passed/27环境skips和完整分析，见 `validation/windows-ui-close-20261018-01.json`；未完成新二进制/实际界面验收，不增加检查点。
