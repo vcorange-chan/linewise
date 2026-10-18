@@ -22,6 +22,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
+import warnings
 
 from test_windows_pe_imports import pe_image
 
@@ -201,6 +202,118 @@ class CanonicalMediaNoticeTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     MEDIA.copy_windows_notice(root / "Release")
                 self.assertEqual(destination.read_bytes(), prior)
+
+
+class CtcRuntimeByteGateTests(unittest.TestCase):
+    """Small declared ZIP bytes, NOT a compiled/real ORT runtime fixture.
+
+    Expected digest tables and resolver file are scoped to these explicit
+    synthetic inputs. Separate tests bind production pins to the real resolver.
+    """
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.libraries = {
+            abi: {name: ("declared-format-fixture:" + abi + ":" + name).encode()
+                  for name in ["libonnxruntime.so", "libonnxruntime4j_jni.so"]}
+            for abi in ["arm64-v8a", "x86_64"]}
+        hashes = {abi: {name: hashlib.sha256(data).hexdigest() for name, data in values.items()}
+                  for abi, values in self.libraries.items()}
+        self.notices = {"LICENSE.txt": b"declared notice A\n", "ThirdPartyNotices.txt": b"declared notice B\n"}
+        notice_root = self.root / "source-notices"
+        notice_root.mkdir()
+        for name, data in self.notices.items():
+            (notice_root / name).write_bytes(data)
+        resolver = self.root / "resolver.kt"
+        resolver.write_text('check(sha in setOf(' + ','.join('"' + hashes[abi]['libonnxruntime.so'] + '"'
+                            for abi in hashes) + ')) { "ctc_runtime_bundle_hash_mismatch" }', encoding="utf-8")
+        patcher = patch.multiple(MEDIA, ORT_NATIVE_SHA256=hashes,
+                                 ORT_NOTICE_SHA256={n: hashlib.sha256(b).hexdigest() for n, b in self.notices.items()},
+                                 ORT_NOTICE_ROOT=notice_root, CTC_RESOLVER_SOURCE=resolver)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def archive(self, skip=(), replacements=None, duplicates=()):
+        entries = {"lib/" + abi + "/" + name: data for abi, values in self.libraries.items() for name, data in values.items()}
+        entries.update({"assets/onnxruntime-1.22.0/" + name: data for name, data in self.notices.items()})
+        entries.update(replacements or {})
+        path = self.root / "declared-format-only.apk"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(path, "w") as archive:
+                for name, data in entries.items():
+                    if name not in skip:
+                        archive.writestr(name, data)
+                for name in duplicates:
+                    archive.writestr(name, entries[name])
+        return path
+
+    def test_exact_declared_two_abi_libraries_and_notices_return_structured_proof(self):
+        proof = MEDIA.verify_apk_ctc(self.archive(), ["arm64-v8a", "x86_64"])
+        self.assertEqual(proof["version"], "1.22.0")
+        self.assertEqual(proof["verified_abis"], ["arm64-v8a", "x86_64"])
+        self.assertEqual(len(proof["native_members"]), 4)
+        self.assertEqual(len(proof["notices"]), 2)
+        self.assertEqual(set(proof["resolver_binding"]["accepted_runtime_sha256"]),
+                         {MEDIA.ORT_NATIVE_SHA256[abi]["libonnxruntime.so"] for abi in MEDIA.ORT_NATIVE_SHA256})
+
+    def test_rewritten_runtime_is_rejected_for_each_abi(self):
+        for abi in self.libraries:
+            entry = "lib/" + abi + "/libonnxruntime.so"
+            with self.subTest(abi=abi), self.assertRaisesRegex(ValueError, "official pinned AAR"):
+                MEDIA.verify_apk_ctc(self.archive(replacements={entry: b"strip-changed"}), list(self.libraries))
+
+    def test_rewritten_jni_wrapper_is_also_rejected(self):
+        entry = "lib/x86_64/libonnxruntime4j_jni.so"
+        with self.assertRaisesRegex(ValueError, "official pinned AAR"):
+            MEDIA.verify_apk_ctc(self.archive(replacements={entry: b"changed-wrapper"}), list(self.libraries))
+
+    def test_missing_requested_abi_or_member_is_rejected(self):
+        absent = ["lib/x86_64/" + name for name in self.libraries["x86_64"]]
+        with self.assertRaisesRegex(ValueError, "missing or duplicated"):
+            MEDIA.verify_apk_ctc(self.archive(skip=absent), list(self.libraries))
+
+    def test_duplicate_runtime_or_notice_is_rejected(self):
+        for entry in ["lib/arm64-v8a/libonnxruntime.so", "assets/onnxruntime-1.22.0/LICENSE.txt"]:
+            with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, "duplicated"):
+                MEDIA.verify_apk_ctc(self.archive(duplicates=[entry]), list(self.libraries))
+
+    def test_missing_and_changed_packaged_notices_are_rejected(self):
+        entry = "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt"
+        with self.assertRaisesRegex(ValueError, "notice missing, duplicated or changed"):
+            MEDIA.verify_apk_ctc(self.archive(skip=[entry]), list(self.libraries))
+        with self.assertRaisesRegex(ValueError, "notice missing, duplicated or changed"):
+            MEDIA.verify_apk_ctc(self.archive(replacements={entry: b"changed"}), list(self.libraries))
+
+    def test_changed_source_notice_is_not_accepted_as_a_new_expected_notice(self):
+        apk = self.archive()
+        (MEDIA.ORT_NOTICE_ROOT / "LICENSE.txt").write_bytes(b"changed source too")
+        with self.assertRaisesRegex(ValueError, "source notice differs"):
+            MEDIA.verify_apk_ctc(apk, list(self.libraries))
+
+    def test_resolver_pin_drift_blocks_even_an_otherwise_valid_package(self):
+        MEDIA.CTC_RESOLVER_SOURCE.write_text('check(sha in setOf("' + '0' * 64 +
+                                           '")) { "ctc_runtime_bundle_hash_mismatch" }', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "resolver.*pins differ"):
+            MEDIA.verify_apk_ctc(self.archive(), list(self.libraries))
+
+    def test_empty_or_unsupported_abi_selection_is_rejected(self):
+        for abis in [[], ["armeabi-v7a"]]:
+            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, "supported CTC runtime ABIs"):
+                MEDIA.verify_apk_ctc(self.archive(), abis)
+
+
+class ProductionCtcPinBindingTests(unittest.TestCase):
+    def test_production_gate_uses_actual_app_resolver_runtime_hashes(self):
+        proof = MEDIA.ctc_resolver_pin_binding()
+        self.assertEqual(set(proof["accepted_runtime_sha256"]), {
+            "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+            "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"})
+        self.assertEqual(MEDIA.ORT_NATIVE_SHA256["arm64-v8a"]["libonnxruntime4j_jni.so"],
+                         "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758")
+        self.assertEqual(MEDIA.ORT_NATIVE_SHA256["x86_64"]["libonnxruntime4j_jni.so"],
+                         "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324")
 
 
 class WindowsContentsTests(unittest.TestCase):

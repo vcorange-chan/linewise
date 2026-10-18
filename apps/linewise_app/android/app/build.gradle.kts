@@ -57,6 +57,14 @@ android {
         getByName("androidTest").assets.srcDir("../../../../crates/linewise-media/android/src/androidTest/assets")
     }
 
+    packaging {
+        jniLibs {
+            // ctcRuntime verifies the official AAR bytes before loading. AGP's
+            // strip step rewrites even an already-stripped ELF's string table.
+            keepDebugSymbols += setOf("**/libonnxruntime.so", "**/libonnxruntime4j_jni.so")
+        }
+    }
+
     buildTypes {
         release {
             proguardFile("proguard-rules.pro")

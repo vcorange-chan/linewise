@@ -20,6 +20,26 @@ APK_NOTICE = "assets/whisper.cpp-LICENSE.txt"
 # Exact canonical LF bytes committed to Git (.gitattributes); packages must
 # contain these same bytes, without accepting newline-normalized substitutes.
 NOTICE_SHA256 = "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+# Exact members of Microsoft's pinned onnxruntime-android:1.22.0 AAR.
+# This is a separate runtime identity; it never changes the Whisper recipe.
+ORT_AAR_SHA256 = "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2"
+ORT_AAR_URL = "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar"
+ORT_NATIVE_SHA256 = {
+    "arm64-v8a": {
+        "libonnxruntime.so": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+        "libonnxruntime4j_jni.so": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758",
+    },
+    "x86_64": {
+        "libonnxruntime.so": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9",
+        "libonnxruntime4j_jni.so": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324",
+    },
+}
+ORT_NOTICE_SHA256 = {
+    "LICENSE.txt": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "ThirdPartyNotices.txt": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+}
+ORT_NOTICE_ROOT = MODULE / "licenses/onnxruntime-1.22.0"
+CTC_RESOLVER_SOURCE = WORKSPACE / "apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt"
 
 
 def digest(path):
@@ -103,6 +123,55 @@ def verify_apk_media(apk, abis):
     return {"notice": notice, "packaged_native_inputs": inputs}
 
 
+def ctc_resolver_pin_binding():
+    """Ensure the package gate and the actual app resolver accept the same bytes."""
+    text = CTC_RESOLVER_SOURCE.read_text(encoding="utf-8")
+    blocks = re.findall(
+        r'check\(sha\s+in\s+setOf\((.*?)\)\)\s*\{\s*"ctc_runtime_bundle_hash_mismatch"', text, re.S)
+    pins = re.findall(r'"([a-f0-9]{64})"', blocks[0]) if len(blocks) == 1 else []
+    expected = {values["libonnxruntime.so"] for values in ORT_NATIVE_SHA256.values()}
+    if len(pins) != len(expected) or set(pins) != expected:
+        raise ValueError("CTC resolver and official ORT package runtime pins differ")
+    return {"path": str(CTC_RESOLVER_SOURCE.resolve()), "sha256": digest(CTC_RESOLVER_SOURCE),
+            "accepted_runtime_sha256": sorted(expected)}
+
+
+def verify_apk_ctc(apk, abis):
+    """Stream exact official ORT members/notices; no SDK, model or JNI call."""
+    abis = list(dict.fromkeys(abis))
+    if not abis or any(abi not in ORT_NATIVE_SHA256 for abi in abis):
+        raise ValueError("Explicit supported CTC runtime ABIs required")
+    resolver = ctc_resolver_pin_binding()
+    native, notices = [], []
+    with zipfile.ZipFile(apk) as archive:
+        names = archive.namelist()
+        for abi in abis:
+            for library, expected in ORT_NATIVE_SHA256[abi].items():
+                entry = "lib/" + abi + "/" + library
+                if names.count(entry) != 1:
+                    raise ValueError("Packaged CTC runtime member missing or duplicated: " + entry)
+                with archive.open(entry) as stream:
+                    actual = hashlib.file_digest(stream, "sha256").hexdigest()
+                if actual != expected:
+                    raise ValueError("Packaged CTC runtime differs from the official pinned AAR member: " + entry)
+                native.append({"abi": abi, "entry": entry, "bytes": archive.getinfo(entry).file_size,
+                               "sha256": actual})
+        for name, expected_hash in ORT_NOTICE_SHA256.items():
+            source = ORT_NOTICE_ROOT / name
+            expected = source.read_bytes()
+            if hashlib.sha256(expected).hexdigest() != expected_hash:
+                raise ValueError("CTC runtime source notice differs from the pinned original: " + name)
+            entry = "assets/onnxruntime-1.22.0/" + name
+            if names.count(entry) != 1 or archive.getinfo(entry).file_size != len(expected) or archive.read(entry) != expected:
+                raise ValueError("Packaged CTC runtime notice missing, duplicated or changed: " + entry)
+            notices.append({"entry": entry, "bytes": len(expected), "sha256": expected_hash,
+                            "source": str(source.resolve())})
+    return {"runtime": "onnxruntime-android", "version": "1.22.0", "verified_abis": abis,
+            "official_aar": {"url": ORT_AAR_URL, "sha256": ORT_AAR_SHA256},
+            "resolver_binding": resolver, "native_members": native, "notices": notices,
+            "scope": "Exact packaged byte identity and notice gate only; no runtime, model, device or legal approval."}
+
+
 def copy_windows_notice(directory):
     if not directory.is_dir():
         raise ValueError("Existing Windows release directory required")
@@ -151,6 +220,9 @@ def main():
     apk_media = commands.add_parser("verify-apk-media")
     apk_media.add_argument("--apk", type=Path, required=True)
     apk_media.add_argument("--abi", choices=["x86_64", "arm64-v8a"], action="append", required=True)
+    apk_ctc = commands.add_parser("verify-apk-ctc")
+    apk_ctc.add_argument("--apk", type=Path, required=True)
+    apk_ctc.add_argument("--abi", choices=["x86_64", "arm64-v8a"], action="append", required=True)
     native = commands.add_parser("check-jni-inputs")
     native.add_argument("--abi", choices=["x86_64", "arm64-v8a"], action="append", required=True)
     signing = commands.add_parser("check-apk-signature")
@@ -167,6 +239,8 @@ def main():
         proof = verify_notice_archive(args.apk, APK_NOTICE)
     elif args.action == "verify-apk-media":
         proof = verify_apk_media(args.apk, list(dict.fromkeys(args.abi)))
+    elif args.action == "verify-apk-ctc":
+        proof = verify_apk_ctc(args.apk, args.abi)
     elif args.action == "check-jni-inputs":
         proof = {"native_inputs": local_speech_inputs(list(dict.fromkeys(args.abi)))}
     else:

@@ -68,6 +68,7 @@ try {
         $artifacts = @()
         $mediaNotices = @()
         $androidSigning = $null
+        $ctcRuntime = $null
         if ($Target -in @('Windows', 'Both')) {
             Invoke-Checked $Flutter @('build', 'windows', '--release', '--no-pub')
             $release = Join-Path $app 'build/windows/x64/runner/Release'
@@ -96,6 +97,9 @@ try {
             if (!(Test-Path -LiteralPath $apk)) { throw 'Release APK missing' }
             & (Join-Path $PSScriptRoot 'verify-android-apk.ps1') -ApkPath $apk -RequiredAbis @('arm64-v8a', 'x86_64') -RequireWhisper
             $androidMedia = Read-MediaProof @('verify-apk-media', '--apk', $apk, '--abi', 'arm64-v8a', '--abi', 'x86_64')
+            # CTC runtime identity is independent of the unchanged Whisper
+            # adapter recipe and is mandatory even when SkipChecks is supplied.
+            $ctcRuntime = Read-MediaProof @('verify-apk-ctc', '--apk', $apk, '--abi', 'arm64-v8a', '--abi', 'x86_64')
             $expectedInputs = ConvertTo-Json -InputObject @($nativeInputs.native_inputs) -Depth 16 -Compress
             $packagedInputs = ConvertTo-Json -InputObject @($androidMedia.packaged_native_inputs) -Depth 16 -Compress
             if ($expectedInputs -ne $packagedInputs) { throw 'Native inputs changed during the release build.' }
@@ -130,6 +134,7 @@ try {
             # Public certificate proof distinguishes development signing from a
             # confirmed distribution identity; the script never reads a key.
             android_signing = $androidSigning
+            ctc_runtime = $ctcRuntime
             artifacts = @($artifacts | ForEach-Object {
                 [ordered]@{ name = [IO.Path]::GetFileName($_); bytes = (Get-Item -LiteralPath $_).Length; sha256 = Get-ReleaseDigest $_ }
             })

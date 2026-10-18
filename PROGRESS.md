@@ -2,6 +2,10 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+新增CTC的474e924 Android包已实际构建成功（130,099,675B，SHA4400a391…6d64b5），895源及旧861保全检查通过；独立基础检查18个native的ELF/ZIP16KiB、AOT、loader和开发证书通过。但ORT独立检查exit1：AGP strip即使面对无debug/symtab的主库，仍重写.shstrtab，使APK字节与官方AAR/运行时固定SHA不同。未生成合并通过收条、未安装或推广该包。现仅对两个ORT库名保留原字节，并把四库SHA、实际resolver绑定与两notice检查设为正式打包复制/manifest前必经门（SkipChecks也不能跳过）。28项发布控制通过，真实官方成员ZIP夹具CLI exit0、原失败APK被新门真实拒收；不是新APK通过，修复仍待新冻结源码重建。正式证据 `validation/android-ctc-packaging-strip-20261018-01.json`，仍41/60。
+
+模型验证本轮仍未启动：首次导出工具在解压wheel长路径时WinError206，原现场保留；窄修复后489字符路径及真实全部wheel暂存已过，但启动export子进程前空闲内存再次不足4GiB，result明确failed/children为空。原UUID ASR续作第三次也在预检退出，输出目录仍未创建；不把资源采样或准备文件当推理/恢复成功。继续推进不依赖模型窗的打包工作。
+
 当前源码最终05回归已完成：schema18升级改为逐条读取旧command，避免启动同时持有全部历史正文；20项存储专项、完整Rust650 passed/20 ignored、两级严格Clippy均exit0。316编译输入及71处literal include前后相同，包含全部18份SQL，独立补齐04的SQL守门缺口而不改旧收条。见 `validation/native-text-streaming-upgrade-20261018-01.json`。客户端136/27skip+analyze、ARM64 cfg check及JVM7分别有独立收条；最新包、真实ORT、原UUID模型恢复和整机仍待验。模型恢复两次资源预检均未启动，不拿准备/组件控制增加检查点，仍41/60。
 
 Android CTC原生适配批次：ARM64实际cargo check已exit0、268命名输入前后相同；注入JNI的纯JVM7项控制通过、5编译源前后不变，16适配源与冻结表相同。新模型检查/Align/取消退出注册及原件先保存链已补源码，见 `validation/android-ctc-jni-adapter-20261018-01.json`。cargo check不是最终链接/符号/APK/完整Kotlin或真实ORT Session通过；SQL未纳入该268表，完整编译输入另在05闭合。未手机操作，不加分，仍41/60。

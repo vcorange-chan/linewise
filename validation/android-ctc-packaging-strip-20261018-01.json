@@ -1,0 +1,223 @@
+{
+  "recorded_utc": "2026-10-18T03:18:08.766648+00:00",
+  "status": "source_fix_and_permanent_gate_verified_new_apk_rebuild_pending",
+  "base_candidate_commit": "474e924a1d5a22413ab1db62cc2154cff0b8ddab",
+  "failed_candidate": {
+    "owner_actual_terminal_exit_code": 0,
+    "build_exit_code": 0,
+    "tracked_inputs": 895,
+    "source_and_previous_artifacts_unchanged": true,
+    "apk": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\target\\geek-release\\OMP-geek-android-474e924a.apk",
+      "bytes": 130099675,
+      "sha256": "4400a391ca7b14c2814fc42b95b8a80f70d59deb413138741aa74537906d64b5"
+    },
+    "baseline": "18 native ELF/ZIP16KiB/STORED/current AGP output checks passed; static only",
+    "ort_independent_gate_exit_code": 1,
+    "reason": "Packaged ORT differs from official AAR member: lib/arm64-v8a/libonnxruntime.so",
+    "merged_static_verdict_created": false,
+    "installed_or_promoted": false
+  },
+  "root_cause": {
+    "official_AAR_matches_actual_Gradle_cache_and_merged_libraries": true,
+    "AGP_stripped_outputs_match_APK": true,
+    "already_stripped_main_runtime_still_has_shstrtab_rewritten": true,
+    "load_segments_and_allocated_content_and_defined_dynsym_unchanged": true,
+    "resolver_rejects_actual_modified_whole_file_hash": true
+  },
+  "source_fix": {
+    "keepDebugSymbols_exact_basenames": [
+      "libonnxruntime.so",
+      "libonnxruntime4j_jni.so"
+    ],
+    "official_runtime_hashes_unchanged": true,
+    "other_native_libraries_and_legacy_packaging_unchanged": true,
+    "official_DSL_reference": "https://developer.android.com/reference/tools/gradle-api/8.0/com/android/build/api/dsl/JniLibsPackaging",
+    "permanent_packager_gate": "verify-apk-ctc before artifact copy/manifest even with SkipChecks",
+    "manifest_field": "ctc_runtime",
+    "whisper_recipe_and_functions_unchanged": true,
+    "current_sources": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\android\\app\\build.gradle.kts",
+        "bytes": 3957,
+        "sha256": "d164c34def66ecc2ac0acc3d3a249016da96859764ad89193a02e69288bd01fb"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-media\\android\\release_support.py",
+        "bytes": 14514,
+        "sha256": "8511d5b0fe4ce3f24b3817dca976ec97cc3bf0b9523e6b61d3af9bf115192a88"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\build-geek-release.ps1",
+        "bytes": 8212,
+        "sha256": "8ed0f07578951694035b588256fca6204f43c7f575ad746111c0c65f6a1f15e3"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\scripts\\test_release_checks.py",
+        "bytes": 21525,
+        "sha256": "a55a27440ec2a708fa00be585f45f3acfe2fa1681311da1a5bace44b2ed7f0b3"
+      }
+    ]
+  },
+  "validation": {
+    "release_controls_passed": 28,
+    "new_CTC_controls_included_in_28": 10,
+    "skipped": 0,
+    "PowerShell_packager_parser_exit_code": 0,
+    "official_AAR_member_ZIP_fixture_production_CLI_exit_code": 0,
+    "fixture_is_not_installable_APK_or_runtime_evidence": true,
+    "original_failed_APK_permanent_CLI_exit_code": 1,
+    "original_failed_APK_and_failure_receipts_preserved": true,
+    "supplement": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\summary-02.json",
+      "bytes": 11509,
+      "sha256": "7bc41da29c4abc76a27850bb1945fdf7f47310af3007875c7f8bc9a07b4e5bc1"
+    }
+  },
+  "model_followup": {
+    "v2_01_actual_exit_code": 1,
+    "v2_01_reason": "WinError206 while staging wheel; no model child started; original incomplete directory preserved",
+    "v2_1_initial_preflight_actual_exit_code": 1,
+    "v2_1_initial_preflight_created_run_directory": false,
+    "v2_02_actual_exit_code": 1,
+    "v2_02_reason": "memory gate not met before export",
+    "v2_02_children_started": 0,
+    "v2_02_staging_completed": true,
+    "original_ASR_continuation_third_preflight_actual_exit_code": 1,
+    "original_ASR_output_directory_still_absent": true,
+    "memory_samples_are_separate_observations_not_exact_failed_preflight_values": true
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\fixed-source.json",
+      "bytes": 1189,
+      "sha256": "472d94c301469aced105b0b46905ce20f9d9ab0436b5131ea56fcaa6c5858d50"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\tracked-inputs.json",
+      "bytes": 165283,
+      "sha256": "a844176e515a3f511499802d28dc49bd8c0c17c8fd103190d983a0ba6ae40e43"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\preserved-files.json",
+      "bytes": 221319,
+      "sha256": "8f0dc84dff7ec49832916859764baba1225de56636aa6bba4d5f30931f76151f"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-build-result-01.json",
+      "bytes": 2520,
+      "sha256": "80984cdf13868c886a868b2e3c957ab2bbfc06524e2eb40f0efaaf8eb0341052"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-build-01.log",
+      "bytes": 9048,
+      "sha256": "965443c18ea7762ac4e92cbf654324b38f2ec2ffae18fcfc36722e5fe69c7d73"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-baseline-static-result-01.json",
+      "bytes": 30136,
+      "sha256": "53ccd36d19a289dc40b496ca2a6a0eec37225f4ca16a33cc12a2e9e7f5ad6ebd"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-baseline-execution-01.json",
+      "bytes": 1554,
+      "sha256": "e885577c00c199a02c73894088c05d8b8e992630d6d42bebb5a541a2ddc9a7c3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-ort-static-result-01.json",
+      "bytes": 1967,
+      "sha256": "684f1d447ac11c4bd5f27d51f5a652cc0f01dd40a6474a713bcaea3b28fa7d18"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\ort-checker-actual-exit-01.json",
+      "bytes": 1178,
+      "sha256": "49d1e0ee8cb1e1b278376f7744bc16aee8577c91b899547b8a0c197676d2ff58"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\ort-strip-chain-readonly-01.json",
+      "bytes": 245258,
+      "sha256": "4720fba0a1ddcb7ddc80a8a77cade93bdbbf75d193c2c314d013e7f7833721e8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-after-build-processes-01.json",
+      "bytes": 215,
+      "sha256": "bb37d2e1bd1eca42fe5437ccf661e4ac8c46b41ba8684fe1566fc112bdcc592f"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\summary-01.json",
+      "bytes": 5155,
+      "sha256": "a658185b0d84fad9ba7903cf47bf0fb84a0359136273cd09f1af9b955dcc3523"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\summary-02.json",
+      "bytes": 11509,
+      "sha256": "7bc41da29c4abc76a27850bb1945fdf7f47310af3007875c7f8bc9a07b4e5bc1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\release-controls-01.log",
+      "bytes": 3848,
+      "sha256": "c2c83aa8205590b512cb5e13938ff12b7de15bf3f653ba2f1b3158a0847dbf03"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\official-byte-fixture.stdout.json",
+      "bytes": 2456,
+      "sha256": "8c1b72c95093b958a9860721a4d80c82939bfbad7df4b65dc59a99402ad64d93"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\failed474-new-gate.stderr",
+      "bytes": 711,
+      "sha256": "cd55b6c410d4f96c51879f6db155bb0d8229219cd0188afea214e5235e0a3e37"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\ctc-apk-release-gate-20261018-01\\packager-parse-01.log",
+      "bytes": 19,
+      "sha256": "41998316d6490d6a9cf2088276876998e9f407b7fa574d6853fa74be8edaa146"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\failure-note.json",
+      "bytes": 2371,
+      "sha256": "1e23db146b48e748f91337495e45c2a5e4cc9fef7351b0a143778924cdab1465"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\longpath-control-01.json",
+      "bytes": 2532,
+      "sha256": "6ae27667f5fa9750022875d1d1af921256a93af2574a856db965ae11fd17d081"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_1.py",
+      "bytes": 21987,
+      "sha256": "7c60d0785386f5502c028a2f2111c91f198be6d889301a6b2182b59af0d5cd12"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-02\\started.json",
+      "bytes": 1811,
+      "sha256": "308aa018e67a8162eb7675867a25af55527c941bbab93f361d5c9c0ab0846a56"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-02\\result.json",
+      "bytes": 2802,
+      "sha256": "1e1097ac9be03be28c6e17bcd53eab81ec7cf9823a269abd50af435eb1c817da"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\model-window-preflight-02.json",
+      "bytes": 753,
+      "sha256": "727136c19234a03a307072b520ab3cde2de08d72db6190b181d9a97ad3177d5e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\target\\geek-release\\manifest-474e924a-Android.json",
+      "bytes": 4302,
+      "sha256": "1053fbe6dc5cd7e7fb91c786759468d04507c8ef5fdcd097fa317ae3c15a8a1d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\target\\geek-release\\OMP-geek-android-474e924a.apk",
+      "bytes": 130099675,
+      "sha256": "4400a391ca7b14c2814fc42b95b8a80f70d59deb413138741aa74537906d64b5"
+    }
+  ],
+  "limitations": [
+    "Gradle keepDebugSymbols fix still requires a new frozen-source real APK build and independent actual-byte verification.",
+    "No actual ONNX export, ORT Session/model, Android installation/lifecycle or complete course acceptance.",
+    "No GUI, external semantic service, speaker/listening or performance acceptance.",
+    "Progress remains 41/60; no checkpoint credited for static fixture success."
+  ]
+}
