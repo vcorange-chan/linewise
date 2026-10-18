@@ -13,6 +13,8 @@
 
 ## 当前实现与验证状态
 
+- **原生装配与存储受控链已通过**：bootstrap所有功能生产检查actual0；原生TXT7条＋legacy/阅读3条＋SQLite47条，共57个不同控制通过；bootstrap/storage所有功能all-targets严格Clippyactual0。正式`validation/native-offline-next-bootstrap-20261019-01.json`。旧Python CTC provider保留原身份和raw解码，已删除生产新派发代码，fresh send明确NotSent；未把旧UUID改投原生。旧模型/原件继续保留，媒体层开发用Python适配器仍在，客户端生产路由不调用。FFI/headless Rust入口检查进行中，未启动SDK/模型。
+
 - **媒体生产接线已实际可编译**：原11442检查actual0，VAD5＋对齐2＋ONNX11共18个不同控制通过，媒体all-targets严格Clippyactual0。首轮VAD两个硬链接沙箱权限失败及两处Clippy建议保留；同源提升5/0、窄修两个match guard后ONNX11/0。正式`validation/native-offline-next-media-20261019-01.json`。没有加载ORT模型或启动SDK；bootstrap生产装配检查继续中。
 
 - **最新实际结果**：root释放纯Rust窗口后，独立target单job离线完成core边界6条与身份1条，共7通过/0失败；core lib/tests严格Clippy0。正式`validation/native-offline-next-core-20261019-01.json`，原51483/53416actual0。其后可用内存1.40GiB，按root指示停止向媒体/ORT首次依赖编译扩展；没有运行模型、SDK或网络。下列“尚未编译”的描述为对应静态提交阶段记录。

@@ -41,6 +41,51 @@ fn missing_ctc_runtime_does_not_prevent_factory_initialization() {
 }
 
 #[test]
+fn legacy_ctc_reads_saved_raw_without_python_and_refuses_fresh_execution() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/legacy-ctc-reader-controls")
+        .join(format!(
+            "{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+    std::fs::create_dir_all(root.parent().unwrap()).unwrap();
+    std::fs::create_dir(&root).unwrap();
+    let audio = root.join("sealed-source.wav");
+    // Hash verification fixture only; decoding/inference is never entered.
+    let source = b"sealed original audio identity";
+    std::fs::write(&audio, source).unwrap();
+    let config = CtcAlignmentConfig {
+        python_executable: root.join("missing-python.exe"),
+        model_path: root.join("missing-model.pth"),
+        job_root: root.join("uncreated-runtime-jobs"),
+        decode: None,
+    };
+    let provider = alignment::ctc_provider(config.clone(), Default::default()).unwrap();
+    let request = serde_json::to_vec(&linewise_app::text_import::LocalAlignmentRequest {
+        operation: "align_text".into(),
+        audio_path: audio.to_string_lossy().into_owned(),
+        source_hash: linewise_core::cachekey::content_hash(source),
+        language: "en".into(),
+        sentences: vec!["Hello.".into()],
+    })
+    .unwrap();
+    let raw=br#"{"status":"aligned","reason":null,"subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":500,"text":"Hello.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":0.9}]}]}}"#;
+    assert_eq!(provider.decode_response_for(&request, raw).unwrap(), raw);
+    let failure =
+        futures::executor::block_on(provider.send("legacy-request", &request)).unwrap_err();
+    assert!(matches!(failure, ProviderError::NotSent { .. }));
+    assert!(!config.python_executable.exists());
+    assert!(!config.model_path.exists());
+    assert!(!config.job_root.exists());
+    std::fs::remove_file(audio).unwrap();
+    std::fs::remove_dir(root).unwrap();
+}
+
+#[test]
 fn unavailable_alignment_imports_original_as_reading_without_a_model_or_timeline() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../target/text-reading-tests")
@@ -125,7 +170,7 @@ fn unavailable_alignment_imports_original_as_reading_without_a_model_or_timeline
     assert_eq!(provider.0.load(Ordering::SeqCst), 0);
 }
 #[test]
-#[ignore = "requires explicit installed TorchAudio 2.7, local CTC weights and PCM fixture"]
+#[ignore = "historical Python production route retired; repeat its original proof from the recorded older commit, not this native branch"]
 fn actual_ctc_preserves_txt_in_shared_app_and_sqlite_then_replays_after_restart() {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

@@ -10,7 +10,7 @@ use linewise_core::{
     processing_queue::{FailureKind, JobFailure},
     TaskLifecycle,
 };
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Segments(Arc<AtomicUsize>);
 #[async_trait]
