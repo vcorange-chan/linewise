@@ -442,7 +442,8 @@ impl RawProvider for PrepareResponses {
         })
     }
 }
-fn saved_native_prepare_evidence(db: &std::path::Path) -> (Vec<(String, Vec<u8>)>, Vec<Vec<u8>>) {
+type SavedNativePrepareEvidence = (Vec<(String, Vec<u8>)>, Vec<Vec<u8>>);
+fn saved_native_prepare_evidence(db: &std::path::Path) -> SavedNativePrepareEvidence {
     let connection = rusqlite::Connection::open(db).unwrap();
     let mut raw = connection
         .prepare("SELECT hash,bytes FROM raw_responses ORDER BY hash")

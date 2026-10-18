@@ -30,6 +30,8 @@
 
 ## 当前状态和后续窗口
 
+完整workspace实际通过，严格检查仅测试helper待修：固定9c953d5、原59209，workspace actual0（676.76秒），按107个Cargo父目标最后summary计803通过/0失败/18忽略；strict actual101（57.89秒），仅`native_alignment.rs:445`的返回tuple被type_complexity拒绝。1128全tracked输入SHA相同。正式`validation/native-release-preview-20261019-03.json`。最小修复只给测试返回类型起别名，不加allow、不改生产；后续只定向该测试与全workspace strict，不重复803全量，两个源码快照明确分开。
+
 最新仅新增整合控制通过：固定a5cd5ac、原64975实际0，1通过/0失败/0忽略、1127输入SHA不变，总命令9.165秒（编译6.86秒、测试0.53秒）。保存Align原件→合法5词Um清洗/独立verify→媒体失败→冷开同UUID只补媒体、clean改变且范围/50ms书签保留均已在声明式控制中实际断言。正式`validation/native-release-preview-20261019-02.json`。按协调在该步停止，未自动跑完整workspace/strict；模型窗口归原生owner，之后再排全量。
 
 第一次整合控制已实际运行，固定743eb32、原43535：Cargo101/wrapper1，0通过/1夹具失败/0忽略，1126全tracked输入不变，workspace/strict未启动。自有SQLite只读确认 fallback 为“修改超出允许范围”：原夹具3词删1词=33.3%，正确触发既有>20%规则锁，尚未调用独立verify。现仅将测试改用首版已有5词“Um we can hear this.”（1/5恰20%），词戳/句包络同步真实夹具范围；不放宽生产guard和clean变化/请求不增断言。正式失败收条 `validation/native-release-preview-20261019-01.json`，旧日志/原件保留。修正后待新窗口验证，不称通过。

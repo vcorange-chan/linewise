@@ -2,6 +2,8 @@
 
 ## 当前仅隔离整合预览（2026-10-19）
 
+固定9c953d5的原59209完整Rust workspace actual0：803通过/0失败/18忽略，107个Cargo父目标，1128全tracked输入SHA不变；strict actual101仅新增测试helper触发type_complexity，已保留原件。现在仅给该测试加类型别名，按授权补native_alignment定向与全workspace strict，不重复803全量。不同源码快照分别记录，不称本轮全量/strict同源全绿，详见`validation/native-release-preview-20261019-03.json`。
+
 本树为 `codex/native-release-preview`，从已验证的媒体保留修复 `b8fffe4` 分出；整批接入首版 `a62fc15` 与 `2c5e7a2`，分别成为 `f9bc665`、`431f409`。生产代码自动合并；两处历史文档插入冲突只保留该批真实新增段落。**新增完整Prepare/媒体恢复控制1项已实际通过，完整workspace与strict待跑；尚未打包、安装或合并主线。** 原43535失败来自3词删1词违反既有20%规则，保留；仅修5词夹具后64975 actual0/1127输入同，收条`validation/native-release-preview-20261019-02.json`。下方 native-offline-next 及46/65等属于来源分支/首版历史，不代表预览完整验收。正式首版仍是已交付2c5，两端包不动；全局进度依主线记录，不因本预览增加。
 
 ## 独立下一版工作树：native-offline-next（2026-10-19）

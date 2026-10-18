@@ -1,0 +1,117 @@
+{
+  "started_utc": "2026-10-19T05:42:56.9632199+10:00",
+  "finished_utc": "2026-10-19T05:55:12.5202069+10:00",
+  "source_head": "9c953d5fd23f9f397d1cd76a0541fa14aa77d1ec",
+  "source_count": 1128,
+  "source_changes": [],
+  "cargo_cache": "C:/Users/1/Documents/OMP/working/native-media-preservation/target/native-media-preservation-check-20261019-01/cargo",
+  "cargo_jobs": 1,
+  "test_threads": 2,
+  "cleared_test_environment_names": [],
+  "no_models_or_external_service_credentials": true,
+  "steps": [
+    {
+      "name": "workspace",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--all-features",
+        "--offline",
+        "--",
+        "--test-threads=2"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 676.759987,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-04\\workspace.log"
+    },
+    {
+      "name": "strict",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "actual_exit_code": 101,
+      "seconds": 57.8877919,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-04\\strict.log"
+    }
+  ],
+  "actual_exit_code": 101,
+  "original_exec_handle": 59209,
+  "actual_wrapper_exit_code": 1,
+  "status": "workspace_passed_strict_failed_only_new_test_helper_type_complexity",
+  "workspace_counts": {
+    "method": "Last summary per Cargo parent Running/Doc-tests target; excludes inherited child-harness duplicate summaries",
+    "parent_targets": 107,
+    "passed": 803,
+    "failed": 0,
+    "ignored": 18,
+    "unmatched_summaries": 0,
+    "targets_missing_summary": []
+  },
+  "strict_failure": {
+    "code": "clippy::type_complexity",
+    "path": "crates/linewise-bootstrap/tests/native_alignment.rs",
+    "line": 445,
+    "scope": "New fixture helper return type only; add a type alias without allow or runtime logic change."
+  },
+  "proof_hashes": [
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\run.ps1",
+      "sha256": "3be4962d8907486a8038ce1e1f77c79eb625b121aed653d94b145be1e1592eae"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\preparation.json",
+      "sha256": "d69698396cb10380f6ec42e75aa58ae94eff99960d6b9b9a0cd54cc3f039cde1"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\prepared-inputs.json",
+      "sha256": "ae1123718989a406f9de34aefab7624d939210ee9f6f19e3076865b679eb0b73"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\compile-includes.json",
+      "sha256": "ee36449d9bed1932d35a0f8cda688f5985862a503be4590de14d1d1dbfe1e40c"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\inputs-after.json",
+      "sha256": "ae1123718989a406f9de34aefab7624d939210ee9f6f19e3076865b679eb0b73"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\result.json",
+      "sha256": "dc9eeef5a730883a482e639d9965b52c8d0eda32e5e3071a9991357206d4120f"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\workspace.log",
+      "sha256": "33bc9637059814d6e616e326cc0f4d810d71f84b26e54e7685525f58ed26f77a"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\strict.log",
+      "sha256": "a26e42ea1a54464e86ef504b77184a3cd82b4591fadfdd9abfd24ec29664740c"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\count-targets.ps1",
+      "sha256": "e565944571ec43cd5500bab35ca0ad77b0741d348b21a097d13cde1706f29875"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\parent-target-summaries.json",
+      "sha256": "b76332c600e16caf6e0fbcbcbeee1091dc64ca28897598f4be0326c1440ef996"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-04\\parent-counts.json",
+      "sha256": "4597433bb7fdcce52dab66b3b93899338ce9bec56f4650c43dbc5530d81f365b"
+    }
+  ],
+  "limits": [
+    "Workspace actual0 is source 9c953d5; strict actual101 is preserved, not labeled all-green.",
+    "Next fixture-only type alias will get targeted native_alignment and full workspace strict, without repeating workspace tests.",
+    "No real models, external API, Flutter, SDK, installation or mainline merge.",
+    "Ignored tests remain explicit; same runtime model/hearing conclusions are not inferred from host tests."
+  ]
+}
