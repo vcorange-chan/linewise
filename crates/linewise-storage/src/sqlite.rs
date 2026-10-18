@@ -520,6 +520,13 @@ impl MaterialRepo for SqliteStores {
                 )
                 .map_err(corrupt)?;
         }
+        if assets
+            .acoustic_media_identity
+            .as_ref()
+            .is_some_and(|identity| assets.acoustic_boundaries.is_none() || !identity.validate())
+        {
+            return Err(corrupt("invalid acoustic media identity"));
+        }
         self.lock()?.execute("INSERT INTO material_media(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![assets.material_id,serde_json::to_string(assets).map_err(corrupt)?]).map_err(io)?;
         Ok(())
     }

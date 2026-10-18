@@ -356,8 +356,20 @@ pub(crate) fn attach_text_media(
     let previous = app
         .media_assets(&result.material_id)
         .map_err(|e| e.to_string())?;
+    let acoustic_matches = match previous.as_ref() {
+        Some(assets) if assets.acoustic_boundaries.is_some() => {
+            assets.acoustic_media_identity.as_ref()
+                == Some(&crate::media::acoustic_identity_with_pcm_hash(
+                    app,
+                    &result.material_id,
+                    pcm_hash.to_owned(),
+                )?)
+        }
+        _ => true,
+    };
     let reusable = previous.as_ref().is_some_and(|assets| {
-        assets.contract.source_pcm_samples == info.frames
+        acoustic_matches
+            && assets.contract.source_pcm_samples == info.frames
             && assets.contract.sample_rate_hz == info.sample_rate_hz
             && assets.contract.mute_spans == plan
             && file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)

@@ -638,6 +638,13 @@ fn attach_acoustic_ranges(
     let raw = std::fs::read(&artifact.path).map_err(|_| "saved acoustic alignment unreadable")?;
     let response: linewise_media::alignment::AlignmentResponse =
         serde_json::from_slice(&raw).map_err(|_| "saved acoustic alignment invalid")?;
+    let material = app
+        .material(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic material missing")?;
+    if response.subtitle.as_ref() != Some(&material.raw) {
+        return Err("saved acoustic evidence differs from current material".into());
+    }
     let boundaries = response
         .acoustic_boundaries
         .ok_or("saved acoustic ranges missing")?;
@@ -651,6 +658,19 @@ fn attach_acoustic_ranges(
         .saturating_mul(1000)
         .div_ceil(u64::from(assets.contract.sample_rate_hz));
     boundaries.validate(duration).map_err(str::to_owned)?;
+    let identity = crate::media::acoustic_media_identity(
+        app,
+        &result.material_id,
+        std::path::Path::new(&assets.raw_audio_path),
+        &control,
+    )?;
+    let NativeStageOperation::Align { pcm, .. } = &record.request.operation else {
+        return Err("saved acoustic stage is not alignment".into());
+    };
+    if identity.pcm_sha256 != pcm.sha256 {
+        return Err("saved acoustic PCM differs from attached audio".into());
+    }
+    assets.acoustic_media_identity = Some(identity);
     assets.acoustic_boundaries = Some(boundaries);
     app.register_media(&assets).map_err(|e| e.to_string())
 }

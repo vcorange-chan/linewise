@@ -1,7 +1,11 @@
 //! 原生媒体工厂：业务静音决策在 app/core，这里仅执行本地 IO 并回读验收。
 use linewise_app::App;
-use linewise_core::{cachekey::content_hash, execution::MediaAssets};
+use linewise_core::{
+    cachekey::content_hash,
+    execution::{AcousticMediaIdentity, MediaAssets},
+};
 use linewise_media::{
+    checksum::file_sha256,
     process::ProcessControl,
     runtime::MediaRuntime,
     wav::{self, PcmWavRenderer},
@@ -151,8 +155,35 @@ pub fn attach_pcm(
     drop(output);
     let report = PcmWavRenderer::render(&raw, &clean, &spans, 30, control).map_err(message)?;
     wav::verify_rendered(&clean, &report.contract, control).map_err(message)?;
+    let previous = app.media_assets(id).map_err(message)?;
+    let identity = previous
+        .as_ref()
+        .filter(|previous| {
+            previous.acoustic_boundaries.is_some() && previous.acoustic_media_identity.is_some()
+        })
+        .map(|_| acoustic_media_identity(app, id, &raw, control))
+        .transpose()?;
+    let retained = previous.as_ref().filter(|previous| {
+        identity.is_some()
+            && previous.acoustic_media_identity == identity
+            && previous.contract.sample_rate_hz == report.contract.sample_rate_hz
+            && previous.contract.source_pcm_samples == report.contract.source_pcm_samples
+            && previous.contract.verify_length_unchanged()
+            && previous.acoustic_boundaries.as_ref().is_some_and(|ranges| {
+                ranges
+                    .validate(
+                        report
+                            .contract
+                            .source_pcm_samples
+                            .saturating_mul(1000)
+                            .div_ceil(u64::from(report.contract.sample_rate_hz)),
+                    )
+                    .is_ok()
+            })
+    });
     let assets = MediaAssets {
-        acoustic_boundaries: None,
+        acoustic_media_identity: retained.and(identity),
+        acoustic_boundaries: retained.and_then(|previous| previous.acoustic_boundaries.clone()),
         source_media_path: None,
         material_id: id.into(),
         raw_audio_path: raw.to_string_lossy().into_owned(),
@@ -162,6 +193,32 @@ pub fn attach_pcm(
     };
     app.register_media(&assets).map_err(message)?;
     Ok(assets)
+}
+
+/// Bind the owned original PCM and immutable original material, excluding the
+/// mutable analyses/choices/mute plan. Re-rendering silence keeps this identity;
+/// a different source, word clock or sentence mapping does not.
+pub(crate) fn acoustic_media_identity(
+    app: &App,
+    id: &str,
+    pcm: &Path,
+    control: &ProcessControl,
+) -> Result<AcousticMediaIdentity, String> {
+    acoustic_identity_with_pcm_hash(app, id, file_sha256(pcm, control).map_err(message)?)
+}
+pub(crate) fn acoustic_identity_with_pcm_hash(
+    app: &App,
+    id: &str,
+    pcm_sha256: String,
+) -> Result<AcousticMediaIdentity, String> {
+    let material = app
+        .material(id)
+        .map_err(message)?
+        .ok_or("material missing")?;
+    Ok(AcousticMediaIdentity {
+        pcm_sha256,
+        material_evidence_hash: content_hash(&serde_json::to_vec(&material).map_err(message)?),
+    })
 }
 pub fn attach_media(
     app: &App,
@@ -216,3 +273,7 @@ pub fn attach_video_source(
     app.register_media(&assets).map_err(message)?;
     Ok(assets)
 }
+
+#[cfg(all(test, feature = "factory-sqlite"))]
+#[path = "media_acoustic_tests.rs"]
+mod acoustic_tests;

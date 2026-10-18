@@ -541,6 +541,7 @@ mod mode_contract_tests {
                 sentences,
             },
             assets: Some(MediaAssets {
+                acoustic_media_identity: None,
                 acoustic_boundaries: None,
                 source_media_path: None,
                 material_id: "c".into(),

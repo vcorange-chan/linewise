@@ -290,6 +290,19 @@ fn run_host_wav_alignment(acoustic: bool) {
         assert_eq!(original.sentences[0].end_ms, 900);
         assert_eq!(original.sentences[0].words[0].start_ms, 100);
         assert!(assets.acoustic_boundaries.is_some());
+        let identity = assets.acoustic_media_identity.as_ref().unwrap();
+        assert_eq!(
+            identity.material_evidence_hash,
+            content_hash(&serde_json::to_vec(&original).unwrap())
+        );
+        assert_eq!(
+            identity.pcm_sha256,
+            linewise_media::checksum::file_sha256(
+                std::path::Path::new(&assets.raw_audio_path),
+                &ProcessControl::default()
+            )
+            .unwrap()
+        );
         let snapshot = app_guard
             .playback(
                 material,
@@ -344,6 +357,12 @@ fn run_host_wav_alignment(acoustic: bool) {
             .unwrap();
         assert_eq!((restored.start_ms, restored.end_ms), (0, 1000));
         assert_eq!(restored.position_ms, 50);
+        assert!(restarted
+            .media_assets(material)
+            .unwrap()
+            .unwrap()
+            .acoustic_media_identity
+            .is_some());
         assert!(!restored.playing);
         assert_eq!(
             restarted.material(material).unwrap().unwrap().sentences[0].start_ms,
