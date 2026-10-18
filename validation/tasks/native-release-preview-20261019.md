@@ -30,6 +30,10 @@
 
 ## 当前状态和后续窗口
 
+第一次整合控制已实际运行，固定743eb32、原43535：Cargo101/wrapper1，0通过/1夹具失败/0忽略，1126全tracked输入不变，workspace/strict未启动。自有SQLite只读确认 fallback 为“修改超出允许范围”：原夹具3词删1词=33.3%，正确触发既有>20%规则锁，尚未调用独立verify。现仅将测试改用首版已有5词“Um we can hear this.”（1/5恰20%），词戳/句包络同步真实夹具范围；不放宽生产guard和clean变化/请求不增断言。正式失败收条 `validation/native-release-preview-20261019-01.json`，旧日志/原件保留。修正后待新窗口验证，不称通过。
+
+前置attempt01只因Git默认中文路径转义导致快照不完整，并有开发脚本布尔写法错误；原25550 wrapper0不构成准备通过，未启动Cargo。attempt02改用`git ls-files -z`原始UTF8/NUL读取，已覆盖1126文件、264Rust/Cargo/SQL与87literal include；不修改Git全局/仓库配置。这里的Python仅用于只读开发夹具SQLite诊断，不进入用户运行链。
+
 **已做：** 两批源码预览、逐段文档冲突处理、rustfmt、diff --check、生产路径静态比较。**未做：** 预览编译/测试/Clippy/Flutter/新包/安装/人工试听。之前b8fffe4的4＋7控制与strict只属于其原源版本，不冒充本整合版通过。
 
 下一步等独立Windows打包owner释放重型窗口后，另行固定本树source SHA、独立target、offline/单job，仅跑上述新增整合控制及受影响audio_media_completion/native_alignment、对应strict；不跑真实模型、不重做每家供应商或完整SDK。此前Windows原生Align-only fixture修正07377eb可在需要跑相应native合同前独立继承，当前不为test-only改动提前构建。

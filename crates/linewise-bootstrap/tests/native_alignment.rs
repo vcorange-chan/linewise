@@ -78,35 +78,42 @@ impl NativeStagePort for Native {
                 ..
             } => {
                 self.align.fetch_add(1, Ordering::SeqCst);
-                assert!(sentences == &["Hello world."] || sentences == &["Um hello world."]);
+                assert!(sentences == &["Hello world."] || sentences == &["Um we can hear this."]);
                 if self.block_media.swap(false, Ordering::SeqCst) {
                     std::fs::write(&self.media_path, b"controlled directory collision").unwrap();
                 }
                 let mut response: serde_json::Value = serde_json::from_slice(br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#).unwrap();
-                if sentences == &["Um hello world."] {
-                    response["subtitle"]["cues"][0]["text"] = "Um hello world.".into();
+                if sentences == &["Um we can hear this."] {
+                    response["subtitle"]["cues"][0]["text"] = "Um we can hear this.".into();
                     response["subtitle"]["cues"][0]["words"] = serde_json::json!([
                         {"start_ms":0,"end_ms":400,"text":"Um","confidence":1.0},
-                        {"start_ms":450,"end_ms":650,"text":"hello","confidence":1.0},
-                        {"start_ms":700,"end_ms":1000,"text":"world.","confidence":1.0}
+                        {"start_ms":450,"end_ms":550,"text":"we","confidence":1.0},
+                        {"start_ms":600,"end_ms":700,"text":"can","confidence":1.0},
+                        {"start_ms":750,"end_ms":850,"text":"hear","confidence":1.0},
+                        {"start_ms":900,"end_ms":1000,"text":"this.","confidence":1.0}
                     ]);
                 }
                 if let Some(acoustic) = acoustic {
+                    let evidence_end = if sentences == &["Um we can hear this."] {
+                        990
+                    } else {
+                        900
+                    };
                     response["subtitle"]["cues"][0]["start_ms"] = 100.into();
-                    response["subtitle"]["cues"][0]["end_ms"] = 900.into();
+                    response["subtitle"]["cues"][0]["end_ms"] = evidence_end.into();
                     response["subtitle"]["cues"][0]["words"][0]["start_ms"] = 100.into();
                     let last = response["subtitle"]["cues"][0]["words"]
                         .as_array()
                         .unwrap()
                         .len()
                         - 1;
-                    response["subtitle"]["cues"][0]["words"][last]["end_ms"] = 900.into();
+                    response["subtitle"]["cues"][0]["words"][last]["end_ms"] = evidence_end.into();
                     // Declared acoustic output tests transport/persistence only.
                     // No fake ONNX inference is presented as a real model run.
                     response["acoustic_boundaries"] = serde_json::json!({
                         "recipe":"controlled-vad-contract-v1", "model_sha256":acoustic.model.sha256,
                         "policy":acoustic.policy,
-                        "sentences":[{"evidence":{"start_ms":100,"end_ms":900},"playback":{"start_ms":0,"end_ms":1000},"issues":[]}]
+                        "sentences":[{"evidence":{"start_ms":100,"end_ms":evidence_end},"playback":{"start_ms":0,"end_ms":1000},"issues":[]}]
                     });
                 }
                 serde_json::to_vec(&response).unwrap()
@@ -427,8 +434,8 @@ impl RawProvider for PrepareResponses {
         let operation = value["operation"].as_str().unwrap();
         self.0.lock().unwrap().push(operation.into());
         Ok(match operation {
-            "group_fragments" => br#"{"sentences":["Um hello world."]}"#.to_vec(),
-            "rewrite_sentence" => br#"{"schema_version":2,"ops":[{"op":"delete","src_span":{"start":0,"end":3},"new_text":null,"ts":null,"grounded":null,"reason":"filler"},{"op":"keep","src_span":{"start":3,"end":15},"new_text":null,"ts":null,"grounded":null,"reason":null}]}"#.to_vec(),
+            "group_fragments" => br#"{"sentences":["Um we can hear this."]}"#.to_vec(),
+            "rewrite_sentence" => br#"{"schema_version":2,"ops":[{"op":"delete","src_span":{"start":0,"end":3},"new_text":null,"ts":null,"grounded":null,"reason":"filler"},{"op":"keep","src_span":{"start":3,"end":20},"new_text":null,"ts":null,"grounded":null,"reason":null}]}"#.to_vec(),
             "verify_equivalence" => br#"{"verdict":"pass"}"#.to_vec(),
             "translate" => br#"{"translation":"Declared translation."}"#.to_vec(),
             _ => panic!("unexpected integration operation {operation}"),
@@ -464,7 +471,7 @@ fn integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_nativ
     let audio = root.join("source.wav");
     let model = root.join("model.onnx");
     let vad = root.join("silero.onnx");
-    std::fs::write(&text, b"Um hello world.").unwrap();
+    std::fs::write(&text, b"Um we can hear this.").unwrap();
     wave(&audio);
     std::fs::write(&model, b"declared CTC identity, not weights").unwrap();
     std::fs::write(&vad, b"declared VAD identity, not weights").unwrap();
@@ -570,7 +577,11 @@ fn integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_nativ
     {
         let app = futures::executor::block_on(handle.lock_app()).unwrap();
         let course = app.course(&material_id).unwrap();
-        assert_eq!(course.sentences[0].clean_text, "hello world.");
+        assert_eq!(
+            course.sentences[0].clean_text, "we can hear this.",
+            "{:?}",
+            course.sentences[0].fallback_reason
+        );
         assert_eq!(
             course.sentences[0].translation.as_deref(),
             Some("Declared translation.")

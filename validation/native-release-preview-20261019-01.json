@@ -1,0 +1,157 @@
+{
+  "started_utc": "2026-10-19T05:32:31.2444887+10:00",
+  "finished_utc": "2026-10-19T05:36:17.5634855+10:00",
+  "source_head": "743eb328a553c96390c62925ec3e545dae17f0d2",
+  "source_count": 1126,
+  "source_changes": [],
+  "cargo_cache": "C:/Users/1/Documents/OMP/working/native-media-preservation/target/native-media-preservation-check-20261019-01/cargo",
+  "cargo_jobs": 1,
+  "test_threads": 2,
+  "cleared_test_environment_names": [],
+  "no_models_or_external_service_credentials": true,
+  "steps": [
+    {
+      "name": "integrated-prepare",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "linewise-bootstrap",
+        "--offline",
+        "--all-features",
+        "--test",
+        "native_alignment",
+        "integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_native_acoustics",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "actual_exit_code": 101,
+      "seconds": 225.9183697,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-02\\integrated-prepare.log"
+    }
+  ],
+  "actual_exit_code": 101,
+  "original_exec_handle": 43535,
+  "actual_wrapper_exit_code": 1,
+  "status": "fixture_failed_before_workspace_or_strict",
+  "test_counts": {
+    "ignored": 0,
+    "failed": 1,
+    "filtered": 7,
+    "passed": 0
+  },
+  "reason": "Three-word fixture deleted 1/3 tokens, correctly rejected by unchanged >20% rule lock; fallback saved original. Only fixture is changed to the existing five-word 1/5 example.",
+  "failure_analysis": {
+    "scope": "Read-only own failed fixture SQLite; no user database, models or cloud",
+    "root": "C:\\Users\\1\\AppData\\Local\\Temp\\native-ctc-40084-1792352176778966400-0",
+    "raw_sentences": [
+      {
+        "raw_text": "Um hello world.",
+        "words": [
+          {
+            "start_ms": 100,
+            "end_ms": 400,
+            "text": "Um",
+            "confidence": 1.0
+          },
+          {
+            "start_ms": 450,
+            "end_ms": 650,
+            "text": "hello",
+            "confidence": 1.0
+          },
+          {
+            "start_ms": 700,
+            "end_ms": 900,
+            "text": "world.",
+            "confidence": 1.0
+          }
+        ]
+      }
+    ],
+    "analyses": [
+      {
+        "translation_source_hash": "c8e7f8e999ce03c2254abc83f1f4c3e960a2802b0effaad91c494bc38554c116",
+        "sentence_id": "c8e7f8e999ce03c2254abc83f1f4c3e960a2802b0effaad91c494bc38554c116:0-0:0",
+        "script": null,
+        "target_language": "zh",
+        "translation": "Declared translation.",
+        "fallback_reason": "修改超出允许范围，已保留原句"
+      }
+    ],
+    "saved_rewrite_scripts": [
+      {
+        "schema_version": 2,
+        "ops": [
+          {
+            "op": "delete",
+            "src_span": {
+              "start": 0,
+              "end": 3
+            },
+            "new_text": null,
+            "ts": null,
+            "grounded": null,
+            "reason": "filler"
+          },
+          {
+            "op": "keep",
+            "src_span": {
+              "start": 3,
+              "end": 15
+            },
+            "new_text": null,
+            "ts": null,
+            "grounded": null,
+            "reason": null
+          }
+        ]
+      }
+    ],
+    "conclusion": "Fixture deletes one of three words (33.3%), above the unchanged 20% rule lock. Use the existing five-word Um fixture (one of five, 20%). Do not relax production guard or assertions."
+  },
+  "proof_hashes": [
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\run.ps1",
+      "sha256": "d3c63eec283a17ea2dcfe12ed2cadea24099a11f11b8e35446fab1ccfe13f61e"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\preparation.json",
+      "sha256": "35413d8938e1c02e90108a4290b01f3678cae83320d3897ea655a0f7e5d68922"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\prepared-inputs.json",
+      "sha256": "e3106858e5204d67c7b4be22ad4e32c34f700de558b738890f9fd6018197e259"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\compile-includes.json",
+      "sha256": "ee36449d9bed1932d35a0f8cda688f5985862a503be4590de14d1d1dbfe1e40c"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\inputs-after.json",
+      "sha256": "e3106858e5204d67c7b4be22ad4e32c34f700de558b738890f9fd6018197e259"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\result.json",
+      "sha256": "4ecfd4a14e49ad0af9a826283ca327fc3c66e220a7cc4c960a72db565cde6a31"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\integrated-prepare.log",
+      "sha256": "27795d92bf067770bf5431680e2f1ee540036ab6d1d81a47bc2597069757ae65"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-02\\failure-analysis.json",
+      "sha256": "d74dc7ddc93b314e591639dd4e08fafe95075ed92c4a6ef92dd080d0524470bb"
+    }
+  ],
+  "preparation_attempt01": {
+    "original_exec_handle": 25550,
+    "actual_wrapper_exit": 0,
+    "status": "incomplete Unicode path snapshot rejected; no Cargo/SDK started",
+    "receipt": "target/native-release-preview-full-rust-20261019-01/preparation-failed.json",
+    "sha256": "0e5ffd4e3c85ee0cf4885e577d4313c29d41d110dc2a3428ec8c49e53f7f5779"
+  },
+  "mainline_merged": false,
+  "models_or_external_api_executed": false
+}
