@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **Windows 90分钟原生范围长测完成，首版不重建。** 3677abb，原11179 actual0、1/0/0、280输入不变；真实5400.874秒、1474次native结束→Rust决定AB、89次Mode往返/17次Pause恢复，open/track各1。最后Pause后旧EOF/Clock等3秒不重启，native/transport错误0；采样器0、93样本，处置后宿主private198070272→161366016B/handles281→247。仅withPlayer无20ms自动tick的实际范围EOF路径、null输出和测试宿主资源，不代签GUI/人听/无泄漏或400门。正式`validation/windows-2c5e7a2e-native-range-soak-20261019-01.json`；收条wrapper误用LASTEXITCODE的错误另存、未重跑原测试。SDK/播放器/采样均退出，仍48/65、人工0/5。
+
 - **Android已装2c5长观察及退出重开收尾，仍48/65、人工0/5。** 4e5b8df：原31847 actual0，3603秒/13样本，同PID，四次模式暂停往返与一次Home可直接恢复音频；PSS首末397087→402097KiB、Native后段上升，未签无泄漏/400门。随后仅OMP force-stop及普通启动命令0，默认回课程入口；点原课程2卡片即恢复句2逐句暂停，两语音用途指纹及非空掩码留存。原诊断错误期待自动开课的owner34033 actual1保留，补读42494 actual0；IME三次脚本诊断actual1、只证键盘打开/聚焦，滚动补检partial，未改成全绿。最终新PID7871/token93243860，键盘收起、volume4/route原值、无音频/服务，设备停止操作。三份正式JSON已列入首版交付索引；新包未重建，未再发API。
 
 - **下一版Windows隔离预览已完成，第一版不动。** `codex/native-release-preview`包源码6899074、交接67b3fe4，原54614实际0；1130固定输入不变，Flutter234/0/32及analyze0，打包/安装器/解包65成员摘要/PE门均0。只在`OMP/working/native-release-preview/target/geek-release`，未安装、未启动App/模型、未碰用户库或合main；schema20隔离说明随包。803全量与后续测试alias/strict组合证据仍分别记源快照。正式收条在独立树`validation/native-release-preview-windows-20261019-01.json`；分支表见`validation/tasks/native-offline-next-isolation-20261019.md`。SDK并行路径实际可用；Cargokit canonical manifest差异仍造成一次项目Rust重编，已保留两DLL摘要，没有伪称全缓存命中。
