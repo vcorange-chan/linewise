@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "status": "passed_windows_settings_gui_save_and_cold_restart",
+  "recorded_utc": "2026-10-18T14:51:19Z",
+  "local_date": "2026-10-19 Australia/Brisbane",
+  "scope": "Windows settings checkpoint only: text/file-ASR/dictation configuration and saved credential presence after actual GUI cold restart",
+  "source_commit": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+  "package_receipt": "validation/windows-package-7720dcbc-20261019-01.json",
+  "executable": "target/windows-release-7720dcbc-20261018-01/package-7720dcbc/linewise_app.exe",
+  "executable_sha256": "fdb5b6198c9367e61a5eca432e39797e54282ba6c6b2cfb5fc9798b73ef4a5ef",
+  "operator": {
+    "model_service_configuration": "User entered and saved services; user confirmed completion in this conversation",
+    "tool_configuration_and_restart": "Codex used the actual Windows file pickers, clicked Save services and tools, closed normally with Alt+F4, then relaunched the same executable",
+    "gui_automation": "Computer Use @oai/sky; no alternate UI Automation implementation"
+  },
+  "cold_restart": {
+    "old_pid": 40584,
+    "old_pid_absent_after_close_and_at_final_check": true,
+    "new_pid": 17796,
+    "new_process_started": "2026-10-19T00:41:21.044396+10:00",
+    "ready_indicator_visible": true,
+    "settings_bytes_before": 1360,
+    "settings_bytes_after": 1360,
+    "settings_sha256_before_and_after": "b871b114893eca9f8322d9dbe6cd05e02c609c25836af7fcc5092dacdbbf21e8",
+    "settings_hash_rechecked_after_gui_inspection": true
+  },
+  "public_configuration_observed_after_restart": {
+    "text_models": ["deepseek-flash", "doubao-seed-2-0-lite-260215"],
+    "text_routes": {
+      "group_fragments": "service-1792333187496372",
+      "rewrite_sentence": "service-1792333187496372",
+      "verify_equivalence": "service-1792333572169541",
+      "translate": "service-1792333187496372"
+    },
+    "speech_provider": "doubao",
+    "speech_model_identity": "bigmodel",
+    "speech_model_display": "豆包流式语音识别模型 2.0（文件识别／实时听写）",
+    "file_asr_profile": "speech-1792333616854546",
+    "dictation_asr_profile": "speech-1792333616854546",
+    "both_speech_routes_visible": true,
+    "saved_keys_visibly_masked_and_nonempty_on_each_of_three_cards": true,
+    "ffmpeg_path": "C:/Users/1/AppData/Local/Programs/ffmpeg/bin/ffmpeg.exe",
+    "ffprobe_path": "C:/Users/1/AppData/Local/Programs/ffmpeg/bin/ffprobe.exe"
+  },
+  "public_evidence_directory": "target/windows-gui-7720dcbc-20261019-01",
+  "public_evidence": [
+    {"file": "settings-before-restart.json", "bytes": 1430, "sha256": "4f06ea88297a6c7c05db565afdba850f1bb242ae818670ca60e3565cefb03e0d"},
+    {"file": "settings-after-restart.json", "bytes": 532, "sha256": "0afbe1751d7451aba25a5c76011e3accea9e63b497c1e94b61594e78e62349bb"},
+    {"file": "cold-models-ui.txt", "bytes": 325, "sha256": "40c79cc25472e08d68ff0c316b06e0ec31bee39cb7bf763a7c8b31fe41ed1cee"},
+    {"file": "cold-text-routes-ui.txt", "bytes": 429, "sha256": "65ea2aa9b1626e4ba31c0c5790c461f3a607571442220d47f8e303564d32154c"},
+    {"file": "cold-speech-routes-ui.txt", "bytes": 468, "sha256": "01b852c57220293392770529fc860281a412545a9d4cb1975dd8374b5ea22f97"}
+  ],
+  "checkpoint": "PROGRESS phase 4: 设置页文字／文件ASR／实时听写凭据与模型配置重启可用",
+  "privacy": {
+    "secure_storage_file_read": false,
+    "key_values_output_or_saved_as_evidence": false,
+    "new_external_requests": false,
+    "user_data_cleared": false
+  },
+  "limits": [
+    "Masked nonempty credentials and successfully reopened configuration demonstrate persistence; vendor validity is not re-probed.",
+    "This does not verify actual microphone input, transcription, course creation, or all Windows GUI flows.",
+    "The progress page currently shows zero jobs after cold restart; the earlier four-job database snapshot is being investigated separately, without declaring history deleted.",
+    "This fixed package predates the ADR-CODEX-10 shared-stream playback fixes; it is not their integration acceptance."
+  ]
+}

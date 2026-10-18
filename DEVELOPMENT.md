@@ -1,5 +1,13 @@
 # OMP 开发交接记录
 
+## 当前接续快照（2026-10-19）
+
+- **45/65=69.2%，Windows设置冷启动项已实际通过。** 用户亲自保存模型服务，root通过系统文件选择器补入既有FFmpeg/FFprobe并点击保存，正常关闭PID40584、重启同一7720 EXE为PID17796。文字两模型/四用途、豆包文件和实时两用途及三卡非空掩码密钥保留，设置1360B/SHA256前后相同，正式 `validation/windows-settings-cold-start-20261019-01.json`。仅增加Windows设置检查点，不代替麦克风、完整制课或最终包。GLM已被用户停止，root接手GUI；每次点击前告知具体按钮。冷启动进度页及刷新均显示0项，与旧4项只读快照不一致，专属只读核对中，不宣称资料丢失、不重发旧请求。
+
+- **模式产品定义已由用户重新明确，ADR-CODEX-10落地待新包。** 两模式同处理音频/清洗文本，唯一差别为句末自动暂停；Mode保留位置/句子/playing或paused，不换轨/重开/自动发新Play。文档批eaca5c8，Rust0168700定向313pass/1既有ignore及相关strict0；Dart de3fcf6定向34pass含4个真实mpv对照、分析0。全workspace32685实际test101（733pass/1实时握手取消fixture失败/20ignore），严格Clippy0，485源前后不变，正式 `validation/playback-workspace-20261019-01.json`；原失败保留，providers只读定位后准备受控同步验证，不用延长等待掩盖。course代理正在窄修缺少解码工具的受理错误及公开提示，Android全Flutter等待其源码冻结及root放行。
+
+- **7720人工反馈与静音修复证据分开保存。** 用户确认显式选第2句从第2句开始并自然停；连续/逐句往返点播放仍无声/不动，要换句再换回，故人工0/5，见 `validation/android-listening-7720dcbc-20261019-01.json`。现装两端7720尚未含新Mode及a691静音修复。新a691 headless对已有真实云结果只做本地attach重渲染，18390..18510ms的1920帧全零、总322560帧不变，无新API/模型；原任务9原件/9派发/18审计及原文件均保留，详见 `validation/shared-mute-cloud-rerender-20261019-01.json`。不把离线字节验收代签人工试听。
+
 ## 当前接续快照（2026-10-18）
 
 - **7720 Android整合诊断包已保数据升级并正常启动。** 构建原97724实际0，1041输入不变，双ABI/16KiB/默认loader/通知检查通过；APK SHA256 `31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513`。root安装12599实际0，正常am start后PID3796、前台窗口为正式OMP，详见 `validation/android-integration-startup-7720dcbc-20261018-01.json`。仅本诊断包开启默认关闭的数值播放trace；开发签名、不作为发行身份确认。未自动播放/录音，选句及换模式实听仍待用户复测，人工0/5、44/65不变。Windows使用既有geek-client-source-01/W缓存从同一7720构建；用户另授权清理旧编译缓存，当前两端缓存、主target/debug和GLM可能使用的主app build/.dart_tool明确保护，源/模型/课程/原件/DB/包/验证证据不删。

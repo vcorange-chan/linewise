@@ -1,5 +1,9 @@
 # 六阶段进度
 
+2026-10-19 最新 **45/65=69.2%**。Windows 7720 实际GUI保存服务/工具后正常关闭旧PID40584，再启动同一EXE为PID17796；文字两模型及四用途、豆包文件/实时两用途、三张服务卡的非空掩码密钥均保留，设置文件1360字节及SHA256冷启动前后相同。依据 `validation/windows-settings-cold-start-20261019-01.json`，仅勾选Windows设置重启项；不代替真实录音、导入制课或完整GUI。进度页冷启动/刷新后显示0项，而旧只读快照曾有4项，正在核对，未断言资料丢失或重复发送旧任务。
+
+播放最新裁定ADR-CODEX-10已同步文档并实现：两模式共用处理版音频/清洗文本，仅句末自动暂停不同，Mode保留位置/当前句/播放状态，不切轨重开。Rust313项定向通过（1既有忽略），Dart34项含4个真实mpv对照通过、分析0；详见 `validation/playback-single-stream-policy-20261019-01.json`、`validation/playback-same-stream-regression-20261019-01.json`。最新全量Rust733通过/1实时握手取消测试失败/20忽略，严格Clippy0，原失败收条 `validation/playback-workspace-20261019-01.json` 保留；不改记全量通过。现装7720未含新模式修复：选第2句自然停已由用户确认，连续/逐句往返后点播放仍停滞，人工仍0/5，见 `validation/android-listening-7720dcbc-20261019-01.json`。
+
 7720 Android整合诊断包现已覆盖安装、正常启动并确认OMP前台窗口，见 `validation/android-integration-startup-7720dcbc-20261018-01.json`。新选轨/波形/豆包能力的实机流程不由启动推定；选句换模式人工复测仍待完成，0/5、44/65不变。Windows同源包复用原缓存构建；旧缓存清理按用户授权另行执行，保护当前构建及资料证据。
 
 最新整合批：**44/65=67.7%不变**。723项完整Rust及严格Clippy通过；完整客户端209通过/31环境skip、分析0；小屏18场景通过但真机性能未代签。真实云短课37.4秒正常结算并重开原UUID重放无新请求，见 `validation/real-cloud-course-short-20261018-02.json`；其静音计划为空，文字/音频清洗降级如实保留。85eaef1已修复audio==source时漏选轨，三组真实播放器对照通过；平板归零尚需新包现场复测，人工0/5。Windows三项实际GUI由用户交GLM，任务书 `validation/tasks/glm53-windows-gui-closeout.md`。以上为新证据，不将组合检查点或模拟窗口推算为整项完成。
@@ -167,7 +171,7 @@ Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.8
 - [x] 复查页 diff/还原/采纳流程
 - [x] 学习页实际播放与键盘听写（不含新增麦克风识别）
 - [x] 复习页实际四档动作与持久记录
-- [ ] 设置页文字／文件ASR／实时听写凭据与模型配置重启可用
+- [x] 设置页文字／文件ASR／实时听写凭据与模型配置重启可用（7720 Windows实际GUI保存、正常退出及新进程冷启动，文字四用途/文件与实时用途/掩码密钥保留、设置文件hash一致；见validation/windows-settings-cold-start-20261019-01.json，不代替实际录音或整课）
 - [ ] Windows 完整流程人工/自动操作验收
 - [ ] Windows麦克风听写：输入框、波形、录音／停止、60秒结束、文字可编辑；验证界面及共用服务模块接线，后续业务复用既有流程（新增）
 

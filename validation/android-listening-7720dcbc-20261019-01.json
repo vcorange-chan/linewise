@@ -1,0 +1,60 @@
+{
+  "validation_id": "android-listening-7720dcbc-20261019-01",
+  "source_commit": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+  "device": "Samsung SM-X520 / R5GL112SCMN",
+  "apk_sha256": "31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513",
+  "installation_receipt": "validation/android-integration-startup-7720dcbc-20261018-01.json",
+  "material": "B / existing three-sentence course",
+  "manual_feedback": [
+    {
+      "action": "Intensive mode, explicitly select sentence 2, play to natural stop",
+      "passed": true,
+      "actual": "从第2句开始，并自然停下",
+      "source": "User reply in this conversation, 2026-10-19 Australia/Brisbane"
+    },
+    {
+      "passed": false,
+      "source": "User reply in this conversation, 2026-10-19 Australia/Brisbane",
+      "actual": "点了播放仍无声或不动，换句再换回才恢复",
+      "action": "Continuous/intensive roundtrip, then press Play without selecting another sentence"
+    }
+  ],
+  "numeric_trace": {
+    "observed_last_playback": {
+      "generation": 17,
+      "sentence_index": 1,
+      "bounds_ms": [
+        4851,
+        12421
+      ],
+      "seek_commands": [],
+      "play_events": 1,
+      "completion_event": 1,
+      "eof_confirmed": 1,
+      "pause_confirmation_after_completion": 1
+    },
+    "sha256": "49c73209e7ac608034cac0f98a57fffcef311bb5f6fa0d318a1bf4396f8b929b",
+    "event_count": 165,
+    "scope": "Whitelisted application diagnostic events only; view position is not independent acoustic timing.",
+    "file": "target/android-listening-7720dcbc-20261018-01/playback-events-after-select2.json"
+  },
+  "status": "direct_sentence_selection_passed_mode_roundtrip_failed",
+  "manual_materials_passed": "0/5",
+  "pending": [
+    "Rebuild and device-check the newly approved shared-stream modes contract ADR-CODEX-10",
+    "Full human tail-word/no-next-sentence checks across five materials",
+    "New waveform/microphone check"
+  ],
+  "limits": [
+    "Earlier a21 and 711 failures are retained in their original records.",
+    "This one successful operation is not full material or release acceptance.",
+    "No millisecond or speaker-output precision claim."
+  ],
+  "recorded_utc": "2026-10-18T14:09:13.4740948Z",
+  "mode_stall_trace": {
+    "file": "target/android-listening-7720dcbc-20261018-01/playback-events-mode-stall.json",
+    "sha256": "026aa0884be98824bff341ecc3803d6bae6ff72e8fea25fd1b273d54389bf3bd",
+    "scope": "Numeric playback diagnostics; Play was issued, but some reopened-stream clock observations were null. This is not independent sound-output evidence.",
+    "event_count": 529
+  }
+}
