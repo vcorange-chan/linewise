@@ -4,6 +4,8 @@
 
 ## 当前客户端交接（2026-10-18）
 
+- a1ef613 Android新包已实际构建并通过独立baseline/ORT/notice/merge，原会话60052与12313均实际0；汇总 `validation/android-client-candidate-static-20261018-01.json`。APK SHA `ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e`，尚未安装；下一步保留手机资料更新，再按人工清单用VTT导入后“准备对应音视频”绑定短WAV，最后“整理文稿并翻译”并打开新结果。此包包括本批设置/暂停/取消修复；Windows尚待同源包，不移记旧35a结果，仍41/60。
+
 - 最新已提交修复a1ef613正在canonical C目录 `target/geek-client-source-01` 构建Android正式包，原会话60052/Python9580，06:25:13Z开始，尚未终态；946源/3832旧文件冻结与四Whisper JNI复用纯文件核对已过。prep `target/geek-client-release-preparation-20261018-01`。不得静默重启或把准备写成安装；复用静态检查脚本仅身份适配已就绪，等原build实际0再执行。用户本人已处理手机安全、保持连接、保存文字模型chat/completions API；新包验后正常覆盖安装保留数据，再做短素材默认界面与真实API流程。仍41/60。
 
 - main客户端评审修复最终已过完整144/0/27skip及analyze No issues（原会话48954 actual0），85输入前后及保存时一致；正式 `validation/overdefense-client-regression-20261018-03.json` 与输入表。本批包括分别等真实服务/学习设置、旧密钥不覆盖编辑/清空、失败重试，以及更晚代显式pause确认后解除失败门；Stop不等待配置。用户确认已保存文字chat/completions API，设备在线；旧96显示全部桌面路径，main/35a已过滤，另补Android无需找FFmpeg/FFprobe/Python说明。下一新候选再验设备，当前35a/96不移记这些改动，仍41/60。

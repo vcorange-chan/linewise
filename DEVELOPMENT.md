@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **a1ef613 Android 正式包和独立静态检查已实际成功。** 原构建会话60052实际exit0，build子命令06:25:13Z→06:52:33Z实际0；946源/3832旧文件保持、工作区clean。APK130,258,072B/SHA `ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e`。原检查owner12313实际exit0，baseline/ORT/notice/merge四个实际子进程均0，18库/双ABI/ELF与ZIP16KiB/官方ORT原字节/JNI/默认加载/AOT与公开开发证书、26通知文件核验。直接保存四份原结果：`validation/android-client-{candidate,baseline,ort,notice}-static-20261018-01.json`，汇总SHA7189f25c929eb9621f1c4bc35477f07fcca08cf23e2e118a20f09a44a5f21544。未安装、未真实API/模型/手机性能；开发签名与来源8缺口保留。下一步保数据更新用户已授权设备，默认短VTT→绑定WAV→整理翻译；Windows随后串行，不加检查点，仍41/60。
+
 - **手机短素材说明已纠正一个操作遗漏。** VTT 导入的请求本身不携带先选中的音频；须打开本次字幕结果，在“文稿审查”用“准备对应音视频”绑定同一短 WAV，再点“整理文稿并翻译”，最后打开新完成任务的结果。人工清单已列出实际按钮与导出课程 JSON 的业务证据边界；未改冻结 a1 源码、未调用真实 API，不算功能通过。Android 原会话60052继续双ABI编译，模型启动底线按已批准的3.5GiB执行，构建期间不启动模型。
 
 - **后续真机素材与3.5GiB实际启动检查已就绪，未新增制课通过。** 新自然20.16s WAV/六完整cue VTT在 `target/android-real-api-short-media-20261018-01`；root独立核原VTT indices7..12正文不变、十二端点统一减31389ms，WAV原样复制且与原归档配对，未重新解码或试听。两文件已ADB复制到手机新目录 `/sdcard/Download/OMP-test-a1ef613` 并核device SHA，未覆盖文件/安装/启动App/读取凭据/调用API。正式 `validation/android-real-api-short-media-20261018-01.json`、`validation/android-real-api-device-staging-20261018-01.json`；须等a1新包验后安装，用默认导入页选音频再选VTT，再按“整理文稿并翻译”验证真实文字API，不能把导入/回环夹具当真实服务通过。main现有 `validation/tools/windows_shutdown_asr_recovery.py` 已按批准改启动阈值/提示为3.5GiB，原17纯stdlib恢复控制actual0，收条 `validation/windows-shutdown-memory-floor-20261018-01.json`；未启动真实模型/恢复，旧冻结/as-run字节不改，a1 App构建不受此验证工具变更影响。原Android会话60052仍运行，仍41/60。

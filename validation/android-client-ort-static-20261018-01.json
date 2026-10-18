@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "status": "passed_static_checks_only",
+  "passed": true,
+  "candidate_commit": "a1ef6130af1133e3d07b65122228e9559abb3347",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01",
+  "scope": "ORT AAR/member bytes, native ELF/ZIP alignment, LocalCtc dynsym and notices only",
+  "generated_utc": "2026-10-18T06:54:10.683704+00:00",
+  "checker": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\verify_ort_apk.py",
+    "bytes": 16111,
+    "sha256": "a6f54a61fb297bedd6dbde2528a3300a124e4c3d71f920495555ab3774de9690"
+  },
+  "model_session_or_device_executed": false,
+  "owner_build_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-build-result-01.json",
+    "bytes": 3179,
+    "sha256": "d4fcbf5379e69e573cb82d76ff37db6a3552e4662932ca80eeffe4a0b7934cd7"
+  },
+  "owner_build_exit_code": 0,
+  "owner_exit_code": 0,
+  "source_clean": true,
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-android-a1ef6130.apk",
+    "bytes": 130258072,
+    "sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e"
+  },
+  "official_aar": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\maven\\onnxruntime-android-1.22.0.aar",
+    "bytes": 28515295,
+    "sha256": "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2"
+  },
+  "checks": {
+    "native_entries": [
+      {
+        "member": "lib/arm64-v8a/libapp.so",
+        "bytes": 5768072,
+        "sha256": "e21bcde267c10c160069511b81e2c9f10fdf552a570808734a684e62719a1e51",
+        "data_offset": 376832,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2142669,
+            "alignment": 65536
+          },
+          {
+            "offset": 2162688,
+            "vaddr": 2162688,
+            "file_bytes": 3575216,
+            "alignment": 65536
+          },
+          {
+            "offset": 5767168,
+            "vaddr": 5767168,
+            "file_bytes": 104,
+            "alignment": 65536
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libdartjni.so",
+        "bytes": 131400,
+        "sha256": "baeb4111ac4f0f0ed3b112473b5717e177203ad9d95f1ee5c4171dd7d7d0bf87",
+        "data_offset": 6160384,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 125968,
+            "alignment": 16384
+          },
+          {
+            "offset": 125968,
+            "vaddr": 142352,
+            "file_bytes": 1376,
+            "alignment": 16384
+          },
+          {
+            "offset": 127344,
+            "vaddr": 160112,
+            "file_bytes": 1784,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libflutter.so",
+        "bytes": 11747864,
+        "sha256": "34f4113ae93b2c7069030f0bcfede18e7c83ed548b71a75c9ebb749403d3a060",
+        "data_offset": 6307840,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 11370224,
+            "alignment": 65536
+          },
+          {
+            "offset": 11370224,
+            "vaddr": 11435760,
+            "file_bytes": 369400,
+            "alignment": 65536
+          },
+          {
+            "offset": 11739624,
+            "vaddr": 11870696,
+            "file_bytes": 5864,
+            "alignment": 65536
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 9138432,
+        "sha256": "2c9ac5b89b1df48cdacca287b4626ec5c573f88510a8263bffa22550736ead7e",
+        "data_offset": 18071552,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2350924,
+            "alignment": 16384
+          },
+          {
+            "offset": 2350976,
+            "vaddr": 2367360,
+            "file_bytes": 6533520,
+            "alignment": 16384
+          },
+          {
+            "offset": 8884496,
+            "vaddr": 8917264,
+            "file_bytes": 232792,
+            "alignment": 16384
+          },
+          {
+            "offset": 9117288,
+            "vaddr": 9166440,
+            "file_bytes": 18824,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ],
+        "required_exports_present": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ]
+      },
+      {
+        "member": "lib/arm64-v8a/liblinewise_whisper.so",
+        "bytes": 1786448,
+        "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+        "data_offset": 27213824,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 1748848,
+            "alignment": 16384
+          },
+          {
+            "offset": 1748848,
+            "vaddr": 1765232,
+            "file_bytes": 34488,
+            "alignment": 16384
+          },
+          {
+            "offset": 1783336,
+            "vaddr": 1816104,
+            "file_bytes": 664,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libmediakitandroidhelper.so",
+        "bytes": 386696,
+        "sha256": "ab55b1d34665dba8fa7a451e82c466ee71b9698e7da6c9a3cb68a7c0ee7610d4",
+        "data_offset": 29016064,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 366672,
+            "alignment": 16384
+          },
+          {
+            "offset": 366672,
+            "vaddr": 383056,
+            "file_bytes": 17472,
+            "alignment": 16384
+          },
+          {
+            "offset": 384144,
+            "vaddr": 416912,
+            "file_bytes": 360,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1",
+        "data_offset": 29409280,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 3752060,
+            "alignment": 16384
+          },
+          {
+            "offset": 3752064,
+            "vaddr": 3768448,
+            "file_bytes": 8053696,
+            "alignment": 16384
+          },
+          {
+            "offset": 11805760,
+            "vaddr": 11838528,
+            "file_bytes": 549192,
+            "alignment": 16384
+          },
+          {
+            "offset": 12354952,
+            "vaddr": 12404104,
+            "file_bytes": 12972,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libonnxruntime.so",
+        "bytes": 18214224,
+        "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+        "data_offset": 41779200,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 17789488,
+            "alignment": 16384
+          },
+          {
+            "offset": 17789488,
+            "vaddr": 17805872,
+            "file_bytes": 415416,
+            "alignment": 16384
+          },
+          {
+            "offset": 18204904,
+            "vaddr": 18237672,
+            "file_bytes": 6792,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+        "bytes": 100600,
+        "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758",
+        "data_offset": 59998208,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 73056,
+            "alignment": 16384
+          },
+          {
+            "offset": 73056,
+            "vaddr": 89440,
+            "file_bytes": 816,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libapp.so",
+        "bytes": 5964680,
+        "sha256": "2b65af5a6873bc582db6135b57c422c1fe7bceccd188ce19d6c1903f71072f72",
+        "data_offset": 60112896,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2137133,
+            "alignment": 65536
+          },
+          {
+            "offset": 2162688,
+            "vaddr": 2162688,
+            "file_bytes": 3777312,
+            "alignment": 65536
+          },
+          {
+            "offset": 5963776,
+            "vaddr": 5963776,
+            "file_bytes": 104,
+            "alignment": 65536
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libdartjni.so",
+        "bytes": 116792,
+        "sha256": "febbb9850cc4237171c09c0c7b0c036c7224ad99b13126e828808df62874f039",
+        "data_offset": 66093056,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 111360,
+            "alignment": 16384
+          },
+          {
+            "offset": 111360,
+            "vaddr": 127744,
+            "file_bytes": 1376,
+            "alignment": 16384
+          },
+          {
+            "offset": 112736,
+            "vaddr": 145504,
+            "file_bytes": 1784,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libflutter.so",
+        "bytes": 13051424,
+        "sha256": "207ff0aa7a5f6926cae6403a6f63c0b6ede457ae430546cbef8550845471abfc",
+        "data_offset": 66224128,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 12676720,
+            "alignment": 65536
+          },
+          {
+            "offset": 12676720,
+            "vaddr": 12742256,
+            "file_bytes": 362064,
+            "alignment": 65536
+          },
+          {
+            "offset": 13038784,
+            "vaddr": 13169856,
+            "file_bytes": 10264,
+            "alignment": 65536
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/liblinewise_ffi.so",
+        "bytes": 10150136,
+        "sha256": "1137daeb8d0e65791a1225a6ab795ead16438d8d2ecacb8671b6fa622141d735",
+        "data_offset": 79282176,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2387016,
+            "alignment": 16384
+          },
+          {
+            "offset": 2387072,
+            "vaddr": 2403456,
+            "file_bytes": 7497664,
+            "alignment": 16384
+          },
+          {
+            "offset": 9884736,
+            "vaddr": 9917504,
+            "file_bytes": 244200,
+            "alignment": 16384
+          },
+          {
+            "offset": 10128944,
+            "vaddr": 10178096,
+            "file_bytes": 18872,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ],
+        "required_exports_present": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ]
+      },
+      {
+        "member": "lib/x86_64/liblinewise_whisper.so",
+        "bytes": 2080520,
+        "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402",
+        "data_offset": 89440256,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2044176,
+            "alignment": 16384
+          },
+          {
+            "offset": 2044176,
+            "vaddr": 2060560,
+            "file_bytes": 33224,
+            "alignment": 16384
+          },
+          {
+            "offset": 2077408,
+            "vaddr": 2110176,
+            "file_bytes": 664,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libmediakitandroidhelper.so",
+        "bytes": 367528,
+        "sha256": "6ca2d827a892b8ddd60df64fab81456ad6fd05180dd6c4a0974549858025abc9",
+        "data_offset": 91521024,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 347712,
+            "alignment": 16384
+          },
+          {
+            "offset": 347712,
+            "vaddr": 364096,
+            "file_bytes": 17328,
+            "alignment": 16384
+          },
+          {
+            "offset": 365040,
+            "vaddr": 397808,
+            "file_bytes": 368,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libmpv.so",
+        "bytes": 15816336,
+        "sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5",
+        "data_offset": 91897856,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 4226100,
+            "alignment": 16384
+          },
+          {
+            "offset": 4226112,
+            "vaddr": 4242496,
+            "file_bytes": 11030448,
+            "alignment": 16384
+          },
+          {
+            "offset": 15256560,
+            "vaddr": 15289328,
+            "file_bytes": 545016,
+            "alignment": 16384
+          },
+          {
+            "offset": 15801584,
+            "vaddr": 15850736,
+            "file_bytes": 13072,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libonnxruntime.so",
+        "bytes": 21880016,
+        "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9",
+        "data_offset": 107724800,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 21462048,
+            "alignment": 16384
+          },
+          {
+            "offset": 21462048,
+            "vaddr": 21478432,
+            "file_bytes": 408512,
+            "alignment": 16384
+          },
+          {
+            "offset": 21870560,
+            "vaddr": 21903328,
+            "file_bytes": 6928,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      },
+      {
+        "member": "lib/x86_64/libonnxruntime4j_jni.so",
+        "bytes": 90728,
+        "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324",
+        "data_offset": 129613824,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 70848,
+            "alignment": 16384
+          },
+          {
+            "offset": 70848,
+            "vaddr": 87232,
+            "file_bytes": 736,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [],
+        "required_exports_present": []
+      }
+    ],
+    "ort_aar_members": [
+      {
+        "member": "lib/arm64-v8a/libonnxruntime.so",
+        "bytes": 18214224,
+        "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+        "official_aar_member": "jni/arm64-v8a/libonnxruntime.so",
+        "exact_bytes_equal": true
+      },
+      {
+        "member": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+        "bytes": 100600,
+        "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758",
+        "official_aar_member": "jni/arm64-v8a/libonnxruntime4j_jni.so",
+        "exact_bytes_equal": true
+      },
+      {
+        "member": "lib/x86_64/libonnxruntime.so",
+        "bytes": 21880016,
+        "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9",
+        "official_aar_member": "jni/x86_64/libonnxruntime.so",
+        "exact_bytes_equal": true
+      },
+      {
+        "member": "lib/x86_64/libonnxruntime4j_jni.so",
+        "bytes": 90728,
+        "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324",
+        "official_aar_member": "jni/x86_64/libonnxruntime4j_jni.so",
+        "exact_bytes_equal": true
+      }
+    ],
+    "ffi_jni_exports": [
+      {
+        "member": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 9138432,
+        "sha256": "2c9ac5b89b1df48cdacca287b4626ec5c573f88510a8263bffa22550736ead7e",
+        "data_offset": 18071552,
+        "compression": "STORED",
+        "elf_machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2350924,
+            "alignment": 16384
+          },
+          {
+            "offset": 2350976,
+            "vaddr": 2367360,
+            "file_bytes": 6533520,
+            "alignment": 16384
+          },
+          {
+            "offset": 8884496,
+            "vaddr": 8917264,
+            "file_bytes": 232792,
+            "alignment": 16384
+          },
+          {
+            "offset": 9117288,
+            "vaddr": 9166440,
+            "file_bytes": 18824,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ],
+        "required_exports_present": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ]
+      },
+      {
+        "member": "lib/x86_64/liblinewise_ffi.so",
+        "bytes": 10150136,
+        "sha256": "1137daeb8d0e65791a1225a6ab795ead16438d8d2ecacb8671b6fa622141d735",
+        "data_offset": 79282176,
+        "compression": "STORED",
+        "elf_machine": 62,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "file_bytes": 2387016,
+            "alignment": 16384
+          },
+          {
+            "offset": 2387072,
+            "vaddr": 2403456,
+            "file_bytes": 7497664,
+            "alignment": 16384
+          },
+          {
+            "offset": 9884736,
+            "vaddr": 9917504,
+            "file_bytes": 244200,
+            "alignment": 16384
+          },
+          {
+            "offset": 10128944,
+            "vaddr": 10178096,
+            "file_bytes": 18872,
+            "alignment": 16384
+          }
+        ],
+        "required_exports": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ],
+        "required_exports_present": [
+          "Java_dev_linewise_media_LocalCtc_alignNative",
+          "Java_dev_linewise_media_LocalCtc_bindRuntimeNative",
+          "Java_dev_linewise_media_LocalCtc_cancelNative",
+          "Java_dev_linewise_media_LocalCtc_inspectNative",
+          "Java_dev_linewise_media_LocalCtc_releaseNative"
+        ]
+      }
+    ],
+    "notice_assets": [
+      {
+        "member": "assets/onnxruntime-1.22.0/LICENSE.txt",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+        "exact_bytes_equal": true
+      },
+      {
+        "member": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+        "exact_bytes_equal": true
+      }
+    ],
+    "gradle_pinned_1_22_0": true,
+    "source_refs": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\apps\\linewise_app\\android\\app\\build.gradle.kts",
+        "bytes": 3951,
+        "sha256": "7a2d3d59a7456931eb099c3e60be22e423cbebe64bf9e9bb2bcd4db66dea2803"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaChannel.kt",
+        "bytes": 7430,
+        "sha256": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\LICENSE.txt",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\official-source\\LICENSE",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\official-source\\ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      }
+    ],
+    "gradle_keep_only_two_ort_files": true,
+    "gradle_keep_patterns": [
+      "**/libonnxruntime.so",
+      "**/libonnxruntime4j_jni.so"
+    ]
+  },
+  "tracked_input_count": 946,
+  "prior_file_count": 3832,
+  "prior_files_unchanged": true,
+  "limits": [
+    "Does not replace baseline manifest/signature/all-source/Whisper identity gates",
+    "No actual loader, ORT API/Session/model, Android lifecycle or phone validation",
+    "Notice byte identity does not establish complete license compliance"
+  ]
+}

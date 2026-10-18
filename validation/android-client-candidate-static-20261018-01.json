@@ -1,0 +1,111 @@
+{
+  "status": "passed_static_checks_only",
+  "passed": true,
+  "candidate_commit": "a1ef6130af1133e3d07b65122228e9559abb3347",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01",
+  "source_clean": true,
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-android-a1ef6130.apk",
+    "bytes": 130258072,
+    "sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e"
+  },
+  "owner_build_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-build-result-01.json",
+    "bytes": 3179,
+    "sha256": "d4fcbf5379e69e573cb82d76ff37db6a3552e4662932ca80eeffe4a0b7934cd7"
+  },
+  "owner_build_exit_code": 0,
+  "owner_exit_code": 0,
+  "baseline_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-baseline-static-result-01.json",
+    "bytes": 33595,
+    "sha256": "ab96008f615cebc6f864b11d6f20b709dfb55595c55030ceaa14653ab0d49666"
+  },
+  "ort_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-ort-static-result-01.json",
+    "bytes": 25106,
+    "sha256": "997381df95a159539c3278cd9befedeecec7d2a353d6d282235c2b0bd1aeb7f9"
+  },
+  "notice_result": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-notice-static-result-01.json",
+    "bytes": 20176,
+    "sha256": "58fe5ad69db05f7959479cedb69362a38f1c254ed439485e1205e876113eb198"
+  },
+  "source_correspondence_confirmed": false,
+  "unresolved": [
+    {
+      "platform": "windows",
+      "id": "producer-recipe",
+      "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+    },
+    {
+      "platform": "windows",
+      "id": "static-dependencies-and-dirty",
+      "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+    },
+    {
+      "platform": "windows",
+      "id": "corresponding-source",
+      "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+    },
+    {
+      "platform": "android",
+      "id": "actual-checkout-and-dirty",
+      "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+    },
+    {
+      "platform": "android",
+      "id": "toolchain-and-link-map",
+      "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+    },
+    {
+      "platform": "android",
+      "id": "corresponding-source",
+      "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+    },
+    {
+      "platform": "windows",
+      "id": "angle-transitive-notice-mapping",
+      "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+    },
+    {
+      "platform": "all",
+      "id": "complete-notice-and-license-choice",
+      "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+    }
+  ],
+  "checker_actual_execution_receipts": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-baseline-execution-01.json",
+      "bytes": 1574,
+      "sha256": "0c87f8b28527b1703be3772b08702043847d8b9f3c48e24c5d5b5f2a25594621"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\ort-checker-actual-exit-01.json",
+      "bytes": 1658,
+      "sha256": "bbd0a9d913ec9d06ed6a9dc0fd20e633c114416f1ccb010dbea6c54b505b0ffc"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-notice-execution-01.json",
+      "bytes": 1567,
+      "sha256": "db8d90a14025b6caa8b9b5dcf96b55f7e512de3b816b0c5a61157d4880397ff2"
+    }
+  ],
+  "merge_source": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\merge_android_static.py",
+    "bytes": 7356,
+    "sha256": "727a8a955053fcc6635f95cf44a1c6eddfc9ba9d66395db59221530de88de6f4"
+  },
+  "recorded_at_utc": "2026-10-18T06:54:21.948663+00:00",
+  "baseline_scope": "Independent baseline host-only static source/manifest/ELF/ZIP/public-signature checks; NOT complete ORT/JNI/application/runtime/device acceptance.",
+  "scope": "Three independently completed host static verdicts bound to the SAME new APK,946-source fixed commit and actual owner build result. No runtime/device acceptance.",
+  "distribution_identity_confirmed": false,
+  "device_or_adb_used": false,
+  "model_started": false,
+  "limitations": [
+    "Static merge does not execute any checker or create missing evidence.",
+    "No actual default launch/API3 handshake, LocalCtc JNI invocation, ORT Session, alignment, device, cancellation, performance or memory acceptance.",
+    "Development signing and notification byte matching do not establish distribution identity or legal approval.",
+    "SkipChecks build links separate regression receipts; no new full regression claim."
+  ]
+}
