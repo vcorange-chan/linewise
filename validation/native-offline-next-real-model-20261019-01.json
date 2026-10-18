@@ -76,7 +76,56 @@
       "minimum_word_confidence": 0.9300899,
       "peak_working_set_bytes": 793333760.0,
       "memory_samples": 179,
-      "acoustic_ranges": null,
+      "acoustic_ranges": {
+        "recipe": "silero-onnx-16k-512-context64-state2x1x128-v1:word-anchors-silero-quiet-neighbour-v1",
+        "model_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "policy": {
+          "minimum_padding_ms": 50,
+          "preferred_padding_ms": 100,
+          "maximum_padding_ms": 150,
+          "minimum_quiet_ms": 32,
+          "speech_threshold_milli": 500
+        },
+        "sentences": [
+          {
+            "evidence": {
+              "start_ms": 122,
+              "end_ms": 402
+            },
+            "playback": {
+              "start_ms": 22,
+              "end_ms": 402
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 1362,
+              "end_ms": 2842
+            },
+            "playback": {
+              "start_ms": 1262,
+              "end_ms": 2842
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 3822,
+              "end_ms": 5922
+            },
+            "playback": {
+              "start_ms": 3722,
+              "end_ms": 6049
+            },
+            "issues": []
+          }
+        ]
+      },
       "window_seams": null
     },
     {
@@ -142,7 +191,280 @@
       "minimum_word_confidence": 0.83344644,
       "peak_working_set_bytes": 1106305024.0,
       "memory_samples": 231,
-      "acoustic_ranges": null,
+      "acoustic_ranges": {
+        "recipe": "silero-onnx-16k-512-context64-state2x1x128-v1:word-anchors-silero-quiet-neighbour-v1",
+        "model_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "policy": {
+          "minimum_padding_ms": 50,
+          "preferred_padding_ms": 100,
+          "maximum_padding_ms": 150,
+          "minimum_quiet_ms": 32,
+          "speech_threshold_milli": 500
+        },
+        "sentences": [
+          {
+            "evidence": {
+              "start_ms": 922,
+              "end_ms": 1182
+            },
+            "playback": {
+              "start_ms": 822,
+              "end_ms": 1182
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 2142,
+              "end_ms": 3642
+            },
+            "playback": {
+              "start_ms": 2042,
+              "end_ms": 3642
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 4622,
+              "end_ms": 6722
+            },
+            "playback": {
+              "start_ms": 4522,
+              "end_ms": 6849
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 7682,
+              "end_ms": 7962
+            },
+            "playback": {
+              "start_ms": 7582,
+              "end_ms": 7962
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 8922,
+              "end_ms": 10402
+            },
+            "playback": {
+              "start_ms": 8822,
+              "end_ms": 10402
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 11402,
+              "end_ms": 13482
+            },
+            "playback": {
+              "start_ms": 11302,
+              "end_ms": 13482
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 14462,
+              "end_ms": 14722
+            },
+            "playback": {
+              "start_ms": 14362,
+              "end_ms": 14722
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 15682,
+              "end_ms": 17162
+            },
+            "playback": {
+              "start_ms": 15582,
+              "end_ms": 17162
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 18162,
+              "end_ms": 20242
+            },
+            "playback": {
+              "start_ms": 18062,
+              "end_ms": 20385
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 21222,
+              "end_ms": 21482
+            },
+            "playback": {
+              "start_ms": 21122,
+              "end_ms": 21482
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 22442,
+              "end_ms": 23922
+            },
+            "playback": {
+              "start_ms": 22342,
+              "end_ms": 23922
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 24922,
+              "end_ms": 27002
+            },
+            "playback": {
+              "start_ms": 24822,
+              "end_ms": 27137
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 27982,
+              "end_ms": 28242
+            },
+            "playback": {
+              "start_ms": 27882,
+              "end_ms": 28242
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 29202,
+              "end_ms": 30682
+            },
+            "playback": {
+              "start_ms": 29102,
+              "end_ms": 30682
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 31682,
+              "end_ms": 33782
+            },
+            "playback": {
+              "start_ms": 31582,
+              "end_ms": 33921
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 34742,
+              "end_ms": 35002
+            },
+            "playback": {
+              "start_ms": 34642,
+              "end_ms": 35002
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 35962,
+              "end_ms": 37442
+            },
+            "playback": {
+              "start_ms": 35862,
+              "end_ms": 37442
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 38442,
+              "end_ms": 40542
+            },
+            "playback": {
+              "start_ms": 38342,
+              "end_ms": 40673
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 41502,
+              "end_ms": 41762
+            },
+            "playback": {
+              "start_ms": 41402,
+              "end_ms": 41762
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 42742,
+              "end_ms": 44222
+            },
+            "playback": {
+              "start_ms": 42642,
+              "end_ms": 44222
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 45202,
+              "end_ms": 47302
+            },
+            "playback": {
+              "start_ms": 45102,
+              "end_ms": 47425
+            },
+            "issues": []
+          }
+        ]
+      },
       "window_seams": [
         {
           "boundary_ms": 20000,
