@@ -1,0 +1,220 @@
+{
+  "recorded_utc": "2026-10-18T05:14:23.914553+00:00",
+  "status": "passed_android_host_static_checks_only",
+  "candidate_commit": "35a8c1b520c925e8b8e00c1d04c7904d714f3b1e",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01",
+  "source_inputs_verified": 929,
+  "prior_files_preserved": 2802,
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\target\\geek-release\\OMP-geek-android-35a8c1b5.apk",
+    "bytes": 130258072,
+    "sha256": "1fa194323e61645e8a1518fe9b12064ba835153c7f15b6c89521c0c3659492bd"
+  },
+  "manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\target\\geek-release\\manifest-35a8c1b5-Android.json",
+    "bytes": 22408,
+    "sha256": "0fc2991fe8c00f8e498a08c2f9f520f204a526e2d1896cc8231c6e856e489120"
+  },
+  "actual_build_owner_exit_code": 0,
+  "actual_checker_exit_codes": {
+    "baseline": 0,
+    "ORT": 0,
+    "notices": 0,
+    "merge": 0
+  },
+  "checks": {
+    "native_libraries": 18,
+    "all_native_ELF_and_STORED_ZIP_alignment_16KiB": true,
+    "native_bytes_match_this_build_outputs": true,
+    "official_ORT_members": 4,
+    "CTC_JNI_defined_dynamic_symbols_per_ABI": 5,
+    "bundle_file_count_including_catalog": 26,
+    "all_bundle_files_equal_fixed_source": true,
+    "android_runtime_bindings": [
+      {
+        "entry": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1"
+      },
+      {
+        "entry": "lib/x86_64/libmpv.so",
+        "bytes": 15816336,
+        "sha256": "f030e9a1a4d4664e89d7160a3d4528cd5875ee023ff6262e16e95aac28ffaec5"
+      }
+    ],
+    "windows_runtime_actual_checked": false,
+    "windows_runtime_catalog_declaration": [
+      {
+        "entry": "libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      }
+    ],
+    "AOT_default_loader_API3_source_verified": true,
+    "public_certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ]
+  },
+  "source_correspondence_confirmed": false,
+  "unresolved": [
+    {
+      "platform": "windows",
+      "id": "producer-recipe",
+      "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+    },
+    {
+      "platform": "windows",
+      "id": "static-dependencies-and-dirty",
+      "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+    },
+    {
+      "platform": "windows",
+      "id": "corresponding-source",
+      "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+    },
+    {
+      "platform": "android",
+      "id": "actual-checkout-and-dirty",
+      "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+    },
+    {
+      "platform": "android",
+      "id": "toolchain-and-link-map",
+      "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+    },
+    {
+      "platform": "android",
+      "id": "corresponding-source",
+      "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+    },
+    {
+      "platform": "windows",
+      "id": "angle-transitive-notice-mapping",
+      "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+    },
+    {
+      "platform": "all",
+      "id": "complete-notice-and-license-choice",
+      "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+    }
+  ],
+  "distribution_identity_confirmed": false,
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\root-independent-review-01.json",
+      "bytes": 881,
+      "sha256": "fbce89c4bbed8601f1b992feaa0b8c26da63e49624c150b784a0231405f2c5aa"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\fixed-source.json",
+      "bytes": 1771,
+      "sha256": "7dd5bdb5182a39443eeb94ae68b95147765d9e4f09ca99901ef4b00194120f41"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\tracked-inputs.json",
+      "bytes": 172126,
+      "sha256": "d7523a9d7e85300e7a314d8ecbf32afaba5cbf24f2fff1835d08e0bca15e75c6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\preserved-files.json",
+      "bytes": 698493,
+      "sha256": "3dc65851a5617d22fcfd16d47b4c88b2591aa98f5bf0cc31424466ed03359385"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\jni-preparation.json",
+      "bytes": 13027,
+      "sha256": "ff0550bc29f1ab3a2e6fa320572a4e373840a51198d11dcd71f382020810a48d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-build-result-01.json",
+      "bytes": 3186,
+      "sha256": "25d542e4f36cb94d58905a81b9eff7f067bed539b3ed55f3c6c0503d97598dda"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-build-01.log",
+      "bytes": 27162,
+      "sha256": "066c80f501711a1f620645f1536879d27ac085136e9381d69c9c905beb7a2b29"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\build_candidate_template.py",
+      "bytes": 13161,
+      "sha256": "696d3756ec998666361e2b17b07158dd899ce5e83d9a25c9548f7b2338f1c890"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-static-result-01.json",
+      "bytes": 5543,
+      "sha256": "3627c585e9950793cf9d586eb2b21a8fd11a7e0c0dfbfde3636c752a46f72765"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-merge-execution-01.json",
+      "bytes": 1558,
+      "sha256": "a62887b09fa80bb669a964b6e2eb42e93c53f6f96ae659ecb76acc042ad59548"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-baseline-static-result-01.json",
+      "bytes": 33634,
+      "sha256": "990aaccd069fa142b6f5bf80cadf7877fbda693e8e01b675580893ea4d79b4ef"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-ort-static-result-01.json",
+      "bytes": 25114,
+      "sha256": "c773108905ab6e0d7c532b87db8b66f02f5308b7b135c9fb9e597a9412f39cca"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-notice-static-result-01.json",
+      "bytes": 20184,
+      "sha256": "8643d702826c61e12fd5387200b312f993481cf142b3131123a3b69484917c61"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-baseline-execution-01.json",
+      "bytes": 1579,
+      "sha256": "0a45752c10a270faf36d305dc66607cf3423dea70cfb8b4d8880ca6dc12aee6f"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\ort-checker-actual-exit-01.json",
+      "bytes": 1663,
+      "sha256": "ab117f4eda71d60ef8739e4a95c9f43e9fef725229770cdbee1126874f043ebd"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-notice-execution-01.json",
+      "bytes": 1572,
+      "sha256": "d452b63226d2b48eb9f8e67309fd900c46f28bc786bb6967b24839034cdda8d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\android-static-preparation-01.json",
+      "bytes": 2904,
+      "sha256": "fa9e55aaf380c1f7382cf7204602b2025a1f5159240452270de782a1038ec0c6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\verify_android_baseline.py",
+      "bytes": 21208,
+      "sha256": "cf163d818e519e6797c421b8206755cb0ab506369794bf22845aaec0cbe9b0a8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\verify_ort_apk.py",
+      "bytes": 16113,
+      "sha256": "6c339687fd6ea9e0809d1b3c9815ab746a7fd38882b5eac596c201adab2d3b31"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\verify_android_notices.py",
+      "bytes": 9464,
+      "sha256": "60e60fd1eb54db0ad0b647f89924456fb2905fb3e47a0c79cbe70479d21e6f14"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\merge_android_static.py",
+      "bytes": 7356,
+      "sha256": "40021eb4b86026403854ea1e7a626ce086f816b3ce37a2edfdfb4376dfdb64be"
+    }
+  ],
+  "archiver": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-release-preparation-20261018-01\\archive_android_notice_static.py",
+    "bytes": 10153,
+    "sha256": "0c8ff1116f8985a7de8ea6ed7321de91d75224e12175387b7b108791c949c2bc"
+  },
+  "limitations": [
+    "Actual host packaging/static checks only; no installation, default launch, JNI/ORT Session/model, device, cancellation, performance or memory acceptance.",
+    "Android playback bytes were checked; Windows binding here is a declaration only, requiring separate Windows package verification.",
+    "Notice matching does not resolve eight producer-source facts, supply complete corresponding source, or give legal/distribution approval.",
+    "SkipChecks build does not claim to rerun separately identified regressions."
+  ]
+}
