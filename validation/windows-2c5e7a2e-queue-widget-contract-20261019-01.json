@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "purpose": "Cancellation and ambiguous-result recovery through real Flutter widgets, Rust FFI and private SQLite",
+  "actual_status": "passed_with_explicit_scope_limits",
+  "fixed_native_commit": "2c5e7a2e",
+  "test_source_head": "c5a4c04b0c3fbc774eabaa0a0b5af2319201a867",
+  "production_source_difference": "Only three pre-existing whitespace-only lines in generated workspace_events.freezed.dart differ from fixed 2c5 production Dart; captured in the unchanged 92-input snapshot. Not edited or committed by this batch.",
+  "actual_dll": {
+    "path": "target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/linewise_ffi.dll",
+    "bytes": 12592128,
+    "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+  },
+  "attempts": [
+    {
+      "original_exec": "72013",
+      "actual_exit": 1,
+      "directory": "target/queue-widget-native-2c5-20261019-01",
+      "stage": "single-file analyzer before widget/native/HTTP execution",
+      "cause": "Two skip argument bool typing errors and two missing-braces style infos in new test fixture",
+      "correction": "Only test fixture typing and braces fixed; no production or business assertion changes",
+      "preserved": true
+    },
+    {
+      "original_exec": "63857",
+      "actual_exit": 0,
+      "directory": "target/queue-widget-native-2c5-20261019-02",
+      "started_utc": "2026-10-18T18:42:51.1356443Z",
+      "ended_utc": "2026-10-18T18:43:25.6503105Z",
+      "phases": [
+        {
+          "phase": "targeted_analyze",
+          "actual_exit": 0
+        },
+        {
+          "phase": "actual_widget_ffi_tests",
+          "actual_exit": 0
+        }
+      ],
+      "test_bodies_passed": 2,
+      "test_bodies_failed": 0,
+      "test_bodies_skipped": 0,
+      "hidden_loading_setup_teardown_excluded": 3,
+      "machine_done_success": true
+    }
+  ],
+  "source_identity": {
+    "actual_inputs": 92,
+    "includes": "All actual lib/test Dart, pubspec yaml/lock and actual DLL",
+    "before_after_unchanged": true
+  },
+  "cases": [
+    {
+      "name": "cancel-ui-fifo-session-reopen",
+      "passed": true,
+      "actual_route": "ProcessingJobsPanel stop tap -> WorkspaceController -> actual NativeWorkspaceApi/Rust queue",
+      "first_before": "active",
+      "second_before": "queued",
+      "first_after": "cancelled",
+      "cancel_requested": true,
+      "first_at_second_dispatch": "cancelled",
+      "second_after": "completed",
+      "third_after_new_session": "completed",
+      "worker_owner_before": "ffi-30280-0",
+      "worker_owner_after": "ffi-30280-1",
+      "owner_term_before": 1,
+      "owner_term_after": 2,
+      "http_requests": 3,
+      "after_reopen_counts": {
+        "processing_jobs": 3,
+        "tasks": 3,
+        "task_dispatch": 3,
+        "dispatch_attempt_audit": 6,
+        "checkpoints": 8,
+        "raw_responses": 2,
+        "materials": 2
+      },
+      "evidence": "target/queue-widget-native-2c5-20261019-02/evidence/cancel-reopen/case.json"
+    },
+    {
+      "name": "unknown-ui-resume-does-not-resend",
+      "passed": true,
+      "required_stage": "group_fragments",
+      "peer_failure": "Complete request body received; peer socket closed without response",
+      "actual_route": "ProcessingJobsPanel resume tap -> WorkspaceController -> actual Rust original-job resume",
+      "before_state": "needs_manual",
+      "after_state": "needs_manual",
+      "failure": {
+        "code": "dispatch_ambiguous",
+        "kind": "ambiguous",
+        "task_id": "4598483cedcc5fc65c62fce3a6f0dfb051e65fac32ae50de8623e539215dbc84"
+      },
+      "revision_before": 3,
+      "revision_after": 6,
+      "http_requests": 1,
+      "before_counts": {
+        "processing_jobs": 1,
+        "tasks": 1,
+        "task_dispatch": 1,
+        "dispatch_attempt_audit": 2,
+        "checkpoints": 2,
+        "raw_responses": 0,
+        "materials": 0
+      },
+      "after_counts": {
+        "processing_jobs": 1,
+        "tasks": 1,
+        "task_dispatch": 1,
+        "dispatch_attempt_audit": 2,
+        "checkpoints": 2,
+        "raw_responses": 0,
+        "materials": 0
+      },
+      "dispatch_audit_unchanged": true,
+      "raw_unchanged": true,
+      "evidence": "target/queue-widget-native-2c5-20261019-02/evidence/unknown-retry/case.json"
+    }
+  ],
+  "resource_and_data_boundaries": {
+    "models_run": 0,
+    "real_external_api_calls": 0,
+    "installed_gui_used": false,
+    "formal_user_database_used": false,
+    "production_changes": 0,
+    "python": "Development-test-only read-only SQLite oracle, not product runtime",
+    "retained": "Private test SQLite, raw response hashes, dispatch audit, checkpoints and loopback request evidence"
+  },
+  "limits": [
+    "Widget/controller plus actual Rust FFI/SQLite integration, not installed Windows or Android GUI acceptance.",
+    "Session close/reopen creates a new real Rust worker owner and term; it is not OS process kill/cold GUI launch.",
+    "No synthetic Interrupted state or Interrupted+cancel_requested crash-window acceptance.",
+    "No native ASR stage is executed; no model or native-stage exit proof is inferred from remote HTTP job settlement.",
+    "No playback, microphone, real provider quality or real account credential acceptance.",
+    "Global checkpoints remain 48/65; this evidence does not independently close the complete installed-client cancellation/recovery checkpoint."
+  ],
+  "artifacts": [
+    {
+      "path": "apps/linewise_app/test/native_queue_widget_contract_test.dart",
+      "bytes": 18098,
+      "sha256": "c9791536a51d59d09e1a07c714b1ba5beb2346bd5c56787a9255cf6515b22d68"
+    },
+    {
+      "path": "target/run-queue-widget-native-2c5.ps1",
+      "bytes": 3048,
+      "sha256": "72a08d30e22474117f12fa21f1414c52c48178a94224e227cf4294f30641d9bf"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/result.json",
+      "bytes": 431,
+      "sha256": "da6d2edf2274e86e8e3519e8a72612c2fe8fadde2eca591f1b731521117e09c6"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/inputs-before.json",
+      "bytes": 20950,
+      "sha256": "9fd1d4745735bc0329fdeeba1521d2bd444e9f104065e44ed2f2b70b87ae18eb"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/inputs-after.json",
+      "bytes": 20950,
+      "sha256": "9fd1d4745735bc0329fdeeba1521d2bd444e9f104065e44ed2f2b70b87ae18eb"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/analyze.log",
+      "bytes": 98,
+      "sha256": "3e6caedbf637afe28a6575144dc56ddd99a95e3eb9c86462ec2d71521323cf72"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/tests.machine.jsonl",
+      "bytes": 2928,
+      "sha256": "582e36122669564cf718ea464baffe1621d6f6bd9382e321a1c2961a515759b3"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/tests.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/evidence/summary.json",
+      "bytes": 27561,
+      "sha256": "7d8dade9233a5b6ea69eb3782c8beb57bac184a9dc4e587704688a4876627696"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/evidence/cancel-reopen/case.json",
+      "bytes": 17591,
+      "sha256": "35c6350fa129208dbbc91322cd6377614e0e882eee2cabddbbcfa986439c4573"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-02/evidence/unknown-retry/case.json",
+      "bytes": 6892,
+      "sha256": "c66b66fbc389ceb7439159b46592443c6835a688313c9babc57e32363420a239"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-01/result.json",
+      "bytes": 349,
+      "sha256": "2375d3520af35af214eb379e486dd1f8994512ebcab9b72f2a5cb2e93f7b285c"
+    },
+    {
+      "path": "target/queue-widget-native-2c5-20261019-01/analyze.log",
+      "bytes": 836,
+      "sha256": "8204c6fa1fff117bf6b97d5007d5fff0efc868be4f14fb73ee009ec7c9cfd37a"
+    }
+  ]
+}
