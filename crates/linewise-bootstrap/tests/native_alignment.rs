@@ -303,6 +303,20 @@ fn run_host_wav_alignment(acoustic: bool) {
             )
             .unwrap()
         );
+        let rerendered = linewise_bootstrap::media::attach_pcm(
+            &app_guard,
+            material,
+            std::path::Path::new(&assets.raw_audio_path),
+            &root.join("rerendered-media"),
+            &ProcessControl::default(),
+        )
+        .unwrap();
+        assert_eq!(rerendered.acoustic_boundaries, assets.acoustic_boundaries);
+        assert_eq!(
+            rerendered.acoustic_media_identity,
+            assets.acoustic_media_identity
+        );
+        assert_eq!(native.align.load(Ordering::SeqCst), 1);
         let snapshot = app_guard
             .playback(
                 material,
