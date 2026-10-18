@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **下一版Windows隔离预览已完成，第一版不动。** `codex/native-release-preview`包源码6899074、交接67b3fe4，原54614实际0；1130固定输入不变，Flutter234/0/32及analyze0，打包/安装器/解包65成员摘要/PE门均0。只在`OMP/working/native-release-preview/target/geek-release`，未安装、未启动App/模型、未碰用户库或合main；schema20隔离说明随包。803全量与后续测试alias/strict组合证据仍分别记源快照。正式收条在独立树`validation/native-release-preview-windows-20261019-01.json`；分支表见`validation/tasks/native-offline-next-isolation-20261019.md`。SDK并行路径实际可用；Cargokit canonical manifest差异仍造成一次项目Rust重编，已保留两DLL摘要，没有伪称全缓存命中。
+
 - **固定首版新增窄窗口与资源观察。** 已安装Windows在594/430像素宽检查导入、进度、设置和学习页，滚动/换行/答题框/保存动作可达；已恢复原1268×714窗口与第2句连续暂停。另原8239进程观察实际退出0：60分钟61次采样均响应，同PID/出生时间，最后约7分钟有上述布局操作，不写成纯空闲或长任务内存结论。正式收条`validation/windows-2c5e7a2e-installed-{compact-layout,resource-observation}-20261019-01.json`，提交c9c6db9/d3decee。清洗回原文时um仍可能计漏写，不能宣称所有语气词已全局免责（20b9345）。PROGRESS已前置当前48/65和六阶段条形，65个勾选/历史段落原样保留。
 
 - **并行调度更正：Flutter启动锁不等于整段测试独占SDK。** 直接核对本机SDK：`flutter_command_runner.dart`获取cache锁，`flutter_command.dart`约1979在缓存更新/pub后的finally释放，再执行命令。两树/target隔离、锁定同版本且offline时，正常启动互斥后可并行；不得设置FLUTTER_ALREADY_LOCKED、删锁或绕锁，也不能把此结论扩大为共用项目输出/升级SDK仍可并发。据此已撤销等90分钟长测结束的安排，6899074预览在独立树执行正常pub/analyze/test/pack；首版不重建、不安装、不合并。此教训属于agent调度经验，个人错题本待用户醒后询问再决定，不在睡眠时弹问。

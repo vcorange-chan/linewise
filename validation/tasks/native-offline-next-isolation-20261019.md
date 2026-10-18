@@ -12,7 +12,17 @@
 
 预览Rust检查随后收口：`9c953d5`完整workspace **803通过/0失败/18忽略**，旧strict因新增测试helper类型复杂度退出101并保留；`0ff32ee`仅将该测试返回类型改为别名，随后定向8项和完整workspace strict均退出0，1129输入不变，收条提交`c8b2a59`。这是两个源码快照的组合证据，不写成同一次同源全绿。对应独立树`validation/native-release-preview-20261019-{03,04}.json`。后续仅补两处离线构建支持固定为`6899074`，1130输入不变，私有FFI预编译实际退出0；完整Flutter/Windows预览包另验，不把源码验证写成已装包或真实自然模型通过。
 
-原先等90分钟测试结束再用SDK的安排已更正：本机Flutter源码确认cache启动锁在更新/pub后释放，独立项目/target、同锁定版本及offline条件下走正常锁即可并行。因此完整预览driver已启动，不删锁、不设置绕锁环境变量；第一版2c5与用户安装仍不动。新包仍必须实际通过原装箱门，不因并行而跳过。
+原先等90分钟测试结束再用SDK的安排已更正：本机Flutter源码确认cache启动锁在更新/pub后释放，独立项目/target、同锁定版本及offline条件下走正常锁即可并行。完整预览driver随后实际退出0，不删锁、不设置绕锁环境变量；第一版2c5与用户安装仍不动。
+
+**整合后的Windows隔离预览也已构建。** 包固定`6899074`，交接HEAD为`67b3fe4`，1130输入前后不变；pub/analyze及完整Flutter234通过/0失败/32环境跳过，原装箱门、安装器、ZIP解压65文件逐摘要与PE检查均通过。产物仅在独立树`target/geek-release`，未启动或安装App、未运行模型、未访问用户库、未合主线；schema20仍不能当作首版schema19的无条件升级/回退包。正式收条是独立树`validation/native-release-preview-windows-20261019-01.json`。Cargokit把manifest由U别名转为实际C路径，导致项目FFI确实重新编译；预编译与入包DLL两摘要均保留，不声称全缓存复用。总新增Windows准备/构建约1.99GiB。
+
+| 独立分支 | 交接HEAD | 用途与边界 |
+| --- | --- | --- |
+| `codex/native-offline-next` | `20a3650` | 原生执行、CTC/Silero、真实合成样本和自然样本失败原件；原包源码b2a87ff |
+| `codex/native-media-preservation` | `b8fffe4` | PCM与材料证据绑定，保留/失效声学范围专项；未单独交付App |
+| `codex/native-release-preview` | `67b3fe4` | 整合首版自动媒体与受限清洗后的控制/完整检查/Windows预览；包源码6899074 |
+
+三树均位于`OMP/working/`对应目录；U仅映射预览树，V和W仍保留原归属。用户醒后验收继续使用首版2c5两端安装版，不从本表选择预览安装器覆盖。
 
 睡眠窗口后续：独立原生分支`b2a87ff`已完成Android ARM64/x86_64实际链接、ELF/16KiB/JNI导出和全部媒体Kotlin编译，267输入前后不变；其Windows原生包按新提交另行冻结构建。另树`codex/native-media-preservation`的`b8fffe4`已验证原始PCM/Material证据绑定与清洗重制保留范围：媒体4项、Native Alignment7项及四crate严格检查均退出0、242输入不变。两个分支**仍未合主线，彼此也未混入冻结安装包**。
 
