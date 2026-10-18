@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "status": "passed_fixed_packaged_headless_media_completion_with_declared_loopback_providers",
+  "fixed_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "existing_evidence": "validation/audio-media-completion-20261019-01.json covers in-process Rust IO; this batch adds delivered binary public RPC and actual HTTP adapter integration, not another compiler run.",
+  "binary_provenance": "validation/windows-2c5e7a2e-native-contract-20261019-01.json identifies this same fixed headless SHA.",
+  "actual_inputs_before": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\packaged_audio_media_completion.py",
+      "bytes": 20595,
+      "sha256": "59d947b5d008233b424614c6a0f447b1701b083a7f6f4c822fe4b104aa0bc64e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\headless-2c5e7a2e\\linewise-headless.exe",
+      "bytes": 11848192,
+      "sha256": "a93b0da15176cab39469b58f1ee041ef979486a4631825def6e5b0facc689f39"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\windows-2c5e7a2e\\unpacked\\tools\\ffmpeg.exe",
+      "bytes": 124936704,
+      "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\windows-2c5e7a2e\\unpacked\\tools\\ffprobe.exe",
+      "bytes": 124771840,
+      "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\crates\\linewise-bootstrap\\tests\\audio_media_completion.rs",
+      "bytes": 14161,
+      "sha256": "dc1b4244c20e5cd7234066a7d4680cc150f4d9bfc499e168279dbed9ec1397e7"
+    }
+  ],
+  "input_count": 5,
+  "inputs_before_after_unchanged": true,
+  "execution": {
+    "actual_exit": 0,
+    "tool_chunk_id": "fea77c",
+    "session_id": null,
+    "explanation": "Synchronous exec returned actual exit0; no running-session handle was allocated.",
+    "started_utc": "2026-10-18T19:07:30Z",
+    "ended_utc": "2026-10-18T19:07:31Z",
+    "actor_exits": [
+      {
+        "pid": 44148,
+        "actual_exit": 0,
+        "reader_joined": true
+      },
+      {
+        "pid": 36676,
+        "actual_exit": 0,
+        "reader_joined": true
+      },
+      {
+        "pid": 18548,
+        "actual_exit": 0,
+        "reader_joined": true
+      }
+    ]
+  },
+  "preserved_failed_attempts": [
+    {
+      "directory": "target/packaged-audio-media-2c5-20261019-01",
+      "tool_chunk_id": "22e66a",
+      "actual_exit": 1,
+      "cause": "New fixture incorrectly required the timestamp granularity array to contain only word. Actual adapter correctly also requested segment. Fixture threw HTTP500; original job retained dispatch_ambiguous.",
+      "correction": "Only fixture accepted word alongside segment; private failed DB/UUID never resumed."
+    },
+    {
+      "directory": "target/packaged-audio-media-2c5-20261019-02",
+      "tool_chunk_id": "95b3ba",
+      "actual_exit": 1,
+      "cause": "New chat fixture omitted finish_reason=stop. Actual product saved then correctly rejected the incomplete reply; processing_requires_review.",
+      "correction": "Only fixture envelope completed using existing HTTP contract. Final attempt used fresh private DB and newly allocated UUIDs; earlier raw evidence not edited."
+    }
+  ],
+  "synthetic_input": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\packaged-audio-media-2c5-20261019-03\\synthetic-nonzero.wav",
+    "bytes": 32044,
+    "sha256": "cbdb9c979eebb997038440983d57a1731d3b9b82ed882a6195638dd76d477f65"
+  },
+  "input_route": {
+    "command": "audio_source",
+    "media": "1 second mono signed16 PCM WAV, 16000 Hz, each of 16000 samples is 1200",
+    "source_unchanged": true,
+    "decoder": "Existing valid-WAV fast path; FFmpeg/FFprobe identities captured but not invoked by this PCM route.",
+    "public_transport": "Delivered headless workspace_command queue_submit/queue_get/queue_resume plus course projection",
+    "manual_attach_audio_calls": 0
+  },
+  "import": {
+    "request_id": "01a15069-7379-703b-8770-eb75314cee97",
+    "state": "completed",
+    "new_material_id": "cbdb9c979eebb997038440983d57a1731d3b9b82ed882a6195638dd76d477f65",
+    "automatic_media_assets_created": true,
+    "raw_and_clean_initial_pcm_equal": true,
+    "mute_spans_initial": [],
+    "counts": {
+      "processing_jobs": 1,
+      "tasks": 2,
+      "task_dispatch": 2,
+      "dispatch_attempt_audit": 4,
+      "checkpoints": 6,
+      "raw_responses": 2,
+      "materials": 1,
+      "material_media": 1
+    },
+    "cloud_adapter": "Actual OpenAI multipart adapter against numeric-loopback fixture; exact supplied ASR reply stored by hash",
+    "initial_raw_sha256": "cbdb9c979eebb997038440983d57a1731d3b9b82ed882a6195638dd76d477f65"
+  },
+  "controlled_private_failure": {
+    "request_id": "01a15069-7379-7147-8a03-98e7c64d618b",
+    "injection": "After import, replace only private retained raw.wav with invalid WAV bytes. No production/user data changed.",
+    "state": "needs_manual",
+    "failure": {
+      "code": "media.preparation_failed",
+      "kind": "manual",
+      "task_id": null
+    },
+    "completion_receipt_published": false,
+    "translation_retained": "Hello translation.",
+    "clean_text_retained": "we can hear this.",
+    "counts": {
+      "processing_jobs": 2,
+      "tasks": 5,
+      "task_dispatch": 5,
+      "dispatch_attempt_audit": 10,
+      "checkpoints": 15,
+      "raw_responses": 5,
+      "materials": 1,
+      "material_media": 1
+    },
+    "next_action": "Close actor1 normally, restore original private raw bytes, open new process and resume same request UUID."
+  },
+  "cold_process_resume": {
+    "request_id": "01a15069-7379-7147-8a03-98e7c64d618b",
+    "state": "completed",
+    "generation": 2,
+    "raw_identity": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\packaged-audio-media-2c5-20261019-03\\private.sqlite.inputs\\01a15069-7379-703b-8770-eb75314cee97\\media\\b34836b5173406e67d4a9033c088eded5e2c8d6323b8616335f486b70aa2050a-1792350451087552400\\raw.wav",
+      "bytes": 32044,
+      "sha256": "cbdb9c979eebb997038440983d57a1731d3b9b82ed882a6195638dd76d477f65"
+    },
+    "clean_identity": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\packaged-audio-media-2c5-20261019-03\\private.sqlite.inputs\\01a15069-7379-703b-8770-eb75314cee97\\media\\b34836b5173406e67d4a9033c088eded5e2c8d6323b8616335f486b70aa2050a-1792350451087552400\\clean.wav",
+      "bytes": 32044,
+      "sha256": "adce21a7afc1fc7b38964890811dcdb91aeb8007d290d919e3ebf51c07127b75"
+    },
+    "contract": {
+      "source_pcm_samples": 16000,
+      "rendered_pcm_samples": 16000,
+      "sample_rate_hz": 16000,
+      "mute_spans": {
+        "spans": [
+          {
+            "start_ms": 150,
+            "end_ms": 350,
+            "reason": "filler"
+          }
+        ]
+      }
+    },
+    "all_contract_mute_samples_zero": true,
+    "sample_12800_and_15200_still_1200": true,
+    "raw_responses_and_audit_equal_to_failure": true,
+    "counts": {
+      "processing_jobs": 2,
+      "tasks": 5,
+      "task_dispatch": 5,
+      "dispatch_attempt_audit": 10,
+      "checkpoints": 15,
+      "raw_responses": 5,
+      "materials": 1,
+      "material_media": 1
+    }
+  },
+  "third_process_same_uuid_replay": {
+    "import_state": "completed",
+    "prepare_state": "completed",
+    "both_original_results_unchanged": true,
+    "raw_responses_audit_and_counts_unchanged": true,
+    "http_count": 5
+  },
+  "actual_http": {
+    "operation_counts": {
+      "file_asr": 1,
+      "group_fragments": 1,
+      "rewrite_sentence": 1,
+      "verify_equivalence": 1,
+      "translate": 1
+    },
+    "after_failure": 5,
+    "after_cold_resume": 5,
+    "after_third_process_replay": 5,
+    "all_endpoints": "127.0.0.1 ephemeral local HTTP",
+    "credentials": "Synthetic fixture only; never user credentials",
+    "raw_evidence": "Response bytes/hash retained and compared before/after recovery; this run does not independently time raw transaction versus parsing."
+  },
+  "runtime_boundaries": {
+    "models_run": 0,
+    "external_network_calls": 0,
+    "user_database_or_media_used": false,
+    "gui_or_flutter_sdk_used": false,
+    "production_source_changes": 0,
+    "development_driver": "Python standard-library test driver, not copied into the product or required from users."
+  },
+  "limits": [
+    "Declared ASR words/timestamps and text responses validate adapters and media integration only; no real vendor ASR/alignment/semantic quality claim.",
+    "This is the actual headless public entrypoint, not actual FFI, installed Windows GUI or Android acceptance.",
+    "Audio samples are synthetic nonzero PCM, not human speech or listening evidence.",
+    "Normal exit/new PID proves cold headless-process persistence, not power-loss/OS-kill recovery.",
+    "Only private media corruption is injected; no automatic repeat of unknown or failed prior task is performed.",
+    "WAV fast path intentionally avoids unnecessary decoding; this run does not prove FFmpeg/FFprobe execution.",
+    "Global checkpoints remain 48/65 and human listening remains 0/5; no whole-client checkpoint inferred."
+  ],
+  "artifacts": [
+    {
+      "path": "validation/tools/packaged_audio_media_completion.py",
+      "bytes": 20595,
+      "sha256": "59d947b5d008233b424614c6a0f447b1701b083a7f6f4c822fe4b104aa0bc64e"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/result.json",
+      "bytes": 1158,
+      "sha256": "566a5a64762669097b71ea47fe23fc6ad0c76e2c9d2c8023197d9a876c417d5c"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/inputs-before.json",
+      "bytes": 1257,
+      "sha256": "436df340c61fd0bb14df1be7085d568ccf192d5b8a3ededdc0d30e2f545824aa"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/inputs-after.json",
+      "bytes": 1257,
+      "sha256": "436df340c61fd0bb14df1be7085d568ccf192d5b8a3ededdc0d30e2f545824aa"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/allocated-intents.json",
+      "bytes": 1163,
+      "sha256": "b90d085feec18d476f712511b312597ada8dd18933848cfc53a3a9287b4b0d53"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/http-receipts.json",
+      "bytes": 4968,
+      "sha256": "7d0616ca4d03832d0647a0f2e23ddfc6970ac90b6619ee5bffef0e881674a2de"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/import-terminal.json",
+      "bytes": 568,
+      "sha256": "e6060a591cc541d9800be0f502af5be8fba63dbec1a85e9e5593d7fee1cebab2"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/import-sqlite.json",
+      "bytes": 6708,
+      "sha256": "5dac74d100d2fb55d009a13e2fa29d0224eb93f072d990d3fcf02968d7eecc9c"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/prepare-media-failure.json",
+      "bytes": 23439,
+      "sha256": "37453f834ce8da91d3164d423adb7640c2d83c3de51b280bd8336b50ab406a6a"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/resumed-media.json",
+      "bytes": 24493,
+      "sha256": "f7cf8b301d8b72cd58dbd5d4954aa0599c9e0d135842a657491a103046e9f6d7"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/same-uuid-process-replay.json",
+      "bytes": 23117,
+      "sha256": "9cf03d7e347665a8685c35f00c7b7a7c8ea1c761259cedaa9573aa7ed0dcee14"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03.actual-exit.json",
+      "bytes": 295,
+      "sha256": "f3ed2b13bc32ef5b23d82046221fb8fec1418fb7e1ee60fd95f537750d2e4e2d"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03.stdout.log",
+      "bytes": 363,
+      "sha256": "a4e2d08dc8bdeeb0a02da3dbd2411238e71d788d5860bb297a784cb04e297803"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-1-exit.json",
+      "bytes": 69,
+      "sha256": "1cc0f137f4c16e2d6629e64233bd322ecdee4d7c6097501cf1e69405ce215196"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-1-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-1-requests.jsonl",
+      "bytes": 2841,
+      "sha256": "2ef752cf486bc570983d3a28000cb5e260090c49da6c30483dc170d4b1e503ef"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-1-responses.jsonl",
+      "bytes": 6968,
+      "sha256": "668f897661ae28e1f4b1c06ca601654d119a7a6c64c831f64778bc5809a71256"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-2-exit.json",
+      "bytes": 69,
+      "sha256": "471cac01977e82aa8ed9cd356bf836f540c331d0950c497cda3004910994e118"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-2-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-2-requests.jsonl",
+      "bytes": 949,
+      "sha256": "eb9e3f443f2430a18116a71c19dd7f290878236d45e0146ebfe70e140aece78a"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-2-responses.jsonl",
+      "bytes": 4138,
+      "sha256": "2f436403a26aa6cdd7a8d80951e80b2f878424646430b2da0b67c5753a2d3df8"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-3-exit.json",
+      "bytes": 69,
+      "sha256": "6e127ecdeb19cd1385bdca82b483222b37432ec0e16e51dacadedf1d07ceb72c"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-3-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-3-requests.jsonl",
+      "bytes": 1093,
+      "sha256": "77a6af04f99b62689201da0279b3316852512e6f2223491ce42270b7e5428e5d"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-03/actor-3-responses.jsonl",
+      "bytes": 2250,
+      "sha256": "b34f18b1ed9ef1ea98ab659ce3e280699d36befec6fc32e7c5bfbd0da58a0797"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01/result.json",
+      "bytes": 1563,
+      "sha256": "8fa6a18e8f0e9b543327e655ffa99254054e191ae90763de9c6d4de0ea2ba2e0"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01/http-receipts.json",
+      "bytes": 332,
+      "sha256": "050a9eac1ea77b83dd3196bea1c711b30ab25613464563db1641788813fc7787"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01/inputs-before.json",
+      "bytes": 1257,
+      "sha256": "42dcc80fc6ec575c36b21f3769deea675a48a76cafd3107b996a4e81e6d1f327"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01/inputs-after.json",
+      "bytes": 1257,
+      "sha256": "42dcc80fc6ec575c36b21f3769deea675a48a76cafd3107b996a4e81e6d1f327"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01/actor-1-exit.json",
+      "bytes": 69,
+      "sha256": "352f204fb56a30cc9d1aca4260efac8be7bcfbbefc6228871edf22ba6c97196e"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01.actual-exit.json",
+      "bytes": 295,
+      "sha256": "d2a621facd1ded11aa9697300f94f508b1ad44192849f469d529fbf35ea6861c"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-01.stdout.log",
+      "bytes": 1252,
+      "sha256": "9bc306301345629b8b206b1b15e7b59108985901121f6e3b54aca4ce4d1bf185"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02/result.json",
+      "bytes": 1035,
+      "sha256": "7243eac3a77a9b35708f8a1626965597af54580b0d6a5c4ee544ebb229c6099d"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02/http-receipts.json",
+      "bytes": 2273,
+      "sha256": "41189899bda0daed1277025b580b5df13bbd12d71e4ebee19402da04fa659908"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02/inputs-before.json",
+      "bytes": 1257,
+      "sha256": "2fa83a229c55b92a29de652e6c0c1ff12d25478f4ed9f98cd61e2b34a3c65bad"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02/inputs-after.json",
+      "bytes": 1257,
+      "sha256": "2fa83a229c55b92a29de652e6c0c1ff12d25478f4ed9f98cd61e2b34a3c65bad"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02/actor-1-exit.json",
+      "bytes": 68,
+      "sha256": "9eb29687a83c5b4a76111d6bcff7b20af3001e07840d077f652b75e67e25d485"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02.actual-exit.json",
+      "bytes": 295,
+      "sha256": "fdba07f7b6fbfe58da4569777d851e5b11419cc59f6500756be4db8a479816d8"
+    },
+    {
+      "path": "target/packaged-audio-media-2c5-20261019-02.stdout.log",
+      "bytes": 741,
+      "sha256": "ce9fd9955410cb94cb777b5e9563f579a5a76f83177cf49a707c4af7fa4e0b29"
+    }
+  ]
+}
