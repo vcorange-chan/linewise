@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "status": "msix_path_projection_original_four_jobs_not_proven_lost",
+  "recorded_utc": "2026-10-18T14:59:01.4244226Z",
+  "read_only": true,
+  "package_basis": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+  "current_source_inspected": "269a2cc526684938c5405f85bd16bd1a316b0dc2",
+  "formal_data_directory": "C:/Users/1/AppData/Roaming/dev.linewise/linewise_app/workspace",
+  "prior_evidence": "validation/windows-gui-queue-diagnosis-20261019-01.json",
+  "prior_observation": {
+    "count": 4,
+    "states": [
+      "cancelled",
+      "cancelled",
+      "cancelled",
+      "needs_manual"
+    ],
+    "worker_owner": "ffi-40584-0",
+    "worker_term": 4,
+    "main_before": {
+      "exists": true,
+      "bytes": 4096,
+      "mtime_ns": 1792254016753898100,
+      "sha256": "1fe8f6113488865c546d2faa55b21482662ce4be19d4f505eeefa09bc3131489"
+    },
+    "wal_before": {
+      "exists": true,
+      "bytes": 692192,
+      "mtime_ns": 1792333958681206000,
+      "sha256": "716c6ac8b4b8c5b58cfbcca852dc44f27ca5cedd95995b49d996ea73e947b97b"
+    }
+  },
+  "public_gui_observation_from_root": {
+    "pid": 17796,
+    "same_package_executable": true,
+    "settings_retained_after_cold_start": true,
+    "progress_cards_empty_after_refresh": true,
+    "no_displayed_queue_error": true,
+    "not_operated_by_this_agent": true
+  },
+  "code_facts": [
+    {
+      "anchor": "apps/linewise_app/lib/src/workspace/platform.dart:createLocalWorkspace",
+      "fact": "Default support/workspace is shared by settings and linewise.sqlite; Windows queueProcessing is true."
+    },
+    {
+      "anchor": "apps/linewise_app/lib/src/workspace/controller.dart:_start, _refreshProcessing",
+      "fact": "Open linewise.sqlite, issue queue_snapshot; assign returned jobs without filtering. Read failures set visible queueNotice."
+    },
+    {
+      "anchor": "apps/linewise_app/lib/src/workspace/processing_jobs.dart:ProcessingJobsPanel",
+      "fact": "Every processingJobs item gets a card. Header queueDepth counts queued jobs only, so a zero header alone does not prove no historical jobs."
+    },
+    {
+      "anchor": "crates/linewise-ffi/src/bootstrap.rs:open, workspace_command",
+      "fact": "Open uses defaults::sqlite(path); queue_* routes through the same ProcessingHandle before App commands."
+    },
+    {
+      "anchor": "crates/linewise-bootstrap/src/processing_api.rs:QueueCommand::Snapshot; processing_runtime.rs:overview",
+      "fact": "Snapshot uses repository overview and only filters action permissions, not job rows."
+    },
+    {
+      "anchor": "crates/linewise-storage/src/processing_queue.rs:overview",
+      "fact": "SELECT FROM processing_jobs ORDER BY enqueue_seq has no WHERE filter; reads small metadata only."
+    },
+    {
+      "anchor": "crates/linewise-storage/src/sqlite.rs:from_connection; migrations/0014.sql",
+      "fact": "Normal open migrates only lower versions. At version18 it does not recreate the queue; queue enqueue_seq is AUTOINCREMENT."
+    }
+  ],
+  "assessment": {
+    "confirmed": "Root sees an empty GUI list after refresh. This diagnostic process sees zero jobs and ffi-17796-0/term6 in an MSIX-redirected SQLite view.",
+    "retracted_initial_inference": "The initial same-PID/same-nominal-path inference that the original formal database itself was cleared is withdrawn after canonical path/file-ID inspection.",
+    "physical_limit": "Both explicit main paths resolve to one LocalCache file; WAL/SHM resolve differently. This process has not independently inspected an unredirected original Roaming main database.",
+    "original_four_jobs": "Prior snapshot proves four existed then. Their continued existence or loss is not established by the current redirected view.",
+    "code_scope": "Inspected queue overview/UI do not filter historical rows. No production delete/recreate path was found in the narrow static review. This does not justify inventing a deletion cause.",
+    "hypothesis_only": "GUI launch context may have selected a different virtualized storage namespace. Root will compare normal Explorer launch of the same executable."
+  },
+  "recommended_next_step": [
+    "Root will normally close this GUI and launch the same EXE through the already running Windows File Explorer, then inspect whether the original four jobs return.",
+    "Preserve both prior four-row evidence and current projected zero-row evidence. Do not merge main/WAL files, restore jobs, rewrite the formal database, or create a new actor for diagnosis.",
+    "Do not claim deletion or a production fix until a coherent storage context has been observed."
+  ],
+  "constraints": {
+    "sdk_or_models_or_api": false,
+    "gui_actions": false,
+    "source_changes": false,
+    "formal_database_writes": false,
+    "settings_or_secret_reads": false,
+    "request_payload_reads": false,
+    "migrations_or_worker_start": false,
+    "initial_sandbox_read": "Unable to open WAL-backed DB under restricted context; repeated with normal read-only permissions, query_only, no immutable shortcut.",
+    "further_sql_scanning_stopped": true
+  },
+  "projected_sqlite_observation": {
+    "utc": "2026-10-19T00:53:32.169897+10:00",
+    "count": 0,
+    "jobs": [],
+    "worker": [
+      {
+        "singleton": 1,
+        "owner_id": "ffi-17796-0",
+        "term": 6
+      }
+    ],
+    "sequence": [],
+    "versions": {
+      "user_version": 18,
+      "schema_version": 48
+    },
+    "main_and_wal_unchanged_during_read": true,
+    "main": {
+      "exists": true,
+      "bytes": 323584,
+      "mtime_ns": 1792334453027363100,
+      "sha256": "14662edcfba94801d4eac491e348de795d3bbe71d127e9585da91a9c6974f8aa"
+    },
+    "wal": {
+      "exists": true,
+      "bytes": 477952,
+      "mtime_ns": 1792334483231359300,
+      "sha256": "e00e8163393bd2bd6b0a2b797c7aa614b104d643ad651acff86f6d6b94e49d9b"
+    },
+    "snapshot": "target/windows-gui-queue-cold-start-20261019-01/snapshot.json",
+    "snapshot_sha256": "3d20bfaab43db3c664f9a0b3516e2f53e7d9015dd85fc1db16ba0b9e8a8c4e2e",
+    "scope_correction": "These zero rows and ffi-17796-0/term6 belong to the SQLite view exposed to this Codex-inherited diagnostic process. Main/WAL physical identity coherence is unproven. They do not establish that the original formal database lost rows."
+  },
+  "normal_permissions_confirmed": {
+    "all_successful_sqlite_reads_require_escalated": true,
+    "default_sandbox_read_failed_before_any_count": true,
+    "normal_escalation_does_not_prove_unredirected_path": true
+  },
+  "physical_path_observation": {
+    "comparison_receipt": "target/windows-gui-queue-cold-start-20261019-01/physical-path-comparison.json",
+    "directories": [
+      {
+        "requested_directory": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace",
+        "files": [
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite",
+            "exists": true,
+            "canonical_path": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite",
+            "device_id": 11677393105944770087,
+            "file_id": "6192449490505351",
+            "bytes": 323584,
+            "mtime_ns": 1792334453027363100,
+            "sha256": "14662edcfba94801d4eac491e348de795d3bbe71d127e9585da91a9c6974f8aa"
+          },
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-wal",
+            "exists": true,
+            "canonical_path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-wal",
+            "device_id": 11677393105944770087,
+            "file_id": "4503599630567837",
+            "bytes": 477952,
+            "mtime_ns": 1792334483231359300,
+            "sha256": "e00e8163393bd2bd6b0a2b797c7aa614b104d643ad651acff86f6d6b94e49d9b"
+          },
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-shm",
+            "exists": true,
+            "canonical_path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-shm",
+            "device_id": 11677393105944770087,
+            "file_id": "3659174700435870",
+            "bytes": 32768,
+            "mtime_ns": 1792334483220351700,
+            "sha256": "6c160ad23499d26ea26ba0451c694969fda161a59b1cce0b4aeeb9eeef299523"
+          }
+        ]
+      },
+      {
+        "requested_directory": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace",
+        "files": [
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite",
+            "exists": true,
+            "canonical_path": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite",
+            "device_id": 11677393105944770087,
+            "file_id": "6192449490505351",
+            "bytes": 323584,
+            "mtime_ns": 1792334453027363100,
+            "sha256": "14662edcfba94801d4eac491e348de795d3bbe71d127e9585da91a9c6974f8aa"
+          },
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-wal",
+            "exists": false
+          },
+          {
+            "requested_path": "C:\\Users\\1\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\dev.linewise\\linewise_app\\workspace\\linewise.sqlite-shm",
+            "exists": false
+          }
+        ]
+      }
+    ],
+    "main_file_id_same_for_both_explicit_aliases": "6192449490505351",
+    "fsutil_id_both_normal_and_extended_paths": "0x000000000000000000160000002bce87",
+    "main_canonical_path": "C:/Users/1/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/dev.linewise/linewise_app/workspace/linewise.sqlite",
+    "wal_shm_canonical_paths": "Original Roaming directory",
+    "explicit_localcache_wal_shm_exist": false,
+    "original_baseline_file_ids_recorded": false,
+    "independent_original_roaming_main_access_proven": false,
+    "main_and_wal_unchanged_during_this_read": true,
+    "backup": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-gui-queue-cold-start-20261019-01\\formal-readonly-backup.sqlite",
+      "job_count": 0,
+      "bytes": 307200,
+      "sha256": "70dbc3563ea6db22527d5217c3745a989da43a0990c5062b6dd721f96db8f8f2"
+    },
+    "backup_scope": "SQLite backup of this diagnostic process projected view only; despite the legacy formal-readonly-backup filename, it is not evidence of the original database losing jobs. Files were not manually combined."
+  }
+}
