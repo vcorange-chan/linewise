@@ -163,6 +163,8 @@ impl App {
             .restore(&bookmark, index, start, end)
             .map_err(|e| AppError::Invalid(e.into()))?;
         bookmark.position_ms = state.position_ms;
+        bookmark.mode = state.mode;
+        bookmark.pending_mode = None;
         Ok(self
             .stores
             .learning
@@ -361,8 +363,16 @@ fn apply_cached(
                 return Err(AppError::Invalid("choose a media file to play".into()));
             }
             if state.position_ms >= current_end {
-                state.position_ms = current_start;
-                seek = Some(current_start);
+                let at_course_end = session
+                    .bounds
+                    .last()
+                    .is_some_and(|(_, end)| state.position_ms >= *end);
+                if state.mode == PlaybackMode::Intensive || at_course_end {
+                    state.position_ms = current_start;
+                }
+                // Continuous resumes at B, including any gap before the next
+                // sentence. Explicit seek also clears a completed native range.
+                seek = Some(state.position_ms);
             }
             state.playing = true;
         }
@@ -388,8 +398,8 @@ fn apply_cached(
             {
                 seek = state.tick(play_until_ms, &session.bounds);
                 if state.playing && seek.is_none() {
-                    // Clear native EOF explicitly when a pending mode resolves
-                    // to continuous playback, including a gap before next cue.
+                    // A continuing accepted range must explicitly clear EOF
+                    // without skipping gaps on the shared absolute timeline.
                     seek = Some(state.position_ms);
                 }
                 completed = true;
@@ -414,11 +424,8 @@ fn apply_cached(
     let source_path = assets.as_ref().and_then(|a| a.source_media_path.clone());
     let path = assets
         .as_ref()
-        .filter(|_| track == AudioTrack::Raw || session.clean_ready)
-        .map(|a| match track {
-            AudioTrack::Raw => a.raw_audio_path.clone(),
-            AudioTrack::Clean => a.clean_audio_path.clone(),
-        });
+        .filter(|_| session.clean_ready)
+        .map(|a| a.clean_audio_path.clone());
     if path.is_none() {
         state.playing = false;
     }
@@ -431,10 +438,7 @@ fn apply_cached(
     {
         session.generation = next_generation();
     }
-    let text = match track {
-        AudioTrack::Raw => sentence.raw_text.clone(),
-        AudioTrack::Clean => sentence.clean_text.clone(),
-    };
+    let text = sentence.clean_text.clone();
     Ok(PlaybackView {
         generation: session.generation,
         play_until_ms: path
@@ -449,10 +453,7 @@ fn apply_cached(
         sentence_index: state.sentence_index,
         text,
         text_spans: linewise_core::playback_text::at_position(
-            match track {
-                AudioTrack::Raw => &sentence.raw_text_spans,
-                AudioTrack::Clean => &sentence.clean_text_spans,
-            },
+            &sentence.clean_text_spans,
             state.position_ms,
         ),
         audio_path: path,
@@ -466,4 +467,219 @@ fn apply_cached(
         rate: state.rate,
         seek_ms: seek,
     })
+}
+
+#[cfg(test)]
+mod mode_contract_tests {
+    use super::*;
+    use crate::workspace::{CourseView, SentenceView};
+    use linewise_core::{
+        mute::ProcessedAudioContract, playback::PlaybackState, playback_text::TimedTextSpan,
+    };
+
+    fn session(clean_ready: bool) -> PlaybackSession {
+        let bounds = vec![(0, 1000), (1500, 2000)];
+        let sentences = bounds
+            .iter()
+            .enumerate()
+            .map(|(index, &(start, end))| {
+                let raw = format!("raw {index}");
+                let clean = format!("clean {index}");
+                let spans = |text: String| {
+                    vec![TimedTextSpan {
+                        text,
+                        start_ms: Some(start),
+                        end_ms: Some(end),
+                    }]
+                };
+                SentenceView {
+                    restored: false,
+                    adopted_ungrounded: false,
+                    has_ungrounded: false,
+                    fallback_reason: None,
+                    diff: vec![],
+                    sentence_id: format!("sentence-{index}"),
+                    start_ms: Some(start),
+                    end_ms: Some(end),
+                    raw_text: raw.clone(),
+                    clean_text: clean.clone(),
+                    raw_text_spans: spans(raw),
+                    clean_text_spans: spans(clean),
+                    translation: None,
+                }
+            })
+            .collect();
+        PlaybackSession {
+            state: PlaybackState::new(),
+            course: CourseView {
+                reading_only: false,
+                reading_notice: None,
+                material_id: "c".into(),
+                language: "en".into(),
+                sentences,
+            },
+            assets: Some(MediaAssets {
+                source_media_path: None,
+                material_id: "c".into(),
+                raw_audio_path: "raw.wav".into(),
+                clean_audio_path: "clean.wav".into(),
+                rendered_sha256: "a".repeat(64),
+                contract: ProcessedAudioContract {
+                    source_pcm_samples: 32000,
+                    rendered_pcm_samples: 32000,
+                    sample_rate_hz: 16000,
+                    mute_spans: MuteSpans { spans: vec![] },
+                },
+            }),
+            bounds,
+            clean_ready,
+            invalidated: false,
+            generation: next_generation(),
+        }
+    }
+
+    #[test]
+    fn playing_mode_changes_only_the_end_on_one_clean_stream_and_text() {
+        let mut session = session(true);
+        let first = apply_cached("c", &mut session, PlaybackIntent::Play {}).unwrap();
+        assert_eq!(first.audio_track, AudioTrack::Clean);
+        assert_eq!(first.audio_path.as_deref(), Some("clean.wav"));
+        let clock = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Clock {
+                generation: first.generation,
+                position_ms: 200,
+            },
+        )
+        .unwrap();
+        for mode in [PlaybackMode::Intensive, PlaybackMode::Continuous] {
+            let changed = apply_cached("c", &mut session, PlaybackIntent::Mode { mode }).unwrap();
+            assert_eq!(changed.mode, mode);
+            assert_eq!(changed.pending_mode, None);
+            assert!(changed.playing);
+            assert_eq!(changed.sentence_id, clock.sentence_id);
+            assert_eq!(changed.position_ms, 200);
+            assert_eq!(changed.seek_ms, None);
+            assert_eq!(changed.source_path, first.source_path);
+            assert_eq!(changed.audio_path, first.audio_path);
+            assert_eq!(changed.audio_track, AudioTrack::Clean);
+            assert_eq!(changed.text, "clean 0");
+            assert_eq!(
+                changed
+                    .text_spans
+                    .iter()
+                    .map(|span| span.text.as_str())
+                    .collect::<String>(),
+                "clean 0"
+            );
+            assert_eq!(
+                changed.play_until_ms,
+                Some(if mode == PlaybackMode::Intensive {
+                    1000
+                } else {
+                    2000
+                })
+            );
+            let stale = apply_cached(
+                "c",
+                &mut session,
+                PlaybackIntent::Ended {
+                    generation: first.generation,
+                    play_until_ms: 2000,
+                },
+            )
+            .unwrap();
+            assert!(stale.playing);
+            assert_eq!(stale.position_ms, 200);
+        }
+    }
+
+    #[test]
+    fn continuous_play_after_intensive_eof_keeps_b_and_the_gap_instead_of_replaying_a() {
+        let mut session = session(true);
+        apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Mode {
+                mode: PlaybackMode::Intensive,
+            },
+        )
+        .unwrap();
+        let playing = apply_cached("c", &mut session, PlaybackIntent::Play {}).unwrap();
+        let stopped = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Ended {
+                generation: playing.generation,
+                play_until_ms: 1000,
+            },
+        )
+        .unwrap();
+        assert!(!stopped.playing);
+        assert_eq!(stopped.position_ms, 1000);
+        let continuous = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Mode {
+                mode: PlaybackMode::Continuous,
+            },
+        )
+        .unwrap();
+        assert!(!continuous.playing);
+        assert_eq!(continuous.position_ms, 1000);
+        assert_eq!(continuous.seek_ms, None);
+        let resumed = apply_cached("c", &mut session, PlaybackIntent::Play {}).unwrap();
+        assert!(resumed.playing);
+        assert_eq!(resumed.position_ms, 1000);
+        assert_eq!(resumed.seek_ms, Some(1000));
+        assert_eq!(resumed.play_until_ms, Some(2000));
+        let next = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Clock {
+                generation: resumed.generation,
+                position_ms: 1600,
+            },
+        )
+        .unwrap();
+        assert_eq!(next.sentence_index, 1);
+        assert_eq!(next.text, "clean 1");
+        let intensive = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Mode {
+                mode: PlaybackMode::Intensive,
+            },
+        )
+        .unwrap();
+        assert_eq!(intensive.position_ms, 1600);
+        assert!(intensive.playing);
+        let final_end = apply_cached(
+            "c",
+            &mut session,
+            PlaybackIntent::Ended {
+                generation: intensive.generation,
+                play_until_ms: 2000,
+            },
+        )
+        .unwrap();
+        assert!(!final_end.playing);
+        let repeat = apply_cached("c", &mut session, PlaybackIntent::Play {}).unwrap();
+        assert_eq!(repeat.position_ms, 1500);
+        assert_eq!(repeat.seek_ms, Some(1500));
+    }
+
+    #[test]
+    fn neither_mode_falls_back_to_raw_when_clean_audio_is_not_ready() {
+        let mut session = session(false);
+        for mode in [PlaybackMode::Continuous, PlaybackMode::Intensive] {
+            apply_cached("c", &mut session, PlaybackIntent::Mode { mode }).unwrap();
+            let view = apply_cached("c", &mut session, PlaybackIntent::Play {}).unwrap();
+            assert_eq!(view.audio_track, AudioTrack::Clean);
+            assert_eq!(view.audio_path, None);
+            assert_eq!(view.play_until_ms, None);
+            assert!(!view.playing);
+        }
+    }
 }

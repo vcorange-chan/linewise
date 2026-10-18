@@ -1,4 +1,4 @@
-//! 两端共用的播放策略。时钟/播放器是平台能力，模式换源只在句边界。
+//! 两端共用的播放策略。模式只决定句末自动暂停，始终使用同一处理音轨。
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -52,31 +52,25 @@ impl PlaybackState {
         self.set_rate(bookmark.rate)?;
         self.select(index, start);
         self.position_ms = bookmark.position_ms.clamp(start, end);
-        self.mode = bookmark.mode;
-        self.pending_mode = bookmark.pending_mode;
+        // Old bookmarks may carry the user's last, previously deferred choice.
+        self.mode = bookmark.pending_mode.unwrap_or(bookmark.mode);
+        self.pending_mode = None;
         self.playing = false;
         Ok(())
     }
     pub fn track(&self) -> AudioTrack {
-        match self.mode {
-            PlaybackMode::Continuous => AudioTrack::Raw,
-            PlaybackMode::Intensive => AudioTrack::Clean,
-        }
+        AudioTrack::Clean
     }
-    pub fn set_mode(&mut self, mode: PlaybackMode, start: u64, end: u64) {
-        if self.playing && self.position_ms > start && self.position_ms < end {
-            self.pending_mode = Some(mode);
-        } else {
-            self.mode = mode;
-            self.pending_mode = None;
-        }
+    pub fn set_mode(&mut self, mode: PlaybackMode, _start: u64, _end: u64) {
+        self.mode = mode;
+        self.pending_mode = None;
     }
     pub fn select(&mut self, index: usize, start: u64) {
         self.sentence_index = index;
         self.position_ms = start;
         self.playing = false;
         self.loop_ab = None;
-        self.commit_mode();
+        self.pending_mode = None;
     }
     pub fn set_rate(&mut self, rate: f64) -> Result<(), &'static str> {
         if !rate.is_finite() || !(0.5..=2.0).contains(&rate) {
@@ -97,25 +91,19 @@ impl PlaybackState {
         self.loop_ab = range;
         Ok(())
     }
-    fn commit_mode(&mut self) {
-        if let Some(mode) = self.pending_mode.take() {
-            self.mode = mode;
-        }
-    }
     /// Native range limit, independent of the platform's progress callback rate.
-    /// Continuous playback keeps gaps on the original timeline; a pending mode
-    /// must instead reach this sentence's boundary before changing tracks.
+    /// Both modes keep the same processed timeline; only the stop limit differs.
     pub fn play_until_ms(&self, bounds: &[(u64, u64)]) -> Option<u64> {
         let (_, current_end) = *bounds.get(self.sentence_index)?;
         Some(if let Some((_, end)) = self.loop_ab {
             end
-        } else if self.mode == PlaybackMode::Intensive || self.pending_mode.is_some() {
+        } else if self.mode == PlaybackMode::Intensive {
             current_end
         } else {
             bounds.last()?.1
         })
     }
-    /// 返回 Some(seek_ms) 时由壳执行定位。连续播放也在句边界落实换源。
+    /// 返回 Some(seek_ms) 时由壳执行定位。连续播放只跟随当前句，不换源。
     pub fn tick(&mut self, position: u64, bounds: &[(u64, u64)]) -> Option<u64> {
         self.position_ms = position;
         if !self.playing {
@@ -131,7 +119,6 @@ impl PlaybackState {
         if position < end {
             return None;
         }
-        self.commit_mode();
         if self.mode == PlaybackMode::Intensive {
             self.playing = false;
             self.position_ms = end;
@@ -164,12 +151,14 @@ impl Default for PlaybackState {
 mod tests {
     use super::*;
     #[test]
-    fn deferred_mode_auto_track_sentence_pause_and_ab_share_one_state_machine() {
+    fn immediate_mode_sentence_pause_and_ab_share_one_clean_state_machine() {
         let mut s = PlaybackState::new();
         s.playing = true;
         s.position_ms = 100;
         s.set_mode(PlaybackMode::Intensive, 0, 1000);
-        assert_eq!(s.track(), AudioTrack::Raw);
+        assert_eq!(s.mode, PlaybackMode::Intensive);
+        assert_eq!(s.pending_mode, None);
+        assert_eq!(s.track(), AudioTrack::Clean);
         s.tick(999, &[(0, 1000), (1000, 2000)]);
         assert!(s.playing);
         s.tick(1001, &[(0, 1000), (1000, 2000)]);

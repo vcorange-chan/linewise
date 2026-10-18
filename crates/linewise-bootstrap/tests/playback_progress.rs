@@ -90,6 +90,8 @@ fn bookmark_restores_paused_and_replays_without_overwriting_later_progress() {
     };
     let first = app.save_playback(request.clone()).unwrap();
     assert_eq!(first.position_ms, 2750);
+    assert_eq!(first.mode, PlaybackMode::Continuous);
+    assert_eq!(first.pending_mode, None);
     let older = SavePlaybackRequest {
         request_id: "019a0000-0000-7000-8000-000000000302".into(),
         position_ms: 2200,
@@ -152,8 +154,8 @@ fn bookmark_restores_paused_and_replays_without_overwriting_later_progress() {
         .unwrap();
     assert_eq!(restored.sentence_id, ids[1]);
     assert_eq!(restored.position_ms, 2800);
-    assert_eq!(restored.mode, PlaybackMode::Intensive);
-    assert_eq!(restored.pending_mode, Some(PlaybackMode::Continuous));
+    assert_eq!(restored.mode, PlaybackMode::Continuous);
+    assert_eq!(restored.pending_mode, None);
     assert_eq!(restored.rate, 1.25);
     assert!(!restored.playing);
     assert!(!restored.progress_dirty);

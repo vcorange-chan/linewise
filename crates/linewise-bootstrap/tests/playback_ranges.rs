@@ -95,7 +95,7 @@ fn ended(view: &PlaybackView) -> PlaybackIntent {
     }
 }
 #[test]
-fn native_eof_without_a_final_clock_tick_commits_mode_and_pauses_once() {
+fn native_eof_without_a_final_clock_tick_stops_the_immediate_mode_once() {
     let app = app(1000);
     let raw = app.playback("c", PlaybackIntent::Play {}).unwrap();
     assert_eq!(raw.play_until_ms, Some(2000));
@@ -182,6 +182,21 @@ fn ab_eof_rearms_each_loop_and_continuous_transition_keeps_the_original_gap() {
     let duplicate = app.playback("c", ended(&play)).unwrap();
     assert_eq!(duplicate.seek_ms, None);
     assert_eq!(duplicate.generation, looped.generation);
+    let switched = app
+        .playback(
+            "c",
+            PlaybackIntent::Mode {
+                mode: PlaybackMode::Continuous,
+            },
+        )
+        .unwrap();
+    assert!(switched.playing);
+    assert_eq!(switched.position_ms, 200);
+    assert_eq!(switched.play_until_ms, Some(400));
+    assert_eq!(switched.seek_ms, None);
+    let still_looping = app.playback("c", ended(&switched)).unwrap();
+    assert!(still_looping.playing);
+    assert_eq!(still_looping.seek_ms, Some(200));
     app.playback(
         "c",
         PlaybackIntent::Loop {
@@ -190,7 +205,7 @@ fn ab_eof_rearms_each_loop_and_continuous_transition_keeps_the_original_gap() {
         },
     )
     .unwrap();
-    let pending = app
+    let continuous = app
         .playback(
             "c",
             PlaybackIntent::Mode {
@@ -198,12 +213,32 @@ fn ab_eof_rearms_each_loop_and_continuous_transition_keeps_the_original_gap() {
             },
         )
         .unwrap();
-    assert_eq!(pending.play_until_ms, Some(1000));
-    let next = app.playback("c", ended(&pending)).unwrap();
+    assert_eq!(continuous.play_until_ms, Some(2000));
+    assert_eq!(continuous.pending_mode, None);
+    let old_sentence_end = app
+        .playback(
+            "c",
+            PlaybackIntent::Ended {
+                generation: continuous.generation,
+                play_until_ms: 1000,
+            },
+        )
+        .unwrap();
+    assert!(old_sentence_end.playing);
+    assert_eq!(old_sentence_end.position_ms, 200);
+    let next = app
+        .playback(
+            "c",
+            PlaybackIntent::Clock {
+                generation: continuous.generation,
+                position_ms: 1000,
+            },
+        )
+        .unwrap();
     assert!(next.playing);
     assert_eq!(next.sentence_index, 1);
     assert_eq!(next.position_ms, 1000);
-    assert_eq!(next.seek_ms, Some(1000)); // Do not silently skip the 500ms gap.
+    assert_eq!(next.seek_ms, None); // Same stream keeps the 500ms gap without a jump.
     assert_eq!(next.play_until_ms, Some(2000));
     assert_eq!(next.mode, PlaybackMode::Continuous);
     let final_eof = app.playback("c", ended(&next)).unwrap();

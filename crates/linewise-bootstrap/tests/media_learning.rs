@@ -105,10 +105,14 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
     assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
     let play = app.playback("c", PlaybackIntent::Play {}).unwrap();
     assert!(play.playing);
-    assert_eq!(play.audio_track, AudioTrack::Raw);
+    assert_eq!(play.audio_track, AudioTrack::Clean);
+    assert_eq!(
+        play.audio_path.as_deref(),
+        Some(assets.clean_audio_path.as_str())
+    );
     app.playback("c", PlaybackIntent::Tick { position_ms: 100 })
         .unwrap();
-    let deferred = app
+    let applied = app
         .playback(
             "c",
             PlaybackIntent::Mode {
@@ -116,7 +120,14 @@ fn owned_audio_render_and_shared_playback_survive_external_file_removal() {
             },
         )
         .unwrap();
-    assert_eq!(deferred.audio_track, AudioTrack::Raw);
+    assert_eq!(applied.audio_track, AudioTrack::Clean);
+    assert_eq!(applied.mode, PlaybackMode::Intensive);
+    assert_eq!(applied.pending_mode, None);
+    assert_eq!(applied.position_ms, 100);
+    assert!(applied.playing);
+    assert_eq!(applied.audio_path, play.audio_path);
+    assert_eq!(applied.source_path, play.source_path);
+    assert_eq!(applied.seek_ms, None);
     let paused = clock
         .command_if_cached("c", PlaybackIntent::Tick { position_ms: 2001 })
         .unwrap()

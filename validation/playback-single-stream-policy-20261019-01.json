@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "decision": "ADR-CODEX-10",
+  "scope": "Shared Rust playback policy: both modes use processed audio and clean text; mode changes only sentence-end auto-pause",
+  "contract": {
+    "mode_change_immediate": true,
+    "mode_change_preserves_position_sentence_play_state_and_AB": true,
+    "mode_change_seek": null,
+    "both_modes_audio_track": "clean",
+    "both_modes_audio_path": "The same material clean_audio_path, only while clean_ready",
+    "both_modes_text_and_highlights": "clean_text and clean_text_spans",
+    "source_path": "The same material source_media_path, including null; never chosen by mode",
+    "clean_not_ready": "No raw fallback; audio_path/play_until_ms absent and playing=false",
+    "old_pending_bookmark": "Read old pending_mode as latest user choice, restore paused, and project pending_mode=null",
+    "new_bookmark": "Normalize selected mode and pending_mode=null without changing request fingerprints or historical completed replay responses",
+    "intensive_Play_at_sentence_EOF": "Seek current sentence A",
+    "continuous_Play_at_current_sentence_B_before_course_end": "Explicitly seek current B, preserving any gap; never rewind to A",
+    "continuous_sentence_follow": "Existing shared Clock/tick sentence tracking retained",
+    "AB": "Explicit AB range remains authoritative across modes"
+  },
+  "red_before_policy_change": {
+    "core": {"actual_exit": 101, "passed": 0, "failed": 3, "log": "target/playback-single-stream-20261019-01/core-before.log"},
+    "app": {"actual_exit": 101, "passed": 0, "failed": 3, "log": "target/playback-single-stream-20261019-01/app-before.log"},
+    "admitted_failures": ["Deferred Mode", "Continuous selected raw", "Old pending bookmark not normalized", "Continuous Play at prior intensive B rewound to zero"]
+  },
+  "old_product_contracts": {
+    "actual_exit": 101,
+    "passed": 3,
+    "failed": 3,
+    "log": "target/playback-single-stream-20261019-01/old-contracts.log",
+    "changes": "Updated only superseded raw/deferred/pending expectations; retained actual request replay, rollback, AB, stale EOF, media ownership and gap assertions"
+  },
+  "final_tests": {
+    "core_crate": {"actual_exit": 0, "passed": 286, "failed": 0, "ignored": 1, "log": "target/playback-single-stream-20261019-01/core-final.log"},
+    "app_lib": {"actual_exit": 0, "passed": 20, "failed": 0, "ignored": 0, "log": "target/playback-single-stream-20261019-01/app-final.log"},
+    "bootstrap_playback": {"actual_exit": 0, "passed": 6, "failed": 0, "ignored": 0, "log": "target/playback-single-stream-20261019-01/bootstrap-final.log"},
+    "alignment_media_completion": {"actual_exit": 0, "passed": 1, "failed": 0, "ignored": 0, "log": "target/playback-single-stream-20261019-01/alignment-final-all-features.log"},
+    "total_passed_without_adding_duplicate_initial_green_runs": 313,
+    "total_failed": 0,
+    "total_ignored": 1,
+    "ignored_test": "actual_vtt_files_parse_and_linearize_without_platform_precleaning: existing explicit private VTT paths/workspace proof directory required",
+    "initial_alignment_command": "factory-media alone selected zero tests because the test module also needs factory-sqlite. Preserved alignment-final.log; rerun with all-features executed the actual one test above. Zero selected tests were not counted as a pass."
+  },
+  "strict_clippy": {
+    "actual_exit": 0,
+    "command": "cargo clippy -p linewise-core -p linewise-app -p linewise-bootstrap --all-targets --all-features --offline -- -D warnings",
+    "log": "target/playback-single-stream-20261019-01/clippy.log"
+  },
+  "new_controls": [
+    "Immediate Mode keeps paused/playing, sentence, absolute position and AB; both tracks Clean",
+    "Continuous follows the active sentence; immediate Intensive stops at its end",
+    "Old pending bookmark JSON accepted and restored as latest mode without a deferred switch",
+    "Actual app projection keeps one clean file and clean highlighted text, ignores old-generation EOF",
+    "Intensive B to Continuous Play seeks B through a gap; subsequent Intensive Play at EOF replays current sentence A",
+    "Neither mode selects raw when clean_ready is false"
+  ],
+  "source_hashes": "target/playback-single-stream-20261019-01/validated-source-hashes.json",
+  "coordination": {
+    "providers_fixed_a691_build_42808": "Waited for explicit actual0, unique executable copy and all 488 input after-hashes before writing Rust",
+    "Dart_native_transport": "Separate Android agent owns same-stream command execution and real native probes; no Rust-live native acceptance is claimed by this receipt",
+    "wire_shape_changed": false,
+    "FRB_codegen_required": false,
+    "new_model_or_vendor_API_called": false,
+    "package_built_by_this_batch": false,
+    "GUI_or_human_listening_acceptance_claimed": false,
+    "global_progress_modified": false
+  }
+}

@@ -281,8 +281,8 @@ fn aligned_media_failure_resumes_same_uuid_from_sealed_inputs_without_second_mod
     for (mode, track, audio) in [
         (
             PlaybackMode::Continuous,
-            AudioTrack::Raw,
-            &first_assets.raw_audio_path,
+            AudioTrack::Clean,
+            &first_assets.clean_audio_path,
         ),
         (
             PlaybackMode::Intensive,
