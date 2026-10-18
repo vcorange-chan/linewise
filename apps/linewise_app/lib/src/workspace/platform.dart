@@ -723,6 +723,66 @@ Future<Uri?> saveCourseToUser(WorkspaceController workspace) async {
   );
 }
 
+const _playbackTraceEnabled = bool.fromEnvironment('OMP_PLAYBACK_TRACE');
+
+/// Diagnostic boundary: never serialize media paths, text, IDs or raw errors.
+String formatPlaybackTrace(Map<String, dynamic> values) {
+  const numbers = {
+    'seq',
+    'generation',
+    'epoch',
+    'sentence_index',
+    'start_ms',
+    'end_ms',
+    'position_ms',
+    'seek_ms',
+    'play_until_ms',
+    'clock_ms',
+    'native_end_ms',
+  };
+  const flags = {
+    'playing',
+    'rearm',
+    'track_changed',
+    'source_changed',
+    'completed',
+    'eof',
+    'seeking',
+  };
+  const phases = {
+    'apply',
+    'apply_current',
+    'blocked',
+    'superseded',
+    'native_error',
+    'pause',
+    'pause_confirmed',
+    'open',
+    'range',
+    'track',
+    'seek',
+    'play',
+    'completed_event',
+    'eof_observed',
+    'ended_delivery',
+    'clock',
+    'clock_superseded',
+  };
+  final clean = <String, dynamic>{};
+  for (final entry in values.entries) {
+    final key = entry.key;
+    final value = entry.value;
+    if ((numbers.contains(key) &&
+            (value == null || value is num && value.isFinite)) ||
+        (flags.contains(key) && (value == null || value is bool)) ||
+        (key == 'phase' && phases.contains(value)) ||
+        (key == 'mode' && const {'continuous', 'intensive'}.contains(value))) {
+      clean[key] = value;
+    }
+  }
+  return 'OMP_PLAYBACK ${jsonEncode(clean)}';
+}
+
 class MediaKitDevice implements PlaybackDevice {
   MediaKitDevice({
     required this.onEvent,
@@ -731,6 +791,7 @@ class MediaKitDevice implements PlaybackDevice {
     this.onError,
     this.onInvalidate,
     this.nativeRanges = true,
+    this.onTrace,
   });
 
   /// Exercise native command ordering without initializing platform plugins.
@@ -743,10 +804,71 @@ class MediaKitDevice implements PlaybackDevice {
     this.onError,
     this.onInvalidate,
     this.nativeRanges = true,
-  });
+    this.onTrace,
+    bool observeCompleted = false,
+  }) {
+    if (observeCompleted) {
+      _completed = _player!.stream.completed.listen(_completedEvent);
+    }
+  }
   final Future<void> Function(PlaybackDeviceEvent) onEvent;
   final void Function(Object)? onError;
   final void Function()? onInvalidate;
+  final void Function(String)? onTrace;
+  int? _traceGeneration;
+  int _traceProjections = 0;
+  int _traceClocks = 0;
+  int _traceEvents = 0;
+  int _traceSequence = 0;
+  bool get _tracing => _playbackTraceEnabled || onTrace != null;
+
+  void _completedEvent(bool completed) {
+    if (_tracing) {
+      _trace(
+        'completed_event',
+        _requestedEpoch,
+        _last,
+        facts: {'completed': completed},
+      );
+    }
+    if (completed) unawaited(_checkEnded(_requestedEpoch));
+  }
+
+  void _trace(
+    String phase,
+    int epoch,
+    Map<String, dynamic> view, {
+    Map<String, dynamic>? facts,
+  }) {
+    if (!_tracing || _traceEvents++ >= 40) return;
+    final line = formatPlaybackTrace({
+      'phase': phase,
+      'seq': ++_traceSequence,
+      'epoch': epoch,
+      for (final field in const [
+        'generation',
+        'sentence_index',
+        'start_ms',
+        'end_ms',
+        'position_ms',
+        'seek_ms',
+        'play_until_ms',
+        'playing',
+        'mode',
+      ])
+        field: view[field],
+      ...?facts,
+    });
+    try {
+      if (onTrace case final receive?) {
+        receive(line);
+      } else {
+        debugPrint(line);
+      }
+    } catch (_) {
+      // Diagnostic output must not change command execution or recovery.
+    }
+  }
 
   /// Native range/AB state paths have run on Windows and Android. Listening
   /// acceptance remains separate; the flag also permits historical diagnostics.
@@ -785,6 +907,19 @@ class MediaKitDevice implements PlaybackDevice {
     if (_disposed) return Future.value();
     final epoch = _commands.invalidate();
     _ranges.disarm();
+    if (_tracing) {
+      final value = view['generation'];
+      final generation = value is int ? value : null;
+      if (generation != _traceGeneration) {
+        _traceGeneration = generation;
+        _traceProjections = 0;
+        _traceClocks = 0;
+        _traceEvents = 0;
+      }
+      if (_traceProjections++ < 3 || view['seek_ms'] != null) {
+        _trace('apply', epoch, view);
+      }
+    }
     if (view['audio_path'] == null) {
       onInvalidate?.call();
       _blocked = PlaybackBinding.fromView(_last);
@@ -800,11 +935,13 @@ class MediaKitDevice implements PlaybackDevice {
     try {
       await _applyCurrent(view, epoch);
     } on NativeCommandSuperseded {
+      _trace('superseded', epoch, view);
       _source = null;
       _audio = null;
       _rangeEnd = null;
       _nativeRate = null;
     } on NativePauseUnconfirmed catch (error) {
+      _trace('native_error', epoch, view);
       _source = null;
       _audio = null;
       _rangeEnd = null;
@@ -812,6 +949,7 @@ class MediaKitDevice implements PlaybackDevice {
       onError?.call(error);
       rethrow;
     } catch (error) {
+      _trace('native_error', epoch, view);
       _source = null;
       _audio = null;
       _rangeEnd = null;
@@ -829,6 +967,7 @@ class MediaKitDevice implements PlaybackDevice {
     // the next generation.
     if (view['audio_path'] != null &&
         binding?.sameGeneration(_blocked) == true) {
+      _trace('blocked', epoch, view);
       return;
     }
     if (binding?.sameGeneration(_blocked) != true) _blocked = null;
@@ -866,9 +1005,7 @@ class MediaKitDevice implements PlaybackDevice {
             (entry) => onNativeLog!(entry.toString()),
           );
         }
-        _completed = _player!.stream.completed.listen((completed) {
-          if (completed) unawaited(_checkEnded(_requestedEpoch));
-        });
+        _completed = _player!.stream.completed.listen(_completedEvent);
         _errors = _player!.stream.error.listen(
           (message) => onError?.call(message),
         );
@@ -896,10 +1033,24 @@ class MediaKitDevice implements PlaybackDevice {
       final trackChanged = _audio != audio;
       final rearm =
           !binding.sameGeneration(previousBinding) || view['seek_ms'] != null;
+      if (_tracing && (rearm || changed || trackChanged)) {
+        _trace(
+          'apply_current',
+          epoch,
+          view,
+          facts: {
+            'rearm': rearm,
+            'source_changed': changed,
+            'track_changed': trackChanged,
+          },
+        );
+      }
       // Pause before seek/track IO so a late boundary cannot keep playing while
       // a new track opens. Timing probes read the frozen clock before any seek.
       if (view['playing'] != true || changed || trackChanged || rearm) {
+        _trace('pause', epoch, view);
         await _commands.pause(epoch);
+        _trace('pause_confirmed', epoch, view);
         if (wasPlaying && view['playing'] != true && onPause != null) {
           final clock = await _commands.observe(epoch, readAudioClockMs);
           await _commands.observe(epoch, () async {
@@ -925,10 +1076,10 @@ class MediaKitDevice implements PlaybackDevice {
               ) ==
               'yes';
       if (changed) {
-        await _commands.run(
-          epoch,
-          () => player.open(Media(source), play: false),
-        );
+        await _commands.run(epoch, () {
+          _trace('open', epoch, view);
+          return player.open(Media(source), play: false);
+        });
         _source = source;
         _audio = null;
         _nativeRate = null;
@@ -941,36 +1092,43 @@ class MediaKitDevice implements PlaybackDevice {
           epoch,
           () => native.setProperty('keep-open', 'yes'),
         );
-        await _commands.run(
-          epoch,
-          () => native.setProperty(
+        await _commands.run(epoch, () {
+          _trace('range', epoch, view);
+          return native.setProperty(
             'end',
             binding.playUntilMs == null
                 ? 'none'
                 : '${binding.playUntilMs! / 1000}',
-          ),
-        );
+          );
+        });
         _rangeEnd = binding.playUntilMs;
       }
       if (_audio != audio) {
         if (source != audio) {
-          await _commands.run(
-            epoch,
-            () => player.setAudioTrack(
+          await _commands.run(epoch, () {
+            _trace('track', epoch, view);
+            return player.setAudioTrack(
               AudioTrack.uri(Uri.file(audio).toString()),
-            ),
-          );
+            );
+          });
         }
         _audio = audio;
       }
       final seek = view['seek_ms'] as int?;
       if (seek != null || changed || trackChanged || resumeAtEof) {
-        await _commands.run(
-          epoch,
-          () => player.seek(
+        await _commands.run(epoch, () {
+          if (_tracing) {
+            _trace(
+              'seek',
+              epoch,
+              view,
+              facts: {'seek_ms': seek ?? view['position_ms']},
+            );
+          }
+          return player.seek(
             Duration(milliseconds: seek ?? view['position_ms'] as int),
-          ),
-        );
+          );
+        });
       }
       final rate = (view['rate'] as num).toDouble();
       if (_nativeRate != rate) {
@@ -994,7 +1152,17 @@ class MediaKitDevice implements PlaybackDevice {
               'adapter arm generation=${binding.generation}, end=${binding.playUntilMs}, eof=$eof',
             );
           }
-          await _commands.run(epoch, player.play);
+          await _commands.run(epoch, () {
+            if (_tracing) {
+              _trace(
+                'play',
+                epoch,
+                view,
+                facts: {'completed': player.state.completed},
+              );
+            }
+            return player.play();
+          });
         }
       } else if (player.state.playing) {
         await _commands.pause(epoch);
@@ -1019,12 +1187,25 @@ class MediaKitDevice implements PlaybackDevice {
     _ticking = true;
     final epoch = _requestedEpoch;
     final binding = _ranges.armed;
+    final issuedView = _last;
     try {
       await _checkEnded(epoch);
       if (_disposed || epoch != _requestedEpoch || _ranges.armed == null) {
         return;
       }
       final position = await readAudioClockMs();
+      if (_tracing) {
+        if (epoch != _requestedEpoch) {
+          _trace(
+            'clock_superseded',
+            epoch,
+            issuedView,
+            facts: {'clock_ms': position},
+          );
+        } else if (_traceClocks++ < 3) {
+          _trace('clock', epoch, issuedView, facts: {'clock_ms': position});
+        }
+      }
       if (position != null &&
           binding != null &&
           !_disposed &&
@@ -1049,6 +1230,7 @@ class MediaKitDevice implements PlaybackDevice {
   Future<void> _checkEndedWhileOpen(int epoch) async {
     final binding = _ranges.armed;
     final platform = _player?.platform;
+    final issuedView = _last;
     if (!nativeRanges ||
         _ending ||
         _disposed ||
@@ -1071,6 +1253,19 @@ class MediaKitDevice implements PlaybackDevice {
       final end = double.tryParse(
         await _commands.observe(epoch, () => platform.getProperty('end')),
       );
+      if (_tracing && (eof == 'yes' || _traceClocks < 3)) {
+        _trace(
+          'eof_observed',
+          epoch,
+          issuedView,
+          facts: {
+            'eof': eof == 'yes',
+            'seeking': seeking == 'yes',
+            if (end != null && end.isFinite)
+              'native_end_ms': (end * 1000).round(),
+          },
+        );
+      }
       if (_disposed ||
           epoch != _requestedEpoch ||
           !identical(binding, _ranges.armed) ||
@@ -1080,13 +1275,13 @@ class MediaKitDevice implements PlaybackDevice {
           (end * 1000).round() != binding!.playUntilMs) {
         return;
       }
-      await _ranges.deliver(
-        binding,
-        () => _commands.observe(
+      await _ranges.deliver(binding, () {
+        _trace('ended_delivery', epoch, issuedView);
+        return _commands.observe(
           epoch,
           () => onEvent(PlaybackDeviceEvent.ended(binding)),
-        ),
-      );
+        );
+      });
     } on NativeCommandSuperseded {
       // A new projection owns the device; this observation cannot advance it.
     } catch (error) {

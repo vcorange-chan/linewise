@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "scope": "ADR-CODEX-05 functional_v3 mode/Select position diagnosis, not a playback fix",
+  "source_head_at_receipt": "7a7917d1aa447c043dbb31176af4dc9c80642d6d",
+  "android_status": {
+    "acceptance": "failed, still open",
+    "installed_source": "711bd5f",
+    "reported_behavior": "Switching to continuous, or returning to intensive and explicitly selecting sentence 2, audibly starts sentence 1.",
+    "persisted_bounds_ms": [[0, 4761], [4851, 12421], [12520, 20160]],
+    "bounds_evidence": "target/android-listening-711bd5f5-20261018-01/course-export.json",
+    "bounds_evidence_sha256": "2e2a029fef919fef79810c529f7f1fd8eaaa24cf46f6bf64d3f8df8bcb882178",
+    "runtime_projection_or_native_seek_failure": "Not yet captured on Android; host results cannot establish the device cause.",
+    "current_time_axis": "Whole-course raw/clean share absolute course time. Explicit Select 2 requests 4851ms and overrides the old position; mode changes retain the current position. No clip mapping, separate bookmarks or old pause-position precedence is introduced.",
+    "next_trace_question": "Determine whether Rust projects 4851ms, native receives seek 4851ms, and a subsequent Clock reports zero, or identify the earlier stage where the value changes."
+  },
+  "inputs": {
+    "natural_wav": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "natural_wav_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "native_library": "target/geek-client-source-01/apps/linewise_app/build/windows/x64/runner/Release/libmpv-2.dll",
+    "native_library_sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc",
+    "media_kit_version": "1.2.6",
+    "track_fixtures": "Independent byte-identical raw/clean WAV copies, not a claim of cleaned audio."
+  },
+  "host_runs": [
+    {
+      "kind": "Direct libmpv, silent external audio selection and absolute seek",
+      "actual_exit": 0,
+      "proof": "target/playback-mode-native-probe-20261018-01/probe.json",
+      "log": "target/playback-mode-native-probe-20261018-01/run.log",
+      "observed_positions_seconds": [6.246568, 6.257405, 5.093184],
+      "result": "All three observations within sentence 2; native command responses successful; defect not reproduced."
+    },
+    {
+      "kind": "Real media_kit plus OMP adapter, initial position 6 seconds",
+      "actual_exit": 0,
+      "passed": 1,
+      "proof": "target/playback-mode-native-probe-20261018-01/media-kit/actual-a02d2423/probe.json",
+      "log": "target/playback-mode-native-probe-20261018-01/media-kit-01.log",
+      "limitation": "Did not include the first sentence's natural EOF; superseded by the complete sequence below."
+    },
+    {
+      "kind": "Real media_kit plus OMP adapter, natural first EOF then Select/mode sequence",
+      "actual_exit": 0,
+      "passed": 1,
+      "proof": "target/playback-mode-native-probe-20261018-01/media-kit/actual-68a5571e/probe.json",
+      "log": "target/playback-mode-native-probe-20261018-01/media-kit-02.log",
+      "limitation": "Test seam then observed EOF through an apply-triggered check; final run below also subscribes to the actual completed stream."
+    },
+    {
+      "kind": "Final traced adapter, real completed subscription, natural EOF and complete Select/mode sequence",
+      "actual_exit": 0,
+      "targeted_passed": 27,
+      "targeted_failed": 0,
+      "targeted_skipped": 0,
+      "test_files": [
+        "test/media_kit_projection_test.dart",
+        "test/native_commands_test.dart",
+        "test/native_range_events_test.dart",
+        "test/media_kit_native_mode_test.dart"
+      ],
+      "proof": "target/playback-mode-native-probe-20261018-01/media-kit/actual-7f8f5dca/probe.json",
+      "log": "target/playback-mode-native-probe-20261018-01/trace-targeted-01.log",
+      "sequence": [
+        "Intensive sentence 1 from zero to native EOF; completed=true and one generation-1 Ended delivered",
+        "Shared pause acknowledgment, explicit Select 2 at 4851ms and Play",
+        "Pause, continuous mode retaining position, Play",
+        "Pause, intensive mode, explicit Select 2 at 4851ms, Play"
+      ],
+      "post_action_time_pos_seconds_at_200ms": [5.095761, 5.342403, 5.094284],
+      "post_action_audio_track_ids": ["2", "3", "4"],
+      "post_select_play_completed_values": [false, false, false],
+      "unexpected_seek_zero_after_initial_open": false,
+      "native_errors": [],
+      "result": "Host defect not reproduced. Assertions check sentence-range membership, not millisecond accuracy."
+    }
+  ],
+  "diagnostic_change": {
+    "enable": "--dart-define=OMP_PLAYBACK_TRACE=true",
+    "default_enabled": false,
+    "prefix": "OMP_PLAYBACK ",
+    "payload": "Whitelist finite numbers, booleans and fixed phase/mode enums only. No paths, material IDs, transcript, credentials, PCM, WebSocket payloads or raw errors.",
+    "bounds": "At most 40 diagnostic events per generation; ordinary apply and Clock observations limited to the first 3. Control phases share the same cap.",
+    "recorded_stages": "Received projection, actual seek target, actual play with cached completed, pause confirmation, track/range changes, completed stream event, Ended delivery and existing Clock/EOF observations.",
+    "policy_changes": false,
+    "additional_native_reads_or_waits": false,
+    "normal_disabled_mode": "No trace map/JSON allocation or new native IO. Existing control behavior is retained."
+  },
+  "native_test_opt_in": {
+    "required_environment": ["LINEWISE_PLAYBACK_MPV", "LINEWISE_PLAYBACK_WAV", "LINEWISE_PLAYBACK_PROOF"],
+    "default_behavior": "Explicit skip when any required opt-in variable is absent.",
+    "sinks": "ao=null, vo=null; no GUI or real audio output",
+    "projection_source": "Explicit transport fixtures, not Rust business policy execution"
+  },
+  "analyze": {
+    "actual_exit": 0,
+    "result": "No issues found",
+    "files": ["lib/src/workspace/platform.dart", "test/media_kit_projection_test.dart", "test/media_kit_native_mode_test.dart"],
+    "log": "target/playback-mode-native-probe-20261018-01/trace-analyze-01.log"
+  },
+  "changed_source_sha256": {
+    "apps/linewise_app/lib/src/workspace/platform.dart": "a9029263cc387fe9b7f4f17d38b0324d0a95e4ac2b71b15a5190d3af2bd9fe85",
+    "apps/linewise_app/test/media_kit_projection_test.dart": "e22587516c781cbf7a6362b9698074b9668af94b103992dbc21bf0d2900f5022",
+    "apps/linewise_app/test/media_kit_native_mode_test.dart": "a94235693876fb4a6d852fd66c1a826547069de2cb6c9ecd698e6fb48e44914d"
+  },
+  "remaining": [
+    "Root to run one full Flutter regression after this source freeze.",
+    "Root to include trace in the next merged candidate and capture one short Android reproduction.",
+    "Do not mark Android mode/Select acceptance or five-material human listening complete from these silent host probes."
+  ]
+}

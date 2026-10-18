@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
@@ -110,6 +111,84 @@ Map<String, dynamic> _view({
 };
 
 void main() {
+  test(
+    'playback trace accepts only finite numbers, booleans and fixed enums',
+    () {
+      final line = formatPlaybackTrace({
+        'phase': 'seek',
+        'generation': 7,
+        'epoch': 9,
+        'seek_ms': 4851,
+        'completed': false,
+        'mode': 'intensive',
+        'position_ms': 'DO_NOT_LOG',
+        'clock_ms': double.nan,
+        'source_path': 'DO_NOT_LOG/private.wav',
+        'text': 'DO_NOT_LOG text',
+        'material_id': 'DO_NOT_LOG id',
+        'api_key': 'DO_NOT_LOG key',
+        'audio_base64': 'DO_NOT_LOG PCM',
+      });
+      expect(line.startsWith('OMP_PLAYBACK '), isTrue);
+      expect(line, isNot(contains('DO_NOT_LOG')));
+      expect(jsonDecode(line.substring('OMP_PLAYBACK '.length)), {
+        'phase': 'seek',
+        'generation': 7,
+        'epoch': 9,
+        'seek_ms': 4851,
+        'completed': false,
+        'mode': 'intensive',
+      });
+      expect(
+        formatPlaybackTrace({'phase': 'DO_NOT_LOG', 'mode': 'DO_NOT_LOG'}),
+        'OMP_PLAYBACK {}',
+      );
+    },
+  );
+
+  test('playback traces are bounded per generation and never serialize projection text or paths', () async {
+    final native = _Native();
+    final traces = <String>[];
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      onEvent: (_) async {},
+      onTrace: traces.add,
+    );
+    addTearDown(device.dispose);
+    final projection = {
+      ..._view(),
+      'text': 'DO_NOT_LOG',
+      'material_id': 'DO_NOT_LOG',
+    };
+    await device.apply(projection);
+    for (var i = 0; i < 50; i++) {
+      await device.apply(projection);
+    }
+    await Future<void>.delayed(Duration.zero);
+    final decoded = traces
+        .map(
+          (line) => jsonDecode(line.substring('OMP_PLAYBACK '.length)) as Map,
+        )
+        .toList();
+    expect(traces.length, lessThanOrEqualTo(40));
+    expect(
+      decoded.where((row) => row['phase'] == 'apply').length,
+      lessThanOrEqualTo(3),
+    );
+    expect(
+      decoded.any((row) => row['phase'] == 'seek' && row['seek_ms'] == 1500),
+      isTrue,
+    );
+    expect(
+      decoded.any((row) => row['phase'] == 'play' && row['completed'] == false),
+      isTrue,
+    );
+    expect(traces.join(), isNot(contains('DO_NOT_LOG')));
+    expect(traces.join(), isNot(contains('course.wav')));
+    await device.apply(_view(generation: 8, playing: false));
+    expect(traces.last, contains('"generation":8'));
+  });
+
   test('a clock reply after native EOF cannot replay completed audio and EOF is delivered once', () async {
     final native = _Native();
     final ended = <PlaybackDeviceEvent>[];

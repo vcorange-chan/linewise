@@ -25,6 +25,13 @@
       "passed": false
     }
   ],
+  "course_time_evidence": {
+    "method": "Normal review-page Export course, saved through system document picker; only this exported test course was pulled through ADB.",
+    "file": "target/android-listening-711bd5f5-20261018-01/course-export.json",
+    "sha256": "2e2a029fef919fef79810c529f7f1fd8eaaa24cf46f6bf64d3f8df8bcb882178",
+    "sentence_bounds_ms": [[0, 4761], [4851, 12421], [12520, 20160]],
+    "finding": "Persisted sentence 2 starts at 4851ms, not zero. This does not expose the current runtime position or native seek acknowledgement."
+  },
   "status": "failed_selected_sentence_start_mismatch",
   "manual_materials_passed": "0/5",
   "limits": [
