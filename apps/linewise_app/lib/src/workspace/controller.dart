@@ -719,8 +719,8 @@ class WorkspaceController extends ChangeNotifier {
         'material_id': materialId,
         'source_path': path,
         'workspace_dir': '${root.path}/media',
-        'ffmpeg_path': preferences['ffmpeg_path'],
-        'ffprobe_path': preferences['ffprobe_path'],
+        'ffmpeg_path': runtimePaths['ffmpeg_path'],
+        'ffprobe_path': runtimePaths['ffprobe_path'],
       });
       await playbackIntent({'snapshot': <String, dynamic>{}});
       notice = '音频已准备好，可以开始学习。';

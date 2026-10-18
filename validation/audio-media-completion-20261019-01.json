@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T17:39:14.085601+00:00",
+  "status": "passed_targeted_shared_audio_media_completion_and_client_projection",
+  "scope": "Shared post-ASR and post-Prepare local media tail, durable SQLite completion and original UUID recovery; no real provider/model/device/package run",
+  "source_files": [
+    {
+      "path": "crates/linewise-app/src/audio_import.rs",
+      "bytes": 7616,
+      "sha256": "c3f8bcc6784e4c537519bb0d73a493a667c5fd158967e70f0c8a8a2209ad3427"
+    },
+    {
+      "path": "crates/linewise-app/src/preparation.rs",
+      "bytes": 9224,
+      "sha256": "fc708ec2375fc057e71c53b221be8655f9c209b47d9e96f1d51858f47cc5215a"
+    },
+    {
+      "path": "crates/linewise-app/src/playback.rs",
+      "bytes": 25475,
+      "sha256": "e5c4a20cdfbb34db7506d24761381ccf58dbfba37a4b80ed0aebf7d6fe751be0"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/file_commands.rs",
+      "bytes": 9434,
+      "sha256": "62727829499ce3edab6fcc4af3a156f992f57062a8d1f45b9d84b6b3a136f344"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/speech.rs",
+      "bytes": 23419,
+      "sha256": "0e1ca5f1e90452317f9f0af26275345b035610d4bed5e0782e1913e70c9ae1a0"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_audio.rs",
+      "bytes": 16977,
+      "sha256": "b5abcbd87126c24fc85bd9ae1b3ccf02082bc74ca69d2b528fca40cec75aac80"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/media.rs",
+      "bytes": 9255,
+      "sha256": "b6aba93635988aa38ee59778ec476502cc8e0119fcf39b1f461aa875359b0f50"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "bytes": 41943,
+      "sha256": "17d198f6bf92a989e1a6ad355713e73aef8373e2e942d06f2832ec6dd5f6a8bd"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/audio_media_completion.rs",
+      "bytes": 14161,
+      "sha256": "dc1b4244c20e5cd7234066a7d4680cc150f4d9bfc499e168279dbed9ec1397e7"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 42082,
+      "sha256": "ae465b9ac14e727e68efc6b049bcd9edf9ffb324adb13e61a903fd9d6a746aa8"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart",
+      "bytes": 2091,
+      "sha256": "24cb3c5b833b2890dfb4f975cb514e8dbb8e94fe9538d6050c489c0195b89f74"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "bytes": 8333,
+      "sha256": "d34b73230ed3c0a8a7eac40453e307dac0aeed3974d0a136295d01fc2f75f0e1"
+    },
+    {
+      "path": "apps/linewise_app/test/media_configuration_failure_test.dart",
+      "bytes": 2960,
+      "sha256": "b39c2a638d3c3afcc2481e5ee47a52aec432e56354920725a29c67dcce6146b2"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "bytes": 37600,
+      "sha256": "a73bdeb8fb94bc35f09eb69b78a9270acfb5d353a2df2d1244b7b3a323af833d"
+    },
+    {
+      "path": "apps/linewise_app/test/native_entry_contract_test.dart",
+      "bytes": 40615,
+      "sha256": "602be47fb54c13ebc5c0493b913ac3965dff7ed2ea142bdc49010e7b59d72ec1"
+    }
+  ],
+  "behavior": {
+    "audio_import": "Both bootstrap source/decode paths pass sealed original source plus already-decoded PCM to existing verified media completion, before App receipt. Direct PCM uses its accepted private directory. FFI/headless keep existing queued commands.",
+    "prepare": "Existing media is checked against the new shared audio_plan; retained raw PCM rebuilds clean when the plan changes. Video ownership is retained. No media is manufactured for subtitle-only courses.",
+    "failure_recovery": "ASR/group raw, Material, script/translation remain durable. Media failure has public media.preparation_failed and does not finish the business/file receipt. Explicit original UUID resume only completes the local tail, without a second ASR or text send.",
+    "compatibility": "ProcessingCommand DTOs, external request bytes, provider identity, fingerprints and old completed receipts are unchanged. Completed historical courses lacking media still use existing explicit attachment; this batch does not rewrite or reopen their receipts.",
+    "user_feedback": "Play without media uses media.not_prepared. Dart maps only exact fixed codes and their current AppError Invalid wrapper, never arbitrary exception prose. Queue media failure points to the retained task rather than service reconfiguration.",
+    "manual_attachment": "Controller forwards resolved runtimePaths for FFmpeg/FFprobe, including installer defaults already merged with valid user overrides; it does not probe or revalidate services."
+  },
+  "rust": {
+    "original_exec_session": 38379,
+    "actual_exit": 0,
+    "tests_passed": 10,
+    "tests_failed": 0,
+    "ignored": 0,
+    "targets": {
+      "audio_media_completion": 3,
+      "speech_pipeline": 2,
+      "speech_service_queue": 5
+    },
+    "command": "cargo test --offline -j 1 -p linewise-bootstrap --all-features --test audio_media_completion --test speech_service_queue --test speech_pipeline",
+    "strict_command": "cargo clippy --offline -j 1 -p linewise-app -p linewise-bootstrap --all-features --all-targets -- -D warnings",
+    "strict_actual_exit": 0,
+    "inputs": {
+      "inputs_unchanged": true,
+      "strict_actual_exit": 0,
+      "finished_utc": "2026-10-18T17:36:16.0832390Z",
+      "test_actual_exit": 0,
+      "input_count": 500
+    },
+    "artifacts": {
+      "rust-tests.log": {
+        "path": "target/audio-media-completion-regression-20261019-03/rust-tests.log",
+        "bytes": 1721,
+        "sha256": "32430729004b824a3b19ac99d3634538caa7bc926028de726f528b3e46f597dd"
+      },
+      "strict-clippy.log": {
+        "path": "target/audio-media-completion-regression-20261019-03/strict-clippy.log",
+        "bytes": 586,
+        "sha256": "8160c0152af10cd9dd9980ee6660b31144be080372b553be2fd4b8a355ec5819"
+      },
+      "inputs-before.json": {
+        "path": "target/audio-media-completion-regression-20261019-03/inputs-before.json",
+        "bytes": 93760,
+        "sha256": "26c6f4b2f7f99d6e1f0cbb6a497d4cc6e21ff5abf7dda5b856a6c944ea022307"
+      },
+      "inputs-after.json": {
+        "path": "target/audio-media-completion-regression-20261019-03/inputs-after.json",
+        "bytes": 93760,
+        "sha256": "26c6f4b2f7f99d6e1f0cbb6a497d4cc6e21ff5abf7dda5b856a6c944ea022307"
+      },
+      "result.json": {
+        "path": "target/audio-media-completion-regression-20261019-03/result.json",
+        "bytes": 162,
+        "sha256": "4f974173279c827f3470c52840f23de677658770a05b6d387d03e569b6cce3ea"
+      }
+    }
+  },
+  "sqlite_controls": [
+    "Import completes with owned raw/clean assets and shared Play succeeds. Forced local media failure leaves Material/raw and null completion receipts. After dropping App/worker and reopening SQLite with new instances, source file may be removed; original UUID finishes media with unchanged raw and ASR/text send counts.",
+    "Prepare persists actual script, equivalence and translation before a controlled retained-WAV failure. Reopen/restore retained file and resume original UUID: source bytes preserved, nonempty valid mute plan, changed clean hash and actual rendered verification, zero new semantic/ASR calls.",
+    "Subtitle-only Prepare stays Completed without assets; Play returns specific media.not_prepared and no speech call."
+  ],
+  "client": {
+    "original_exec_session": 80495,
+    "actual_exit": 0,
+    "test_command": "flutter test --no-pub --concurrency=1 --reporter expanded test/processing_queue_test.dart test/media_configuration_failure_test.dart",
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "analysis_command": "flutter analyze --no-pub lib/src/workspace/controller.dart lib/src/workspace/media_configuration_failure.dart lib/src/workspace/processing_jobs.dart test/processing_queue_test.dart test/media_configuration_failure_test.dart test/native_entry_contract_test.dart",
+    "analysis_actual_exit": 0,
+    "analysis_no_issues": true,
+    "inputs": {
+      "analyze_actual_exit": 0,
+      "test_actual_exit": 0,
+      "finished_utc": "2026-10-18T17:38:36.2762338Z",
+      "inputs_unchanged": true,
+      "input_count": 101
+    },
+    "artifacts": {
+      "client-tests.log": {
+        "path": "target/audio-media-completion-client-20261019-01/client-tests.log",
+        "bytes": 5890,
+        "sha256": "7eaba3d1e25c3a2a5d3e4524443693a3f2935f1aad8881a79a8356366b285a79"
+      },
+      "client-analyze.log": {
+        "path": "target/audio-media-completion-client-20261019-01/client-analyze.log",
+        "bytes": 99,
+        "sha256": "aac1826cbafe1e5a4a72739d1e71bb93207abe9476b209dc97a85b442c092617"
+      },
+      "inputs-before.json": {
+        "path": "target/audio-media-completion-client-20261019-01/inputs-before.json",
+        "bytes": 18287,
+        "sha256": "0edd344347bca8d41b3d89b82ad1942f6bef5dbc66a95efb5405a271ca17bf1b"
+      },
+      "inputs-after.json": {
+        "path": "target/audio-media-completion-client-20261019-01/inputs-after.json",
+        "bytes": 18287,
+        "sha256": "0edd344347bca8d41b3d89b82ad1942f6bef5dbc66a95efb5405a271ca17bf1b"
+      },
+      "result.json": {
+        "path": "target/audio-media-completion-client-20261019-01/result.json",
+        "bytes": 163,
+        "sha256": "e46ffbfa0884d68ce6e0e0018ee84ec418bf8d7b6c7ca3e1a6de8c5d6cedac57"
+      }
+    }
+  },
+  "prior_attempts": [
+    {
+      "directory": "target/audio-media-completion-regression-20261019-01",
+      "actual_exit": 101,
+      "passed": 2,
+      "failed": 1,
+      "strict_executed": false,
+      "cause": "Two-token synthetic sentence deleted one token; existing >20% guard correctly skipped independent verification, so expected four calls was invalid.",
+      "production_rules_changed": false,
+      "artifacts": {
+        "rust-tests.log": {
+          "path": "target/audio-media-completion-regression-20261019-01/rust-tests.log",
+          "bytes": 1457,
+          "sha256": "4dc87b906f5b8445f603c6404be3adab804b63377e207618af5cb86c27519d37"
+        },
+        "inputs-before.json": {
+          "path": "target/audio-media-completion-regression-20261019-01/inputs-before.json",
+          "bytes": 93760,
+          "sha256": "a21a0bb21e5ac327271bc9619529b4e322fc86f7e3b78f313a637f61200143ac"
+        },
+        "inputs-after.json": {
+          "path": "target/audio-media-completion-regression-20261019-01/inputs-after.json",
+          "bytes": 93760,
+          "sha256": "a21a0bb21e5ac327271bc9619529b4e322fc86f7e3b78f313a637f61200143ac"
+        },
+        "result.json": {
+          "path": "target/audio-media-completion-regression-20261019-01/result.json",
+          "bytes": 167,
+          "sha256": "796b8387ec5b1fa457e1cf116230f6bb501f48889e81ba303954d404d7068d5b"
+        }
+      }
+    },
+    {
+      "directory": "target/audio-media-completion-regression-20261019-02",
+      "actual_exit": 101,
+      "passed": 2,
+      "failed": 1,
+      "strict_executed": false,
+      "cause": "Five-token fixture reached equivalence but its 100ms filler was fully consumed by existing two 50ms protection bands. Empty mute was correct; fixture was lengthened to a declared 300ms word.",
+      "production_rules_changed": false,
+      "artifacts": {
+        "rust-tests.log": {
+          "path": "target/audio-media-completion-regression-20261019-02/rust-tests.log",
+          "bytes": 1276,
+          "sha256": "c4766932607485e222d416de138b8b2b9ca7b9ee82ad5d288aa2aa89c93afb70"
+        },
+        "inputs-before.json": {
+          "path": "target/audio-media-completion-regression-20261019-02/inputs-before.json",
+          "bytes": 93760,
+          "sha256": "44e0196cd070d97dcf37470c6e26f2e06f60bbf4be9d7632411c84c8efa7bff5"
+        },
+        "inputs-after.json": {
+          "path": "target/audio-media-completion-regression-20261019-02/inputs-after.json",
+          "bytes": 93760,
+          "sha256": "44e0196cd070d97dcf37470c6e26f2e06f60bbf4be9d7632411c84c8efa7bff5"
+        },
+        "result.json": {
+          "path": "target/audio-media-completion-regression-20261019-02/result.json",
+          "bytes": 167,
+          "sha256": "7e9aafb2ab667f0f64046f0c727f7ab72518c61ad0a2769d09fdc51ac601699d"
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Declared provider response fixtures and real SQLite/WAV IO, no vendor quality assertion or new paid request.",
+    "Recovery uses new App/worker instances and the same durable SQLite, not a separate OS-process kill or native in-flight cancellation proof.",
+    "No new APK/Windows package, GUI or human listening acceptance. Existing 8509 installed packages do not contain this source batch.",
+    "Existing native_entry_contract assertion was updated to the stable missing-media code and analyzed; an opt-in native DLL contract was not executed.",
+    "No cleanup permission, confidence threshold, protection width, timeline rule, prompt or automatic retry was changed.",
+    "No full workspace or full Flutter matrix was repeated; targeted scope and preserved failures are explicit."
+  ]
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import 'controller.dart';
+import 'media_configuration_failure.dart';
 import 'ui.dart';
 
 /// Presentation labels only. Actual per-job stage is persisted by Rust.
@@ -94,11 +95,14 @@ class ProcessingJobsPanel extends StatelessWidget {
                   const Text('停止请求已保存，等待实际处理结束。'),
                 if (job['failure'] is Map)
                   Text(
-                    job['failure']['kind'] == 'ambiguous'
-                        ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
-                        : job['stage'] == 'asr'
-                        ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
-                        : '原任务记录保留，请核对服务设置或继续原任务查看结果。',
+                    MediaConfigurationFailure.fromNativeMessage(
+                          job['failure']['code'] as String? ?? '',
+                        )?.message ??
+                        (job['failure']['kind'] == 'ambiguous'
+                            ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
+                            : job['stage'] == 'asr'
+                            ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
+                            : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
                   ),
                 Wrap(
                   spacing: 10,

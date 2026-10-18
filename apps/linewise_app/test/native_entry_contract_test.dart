@@ -864,7 +864,7 @@ void main() {
           });
           expect(
             errors['no_media_play']['business_message'],
-            contains('choose a media file to play'),
+            contains('media.not_prepared'),
           );
           errors['rate_out_of_range'] = await entry.failure({
             'playback': {
