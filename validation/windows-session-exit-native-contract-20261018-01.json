@@ -1,0 +1,240 @@
+{
+  "validation_id": "windows-session-exit-native-contract-20261018-01",
+  "recorded_at_utc": "2026-10-17T23:58:49.274815+00:00",
+  "status": "actual_native_contracts_passed_with_independent_snapshot_review_original_wrapper_failed",
+  "source_commit": "bea00ce3174707baea0dab34f878fdc24237c348",
+  "tracked_source_before_after_equal": 852,
+  "source_clean": true,
+  "artifact_and_input_metadata": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\native-run-inputs-01.json",
+    "bytes": 8186,
+    "sha256": "e4933006e502d02995591396a35773f95d00f16eb8c6ebf4b2cfa133a256bcf5"
+  },
+  "binary_and_saved_inputs_before_after": {
+    "LINEWISE_CONTRACT_PYTHON": {
+      "path": "C:\\Users\\1\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+      "bytes": 107312,
+      "sha256": "b847bb9f4e48c19f585c8bf7d8b355f3f8c6d2125717ece9c9d7e16fb9f09de8"
+    },
+    "LINEWISE_SAVED_ASR_RAW": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.json",
+      "bytes": 4682,
+      "sha256": "6b86b8d8edf3f63a60abdb9b6feab2b447bffe77065376294c4a1c7230e51da5"
+    },
+    "LINEWISE_SAVED_ASR_PCM": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-processing-contract-inputs\\saved-small-chunk0.wav",
+      "bytes": 960044,
+      "sha256": "bbe7bb83044126f2866b209ec178e92c11463c2a189f237f9c7fb52f26d29c70"
+    },
+    "LINEWISE_SAVED_ASR_MODEL": {
+      "path": "C:\\Users\\1\\.cache\\whisper\\small.pt",
+      "bytes": 483617219,
+      "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
+    },
+    "LINEWISE_MATERIAL_SOURCE_DB": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\saved-transcript\\state.sqlite",
+      "bytes": 319488,
+      "sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152"
+    },
+    "LINEWISE_FFI_LIBRARY": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-candidate-static-20261018-01\\zip-members\\linewise_ffi.dll",
+      "bytes": 10285568,
+      "sha256": "41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc"
+    },
+    "LINEWISE_HEADLESS_EXE": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-native-pair-01\\linewise-headless.exe",
+      "bytes": 9662976,
+      "sha256": "6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911"
+    }
+  },
+  "actual_contract_tests": {
+    "command": [
+      "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+      "test",
+      "--no-pub",
+      "--concurrency=1",
+      "--machine",
+      "test/native_bridge_test.dart",
+      "test/native_transport_contract_test.dart",
+      "test/native_workspace_events_test.dart",
+      "test/native_import_test.dart",
+      "test/native_entry_contract_test.dart",
+      "test/native_playback_contract_test.dart",
+      "test/native_subtitle_format_contract_test.dart",
+      "test/native_processing_contract_test.dart",
+      "test/native_material_evidence_contract_test.dart"
+    ],
+    "actual_process_argv": [
+      "C:\\WINDOWS\\system32\\cmd.exe",
+      "/d",
+      "/s",
+      "/c",
+      "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat test --no-pub --concurrency=1 --machine test/native_bridge_test.dart test/native_transport_contract_test.dart test/native_workspace_events_test.dart test/native_import_test.dart test/native_entry_contract_test.dart test/native_playback_contract_test.dart test/native_subtitle_format_contract_test.dart test/native_processing_contract_test.dart test/native_material_evidence_contract_test.dart"
+    ],
+    "exit_code": 0,
+    "counts": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stdout": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\native-contract-tests-01.jsonl",
+      "bytes": 26838,
+      "sha256": "634b17740ca3b8d7782e0e9d5bfebdd2f00efcf0364c4aa3c280c35beba4e222"
+    },
+    "stderr": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\native-contract-tests-01.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "default_loading_only_library_directory_not_filename": false
+  },
+  "actual_default_launch": {
+    "command": [
+      "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat",
+      "test",
+      "--no-pub",
+      "--concurrency=1",
+      "--machine",
+      "test/native_default_startup_test.dart"
+    ],
+    "actual_process_argv": [
+      "C:\\WINDOWS\\system32\\cmd.exe",
+      "/d",
+      "/s",
+      "/c",
+      "C:\\Users\\1\\flutter-sdk\\bin\\flutter.bat test --no-pub --concurrency=1 --machine test/native_default_startup_test.dart"
+    ],
+    "exit_code": 0,
+    "counts": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stdout": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\default-loader-test-01.jsonl",
+      "bytes": 1548,
+      "sha256": "e2303a1534ec9e0a752d9ce274a50fc043db22fd6010380bae476d6c23c91a92"
+    },
+    "stderr": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\default-loader-test-01.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "default_loading_only_library_directory_not_filename": true
+  },
+  "original_wrapper": {
+    "exit_code": 1,
+    "status": "failed_or_incomplete",
+    "result": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\native-contract-run-result-01.json",
+      "bytes": 730074,
+      "sha256": "bb42321b890f342a73ab5e7ac16b91278a73b57e132f1909a781c71c581ba0ca"
+    },
+    "unchanged": true,
+    "two_sidecar_anomalies": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-f4e32167\\state.sqlite",
+        "quick_check": [
+          "ok"
+        ],
+        "counts": {
+          "materials": 0,
+          "processing_jobs": 0,
+          "raw_responses": 0
+        },
+        "before": {
+          "": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-f4e32167\\state.sqlite",
+            "bytes": 299008,
+            "sha256": "e4e40164de5fbbd0743c87fec52511698a41650e62017ed5bc438216fcfdbece"
+          },
+          "-wal": null,
+          "-shm": null
+        },
+        "after": {
+          "": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-f4e32167\\state.sqlite",
+            "bytes": 299008,
+            "sha256": "e4e40164de5fbbd0743c87fec52511698a41650e62017ed5bc438216fcfdbece"
+          },
+          "-wal": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-f4e32167\\state.sqlite-wal",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "-shm": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\default-native-startup\\actual-f4e32167\\state.sqlite-shm",
+            "bytes": 32768,
+            "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+          }
+        },
+        "main_and_WAL_unchanged": false,
+        "SHM_unchanged": false
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-273cae46\\cancellation\\state.sqlite",
+        "quick_check": [
+          "ok"
+        ],
+        "counts": {
+          "materials": 2,
+          "processing_jobs": 3,
+          "raw_responses": 3
+        },
+        "before": {
+          "": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-273cae46\\cancellation\\state.sqlite",
+            "bytes": 315392,
+            "sha256": "cf4bad27cc25043aa0f0f4094586e98258ed649206724299f6ae8036dba90aea"
+          },
+          "-wal": null,
+          "-shm": null
+        },
+        "after": {
+          "": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-273cae46\\cancellation\\state.sqlite",
+            "bytes": 315392,
+            "sha256": "cf4bad27cc25043aa0f0f4094586e98258ed649206724299f6ae8036dba90aea"
+          },
+          "-wal": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-273cae46\\cancellation\\state.sqlite-wal",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "-shm": {
+            "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\native-transport-contract\\actual-273cae46\\cancellation\\state.sqlite-shm",
+            "bytes": 32768,
+            "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+          }
+        },
+        "main_and_WAL_unchanged": false,
+        "SHM_unchanged": false
+      }
+    ]
+  },
+  "subsequent_independent_copy_review": {
+    "result": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-native-contract-review-20261018-02\\snapshot-review-result.json",
+      "bytes": 162685,
+      "sha256": "12e8e1ec59a886d2babe52810465c0fe75e551ef85eeeaaf3ab6b90e77ec6b5d"
+    },
+    "observed_databases": 22,
+    "quick_checks_all_ok": true,
+    "counts_all_match_original": true,
+    "original_main_nonempty_WAL_and_sidecars_stable": true
+  },
+  "sidecar_interpretation": {
+    "original_22_main_files_before_after_equal": true,
+    "two_anomalies": "Absent WAL/SHM became zero-byte WAL and 32768-byte SHM. No changed main bytes or nonempty WAL data were observed.",
+    "verifier_boundary": "Original read_db used with sqlite3.connect; its context manager commits/rolls back but does not close. Its after snapshot was taken while connection remained owned. Copies reproduce readonly sidecar creation and are explicitly closed.",
+    "not_claimed": "No claim that original wrapper exited zero, or that every original sidecar was byte-identical across its first review. No evidence here of business content mutation or ongoing native session."
+  },
+  "scope_limits": [
+    "24 and 1 are independently recounted actual original machine results, both command exit zero and zero skips; no SDK repetition.",
+    "22 is the inventory observed by the original run, not a universal database count. Snapshots are copied without SHM; SQLite queries run only on new copies.",
+    "Saved real ASR raw/PCM/model inputs are imported/hashed only; no new inference or real service. Loopback semantic replies are declared fixtures.",
+    "Default launch uses production default native basename with only actual ZIP library directory supplied, not visible packaged GUI/WM_CLOSE or clean-machine acceptance.",
+    "No Android device, native audio output or user listening acceptance; no user Cancelled task revival."
+  ]
+}

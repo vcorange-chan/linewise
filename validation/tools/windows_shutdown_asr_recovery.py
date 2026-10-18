@@ -27,7 +27,12 @@ import wave
 from observer_status import publish_status
 
 ROOT = Path(__file__).resolve().parents[2]
-EXE_SHA = '49e11e414f199e262998a284bcf242d6ad08bcbc3c3ed421712eedd83cf02f77'
+EXE_PATH = ROOT / 'target/windows-session-exit-native-pair-01/linewise-headless.exe'
+EXE_SHA = '6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911'
+SOURCE_COMMIT = 'bea00ce3174707baea0dab34f878fdc24237c348'
+BUILD_DIRECTORY = ROOT / 'target/session-exit-release-preparation-20261018-01'
+BUILD_RECEIPT_SHA = '445f26d7ced96178d34ed679f49b51ee37560c69bcbf1a022b6157ddb4ab8ef6'
+BUILD_INPUTS_SHA = 'f4720964f98d2c799c69805ad6f0563be4bb3af4d53eec7adadc84c1f4469652'
 PCM_SHA = 'c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a'
 MODEL_SHA = '9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794'
 PRIOR_RUN = ROOT / 'target/windows-4h-asr-20261018/20261017T213802Z'
@@ -52,6 +57,29 @@ def digest(value):
 def file_hash(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def headless_provenance():
+    """Read-only identity gate; does not start the product or load a model."""
+    receipt_path = BUILD_DIRECTORY / 'headless-build-result-01.json'
+    inputs_path = BUILD_DIRECTORY / 'tracked-inputs.json'
+    if file_hash(receipt_path) != BUILD_RECEIPT_SHA or file_hash(inputs_path) != BUILD_INPUTS_SHA:
+        raise ValueError('Fixed headless build evidence changed')
+    receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
+    binary = receipt['binary']
+    if (receipt['source_commit'] != SOURCE_COMMIT
+            or receipt['build_exit_code'] != 0 or receipt['exit_code'] != 0
+            or receipt['source_inputs'] != 852 or not receipt['source_inputs_unchanged']
+            or receipt['git_status_after'] or receipt['model_started']
+            or Path(binary['path']).resolve() != EXE_PATH.resolve()
+            or binary['bytes'] != 9662976 or binary['sha256'] != EXE_SHA
+            or EXE_PATH.stat().st_size != binary['bytes'] or file_hash(EXE_PATH) != EXE_SHA
+            or file_hash(Path(receipt['log']['path'])) != receipt['log']['sha256']):
+        raise ValueError('Headless binary does not match the fixed successful source-bound build')
+    return {'source_commit': SOURCE_COMMIT, 'binary': binary,
+            'build_receipt': {'path': str(receipt_path), 'sha256': BUILD_RECEIPT_SHA},
+            'source_inputs': {'path': str(inputs_path), 'sha256': BUILD_INPUTS_SHA, 'count': 852},
+            'build_log': receipt['log']}
 
 
 def encode(value):
@@ -388,7 +416,8 @@ def main():
         parser.error('Fresh owned target/windows-shutdown-asr-recovery output required')
     prior_actors_exited(args.after_four_hour_run.resolve())
     free_before = require_available_memory()
-    exe = ROOT / 'target/windows-shutdown-native-pair-01/linewise-headless.exe'
+    provenance = headless_provenance()
+    exe = EXE_PATH
     pcm = ROOT / 'target/course-test-media-20261018/math2302-natural-95s.wav'
     model = Path(r'C:/Users/1/.cache/whisper/small.pt')
     if [file_hash(path) for path in (exe, pcm, model)] != [EXE_SHA, PCM_SHA, MODEL_SHA]:
@@ -401,7 +430,10 @@ def main():
     report = {'status': 'started', 'request_id': request_id, 'real_model_test': True,
         'precise_next_start_or_inflight_claimed': False, 'same_uuid_resume': False,
         'semantic_fixture_quality_claimed': False, 'gui_or_android_acceptance': False,
-        'free_physical_bytes_before_start': free_before, 'errors': []}
+        'free_physical_bytes_before_start': free_before, 'headless_provenance': provenance,
+        'driver_sha256': file_hash(Path(__file__)),
+        'observer_status_helper_sha256': file_hash(Path(__file__).with_name('observer_status.py')),
+        'errors': []}
     log_file = (output / 'observations.jsonl').open('x', encoding='utf-8', buffering=1)
     def log(kind, value):
         try:

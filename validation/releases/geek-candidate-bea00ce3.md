@@ -4,17 +4,21 @@
 
 | 平台 | 当前状态 | 文件 |
 |---|---|---|
-| Windows x64 | 构建及独立静态通过；新实际接口、默认加载和可见GUI待验 | [ZIP](../../target/session-exit-release-source-01/target/geek-release/OMP-geek-windows-x64-bea00ce3.zip) |
-| Android arm64 + x86_64 | 同源打包已准备，尚未启动或安装 | 待构建 |
+| Windows x64 | 构建、静态、实际接口及生产默认加载通过；可见GUI待验 | [ZIP](../../target/session-exit-release-source-01/target/geek-release/OMP-geek-windows-x64-bea00ce3.zip) |
+| Android arm64 + x86_64 | 同源包正从canonical C单job构建，尚无终态或安装 | 待构建 |
 
 Windows ZIP：37,631,714 字节，SHA256 `a89ea3bb7d8ccb3edb5d4a70b012b4ee6b321f172474eba6f822c4666ff6ef5b`。清单 SHA256 `15b6ffe1288fd3e90b26ddcd477522d68e5d70a572a17993c4f00c78165672a2`。
 
 实际ZIP内 DLL：10,285,568 字节，SHA256 `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，与旧55包不同。25个ZIP成员、23项本轮构建清单、10项核心文件、12个x64 PE/无Debug CRT均通过独立核验，清单文件与实际新Release逐字节相同；默认库名及源身份核对通过。这些是静态检查，不是可见程序启动、音频或模型实测。
 
-源码回归：[Rust全量599 passed/20 ignored与严格Clippy](../session-close-full-rust-20261018-01.json)、[客户端129 passed/27环境跳过、19项关闭控制及完整分析](../windows-ui-close-20261018-01.json)。打包实际使用SkipChecks=true；独立回归不抹去环境跳过。新二进制接口须另验，不沿用旧55的24+1结果。
+实际新二进制接口：新ZIP DLL配同源构建headless（9,662,976B，SHA `6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911`），9文件24 passed/0 skip，另生产默认launch 1 passed/0 skip，两命令实际exit0。源码852/二进制/保存的输入与工具均保持相同。原核验包装器整体exit1保留：两个主库SHA不变，RO连接自身产生空WAL/32KiB SHM，严格sidecar比较误判；独立02只复制22个测试库、显式关闭副本连接，重现现象且全部完整性/计数一致，原库及sidecar复核前后不变。详见[实际接口与独立副本复核](../windows-session-exit-native-contract-20261018-01.json)，不将原wrapper写成0，也没有重跑SDK。
+
+源码回归：[Rust全量599 passed/20 ignored与严格Clippy](../session-close-full-rust-20261018-01.json)、[客户端129 passed/27环境跳过、19项关闭控制及完整分析](../windows-ui-close-20261018-01.json)。打包实际使用SkipChecks=true；独立回归不抹去环境跳过。接口输入使用已保存真实ASR原件，语义为明确回环夹具，本轮不启动模型或真实服务；默认launch只提供实际ZIP库目录，非可见EXE/WM_CLOSE或干净机通过。
 
 证据：[准备收条](../session-exit-release-preparation-20261018-01.json)、[本轮Windows静态核验](../windows-session-exit-candidate-static-20261018-01.json)。构建原始日志、真实exit与852输入表在 `target/session-exit-release-preparation-20261018-01/`；旧准备状态保留为当时事实。
 
-仍待：新包实际接口及生产默认launch、真实模型普通关闭/原UUID恢复、两端完整流程、实际兼容API、五段人工试听、设备性能、最终安装和可见启动。Android安全提示由用户本人选择；不清数据、不代选。现有开发证书不等于正式发行身份，媒体源码与通知材料仍有缺口。运行中的四小时旧程序不含本轮关闭修复，其结果仅用于该次长课稳定性，不移记到新候选。
+真实识别普通关闭/同UUID恢复的驱动已绑定本新headless，8离线控制及语法检查通过，见[准备02](../windows-shutdown-asr-recovery-preparation-20261018-02.json)。旧55准备记录保留，本次真实关闭恢复执行数仍0，等待四小时原任务和模型真实退出，不并行启动第二模型。
+
+仍待：真实模型普通关闭/原UUID恢复、两端完整流程、实际兼容API、五段人工试听、设备性能、Android构建/最终安装和可见启动。Android安全提示由用户本人选择；不清数据、不代选。现有开发证书不等于正式发行身份，媒体源码与通知材料仍有缺口。运行中的四小时旧程序不含本轮关闭修复，其结果仅用于该次长课稳定性，不移记到新候选。
 
 总进度仍 **41/60=68.3%**，以 `PROGRESS.md` 固定检查点为准。

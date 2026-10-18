@@ -6,7 +6,7 @@
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。
 
-新bea00ce3 Windows ZIP现已实际构建并通过独立静态核验：852源输入前后相同、25成员、实际清单23/core10/12个x64 PE；实际包内DLL SHA `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，不复用旧55结论，见 `validation/windows-session-exit-candidate-static-20261018-01.json`。同源headless构建中，实际接口/默认launch和可见窗口均尚待；Android同源包待Windows阶段结束并移除W:后构建，尚未安装。新候选索引 `validation/releases/geek-candidate-bea00ce3.md`；下文55与96均保留历史来源。
+新bea00ce3 Windows ZIP已实际构建并通过独立静态核验：852源输入前后相同、25成员、实际清单23/core10/12个x64 PE；实际包内DLL SHA `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，见 `validation/windows-session-exit-candidate-static-20261018-01.json`。随后实际新ZIP DLL/同源headless接口24 passed/0 skip、默认生产launch 1 passed/0 skip，两命令0；原wrapper因RO自身空WAL/SHM创建exit1保留，独立22库副本/显式close/quickcheck及计数复核通过，见 `validation/windows-session-exit-native-contract-20261018-01.json`。可见窗口及真实模型普通关闭/原UUID恢复仍待验，不复用旧55结论。W:已确认并解除，Android同源包从canonical C单job构建中，未安装。真实关闭恢复驱动已改绑本新headless且8离线控制通过，准备02不算实际ASR；新候选索引 `validation/releases/geek-candidate-bea00ce3.md`，下文55与96均保留历史来源。
 
 后端现补 direct App 调用受理/关闭隔离、OS文件占用延后释放及旧legacy同会话捕获；close错误经重新生成的桥接返回。27项定向回归和三crate严格Clippy通过，见 `validation/session-close-scope-20261018-01.json`。Windows系统×入口的客户端19项控制、最终全客户端129 passed/27环境skips和完整分析另已通过，见 `validation/windows-ui-close-20261018-01.json`，仍不能从控制消息推断新安装包实际WM_CLOSE/GUI通过；55候选和当前旧四小时binary均不含本批后端改动。
 

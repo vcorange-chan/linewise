@@ -1,0 +1,191 @@
+{
+  "status": "retargeted_prepared_not_executed",
+  "observed_utc": "2026-10-17T23:56:37.044991+00:00",
+  "real_shutdown_ASR_runs": 0,
+  "preparation_only": true,
+  "supersedes_preparation_for_future_execution_only": {
+    "path": "validation/windows-shutdown-asr-recovery-preparation-20261018-01.json",
+    "sha256": "7fa1e469c520f3cd8d114d614ffebadd27c25316b0ad3d5076d5fe16049ca584",
+    "bytes": 5452
+  },
+  "old_receipt_unchanged": true,
+  "expected_fixed_source": "bea00ce3174707baea0dab34f878fdc24237c348",
+  "expected_headless": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-native-pair-01\\linewise-headless.exe",
+    "bytes": 9662976,
+    "sha256": "6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911"
+  },
+  "source_build_binding": {
+    "source_commit": "bea00ce3174707baea0dab34f878fdc24237c348",
+    "binary": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-session-exit-native-pair-01\\linewise-headless.exe",
+      "bytes": 9662976,
+      "sha256": "6b4c8b6f41a357a98a18dca1ff6a7d125129dc218c830633857e27f7015f8911"
+    },
+    "build_receipt": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\headless-build-result-01.json",
+      "sha256": "445f26d7ced96178d34ed679f49b51ee37560c69bcbf1a022b6157ddb4ab8ef6"
+    },
+    "source_inputs": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\tracked-inputs.json",
+      "sha256": "f4720964f98d2c799c69805ad6f0563be4bb3af4d53eec7adadc84c1f4469652",
+      "count": 852
+    },
+    "build_log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-preparation-20261018-01\\headless-build-01.log",
+      "sha256": "9e34bf2fa9d55c1947935515621a95552d583458a6dbf82648bc0665cdf51189"
+    }
+  },
+  "independent_source_verification": {
+    "head": "bea00ce3174707baea0dab34f878fdc24237c348",
+    "tracked": 852,
+    "git_clean": true,
+    "all_actual_file_bytes_sha_match": true
+  },
+  "sources_and_controls": [
+    {
+      "path": "validation/tools/windows_shutdown_asr_recovery.py",
+      "sha256": "6950a9e4ebb1b43f039c72170bd1454cb006722cc968c1f87018eeea6b0803c0",
+      "bytes": 33165
+    },
+    {
+      "path": "validation/tools/windows_shutdown_asr_recovery_test.py",
+      "sha256": "7990ef8eddbfa463979bff84d87bfa49cf5b76ce5e4ea39ae050ab4a7359b05a",
+      "bytes": 6473
+    },
+    {
+      "path": "validation/tools/observer_status.py",
+      "sha256": "42337d9a8fe55a88a55574d980cba6a9c40205db507a0bcfde59920416ab3c26",
+      "bytes": 1919
+    },
+    {
+      "path": "target/windows-shutdown-asr-recovery-retarget-20261018-02/offline-controls.log",
+      "sha256": "fb143314e57036e3e13d07641e69113bcbfcebb9c71aab374f7213159e6652b7",
+      "bytes": 1749
+    },
+    {
+      "path": "target/windows-shutdown-asr-recovery-retarget-20261018-02/py-compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "target/windows-shutdown-asr-recovery-retarget-20261018-02/verification.json",
+      "sha256": "519de9fe65917b7b8644023c7b92cc3152cc655465f55174a14bd3df44ac49bf",
+      "bytes": 2270
+    }
+  ],
+  "build_source_evidence": [
+    {
+      "path": "target/session-exit-release-preparation-20261018-01/headless-build-start-01.json",
+      "sha256": "8a58193028b920fc6b6060858590a02b07391334327b38e82b3395a8cd5a1f2a",
+      "bytes": 712
+    },
+    {
+      "path": "target/session-exit-release-preparation-20261018-01/headless-build-result-01.json",
+      "sha256": "445f26d7ced96178d34ed679f49b51ee37560c69bcbf1a022b6157ddb4ab8ef6",
+      "bytes": 1356
+    },
+    {
+      "path": "target/session-exit-release-preparation-20261018-01/tracked-inputs.json",
+      "sha256": "f4720964f98d2c799c69805ad6f0563be4bb3af4d53eec7adadc84c1f4469652",
+      "bytes": 157381
+    },
+    {
+      "path": "target/session-exit-release-preparation-20261018-01/build_headless.py",
+      "sha256": "7ca977f810d2ba91af4c513c4bcbb30305851ad234a00e6785135a6381fed53a",
+      "bytes": 3956
+    },
+    {
+      "path": "target/session-exit-release-preparation-20261018-01/headless-build-01.log",
+      "sha256": "9e34bf2fa9d55c1947935515621a95552d583458a6dbf82648bc0665cdf51189",
+      "bytes": 797
+    }
+  ],
+  "offline_controls": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "commands": [
+      {
+        "command": [
+          "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "py_compile",
+          "validation/tools/windows_shutdown_asr_recovery.py",
+          "validation/tools/windows_shutdown_asr_recovery_test.py"
+        ],
+        "exit_code": 0,
+        "log": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-retarget-20261018-02\\py-compile.log"
+      },
+      {
+        "command": [
+          "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "validation/tools",
+          "-p",
+          "windows_shutdown_asr_recovery_test.py",
+          "-v"
+        ],
+        "exit_code": 0,
+        "log": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-asr-recovery-retarget-20261018-02\\offline-controls.log"
+      }
+    ],
+    "scope": "Exact raw/receipt bytes and generation/control classification; loopback singleton semantic fixture; two tiny actual Windows Python RPC echo children with real HANDLE EOF/reader join. No ASR/model/product process started."
+  },
+  "py_compile": {
+    "files": 2,
+    "exit_code": 0
+  },
+  "changes": [
+    "Replaced old55 binary path/SHA by actual bea00ce3 successful Release headless.",
+    "Read-only pre-run provenance gate pins build receipt/source inputs SHA, successful exit/clean/unchanged852 inputs, actual binary bytes/SHA/path and build-log SHA.",
+    "Actual future report records the source-bound binary receipt and executing driver/helper hashes.",
+    "Protocol, source/model input, parser thresholds, shutdown trigger, queue Resume and prefix checks unchanged; existing8 controls re-executed."
+  ],
+  "expected_input": {
+    "path": "target/course-test-media-20261018/math2302-natural-95s.wav",
+    "sha256": "c8bb3b2e7dcd8baf2d55c111dc08d22cd33b4aae725b9328d64181c4bf660d4a",
+    "frames": 1520000,
+    "sample_rate_hz": 16000
+  },
+  "expected_model": {
+    "path": "C:/Users/1/.cache/whisper/small.pt",
+    "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
+  },
+  "future_command": [
+    "python",
+    "validation/tools/windows_shutdown_asr_recovery.py",
+    "--run-real",
+    "--output",
+    "target/windows-shutdown-asr-recovery/actual-bea00ce3-01",
+    "--after-four-hour-run",
+    "target/windows-4h-asr-20261018/20261017T213802Z"
+  ],
+  "gates_before_any_future_model": [
+    "Parent explicit authorization remains required after the original owner32220 independently reaches actual480/raw/manifest/Stopped verification and actual original actor/reader exit.",
+    "Existing prior_actors_exited is a resource-ownership gate, not a substitute for independent full4h acceptance.",
+    "Fresh owned output/UUID/DB, minimum4GiB available physical memory, fixed source/model/binary, original submission saved before send. No extra inference started by this preparation."
+  ],
+  "close_coverage": "Wait for accepted chunk1 actual final, current Active/asr, complete cursor<4 and no complete manifest. Final proves that next completed; no precise next_start/in-flight claim. Ordinary close only by original stdin EOF; never queue_cancel or kill.",
+  "after_close": "Wait for original parent HANDLE and reader plus original runner HANDLEs to really exit. Independently check NeedsManual, cancel_requested=false, exact raw/receipt prefix bytes and original stop keys. Saved complete cursor may advance during close; preserve the actual full cursor.",
+  "resume": "Same binary/config/recipe/original UUID and revision CAS. Pin original raw/receipt bytes and old provenance; new missing-window receipts use later generation; no new attempt final for saved prefix. Complete real ASR plus explicit local singleton grouping fixture, then inspect raw hash chain/manifest/frame cursor and stop receipts.",
+  "saved_raw_accept_gap": "All saved raw including not-yet-accepted rows retain original bytes and execution provenance; only genuinely new missing rows require a new generation/observed new actor. Already saved raw indices must not have new-attempt finals. Cursor-only inference classification is forbidden.",
+  "result_classification": "Completed too early is not_covered, with no model repetition to seek green. Errors and cleanup/unknown exits are nonzero; a handled failure cannot return successful status. Real inference coverage remains false until executed and independently verified.",
+  "existing_owner_untouched": {
+    "session": 32220,
+    "request_id": "01a14bcc-ea2b-7d07-b284-c8b7b1ff1885",
+    "monitor_source_frozen": true,
+    "helper_source_frozen": true,
+    "binary_and_DB_not_modified": true
+  },
+  "not_claimed": [
+    "No actual95s ASR/normal-close/Resume on this new headless yet.",
+    "Old55 preparation and controls remain historical evidence, not validation of this new product source.",
+    "No GUI/Android shutdown, semantic quality or exact in-flight/next_start claim.",
+    "No build/model/ADB/production source change; original running4h scripts/helper/binary/DB remain frozen."
+  ]
+}
