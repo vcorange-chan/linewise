@@ -2,6 +2,10 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+6a9fda9修复后的Android APK已实际构建及独立静态合并通过：130,149,739B/SHA4f4a8921…57b748，896源与1795旧文件保全不变；18native ELF/ZIP16KiB、四ORT官方原字节、两ABI各5真实JNI导出、两notice、正式ctc_runtime、AOT/loader/API3来源及原开发证书均核。旧474的strip失败保持失败且原件保留。见 `validation/android-ctc-candidate-static-20261018-02.json`。未安装/实际加载/JNI调用/模型/整课，不加检查点；同源Windows包已启动构建。
+
+新v2.2模型工具仅将wheel暂存改为≤1MiB流式写及flush/fsync，旧数学/recipe/数值验收不变；第三个独立导出目录暂存成功后仍在4GiB模型前预检退出，children=[]。尝试把短CPU实验预检设3.5GiB被自动审批以“缺少具体批准、可能造成主机资源压力”拒绝，未创建进程或第四目录；审批问题已留用户醒后，现仍保留4GiB。该主机测试安排不是400MB产品目标或推理正确性通过证据，Windows构建照常推进。
+
 新增CTC的474e924 Android包已实际构建成功（130,099,675B，SHA4400a391…6d64b5），895源及旧861保全检查通过；独立基础检查18个native的ELF/ZIP16KiB、AOT、loader和开发证书通过。但ORT独立检查exit1：AGP strip即使面对无debug/symtab的主库，仍重写.shstrtab，使APK字节与官方AAR/运行时固定SHA不同。未生成合并通过收条、未安装或推广该包。现仅对两个ORT库名保留原字节，并把四库SHA、实际resolver绑定与两notice检查设为正式打包复制/manifest前必经门（SkipChecks也不能跳过）。28项发布控制通过，真实官方成员ZIP夹具CLI exit0、原失败APK被新门真实拒收；不是新APK通过，修复仍待新冻结源码重建。正式证据 `validation/android-ctc-packaging-strip-20261018-01.json`，仍41/60。
 
 模型验证本轮仍未启动：首次导出工具在解压wheel长路径时WinError206，原现场保留；窄修复后489字符路径及真实全部wheel暂存已过，但启动export子进程前空闲内存再次不足4GiB，result明确failed/children为空。原UUID ASR续作第三次也在预检退出，输出目录仍未创建；不把资源采样或准备文件当推理/恢复成功。继续推进不依赖模型窗的打包工作。

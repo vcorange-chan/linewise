@@ -1,0 +1,205 @@
+{
+  "recorded_utc": "2026-10-18T03:54:32.008001+00:00",
+  "status": "passed_android_host_static_checks_only",
+  "candidate_commit": "6a9fda959bfe958e5b03b5521cd288794d956b4f",
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02",
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-android-6a9fda95.apk",
+    "bytes": 130149739,
+    "sha256": "4f4a89211b7b41a76c9277d715c51ea3ae7036be15ca66228881ce27c357b748"
+  },
+  "actual_build_owner_exit_code": 0,
+  "build_exit_code": 0,
+  "source_inputs_verified": 896,
+  "prior_files_preserved": 1795,
+  "checks": {
+    "baseline_actual_exit_code": 0,
+    "ort_actual_exit_code": 0,
+    "merge_actual_exit_code": 0,
+    "native_libraries": 18,
+    "all_native_ELF_and_STORED_ZIP_alignment_16KiB": true,
+    "four_ORT_members_equal_original_official_AAR": true,
+    "JNI_defined_dynamic_symbols_per_ABI": 5,
+    "two_ORT_notices_match_pinned_source_and_AAR": true,
+    "keepDebugSymbols_only_two_exact_ORT_library_names": true,
+    "mandatory_packager_ctc_runtime_proof_matches_actual_APK": true,
+    "AOT_default_loader_and_API3_source_identity": true,
+    "certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+    "development_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "fix_outcome": {
+    "previous_474_APK_ORT_check": "failed and preserved unchanged",
+    "modified_runtime_hashes_added_to_resolver": false,
+    "actual_new_package_preserves_official_bytes": true,
+    "new_APK_size_increase_bytes": 50064
+  },
+  "model_attempt": {
+    "script_version": "v2.2 streaming <=1MiB/flush/fsync staging only",
+    "old_numeric_helpers_recipe_and_thresholds_unchanged": true,
+    "run": "v2-20261018-03",
+    "actual_parent_exit_code": 1,
+    "result": "failed",
+    "children_started": 0,
+    "reason": "memory gate not met before export",
+    "floor_GiB": 4,
+    "model_execution_or_peak_memory_accepted": false,
+    "proposed_3_5_GiB_attempt": {
+      "status": "auto_review_rejected_before_process_creation",
+      "run_directory_created": false,
+      "actual_exit_code": null,
+      "reason": "Lowering established 4GiB to 3.5GiB lacked specific user approval and could pressure host resources.",
+      "user_approval_question_pending": true,
+      "existing_4_GiB_floor_retained": true
+    }
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\fixed-source.json",
+      "bytes": 1203,
+      "sha256": "613edd627a6b767c45aee4e897b0f0eac680b1b5d85092cf2de6f5ce4640ba70"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\tracked-inputs.json",
+      "bytes": 165472,
+      "sha256": "74502ecdd6417a70186b51194955979a996bf6ba1bada2369d60ade9b1723e6a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\preserved-files.json",
+      "bytes": 449833,
+      "sha256": "6ee3620030212cc26a2ddcdb29d004427363c3064d86f100c672c6c20a785974"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\jni-preparation.json",
+      "bytes": 12125,
+      "sha256": "75e8fba970147e79087fc95b730daf02d25b907693e1c4735d54dd49fc4b222d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\build_candidate_template.py",
+      "bytes": 9991,
+      "sha256": "0b5e4f68becaa31fb5dbc8447f083d2ed561013ab3798cc6c71bc1f9c0718794"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-build-result-01.json",
+      "bytes": 2521,
+      "sha256": "8a4d8e48f04b24672eacd3303b3607b8d9ae8e6aaeb19777851dd5d95fcf8a6c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-build-01.log",
+      "bytes": 11726,
+      "sha256": "0eccb9f8e16080f518637a73abdb42c79a1803c22a15d2eea53c0301abc85aac"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\verify_android_baseline.py",
+      "bytes": 20574,
+      "sha256": "fd5bd69a35a5204631738fa3cce71ec1b13cae2e6ff5f4c8ba00c6e0673a9ae8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-baseline-static-result-01.json",
+      "bytes": 33477,
+      "sha256": "98d3894b69e11fcdcde6f36c3b5609e59bf8491669a7cbcc67302bc5991fe259"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-baseline-execution-01.json",
+      "bytes": 1554,
+      "sha256": "4b2ca85cef5431d31cabea04c672ab2f8ec7249e4554d3f22c82a816bea1f4e3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-baseline-static-01.log",
+      "bytes": 319,
+      "sha256": "20cb43e3b72671225e8e7f4585c215baa223155ecf0c322b4c97b2a516fc79d6"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\verify_ort_apk.py",
+      "bytes": 15100,
+      "sha256": "dbf8040d2b7cd810fa7757cefd45e068bc998bc40e7363a53ad146f74152569a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-ort-static-result-01.json",
+      "bytes": 24991,
+      "sha256": "282e795ee0458e81b102862cb4475df6023a350d0ec2b59e66f6824e0c2cb788"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\ort-checker-actual-exit-01.json",
+      "bytes": 1179,
+      "sha256": "1031987c0cb95ad20c6774ea9cbe1cbc13dcad127da53714e7e8d3c1f6e2af44"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\ort-checker-actual-01.log",
+      "bytes": 196,
+      "sha256": "f1259b84e8fc21ba0f8ef675dd8edcc3685737769a10aecfd8eada76721f7d99"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\merge_android_static.py",
+      "bytes": 6127,
+      "sha256": "63a02ee743f352d66cab624f417088f28e215015459ff6b4cae5419c9c432576"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-static-result-01.json",
+      "bytes": 3200,
+      "sha256": "4761012bbfdf6b72e530c96a2fd9c54a20ed7f42c3e16bebd341d40ee25ed4b2"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-static-merge-execution-01.json",
+      "bytes": 1204,
+      "sha256": "929541db75fb4eecf393b0e213fbeae4e6c648a2e3ffbd9bda6f85fb52217bd9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-02\\android-after-build-processes-01.json",
+      "bytes": 129,
+      "sha256": "cf33cc5c94b926b3085a6a2af0f66d9c76a7c4ee48db4fe2de42dd35ec9c0cfe"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\export_parity_v2_2.py",
+      "bytes": 22164,
+      "sha256": "c5c720a0712f38a7c5cfb6f1ec06fcf2af52c5e1b2b36846ce4f1fe9872783ff"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\streaming-longpath-control-02.json",
+      "bytes": 5853,
+      "sha256": "200227dcb5aab5ef2effb615c06afbc9d85b698cba69186949d28e2b8f054b9b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\wheel-staging-metadata-02.json",
+      "bytes": 4099,
+      "sha256": "037c701eb3ed6a2f4be98cf9f5f5cf4ddedc08274a232de34f36367464d55032"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-03\\started.json",
+      "bytes": 1811,
+      "sha256": "6430c7aec9272d39d2bcb0af2c77e20c1351df97e3e0a1469da1950fe00e92d3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-03\\result.json",
+      "bytes": 2802,
+      "sha256": "6be964cf560eb8b01f88f2f6418418171f4012786bffa4411b0bd3904b191382"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\manifest-6a9fda95-Android.json",
+      "bytes": 6980,
+      "sha256": "f03ffbf96a189eb4c097a0cd2e5eecbe49fcdb444d3ec4a744d8337041fe2491"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\target\\geek-release\\OMP-geek-android-6a9fda95.apk",
+      "bytes": 130149739,
+      "sha256": "4f4a89211b7b41a76c9277d715c51ea3ae7036be15ca66228881ce27c357b748"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-release-preparation-20261018-01\\android-ort-static-result-01.json",
+      "bytes": 1967,
+      "sha256": "684f1d447ac11c4bd5f27d51f5a652cc0f01dd40a6474a713bcaea3b28fa7d18"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\android-ctc-packaging-strip-20261018-01.json",
+      "bytes": 11137,
+      "sha256": "0571e2da315ca285402b51377230b866adf789c549665b39535f729993b753f2"
+    }
+  ],
+  "limitations": [
+    "Host packaging/static success only; no new APK installation, actual default launch or JNI invocation.",
+    "No actual ORT Session/model, Android text alignment, cancellation, lifecycle or memory acceptance.",
+    "No external semantic API, human listening, complete Windows/Android course or final release acceptance.",
+    "Build used SkipChecks; prior separately identified regressions are not claimed as rerun here.",
+    "Progress remains 41/60; no whole-application checkpoint credited for static success."
+  ]
+}
