@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T16:09:22.072759+00:00",
+  "status": "full_workspace_recorded_with_one_test_fixture_collision_corrected_by_targeted_followup",
+  "production_source_commit": "87b773bc17bc38b247c5a0e68b901574225bc16c",
+  "full_workspace_run": {
+    "session_id": 72439,
+    "actual_script_exit_code": 1,
+    "test_actual_exit_code": 101,
+    "strict_clippy_actual_exit_code": 0,
+    "passed": 745,
+    "failed": 1,
+    "ignored": 20,
+    "parent_targets": 105,
+    "raw_summaries": 110,
+    "excluded_nested_summaries": 5,
+    "inputs_before": 491,
+    "inputs_after": 491,
+    "inputs_unchanged": true,
+    "command": "cargo test --workspace --all-features --offline --no-fail-fast",
+    "strict_command": "cargo clippy --workspace --all-targets --all-features --offline -- -D warnings",
+    "input_scope": "All tracked crates files including SQL, embedded scripts/data/DER; root Cargo/toolchain/config; two app Android files embedded by FFI.",
+    "literal_include_count": 75,
+    "uncovered_literal_includes": [],
+    "der_inputs": [
+      "crates/linewise-providers/tests/support/doubao-tls/ca.der",
+      "crates/linewise-providers/tests/support/doubao-tls/server-key.der",
+      "crates/linewise-providers/tests/support/doubao-tls/server.der"
+    ],
+    "ignored_lines": [
+      "test speech::source_tests::actual_source_decode_keeps_identity_stable_and_recovers_uncommitted_cache ... ignored, requires explicit installed FFmpeg/ffprobe and PCM fixture",
+      "test downloaded_long_vtt_uses_shared_durable_queue_and_replays_without_dispatch ... ignored, requires explicit private VTT input paths; fixture semantic output, no models",
+      "test atomic_publisher_child ... ignored, helper entered only by the parent process-kill regression",
+      "test actual_whisper_enters_shared_app_and_sqlite_then_replays_without_runtime ... ignored, requires installed desktop Whisper small model and explicit PCM fixture",
+      "test actual_ctc_preserves_txt_in_shared_app_and_sqlite_then_replays_after_restart ... ignored, requires explicit installed TorchAudio 2.7, local CTC weights and PCM fixture",
+      "test actual_installed_llm_and_ctc_keep_txt_through_sqlite_and_restart ... ignored, requires already installed Ollama model, TorchAudio CTC weights and explicit PCM fixture; never downloads",
+      "test actual_python_prepared_identity_cancel_before_load_and_close_reap_exact_child ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; suspended process only, no model",
+      "test actual_vtt_files_parse_and_linearize_without_platform_precleaning ... ignored, explicit private VTT input paths and workspace proof directory required",
+      "test whisper_session::tests::actual_installed_whisper_worker_preserves_v2_raw_word_evidence ... ignored, explicit local Python/model/hello WAV and serial model window required",
+      "test whisper_session::tests::oversized_ack_is_bounded_and_joined_protocol_error_does_not_erase_actual_exit ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::published_raw_survives_missing_ack_and_cancellation_joins_actual_reader ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::suspended_prepare_load_once_resume_cursor_and_immutable_final ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test whisper_session::tests::wrong_key_poison_and_flooded_reader_close_never_repeat_work_or_deadlock ... ignored, requires explicit LINEWISE_CHUNK_TEST_PYTHON; protocol fixture only, no model",
+      "test actual_ctc_long_audio_uses_acoustic_anchors_and_preserves_every_original_slice ... ignored, requires installed TorchAudio, local CTC weights and explicitly generated >120s speech fixture",
+      "test actual_android_asr_response_passes_shared_rust_validation ... ignored, replays a response produced by real Android JNI inference",
+      "test actual_ffmpeg_extracts_local_audio_and_rendered_output_decodes ... ignored, requires explicit local FFmpeg executable paths",
+      "test actual_local_whisper_returns_replayable_word_evidence ... ignored, runs installed Whisper model against an explicit local speech fixture",
+      "test actual_process_timeout_and_cancellation_reap_ffmpeg ... ignored, requires explicit local FFmpeg executable path",
+      "test four_hour_streaming_render_keeps_every_frame ... ignored, four-hour PCM streaming stress test writes about 922 MB temporarily",
+      "test native_jvm::tests::synchronous_jvm_call_retains_ownership_through_cancel_and_clears_exceptions ... ignored, requires explicit installed JDK; launches a real host JVM, not Android/JNI model acceptance"
+    ]
+  },
+  "one_failed_fixture": {
+    "recorded_utc": "2026-10-18T16:07:41.600920+00:00",
+    "failure_target": "linewise-bootstrap/asr_chunk_stage",
+    "failure_test": "old_atomic_file_gap_resumes_at_next_frame_and_does_not_infer_that_chunk_again",
+    "failed_at": "tests/common/asr_fixture.rs:39 SqliteStores::open",
+    "failure": "Io(table materials already exists)",
+    "fixture_path_algorithm": "PID + SystemTime::now().as_nanos(); no per-process sequence",
+    "target_fixture_calls": 10,
+    "test_process_id": 29636,
+    "observed_unique_sqlite_files": 9,
+    "files": [
+      "29636-1792339379691963400.sqlite",
+      "29636-1792339379691970400.sqlite",
+      "29636-1792339379692006700.sqlite",
+      "29636-1792339379692018200.sqlite",
+      "29636-1792339379692042900.sqlite",
+      "29636-1792339379692065400.sqlite",
+      "29636-1792339379692067700.sqlite",
+      "29636-1792339379692082600.sqlite",
+      "29636-1792339379938904900.sqlite"
+    ],
+    "conclusion": "Parallel fixture path collision before the failed test reached its recovery assertions. Add unique sequence to the fixture path; production migration unchanged."
+  },
+  "test_only_fix": {
+    "path": "crates/linewise-bootstrap/tests/common/asr_fixture.rs",
+    "change": "Append per-process AtomicU64 sequence to the existing PID/timestamp SQLite fixture filename. No production migration, timeout, retry, service rules or business assertion changed.",
+    "production_inputs_changed_after_full_run": []
+  },
+  "followup": {
+    "session_id": 80978,
+    "actual_script_exit_code": 0,
+    "asr_chunk_stage_passed": 9,
+    "failed": 0,
+    "ignored": 0,
+    "bootstrap_all_features_all_targets_strict_exit_code": 0,
+    "inputs": 253,
+    "inputs_unchanged": true,
+    "phases": [
+      {
+        "phase": "asr-chunk-stage-01",
+        "started_utc": "2026-10-18T16:07:42.6308248Z",
+        "finished_utc": "2026-10-18T16:07:53.3404239Z",
+        "actual_exit_code": 0,
+        "arguments": [
+          "--offline",
+          "test",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--test",
+          "asr_chunk_stage"
+        ]
+      },
+      {
+        "phase": "clippy-01",
+        "started_utc": "2026-10-18T16:07:53.5767920Z",
+        "finished_utc": "2026-10-18T16:07:58.0226170Z",
+        "actual_exit_code": 0,
+        "arguments": [
+          "--offline",
+          "clippy",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ]
+      }
+    ],
+    "full_workspace_rerun_after_fixture_fix": false,
+    "rerun_policy": "Parent explicitly chose the one affected target and related strict check; retain all original full-suite results."
+  },
+  "validation_limits": [
+    "The full workspace run itself has one failed fixture and is not relabeled as a zero-failure full-suite run.",
+    "Latest production Rust passed complete strict checks and every executed business assertion; the sole setup failure passed all nine target tests after the unique test filename correction.",
+    "Rust fixtures do not replace final Windows/Android package startup or actual GUI/device acceptance."
+  ],
+  "artifacts": [
+    {
+      "path": "target/queue-display-workspace-20261019-01/workspace-tests.log",
+      "bytes": 89272,
+      "sha256": "fdb83a1db1010f59922b5d751abc4c83711d1f421d5f6d2d3b0903fb1cca83f2"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/workspace-clippy.log",
+      "bytes": 974,
+      "sha256": "41f970c1cd4a03cff6ea6c6688bd46e1b2153aaef321a5ba31d4dfbe1fce7d05"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/test-summary.json",
+      "bytes": 43330,
+      "sha256": "ed4c7c5b44051f5ead29250251b240985479176595e13a9912a59c7ee2d7cdc5"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/result.json",
+      "bytes": 205,
+      "sha256": "4499dfe7f1577474a1f91b3de4b5d9b0ca19adf818279008518280708771eb31"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/inputs-before.json",
+      "bytes": 97173,
+      "sha256": "5f13a2f7ea417b79785dafe66c52ae4bd2206533de44eb2ec2a00ae30e2e1992"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/inputs-after.json",
+      "bytes": 97173,
+      "sha256": "7b60b1e5a71e309cd69b156e482ec1509cb0c193e4ba4005704b522bd1c718e9"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/include-coverage.json",
+      "bytes": 17379,
+      "sha256": "1a1ce7ece33527ed163aac2e2cd58575c806b569a19033a39d12ba706f2476e5"
+    },
+    {
+      "path": "target/queue-display-workspace-20261019-01/fixture-collision-diagnosis.json",
+      "bytes": 1099,
+      "sha256": "c0e865da222907bdf02cb5218bd83069ea894997b4a584e96313f4a2654cbdd5"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/asr-chunk-stage-01.log",
+      "bytes": 1160,
+      "sha256": "a1981529521074d3ce1107c1a823702fa5cac4b45fa0cce7ebe6de2e321e92fb"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/clippy-01.log",
+      "bytes": 177,
+      "sha256": "0e6c12728fccc549bb6ac7e82667b494eca7cc824059bc9dd5e5845d839ea3ff"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/asr-chunk-stage-01-exit.json",
+      "bytes": 320,
+      "sha256": "1d92f3f4e8719646408c4400b8d1e39381a4f9a473131738a975749256ab6eda"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/clippy-01-exit.json",
+      "bytes": 335,
+      "sha256": "921d44b357479fe633057debaefe62842402d021341598609ea58cf53095cf92"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/inputs-before.json",
+      "bytes": 44627,
+      "sha256": "32604623f1fb69d12151a6c6e258ba879588dd0462e4cf1cb307b5063d005fea"
+    },
+    {
+      "path": "target/asr-fixture-unique-20261019-01/inputs-after-clippy.json",
+      "bytes": 44627,
+      "sha256": "32604623f1fb69d12151a6c6e258ba879588dd0462e4cf1cb307b5063d005fea"
+    }
+  ]
+}

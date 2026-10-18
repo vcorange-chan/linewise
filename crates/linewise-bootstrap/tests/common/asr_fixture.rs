@@ -28,13 +28,15 @@ impl Fixture {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../target/shared-chunk-tests");
         std::fs::create_dir_all(&root).unwrap();
+        static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let path = root.join(format!(
-            "{}-{}.sqlite",
+            "{}-{}-{}.sqlite",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         let stores = linewise_storage::SqliteStores::open(&path).unwrap();
         let attempt = path.with_extension("files").join("attempt-1");
