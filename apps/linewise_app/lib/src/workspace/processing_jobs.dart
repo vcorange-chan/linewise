@@ -19,8 +19,8 @@ const _names = {
   'subtitle': '字幕导入',
   'text_memory': '文稿导入',
   'text_file': '文稿导入',
-  'audio_source': '本地语音识别',
-  'audio_pcm': '本地语音识别',
+  'audio_source': '语音识别',
+  'audio_pcm': '语音识别',
   'local_transcript': '识别文稿整理',
   'prepare': '整理文稿与翻译',
 };
@@ -89,7 +89,7 @@ class ProcessingJobsPanel extends StatelessWidget {
                     job['failure']['kind'] == 'ambiguous'
                         ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
                         : job['stage'] == 'asr'
-                        ? '本地语音识别未完成。原任务与已保存的结果保留，请检查本地工具、音频和模型。'
+                        ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
                         : '原任务记录保留，请核对服务设置或继续原任务查看结果。',
                   ),
                 Wrap(

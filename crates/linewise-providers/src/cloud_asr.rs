@@ -2,10 +2,10 @@
 //! decoding is a separate, replayable operation after the executor stores them.
 //! No redirects, transport retries, model probes, or automatic provider fallback.
 use crate::{
-    config::{invalid, Secret, SecretResolver},
+    NotSentCause, ProviderError,
+    config::{Secret, SecretResolver, invalid},
     http::validate_endpoint,
     transport::{ProviderFailure, RawProvider},
-    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
 use linewise_core::{
@@ -14,7 +14,7 @@ use linewise_core::{
     timing::WordSpan,
 };
 use reqwest::{
-    blocking::{multipart, Client},
+    blocking::{Client, multipart},
     redirect::Policy,
 };
 use serde::{Deserialize, Serialize};
@@ -62,10 +62,46 @@ pub struct CloudAsrPreset {
 }
 pub fn cloud_asr_presets() -> Vec<CloudAsrPreset> {
     vec![
-        CloudAsrPreset { provider_id: "openai", provider: CloudAsrKind::OpenAiWhisper, label: "OpenAI Whisper", endpoint: "https://api.openai.com/v1/audio/transcriptions", model: "whisper-1", transport: "multipart_file", max_file_bytes: Some(OPENAI_MAX_FILE_BYTES), notice: "录音文件直传；最大 25 MB。" },
-        CloudAsrPreset { provider_id: "elevenlabs", provider: CloudAsrKind::ElevenLabs, label: "ElevenLabs Scribe", endpoint: "https://api.elevenlabs.io/v1/speech-to-text", model: "scribe_v2", transport: "multipart_file", max_file_bytes: Some(ELEVEN_MAX_FILE_BYTES), notice: "录音文件直传；采用官方较小限制 3 GB。" },
-        CloudAsrPreset { provider_id: "elevenlabs", provider: CloudAsrKind::ElevenLabs, label: "ElevenLabs Scribe v1", endpoint: "https://api.elevenlabs.io/v1/speech-to-text", model: "scribe_v1", transport: "multipart_file", max_file_bytes: Some(ELEVEN_MAX_FILE_BYTES), notice: "Scribe v1 录音文件直传；最大 3 GB。" },
-        CloudAsrPreset { provider_id: "doubao", provider: CloudAsrKind::DoubaoStreamingFile, label: "豆包·本地文件流式识别", endpoint: "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async", model: "bigmodel", transport: "paced_websocket_file", max_file_bytes: None, notice: "16 kHz PCM16 WAV 本地文件分包直传；使用豆包流式语音识别 2.0，并非录音文件极速版 HTTP。" },
+        CloudAsrPreset {
+            provider_id: "openai",
+            provider: CloudAsrKind::OpenAiWhisper,
+            label: "OpenAI Whisper",
+            endpoint: "https://api.openai.com/v1/audio/transcriptions",
+            model: "whisper-1",
+            transport: "multipart_file",
+            max_file_bytes: Some(OPENAI_MAX_FILE_BYTES),
+            notice: "录音文件直传；最大 25 MB。",
+        },
+        CloudAsrPreset {
+            provider_id: "elevenlabs",
+            provider: CloudAsrKind::ElevenLabs,
+            label: "ElevenLabs Scribe",
+            endpoint: "https://api.elevenlabs.io/v1/speech-to-text",
+            model: "scribe_v2",
+            transport: "multipart_file",
+            max_file_bytes: Some(ELEVEN_MAX_FILE_BYTES),
+            notice: "录音文件直传；采用官方较小限制 3 GB。",
+        },
+        CloudAsrPreset {
+            provider_id: "elevenlabs",
+            provider: CloudAsrKind::ElevenLabs,
+            label: "ElevenLabs Scribe v1",
+            endpoint: "https://api.elevenlabs.io/v1/speech-to-text",
+            model: "scribe_v1",
+            transport: "multipart_file",
+            max_file_bytes: Some(ELEVEN_MAX_FILE_BYTES),
+            notice: "Scribe v1 录音文件直传；最大 3 GB。",
+        },
+        CloudAsrPreset {
+            provider_id: "doubao",
+            provider: CloudAsrKind::DoubaoStreamingFile,
+            label: "豆包·本地文件流式识别",
+            endpoint: "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
+            model: "bigmodel",
+            transport: "paced_websocket_file",
+            max_file_bytes: None,
+            notice: "16 kHz PCM16 WAV 本地文件分包直传；使用豆包流式语音识别 2.0，并非录音文件极速版 HTTP。",
+        },
     ]
 }
 
@@ -83,6 +119,69 @@ pub struct CloudAsrConfig {
 /// the transport's existing ProviderError variant continues to decide that.
 pub use linewise_core::processing_queue::ProviderFailureDetails as CloudAsrErrorDetails;
 
+/// Only public error headers are captured; no request/authentication headers.
+#[derive(Default)]
+pub(crate) struct ErrorResponseHeaders {
+    status_code: Option<String>,
+    message: Option<String>,
+    request_id: Option<String>,
+}
+impl ErrorResponseHeaders {
+    pub(crate) fn capture<'a>(mut get: impl FnMut(&str) -> Option<&'a str>) -> Self {
+        let mut first = |names: &[&str]| {
+            names.iter().find_map(|name| {
+                get(name)
+                    .filter(|value| !value.trim().is_empty())
+                    .map(str::to_owned)
+            })
+        };
+        Self {
+            status_code: first(&["x-api-status-code"]),
+            message: first(&["x-api-message"]),
+            request_id: first(&[
+                "x-tt-logid",
+                "msh-request-id",
+                "x-ds-trace-id",
+                "x-request-id",
+                "request-id",
+                "xi-request-id",
+                "x-correlation-id",
+            ]),
+        }
+    }
+
+    pub(crate) fn reports_failure(&self) -> bool {
+        // 20000001/2 are async task states, not errors. This recognizes header
+        // errors but does not implement an async submit/query transport.
+        self.status_code
+            .as_deref()
+            .is_some_and(|code| !matches!(code, "20000000" | "20000001" | "20000002"))
+    }
+}
+
+fn error_object(value: &Value) -> &Value {
+    ["error", "detail", "header"]
+        .into_iter()
+        .find_map(|key| value.get(key).filter(|field| !field.is_null()))
+        .unwrap_or(value)
+}
+
+fn message_request_id(message: &str) -> Option<String> {
+    let lower = message.to_ascii_lowercase();
+    ["request_id:", "request id:", "request-id:", "error_id:"]
+        .into_iter()
+        .find_map(|marker| {
+            let start = lower.find(marker)? + marker.len();
+            let value = message[start..].trim_start();
+            let end = value
+                .find(|c: char| {
+                    c.is_whitespace() || matches!(c, ')' | ']' | '}' | ',' | ';' | '\'' | '"')
+                })
+                .unwrap_or(value.len());
+            (!value[..end].is_empty()).then(|| value[..end].to_owned())
+        })
+}
+
 /// Extract only service error fields, not arbitrary request/configuration data.
 /// `sensitive_values` contains credentials known to the caller, never logged or
 /// retained here. Authentication-looking values are redacted even if a server
@@ -94,13 +193,37 @@ pub fn extract_cloud_asr_error(
     header_request_id: Option<&str>,
     sensitive_values: &[&str],
 ) -> CloudAsrErrorDetails {
+    extract_error_with_headers(
+        http_status,
+        raw,
+        &ErrorResponseHeaders {
+            request_id: header_request_id.map(str::to_owned),
+            ..Default::default()
+        },
+        sensitive_values,
+    )
+}
+
+pub(crate) fn extract_error_with_headers(
+    http_status: u16,
+    raw: &[u8],
+    headers: &ErrorResponseHeaders,
+    sensitive_values: &[&str],
+) -> CloudAsrErrorDetails {
+    extract_error_projection(Some(http_status), None, raw, headers, sensitive_values)
+}
+
+pub(crate) fn extract_error_projection(
+    http_status: Option<u16>,
+    ws_message_type: Option<&str>,
+    raw: &[u8],
+    headers: &ErrorResponseHeaders,
+    sensitive_values: &[&str],
+) -> CloudAsrErrorDetails {
     let json: Option<Value> = serde_json::from_slice(raw).ok();
-    let detail = json
-        .as_ref()
-        .and_then(|v| v.get("error").or_else(|| v.get("detail")))
-        .or(json.as_ref());
+    let detail = json.as_ref().map(error_object);
     let scalar = |v: &Value| match v {
-        Value::String(s) => Some(s.clone()),
+        Value::String(s) if !s.trim().is_empty() => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
         _ => None,
     };
@@ -109,31 +232,128 @@ pub fn extract_cloud_asr_error(
             .iter()
             .find_map(|key| detail.and_then(|v| v.get(*key)).and_then(scalar))
     };
-    let vendor_code =
-        field(&["code", "status", "type"]).map(|s| redact_public(&s, sensitive_values, 256));
-    let message = field(&["message", "error_description", "error"])
+    let vendor_code = headers
+        .status_code
+        .clone()
+        .or_else(|| field(&["code", "status", "type"]))
+        .map(|s| redact_public(&s, sensitive_values, 256));
+    let message = headers
+        .message
+        .clone()
+        .or_else(|| field(&["message", "error_description", "error"]))
         .or_else(|| detail.and_then(scalar))
         .or_else(|| {
             json.is_none()
                 .then(|| String::from_utf8_lossy(raw).into_owned())
         })
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| format!("HTTP {http_status}"));
-    let request_id = header_request_id
-        .map(str::to_owned)
-        .or_else(|| field(&["request_id", "requestId"]))
+        .unwrap_or_else(|| match http_status {
+            Some(status) => format!("HTTP {status}"),
+            None => ws_message_type.map_or_else(
+                || "Service error".into(),
+                |kind| format!("WS message type {kind}"),
+            ),
+        });
+    let request_id = headers
+        .request_id
+        .clone()
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| field(&["request_id", "requestId", "reqid", "error_id"]))
         .or_else(|| {
-            json.as_ref()
-                .and_then(|v| v.get("request_id"))
-                .and_then(scalar)
+            ["request_id", "requestId", "reqid", "error_id"]
+                .into_iter()
+                .find_map(|name| json.as_ref().and_then(|v| v.get(name)).and_then(scalar))
         })
+        .or_else(|| message_request_id(&message))
         .map(|s| redact_public(&s, sensitive_values, 256));
     CloudAsrErrorDetails {
         http_status,
+        ws_message_type: ws_message_type.map(str::to_owned),
         vendor_code,
         message: redact_public(&message, sensitive_values, 4096),
         request_id,
     }
+}
+
+fn permanent_business_code(code: &str) -> bool {
+    let code = code.to_ascii_lowercase();
+    matches!(
+        code.as_str(),
+        "1113"
+            | "1308"
+            | "1309"
+            | "1310"
+            | "1314"
+            | "1315"
+            | "1316"
+            | "1317"
+            | "1318"
+            | "1319"
+            | "1320"
+            | "1321"
+            | "quota_exceeded"
+            | "insufficient_quota"
+            | "exceeded_current_quota_error"
+            | "accountquotaexceeded"
+            | "modelaccounttpdratelimitexceeded"
+            | "accountoverdueerror"
+            | "operationdenied.serviceoverdue"
+            | "billing_error"
+    ) || code == "quotaexceeded"
+        || code.starts_with("quotaexceeded.")
+        || code == "setlimitexceeded"
+        || code.starts_with("setlimitexceeded.")
+}
+
+/// A vendor's general retry advice cannot prove an already-sent POST did not
+/// execute. Only an HTTP WS-upgrade refusal is known to precede audio/config.
+pub(crate) fn classify_http_failure(
+    status: u16,
+    raw: &[u8],
+    details: &CloudAsrErrorDetails,
+    retry_after: Option<u64>,
+    task: &str,
+    before_audio: bool,
+) -> ProviderError {
+    let serialized = || serde_json::to_string(details).unwrap_or_else(|_| format!("HTTP {status}"));
+    if status == 499 || (!before_audio && (status == 408 || status >= 500)) {
+        return ambiguous(task);
+    }
+    let body: Option<Value> = serde_json::from_slice(raw).ok();
+    let body_type = body
+        .as_ref()
+        .map(error_object)
+        .and_then(|value| value.get("type"))
+        .and_then(Value::as_str);
+    let permanent = details.vendor_code.as_deref().is_some_and(|code| {
+        permanent_business_code(code)
+            || code == "20000003"
+            || (code.starts_with("45") && code != "45000131")
+    }) || body_type.is_some_and(permanent_business_code);
+    if !permanent && (status == 429 || details.vendor_code.as_deref() == Some("45000131")) {
+        return ProviderError::RateLimited { retry_after };
+    }
+    if permanent || ((400..500).contains(&status) && status != 408) {
+        return ProviderError::RejectedPermanent {
+            code: u32::from(status),
+            detail: serialized(),
+        };
+    }
+    if before_audio
+        && ((500..600).contains(&status)
+            || details
+                .vendor_code
+                .as_deref()
+                .is_some_and(|code| code.starts_with("55")))
+    {
+        return ProviderError::Unavailable {
+            source_detail: serialized(),
+        };
+    }
+    if before_audio {
+        return before_send(&serialized());
+    }
+    ambiguous(task)
 }
 
 fn redact_public(value: &str, sensitive_values: &[&str], max_chars: usize) -> String {
@@ -288,7 +508,6 @@ impl RawProvider for CloudAsrProvider {
                 let result = match config.provider {
                     CloudAsrKind::DoubaoStreamingFile => {
                         doubao::send_file(&config, secret, &input, &task)
-                            .map_err(ProviderFailure::from)
                     }
                     _ => send_file(config, secret, input, &task),
                 };
@@ -454,15 +673,12 @@ fn send_file(
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.parse::<u64>().ok())
         .map(|n| n.saturating_mul(1000));
-    let request_id = [
-        "x-request-id",
-        "request-id",
-        "xi-request-id",
-        "x-correlation-id",
-    ]
-    .iter()
-    .find_map(|name| response.headers().get(*name).and_then(|v| v.to_str().ok()))
-    .map(str::to_owned);
+    let error_headers = ErrorResponseHeaders::capture(|name| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+    });
     let mut raw = Vec::new();
     response
         .take(MAX_RESPONSE_BYTES + 1)
@@ -471,19 +687,9 @@ fn send_file(
     if raw.len() as u64 > MAX_RESPONSE_BYTES {
         return Err(ambiguous(task).into());
     }
-    if !(200..300).contains(&status) {
-        let detail =
-            extract_cloud_asr_error(status, &raw, request_id.as_deref(), &[secret.expose()]);
-        let error = if status == 429 {
-            ProviderError::RateLimited { retry_after }
-        } else if (400..500).contains(&status) && status != 408 {
-            ProviderError::RejectedPermanent {
-                code: u32::from(status),
-                detail: serde_json::to_string(&detail).unwrap_or_else(|_| format!("HTTP {status}")),
-            }
-        } else {
-            ambiguous(task)
-        };
+    if !(200..300).contains(&status) || error_headers.reports_failure() {
+        let detail = extract_error_with_headers(status, &raw, &error_headers, &[secret.expose()]);
+        let error = classify_http_failure(status, &raw, &detail, retry_after, task, false);
         return Err(ProviderFailure {
             error,
             details: Some(detail),
@@ -679,4 +885,217 @@ fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
         return Err("asr.transcript_evidence_mismatch".into());
     }
     Ok(Subtitle { cues, lang })
+}
+
+#[cfg(test)]
+mod vendor_error_tests {
+    use super::*;
+    use crate::{ProviderRetryPolicy, RetryClass};
+
+    fn headers(values: &[(&str, &str)]) -> ErrorResponseHeaders {
+        ErrorResponseHeaders::capture(|name| {
+            values
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| *value)
+        })
+    }
+
+    #[test]
+    fn header_protocol_is_authoritative_and_empty_body_is_not_success() {
+        let headers = headers(&[
+            ("X-Api-Status-Code", "45000010"),
+            ("X-Api-Message", "Invalid key synthetic-secret"),
+            ("X-Tt-Logid", "original-log-id"),
+        ]);
+        assert!(headers.reports_failure());
+        for raw in [
+            b"".as_slice(),
+            br#"{"header":{"code":55000031,"message":"wrong fallback","reqid":"body-id"}}"#
+                .as_slice(),
+        ] {
+            let details = extract_error_with_headers(200, raw, &headers, &["synthetic-secret"]);
+            assert_eq!(details.http_status, Some(200));
+            assert_eq!(details.vendor_code.as_deref(), Some("45000010"));
+            assert_eq!(details.message, "Invalid key [REDACTED]");
+            assert_eq!(details.request_id.as_deref(), Some("original-log-id"));
+        }
+    }
+
+    #[test]
+    fn nested_file_header_and_body_or_message_ids_are_preserved() {
+        let details = extract_cloud_asr_error(
+            400,
+            br#"{"header":{"code":45000000,"message":"invalid JSON","reqid":"file-req"}}"#,
+            None,
+            &[],
+        );
+        assert_eq!(details.vendor_code.as_deref(), Some("45000000"));
+        assert_eq!(details.message, "invalid JSON");
+        assert_eq!(details.request_id.as_deref(), Some("file-req"));
+        for (raw, expected) in [
+            (
+                br#"{"error":{"code":"1234","message":"network failure","error_id":"glm-error"}}"#
+                    .as_slice(),
+                "glm-error",
+            ),
+            (
+                br#"{"error":{"message":"Authentication Fails (request_id: ds-original)"}}"#
+                    .as_slice(),
+                "ds-original",
+            ),
+            (
+                br#"{"error":{"message":"failure; Request ID: ark-original"}}"#.as_slice(),
+                "ark-original",
+            ),
+        ] {
+            assert_eq!(
+                extract_cloud_asr_error(401, raw, None, &[])
+                    .request_id
+                    .as_deref(),
+                Some(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn public_request_headers_cover_kimi_deepseek_and_voice_without_fabrication() {
+        for name in [
+            "Msh-Request-Id",
+            "x-ds-trace-id",
+            "X-Tt-Logid",
+            "X-Request-Id",
+            "xi-request-id",
+        ] {
+            let headers = headers(&[(name, "real-id")]);
+            assert_eq!(
+                extract_error_with_headers(401, b"Authentication Fails (governor)", &headers, &[])
+                    .request_id
+                    .as_deref(),
+                Some("real-id")
+            );
+        }
+        let absent = extract_cloud_asr_error(402, b"Insufficient balance", None, &[]);
+        assert_eq!(absent.vendor_code, None);
+        assert_eq!(absent.request_id, None);
+        assert_eq!(absent.message, "Insufficient balance");
+    }
+
+    #[test]
+    fn quota_and_subscription_codes_never_enter_429_backoff() {
+        for code in [
+            "1113",
+            "1308",
+            "1309",
+            "1310",
+            "1314",
+            "1315",
+            "1316",
+            "1317",
+            "1318",
+            "1319",
+            "1320",
+            "1321",
+            "QuotaExceeded",
+            "QuotaExceeded.AgentPlanQuotaExceeded",
+            "AccountQuotaExceeded",
+            "SetLimitExceeded",
+            "ModelAccountTpdRateLimitExceeded",
+            "exceeded_current_quota_error",
+            "insufficient_quota",
+            "quota_exceeded",
+        ] {
+            let raw = serde_json::to_vec(&serde_json::json!({"error":{"code":code,"message":"original reason; next_flush_time=tomorrow"}})).unwrap();
+            let details = extract_cloud_asr_error(429, &raw, None, &[]);
+            let error = classify_http_failure(429, &raw, &details, Some(1000), "original", false);
+            assert_eq!(
+                ProviderRetryPolicy::default().classify(&error),
+                RetryClass::NoRetry,
+                "{code}"
+            );
+            assert_eq!(details.vendor_code.as_deref(), Some(code));
+            assert_eq!(details.message, "original reason; next_flush_time=tomorrow");
+        }
+    }
+
+    #[test]
+    fn explicit_error_type_is_used_for_retry_when_code_is_different() {
+        let raw = br#"{"error":{"code":"vendor-original-code","type":"exceeded_current_quota_error","message":"quota"}}"#;
+        let details = extract_cloud_asr_error(429, raw, None, &[]);
+        assert_eq!(details.vendor_code.as_deref(), Some("vendor-original-code"));
+        assert!(matches!(
+            classify_http_failure(429, raw, &details, None, "original", false),
+            ProviderError::RejectedPermanent { code: 429, .. }
+        ));
+        // Message prose is display evidence, never an account/quota classifier.
+        let raw = br#"{"error":{"code":"1302","message":"the literal words insufficient_quota are not a code"}}"#;
+        let details = extract_cloud_asr_error(429, raw, None, &[]);
+        assert!(matches!(
+            classify_http_failure(429, raw, &details, Some(2000), "original", false),
+            ProviderError::RateLimited {
+                retry_after: Some(2000)
+            }
+        ));
+    }
+
+    #[test]
+    fn rate_and_busy_429_remain_backoff_but_post_unknowns_and_remote_499_do_not() {
+        for code in [
+            "1302",
+            "1305",
+            "engine_overloaded_error",
+            "rate_limit_reached_error",
+            "RateLimitExceeded.EndpointTPMExceeded",
+            "ServerOverloaded",
+        ] {
+            let raw = serde_json::to_vec(
+                &serde_json::json!({"error":{"code":code,"message":"rate or busy"}}),
+            )
+            .unwrap();
+            let details = extract_cloud_asr_error(429, &raw, None, &[]);
+            assert!(matches!(
+                classify_http_failure(429, &raw, &details, None, "original", false),
+                ProviderError::RateLimited { retry_after: None }
+            ));
+        }
+        for status in [408, 499, 500, 502, 503, 504] {
+            let raw =
+                br#"{"error":{"code":"QuotaExceeded","message":"request may have executed"}}"#;
+            let details = extract_cloud_asr_error(status, raw, None, &[]);
+            assert_eq!(
+                classify_http_failure(status, raw, &details, None, "original", false),
+                ambiguous("original")
+            );
+        }
+        let details = extract_cloud_asr_error(503, b"Unavailable", None, &[]);
+        assert!(matches!(
+            classify_http_failure(503, b"Unavailable", &details, None, "original", true),
+            ProviderError::Unavailable { .. }
+        ));
+        let details = extract_cloud_asr_error(499, b"RequestCanceled", None, &[]);
+        assert_eq!(
+            classify_http_failure(499, b"RequestCanceled", &details, None, "original", true),
+            ambiguous("original")
+        );
+    }
+
+    #[test]
+    fn async_pending_headers_are_not_errors_and_voice_terminal_codes_keep_send_evidence() {
+        for code in ["20000000", "20000001", "20000002"] {
+            assert!(!headers(&[("x-api-status-code", code)]).reports_failure());
+        }
+        for (code, permanent) in [("20000003", true), ("45000002", true), ("55000031", false)] {
+            let headers = headers(&[("x-api-status-code", code)]);
+            let details = extract_error_with_headers(200, b"", &headers, &[]);
+            let error = classify_http_failure(200, b"", &details, None, "original", false);
+            if permanent {
+                assert!(matches!(
+                    error,
+                    ProviderError::RejectedPermanent { code: 200, .. }
+                ));
+            } else {
+                assert_eq!(error, ambiguous("original"));
+            }
+        }
+    }
 }

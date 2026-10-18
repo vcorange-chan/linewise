@@ -129,7 +129,9 @@
 
 ## 2026-10-18 开发批次记录
 
-固定客户端提交 a21fe3e 的全 workspace/all-features 离线回归终态通过：705 passed / 20 ignored / 0 failed，含 doctest，详见 `validation/speech-services-workspace-20261018-04.json`。客户端定向界面、存储及真实宿主语音桥验证已在 a21fe3e 提交；该版本的干净独立 checkout 正构建 Android、随后 Windows，两端最终安装/启动及人工试听仍待实测。并行厂商错误契约补核不修改固定构建源，后续修补必须另行验证并明确包版本。试听短素材准备和只读文档冲突核对已保存，未据此勾选人工验收；当前固定进度仍为 42/65。
+待统一 SDK 回归的收尾实现：直接采用父目录 `vendor-errors-merged.md` 契约，补响应头/正文错误提取、业务 429 分类、HTTP/WS 事实区分及进度/听写错误展示，保留既有 Ambiguous、不增加上传提示或费用检查。另修真实云短课发现的 Prepare 身份错位：队列与完成收条都使用文字服务身份，文件识别仍保原组合身份，外部请求与缓存算法不改。各代理已完成格式检查和新增控制源码，尚未运行本批 Cargo/Flutter，不计验收通过。真实短课已保存识别、整理、核对及三句译文，但原 Prepare 队列未收口；原失败测试、已保存收条与响应保留，不冒充整链完成。固定 a21fe3e Android 构建继续，后续复用同一构建目录缓存。
+
+固定客户端提交 a21fe3e 的全 workspace/all-features 离线回归终态通过：705 passed / 20 ignored / 0 failed，含 doctest，详见 `validation/speech-services-workspace-20261018-04.json`。客户端定向界面、存储及真实宿主语音桥验证已在 a21fe3e 提交；该版本的干净独立 checkout 正构建 Android，两端最终安装/启动及人工试听仍待实测。按用户提供的厂商错误契约直接补代码接线，不再核验厂商 AI 结论；并行修改不触碰固定构建源，验证后统一提交，再冻结两端整合版本并复用编译缓存。试听短素材准备和只读文档冲突核对已保存，未据此勾选人工验收；当前固定进度仍为 42/65。
 
 现行 14e011d 生产源完整回归通过：Rust 全功能 590 passed/20 ignored/0 failed，严格全功能全目标 Clippy、Flutter 100 passed/8 个原生环境 skips、全项目 analyze 均通过，记录 `validation/current-regression-20261018-05.json`。9d6c5a1 仅过滤空正文/空词/原始零宽的 Whisper 标记，所有原始 segment 仍先校验精确帧界，可见句 id 与旧成功请求投影不变。原 Windows UUID 已从保存的第 9 块原件继续；Android ecd5 原生实现已有空正文过滤，其独立四小时实机流程也已开始，二者尚无全程完成结论。ecd5 新 DLL/headless 的 8 项实际回归另见 `validation/windows-entry-expanded-ecd5-20261018-01.json`；最新 14e Windows 候选仍在独立构建/验证，不提前勾最新多入口或最终包。
 

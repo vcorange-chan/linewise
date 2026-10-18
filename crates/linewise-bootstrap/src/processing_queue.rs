@@ -131,6 +131,7 @@ pub struct QueueIngress {
     native_stages: Arc<dyn linewise_core::ports::NativeStageRepo>,
     files: FileCommandReader,
     service_identity: String,
+    prepare_service_identity: String,
     file_speech_identity: Option<String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
@@ -147,6 +148,7 @@ impl QueueIngress {
             native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
+            prepare_service_identity: app.prepare_provider_identity().to_owned(),
             file_speech_identity: app
                 .configured_file_speech()
                 .map(|provider| provider.identity().to_owned()),
@@ -201,9 +203,14 @@ impl QueueIngress {
             return Err("request UUID v7 required".into());
         }
         let existing = self.get(command.request_id())?;
+        let service_identity = if matches!(&command, ProcessingCommand::Prepare { .. }) {
+            &self.prepare_service_identity
+        } else {
+            &self.service_identity
+        };
         if existing
             .as_ref()
-            .is_some_and(|old| old.command.service_identity != self.service_identity)
+            .is_some_and(|old| old.command.service_identity != *service_identity)
         {
             return Err("queue request UUID conflicts with its original command or service".into());
         }
@@ -231,7 +238,7 @@ impl QueueIngress {
             if old.command.payload_hash != payload_hash
                 || old.command.payload != payload
                 || old.command.operation != command.operation()
-                || old.command.service_identity != self.service_identity
+                || old.command.service_identity != *service_identity
             {
                 return Err(
                     "queue request UUID conflicts with its original command or service".into(),
@@ -274,7 +281,7 @@ impl QueueIngress {
             operation: command.operation(),
             payload,
             payload_hash,
-            service_identity: self.service_identity.clone(),
+            service_identity: service_identity.clone(),
             file_envelope: envelope,
             created_at_ms: now_ms,
         };
@@ -631,7 +638,12 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
-        if app.processing_provider_identity() != job.command.service_identity {
+        let expected_identity = if matches!(&payload.command, ProcessingCommand::Prepare { .. }) {
+            app.prepare_provider_identity()
+        } else {
+            app.processing_provider_identity()
+        };
+        if expected_identity != job.command.service_identity {
             return self.manual(&job, "service_context_changed");
         }
         // Only the one claimed command may reset the shared signal. Enqueue and

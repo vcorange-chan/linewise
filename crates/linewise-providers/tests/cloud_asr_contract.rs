@@ -93,9 +93,18 @@ fn server(
     raw: &[u8],
     drop_reply: bool,
 ) -> (String, mpsc::Receiver<Vec<u8>>, std::thread::JoinHandle<()>) {
+    server_with_headers(status, raw, drop_reply, "")
+}
+fn server_with_headers(
+    status: u16,
+    raw: &[u8],
+    drop_reply: bool,
+    headers: &str,
+) -> (String, mpsc::Receiver<Vec<u8>>, std::thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let endpoint = format!("http://{}/transcriptions", listener.local_addr().unwrap());
     let raw = raw.to_vec();
+    let headers = headers.to_owned();
     let (tx, rx) = mpsc::channel();
     let handle = std::thread::spawn(move || {
         let (mut socket, _) = listener.accept().unwrap();
@@ -126,7 +135,7 @@ fn server(
         }
         tx.send(incoming).unwrap();
         if !drop_reply {
-            write!(socket, "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n", raw.len()).unwrap();
+            write!(socket, "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n{headers}\r\n", raw.len()).unwrap();
             socket.write_all(&raw).unwrap();
         }
         // A second dispatch would be an observable connection; this adapter
@@ -238,6 +247,7 @@ fn post_upload_unknowns_never_become_retryable_and_errors_are_redacted() {
     for (status, drop_reply) in [
         (503, false),
         (408, false),
+        (499, false),
         (307, false),
         (200, true),
         (401, false),
@@ -302,7 +312,7 @@ fn public_error_projection_preserves_vendor_reasons_and_redacts_only_credentials
             Some("header-request-id"),
             &[],
         );
-        assert_eq!(details.http_status, status);
+        assert_eq!(details.http_status, Some(status));
         assert_eq!(details.vendor_code.as_deref(), Some(code));
         assert_eq!(details.message, message);
         assert_eq!(details.request_id.as_deref(), Some("header-request-id"));
@@ -327,11 +337,11 @@ fn public_error_projection_preserves_vendor_reasons_and_redacts_only_credentials
     assert_eq!(details.request_id.as_deref(), Some("req-clean"));
     let plain = extract_cloud_asr_error(502, b"Upstream unavailable", None, &[]);
     assert_eq!(plain.message, "Upstream unavailable");
-    assert_eq!(plain.http_status, 502);
+    assert_eq!(plain.http_status, Some(502));
 }
 
 #[test]
-fn detailed_send_keeps_rate_limit_or_unknown_class_and_real_vendor_reason() {
+fn detailed_send_keeps_quota_rejection_or_unknown_class_and_real_vendor_reason() {
     for status in [429, 503] {
         let audio = Audio::new();
         let raw = serde_json::to_vec(&json!({"detail":{"status":"quota_exceeded","message":"余额不足；contract-secret-only 不得显示"},"request_id":"service-original-id"})).unwrap();
@@ -340,7 +350,10 @@ fn detailed_send_keeps_rate_limit_or_unknown_class_and_real_vendor_reason() {
         let failure =
             block_on(asr.send_detailed("original-detailed-task", &audio.request())).unwrap_err();
         if status == 429 {
-            assert!(matches!(failure.error, ProviderError::RateLimited { .. }));
+            assert!(matches!(
+                failure.error,
+                ProviderError::RejectedPermanent { code: 429, .. }
+            ));
         } else {
             assert_eq!(
                 failure.error,
@@ -350,7 +363,7 @@ fn detailed_send_keeps_rate_limit_or_unknown_class_and_real_vendor_reason() {
             );
         }
         let details = failure.details.unwrap();
-        assert_eq!(details.http_status, status);
+        assert_eq!(details.http_status, Some(status));
         assert_eq!(details.vendor_code.as_deref(), Some("quota_exceeded"));
         assert!(details.message.contains("余额不足"));
         assert!(!details.message.contains("contract-secret-only"));
@@ -358,6 +371,31 @@ fn detailed_send_keeps_rate_limit_or_unknown_class_and_real_vendor_reason() {
         incoming.recv_timeout(Duration::from_secs(2)).unwrap();
         server.join().unwrap();
     }
+}
+
+#[test]
+fn multipart_failure_uses_public_headers_without_losing_empty_body_reason() {
+    let audio = Audio::new();
+    let (url, incoming, server) = server_with_headers(
+        401,
+        b"",
+        false,
+        "X-Api-Status-Code: 45000010\r\nX-Api-Message: Invalid X-Api-Key\r\nX-Tt-Logid: asr-header-id\r\n",
+    );
+    let asr = provider(config(CloudAsrKind::ElevenLabs, url));
+    let failure =
+        block_on(asr.send_detailed("original-header-task", &audio.request())).unwrap_err();
+    assert!(matches!(
+        failure.error,
+        ProviderError::RejectedPermanent { code: 401, .. }
+    ));
+    let details = failure.details.unwrap();
+    assert_eq!(details.http_status, Some(401));
+    assert_eq!(details.vendor_code.as_deref(), Some("45000010"));
+    assert_eq!(details.message, "Invalid X-Api-Key");
+    assert_eq!(details.request_id.as_deref(), Some("asr-header-id"));
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
 }
 
 #[test]
@@ -613,43 +651,131 @@ fn doubao_file_disconnect_is_unknown_and_catalog_contains_only_real_transports()
 }
 
 #[test]
-fn doubao_upgrade_503_is_proven_unavailable_before_any_audio_is_sent() {
+fn doubao_upgrade_failure_keeps_details_and_sends_no_audio_or_fake_cancel() {
+    for (status, code) in [
+        (401, "45000010"),
+        (429, "45000131"),
+        (499, "RequestCanceled"),
+        (503, "service_busy"),
+    ] {
+        let mut audio = Audio::new();
+        pcm_wave(&mut audio);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!("ws://{}/stream", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                let mut byte = [0];
+                socket.read_exact(&mut byte).unwrap();
+                request.push(byte[0]);
+                assert!(request.len() < 16_384);
+            }
+            assert!(request.starts_with(b"GET /stream HTTP/1.1\r\n"));
+            let body = serde_json::to_vec(
+                &json!({"error":{"code":code,"message":"original refusal contract-secret-only"}}),
+            )
+            .unwrap();
+            let mut response = format!(
+                "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nX-Tt-Logid: ws-original-id\r\nConnection: close\r\n\r\n",
+                body.len()
+            ).into_bytes();
+            response.extend_from_slice(&body);
+            socket.write_all(&response).unwrap();
+            let mut after_upgrade = Vec::new();
+            socket.read_to_end(&mut after_upgrade).unwrap();
+            assert!(
+                after_upgrade.is_empty(),
+                "Rejected upgrade must send no ASR frame"
+            );
+        });
+        let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
+        let failure =
+            block_on(asr.send_detailed("upgrade-no-inference", &audio.request())).unwrap_err();
+        match status {
+            401 => assert!(matches!(
+                failure.error,
+                ProviderError::RejectedPermanent { code: 401, .. }
+            )),
+            429 => assert!(matches!(failure.error, ProviderError::RateLimited { .. })),
+            499 => assert_eq!(
+                failure.error,
+                ProviderError::Ambiguous {
+                    task_ref: "upgrade-no-inference".into()
+                }
+            ),
+            503 => assert!(matches!(failure.error, ProviderError::Unavailable { .. })),
+            _ => unreachable!(),
+        }
+        let details = failure.details.unwrap();
+        assert_eq!(details.http_status, Some(status));
+        assert_eq!(details.vendor_code.as_deref(), Some(code));
+        assert_eq!(details.request_id.as_deref(), Some("ws-original-id"));
+        assert!(details.message.starts_with("original refusal"));
+        assert!(!details.message.contains("contract-secret-only"));
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn doubao_partial_then_error_returns_exact_terminal_wire_without_restarting() {
     let mut audio = Audio::new();
     pcm_wave(&mut audio);
+    let input = audio.request();
+    let payload = br#"{"message":"original processing error","reqid":"ws-frame-original"}"#;
+    let mut final_frame = vec![0x11, 0xf0, 0x10, 0];
+    final_frame.extend_from_slice(&55000031u32.to_be_bytes());
+    final_frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    final_frame.extend_from_slice(payload);
+    let expected = final_frame.clone();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let endpoint = format!("ws://{}/stream", listener.local_addr().unwrap());
     let server = std::thread::spawn(move || {
-        let (mut socket, _) = listener.accept().unwrap();
-        socket
+        let (stream, _) = listener.accept().unwrap();
+        stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();
-        let mut request = Vec::new();
-        while !request.ends_with(b"\r\n\r\n") {
-            let mut byte = [0];
-            socket.read_exact(&mut byte).unwrap();
-            request.push(byte[0]);
-            assert!(request.len() < 16_384);
-        }
-        assert!(request.starts_with(b"GET /stream HTTP/1.1\r\n"));
-        let body = br#"{"error":{"code":"service_busy","message":"Try later"}}"#;
-        let mut response = format!(
-            "HTTP/1.1 503 Service Unavailable\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            body.len()
-        )
-        .into_bytes();
-        response.extend_from_slice(body);
-        socket.write_all(&response).unwrap();
-        let mut after_upgrade = Vec::new();
-        socket.read_to_end(&mut after_upgrade).unwrap();
-        assert!(
-            after_upgrade.is_empty(),
-            "Rejected upgrade must send no ASR frame"
+        let mut socket = tungstenite::accept(stream).unwrap();
+        socket.read().unwrap(); // configuration
+        socket.read().unwrap(); // the fixture's entire short audio packet
+        let partial = br#"{"result":{"text":"partial evidence"}}"#;
+        let mut partial_frame = vec![0x11, 0x90, 0x10, 0];
+        partial_frame.extend_from_slice(&(partial.len() as u32).to_be_bytes());
+        partial_frame.extend_from_slice(partial);
+        socket
+            .send(tungstenite::Message::Binary(partial_frame.into()))
+            .unwrap();
+        socket
+            .send(tungstenite::Message::Binary(final_frame.into()))
+            .unwrap();
+        drop(socket);
+        listener.set_nonblocking(true).unwrap();
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
         );
     });
     let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
-    let failure =
-        block_on(asr.send_detailed("upgrade-no-inference", &audio.request())).unwrap_err();
-    assert!(matches!(failure.error, ProviderError::Unavailable { .. }));
-    assert_eq!(failure.details.unwrap().http_status, 503);
+    let raw = block_on(asr.send("original-partial-task", &input)).unwrap();
+    assert_eq!(raw, expected); // The executor can persist this exact terminal frame.
+    let error = asr.decode_response_for(&input, &raw).unwrap_err();
+    let details: linewise_core::processing_queue::ProviderFailureDetails =
+        serde_json::from_str(&error).unwrap();
+    assert_eq!(details.http_status, None);
+    assert_eq!(details.ws_message_type.as_deref(), Some("15"));
+    assert!(
+        serde_json::to_value(&details)
+            .unwrap()
+            .get("http_status")
+            .is_none()
+    );
+    assert_eq!(details.vendor_code.as_deref(), Some("55000031"));
+    assert_eq!(details.message, "original processing error");
+    assert_eq!(details.request_id.as_deref(), Some("ws-frame-original"));
+    // App/executor maps this typed post-save decode failure to Ambiguous. This
+    // test does not claim the intermediate partial frame was durably saved.
     server.join().unwrap();
 }

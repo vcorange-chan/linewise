@@ -22,6 +22,11 @@ struct Translation {
     translation: String,
 }
 impl App {
+    /// Preparation consumes the text registry only. Changing a file-ASR route
+    /// must not change its admission or completed-business service identity.
+    pub fn prepare_provider_identity(&self) -> &str {
+        self.provider.identity()
+    }
     async fn recorded<T: serde::de::DeserializeOwned>(
         &self,
         request: serde_json::Value,
@@ -56,7 +61,7 @@ impl App {
         if let IdemBegin::Replayed(bytes) = self.stores.idempotency.begin_processing(
             &request.request_id,
             &fingerprint,
-            self.provider.identity(),
+            self.prepare_provider_identity(),
             None,
             now_ms,
         )? {

@@ -7,20 +7,20 @@ use linewise_bootstrap::{
     speech::{AudioFileRequest, WhisperConfig},
 };
 use linewise_core::{
+    TaskLifecycle,
     dispatch_audit::DispatchAuditEvent,
     processing_queue::{FailureKind, ProviderFailureDetails},
-    TaskLifecycle,
 };
 use linewise_media::process::ProcessControl;
 use linewise_providers::{
-    transport::{ProviderFailure, RawProvider, UnconfiguredProvider},
     ProviderError,
+    transport::{ProviderFailure, RawProvider, UnconfiguredProvider},
 };
 use std::{
     io::Write,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -44,7 +44,8 @@ impl RawProvider for Limited {
                 retry_after: Some(2000),
             },
             details: Some(ProviderFailureDetails {
-                http_status: 429,
+                http_status: Some(429),
+                ws_message_type: None,
                 vendor_code: Some("quota_exceeded".into()),
                 message: "余额不足，请检查服务账户。".into(),
                 request_id: Some("vendor-request-1".into()),
@@ -122,7 +123,7 @@ fn audio_queue_persists_detailed_failure_across_guard_path_executor_and_sqlite_r
     let failure = job.failure.unwrap();
     assert_eq!(failure.kind, FailureKind::Retryable);
     assert_eq!(failure.code, "provider_rate_limited");
-    assert_eq!(failure.details.as_ref().unwrap().http_status, 429);
+    assert_eq!(failure.details.as_ref().unwrap().http_status, Some(429));
     assert_eq!(
         failure.details.as_ref().unwrap().vendor_code.as_deref(),
         Some("quota_exceeded")
@@ -135,11 +136,13 @@ fn audio_queue_persists_detailed_failure_across_guard_path_executor_and_sqlite_r
     // Dispatch auditing still classifies the original rate-limit outcome, not
     // a forged permanent rejection or a JSON task id.
     let task = limited.1.lock().unwrap().clone().unwrap();
-    assert!(checkpoints
-        .dispatch_audit(&task)
-        .unwrap()
-        .iter()
-        .any(|entry| matches!(entry.event, DispatchAuditEvent::RateLimited { .. })));
+    assert!(
+        checkpoints
+            .dispatch_audit(&task)
+            .unwrap()
+            .iter()
+            .any(|entry| matches!(entry.event, DispatchAuditEvent::RateLimited { .. }))
+    );
     runtime.shutdown().unwrap();
     drop(runtime);
     drop(handle);

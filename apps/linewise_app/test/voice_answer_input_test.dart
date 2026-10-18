@@ -212,11 +212,15 @@ void main() {
         'kind': 'failed',
         'code': 'quota_exceeded',
         'message': 'Account quota exhausted',
+        'http_status': 429,
+        'request_id': 'controlled-request-42',
       });
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump();
       expect(
-        find.text('quota_exceeded: Account quota exhausted'),
+        find.text(
+          'HTTP 429\nquota_exceeded: Account quota exhausted\n服务请求编号：controlled-request-42',
+        ),
         findsOneWidget,
       );
       expect(input.text, 'typed answer');
@@ -226,6 +230,57 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       input.dispose();
+    },
+  );
+
+  testWidgets(
+    'WS and legacy failures preserve their separate fields without invented status',
+    (tester) async {
+      final cases = [
+        (
+          fields: <String, dynamic>{'ws_close_code': 1008},
+          code: 'asr.connection_closed',
+          message: 'Policy denied',
+          expected: 'WS 关闭码：1008\nasr.connection_closed: Policy denied',
+        ),
+        (
+          fields: <String, dynamic>{'ws_message_type': 'auth_error'},
+          code: 'invalid_api_key',
+          message: 'Original reason',
+          expected: 'WS 消息：auth_error\ninvalid_api_key: Original reason',
+        ),
+        (
+          fields: <String, dynamic>{},
+          code: 'legacy_error',
+          message: 'Original reason',
+          expected: 'legacy_error: Original reason',
+        ),
+      ];
+      for (final scenario in cases) {
+        final input = TextEditingController(text: 'typed answer');
+        final api = _Api();
+        final recorder = _Recorder();
+        await _show(tester, input, api, recorder);
+        await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+        await tester.pump();
+        api.events.add({
+          'seq': 1,
+          'kind': 'failed',
+          'code': scenario.code,
+          'message': scenario.message,
+          ...scenario.fields,
+        });
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump();
+        expect(find.text(scenario.expected), findsOneWidget);
+        expect(find.textContaining('HTTP'), findsNothing);
+        expect(find.textContaining('服务请求编号'), findsNothing);
+        expect(input.text, 'typed answer');
+        expect(api.cancels, 1);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        input.dispose();
+      }
     },
   );
 

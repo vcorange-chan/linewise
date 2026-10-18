@@ -560,4 +560,73 @@ void main() {
       bridge.dispose();
     },
   );
+
+  testWidgets(
+    'ASR failure uses neutral engine guidance and actual HTTP or WS fields',
+    (tester) async {
+      final bridge = BridgeController();
+      final scenarios = [
+        (
+          details: <String, dynamic>{
+            'http_status': 429,
+            'vendor_code': 'quota_exceeded',
+            'message': 'Original account quota reason',
+            'request_id': 'original-request-42',
+          },
+          title: 'HTTP 429 · quota_exceeded',
+        ),
+        (
+          details: <String, dynamic>{
+            'ws_message_type': '15',
+            'vendor_code': '45000010',
+            'message': 'Original WS reason',
+          },
+          title: 'WS 消息：15 · 45000010',
+        ),
+      ];
+      for (final scenario in scenarios) {
+        controller.processingJobs = [
+          {
+            ...job('asr-failure', state: 'needs_manual', actions: ['resume']),
+            'operation': 'audio_source',
+            'stage': 'asr',
+            'failure': {
+              'kind': 'manual',
+              'code': 'processing_requires_review',
+              'details': scenario.details,
+            },
+          },
+        ];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WorkspaceScope(
+              notifier: controller,
+              child: ProgressPage(bridge: bridge),
+            ),
+          ),
+        );
+        expect(find.text('任务 1 · 语音识别'), findsOneWidget);
+        expect(find.textContaining('请检查音频、识别服务或本地引擎配置'), findsOneWidget);
+        expect(find.textContaining('本地语音识别'), findsNothing);
+        expect(find.text(scenario.title), findsOneWidget);
+        expect(
+          find.text(scenario.details['message'] as String),
+          findsOneWidget,
+        );
+        if (scenario.details.containsKey('request_id')) {
+          expect(find.text('服务请求编号：original-request-42'), findsOneWidget);
+        } else {
+          expect(find.textContaining('HTTP'), findsNothing);
+          expect(find.textContaining('服务请求编号'), findsNothing);
+        }
+        expect(api.writes, isEmpty);
+        expect(
+          api.queries,
+          isEmpty,
+        ); // Presentation cannot resubmit or query by itself.
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      bridge.dispose();
+    },
+  );
 }

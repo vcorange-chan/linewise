@@ -1,16 +1,16 @@
 #![cfg(feature = "http")]
 use futures::executor::block_on;
 use linewise_providers::{
-    config::{ChatProfile, MemorySecrets, OperationRoutes, ProviderConfig},
-    http::{decode_chat_response, HttpRegistry},
-    transport::RawProvider,
     NotSentCause, ProviderError,
+    config::{ChatProfile, MemorySecrets, OperationRoutes, ProviderConfig},
+    http::{HttpRegistry, decode_chat_response},
+    transport::RawProvider,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     io::{Read, Write},
     net::TcpListener,
-    sync::{mpsc, Arc},
+    sync::{Arc, mpsc},
     time::Duration,
 };
 
@@ -58,7 +58,10 @@ fn server(
         }
         let _ = tx.send(incoming);
         std::thread::sleep(Duration::from_millis(delay_ms));
-        let response = format!("HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n{headers}\r\n", body.len());
+        let response = format!(
+            "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n{headers}\r\n",
+            body.len()
+        );
         let _ = socket.write_all(response.as_bytes());
         let _ = socket.write_all(&body);
     });
@@ -159,10 +162,12 @@ fn wire_bytes_survive_and_each_operation_uses_configured_model() {
         );
         assert_eq!(body["response_format"]["type"], "json_object");
         assert_eq!(body["stream"], false);
-        assert!(body["messages"][0]["content"]
-            .as_str()
-            .unwrap()
-            .contains("JSON"));
+        assert!(
+            body["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("JSON")
+        );
         server.join().unwrap();
     }
 }
@@ -209,7 +214,7 @@ fn explicit_http_outcomes_keep_classes_and_redact_credentials_without_retry() {
 }
 
 #[test]
-fn chat_detailed_failure_preserves_service_code_message_and_rate_limit_class() {
+fn chat_detailed_quota_failure_preserves_service_reason_without_rate_limit_retry() {
     let body = serde_json::to_vec(&json!({"error":{"code":"insufficient_quota","message":"余额不足 non-production-contract-secret"}})).unwrap();
     let (url, incoming, server) = server(
         429,
@@ -220,17 +225,125 @@ fn chat_detailed_failure_preserves_service_code_message_and_rate_limit_class() {
     let registry = registry(config(url));
     let failure =
         block_on(registry.send_detailed("chat-task", &request("group_fragments"))).unwrap_err();
-    assert_eq!(
+    assert!(matches!(
         failure.error,
-        ProviderError::RateLimited {
-            retry_after: Some(2000)
-        }
-    );
+        ProviderError::RejectedPermanent { code: 429, .. }
+    ));
     let details = failure.details.unwrap();
     assert_eq!(details.vendor_code.as_deref(), Some("insufficient_quota"));
     assert_eq!(details.request_id.as_deref(), Some("chat-original"));
     assert!(details.message.contains("余额不足"));
     assert!(!details.message.contains("non-production-contract-secret"));
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn vendor_request_headers_and_429_business_codes_reach_the_shared_chat_boundary() {
+    for (code, kind, headers, expected_id, retryable) in [
+        (
+            "1113",
+            "",
+            "X-Request-Id: glm-billing\r\n",
+            "glm-billing",
+            false,
+        ),
+        (
+            "1308",
+            "",
+            "X-Request-Id: glm-trace\r\n",
+            "glm-trace",
+            false,
+        ),
+        (
+            "",
+            "exceeded_current_quota_error",
+            "Msh-Request-Id: kimi-trace\r\n",
+            "kimi-trace",
+            false,
+        ),
+        (
+            "QuotaExceeded.AgentPlanQuotaExceeded",
+            "TooManyRequests",
+            "X-Tt-Logid: ark-trace\r\n",
+            "ark-trace",
+            false,
+        ),
+        (
+            "",
+            "rate_limit_reached_error",
+            "Msh-Request-Id: limit-trace\r\n",
+            "limit-trace",
+            true,
+        ),
+        (
+            "",
+            "",
+            "X-Ds-Trace-Id: deepseek-trace\r\n",
+            "deepseek-trace",
+            true,
+        ),
+        (
+            "1305",
+            "",
+            "X-Request-Id: busy-trace\r\n",
+            "busy-trace",
+            true,
+        ),
+    ] {
+        let body = serde_json::to_vec(&json!({"error":{"code":code,"type":kind,"message":"original reason; next_flush_time=tomorrow"}})).unwrap();
+        let (url, incoming, server) = server(429, headers, body, 0);
+        let provider = registry(config(url));
+        let failure =
+            block_on(provider.send_detailed("vendor-original-uuid", &request("translate")))
+                .unwrap_err();
+        if retryable {
+            assert!(matches!(failure.error, ProviderError::RateLimited { .. }));
+        } else {
+            assert!(matches!(
+                failure.error,
+                ProviderError::RejectedPermanent { code: 429, .. }
+            ));
+        }
+        let details = failure.details.unwrap();
+        assert_eq!(details.http_status, Some(429));
+        let expected_code = if !code.is_empty() {
+            Some(code)
+        } else if !kind.is_empty() {
+            Some(kind)
+        } else {
+            None
+        };
+        assert_eq!(details.vendor_code.as_deref(), expected_code);
+        assert_eq!(details.request_id.as_deref(), Some(expected_id));
+        assert_eq!(details.message, "original reason; next_flush_time=tomorrow");
+        incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn header_only_business_failure_is_not_mistaken_for_empty_http_success() {
+    // Exercises the shared extractor through the real HTTP adapter; this does
+    // not advertise or implement Doubao's async HTTP file-ASR endpoint.
+    let (url, incoming, server) = server(
+        200,
+        "X-Api-Status-Code: 45000010\r\nX-Api-Message: Invalid X-Api-Key\r\nX-Tt-Logid: header-only-id\r\n",
+        vec![],
+        0,
+    );
+    let provider = registry(config(url));
+    let failure = block_on(provider.send_detailed("header-original-uuid", &request("translate")))
+        .unwrap_err();
+    assert!(matches!(
+        failure.error,
+        ProviderError::RejectedPermanent { code: 200, .. }
+    ));
+    let details = failure.details.unwrap();
+    assert_eq!(details.http_status, Some(200));
+    assert_eq!(details.vendor_code.as_deref(), Some("45000010"));
+    assert_eq!(details.message, "Invalid X-Api-Key");
+    assert_eq!(details.request_id.as_deref(), Some("header-only-id"));
     incoming.recv_timeout(Duration::from_secs(2)).unwrap();
     server.join().unwrap();
 }
@@ -280,10 +393,12 @@ fn malformed_and_truncated_successes_are_retained_before_decode_failure() {
         server.join().unwrap();
     }
     assert!(decode_chat_response(&envelope("")).is_err());
-    assert!(decode_chat_response(
-        br#"{"choices":[{"finish_reason":"stop","message":{"content":"{}","refusal":"no"}}]}"#
-    )
-    .is_err());
+    assert!(
+        decode_chat_response(
+            br#"{"choices":[{"finish_reason":"stop","message":{"content":"{}","refusal":"no"}}]}"#
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -299,9 +414,11 @@ fn configuration_is_non_secret_and_zero_network_and_rejects_fake_independence() 
         Err(ProviderError::NotSent { .. })
     ));
     let cfg = config("https://provider.invalid/v1/chat/completions".into());
-    assert!(!serde_json::to_string(&cfg)
-        .unwrap()
-        .contains("redact-this-value"));
+    assert!(
+        !serde_json::to_string(&cfg)
+            .unwrap()
+            .contains("redact-this-value")
+    );
     assert!(HttpRegistry::new(cfg.clone(), secrets.clone()).is_ok()); // No DNS or key probes.
     let mut same_model = cfg.clone();
     same_model.profiles[1].model = same_model.profiles[0].model.clone();
@@ -350,9 +467,11 @@ fn untimed_text_uses_registered_group_route_without_rewriting_source() {
     let payload: Value =
         serde_json::from_str(body["messages"][1]["content"].as_str().unwrap()).unwrap();
     assert_eq!(payload["text"], source);
-    assert!(body["messages"][0]["content"]
-        .as_str()
-        .unwrap()
-        .contains("\"sentences\""));
+    assert!(
+        body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("\"sentences\"")
+    );
     server.join().unwrap();
 }

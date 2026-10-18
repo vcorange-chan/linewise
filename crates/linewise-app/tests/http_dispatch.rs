@@ -1,11 +1,11 @@
 //! 真实回环HTTP + SQLite执行器；不使用录制provider替代transport。
 use futures::executor::block_on;
-use linewise_app::{executor, AppError};
+use linewise_app::{AppError, executor};
 use linewise_core::dispatch_audit::DispatchAuditEvent;
 use linewise_providers::{
+    ProviderError,
     config::{ChatProfile, MemorySecrets, OperationRoutes, ProviderConfig},
     http::HttpRegistry,
-    ProviderError,
 };
 use linewise_storage::SqliteStores;
 use serde_json::json;
@@ -14,8 +14,8 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -59,7 +59,10 @@ fn fixture(
                 }
             }
             counter.fetch_add(1, Ordering::SeqCst);
-            let head=format!("HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n",body.len());
+            let head = format!(
+                "HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n",
+                body.len()
+            );
             stream.write_all(head.as_bytes()).unwrap();
             stream.write_all(&body).unwrap();
         }
@@ -124,14 +127,16 @@ fn explicit_429_receipt_survives_restart_and_user_retry_persists_wire_original()
     };
     assert!(matches!(failure.error, ProviderError::RateLimited { .. }));
     let details = failure.details.unwrap();
-    assert_eq!(details.http_status, 429);
+    assert_eq!(details.http_status, Some(429));
     assert_eq!(details.message, "rate limit");
     assert_eq!(calls.load(Ordering::SeqCst), 1);
-    assert!(stores
-        .checkpoints
-        .raw_response("task-http")
-        .unwrap()
-        .is_none());
+    assert!(
+        stores
+            .checkpoints
+            .raw_response("task-http")
+            .unwrap()
+            .is_none()
+    );
     drop(stores);
     let stores = SqliteStores::open(&file).unwrap();
     let result: serde_json::Value = block_on(executor::execute(
@@ -206,11 +211,13 @@ fn unknown_http_result_and_saved_bad_envelope_never_resend_after_restart() {
                 DispatchAuditEvent::ResponsePersisted { .. }
             ));
         } else {
-            assert!(stores
-                .checkpoints
-                .raw_response("task-unknown")
-                .unwrap()
-                .is_none());
+            assert!(
+                stores
+                    .checkpoints
+                    .raw_response("task-unknown")
+                    .unwrap()
+                    .is_none()
+            );
         }
         server.join().unwrap();
     }

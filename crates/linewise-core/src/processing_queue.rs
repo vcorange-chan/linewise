@@ -1,5 +1,5 @@
 //! Durable user commands above provider-level tasks. No IO or dispatch proof.
-use crate::{cachekey::content_hash, execution::valid_request_id, Stage, TaskLifecycle};
+use crate::{Stage, TaskLifecycle, cachekey::content_hash, execution::valid_request_id};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,7 +96,10 @@ pub enum FailureKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProviderFailureDetails {
-    pub http_status: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_status: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ws_message_type: Option<String>,
     pub vendor_code: Option<String>,
     pub message: String,
     pub request_id: Option<String>,
@@ -283,7 +286,8 @@ mod tests {
         assert!(failure.details.is_none());
         assert_eq!(serde_json::to_string(&failure).unwrap(), old);
         failure.details = Some(ProviderFailureDetails {
-            http_status: 429,
+            http_status: Some(429),
+            ws_message_type: None,
             vendor_code: Some("quota_exceeded".into()),
             message: "余额不足".into(),
             request_id: Some("vendor-request".into()),
@@ -294,6 +298,29 @@ mod tests {
             failure
         );
         assert!(failure.validate());
+    }
+    #[test]
+    fn failure_details_keep_http_record_bytes_and_websocket_type_distinct() {
+        let old =
+            r#"{"http_status":429,"vendor_code":"1302","message":"rate limit","request_id":null}"#;
+        let http: ProviderFailureDetails = serde_json::from_str(old).unwrap();
+        assert_eq!(http.http_status, Some(429));
+        assert_eq!(http.ws_message_type, None);
+        assert_eq!(serde_json::to_string(&http).unwrap(), old);
+        let frame = ProviderFailureDetails {
+            http_status: None,
+            ws_message_type: Some("15".into()),
+            vendor_code: Some("55000031".into()),
+            message: "original frame reason".into(),
+            request_id: Some("original-frame-id".into()),
+        };
+        let saved = serde_json::to_value(&frame).unwrap();
+        assert!(saved.get("http_status").is_none());
+        assert_eq!(saved["ws_message_type"], "15");
+        assert_eq!(
+            serde_json::from_value::<ProviderFailureDetails>(saved).unwrap(),
+            frame
+        );
     }
     #[test]
     fn recovered_cancellation_can_finish_only_after_its_native_domain_stopped() {
@@ -318,15 +345,17 @@ mod tests {
             );
         }
         for state in [S::Active, S::Restoring, S::Cancelling] {
-            assert!(queue_allowed_actions(QueueActionFacts {
-                state,
-                cancel_requested: true,
-                is_fifo_head: true,
-                native_busy: false,
-                own_native_busy: false,
-                business_completed: false,
-            })
-            .is_empty());
+            assert!(
+                queue_allowed_actions(QueueActionFacts {
+                    state,
+                    cancel_requested: true,
+                    is_fifo_head: true,
+                    native_busy: false,
+                    own_native_busy: false,
+                    business_completed: false,
+                })
+                .is_empty()
+            );
         }
     }
     #[test]
@@ -364,15 +393,17 @@ mod tests {
             }
         }
         for state in [S::Interrupted, S::AwaitingRetry, S::NeedsManual] {
-            assert!(queue_allowed_actions(QueueActionFacts {
-                state,
-                cancel_requested: false,
-                is_fifo_head: true,
-                native_busy: true,
-                own_native_busy: true,
-                business_completed: false
-            })
-            .is_empty());
+            assert!(
+                queue_allowed_actions(QueueActionFacts {
+                    state,
+                    cancel_requested: false,
+                    is_fifo_head: true,
+                    native_busy: true,
+                    own_native_busy: true,
+                    business_completed: false
+                })
+                .is_empty()
+            );
         }
         assert_eq!(
             queue_allowed_actions(QueueActionFacts {
@@ -385,15 +416,17 @@ mod tests {
             }),
             vec![A::Cancel]
         );
-        assert!(queue_allowed_actions(QueueActionFacts {
-            state: S::Active,
-            cancel_requested: false,
-            is_fifo_head: true,
-            native_busy: true,
-            own_native_busy: true,
-            business_completed: true
-        })
-        .is_empty());
+        assert!(
+            queue_allowed_actions(QueueActionFacts {
+                state: S::Active,
+                cancel_requested: false,
+                is_fifo_head: true,
+                native_busy: true,
+                own_native_busy: true,
+                business_completed: true
+            })
+            .is_empty()
+        );
     }
     #[test]
     fn lifecycle_matrix_has_no_terminal_reentry_or_unrequested_retry() {

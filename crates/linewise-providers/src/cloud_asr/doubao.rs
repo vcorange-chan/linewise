@@ -10,12 +10,12 @@ use std::{
     time::Instant,
 };
 use tungstenite::{
+    Error as WsError, Message,
     client::IntoClientRequest,
-    handshake::{client::ClientHandshake, HandshakeError},
+    handshake::{HandshakeError, client::ClientHandshake},
     http::HeaderValue,
     protocol::WebSocketConfig,
     stream::MaybeTlsStream,
-    Error as WsError, Message,
 };
 
 const RESOURCE: &str = "volc.seedasr.sauc.duration";
@@ -171,7 +171,7 @@ pub(super) fn send_file(
     secret: Secret,
     input: &AudioRequest,
     task: &str,
-) -> Result<Vec<u8>, ProviderError> {
+) -> Result<Vec<u8>, ProviderFailure> {
     let mut file = File::open(&input.audio_path).map_err(|_| invalid("asr.audio_unavailable"))?;
     let wave = inspect_wave(&mut file)?;
     file.seek(SeekFrom::Start(0))
@@ -188,7 +188,7 @@ pub(super) fn send_file(
         hash.update(&buffer[..n]);
     }
     if format!("{:x}", hash.finalize()) != input.source_hash.to_ascii_lowercase() {
-        return Err(invalid("asr.source_changed"));
+        return Err(invalid("asr.source_changed").into());
     }
     file.seek(SeekFrom::Start(wave.offset))
         .map_err(|_| invalid("asr.audio_unavailable"))?;
@@ -248,7 +248,7 @@ pub(super) fn send_file(
         .max_frame_size(Some(MAX_RESPONSE_BYTES as usize));
     let (mut socket, _) =
         tungstenite::client_tls_with_config(request, stream, Some(ws_config), None)
-            .map_err(|error| handshake_failure(error, secret.expose()))?;
+            .map_err(|error| handshake_failure(error, secret.expose(), task))?;
     control
         .set_read_timeout(Some(Duration::from_millis(10)))
         .map_err(|_| before_send("asr.connection_failed"))?;
@@ -270,7 +270,7 @@ pub(super) fn send_file(
     let mut next_send = Instant::now();
     loop {
         if Instant::now() >= deadline {
-            return Err(ambiguous(task));
+            return Err(ambiguous(task).into());
         }
         if left > 0 && Instant::now() >= next_send {
             let n = packet_bytes.min(left as usize);
@@ -289,7 +289,7 @@ pub(super) fn send_file(
                 let parsed = response(&bytes).map_err(|_| ambiguous(task))?;
                 if parsed.terminal {
                     if left != 0 && parsed.error_code.is_none() {
-                        return Err(ambiguous(task));
+                        return Err(ambiguous(task).into());
                     }
                     // Exact final wire frame, including final/error flags and
                     // gzip bytes. Interpretation belongs to post-save decode.
@@ -297,14 +297,14 @@ pub(super) fn send_file(
                 }
             }
             Ok(Message::Ping(_)) => socket.flush().map_err(|_| ambiguous(task))?,
-            Ok(Message::Close(_)) => return Err(ambiguous(task)),
+            Ok(Message::Close(_)) => return Err(ambiguous(task).into()),
             Ok(_) => {}
             Err(WsError::Io(ref error))
                 if matches!(
                     error.kind(),
                     io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                 ) => {}
-            Err(_) => return Err(ambiguous(task)),
+            Err(_) => return Err(ambiguous(task).into()),
         }
     }
 }
@@ -332,7 +332,13 @@ pub(super) fn decode(
         frame.payload.to_vec()
     };
     if let Some(code) = frame.error_code {
-        let mut error = extract_cloud_asr_error(101, &payload, None, sensitive_values);
+        let mut error = extract_error_projection(
+            None,
+            Some("15"),
+            &payload,
+            &ErrorResponseHeaders::default(),
+            sensitive_values,
+        );
         error.vendor_code = Some(code.to_string());
         // Failed wire is saved before reaching here. It is not a successful
         // transcript and does not authorize automatic replay of audio.
@@ -412,40 +418,25 @@ pub(super) fn decode(
 fn handshake_failure(
     error: HandshakeError<ClientHandshake<MaybeTlsStream<TcpStream>>>,
     secret: &str,
-) -> ProviderError {
+    task: &str,
+) -> ProviderFailure {
     if let HandshakeError::Failure(WsError::Http(response)) = error {
         let status = response.status().as_u16();
-        let request_id = response
-            .headers()
-            .get("x-tt-logid")
-            .and_then(|v| v.to_str().ok());
-        let details = extract_cloud_asr_error(
-            status,
-            response.body().as_deref().unwrap_or_default(),
-            request_id,
-            &[secret],
-        );
-        let detail = serde_json::to_string(&details).unwrap_or_else(|_| format!("HTTP {status}"));
-        if status == 429 {
-            return ProviderError::RateLimited { retry_after: None };
-        }
-        if (400..500).contains(&status) {
-            return ProviderError::RejectedPermanent {
-                code: u32::from(status),
-                detail,
-            };
-        }
-        if (500..600).contains(&status) {
-            // The upgrade was rejected before any ASR configuration or audio
-            // frame was sent. Unlike POST 5xx, this proves no inference ran.
-            return ProviderError::Unavailable {
-                source_detail: detail,
-            };
-        }
-        // No full-client config/audio was sent when the WS upgrade failed.
-        return before_send(&detail);
+        let headers = ErrorResponseHeaders::capture(|name| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+        });
+        let raw = response.body().as_deref().unwrap_or_default();
+        let details = extract_error_with_headers(status, raw, &headers, &[secret]);
+        let error = classify_http_failure(status, raw, &details, None, task, true);
+        return ProviderFailure {
+            error,
+            details: Some(details),
+        };
     }
-    before_send("asr.websocket_handshake_failed")
+    before_send("asr.websocket_handshake_failed").into()
 }
 
 #[cfg(test)]

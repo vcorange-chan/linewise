@@ -3,24 +3,24 @@
 //! https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
 //! Other provider kinds are configuration boundaries, not advertised adapters.
 use crate::config::SecretResolver;
-use base64::{engine::general_purpose::STANDARD, Engine};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
     io::{self, Read},
     net::{Shutdown, TcpStream, ToSocketAddrs},
-    sync::{mpsc, Arc, Mutex},
+    sync::{Arc, Mutex, mpsc},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 use tungstenite::{
+    Error as WsError, Message,
     client::IntoClientRequest,
     handshake::HandshakeError,
-    http::{header::HeaderValue, Uri},
+    http::{Uri, header::HeaderValue},
     protocol::WebSocketConfig,
     stream::MaybeTlsStream,
-    Error as WsError, Message,
 };
 
 const QUEUED_CHUNKS: usize = 64;
@@ -80,9 +80,24 @@ pub struct RealtimeAsrEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RealtimeAsrEventKind {
-    DraftReplace { text: String },
-    Completed { text: String },
-    Failed { code: String, message: String },
+    DraftReplace {
+        text: String,
+    },
+    Completed {
+        text: String,
+    },
+    Failed {
+        code: String,
+        message: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        http_status: Option<u16>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ws_message_type: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ws_close_code: Option<u16>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        request_id: Option<String>,
+    },
 }
 
 enum Command {
@@ -145,6 +160,10 @@ impl RealtimeAsrSession {
                     actor_shared.emit(RealtimeAsrEventKind::Failed {
                         code: error.code,
                         message: error.message,
+                        http_status: error.http_status,
+                        ws_message_type: error.ws_message_type,
+                        ws_close_code: error.ws_close_code,
+                        request_id: error.request_id,
                     });
                 }
                 if let Ok(mut socket) = actor_shared.socket.lock() {
@@ -224,6 +243,10 @@ impl RealtimeAsrSession {
                     event: RealtimeAsrEventKind::Failed {
                         code: "asr.cancelled".into(),
                         message: "录音会话已取消。".into(),
+                        http_status: None,
+                        ws_message_type: None,
+                        ws_close_code: None,
+                        request_id: None,
                     },
                 });
             }
@@ -336,27 +359,71 @@ fn endpoint_uri(config: &RealtimeAsrConfig) -> Result<Uri, String> {
 struct Failure {
     code: String,
     message: String,
+    http_status: Option<u16>,
+    ws_message_type: Option<String>,
+    ws_close_code: Option<u16>,
+    request_id: Option<String>,
 }
 impl Failure {
     fn local(code: &str, message: impl Into<String>) -> Self {
         Self {
             code: code.into(),
             message: message.into(),
+            http_status: None,
+            ws_message_type: None,
+            ws_close_code: None,
+            request_id: None,
         }
     }
     fn redacted(code: &str, message: &str, key: &str) -> Self {
-        let redact = |value: &str, limit| {
-            value
-                .replace(key, "[REDACTED]")
-                .chars()
-                .take(limit)
-                .collect()
-        };
         Self {
-            code: redact(code, 128),
-            message: redact(message, 1200),
+            code: redact_field(code, key, 128),
+            message: redact_field(message, key, 1200),
+            http_status: None,
+            ws_message_type: None,
+            ws_close_code: None,
+            request_id: None,
         }
     }
+}
+
+fn redact_field(value: &str, key: &str, limit: usize) -> String {
+    value
+        .replace(key, "[REDACTED]")
+        .chars()
+        .take(limit)
+        .collect()
+}
+
+fn scalar_field(value: &Value) -> Option<String> {
+    match value {
+        Value::String(value) => Some(value.clone()),
+        Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
+}
+
+fn response_request_id(value: &Value) -> Option<String> {
+    [value, &value["error"], &value["detail"]]
+        .into_iter()
+        .find_map(|object| {
+            ["request_id", "requestId", "reqid"]
+                .into_iter()
+                .find_map(|field| scalar_field(&object[field]))
+        })
+}
+
+fn header_request_id(headers: &tungstenite::http::HeaderMap) -> Option<String> {
+    [
+        "x-request-id",
+        "request-id",
+        "x-tt-logid",
+        "msh-request-id",
+        "x-ds-trace-id",
+    ]
+    .into_iter()
+    .find_map(|name| headers.get(name).and_then(|value| value.to_str().ok()))
+    .map(str::to_owned)
 }
 
 fn run(
@@ -456,7 +523,16 @@ fn run(
         &mut transport,
         Some(websocket_config),
     ) {
-        Ok((mut socket, _)) => return run_connected(&mut socket, receiver, shared, key),
+        Ok((mut socket, response)) => {
+            let request_id = header_request_id(response.headers());
+            return run_connected(&mut socket, receiver, shared, key).map_err(|mut failure| {
+                if failure.request_id.is_none() {
+                    failure.request_id = request_id.map(|value| redact_field(&value, key, 256));
+                }
+                // A successful upgrade's 101 is not a later WS error status.
+                failure
+            });
+        }
         Err(error) => error,
     };
     match error {
@@ -702,11 +778,18 @@ fn run_connected(
                 }
             }
             Ok(Message::Ping(_)) => socket.flush().map_err(|e| wire_failure(e, key))?,
-            Ok(Message::Close(_)) => {
-                return Err(Failure::local(
+            Ok(Message::Close(frame)) => {
+                let mut failure = Failure::local(
                     "asr.connection_closed",
                     "语音连接已关闭，尚未收到最终识别结果。",
-                ));
+                );
+                if let Some(frame) = frame {
+                    failure.ws_close_code = Some(u16::from(frame.code));
+                    if !frame.reason.is_empty() {
+                        failure.message = redact_field(frame.reason.as_str(), key, 1200);
+                    }
+                }
+                return Err(failure);
             }
             Ok(_) => {}
             Err(WsError::Io(ref error))
@@ -786,16 +869,18 @@ fn provider_failure(value: &Value, key: &str) -> Option<Failure> {
     {
         return None;
     }
-    let code = value["code"]
-        .as_str()
-        .or_else(|| value["error"]["code"].as_str())
-        .unwrap_or(kind);
+    let code = scalar_field(&value["code"])
+        .or_else(|| scalar_field(&value["error"]["code"]))
+        .unwrap_or_else(|| kind.to_owned());
     let message = value["error"]
         .as_str()
         .or_else(|| value["message"].as_str())
         .or_else(|| value["error"]["message"].as_str())
         .unwrap_or("语音服务报告错误，未返回最终结果。");
-    Some(Failure::redacted(code, message, key))
+    let mut failure = Failure::redacted(&code, message, key);
+    failure.ws_message_type = (!kind.is_empty()).then(|| redact_field(kind, key, 128));
+    failure.request_id = response_request_id(value).map(|value| redact_field(&value, key, 256));
+    Some(failure)
 }
 fn wire_failure(error: WsError, key: &str) -> Failure {
     Failure::redacted(
@@ -806,40 +891,56 @@ fn wire_failure(error: WsError, key: &str) -> Failure {
 }
 fn handshake_failure(error: WsError, key: &str) -> Failure {
     if let WsError::Http(response) = &error {
-        if let Some(value) = response
+        let value = response
             .body()
             .as_ref()
-            .and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok())
-        {
-            let code = value["detail"]["status"]
-                .as_str()
-                .or_else(|| value["error"]["code"].as_str());
+            .and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok());
+        let request_id = header_request_id(response.headers());
+        let mut failure = if let Some(value) = &value {
+            let code = scalar_field(&value["detail"]["status"])
+                .or_else(|| scalar_field(&value["error"]["code"]));
             let message = value["detail"]["message"]
                 .as_str()
                 .or_else(|| value["detail"].as_str())
                 .or_else(|| value["error"]["message"].as_str())
                 .or_else(|| value["message"].as_str());
             if let Some(message) = message {
-                return Failure::redacted(code.unwrap_or("asr.provider_rejected"), message, key);
+                Some(Failure::redacted(
+                    code.as_deref().unwrap_or("asr.provider_rejected"),
+                    message,
+                    key,
+                ))
+            } else {
+                None
             }
+        } else {
+            None
         }
-        if let Some(message) = response
-            .body()
-            .as_ref()
-            .and_then(|bytes| std::str::from_utf8(bytes).ok())
-            .filter(|text| !text.trim().is_empty())
-        {
-            return Failure::redacted(
-                &format!("http.{}", response.status().as_u16()),
-                message,
-                key,
-            );
-        }
-        return Failure::redacted(
-            &format!("http.{}", response.status().as_u16()),
-            &format!("语音服务拒绝连接（HTTP {}）。", response.status().as_u16()),
-            key,
-        );
+        .unwrap_or_else(|| {
+            if let Some(message) = response
+                .body()
+                .as_ref()
+                .and_then(|bytes| std::str::from_utf8(bytes).ok())
+                .filter(|text| !text.trim().is_empty())
+            {
+                Failure::redacted(
+                    &format!("http.{}", response.status().as_u16()),
+                    message,
+                    key,
+                )
+            } else {
+                Failure::redacted(
+                    &format!("http.{}", response.status().as_u16()),
+                    &format!("语音服务拒绝连接（HTTP {}）。", response.status().as_u16()),
+                    key,
+                )
+            }
+        });
+        failure.http_status = Some(response.status().as_u16());
+        failure.request_id = request_id
+            .or_else(|| value.as_ref().and_then(response_request_id))
+            .map(|value| redact_field(&value, key, 256));
+        return failure;
     }
     Failure::local(
         "asr.connection_failed",

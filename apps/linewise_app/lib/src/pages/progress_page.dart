@@ -42,6 +42,9 @@ class ProgressPage extends StatelessWidget {
                           if (details['http_status'] case final int status
                               when status > 0)
                             'HTTP $status',
+                          if (details['ws_message_type'] case final String type
+                              when type.isNotEmpty)
+                            'WS 消息：$type',
                           if (details['vendor_code'] case final String code
                               when code.isNotEmpty)
                             code,

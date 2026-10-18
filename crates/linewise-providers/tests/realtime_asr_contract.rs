@@ -39,6 +39,12 @@ fn session(endpoint: String) -> RealtimeAsrSession {
     RealtimeAsrSession::connect(config(endpoint), secrets).unwrap()
 }
 fn server(run: impl FnOnce(WebSocket<TcpStream>) + Send + 'static) -> (String, JoinHandle<()>) {
+    server_with_request_id(None, run)
+}
+fn server_with_request_id(
+    request_id: Option<&'static str>,
+    run: impl FnOnce(WebSocket<TcpStream>) + Send + 'static,
+) -> (String, JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let endpoint = format!("ws://{}/realtime", listener.local_addr().unwrap());
     let worker = thread::spawn(move || {
@@ -51,17 +57,23 @@ fn server(run: impl FnOnce(WebSocket<TcpStream>) + Send + 'static) -> (String, J
             .unwrap();
         // The callback's HTTP error type is fixed by tungstenite's public API.
         #[allow(clippy::result_large_err)]
-        let socket = tungstenite::accept_hdr(socket, |request: &Request, response: Response| {
-            assert_eq!(request.headers()["xi-api-key"], KEY);
-            let query = request.uri().query().unwrap();
-            assert!(query.contains("model_id=scribe_v2_realtime"));
-            assert!(query.contains("audio_format=pcm_16000"));
-            assert!(query.contains("commit_strategy=manual"));
-            assert!(query.contains("include_timestamps=false"));
-            assert!(!request.uri().to_string().contains(KEY));
-            Ok(response)
-        })
-        .unwrap();
+        let socket =
+            tungstenite::accept_hdr(socket, |request: &Request, mut response: Response| {
+                assert_eq!(request.headers()["xi-api-key"], KEY);
+                let query = request.uri().query().unwrap();
+                assert!(query.contains("model_id=scribe_v2_realtime"));
+                assert!(query.contains("audio_format=pcm_16000"));
+                assert!(query.contains("commit_strategy=manual"));
+                assert!(query.contains("include_timestamps=false"));
+                assert!(!request.uri().to_string().contains(KEY));
+                if let Some(request_id) = request_id {
+                    response
+                        .headers_mut()
+                        .insert("x-request-id", request_id.parse().unwrap());
+                }
+                Ok(response)
+            })
+            .unwrap();
         run(socket);
     });
     (endpoint, worker)
@@ -222,7 +234,7 @@ fn server_error_preserves_vendor_code_and_message_but_redacts_the_current_key() 
     let (endpoint, server) = server(|mut socket| {
         send(
             &mut socket,
-            json!({"message_type":"auth_error","code":"invalid_api_key","error":format!("Account rejected credential {KEY}")}),
+            json!({"message_type":"auth_error","code":"invalid_api_key","error":format!("Account rejected credential {KEY}"),"request_id":format!("trace-{KEY}")}),
         );
         let _ = socket.read();
     });
@@ -230,9 +242,57 @@ fn server_error_preserves_vendor_code_and_message_but_redacts_the_current_key() 
     session.wait_closed().unwrap();
     let events = session.drain_events().unwrap();
     assert!(
-        matches!(&events[0].event, RealtimeAsrEventKind::Failed { code, message }
+        matches!(&events[0].event, RealtimeAsrEventKind::Failed { code, message, .. }
         if code == "invalid_api_key" && message.contains("Account rejected credential") && message.contains("[REDACTED]") && !message.contains(KEY))
     );
+    let wire = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(wire["ws_message_type"], "auth_error");
+    assert_eq!(wire["request_id"], "trace-[REDACTED]");
+    assert!(wire.get("http_status").is_none());
+    assert!(wire.get("ws_close_code").is_none());
+    server.join().unwrap();
+}
+
+#[test]
+fn numeric_business_code_and_upgrade_request_id_stay_distinct_from_websocket_status() {
+    let (endpoint, server) = server_with_request_id(Some("upgrade-trace"), |mut socket| {
+        send(
+            &mut socket,
+            json!({"message_type":"error","code":1234,"message":"Original reason"}),
+        );
+        let _ = socket.read();
+    });
+    let session = session(endpoint);
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    let wire = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(wire["code"], "1234");
+    assert_eq!(wire["message"], "Original reason");
+    assert_eq!(wire["ws_message_type"], "error");
+    assert!(wire.get("http_status").is_none());
+    assert_eq!(wire["request_id"], "upgrade-trace");
+    server.join().unwrap();
+}
+
+#[test]
+fn close_frame_preserves_actual_close_code_and_redacted_reason() {
+    let (endpoint, server) = server(|mut socket| {
+        socket
+            .close(Some(tungstenite::protocol::CloseFrame {
+                code: tungstenite::protocol::frame::coding::CloseCode::Policy,
+                reason: format!("Policy denied {KEY}").into(),
+            }))
+            .unwrap();
+    });
+    let session = session(endpoint);
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    let wire = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(wire["ws_close_code"], 1008);
+    assert_eq!(wire["message"], "Policy denied [REDACTED]");
+    assert_eq!(wire["code"], "asr.connection_closed");
+    assert!(wire.get("http_status").is_none());
+    assert!(wire.get("ws_message_type").is_none());
     server.join().unwrap();
 }
 
@@ -317,8 +377,8 @@ fn rejected_handshake_exposes_the_service_error_instead_of_a_generic_failure() {
             json!({"detail":{"status":"quota_exceeded","message":format!("No credits for {KEY}")}})
                 .to_string();
         let head = format!(
-            "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            body.len()
+            "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nX-Request-Id: trace-{KEY}\r\nConnection: close\r\n\r\n",
+            body.len(),
         );
         socket.write_all(head.as_bytes()).unwrap();
         // An HTTP response body need not share a TCP read with its headers.
@@ -329,11 +389,23 @@ fn rejected_handshake_exposes_the_service_error_instead_of_a_generic_failure() {
     session.wait_closed().unwrap();
     let events = session.drain_events().unwrap();
     assert!(
-        matches!(&events[0].event, RealtimeAsrEventKind::Failed { code, message }
+        matches!(&events[0].event, RealtimeAsrEventKind::Failed { code, message, .. }
         if code == "quota_exceeded" && message.contains("No credits") && !message.contains(KEY)),
         "Actual rejection events: {events:?}"
     );
+    let wire = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(wire["http_status"], 429);
+    assert_eq!(wire["request_id"], "trace-[REDACTED]");
+    assert!(wire.get("ws_message_type").is_none());
+    assert!(wire.get("ws_close_code").is_none());
     server.join().unwrap();
+}
+
+#[test]
+fn old_failed_event_json_roundtrips_without_inventing_transport_fields() {
+    let old = r#"{"seq":1,"kind":"failed","code":"asr.cancelled","message":"cancelled"}"#;
+    let event: RealtimeAsrEvent = serde_json::from_str(old).unwrap();
+    assert_eq!(serde_json::to_string(&event).unwrap(), old);
 }
 
 #[test]

@@ -285,9 +285,7 @@ class RealtimeDictation extends ChangeNotifier {
               return;
             }
           case 'failed':
-            error =
-                '${event['code'] ?? 'asr_failed'}: '
-                '${event['message'] ?? '语音识别未完成，请重试。'}';
+            error = _serviceFailureMessage(event);
             _changed();
             unawaited(cancel(keepError: true));
             return;
@@ -379,4 +377,22 @@ class RealtimeDictation extends ChangeNotifier {
     unawaited(close().catchError((Object _) {}));
     super.dispose();
   }
+}
+
+/// Presentation only. Status, business code and request ID are extracted and
+/// redacted by shared Rust; unknown status is omitted rather than guessed.
+String _serviceFailureMessage(Map<String, dynamic> event) {
+  final statuses = <String>[
+    if (event['http_status'] case final int status) 'HTTP $status',
+    if (event['ws_message_type'] case final String type when type.isNotEmpty)
+      'WS 消息：$type',
+    if (event['ws_close_code'] case final int code) 'WS 关闭码：$code',
+  ];
+  return [
+    if (statuses.isNotEmpty) statuses.join(' · '),
+    '${event['code'] ?? 'asr_failed'}: '
+        '${event['message'] ?? '语音识别未完成，请重试。'}',
+    if (event['request_id'] case final String id when id.isNotEmpty)
+      '服务请求编号：$id',
+  ].join('\n');
 }
