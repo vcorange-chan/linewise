@@ -1,0 +1,29 @@
+{
+  "validation_id": "geek-android-2af73ece-static",
+  "source_commit": "2af73eceb29688ed2859c62bfaa57361fce2815f",
+  "status": "intermediate_candidate_built_and_checked; known_playback_fix_pending",
+  "session": 41292,
+  "exit_code": 0,
+  "started_utc": "2026-10-18T12:00:29.347790+00:00",
+  "ended_utc": "2026-10-18T12:15:06.636109+00:00",
+  "tracked_source_inputs_unchanged": 1015,
+  "prior_artifacts_and_jni_inputs_preserved": 6,
+  "artifact": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-2af73ece.apk",
+    "bytes": 132896192,
+    "sha256": "090d4a288cceb226fedd76bd10c976bb8d625a85cfce2600ec145395285dde51"
+  },
+  "manifest": "target/geek-speech-source-01/target/geek-release/manifest-2af73ece-Android.json",
+  "build_result": "target/geek-speech-release-20261018-01/android-build-02-result.json",
+  "log": "target/geek-speech-release-20261018-01/android-build-02.log",
+  "log_sha256": "46a764d531e8c8ac1870eaa31405086daeff5c103e424a263611934c454570af",
+  "mandatory_checks_passed": ["default loader", "arm64-v8a and x86_64 FFI/Whisper ELF and 16 KiB alignment", "CTC native members and notices", "runtime notices", "expected signing certificate"],
+  "certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+  "debug_signing_certificate": true,
+  "installed": false,
+  "limits": [
+    "Includes operation-identity and vendor-error fixes, but predates the newly identified same-generation Clock replay fix.",
+    "Not the final integrated release or device/listening acceptance; no installation or model execution was performed.",
+    "Existing checkout, Gradle and Rust caches are preserved for the next Dart-only source update."
+  ]
+}
