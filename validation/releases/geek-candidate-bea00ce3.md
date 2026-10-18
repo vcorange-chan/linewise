@@ -5,9 +5,11 @@
 | 平台 | 当前状态 | 文件 |
 |---|---|---|
 | Windows x64 | 构建、静态、实际接口及生产默认加载通过；可见GUI待验 | [ZIP](../../target/session-exit-release-source-01/target/geek-release/OMP-geek-windows-x64-bea00ce3.zip) |
-| Android arm64 + x86_64 | 同源包正从canonical C单job构建，尚无终态或安装 | 待构建 |
+| Android arm64 + x86_64 | 同源APK构建与独立静态通过；尚未安装 | [APK](../../target/session-exit-release-source-01/target/geek-release/OMP-geek-android-bea00ce3.apk) |
 
 Windows ZIP：37,631,714 字节，SHA256 `a89ea3bb7d8ccb3edb5d4a70b012b4ee6b321f172474eba6f822c4666ff6ef5b`。清单 SHA256 `15b6ffe1288fd3e90b26ddcd477522d68e5d70a572a17993c4f00c78165672a2`。
+
+Android APK：88,448,905字节，SHA256 `ab716710a984cdf4794dd8bd9c7e827664d0943008398a03a423c91393592d74`；清单SHA256 `c8bcab7fd69207b9de2995f257a81f104f882cfb987b833b217045c05326f40d`。原构建86123真实exit0，852源与Windows产物前后不变；独立双ABI FFI/whisper四库ELF/ZIP16KiB、JNI六源metadata、AOT无kernel、默认库名与API3源码绑定检查通过，manifest的debuggable/testOnly有效false。公开签名验证仍为原开发证书 `90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c`，发行身份未确认。实际Gradle单worker/2GB进程argv已采集并关联，不是手机内存测量。见[Android静态核验](../android-session-exit-candidate-static-20261018-01.json)，未安装/启动设备。
 
 实际ZIP内 DLL：10,285,568 字节，SHA256 `41654f13ec96671e6922e1ef664fa5ece7d9b7b884c660604b8c55e4a5be80dc`，与旧55包不同。25个ZIP成员、23项本轮构建清单、10项核心文件、12个x64 PE/无Debug CRT均通过独立核验，清单文件与实际新Release逐字节相同；默认库名及源身份核对通过。这些是静态检查，不是可见程序启动、音频或模型实测。
 
@@ -19,6 +21,8 @@ Windows ZIP：37,631,714 字节，SHA256 `a89ea3bb7d8ccb3edb5d4a70b012b4ee6b321f
 
 真实识别普通关闭/同UUID恢复的驱动已绑定本新headless，8离线控制及语法检查通过，见[准备02](../windows-shutdown-asr-recovery-preparation-20261018-02.json)。旧55准备记录保留，本次真实关闭恢复执行数仍0，等待四小时原任务和模型真实退出，不并行启动第二模型。
 
-仍待：真实模型普通关闭/原UUID恢复、两端完整流程、实际兼容API、五段人工试听、设备性能、Android构建/最终安装和可见启动。Android安全提示由用户本人选择；不清数据、不代选。现有开发证书不等于正式发行身份，媒体源码与通知材料仍有缺口。运行中的四小时旧程序不含本轮关闭修复，其结果仅用于该次长课稳定性，不移记到新候选。
+最新媒体诊断Profile从同一bea源顺序构建中，入口与旧6e相同但后台和客户端关闭依赖已变，旧Profile不能替代本候选App实测。本人可按[待执行验收单](user-acceptance-checklist.md)记录实际包及动作；本单不代表已通过。
+
+仍待：真实模型普通关闭/原UUID恢复、两端完整流程、实际兼容API、五段人工试听、设备性能、最终安装和可见启动。Android安全提示由用户本人选择；不清数据、不代选。现有开发证书不等于正式发行身份，媒体源码与通知材料仍有缺口。运行中的四小时旧程序不含本轮关闭修复，其结果仅用于该次长课稳定性，不移记到新候选。
 
 总进度仍 **41/60=68.3%**，以 `PROGRESS.md` 固定检查点为准。

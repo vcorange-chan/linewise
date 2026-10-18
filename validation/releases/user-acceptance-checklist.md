@@ -1,12 +1,12 @@
 # OMP 本人验收单（待审稿）
 
-适用：[55a73355 两端候选与下载索引](geek-candidate-55a73355.md)。先记录实际安装的版本/文件名；本单尚未执行，不改变当前 **41/60**。它合并需要本人判断的项目，不代表剩余19项都能靠这张表完成。
+适用：[bea00ce3 两端候选与下载索引](geek-candidate-bea00ce3.md)。先记录实际安装的版本/文件名；本单尚未执行，不改变当前 **41/60**。它合并需要本人判断的项目，不代表剩余19项都能靠这张表完成。
 
-Android 55 APK目前未安装。手机安全提示由你本人决定；若选择暂不安装，手机部分记“待做”。不关闭系统保护、不卸载旧App、不清数据。此候选仍用开发证书，尚非正式发行身份。旧96的手机证据不移记为55通过；新的媒体 Profile 诊断已构建及静态核验、尚未部署，也不能替代默认App验收。系统关窗等待收尾的新接线已完成源码与自动回归；55包未含此后续修复，下面普通关窗B须等包含修复的新候选后再执行。
+Android bea APK目前未安装。手机安全提示由你本人决定；若选择暂不安装，手机部分记“待做”。不关闭系统保护、不卸载旧App、不清数据。此候选仍用开发证书，尚非正式发行身份。旧96手机证据不移记为bea通过；旧6e媒体Profile不含最新后台/客户端关闭依赖，新同源诊断包正在构建、尚未部署，均不能替代默认App验收。bea候选已包含系统关窗等待收尾修复及自动回归，下面普通关窗B仍须实际执行并记录。
 
 ## 1．装包、配置、重开（两端各一次）
 
-- [ ] Windows把整个ZIP解压到新目录，打开其中 `linewise_app.exe`；Android本人允许后，以保留数据的更新方式安装索引中的55 APK。打开默认应用，能进入六个页面、看到“已就绪”和已有本地课程，没有资料打不开的提示。
+- [ ] Windows把整个ZIP解压到新目录，打开其中 `linewise_app.exe`；Android本人允许后，以保留数据的更新方式安装索引中的bea APK。打开默认应用，能进入六个页面、看到“已就绪”和已有本地课程，没有资料打不开的提示。
 - [ ] 在“设置”→“添加服务”填写现有兼容服务的“完整 chat/completions 地址”“模型名称”“API 密钥”。为“整理句子”“文稿整理”“独立核对”“翻译”选择服务；**独立核对用与文稿整理不同的模型**。点“保存设置”。密钥只填App，不发聊天、不拍进截图。
 - [ ] Android在“Android Whisper 模型文件”旁点文件夹（“导入本地模型”），经系统文件选择器选择已有模型，再点“保存设置”。重新进入设置检查路径回填；取消一次文件选择、试选一个普通非模型文件，旧有效配置应保留，错误应明确显示。不要把设置里的路径回填单独当作模型已实际运行。
 - [ ] Windows按已有工具配置填写“FFmpeg 程序”“FFprobe 程序”“Whisper 程序”“Whisper 模型目录/名称”。关窗重开后检查服务、模型设置和旧课程仍在；实际可用性由下一流程确认。API密钥应保持遮盖，不需要展示给开发者。
@@ -53,4 +53,4 @@ Android 55 APK目前未安装。手机安全提示由你本人决定；若选择
 
 ---
 
-源码核对：55候选与本稿核对时的以下UI源无差异：[设置](../../apps/linewise_app/lib/src/pages/settings_page.dart)、[导入](../../apps/linewise_app/lib/src/pages/import_page.dart)、[审查](../../apps/linewise_app/lib/src/pages/review_page.dart)、[学习](../../apps/linewise_app/lib/src/pages/study_page.dart)、[任务动作](../../apps/linewise_app/lib/src/workspace/processing_jobs.dart)、[复习](../../apps/linewise_app/lib/src/pages/recall_page.dart)。原/处理音轨对应关系来自共享 [PlaybackState.track](../../crates/linewise-core/src/playback.rs)。本稿只读核对，未操作设备、启动GUI、构建、调用模型或读取密钥。
+源码核对：本稿UI名称来自bea候选的[设置](../../apps/linewise_app/lib/src/pages/settings_page.dart)、[导入](../../apps/linewise_app/lib/src/pages/import_page.dart)、[审查](../../apps/linewise_app/lib/src/pages/review_page.dart)、[学习](../../apps/linewise_app/lib/src/pages/study_page.dart)、[任务动作](../../apps/linewise_app/lib/src/workspace/processing_jobs.dart)、[复习](../../apps/linewise_app/lib/src/pages/recall_page.dart)；这六处源与55候选无差异，关闭接线另已更新。原/处理音轨对应关系来自共享 [PlaybackState.track](../../crates/linewise-core/src/playback.rs)。本单为待执行操作说明，不构成人工验收；实际构建和自动证据见候选索引。
