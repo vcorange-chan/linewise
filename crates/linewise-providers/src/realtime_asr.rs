@@ -1,7 +1,7 @@
 //! Native BYOK dictation. One actor owns one socket; no reconnect or audio replay.
-//! The current adapter is ElevenLabs manual-commit PCM16, 16 kHz mono:
+//! ElevenLabs manual-commit and Doubao streaming 2.0 share one PCM16 actor:
 //! https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
-//! Other provider kinds are configuration boundaries, not advertised adapters.
+//! Doubao uses the same v3 binary codec as file ASR; no reconnect or replay.
 use crate::config::SecretResolver;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
@@ -51,18 +51,34 @@ pub struct RealtimeAsrConfig {
 
 /// Offline capability catalog. Only implemented adapters are selectable.
 pub fn realtime_asr_presets() -> Vec<Value> {
-    vec![json!({
-        "provider": "eleven_labs",
-        "provider_id": "elevenlabs",
-        "label": "ElevenLabs 实时听写",
-        "endpoint": "wss://api.elevenlabs.io/v1/speech-to-text/realtime",
-        "model": "scribe_v2_realtime",
-        "transport": "websocket",
-        "sample_rate_hz": 16000,
-        "commit_strategy": "manual",
-        "credential_fields": ["api_key"],
-        "notice": "边说边显示草稿，停止录音后确认最终文字；不会自动提交答案。"
-    })]
+    vec![
+        json!({
+            "provider": "eleven_labs",
+            "provider_id": "elevenlabs",
+            "label": "ElevenLabs",
+            "endpoint": "wss://api.elevenlabs.io/v1/speech-to-text/realtime",
+            "model": "scribe_v2_realtime",
+            "model_label": "Scribe v2 Realtime（实时听写）",
+            "transport": "websocket",
+            "sample_rate_hz": 16000,
+            "commit_strategy": "manual",
+            "credential_fields": ["api_key"],
+            "notice": "边说边显示草稿，停止录音后确认最终文字；不会自动提交答案。"
+        }),
+        json!({
+            "provider": "doubao",
+            "provider_id": "doubao",
+            "label": "豆包语音",
+            "endpoint": "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
+            "model": "bigmodel",
+            "model_label": "豆包流式语音识别模型 2.0",
+            "transport": "websocket",
+            "sample_rate_hz": 16000,
+            "commit_strategy": "manual",
+            "credential_fields": ["api_key"],
+            "notice": "边说边显示草稿，停止录音后确认最终文字；不会自动提交答案。"
+        }),
+    ]
 }
 
 /// Configuration validation never resolves a key or probes the service.
@@ -331,11 +347,20 @@ impl Shared {
 }
 
 fn endpoint_uri(config: &RealtimeAsrConfig) -> Result<Uri, String> {
-    if config.provider != RealtimeAsrKind::ElevenLabs {
-        return Err("asr.realtime_provider_not_implemented".into());
-    }
-    if config.model != "scribe_v2_realtime"
+    let expected_model = match config.provider {
+        RealtimeAsrKind::ElevenLabs => "scribe_v2_realtime",
+        RealtimeAsrKind::Doubao => "bigmodel",
+        RealtimeAsrKind::OpenAi => return Err("asr.realtime_provider_not_implemented".into()),
+    };
+    if config.model != expected_model
         || config.sample_rate_hz != 16_000
+        || config.provider == RealtimeAsrKind::Doubao
+            && config.resource_id.as_deref().is_some_and(|resource| {
+                !matches!(
+                    resource,
+                    "volc.seedasr.sauc.duration" | "volc.seedasr.sauc.concurrent"
+                )
+            })
         || config.credential_ref.trim().is_empty()
     {
         return Err("asr.invalid_configuration".into());
@@ -499,18 +524,43 @@ fn run(
     if shared.cancelled() {
         return Ok(());
     }
-    let url = format!(
-        "{}?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&include_timestamps=false",
-        config.endpoint
-    );
+    let url = match config.provider {
+        RealtimeAsrKind::ElevenLabs => format!(
+            "{}?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&include_timestamps=false",
+            config.endpoint
+        ),
+        _ => config.endpoint.clone(),
+    };
     let mut request = url
         .into_client_request()
         .map_err(|_| Failure::local("asr.invalid_endpoint", "语音服务地址不可用。"))?;
-    request.headers_mut().insert(
-        "xi-api-key",
-        HeaderValue::from_str(key)
-            .map_err(|_| Failure::local("asr.invalid_credential", "语音服务密钥格式不正确。"))?,
-    );
+    let credential = HeaderValue::from_str(key)
+        .map_err(|_| Failure::local("asr.invalid_credential", "语音服务密钥格式不正确。"))?;
+    match config.provider {
+        RealtimeAsrKind::ElevenLabs => {
+            request.headers_mut().insert("xi-api-key", credential);
+        }
+        RealtimeAsrKind::Doubao => {
+            request.headers_mut().insert("x-api-key", credential);
+            request.headers_mut().insert(
+                "x-api-resource-id",
+                HeaderValue::from_str(
+                    config
+                        .resource_id
+                        .as_deref()
+                        .unwrap_or("volc.seedasr.sauc.duration"),
+                )
+                .map_err(|_| Failure::local("asr.invalid_configuration", "语音资源配置不可用。"))?,
+            );
+            request.headers_mut().insert(
+                "x-api-request-id",
+                HeaderValue::from_str(&uuid::Uuid::new_v4().to_string()).map_err(|_| {
+                    Failure::local("asr.invalid_configuration", "录音会话标识不可用。")
+                })?,
+            );
+        }
+        RealtimeAsrKind::OpenAi => unreachable!("validated implemented provider"),
+    }
     let websocket_config = WebSocketConfig::default()
         .write_buffer_size(0)
         .max_message_size(Some(MAX_MESSAGE_BYTES))
@@ -525,13 +575,15 @@ fn run(
     ) {
         Ok((mut socket, response)) => {
             let request_id = header_request_id(response.headers());
-            return run_connected(&mut socket, receiver, shared, key).map_err(|mut failure| {
-                if failure.request_id.is_none() {
-                    failure.request_id = request_id.map(|value| redact_field(&value, key, 256));
-                }
-                // A successful upgrade's 101 is not a later WS error status.
-                failure
-            });
+            return run_connected(&mut socket, receiver, shared, key, &config).map_err(
+                |mut failure| {
+                    if failure.request_id.is_none() {
+                        failure.request_id = request_id.map(|value| redact_field(&value, key, 256));
+                    }
+                    // A successful upgrade's 101 is not a later WS error status.
+                    failure
+                },
+            );
         }
         Err(error) => error,
     };
@@ -693,6 +745,7 @@ fn run_connected(
     receiver: mpsc::Receiver<Command>,
     shared: &Shared,
     key: &str,
+    config: &RealtimeAsrConfig,
 ) -> Result<(), Failure> {
     // Configure the actor's actual IO handle, rather than relying on socket
     // option propagation from the separately retained cancellation handle.
@@ -709,7 +762,10 @@ fn run_connected(
     transport
         .set_read_timeout(Some(Duration::from_millis(20)))
         .map_err(|_| Failure::local("asr.connection_failed", "语音连接不可用。"))?;
-    let mut transcript = Transcript::default();
+    let mut protocol = Protocol::new(config);
+    if let Some(initial) = protocol.initial(config) {
+        socket.send(initial).map_err(|e| wire_failure(e, key))?;
+    }
     let mut pending_audio: Option<Vec<u8>> = None;
     let mut finish_deadline = None;
     loop {
@@ -721,7 +777,7 @@ fn run_connected(
                 Ok(Command::Audio(bytes)) => {
                     if let Some(previous) = pending_audio.replace(bytes) {
                         socket
-                            .send(audio(previous, false))
+                            .send(protocol.audio(previous, false))
                             .map_err(|e| wire_failure(e, key))?;
                     }
                 }
@@ -732,7 +788,7 @@ fn run_connected(
                         .take()
                         .ok_or_else(|| Failure::local("asr.empty_audio", "尚未收到录音音频。"))?;
                     socket
-                        .send(audio(last, true))
+                        .send(protocol.audio(last, true))
                         .map_err(|e| wire_failure(e, key))?;
                     finish_deadline = Some(Instant::now() + FINAL_TIMEOUT);
                 }
@@ -747,34 +803,14 @@ fn run_connected(
             ));
         }
         match socket.read() {
-            Ok(Message::Text(text)) => {
-                let value: Value = serde_json::from_str(text.as_str()).map_err(|_| {
-                    Failure::local("asr.invalid_response", "语音服务返回了无法读取的消息。")
-                })?;
-                let kind = value["message_type"].as_str().unwrap_or("");
-                if let Some(failure) = provider_failure(&value, key) {
-                    return Err(failure);
-                }
-                match kind {
-                    "partial_transcript" => {
-                        transcript.partial = text_field(&value)?;
-                        shared.emit(RealtimeAsrEventKind::DraftReplace {
-                            text: transcript.full()?,
-                        });
+            Ok(message @ (Message::Text(_) | Message::Binary(_))) => {
+                if let Some(event) = protocol.receive(message, key, finish_deadline.is_some())? {
+                    let completed = matches!(&event, RealtimeAsrEventKind::Completed { .. });
+                    shared.emit(event);
+                    if completed {
+                        let _ = socket.close(None);
+                        return Ok(());
                     }
-                    "committed_transcript" => {
-                        transcript.commit(&text_field(&value)?);
-                        let full = transcript.full()?;
-                        if finish_deadline.is_some() {
-                            shared.emit(RealtimeAsrEventKind::Completed { text: full });
-                            let _ = socket.close(None);
-                            return Ok(());
-                        }
-                        shared.emit(RealtimeAsrEventKind::DraftReplace { text: full });
-                    }
-                    // Timestamp/enrichment events must not append a second
-                    // copy of a segment. No such options are requested here.
-                    _ => {}
                 }
             }
             Ok(Message::Ping(_)) => socket.flush().map_err(|e| wire_failure(e, key))?,
@@ -798,6 +834,130 @@ fn run_connected(
                     io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                 ) => {}
             Err(error) => return Err(wire_failure(error, key)),
+        }
+    }
+}
+
+enum Protocol {
+    ElevenLabs(Transcript),
+    Doubao,
+}
+impl Protocol {
+    fn new(config: &RealtimeAsrConfig) -> Self {
+        match config.provider {
+            RealtimeAsrKind::ElevenLabs => Self::ElevenLabs(Transcript::default()),
+            RealtimeAsrKind::Doubao => Self::Doubao,
+            RealtimeAsrKind::OpenAi => unreachable!("validated implemented provider"),
+        }
+    }
+    fn initial(&self, config: &RealtimeAsrConfig) -> Option<Message> {
+        match self {
+            Self::ElevenLabs(_) => None,
+            Self::Doubao => {
+                let value = json!({"user":{"uid":"omp-client"},"audio":{"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":1},"request":{"model_name":config.model,"result_type":"full","show_utterances":true,"enable_itn":true,"enable_punc":true}});
+                Some(Message::Binary(
+                    crate::doubao_wire::frame(1, 0, true, value.to_string().as_bytes()).into(),
+                ))
+            }
+        }
+    }
+    fn audio(&self, pcm: Vec<u8>, final_packet: bool) -> Message {
+        match self {
+            Self::ElevenLabs(_) => audio(pcm, final_packet),
+            Self::Doubao => Message::Binary(
+                crate::doubao_wire::frame(2, if final_packet { 2 } else { 0 }, false, &pcm).into(),
+            ),
+        }
+    }
+    fn receive(
+        &mut self,
+        message: Message,
+        key: &str,
+        finishing: bool,
+    ) -> Result<Option<RealtimeAsrEventKind>, Failure> {
+        let invalid = || Failure::local("asr.invalid_response", "语音服务返回了无法读取的消息。");
+        match self {
+            Self::ElevenLabs(transcript) => {
+                let Message::Text(text) = message else {
+                    return Err(invalid());
+                };
+                let value: Value = serde_json::from_str(text.as_str()).map_err(|_| invalid())?;
+                if let Some(error) = provider_failure(&value, key) {
+                    return Err(error);
+                }
+                match value["message_type"].as_str().unwrap_or("") {
+                    "partial_transcript" => {
+                        transcript.partial = text_field(&value)?;
+                        Ok(Some(RealtimeAsrEventKind::DraftReplace {
+                            text: transcript.full()?,
+                        }))
+                    }
+                    "committed_transcript" => {
+                        transcript.commit(&text_field(&value)?);
+                        let text = transcript.full()?;
+                        Ok(Some(if finishing {
+                            RealtimeAsrEventKind::Completed { text }
+                        } else {
+                            RealtimeAsrEventKind::DraftReplace { text }
+                        }))
+                    }
+                    _ => Ok(None),
+                }
+            }
+            Self::Doubao => {
+                let Message::Binary(raw) = message else {
+                    return Err(invalid());
+                };
+                let frame =
+                    crate::doubao_wire::response(&raw, MAX_MESSAGE_BYTES).map_err(|_| invalid())?;
+                let payload = crate::doubao_wire::payload(&frame, MAX_MESSAGE_BYTES)
+                    .map_err(|code| Failure::local(&code, "语音服务返回的消息不可用。"))?;
+                let value = serde_json::from_slice::<Value>(&payload).ok();
+                if let Some(code) = frame.error_code {
+                    let message = value
+                        .as_ref()
+                        .and_then(|value| {
+                            value["message"]
+                                .as_str()
+                                .or_else(|| value["error"]["message"].as_str())
+                        })
+                        .or_else(|| std::str::from_utf8(&payload).ok())
+                        .unwrap_or("语音服务报告错误，未返回最终结果。");
+                    let mut error = Failure::redacted(&code.to_string(), message, key);
+                    error.ws_message_type = Some("15".into());
+                    error.request_id = value
+                        .as_ref()
+                        .and_then(response_request_id)
+                        .map(|value| redact_field(&value, key, 256));
+                    return Err(error);
+                }
+                let value = value.ok_or_else(invalid)?;
+                let result = match &value["result"] {
+                    Value::Array(items) if items.len() == 1 => &items[0],
+                    result => result,
+                };
+                // A first server response can acknowledge audio without text.
+                if result.is_null() && !frame.terminal {
+                    return Ok(None);
+                }
+                let text = result["text"]
+                    .as_str()
+                    .filter(|text| text.len() <= MAX_TEXT_BYTES)
+                    .ok_or_else(invalid)?
+                    .to_owned();
+                if frame.terminal {
+                    if !finishing {
+                        return Err(Failure::local(
+                            "asr.incomplete_response",
+                            "服务在录音结束前关闭了识别结果。",
+                        ));
+                    }
+                    Ok(Some(RealtimeAsrEventKind::Completed { text }))
+                } else {
+                    // result_type=full: replace the draft, never concatenate it.
+                    Ok(Some(RealtimeAsrEventKind::DraftReplace { text }))
+                }
+            }
         }
     }
 }
@@ -934,6 +1094,21 @@ fn handshake_failure(error: WsError, key: &str) -> Failure {
                 )
             }
         });
+        // Doubao can reject the upgrade with its business error entirely in
+        // headers. Preserve these fields independently of the HTTP status.
+        let public_header = |name: &str| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .filter(|value| !value.trim().is_empty())
+        };
+        if let Some(code) = public_header("x-api-status-code") {
+            failure.code = redact_field(code, key, 128);
+        }
+        if let Some(message) = public_header("x-api-message") {
+            failure.message = redact_field(message, key, 1200);
+        }
         failure.http_status = Some(response.status().as_u16());
         failure.request_id = request_id
             .or_else(|| value.as_ref().and_then(response_request_id))

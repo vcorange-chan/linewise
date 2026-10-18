@@ -8,7 +8,7 @@ description = "linewise L2 能力适配层：AsrProvider / LlmProvider / MtProvi
 [features]
 default = []
 http = ["dep:reqwest", "dep:futures-channel", "dep:httpdate", "dep:sha2", "realtime", "dep:flate2", "dep:uuid"]
-realtime = ["dep:tungstenite", "dep:rustls", "dep:base64", "dep:webpki-roots"]
+realtime = ["dep:tungstenite", "dep:rustls", "dep:base64", "dep:webpki-roots", "dep:flate2", "dep:uuid"]
 
 [dependencies]
 linewise-core = { workspace = true }

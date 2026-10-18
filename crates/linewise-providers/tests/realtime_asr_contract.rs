@@ -1,6 +1,6 @@
 #![cfg(feature = "realtime")]
 
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use linewise_providers::{
     config::MemorySecrets,
     realtime_asr::{
@@ -8,17 +8,17 @@ use linewise_providers::{
         RealtimeAsrSession,
     },
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
-    sync::{Arc, mpsc},
+    sync::{mpsc, Arc},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 use tungstenite::{
-    Message, WebSocket,
     handshake::server::{Request, Response},
+    Message, WebSocket,
 };
 
 const KEY: &str = "controlled-synthetic-key";
@@ -312,16 +312,12 @@ fn close_without_final_never_promotes_a_partial_to_completed() {
     session.wait_closed().unwrap();
     let events = session.drain_events().unwrap();
     assert!(events.iter().any(|event| matches!(&event.event, RealtimeAsrEventKind::DraftReplace { text } if text == "unfinished")));
-    assert!(
-        events
-            .iter()
-            .any(|event| matches!(&event.event, RealtimeAsrEventKind::Failed { .. }))
-    );
-    assert!(
-        !events
-            .iter()
-            .any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { .. }))
-    );
+    assert!(events
+        .iter()
+        .any(|event| matches!(&event.event, RealtimeAsrEventKind::Failed { .. })));
+    assert!(!events
+        .iter()
+        .any(|event| matches!(&event.event, RealtimeAsrEventKind::Completed { .. })));
     server.join().unwrap();
 }
 
@@ -410,14 +406,246 @@ fn old_failed_event_json_roundtrips_without_inventing_transport_fields() {
 
 #[test]
 fn unimplemented_providers_are_not_presented_as_working_connections() {
-    for provider in [RealtimeAsrKind::OpenAi, RealtimeAsrKind::Doubao] {
-        let mut config = config("ws://127.0.0.1:1/realtime".into());
-        config.provider = provider;
-        assert_eq!(
-            RealtimeAsrSession::connect(config, Arc::new(MemorySecrets::default()))
-                .err()
-                .unwrap(),
-            "asr.realtime_provider_not_implemented"
-        );
+    let mut config = config("ws://127.0.0.1:1/realtime".into());
+    config.provider = RealtimeAsrKind::OpenAi;
+    assert_eq!(
+        RealtimeAsrSession::connect(config, Arc::new(MemorySecrets::default()))
+            .err()
+            .unwrap(),
+        "asr.realtime_provider_not_implemented"
+    );
+}
+
+fn doubao_config(endpoint: String) -> RealtimeAsrConfig {
+    RealtimeAsrConfig {
+        provider: RealtimeAsrKind::Doubao,
+        model: "bigmodel".into(),
+        ..config(endpoint)
     }
+}
+fn doubao_session(endpoint: String) -> RealtimeAsrSession {
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets.insert("test-key".into(), KEY.into()).unwrap();
+    RealtimeAsrSession::connect(doubao_config(endpoint), secrets).unwrap()
+}
+fn doubao_server(
+    run: impl FnOnce(WebSocket<TcpStream>) + Send + 'static,
+) -> (String, JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!(
+        "ws://{}/sauc/bigmodel_async",
+        listener.local_addr().unwrap()
+    );
+    let worker = thread::spawn(move || {
+        let (socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        socket
+            .set_write_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        #[allow(clippy::result_large_err)]
+        let mut socket =
+            tungstenite::accept_hdr(socket, |request: &Request, mut response: Response| {
+                assert_eq!(request.headers()["x-api-key"], KEY);
+                assert_eq!(
+                    request.headers()["x-api-resource-id"],
+                    "volc.seedasr.sauc.duration"
+                );
+                assert!(!request.headers()["x-api-request-id"].is_empty());
+                assert!(request.headers().get("xi-api-key").is_none());
+                assert!(request.uri().query().is_none());
+                response
+                    .headers_mut()
+                    .insert("x-tt-logid", "doubao-upgrade-trace".parse().unwrap());
+                Ok(response)
+            })
+            .unwrap();
+        let message = socket.read().unwrap().into_data();
+        assert_eq!(&message[..4], &[0x11, 0x10, 0x10, 0]);
+        assert_eq!(
+            u32::from_be_bytes(message[4..8].try_into().unwrap()) as usize,
+            message.len() - 8
+        );
+        let value: Value = serde_json::from_slice(&message[8..]).unwrap();
+        assert_eq!(
+            value["audio"],
+            json!({"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":1})
+        );
+        assert_eq!(value["request"]["model_name"], "bigmodel");
+        assert_eq!(value["request"]["result_type"], "full");
+        assert!(!message
+            .windows(KEY.len())
+            .any(|part| part == KEY.as_bytes()));
+        run(socket);
+    });
+    (endpoint, worker)
+}
+fn doubao_audio(socket: &mut WebSocket<TcpStream>) -> (Vec<u8>, bool) {
+    let frame = socket.read().unwrap().into_data();
+    assert_eq!(frame[0], 0x11);
+    assert!(matches!(frame[1], 0x20 | 0x22));
+    assert_eq!(&frame[2..4], &[0, 0]);
+    assert_eq!(
+        u32::from_be_bytes(frame[4..8].try_into().unwrap()) as usize,
+        frame.len() - 8
+    );
+    (frame[8..].to_vec(), frame[1] == 0x22)
+}
+fn doubao_response_bytes(value: Value, terminal: bool) -> Vec<u8> {
+    let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gzip.write_all(value.to_string().as_bytes()).unwrap();
+    let payload = gzip.finish().unwrap();
+    let mut frame = vec![0x11, if terminal { 0x93 } else { 0x91 }, 0x11, 0];
+    frame.extend_from_slice(&(if terminal { -2i32 } else { 1i32 }).to_be_bytes());
+    frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    frame.extend_from_slice(&payload);
+    frame
+}
+fn doubao_response(socket: &mut WebSocket<TcpStream>, value: Value, terminal: bool) {
+    socket
+        .send(Message::Binary(
+            doubao_response_bytes(value, terminal).into(),
+        ))
+        .unwrap();
+}
+
+#[test]
+fn doubao_full_drafts_replace_and_manual_finish_sends_last_real_packet_once() {
+    let (endpoint, server) = doubao_server(|mut socket| {
+        assert_eq!(doubao_audio(&mut socket), (vec![1, 0, 2, 0], false));
+        doubao_response(&mut socket, json!({"result":{"text":"你"}}), false);
+        doubao_response(&mut socket, json!({"result":{"text":"你好"}}), false);
+        assert_eq!(doubao_audio(&mut socket), (vec![3, 0, 4, 0], true));
+        doubao_response(&mut socket, json!({"result":{"text":"你好世界"}}), true);
+        assert!(matches!(socket.read().unwrap(), Message::Close(_)));
+    });
+    let session = doubao_session(endpoint);
+    session.append_pcm(vec![1, 0, 2, 0]).unwrap();
+    session.append_pcm(vec![3, 0, 4, 0]).unwrap();
+    let drafts = wait_for(
+        &session,
+        |event| matches!(event,RealtimeAsrEventKind::DraftReplace{text} if text=="你好"),
+    );
+    assert!(!drafts.iter().any(
+        |event| matches!(&event.event,RealtimeAsrEventKind::DraftReplace{text} if text=="你你好")
+    ));
+    session.finish_input().unwrap();
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event.event, RealtimeAsrEventKind::Completed { .. }))
+            .count(),
+        1
+    );
+    assert!(
+        matches!(&events.last().unwrap().event,RealtimeAsrEventKind::Completed{text} if text=="你好世界")
+    );
+    assert!(events.last().unwrap().seq > drafts.last().unwrap().seq);
+    server.join().unwrap();
+}
+
+#[test]
+fn doubao_binary_error_keeps_code_message_and_request_id_without_audio_replay() {
+    let (endpoint, server) = doubao_server(|mut socket| {
+        let payload =
+            json!({"message":format!("Quota rejected {KEY}"),"request_id":format!("trace-{KEY}")})
+                .to_string();
+        let mut error = vec![0x11, 0xf0, 0x10, 0];
+        error.extend_from_slice(&45000131u32.to_be_bytes());
+        error.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        error.extend_from_slice(payload.as_bytes());
+        socket.send(Message::Binary(error.into())).unwrap();
+        let _ = socket.read();
+    });
+    let session = doubao_session(endpoint);
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    assert_eq!(events.len(), 1);
+    let event = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(event["kind"], "failed");
+    assert_eq!(event["code"], "45000131");
+    assert_eq!(event["message"], "Quota rejected [REDACTED]");
+    assert_eq!(event["request_id"], "trace-[REDACTED]");
+    assert_eq!(event["ws_message_type"], "15");
+    assert!(event.get("http_status").is_none());
+    assert!(!event.to_string().contains(KEY));
+    server.join().unwrap();
+}
+
+#[test]
+fn doubao_rejected_upgrade_keeps_header_only_vendor_reason_and_actual_http_status() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!(
+        "ws://{}/sauc/bigmodel_async",
+        listener.local_addr().unwrap()
+    );
+    let server = thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        let mut request = Vec::new();
+        let mut byte = [0];
+        while !request.ends_with(b"\r\n\r\n") {
+            socket.read_exact(&mut byte).unwrap();
+            request.push(byte[0]);
+            assert!(request.len() < 16_384);
+        }
+        let response = format!(
+            "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nX-Api-Status-Code: 45000001\r\nX-Api-Message: Invalid credential {KEY}\r\nX-Tt-Logid: trace-{KEY}\r\nConnection: close\r\n\r\n"
+        );
+        socket.write_all(response.as_bytes()).unwrap();
+        // No WebSocket upgrade means no binary configuration/audio follows.
+        assert_eq!(socket.read(&mut byte).unwrap(), 0);
+    });
+    let session = doubao_session(endpoint);
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    assert_eq!(events.len(), 1);
+    let event = serde_json::to_value(&events[0]).unwrap();
+    assert_eq!(event["kind"], "failed");
+    assert_eq!(event["code"], "45000001");
+    assert_eq!(event["message"], "Invalid credential [REDACTED]");
+    assert_eq!(event["http_status"], 403);
+    assert_eq!(event["request_id"], "trace-[REDACTED]");
+    assert!(event.get("ws_message_type").is_none());
+    assert!(event.get("ws_close_code").is_none());
+    assert!(!event.to_string().contains(KEY));
+    server.join().unwrap();
+}
+
+#[test]
+fn doubao_cancel_discards_late_binary_final_and_joins_the_same_actor() {
+    let (release, wait_release) = mpsc::channel();
+    let (endpoint, server) = doubao_server(move |mut socket| {
+        let _ = doubao_audio(&mut socket);
+        doubao_response(&mut socket, json!({"result":{"text":"旧草稿"}}), false);
+        wait_release.recv_timeout(Duration::from_secs(4)).unwrap();
+        let _ = socket.send(Message::Binary(
+            doubao_response_bytes(json!({"result":{"text":"迟到的旧结果"}}), true).into(),
+        ));
+    });
+    let session = doubao_session(endpoint);
+    session.append_pcm(vec![1, 0]).unwrap();
+    session.append_pcm(vec![2, 0]).unwrap();
+    wait_for(&session, |event| {
+        matches!(event, RealtimeAsrEventKind::DraftReplace { .. })
+    });
+    session.cancel().unwrap();
+    release.send(()).unwrap();
+    session.wait_closed().unwrap();
+    let events = session.drain_events().unwrap();
+    assert_eq!(events.len(), 1);
+    assert!(
+        matches!(&events[0].event,RealtimeAsrEventKind::Failed{code,..} if code=="asr.cancelled")
+    );
+    server.join().unwrap();
+    let mut config = doubao_config("ws://127.0.0.1:1/sauc/bigmodel_async".into());
+    config.resource_id = Some("volc.seedasr.sauc.concurrent".into());
+    assert!(linewise_providers::realtime_asr::validate_config(&config).is_ok());
+    config.resource_id = Some("unconsumed-resource".into());
+    assert!(linewise_providers::realtime_asr::validate_config(&config).is_err());
 }

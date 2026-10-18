@@ -15,10 +15,12 @@ pub mod catalog;
 pub mod cloud_asr;
 pub mod config;
 #[cfg(feature = "realtime")]
-pub mod realtime_asr;
+mod doubao_wire;
 mod error;
 #[cfg(feature = "http")]
 pub mod http;
+#[cfg(feature = "realtime")]
+pub mod realtime_asr;
 pub mod transport;
 
 pub use error::{NotSentCause, ProviderError, ProviderRetryPolicy, RetryClass};

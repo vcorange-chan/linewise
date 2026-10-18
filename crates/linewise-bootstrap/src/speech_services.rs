@@ -79,6 +79,8 @@ pub struct SpeechServicePreset {
     pub label: String,
     pub file_models: Vec<String>,
     pub realtime_models: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub model_labels: BTreeMap<String, String>,
     pub credential_fields: Vec<SpeechCredentialField>,
     pub option_fields: Vec<SpeechOptionField>,
     pub file_endpoint: Option<String>,
@@ -94,6 +96,8 @@ struct RealtimePreset {
     label: String,
     endpoint: String,
     model: String,
+    #[serde(default)]
+    model_label: Option<String>,
     sample_rate_hz: u32,
     credential_fields: Vec<String>,
 }
@@ -110,7 +114,7 @@ fn realtime_presets() -> Result<Vec<RealtimePreset>, String> {
 pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
     let mut presets: Vec<_> = [
         ("openai", "OpenAI Whisper"),
-        ("doubao", "豆包录音识别"),
+        ("doubao", "豆包语音"),
         ("elevenlabs", "ElevenLabs"),
     ]
     .into_iter()
@@ -119,6 +123,7 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
         label: label.into(),
         file_models: Vec::new(),
         realtime_models: Vec::new(),
+        model_labels: BTreeMap::new(),
         credential_fields: Vec::new(),
         option_fields: Vec::new(),
         file_endpoint: None,
@@ -132,6 +137,9 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
             .ok_or(INVALID_PROFILE)?;
         preset.label = declared.label.to_string();
         let model = declared.model.to_string();
+        if let Some(label) = declared.model_label {
+            preset.model_labels.insert(model.clone(), label.to_owned());
+        }
         if !preset.file_models.contains(&model) {
             preset.file_models.push(model);
         }
@@ -152,6 +160,9 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
             .ok_or(INVALID_PROFILE)?;
         if preset.file_models.is_empty() {
             preset.label = declared.label;
+        }
+        if let Some(label) = declared.model_label {
+            preset.model_labels.insert(declared.model.clone(), label);
         }
         if !preset.realtime_models.contains(&declared.model) {
             preset.realtime_models.push(declared.model);
@@ -427,9 +438,12 @@ mod tests {
                 .map(|item| item.model.to_string())
                 .collect();
             assert_eq!(preset.file_models, file_models);
-            if preset.id != "elevenlabs" {
-                assert!(preset.realtime_models.is_empty());
-            }
+            let realtime_models: Vec<_> = realtime_asr_presets()
+                .into_iter()
+                .filter(|item| item["provider_id"] == preset.id)
+                .map(|item| item["model"].as_str().unwrap().to_owned())
+                .collect();
+            assert_eq!(preset.realtime_models, realtime_models);
         }
         let runtime = SpeechRuntime::build(Some(settings()), Arc::new(NoResolve)).unwrap();
         assert!(runtime.file_provider.is_some());
@@ -499,5 +513,71 @@ mod tests {
         let runtime = SpeechRuntime::build(Some(local), Arc::new(NoResolve)).unwrap();
         assert!(runtime.file_provider.is_none());
         assert!(runtime.realtime_config.is_none());
+    }
+    #[test]
+    fn doubao_one_profile_serves_both_routes_without_changing_file_identity() {
+        let settings: SpeechSettings = serde_json::from_value(json!({
+            "schema_version":1,
+            "profiles":[{"id":"shared","provider_id":"doubao","model":"bigmodel",
+                "credential_refs":{"api_key":"saved-version"},"options":{}}],
+            "routes":{"file_asr":{"kind":"cloud","profile_id":"shared"},
+                "dictation_asr":{"kind":"cloud","profile_id":"shared"}}
+        }))
+        .unwrap();
+        let runtime = SpeechRuntime::build(Some(settings.clone()), Arc::new(NoResolve)).unwrap();
+        let live = runtime.realtime_config.unwrap();
+        assert_eq!(live.provider, RealtimeAsrKind::Doubao);
+        assert_eq!(live.model, "bigmodel");
+        assert_eq!(live.credential_ref, "saved-version");
+        assert_eq!(live.resource_id, None);
+        assert!(live.endpoint.ends_with("/sauc/bigmodel_async"));
+        let file_identity = runtime.file_provider.unwrap().identity().to_owned();
+        let mut file_only = settings.clone();
+        file_only.routes.dictation_asr = DictationAsrRoute::Disabled;
+        assert_eq!(
+            SpeechRuntime::build(Some(file_only), Arc::new(NoResolve))
+                .unwrap()
+                .file_provider
+                .unwrap()
+                .identity(),
+            file_identity
+        );
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap()["profiles"][0]["model"],
+            "bigmodel"
+        );
+        let catalog = speech_service_presets().unwrap();
+        assert_eq!(
+            catalog
+                .iter()
+                .map(|preset| (preset.id.as_str(), preset.label.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                ("openai", "OpenAI"),
+                ("doubao", "豆包语音"),
+                ("elevenlabs", "ElevenLabs")
+            ]
+        );
+        let doubao = catalog.iter().find(|item| item.id == "doubao").unwrap();
+        assert_eq!(doubao.label, "豆包语音");
+        assert_eq!(doubao.model_labels["bigmodel"], "豆包流式语音识别模型 2.0");
+        for (provider, model) in [
+            ("openai", "whisper-1"),
+            ("elevenlabs", "scribe_v1"),
+            ("elevenlabs", "scribe_v2"),
+            ("elevenlabs", "scribe_v2_realtime"),
+        ] {
+            assert!(!catalog
+                .iter()
+                .find(|item| item.id == provider)
+                .unwrap()
+                .model_labels[model]
+                .is_empty());
+        }
+        let mut invalid = settings;
+        invalid.profiles[0]
+            .options
+            .insert("resource_id".into(), json!("volc.seedasr.sauc.concurrent"));
+        assert_eq!(invalid.validate().unwrap_err(), INVALID_PROFILE);
     }
 }

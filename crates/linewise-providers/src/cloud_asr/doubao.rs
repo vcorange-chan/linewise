@@ -3,7 +3,7 @@
 //! The final binary response is returned intact. Payload JSON is decoded only
 //! later, after the executor's raw-response transaction.
 use super::*;
-use flate2::read::GzDecoder;
+use crate::doubao_wire::{frame, payload, response};
 use std::{
     io,
     net::{TcpStream, ToSocketAddrs},
@@ -113,56 +113,6 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
         offset,
         bytes,
         channels,
-    })
-}
-
-fn frame(kind: u8, flags: u8, json: bool, payload: &[u8]) -> Vec<u8> {
-    let mut bytes = vec![0x11, kind << 4 | flags, u8::from(json) << 4, 0];
-    bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-    bytes.extend_from_slice(payload);
-    bytes
-}
-struct Response<'a> {
-    terminal: bool,
-    error_code: Option<u32>,
-    compression: u8,
-    payload: &'a [u8],
-}
-fn response(raw: &[u8]) -> Result<Response<'_>, String> {
-    if raw.len() < 8 || raw.len() as u64 > MAX_RESPONSE_BYTES || raw[0] >> 4 != 1 {
-        return Err("asr.invalid_response".into());
-    }
-    let header = usize::from(raw[0] & 15) * 4;
-    let kind = raw[1] >> 4;
-    let flags = raw[1] & 15;
-    let compression = raw[2] & 15;
-    if header < 4 || header > raw.len() || compression > 1 || flags > 3 || !matches!(kind, 9 | 15) {
-        return Err("asr.invalid_response".into());
-    }
-    let mut offset = header;
-    let error_code = if kind == 15 {
-        let code = raw.get(offset..offset + 4).ok_or("asr.invalid_response")?;
-        offset += 4;
-        Some(u32::from_be_bytes(
-            code.try_into().map_err(|_| "asr.invalid_response")?,
-        ))
-    } else {
-        if flags & 1 != 0 {
-            offset += 4;
-        }
-        None
-    };
-    let size = raw.get(offset..offset + 4).ok_or("asr.invalid_response")?;
-    let size = u32::from_be_bytes(size.try_into().map_err(|_| "asr.invalid_response")?) as usize;
-    offset += 4;
-    if size != raw.len().saturating_sub(offset) {
-        return Err("asr.invalid_response".into());
-    }
-    Ok(Response {
-        terminal: flags & 2 != 0 || kind == 15,
-        error_code,
-        compression,
-        payload: &raw[offset..],
     })
 }
 
@@ -286,7 +236,8 @@ pub(super) fn send_file(
         }
         match socket.read() {
             Ok(Message::Binary(bytes)) => {
-                let parsed = response(&bytes).map_err(|_| ambiguous(task))?;
+                let parsed =
+                    response(&bytes, MAX_RESPONSE_BYTES as usize).map_err(|_| ambiguous(task))?;
                 if parsed.terminal {
                     if left != 0 && parsed.error_code.is_none() {
                         return Err(ambiguous(task).into());
@@ -314,23 +265,11 @@ pub(super) fn decode(
     requested: &str,
     sensitive_values: &[&str],
 ) -> Result<Subtitle, String> {
-    let frame = response(raw)?;
+    let frame = response(raw, MAX_RESPONSE_BYTES as usize)?;
     if !frame.terminal {
         return Err("asr.incomplete_response".into());
     }
-    let payload = if frame.compression == 1 {
-        let mut output = Vec::new();
-        GzDecoder::new(frame.payload)
-            .take(MAX_RESPONSE_BYTES + 1)
-            .read_to_end(&mut output)
-            .map_err(|_| "asr.invalid_response")?;
-        if output.len() as u64 > MAX_RESPONSE_BYTES {
-            return Err("asr.response_too_large".into());
-        }
-        output
-    } else {
-        frame.payload.to_vec()
-    };
+    let payload = payload(&frame, MAX_RESPONSE_BYTES as usize)?;
     if let Some(code) = frame.error_code {
         let mut error = extract_error_projection(
             None,
