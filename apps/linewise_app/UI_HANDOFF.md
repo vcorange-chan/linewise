@@ -4,6 +4,8 @@
 
 ## 当前客户端交接（2026-10-18）
 
+- 35a Windows实际24+1接口已passed/零失败/零跳过，root46185实际exit0，正式 `validation/windows-notices-native-contract-20261018-01.json`；当前候选索引已切到35a。该包不含main正在验证的设置/暂停/取消修复；手机旧96安装结果不移记35a。main完整Rust回归原会话23012正在执行，随后串行Flutter验证；仍41/60。
+
 - 35a两端包已实际构建，Windows同源headless及独立静态检查已通过（`validation/windows-notices-candidate-static-20261018-01.json`）；实际接口原会话46185仍运行。用户已处理手机安全/USB授权，ADB在线；后续安装/真实流程不能用静态验包代替。main另在修设置页面过早回填、晚密钥覆盖编辑与评审发现的问题，尚未验证/进35a。API保存待用户确认，不读取密钥；仍41/60。
 
 总进度 **41/60=68.3%**，分阶段 80/70/70/60/90/40%。用户休息期间继续自动项，API 填写和五段人工试听留待醒后。完整当前快照见根目录 `DEVELOPMENT.md`，固定计分以 `PROGRESS.md` 为准。

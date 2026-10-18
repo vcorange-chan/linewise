@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **35a新包实际接口也已闭合，当前测试索引切到35a。** 原root会话46185实际exit0；24接口+1默认加载实际passed/0failed/0skip，22新测试库、旧库自有副本正常升级及929源/2802旧文件保全成立。正式 `validation/windows-notices-native-contract-20261018-01.json` 55,738B/SHAa6954c07d4ee00341502b2b6489b739281c66f4454bcce09fa7480ac3bde9e77；索引 `validation/releases/geek-candidate-35a8c1b5.md`。不是可见GUI、模型或手机验收。main评审修复完整Rust回归已启动，原会话23012，期间冻结Rust输入，不并行模型或其他SDK；仍41/60。
+
 - **35a Windows 与同源 headless 已完成，独立静态检查已归档，实际接口检查正在运行。** Windows 原构建会话43792、headless93338、静态62448均实际exit0。Windows ZIP 37,852,461B/SHA84ed3bf4e7aa987860daf9f7287ea179203fed9df26b665b44a73ec2f10604bf；正式 `validation/windows-notices-candidate-static-20261018-01.json` 25,384B/SHA8d05c5b4ea16a65e036ae9b198f54d0a350fcf7bba4d93c0912989f03a706ae9。929冻结源与2802旧文件保全、实际通知绑定通过；不是GUI/模型/手机通过。root会话46185现独占SDK运行同源接口，W映射仍归此轮，结束前不得核销。用户已本人完成手机安全/USB授权，ADB识别在线；等待其在App保存API，不读取密钥。main另有过度防御精简与设置读取竞态修复待回归，35a不含这些修改；仍41/60。
 
 - **数值差异的单次对照及离线观察已归档，未发现可确认的生产修复。** 正式 `validation/android-ctc-onnx-numeric-diagnostic-20261018-01.json` 28,260B/SHAf2514896fc6c82d5f877808037f55cb8423ab87fbe6c37db285f58a4c819586b，root纯归档actual0；06/default及独立disable-all实际失败不改，全部被引原件/输入当前hash重核。关闭优化原始logits门仍false；仅NumPy读取三份小数组的offline02 actual0，9773元素ALL84/disable92超原allclose，337帧argmax及同f64的15词边界全部不变，最大概率差0.000372727/0.000132201只作诊断。多数超限项参考幅度小于1，但并非全部接近0，不能把差异完全归因于近零分母或图优化。首分析01错误要求NumPy位于隔离wheel目录而失败，保留script/log/actual1；实际七轮隔离wheel本就无NumPy，02沿用实际模型运行的全局NumPy1.26.4并记录真实module身份，未重新跑模型。生产ctc_onnx.rs无优化等级覆盖，pinned ort rc10默认ALL；未改它或数值门，未确认模型质量/完整TXT链。Windows43792仍进行，所有子代理模型/SDK执行禁令保持，仍41/60。

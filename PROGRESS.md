@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+35a新候选24项接口+1项默认加载实际passed/0fail/0skip，原会话46185实际exit0；正式 `validation/windows-notices-native-contract-20261018-01.json`，测试包索引已切到35a。main评审修复另在完整Rust回归（原会话23012），不移记到已冻结的包；仍41/60。
+
 35a Windows ZIP、同源headless与独立静态检查实际exit0，正式 `validation/windows-notices-candidate-static-20261018-01.json`；同源实际接口检查正在原会话46185执行，结果尚未计入。手机授权用户已处理、ADB在线，API保存与真实流程仍待验。main的评审精简和设置竞态修复另待回归，不能移记到35a；检查点仍41/60。
 
 模型单次关闭优化对照与已有数组离线分析已归档：`validation/android-ctc-onnx-numeric-diagnostic-20261018-01.json`。关闭优化仍实际exit1/原数值门失败；默认ALL在9773元素中84超限、关闭优化92超限，两者337帧argmax及15词边界相同。仅证明本短例解码稳定，未确认生产bug或数值差异根因，不改生产优化设置/阈值，不增加检查点；后续模型实验继续保持用户确认的4GiB，当前Windows构建独占SDK。
