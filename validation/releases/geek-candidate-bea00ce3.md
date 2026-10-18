@@ -21,7 +21,7 @@ Android APK：88,448,905字节，SHA256 `ab716710a984cdf4794dd8bd9c7e827664d0943
 
 真实识别普通关闭/同UUID恢复的驱动已绑定本新headless，8离线控制及语法检查通过，见[准备02](../windows-shutdown-asr-recovery-preparation-20261018-02.json)。旧55准备记录保留，本次真实关闭恢复执行数仍0，等待四小时原任务和模型真实退出，不并行启动第二模型。
 
-最新媒体诊断Profile从同一bea源顺序构建中，入口与旧6e相同但后台和客户端关闭依赖已变，旧Profile不能替代本候选App实测。本人可按[待执行验收单](user-acceptance-checklist.md)记录实际包及动作；本单不代表已通过。
+最新[媒体诊断Profile APK](../../target/session-exit-media-profile-preparation-20261018-01/app-profile.apk)已从同一bea源构建并独立静态通过：52,061,109B，SHA256 `e1691660b70143a3cc04db4b1d4bbc6465551ba94c66e02452426ad2d0aa091d`；852源/显式entry与define、实际8个arm64库ELF和ZIP16KiB、AOT无kernel、原开发证书及旧产物/props保全，见[独立收条](../android-session-exit-media-profile-build-20261018-01.json)。Profile为可调试的显式诊断入口，非默认Release、未部署，不计播放/模型/内存/生命周期通过。旧6eProfile后台依赖不同，不移记其结果。本人按[待执行验收单](user-acceptance-checklist.md)记录默认包及动作；本单不代表已通过。
 
 仍待：真实模型普通关闭/原UUID恢复、两端完整流程、实际兼容API、五段人工试听、设备性能、最终安装和可见启动。Android安全提示由用户本人选择；不清数据、不代选。现有开发证书不等于正式发行身份，媒体源码与通知材料仍有缺口。运行中的四小时旧程序不含本轮关闭修复，其结果仅用于该次长课稳定性，不移记到新候选。
 

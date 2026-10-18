@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-18T00:24:55.051646+00:00",
+  "result": "independent_static_build_verification_passed",
+  "scope": "Explicit Android arm64 media diagnostic Profile; not default product main or Release; not deployed, no device/model/performance acceptance.",
+  "source": {
+    "root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01",
+    "head": "bea00ce3174707baea0dab34f878fdc24237c348",
+    "tracked_files": 852,
+    "clean": true,
+    "physical_hashes_match_before_and_after": true,
+    "input_manifest": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\tracked-inputs.json",
+      "bytes": 158078,
+      "sha256": "6a7f62325180a54bf1a323d08a05f6df3f3d9811dc5cd036c76c781ff7c5776e"
+    },
+    "entry": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\tool\\android_media_memory.dart",
+      "bytes": 26531,
+      "sha256": "c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f"
+    },
+    "entry_path": "tool/android_media_memory.dart",
+    "explicit_define": "LINEWISE_MEDIA_MEMORY_SOURCE_SHA=c68afa3d47b28c2f36c418df9ca0cea2fe45a768dd4a50cf088276f3b394f74f",
+    "API_VERSION": 3,
+    "server_api_source": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\crates\\linewise-ffi\\src\\api\\handshake.rs",
+      "bytes": 2556,
+      "sha256": "769f6eb952505ee28d4a2a4b49c42e6df54288d9d7811e5e5763913d98b69dd1"
+    },
+    "client_api_source": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\lib\\src\\bridge\\bridge.dart",
+      "bytes": 4499,
+      "sha256": "2910bf732fc48d6b7ec0340394ffbf74ba2c5cf4893dad2b527b53b1e80e0020"
+    }
+  },
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\app-profile.apk",
+    "bytes": 52061109,
+    "sha256": "e1691660b70143a3cc04db4b1d4bbc6465551ba94c66e02452426ad2d0aa091d"
+  },
+  "owner_build": {
+    "receipt": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\build.json",
+      "bytes": 10657,
+      "sha256": "5109b37dd16914c29e376a90215d340407703223f694fa3d8a3e1590c19d467d"
+    },
+    "exit_code": 0,
+    "command": [
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\android\\gradlew.bat",
+      ":app:assembleProfile",
+      "-Ptarget-platform=android-arm64",
+      "-Ptarget=tool/android_media_memory.dart",
+      "-Pdart-defines=TElORVdJU0VfTUVESUFfTUVNT1JZX1NPVVJDRV9TSEE9YzY4YWZhM2Q0N2IyOGMyZjM2YzQxOGRmOWNhMGNlYTJmZTQ1YTc2OGRkNGE1MGNmMDg4Mjc2ZjNiMzk0Zjc0Zg==",
+      "--max-workers=1",
+      "--console=plain"
+    ],
+    "requested_abis": [
+      "arm64-v8a"
+    ],
+    "build_log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\gradle-profile-01.log",
+      "bytes": 30583,
+      "sha256": "0eb610ef9efeab7e8240c515a6ca27393ba948895b4c4934c74e7fedbd96a6e2"
+    },
+    "actual_success_lines": [
+      "BUILD SUCCESSFUL in 3m 17s"
+    ],
+    "wrapper": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\build_profile_explicit.py",
+      "bytes": 9559,
+      "sha256": "56577fa9e2ac3193ee77d008f43f2094f3e4f96d0031d8879d33c76f62c02f30"
+    }
+  },
+  "checks": {
+    "native_library_count": 8,
+    "all_actual_ELF_and_storedZIP_16KiB": true,
+    "native_members": [
+      {
+        "entry": "lib/arm64-v8a/libapp.so",
+        "bytes": 8651656,
+        "sha256": "facee8c051c1539c190f465e67df066f198c48402e963fa5a9a7a7815cd8e4d9",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 4325376,
+            "vaddr": 4325376,
+            "alignment": 65536
+          },
+          {
+            "offset": 8650752,
+            "vaddr": 8650752,
+            "alignment": 65536
+          }
+        ],
+        "zip_data_offset": 4866048,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/libdartjni.so",
+        "bytes": 97920,
+        "sha256": "09e72231e0c4c02fd0a4c2f1893dae6298f6c0903c92ab3f63dbecdef9b2a4ca",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 92480,
+            "vaddr": 108864,
+            "alignment": 16384
+          },
+          {
+            "offset": 93864,
+            "vaddr": 126632,
+            "alignment": 16384
+          }
+        ],
+        "zip_data_offset": 13533184,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/libflutter.so",
+        "bytes": 12568184,
+        "sha256": "f85d598258c42de4cffa06cecc1e8e3bf654b5b038d550045af16fc9fd995415",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 12164384,
+            "vaddr": 12229920,
+            "alignment": 65536
+          },
+          {
+            "offset": 12559928,
+            "vaddr": 12691000,
+            "alignment": 65536
+          }
+        ],
+        "zip_data_offset": 13631488,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 8532344,
+        "sha256": "187e65a5c324af9026638fd5c494e7f25202279f7835ee4c444d812132ef0a16",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 2113472,
+            "vaddr": 2129856,
+            "alignment": 16384
+          },
+          {
+            "offset": 8285040,
+            "vaddr": 8317808,
+            "alignment": 16384
+          },
+          {
+            "offset": 8511624,
+            "vaddr": 8560776,
+            "alignment": 16384
+          }
+        ],
+        "zip_data_offset": 26214400,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+        "bytes": 1786448,
+        "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 1748848,
+            "vaddr": 1765232,
+            "alignment": 16384
+          },
+          {
+            "offset": 1783336,
+            "vaddr": 1816104,
+            "alignment": 16384
+          }
+        ],
+        "zip_data_offset": 34750464,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/libmediakitandroidhelper.so",
+        "bytes": 386696,
+        "sha256": "ab55b1d34665dba8fa7a451e82c466ee71b9698e7da6c9a3cb68a7c0ee7610d4",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 366672,
+            "vaddr": 383056,
+            "alignment": 16384
+          },
+          {
+            "offset": 384144,
+            "vaddr": 416912,
+            "alignment": 16384
+          }
+        ],
+        "zip_data_offset": 36552704,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/libmpv.so",
+        "bytes": 12369680,
+        "sha256": "adf83fde58a9f6751ce6e83b9b187f651425d53ec0e20da04deb8dfb4aa775e1",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 16384
+          },
+          {
+            "offset": 3752064,
+            "vaddr": 3768448,
+            "alignment": 16384
+          },
+          {
+            "offset": 11805760,
+            "vaddr": 11838528,
+            "alignment": 16384
+          },
+          {
+            "offset": 12354952,
+            "vaddr": 12404104,
+            "alignment": 16384
+          }
+        ],
+        "zip_data_offset": 36945920,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      },
+      {
+        "entry": "lib/arm64-v8a/libvmservice_snapshot.so",
+        "bytes": 1639304,
+        "sha256": "bac908d4861c4de3c0ef84a58ab001d3523ae94632da016c6372e194a3a53ea9",
+        "ELF_class": 64,
+        "machine": 183,
+        "load_segments": [
+          {
+            "offset": 0,
+            "vaddr": 0,
+            "alignment": 65536
+          },
+          {
+            "offset": 786432,
+            "vaddr": 786432,
+            "alignment": 65536
+          },
+          {
+            "offset": 1638400,
+            "vaddr": 1638400,
+            "alignment": 65536
+          }
+        ],
+        "zip_data_offset": 49315840,
+        "zip_stored": true,
+        "zip_16KiB_aligned": true
+      }
+    ],
+    "arm64_AOT_noKernel": true,
+    "loader": {
+      "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\crates\\linewise-ffi\\Cargo.toml",
+      "manifest_sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452",
+      "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+      "generated_sha256": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d",
+      "cargo_package": "linewise_ffi",
+      "cargo_cdylib_target": "linewise_ffi",
+      "default_loader_stem": "linewise_ffi",
+      "native_basenames": {
+        "Windows": "linewise_ffi.dll",
+        "Android": "liblinewise_ffi.so"
+      },
+      "metadata_mode": "--no-deps --offline --locked",
+      "verified": true
+    },
+    "loader_sources": {
+      "cargo": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\crates\\linewise-ffi\\Cargo.toml",
+        "bytes": 1483,
+        "sha256": "63058bcfd0f2d7f5684834c2a852a5d21d93397c77b1f1af6b403d1e91f30452"
+      },
+      "generated": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+        "bytes": 61797,
+        "sha256": "70a3d5c5aea1868da7007992d4602c9d3657caca9b82ec8f6423acb215537e6d"
+      }
+    },
+    "JNI_metadata": [
+      {
+        "metadata": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\media-android-jniLibs\\arm64-v8a\\liblinewise_whisper.json",
+          "bytes": 1175,
+          "sha256": "0dee64cec4d54c931cd4bbea97ede780e1b3dc0eebeab70dc2de08b853b63868"
+        },
+        "native": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\media-android-jniLibs\\arm64-v8a\\liblinewise_whisper.so",
+          "bytes": 1786448,
+          "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18"
+        },
+        "proof": {
+          "abi": "arm64-v8a",
+          "bytes": 1786448,
+          "sha256": "bb6303bcd87e850e72c0d26e4a76e19ef89b74041a1abc473d84c48fb8d98e18",
+          "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+          "decoder_init_overlay": null,
+          "adapter_inputs": {
+            "version": 1,
+            "sources": {
+              "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+              "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+              "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+              "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+              "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+              "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+            },
+            "decoder_init_overlay": null
+          },
+          "build_run_id": "20261017T200003Z-663d9af8f969"
+        }
+      },
+      {
+        "metadata": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\media-android-jniLibs\\x86_64\\liblinewise_whisper.json",
+          "bytes": 1172,
+          "sha256": "add0851d3ee04447f3603e7a6434358580d0230f83127f2f21a4dbc930a9339e"
+        },
+        "native": {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\media-android-jniLibs\\x86_64\\liblinewise_whisper.so",
+          "bytes": 2080520,
+          "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402"
+        },
+        "proof": {
+          "abi": "x86_64",
+          "bytes": 2080520,
+          "sha256": "cb7229acab4d875a577b152ec290c9ac4f3fa2ea4dec03341d0f4278fd645402",
+          "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+          "decoder_init_overlay": null,
+          "adapter_inputs": {
+            "version": 1,
+            "sources": {
+              "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "029f519f6f69281f53729d9996f1f2914489e6243958e1655e883c8bbf9b8c09",
+              "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+              "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+              "crates/linewise-media/android/src/main/cpp/native_session.hpp": "ade3093e74ded2389d22db7f39754308280daaaf55d25305e75923f2d99e6f17",
+              "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+              "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+            },
+            "decoder_init_overlay": null
+          },
+          "build_run_id": "20261017T200003Z-663d9af8f969"
+        }
+      }
+    ],
+    "manifest_flags": {
+      "debuggable": {
+        "explicit_attribute": true,
+        "raw_lines": [
+          "        A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true"
+        ],
+        "effective_value": true
+      },
+      "testOnly": {
+        "explicit_attribute": false,
+        "raw_lines": [],
+        "effective_value": false
+      }
+    },
+    "manifest_command": [
+      "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\build-tools\\36.1.0\\aapt2.exe",
+      "dump",
+      "xmltree",
+      "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\app-profile.apk",
+      "--file",
+      "AndroidManifest.xml"
+    ],
+    "manifest_log": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\independent-static-01\\manifest.txt",
+      "bytes": 9488,
+      "sha256": "b9b8055a4656256149d2d472e9971bc314a48806ceb3238cf82d9b1954e5ec6a"
+    },
+    "public_certificate": {
+      "command": [
+        "C:\\Users\\1\\AppData\\Local\\Android\\Sdk\\build-tools\\36.1.0\\apksigner.bat",
+        "verify",
+        "--verbose",
+        "--print-certs",
+        "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\app-profile.apk"
+      ],
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false,
+      "log": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-media-profile-preparation-20261018-01\\independent-static-01\\public-certificate.txt",
+        "bytes": 972,
+        "sha256": "7d267a5afd815572872ce4d9ab1ae622fd4152c8c865caeb8577922b89e63030"
+      }
+    }
+  },
+  "preserved_prior_artifacts": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-preparation-20261018-02\\app-profile.apk",
+      "sha256": "f5786b037d10485bc351b0318b3bef3ae29f9a396b3f1aa1b3b92523e236eb2e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\geek-release\\manifest-bea00ce3-Android.json",
+      "sha256": "c8bcab7fd69207b9de2995f257a81f104f882cfb987b833b217045c05326f40d"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\geek-release\\manifest-bea00ce3-Windows.json",
+      "sha256": "15b6ffe1288fd3e90b26ddcd477522d68e5d70a572a17993c4f00c78165672a2"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\geek-release\\OMP-geek-android-bea00ce3.apk",
+      "sha256": "ab716710a984cdf4794dd8bd9c7e827664d0943008398a03a423c91393592d74"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\target\\geek-release\\OMP-geek-windows-x64-bea00ce3.zip",
+      "sha256": "a89ea3bb7d8ccb3edb5d4a70b012b4ee6b321f172474eba6f822c4666ff6ef5b"
+    }
+  ],
+  "all_four_JNI_unchanged": true,
+  "release_local_properties_restored": true,
+  "device_deployed": false,
+  "build_started_by_independent_verifier": false,
+  "limitations": [
+    "Static build/identity checks only; no runtime source-SHA check or diagnostic scenario executed.",
+    "Profile memory is not a default Release limit; no memory/codec/playback/ASR/cancel/lifecycle/performance pass is claimed.",
+    "Developer certificate is not a confirmed official distribution identity.",
+    "Whisper notice identity is not complete media legal approval.",
+    "Old6eProfile stays preserved; its behavior is not transferred to this newer source.",
+    "No network/Cargo/Gradle/Flutter/ADB/installation/model/App execution by this verifier."
+  ]
+}
