@@ -1,0 +1,28 @@
+{
+  "command": [
+    "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "-B",
+    "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery_test.py"
+  ],
+  "pid": 25032,
+  "started_utc": "2026-10-18T06:35:55.544480+00:00",
+  "ended_utc": "2026-10-18T06:35:59.378543+00:00",
+  "exit_code": 0,
+  "actual_process_wait_returned": true,
+  "script": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery.py",
+    "bytes": 36883,
+    "sha256": "1c52fb7a4320029413059ab9f5a1d5f03b6a470faa6324ae12c687839411df3a"
+  },
+  "existing_test": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\validation\\tools\\windows_shutdown_asr_recovery_test.py",
+    "bytes": 18303,
+    "sha256": "f347ff8224ce7ed2a2135b56f3e459e38ce1301d8987d941c95bce3b9cafa791"
+  },
+  "log": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-shutdown-memory-floor-20261018-01\\controls-01.log",
+    "bytes": 121,
+    "sha256": "dd0d1c4a4f59b11cc9ed2ce118789060c4cb7d5054c1a6e8303ab8ee109bd092"
+  },
+  "scope": "Existing17 stdlib controls only, loopback fixture/echo child where specified. No real ASR/model/SDK/ADB/build; no frozen attempt modified."
+}

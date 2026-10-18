@@ -1,0 +1,15 @@
+{
+  "utc": "2026-10-18T06:33:59.7810377Z",
+  "device_directory": "/sdcard/Download/OMP-test-a1ef613",
+  "file_hashes": {
+    "OMP-course-short.vtt": "d998f0b18b1faafc6ca528a63ba7956365352c78f05c404e8cbb38c786ff95af",
+    "OMP-course-short.wav": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+  },
+  "device_hashes_verified": true,
+  "new_directory_no_existing_files_overwritten": true,
+  "file_transfer_only": true,
+  "app_installation_performed": false,
+  "intended_candidate": "a1ef613",
+  "real_api_execution_performed": false,
+  "scope": "Natural fixture transfer only. No private data or credentials read; no model, app start or installation."
+}

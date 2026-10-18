@@ -469,8 +469,10 @@ def require_available_memory():
     library = C.WinDLL('kernel32', use_last_error=True)
     if not library.GlobalMemoryStatusEx(C.byref(value)):
         raise C.WinError(C.get_last_error())
-    if value.available_physical < 4 * 1024 ** 3:
-        raise RuntimeError('Less than 4 GiB free; preserve existing tasks and wait for a resource window')
+    # 2026-10-18: the user approved a 3.5 GiB floor for this host validation.
+    # Historical frozen scripts/attempts retain their original resource gate.
+    if value.available_physical < 3.5 * 1024 ** 3:
+        raise RuntimeError('Less than 3.5 GiB free; preserve existing tasks and wait for a resource window')
     return value.available_physical
 
 

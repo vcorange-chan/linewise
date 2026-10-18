@@ -1,0 +1,143 @@
+{
+  "status": "prepared_natural_pair_not_api_acceptance",
+  "recorded_utc": "2026-10-18T06:31:46.273127+00:00",
+  "source_kind": "natural_course_excerpt",
+  "original_files_before": [
+    {
+      "path": "C:\\Users\\1\\Downloads\\0910[MATH2302_S2_2026_ST-audio.mp3",
+      "bytes": 47352350,
+      "sha256": "d9d11a43aa2ff0c30c1c204d2c7de8c2ad36e3596f10e59b957ad084166da866"
+    },
+    {
+      "path": "C:\\Users\\1\\Downloads\\0910[MATH2302_S2_2026_ST-transcript.vtt",
+      "bytes": 92074,
+      "sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\natural-text-01\\retained\\natural-20s.wav",
+      "bytes": 645198,
+      "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\natural-text-01\\input.json",
+      "bytes": 1298,
+      "sha256": "6629fa4cbf957a033f852a73f4330d1e84d973c954c8e484852d8a209f80e688"
+    }
+  ],
+  "original_files_after": [
+    {
+      "path": "C:\\Users\\1\\Downloads\\0910[MATH2302_S2_2026_ST-audio.mp3",
+      "bytes": 47352350,
+      "sha256": "d9d11a43aa2ff0c30c1c204d2c7de8c2ad36e3596f10e59b957ad084166da866"
+    },
+    {
+      "path": "C:\\Users\\1\\Downloads\\0910[MATH2302_S2_2026_ST-transcript.vtt",
+      "bytes": 92074,
+      "sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\natural-text-01\\retained\\natural-20s.wav",
+      "bytes": 645198,
+      "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\natural-text-01\\input.json",
+      "bytes": 1298,
+      "sha256": "6629fa4cbf957a033f852a73f4330d1e84d973c954c8e484852d8a209f80e688"
+    }
+  ],
+  "original_files_unchanged": true,
+  "origin_original_interval_ms": [
+    31389,
+    51549
+  ],
+  "shift_subtracted_ms": 31389,
+  "new_interval_ms": [
+    0,
+    20160
+  ],
+  "duration_seconds": 20.16,
+  "pcm": {
+    "frames": 322560,
+    "sample_rate": 16000,
+    "channels": 1,
+    "sample_width": 2
+  },
+  "cues": [
+    {
+      "source_cue_index_zero_based": 7,
+      "original_start_ms": 31389,
+      "original_end_ms": 36150,
+      "start_ms": 0,
+      "end_ms": 4761,
+      "payload_sha256": "837a62b7e779a622e533babcf26c0ef221feac8e2aa045edfdd9e966447c2244",
+      "note_sha256": "69266ddadc826b9e4be0863bee548b62b4e7287f59bb6de801f04d9563d0d1e9"
+    },
+    {
+      "source_cue_index_zero_based": 8,
+      "original_start_ms": 36240,
+      "original_end_ms": 39599,
+      "start_ms": 4851,
+      "end_ms": 8210,
+      "payload_sha256": "df05f7e67cddb728da06bea60f17067659904f0f450e15d84297e6cb6f28bf62",
+      "note_sha256": "7281b22beb27225983b1bb16fea6471ac9fe83a4b097070c6f3135281b4a3060"
+    },
+    {
+      "source_cue_index_zero_based": 9,
+      "original_start_ms": 39680,
+      "original_end_ms": 43250,
+      "start_ms": 8291,
+      "end_ms": 11861,
+      "payload_sha256": "0cac9163f2fbaf944fc59f1724d9b83309940e180f8f5b1cdf1b9e235682df32",
+      "note_sha256": "2fd41ad2b7fcfc63dfbb2eea5a03f29506250c01a9ca3455cb26d1371c759406"
+    },
+    {
+      "source_cue_index_zero_based": 10,
+      "original_start_ms": 43250,
+      "original_end_ms": 43810,
+      "start_ms": 11861,
+      "end_ms": 12421,
+      "payload_sha256": "5abfc30ac2f50d71db376e5240e047ae2de8d24cd7c27b95e998e787182594dd",
+      "note_sha256": "02b615469094f57daa7bb65d44bab2d6f5706c78b05e137e2f654afca29f2ad7"
+    },
+    {
+      "source_cue_index_zero_based": 11,
+      "original_start_ms": 43909,
+      "original_end_ms": 47349,
+      "start_ms": 12520,
+      "end_ms": 15960,
+      "payload_sha256": "7323ad5389cddfd87b36c13d6216cf5194fe2c43202e9f7dd0362824782dd5b0",
+      "note_sha256": "97d7aeaef4c53e4ba0df884645bf199b6f85cec61160a8ff69f1cbf053749eeb"
+    },
+    {
+      "source_cue_index_zero_based": 12,
+      "original_start_ms": 47889,
+      "original_end_ms": 51549,
+      "start_ms": 16500,
+      "end_ms": 20160,
+      "payload_sha256": "74450595a89ae3ab79d19a7247a1b93071ad63f3eb12de03a5017dd96996882e",
+      "note_sha256": "4610cab09a49b0654346fe7262ce39d7c6dc634b46e15c756407804e9051c99f"
+    }
+  ],
+  "payload_unchanged": true,
+  "voice_markup_preserved": true,
+  "associated_original_note_conf_blocks_preserved": true,
+  "outputs": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-real-api-short-media-20261018-01\\OMP-course-short.wav",
+      "bytes": 645198,
+      "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-real-api-short-media-20261018-01\\OMP-course-short.vtt",
+      "bytes": 827,
+      "sha256": "d998f0b18b1faafc6ca528a63ba7956365352c78f05c404e8cbb38c786ff95af"
+    }
+  ],
+  "pairing_basis": "Existing archived six original VTT segments and previously derived natural PCM identity; source cue payload bytes preserved and only timestamp origin shifted.",
+  "limitations": [
+    "No new listening or MP3 decoding/synchronization measurement.",
+    "No real API request or successful course creation claimed.",
+    "No ASR/CTC model, SDK, FFmpeg, ADB, installation or Git operation."
+  ]
+}
