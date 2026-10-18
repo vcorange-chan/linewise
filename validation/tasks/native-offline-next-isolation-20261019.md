@@ -2,7 +2,17 @@
 
 用户 2026-10-19 直接要求：fork 当前工作实现原生 Whisper、Rust CTC/ONNX 与句子声学安全边界；第一版极客版发出后再考虑合并。本机能力不阻塞云制课、正常播放及两端交付。
 
-## 当前状态（UTC 2026-10-18 18:40 前后）
+## 最新状态（真实模型批次已提交）
+
+独立分支`e66ebdb`/`2c36f54`已保存真实模型证据：6.763秒短样本CTC＋Silero得到3句15词；48.144秒跨20/40秒窗口得到21句105词，两者首次执行与同UUID新进程冷重放均实际退出0，原件、输入和模型摘要不变。Silero的真实recipe与模型SHA已核，未把可选降级算作VAD通过。跨窗headless实测峰值约1.03GiB；这是短样本原生进程，非完整App或长课性能结论，也不受400MB优化目标阻塞。句子仍有`no_quiet_end`质量标记，不强制扩张、不代签听感。
+
+Whisper按约定只运行一次：原生worker＋约60MB GGML转录15词、保存原件并退出通过，**有效词戳仍0**，明确降级；不换模型或重复运行以补绿。用户运行链的PATH仅System32，未使用Python；开发验证工具仍可使用Python。
+
+正式收条位于**独立工作树**`validation/native-offline-next-real-model-20261019-01.json`。`46d39ff`另修装箱误拒：用已锁定官方发行物/实际DLL SHA确认ORT，不把Windows ProductVersion构建号误作语义版本；实际1.22.0正控/1.22.1负控2项及media strict通过，收条`validation/native-offline-next-ort-packaging-20261019-01.json`。接下来仅串行补该分支Android实际交叉编译与Windows原生runtime包，不覆盖主线安装、设备或交付目录。
+
+两端首版仍是`2c5e7a2e`；全局48/65、人工0/5不变。本分支**未合并**。接线前还须处理清洗重渲染保留有效声学边界的问题及schema20回退边界，见`validation/tasks/native-offline-next-integration-plan-20261019.md`，不能仅因没有文本冲突就直接合并。
+
+## 此前状态（UTC 2026-10-18 18:40 前后）
 
 主线同源`2c5e7a2e`已形成两端安装版并交付至`OMP/releases/geek-20261019-2c5e7a2e/`，完整安装/启动证据及醒后引导已提交`6bf676a`。本分支仍**没有合并**，也不因为主线交付就自动安排合并。
 
