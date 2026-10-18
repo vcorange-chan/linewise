@@ -59,6 +59,81 @@ class _Profile {
   }
 }
 
+class _SpeechKey {
+  _SpeechKey(this.reference) : text = TextEditingController();
+  final String reference;
+  final TextEditingController text;
+  bool edited = false;
+}
+
+class _SpeechOption {
+  _SpeechOption(this.original)
+    : text = TextEditingController(text: original?.toString() ?? '');
+  final dynamic original;
+  final TextEditingController text;
+  bool edited = false;
+  bool? toggle;
+
+  dynamic get value {
+    if (!edited) return original;
+    if (original is bool) return toggle ?? original;
+    if (original is int) return int.tryParse(text.text) ?? text.text;
+    if (original is double) return double.tryParse(text.text) ?? text.text;
+    return text.text;
+  }
+}
+
+class _SpeechProfile {
+  _SpeechProfile(Map<String, dynamic> value)
+    : original = Map<String, dynamic>.from(value),
+      id = value['id'] as String,
+      providerId = value['provider_id'] as String,
+      model = TextEditingController(text: value['model'] as String? ?? ''),
+      endpoint = TextEditingController(
+        text: value['endpoint'] as String? ?? '',
+      ) {
+    for (final entry in (value['credential_refs'] as Map? ?? {}).entries) {
+      credentials[entry.key as String] = _SpeechKey(entry.value as String);
+    }
+    for (final entry in (value['options'] as Map? ?? {}).entries) {
+      options[entry.key as String] = _SpeechOption(entry.value);
+    }
+  }
+
+  final Map<String, dynamic> original;
+  final String id;
+  String providerId;
+  final TextEditingController model;
+  final TextEditingController endpoint;
+  final credentials = <String, _SpeechKey>{};
+  final options = <String, _SpeechOption>{};
+
+  Map<String, dynamic> toJson() => {
+    ...original,
+    'id': id,
+    'provider_id': providerId,
+    'model': model.text.trim(),
+    if (endpoint.text.trim().isNotEmpty) 'endpoint': endpoint.text.trim(),
+    'credential_refs': {
+      for (final entry in credentials.entries) entry.key: entry.value.reference,
+    },
+    'options': {
+      for (final entry in options.entries) entry.key: entry.value.value,
+    },
+  }..removeWhere((key, _) => key == 'endpoint' && endpoint.text.trim().isEmpty);
+
+  void dispose() {
+    model.dispose();
+    endpoint.dispose();
+    for (final key in credentials.values) {
+      key.text.dispose();
+    }
+    for (final option in options.values) {
+      option.text.dispose();
+    }
+  }
+}
+
 class _SettingsPageState extends State<SettingsPage> {
   bool _servicesInitialized = false;
   bool _learningInitialized = false;
@@ -71,6 +146,17 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _presetsRequested = false;
   List<Map<String, dynamic>> _servicePresets = [];
   String? _presetsError;
+  bool _speechCatalogRequested = false;
+  bool _speechCatalogLoading = false;
+  String? _speechCatalogError;
+  List<Map<String, dynamic>> _speechPresets = [];
+  final _speechProfiles = <_SpeechProfile>[];
+  Map<String, dynamic>? _originalSpeech;
+  bool _speechPresent = false;
+  final _speechRoutes = <String, Map<String, dynamic>>{
+    'file_asr': {'kind': 'local_whisper'},
+    'dictation_asr': {'kind': 'disabled'},
+  };
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
   final _paths = <String, TextEditingController>{};
@@ -118,6 +204,20 @@ class _SettingsPageState extends State<SettingsPage> {
       _routes[operation] =
           (workspace.serviceConfig['routes'] as Map?)?[operation] as String?;
     }
+    if (workspace.serviceConfig['speech'] case final Map speech) {
+      _speechPresent = true;
+      _originalSpeech = Map<String, dynamic>.from(speech);
+      for (final value in speech['profiles'] as List? ?? []) {
+        final profile = _SpeechProfile(Map<String, dynamic>.from(value as Map));
+        _ensureSpeechFields(profile);
+        _speechProfiles.add(profile);
+      }
+      for (final entry in (speech['routes'] as Map? ?? {}).entries) {
+        _speechRoutes[entry.key as String] = Map<String, dynamic>.from(
+          entry.value as Map,
+        );
+      }
+    }
     for (final path in _pathNames.keys) {
       _paths[path] = TextEditingController(
         text: workspace.preferences[path] as String? ?? '',
@@ -132,12 +232,23 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _readSecrets(WorkspaceController workspace) async {
     final profiles = List<_Profile>.of(_profiles);
+    final speechKeys = [
+      for (final profile in _speechProfiles)
+        for (final key in profile.credentials.values) (profile, key),
+    ];
     try {
       final secrets = await workspace.loadSecrets?.call() ?? {};
       if (!mounted) return;
       for (final profile in profiles) {
         if (_profiles.contains(profile) && !profile.keyEdited) {
           profile.key.text = secrets[profile.credential] ?? '';
+        }
+      }
+      for (final (profile, key) in speechKeys) {
+        if (_speechProfiles.contains(profile) &&
+            profile.credentials.containsValue(key) &&
+            !key.edited) {
+          key.text.text = secrets[key.reference] ?? '';
         }
       }
       setState(() {
@@ -172,12 +283,27 @@ class _SettingsPageState extends State<SettingsPage> {
             },
         ],
         'routes': _routes,
+        if (_speechPresent)
+          'speech': {
+            ...?_originalSpeech,
+            'schema_version': _originalSpeech?['schema_version'] ?? 1,
+            'profiles': [
+              for (final profile in _speechProfiles) profile.toJson(),
+            ],
+            'routes': _speechRoutes,
+          },
       },
       {
         for (final profile in _profiles)
           profile.credential: profile.key.text.trim(),
+        for (final profile in _speechProfiles)
+          for (final key in profile.credentials.values)
+            key.reference: key.text.text.trim(),
       },
-      {for (final path in _paths.entries) path.key: path.value.text.trim()},
+      {
+        ...workspace.preferences,
+        for (final path in _paths.entries) path.key: path.value.text.trim(),
+      },
     );
     if (!mounted) return;
     final message = workspace.notice ?? '设置尚未确认保存，请重试。';
@@ -201,6 +327,363 @@ class _SettingsPageState extends State<SettingsPage> {
         _presetsError = '服务商目录暂时无法读取，可以继续手填地址和模型。';
       });
     }
+  }
+
+  Map<String, dynamic>? _speechPreset(_SpeechProfile profile) {
+    for (final preset in _speechPresets) {
+      if (preset['id'] == profile.providerId) return preset;
+    }
+    return null;
+  }
+
+  List<String> _speechModels(
+    Map<String, dynamic>? preset,
+    String operation,
+  ) => [
+    for (final value
+        in preset?[operation == 'file_asr' ? 'file_models' : 'realtime_models']
+                as List? ??
+            [])
+      value as String,
+  ];
+
+  void _ensureSpeechFields(_SpeechProfile profile) {
+    final preset = _speechPreset(profile);
+    for (final field in preset?['credential_fields'] as List? ?? []) {
+      final id = field['id'] as String;
+      profile.credentials.putIfAbsent(
+        id,
+        () => _SpeechKey('${profile.id}-$id'),
+      );
+    }
+    for (final field in preset?['option_fields'] as List? ?? []) {
+      profile.options.putIfAbsent(
+        field['id'] as String,
+        () => _SpeechOption(field['default_value']),
+      );
+    }
+  }
+
+  Future<void> _loadSpeechPresets(SpeechServiceCatalog catalog) async {
+    if (_speechCatalogLoading) return;
+    setState(() {
+      _speechCatalogLoading = true;
+      _speechCatalogError = null;
+    });
+    try {
+      final values = await catalog.speechServicePresets();
+      if (!mounted) return;
+      setState(() {
+        _speechPresets = values;
+        for (final profile in _speechProfiles) {
+          _ensureSpeechFields(profile);
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _speechCatalogError = '语音服务目录暂时无法读取；已保存的语音配置仍会保留，文字设置可继续保存。';
+      });
+    } finally {
+      if (mounted) setState(() => _speechCatalogLoading = false);
+    }
+  }
+
+  String _speechFieldLabel(
+    Map<String, dynamic>? preset,
+    String group,
+    String id,
+  ) {
+    for (final field in preset?[group] as List? ?? []) {
+      if (field['id'] == id) return field['label'] as String;
+    }
+    return id;
+  }
+
+  String _speechRouteValue(String operation) {
+    final route = _speechRoutes[operation]!;
+    return switch (route['kind']) {
+      'local_whisper' => '__local__',
+      'disabled' => '__disabled__',
+      'cloud' => 'profile:${route['profile_id']}',
+      _ => '__saved__',
+    };
+  }
+
+  List<Widget> _speechFields(SpeechServiceCatalog? catalog, bool available) => [
+    const SizedBox(height: 24),
+    const Text('语音服务', style: TextStyle(fontSize: 17)),
+    const Text('文件制课识别与听写答题语音输入分别选择，不占用上面的四个文字用途。云识别由本机直接连接你选择的供应商。'),
+    if (_speechCatalogLoading) const Text('正在读取语音能力目录…'),
+    if (_speechCatalogError case final message?) Text(message),
+    if (catalog == null) const Text('当前客户端未提供语音服务目录；原语音配置仍会保留。'),
+    if (catalog != null && _speechCatalogError != null)
+      TextButton(
+        key: const ValueKey('retry-speech-catalog'),
+        onPressed: !available || _speechCatalogLoading
+            ? null
+            : () => _loadSpeechPresets(catalog),
+        child: const Text('重新读取语音服务目录'),
+      ),
+    for (final (index, profile) in _speechProfiles.indexed)
+      _speechProfileCard(profile, index, available),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton(
+        key: const ValueKey('add-speech-profile'),
+        onPressed: !available || _speechPresets.isEmpty
+            ? null
+            : () => setState(() {
+                final preset = _speechPresets.first;
+                final models = {
+                  ..._speechModels(preset, 'file_asr'),
+                  ..._speechModels(preset, 'dictation_asr'),
+                };
+                final profile = _SpeechProfile({
+                  'id': 'speech-${DateTime.now().microsecondsSinceEpoch}',
+                  'provider_id': preset['id'],
+                  'model': models.firstOrNull ?? '',
+                  'credential_refs': <String, dynamic>{},
+                  'options': <String, dynamic>{},
+                });
+                _ensureSpeechFields(profile);
+                _speechProfiles.add(profile);
+                _speechPresent = true;
+              }),
+        child: const Text('添加语音服务'),
+      ),
+    ),
+    for (final operation in const {
+      'file_asr': '文件制课识别',
+      'dictation_asr': '听写答题语音输入',
+    }.entries)
+      _speechRouteField(operation.key, operation.value, available),
+    const Text('文件制课可明确选择本地 Whisper 作为临时回退，不会在云请求结果未知时自动重发。'),
+    const Text('本地实时识别尚未接入，当前不能选择；云端语音输入能力也不代表录音会话已经通过实机验证。'),
+  ];
+
+  Widget _speechProfileCard(_SpeechProfile profile, int index, bool available) {
+    final preset = _speechPreset(profile);
+    final models = {
+      ..._speechModels(preset, 'file_asr'),
+      ..._speechModels(preset, 'dictation_asr'),
+    };
+    return Card(
+      key: ValueKey('speech-profile-${profile.id}'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('语音服务 ${index + 1}')),
+                IconButton(
+                  tooltip: '移除语音服务',
+                  onPressed: !available
+                      ? null
+                      : () => setState(() {
+                          _speechProfiles.remove(profile);
+                          for (final entry in _speechRoutes.entries) {
+                            if (entry.value['profile_id'] == profile.id) {
+                              entry.value
+                                ..clear()
+                                ..addAll({
+                                  'kind': entry.key == 'file_asr'
+                                      ? 'local_whisper'
+                                      : 'disabled',
+                                });
+                            }
+                          }
+                          profile.dispose();
+                          _speechPresent = true;
+                        }),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            DropdownButtonFormField<String>(
+              key: ValueKey('speech-provider-${profile.id}'),
+              initialValue: profile.providerId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: '语音服务商'),
+              items: [
+                for (final item in _speechPresets)
+                  DropdownMenuItem(
+                    value: item['id'] as String,
+                    child: Text(item['label'] as String),
+                  ),
+                if (preset == null)
+                  DropdownMenuItem(
+                    value: profile.providerId,
+                    child: Text('${profile.providerId}（已保存）'),
+                  ),
+              ],
+              onChanged: !available || _speechPresets.isEmpty
+                  ? null
+                  : (id) => setState(() {
+                      if (id == null || id == profile.providerId) return;
+                      for (final key in profile.credentials.values) {
+                        key.text.dispose();
+                      }
+                      for (final option in profile.options.values) {
+                        option.text.dispose();
+                      }
+                      profile.credentials.clear();
+                      profile.options.clear();
+                      profile.providerId = id;
+                      profile.model.clear();
+                      profile.endpoint.clear();
+                      _ensureSpeechFields(profile);
+                      _speechPresent = true;
+                    }),
+            ),
+            if (models.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: ValueKey('speech-model-options-${profile.id}'),
+                initialValue: models.contains(profile.model.text)
+                    ? profile.model.text
+                    : null,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: '语音模型参考选择'),
+                items: [
+                  for (final model in models)
+                    DropdownMenuItem(value: model, child: Text(model)),
+                ],
+                onChanged: !available
+                    ? null
+                    : (value) => setState(() {
+                        if (value != null) profile.model.text = value;
+                        _speechPresent = true;
+                      }),
+              ),
+            TextField(
+              key: ValueKey('speech-model-${profile.id}'),
+              controller: profile.model,
+              enabled: !_savingSettings,
+              decoration: const InputDecoration(labelText: '语音模型名称'),
+              onChanged: (_) => setState(() => _speechPresent = true),
+            ),
+            TextField(
+              key: ValueKey('speech-endpoint-${profile.id}'),
+              controller: profile.endpoint,
+              enabled: !_savingSettings,
+              decoration: const InputDecoration(
+                labelText: '语音服务地址（留空使用供应商默认地址）',
+              ),
+              onChanged: (_) => setState(() => _speechPresent = true),
+            ),
+            for (final entry in profile.credentials.entries)
+              TextField(
+                key: ValueKey('speech-key-${profile.id}-${entry.key}'),
+                controller: entry.value.text,
+                enabled: !_savingSettings,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: _speechFieldLabel(
+                    preset,
+                    'credential_fields',
+                    entry.key,
+                  ),
+                ),
+                onChanged: (_) => setState(() {
+                  entry.value.edited = true;
+                  _speechPresent = true;
+                }),
+              ),
+            for (final entry in profile.options.entries)
+              if (entry.value.original is bool)
+                SwitchListTile(
+                  key: ValueKey('speech-option-${profile.id}-${entry.key}'),
+                  title: Text(
+                    _speechFieldLabel(preset, 'option_fields', entry.key),
+                  ),
+                  value: entry.value.value as bool,
+                  onChanged: !available
+                      ? null
+                      : (value) => setState(() {
+                          entry.value.edited = true;
+                          entry.value.toggle = value;
+                          _speechPresent = true;
+                        }),
+                )
+              else
+                TextField(
+                  key: ValueKey('speech-option-${profile.id}-${entry.key}'),
+                  controller: entry.value.text,
+                  enabled: !_savingSettings,
+                  decoration: InputDecoration(
+                    labelText: _speechFieldLabel(
+                      preset,
+                      'option_fields',
+                      entry.key,
+                    ),
+                  ),
+                  onChanged: (_) => setState(() {
+                    entry.value.edited = true;
+                    _speechPresent = true;
+                  }),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _speechRouteField(String operation, String label, bool available) {
+    final value = _speechRouteValue(operation);
+    final supported = [
+      for (final profile in _speechProfiles)
+        if (_speechModels(
+          _speechPreset(profile),
+          operation,
+        ).contains(profile.model.text.trim()))
+          profile,
+    ];
+    final choices = [
+      DropdownMenuItem(
+        value: operation == 'file_asr' ? '__local__' : '__disabled__',
+        child: Text(operation == 'file_asr' ? '本地 Whisper（临时回退）' : '不启用语音输入'),
+      ),
+      for (final profile in supported)
+        DropdownMenuItem(
+          value: 'profile:${profile.id}',
+          child: Text(
+            '${_speechPreset(profile)?['label']} · ${profile.model.text}',
+          ),
+        ),
+    ];
+    if (!choices.any((choice) => choice.value == value)) {
+      choices.add(
+        DropdownMenuItem(value: value, child: const Text('当前选择（能力待核对）')),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: DropdownButtonFormField<String>(
+        key: ValueKey('speech-route-$operation'),
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        items: choices,
+        onChanged: !available
+            ? null
+            : (value) => setState(() {
+                if (value == null || value == '__saved__') return;
+                _speechRoutes[operation] = value == '__local__'
+                    ? {'kind': 'local_whisper'}
+                    : value == '__disabled__'
+                    ? {'kind': 'disabled'}
+                    : {
+                        'kind': 'cloud',
+                        'profile_id': value.substring('profile:'.length),
+                      };
+                _speechPresent = true;
+              }),
+      ),
+    );
   }
 
   Map<String, dynamic>? _presetFor(_Profile profile) {
@@ -268,6 +751,9 @@ class _SettingsPageState extends State<SettingsPage> {
     for (final profile in _profiles) {
       profile.dispose();
     }
+    for (final profile in _speechProfiles) {
+      profile.dispose();
+    }
     for (final path in _paths.values) {
       path.dispose();
     }
@@ -282,6 +768,14 @@ class _SettingsPageState extends State<SettingsPage> {
       ServiceModelDiscovery value => value,
       _ => null,
     };
+    final SpeechServiceCatalog? speechCatalog = switch (api) {
+      SpeechServiceCatalog value => value,
+      _ => null,
+    };
+    if (speechCatalog != null && !_speechCatalogRequested) {
+      _speechCatalogRequested = true;
+      Future<void>(() => _loadSpeechPresets(speechCatalog));
+    }
     if (discovery != null && !_presetsRequested) {
       _presetsRequested = true;
       Future<void>(() => _loadServicePresets(discovery));
@@ -302,8 +796,8 @@ class _SettingsPageState extends State<SettingsPage> {
     return WorkspacePage(
       title: '设置',
       children: [
-        const Text('服务配置', style: TextStyle(fontSize: 17)),
-        const Text('使用你自己的兼容服务和密钥。密钥保存在系统安全存储，视频不会发往这些服务。'),
+        const Text('文字服务配置', style: TextStyle(fontSize: 17)),
+        const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
         const Text('服务、用途和本地工具填写后，请点击下方“保存服务与工具设置”；看到保存成功提示后再关闭应用。'),
         const Text('保存仅检查本地配置，不会自动发送测试对话。'),
         if (_presetsError case final message?) Text(message),
@@ -516,6 +1010,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         const SizedBox(height: 10),
         const Text('独立核对请选择与文稿整理不同的模型。'),
+        ..._speechFields(speechCatalog, available),
         const SizedBox(height: 24),
         const Text('学习目标', style: TextStyle(fontSize: 17)),
         const Text('目标保持率用于安排之后的复习，已有学习记录会保留。'),

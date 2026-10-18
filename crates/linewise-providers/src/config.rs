@@ -124,7 +124,7 @@ impl Secret {
         }
         Ok(Self(value))
     }
-    #[cfg(feature = "http")]
+    #[cfg(any(feature = "http", feature = "realtime"))]
     pub(crate) fn expose(&self) -> &str {
         &self.0
     }

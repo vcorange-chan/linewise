@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
@@ -27,6 +28,7 @@ import 'native_range_events.dart';
 import 'native_runtime_lifetime.dart';
 import 'session_lifetime.dart';
 import 'settings_store.dart';
+import 'realtime_dictation.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -85,7 +87,9 @@ class NativeWorkspaceApi
         WorkspaceApi,
         WorkspaceEventSource,
         WorkspaceSessionOwner,
-        ServiceModelDiscovery {
+        ServiceModelDiscovery,
+        SpeechServiceCatalog,
+        RealtimeDictationApi {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
     this.prepareNativeRuntime = _prepareNativeRuntime,
@@ -285,6 +289,53 @@ class NativeWorkspaceApi
         .map((value) => Map<String, dynamic>.from(value as Map))
         .toList();
   });
+
+  @override
+  Future<List<Map<String, dynamic>>> speechServicePresets() =>
+      _session.run(() async {
+        final values = jsonDecode(await native.speechServicePresets()) as List;
+        return values
+            .map((value) => Map<String, dynamic>.from(value as Map))
+            .toList();
+      });
+
+  @override
+  Future<String> startDictation() => _session.run(() async {
+    try {
+      return await native.startDictation();
+    } on AnyhowException catch (error) {
+      final code = error.message.split('\n').first.trim();
+      throw RealtimeDictationFailure(
+        code,
+        code == 'speech.dictation_not_configured' ||
+                code == 'speech.not_configured'
+            ? '请先在设置中选择实时听写服务。'
+            : '语音输入暂时无法启动（$code）。',
+      );
+    }
+  });
+
+  @override
+  Future<void> appendDictationAudio(String id, Uint8List pcm) =>
+      _session.run(() => native.appendDictationAudio(sessionId: id, pcm: pcm));
+
+  @override
+  Future<void> finishDictation(String id) =>
+      _session.run(() => native.finishDictation(sessionId: id));
+
+  @override
+  Future<void> cancelDictation(String id) =>
+      _session.run(() => native.cancelDictation(sessionId: id));
+
+  @override
+  Future<List<Map<String, dynamic>>> dictationEvents(String id) =>
+      _session.run(() async {
+        final values =
+            jsonDecode(await native.dictationEvents(sessionId: id)) as List;
+        return values
+            .map((value) => Map<String, dynamic>.from(value as Map))
+            .toList();
+      });
 
   @override
   Future<Map<String, dynamic>> discoverServiceModels({

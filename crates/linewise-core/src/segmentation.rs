@@ -469,7 +469,7 @@ mod tests {
             start_ms,
             end_ms,
             text: text.to_string(),
-            confidence: 0.9,
+            confidence: Some(0.9),
         }
     }
 

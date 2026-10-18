@@ -12,7 +12,7 @@ use linewise_core::{
     DispatchOrderError, DispatchStep, EditOp, EditOpKind, EditScript, EquivalenceVerdict,
     FoldDuplicateKey, FoldPartitionKey, FoldSortKey, GuardRule, GuardViolation, MuteReason,
     MuteSpan, MuteSpans, PracticeEvent, ProcessedAudioContract, Reason, RewriteGuardOutcome,
-    ScoringResult, ScoreOutcome, SentenceCard, Span, Stage, Subtitle, SubtitleCue, TaskLifecycle,
+    ScoreOutcome, ScoringResult, SentenceCard, Span, Stage, Subtitle, SubtitleCue, TaskLifecycle,
     TextTrack, TokenDiff, TokenVerdict, TranslationCacheKey, ValidationError, ValidationRule,
     WordSpan, WordSpanRange, WrongWordRecord,
 };
@@ -140,7 +140,7 @@ dto_registry! {
     MuteSpan { required: [start_ms, end_ms, reason], strict }
     MuteSpans { required: [spans], strict }
     ProcessedAudioContract { required: [source_pcm_samples, rendered_pcm_samples, sample_rate_hz, mute_spans], strict }
-    WordSpan { required: [start_ms, end_ms, text, confidence], lenient }
+    WordSpan { required: [start_ms, end_ms, text], lenient }
     WordSpanRange { required: [from_word, to_word], strict }
     Span { required: [start, end], strict }
     SubtitleCue { required: [id, start_ms, end_ms, text], lenient }

@@ -5,7 +5,7 @@ use crate::{executor, AppError};
 use async_trait::async_trait;
 use linewise_core::{cachekey::content_hash, ports::CheckpointRepo};
 use linewise_providers::{
-    transport::{DispatchCapability, RawProvider},
+    transport::{DispatchCapability, ProviderFailure, RawProvider},
     NotSentCause, ProviderError,
 };
 use serde::de::DeserializeOwned;
@@ -73,6 +73,19 @@ impl RawProvider for LocalPathProvider<'_> {
             });
         }
         self.provider.send(task, self.execution_request).await
+    }
+    async fn send_detailed(&self, task: &str, request: &[u8]) -> Result<Vec<u8>, ProviderFailure> {
+        if request != self.logical_request {
+            return Err(ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput {
+                    detail: "local request mapping changed".into(),
+                },
+            }
+            .into());
+        }
+        self.provider
+            .send_detailed(task, self.execution_request)
+            .await
     }
     async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
         if request != self.logical_request {

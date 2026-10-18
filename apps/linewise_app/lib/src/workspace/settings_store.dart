@@ -7,6 +7,39 @@ typedef ConfigureServices = Future<void> Function(
 );
 typedef PublishSettingsFile = Future<void> Function(File staged, File current);
 
+typedef _CredentialIdentity = ({String group, String id, String role});
+typedef _CredentialSlot = ({
+  _CredentialIdentity identity,
+  Map<String, dynamic> values,
+  String field,
+});
+
+/// Both service domains use the same immutable credential publication. The
+/// identity includes the domain and role; matching profile IDs cannot rotate
+/// a different provider's old credential.
+Iterable<_CredentialSlot> _credentialSlots(Map<String, dynamic> config) sync* {
+  for (final value in config['profiles'] as List? ?? []) {
+    final profile = value as Map<String, dynamic>;
+    yield (
+      identity: (group: 'chat', id: profile['id'] as String, role: 'api_key'),
+      values: profile,
+      field: 'credential_ref',
+    );
+  }
+  final speech = config['speech'] as Map?;
+  for (final value in speech?['profiles'] as List? ?? []) {
+    final profile = value as Map<String, dynamic>;
+    final references = profile['credential_refs'] as Map<String, dynamic>;
+    for (final role in references.keys) {
+      yield (
+        identity: (group: 'speech', id: profile['id'] as String, role: role),
+        values: references,
+        field: role,
+      );
+    }
+  }
+}
+
 /// Public Rust validation codes only; never display arbitrary native errors,
 /// endpoints or credential values as a settings failure.
 class SettingsValidationFailure implements Exception {
@@ -108,24 +141,21 @@ class SettingsStore {
       if (await file.exists()) previousBody = await file.readAsString();
       oldSecrets = Map<String, String>.from(await loadSecrets?.call() ?? {});
       final retained = Map<String, String>.from(oldSecrets);
-      final previousProfiles = {
-        for (final value in previous['profiles'] as List? ?? [])
-          (value as Map)['id'] as String: value,
+      final previousReferences = {
+        for (final slot in _credentialSlots(previous))
+          slot.identity: slot.values[slot.field] as String,
       };
       // A missing old credential must stay missing. Filling its old reference
       // with a new key would expose that key to the old endpoint after a crash.
       final reservedReferences = <String>{
         ...oldSecrets.keys,
-        for (final value in previousProfiles.values)
-          value['credential_ref'] as String,
-        for (final value in next['profiles'] as List? ?? [])
-          (value as Map)['credential_ref'] as String,
+        ...previousReferences.values,
+        for (final slot in _credentialSlots(next))
+          slot.values[slot.field] as String,
       };
-      for (final value in next['profiles'] as List? ?? []) {
-        final profile = value as Map<String, dynamic>;
-        final reference = profile['credential_ref'] as String;
-        final prior = previousProfiles[profile['id']];
-        final priorReference = prior?['credential_ref'] as String?;
+      for (final slot in _credentialSlots(next)) {
+        final reference = slot.values[slot.field] as String;
+        final priorReference = previousReferences[slot.identity];
         final key =
             supplied[reference] ??
             (priorReference == null ? null : oldSecrets[priorReference]) ??
@@ -134,9 +164,9 @@ class SettingsStore {
           continue; // Missing keys still fail only on explicit use.
         }
         if (priorReference != null && oldSecrets[priorReference] == key) {
-          profile['credential_ref'] = priorReference;
+          slot.values[slot.field] = priorReference;
         } else if (oldSecrets[reference] == key) {
-          profile['credential_ref'] = reference;
+          slot.values[slot.field] = reference;
         } else {
           String? version;
           for (var attempt = 0; attempt < 16; attempt++) {
@@ -150,7 +180,7 @@ class SettingsStore {
             throw StateError('Credential reference collision');
           }
           retained[version] = key;
-          profile['credential_ref'] = version;
+          slot.values[slot.field] = version;
         }
       }
       final changed =
@@ -166,7 +196,12 @@ class SettingsStore {
       // registry, so every later failure restores the previous registry.
       runtimeTouched = true;
       await configure(next, retained);
-      body = jsonEncode({'services': next, 'preferences': prefs});
+      final chat = Map<String, dynamic>.from(next)..remove('speech');
+      body = jsonEncode({
+        'services': chat,
+        'preferences': prefs,
+        if (next.containsKey('speech')) 'speech': next['speech'],
+      });
       staging = await file.parent.createTemp('.settings-');
       final staged = File('${staging.path}/settings.json');
       await staged.writeAsString(body, flush: true);

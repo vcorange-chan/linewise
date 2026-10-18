@@ -16,13 +16,13 @@ fn input() -> (linewise_core::Sentence, EditScript) {
                 start_ms: 0,
                 end_ms: 400,
                 text: "um".into(),
-                confidence: 0.9,
+                confidence: Some(0.9),
             },
             WordSpan {
                 start_ms: 450,
                 end_ms: 1000,
                 text: "hello".into(),
-                confidence: 0.9,
+                confidence: Some(0.9),
             },
         ],
     };
@@ -88,4 +88,19 @@ fn only_evidenced_complete_word_interval_mutes_inside_protection_band() {
         .spans
         .is_empty());
     assert!(plan_mute(&sentence, &script, 0).is_err());
+}
+
+#[test]
+fn unknown_confidence_retains_word_times_but_does_not_authorize_muting() {
+    let (mut sentence, script) = input();
+    sentence.words[0].confidence = None;
+    let original_words = sentence.words.clone();
+    let plan = plan_mute(&sentence, &script, 50).unwrap();
+    assert!(plan.mute_spans.spans.is_empty());
+    assert_eq!(plan.degraded_ops, [0]);
+    assert_eq!(sentence.words, original_words);
+    assert_eq!(
+        (sentence.words[0].start_ms, sentence.words[0].end_ms),
+        (0, 400)
+    );
 }

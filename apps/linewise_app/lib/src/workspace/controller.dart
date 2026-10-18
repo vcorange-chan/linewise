@@ -12,6 +12,7 @@ import 'queue_transport.dart';
 import 'session_lifetime.dart';
 
 export 'service_models.dart';
+export 'speech_settings.dart';
 
 /// One transport façade for every page. It forwards Rust projections and never
 /// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
@@ -193,6 +194,7 @@ class WorkspaceController extends ChangeNotifier {
               'preferences': <String, dynamic>{},
             };
       final services = Map<String, dynamic>.from(value['services'] as Map);
+      if (value.containsKey('speech')) services['speech'] = value['speech'];
       final prefs = Map<String, dynamic>.from(
         value['preferences'] as Map? ?? {},
       );

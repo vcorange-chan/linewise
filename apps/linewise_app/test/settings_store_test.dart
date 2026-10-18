@@ -18,6 +18,23 @@ Map<String, dynamic> config(String endpoint, [String reference = 'key']) => {
 String reference(Map<String, dynamic> config) =>
     (config['profiles'] as List).single['credential_ref'] as String;
 
+Map<String, dynamic> speech() => {
+  'schema_version': 1,
+  'profiles': [
+    {
+      'id': 'primary', // Deliberately the same ID as the chat profile.
+      'provider_id': 'fixture-provider',
+      'model': 'fixture-speech',
+      'credential_refs': {'api_key': 'speech-key', 'client_key': 'client-key'},
+      'options': {'resource': 'preserved'},
+    },
+  ],
+  'routes': {
+    'file_asr': {'kind': 'cloud', 'profile_id': 'primary'},
+    'dictation_asr': {'kind': 'disabled'},
+  },
+};
+
 void main() {
   test('FRB backtrace preserves known public codes but never exposes unknown errors', () {
     final failure = SettingsValidationFailure.fromNativeMessage(
@@ -88,6 +105,116 @@ void main() {
     }
     await root.delete();
   });
+  test(
+    'unchanged legacy save keeps the original two-field JSON bytes',
+    () async {
+      final before = await file.readAsBytes();
+      final saved = await store().save(
+        previousServices: old,
+        services: old,
+        secrets: {},
+        preferences: {},
+      );
+      expect(await file.readAsBytes(), before);
+      expect(saved.services.containsKey('speech'), isFalse);
+      expect(reference(saved.services), 'key');
+    },
+  );
+  test('speech roles rotate immutably in the same publication and reopen separately from chat', () async {
+    old = {...old, 'speech': speech()};
+    secure.addAll({'speech-key': 'old-speech', 'client-key': 'old-client'});
+    final chat = Map<String, dynamic>.from(old)..remove('speech');
+    await file.writeAsString(
+      jsonEncode({
+        'services': chat,
+        'preferences': {},
+        'speech': old['speech'],
+      }),
+    );
+    final input = jsonDecode(jsonEncode(old)) as Map<String, dynamic>;
+    final saved = await store().save(
+      previousServices: old,
+      services: input,
+      secrets: {'speech-key': 'new-speech'},
+      preferences: {},
+    );
+    final refs =
+        saved.services['speech']['profiles'][0]['credential_refs'] as Map;
+    expect(reference(saved.services), 'key');
+    expect(refs['api_key'], isNot('speech-key'));
+    expect(refs['client_key'], 'client-key');
+    expect(secure['speech-key'], 'old-speech');
+    expect(secure['key'], 'old-secret');
+    expect(secure[refs['api_key']], 'new-speech');
+    expect(runtime['speech'], saved.services['speech']);
+    expect(
+      input,
+      old,
+      reason: 'Publication must not mutate caller configuration',
+    );
+    final body = await file.readAsString();
+    final disk = jsonDecode(body) as Map<String, dynamic>;
+    expect((disk['services'] as Map).containsKey('speech'), isFalse);
+    expect(disk['speech'], saved.services['speech']);
+    expect(body, isNot(contains('old-speech')));
+    expect(body, isNot(contains('new-speech')));
+    final reopened = {
+      ...Map<String, dynamic>.from(disk['services'] as Map),
+      'speech': disk['speech'],
+    };
+    final again = await store().save(
+      previousServices: reopened,
+      services: reopened,
+      secrets: {},
+      preferences: {},
+    );
+    expect(again.services, reopened);
+    expect(await file.readAsString(), body);
+  });
+  test(
+    'failed combined publication preserves both old domains and their keys',
+    () async {
+      old = {...old, 'speech': speech()};
+      runtime = old;
+      secure.addAll({'speech-key': 'old-speech', 'client-key': 'old-client'});
+      runtimeKeys = Map.from(secure);
+      final chat = Map<String, dynamic>.from(old)..remove('speech');
+      await file.writeAsString(
+        jsonEncode({
+          'services': chat,
+          'preferences': {},
+          'speech': old['speech'],
+        }),
+      );
+      final before = await file.readAsBytes();
+      await expectLater(
+        store(
+          publish: (_, _) async {
+            throw const FileSystemException('controlled publication failure');
+          },
+        ).save(
+          previousServices: old,
+          services: old,
+          secrets: {'key': 'new-chat', 'speech-key': 'new-speech'},
+          preferences: {},
+        ),
+        throwsA(
+          isA<SettingsPublicationFailure>().having(
+            (e) => e.runtimeUncertain,
+            'old registry restored',
+            false,
+          ),
+        ),
+      );
+      expect(await file.readAsBytes(), before);
+      expect(runtime, old);
+      expect(runtimeKeys['key'], 'old-secret');
+      expect(runtimeKeys['speech-key'], 'old-speech');
+      expect(secure['key'], 'old-secret');
+      expect(secure['speech-key'], 'old-speech');
+      expect(secure.values, containsAll(['new-chat', 'new-speech']));
+    },
+  );
   test(
     'success publishes an immutable credential version and survives reopen',
     () async {

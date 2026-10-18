@@ -168,7 +168,7 @@ fn wire_bytes_survive_and_each_operation_uses_configured_model() {
 }
 
 #[test]
-fn explicit_http_outcomes_do_not_leak_body_or_credentials_or_retry() {
+fn explicit_http_outcomes_keep_classes_and_redact_credentials_without_retry() {
     for (status, headers) in [
         (401, ""),
         (429, "Retry-After: 2\r\n"),
@@ -181,7 +181,9 @@ fn explicit_http_outcomes_do_not_leak_body_or_credentials_or_retry() {
         let provider = registry(config(url));
         let error = block_on(provider.send("task-original", &request("translate"))).unwrap_err();
         let rendered = format!("{error:?}");
-        assert!(!rendered.contains("sensitive provider body"));
+        if status == 401 {
+            assert!(rendered.contains("sensitive provider body"));
+        }
         assert!(!rendered.contains("non-production-contract-secret"));
         match status {
             401 => assert!(matches!(
@@ -204,6 +206,33 @@ fn explicit_http_outcomes_do_not_leak_body_or_credentials_or_retry() {
         incoming.recv_timeout(Duration::from_secs(2)).unwrap();
         server.join().unwrap();
     }
+}
+
+#[test]
+fn chat_detailed_failure_preserves_service_code_message_and_rate_limit_class() {
+    let body = serde_json::to_vec(&json!({"error":{"code":"insufficient_quota","message":"余额不足 non-production-contract-secret"}})).unwrap();
+    let (url, incoming, server) = server(
+        429,
+        "X-Request-Id: chat-original\r\nRetry-After: 2\r\n",
+        body,
+        0,
+    );
+    let registry = registry(config(url));
+    let failure =
+        block_on(registry.send_detailed("chat-task", &request("group_fragments"))).unwrap_err();
+    assert_eq!(
+        failure.error,
+        ProviderError::RateLimited {
+            retry_after: Some(2000)
+        }
+    );
+    let details = failure.details.unwrap();
+    assert_eq!(details.vendor_code.as_deref(), Some("insufficient_quota"));
+    assert_eq!(details.request_id.as_deref(), Some("chat-original"));
+    assert!(details.message.contains("余额不足"));
+    assert!(!details.message.contains("non-production-contract-secret"));
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
 }
 
 #[test]

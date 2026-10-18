@@ -2,7 +2,7 @@
 //! 无隐式重试、无重定向、无启动探测。blocking runtime 只在独立线程创建/释放。
 use crate::{
     config::{invalid, Operation, ProviderConfig, Secret, SecretResolver},
-    transport::RawProvider,
+    transport::{ProviderFailure, RawProvider},
     NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
@@ -75,8 +75,17 @@ impl RawProvider for HttpRegistry {
     }
 
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.send_detailed(task_id, request)
+            .await
+            .map_err(|failure| failure.error)
+    }
+    async fn send_detailed(
+        &self,
+        task_id: &str,
+        request: &[u8],
+    ) -> Result<Vec<u8>, ProviderFailure> {
         if request.len() > MAX_REQUEST_BYTES {
-            return Err(invalid("provider request is too large"));
+            return Err(invalid("provider request is too large").into());
         }
         let input: Value = serde_json::from_slice(request)
             .map_err(|_| invalid("invalid provider request JSON"))?;
@@ -112,9 +121,7 @@ impl RawProvider for HttpRegistry {
                 .len()
                 > MAX_GROUP_WIRE_BYTES
         {
-            return Err(invalid(
-                "semantic wire payload exceeds bounded request limit",
-            ));
+            return Err(invalid("semantic wire payload exceeds bounded request limit").into());
         }
         let secret = self.secrets.resolve(&profile.credential_ref)?;
         let permit = Permit::acquire(self.in_flight.clone())?;
@@ -177,9 +184,10 @@ fn send_blocking(
     secret: Secret,
     payload: &Value,
     task_id: &str,
-) -> Result<Vec<u8>, ProviderError> {
+) -> Result<Vec<u8>, ProviderFailure> {
     let client = Client::builder()
         .redirect(Policy::none())
+        .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_millis(timeout_ms.min(30_000)))
         .timeout(Duration::from_millis(timeout_ms))
         .build()
@@ -209,26 +217,15 @@ fn send_blocking(
         .get(reqwest::header::RETRY_AFTER)
         .and_then(|v| v.to_str().ok())
         .and_then(|value| retry_after_ms(value, std::time::SystemTime::now()));
-    if status == 429 {
-        return Err(ProviderError::RateLimited { retry_after });
-    }
-    if (400..500).contains(&status) && status != 408 {
-        return Err(ProviderError::RejectedPermanent {
-            code: u32::from(status),
-            detail: if status == 401 || status == 403 {
-                "credential rejected; open settings"
-            } else {
-                "provider rejected this request"
-            }
-            .into(),
-        });
-    }
-    // 网关 408/5xx/重定向不能证明后端未执行；禁止猜测安全重发。
-    if !(200..300).contains(&status) {
-        return Err(ProviderError::Ambiguous {
-            task_ref: task_id.into(),
-        });
-    }
+    let request_id = [
+        "x-request-id",
+        "request-id",
+        "x-tt-logid",
+        "x-correlation-id",
+    ]
+    .iter()
+    .find_map(|name| response.headers().get(*name).and_then(|v| v.to_str().ok()))
+    .map(str::to_owned);
     let mut raw = Vec::new();
     response
         .take(MAX_RESPONSE_BYTES + 1)
@@ -239,6 +236,32 @@ fn send_blocking(
     if raw.len() as u64 > MAX_RESPONSE_BYTES {
         return Err(ProviderError::Ambiguous {
             task_ref: task_id.into(),
+        }
+        .into());
+    }
+    if !(200..300).contains(&status) {
+        let details = crate::cloud_asr::extract_cloud_asr_error(
+            status,
+            &raw,
+            request_id.as_deref(),
+            &[secret.expose()],
+        );
+        let error = if status == 429 {
+            ProviderError::RateLimited { retry_after }
+        } else if (400..500).contains(&status) && status != 408 {
+            ProviderError::RejectedPermanent {
+                code: u32::from(status),
+                detail: serde_json::to_string(&details)
+                    .unwrap_or_else(|_| format!("HTTP {status}")),
+            }
+        } else {
+            ProviderError::Ambiguous {
+                task_ref: task_id.into(),
+            }
+        };
+        return Err(ProviderFailure {
+            error,
+            details: Some(details),
         });
     }
     Ok(raw)

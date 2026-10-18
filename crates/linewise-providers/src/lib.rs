@@ -11,7 +11,11 @@
 
 #[cfg(feature = "http")]
 pub mod catalog;
+#[cfg(feature = "http")]
+pub mod cloud_asr;
 pub mod config;
+#[cfg(feature = "realtime")]
+pub mod realtime_asr;
 mod error;
 #[cfg(feature = "http")]
 pub mod http;

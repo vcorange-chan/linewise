@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../workspace/ui.dart';
+import '../workspace/realtime_dictation.dart';
+import '../widgets/voice_answer_input.dart';
 import '../theme.dart';
 
 class StudyPage extends StatefulWidget {
@@ -15,6 +17,7 @@ class _StudyPageState extends State<StudyPage> {
   bool _showText = true;
   bool _showTranslation = true;
   bool _showAnswer = false;
+  bool _voiceActive = false;
   @override
   void initState() {
     super.initState();
@@ -41,6 +44,7 @@ class _StudyPageState extends State<StudyPage> {
     if (sentence != null && _sentenceId != sentence['sentence_id']) {
       _sentenceId = sentence['sentence_id'] as String;
       _showAnswer = false;
+      _voiceActive = false;
       _input.removeListener(_changed);
       _input.clear();
       _input.addListener(_changed);
@@ -216,22 +220,28 @@ class _StudyPageState extends State<StudyPage> {
             SelectableText(sentence['raw_text'] as String),
           ],
           const Divider(),
-          TextField(
-            key: const ValueKey('dictation-input'),
+          VoiceAnswerInput(
+            key: ValueKey('voice-${sentence['sentence_id']}'),
             controller: _input,
-            minLines: 2,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              labelText: '听到什么，写下来',
-              border: OutlineInputBorder(),
-            ),
+            enabled: available,
+            api: switch (workspace.api) {
+              RealtimeDictationApi api => api,
+              _ => null,
+            },
+            onActiveChanged: (active) {
+              if (mounted) setState(() => _voiceActive = active);
+            },
           ),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton(
               key: const ValueKey('submit-dictation'),
-              onPressed: available && !composing && _input.text.isNotEmpty
+              onPressed:
+                  available &&
+                      !_voiceActive &&
+                      !composing &&
+                      _input.text.isNotEmpty
                   ? () => workspace.submit(_input.text, composing)
                   : null,
               child: Text(composing ? '请先完成输入法组词' : '核对并保存'),

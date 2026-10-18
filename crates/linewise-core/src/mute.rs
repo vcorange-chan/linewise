@@ -89,8 +89,8 @@ pub fn plan_mute(
             w.start_ms < w.end_ms
                 && w.start_ms >= sentence.start_ms
                 && w.end_ms <= sentence.end_ms
-                && w.confidence.is_finite()
-                && (0.0..=1.0).contains(&w.confidence)
+                && w.confidence
+                    .is_some_and(|value| value.is_finite() && (0.0..=1.0).contains(&value))
                 && (index == 0 || sentence.words[index - 1].end_ms <= w.start_ms)
         });
     let mut plan = MutePlan {

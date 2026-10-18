@@ -33,6 +33,7 @@ use std::sync::Arc;
 pub enum AppError {
     Storage(StorageError),
     Provider(ProviderError),
+    ProviderDetailed(linewise_providers::transport::ProviderFailure),
     Invalid(String),
     Ambiguous(String),
     Cancelled,
@@ -54,6 +55,8 @@ pub struct App {
     file_context: file_commands::FileContextSlot,
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
+    file_speech: Option<Arc<dyn RawProvider>>,
+    service_identity: String,
     events: Arc<contract::EventLog>,
     cancellation: cancellation::CancellationToken,
     playback:
@@ -63,19 +66,45 @@ impl App {
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
     pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
         let cancellation = cancellation::CancellationToken::default();
+        let service_identity = provider.identity().to_owned();
         let provider = cancellation::guard_provider(provider, cancellation.clone());
         Self {
             processing_progress: Arc::default(),
             file_context: Arc::default(),
             stores,
             provider,
+            file_speech: None,
+            service_identity,
             events: Arc::default(),
             cancellation,
             playback: Arc::default(),
         }
     }
     pub fn replace_provider(&mut self, provider: Arc<dyn RawProvider>) {
+        self.replace_services(provider, None);
+    }
+    /// Publish text and file-speech together. The absent-speech identity stays
+    /// byte-identical for historical jobs; cloud jobs bind both chosen services.
+    pub fn replace_services(
+        &mut self,
+        provider: Arc<dyn RawProvider>,
+        file_speech: Option<Arc<dyn RawProvider>>,
+    ) {
+        self.service_identity = match &file_speech {
+            Some(speech) => {
+                let mut identity = provider.identity().as_bytes().to_vec();
+                identity.push(0);
+                identity.extend_from_slice(speech.identity().as_bytes());
+                format!("services-v1:{}", content_hash(&identity))
+            }
+            None => provider.identity().to_owned(),
+        };
         self.provider = cancellation::guard_provider(provider, self.cancellation.clone());
+        self.file_speech = file_speech
+            .map(|speech| cancellation::guard_provider(speech, self.cancellation.clone()));
+    }
+    pub fn configured_file_speech(&self) -> Option<Arc<dyn RawProvider>> {
+        self.file_speech.clone()
     }
     /// Independent admission/status access; never waits for a processing App lock.
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {

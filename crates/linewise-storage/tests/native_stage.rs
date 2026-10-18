@@ -723,7 +723,8 @@ fn all_queue_release_paths_require_stop_even_when_business_completed() {
                 &JobFailure {
                     kind,
                     code: "FIXTURE".into(),
-                    task_id: None
+                    task_id: None,
+                    details: None,
                 }
             )
             .is_err());

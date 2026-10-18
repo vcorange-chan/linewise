@@ -417,32 +417,86 @@ pub async fn workspace_command(json: String) -> anyhow::Result<String> {
     let app = handle.lock_app().await.map_err(anyhow::Error::msg)?;
     Ok(app.workspace_command(&json)?)
 }
+#[cfg(test)]
 fn configured_http_provider(
     config: linewise_providers::config::ProviderConfig,
-    mut values: std::collections::BTreeMap<String, String>,
+    values: std::collections::BTreeMap<String, String>,
 ) -> anyhow::Result<Arc<dyn linewise_providers::transport::RawProvider>> {
+    configured_services(serde_json::to_value(config)?, values).map(|(provider, _)| provider)
+}
+fn configured_services(
+    config: serde_json::Value,
+    mut values: std::collections::BTreeMap<String, String>,
+) -> anyhow::Result<(
+    Arc<dyn linewise_providers::transport::RawProvider>,
+    Arc<linewise_bootstrap::speech_services::SpeechRuntime>,
+)> {
+    let (config, speech) = linewise_bootstrap::speech_services::split_runtime_config(config)
+        .map_err(anyhow::Error::msg)?;
     let memory = Arc::new(linewise_providers::config::MemorySecrets::default());
-    for profile in &config.profiles {
+    let references = config
+        .profiles
+        .iter()
+        .map(|profile| profile.credential_ref.as_str())
+        .chain(
+            speech
+                .iter()
+                .flat_map(|settings| settings.profiles.iter())
+                .flat_map(|profile| profile.credential_refs.values().map(String::as_str)),
+        )
+        .collect::<std::collections::BTreeSet<_>>();
+    for reference in references {
         // Only this parsed, temporary map is consumed. Historical secure-store
         // versions stay untouched; a shared reference is inserted just once.
-        if let Some(value) = values.remove(&profile.credential_ref) {
+        if let Some(value) = values.remove(reference) {
             memory
-                .insert(profile.credential_ref.clone(), value)
+                .insert(reference.to_owned(), value)
                 .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
         }
     }
-    linewise_bootstrap::http_provider(config, memory).map_err(anyhow::Error::msg)
+    let provider =
+        linewise_bootstrap::http_provider(config, memory.clone()).map_err(anyhow::Error::msg)?;
+    let speech = linewise_bootstrap::speech_services::SpeechRuntime::build(speech, memory)
+        .map_err(anyhow::Error::msg)?;
+    Ok((provider, Arc::new(speech)))
 }
 pub async fn configure_services(config: String, secrets: String) -> anyhow::Result<()> {
     let config = serde_json::from_str(&config)
         .map_err(|_| anyhow::anyhow!("settings.invalid_configuration"))?;
     let values = serde_json::from_str(&secrets)
         .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
-    let provider = configured_http_provider(config, values)?;
+    let (provider, speech) = configured_services(config, values)?;
     processing_handle()?
-        .replace_provider(provider)
+        .replace_services(provider, speech)
         .await
         .map_err(anyhow::Error::msg)
+}
+pub(crate) fn start_dictation() -> anyhow::Result<String> {
+    processing_handle()?
+        .start_dictation()
+        .map_err(anyhow::Error::msg)
+}
+pub(crate) fn append_dictation_audio(id: String, pcm: Vec<u8>) -> anyhow::Result<()> {
+    processing_handle()?
+        .append_dictation_audio(&id, pcm)
+        .map_err(anyhow::Error::msg)
+}
+pub(crate) fn finish_dictation(id: String) -> anyhow::Result<()> {
+    processing_handle()?
+        .finish_dictation(&id)
+        .map_err(anyhow::Error::msg)
+}
+pub(crate) fn cancel_dictation(id: String) -> anyhow::Result<()> {
+    processing_handle()?
+        .cancel_dictation(&id)
+        .map_err(anyhow::Error::msg)
+}
+pub(crate) fn dictation_events(id: String) -> anyhow::Result<String> {
+    Ok(serde_json::to_string(
+        &processing_handle()?
+            .dictation_events(&id)
+            .map_err(anyhow::Error::msg)?,
+    )?)
 }
 pub async fn prepare_course(json: String, now: i64) -> anyhow::Result<String> {
     let request = serde_json::from_str(&json)

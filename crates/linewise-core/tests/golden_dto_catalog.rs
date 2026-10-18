@@ -66,13 +66,13 @@ fn subtitle() -> Subtitle {
                     start_ms: 0,
                     end_ms: 400,
                     text: "hello".to_string(),
-                    confidence: 0.9,
+                    confidence: Some(0.9),
                 },
                 WordSpan {
                     start_ms: 500,
                     end_ms: 900,
                     text: "world".to_string(),
-                    confidence: 0.82,
+                    confidence: Some(0.82),
                 },
             ]),
             SubtitleCue {
@@ -211,12 +211,12 @@ fn golden_dto_catalog() {
         },
     ]);
     entry!("WordSpan" => WordSpan => [
-        WordSpan { start_ms: 120, end_ms: 340, text: "hello".to_string(), confidence: 0.87 },
+        WordSpan { start_ms: 120, end_ms: 340, text: "hello".to_string(), confidence: Some(0.87) },
     ]);
     entry!("WordSpanRange" => WordSpanRange => [WordSpanRange { from_word: 2, to_word: 5 }]);
     entry!("Span" => Span => [Span { start: 3, end: 8 }]);
     entry!("SubtitleCue" => SubtitleCue => [
-        subtitle_cue(vec![WordSpan { start_ms: 0, end_ms: 400, text: "hello".to_string(), confidence: 0.9 }]),
+        subtitle_cue(vec![WordSpan { start_ms: 0, end_ms: 400, text: "hello".to_string(), confidence: Some(0.9) }]),
         subtitle_cue(Vec::new()),
     ]);
     entry!("Subtitle" => Subtitle => [subtitle()]);

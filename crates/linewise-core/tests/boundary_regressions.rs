@@ -206,13 +206,13 @@ fn word_resplit_can_reconstruct_every_source_character() {
                     start_ms: 0,
                     end_ms: 15_000,
                     text: if cjk { "你好" } else { "hello" }.into(),
-                    confidence: 1.0,
+                    confidence: Some(1.0),
                 },
                 WordSpan {
                     start_ms: 15_000,
                     end_ms: 30_000,
                     text: if cjk { "世界" } else { "world" }.into(),
-                    confidence: 1.0,
+                    confidence: Some(1.0),
                 },
             ],
         };

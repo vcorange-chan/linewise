@@ -1,0 +1,191 @@
+{
+  "status": "partial_default_app_ui_checks_passed",
+  "recorded_at_utc": "2026-10-18T09:40:59.471140+00:00",
+  "device_alias": "physical-arm64-01",
+  "package": "dev.linewise.linewise_app",
+  "source_commit": "319f46f0eb284466b16d0f3da2f3929bad955487",
+  "apk": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\target\\geek-release\\OMP-geek-android-319f46f0.apk",
+    "bytes": 130389144,
+    "sha256": "2134d4b9624257225023f688d3407a119a76b5d4ade3c48d386969cd54021278"
+  },
+  "install": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\install-result.json",
+    "bytes": 658,
+    "sha256": "fa7cd4a266c9666a68378bd3ff7a61d6985723fa2450b660061179e0183cafb8"
+  },
+  "actual_install_exit_code": 0,
+  "data_preserved_install_r": true,
+  "uninstall_clear_private_key_access": false,
+  "default_main_ready_observed": true,
+  "old_reading_course_visible": true,
+  "service_profiles_before_test": 0,
+  "temporary_blank_profile_removed_before_save": true,
+  "offline_vendor_presets": [
+    "OpenAI",
+    "DeepSeek",
+    "火山方舟",
+    "GLM（国内标准 API）",
+    "Kimi（中国站）",
+    "Kimi（国际站）",
+    "Mistral",
+    "Upstage Solar",
+    "自定义兼容服务"
+  ],
+  "vendor_preset_count_excluding_custom": 8,
+  "get_models_button_observed": true,
+  "get_models_button_clicked": false,
+  "actual_save_feedback": {
+    "success": true,
+    "scope": "Loaded empty service list and unchanged existing local-tool paths; not a real API configuration preservation proof.",
+    "evidence": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\save-result.xml",
+      "bytes": 16750,
+      "sha256": "e43c0c051319201c7bb52d9a9c50fb10bbbbaba6ff55e377db39591f59ae3968"
+    }
+  },
+  "vtt_picker": {
+    "file": "OMP-course-short.vtt",
+    "previous_a1_disabled_evidence": "target/android-client-default-20261018-01/files-visible-a1.xml",
+    "new_title_enabled": true,
+    "source": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\vtt-picker-observation.json",
+      "bytes": 1337,
+      "sha256": "3e7b875a520c4ed067f50877512bb059f27c4de287f06553dd73cc813e205f76"
+    },
+    "confirmed_selection_or_import": false
+  },
+  "no_paid_business_or_model_action_started": true,
+  "final_state": "Default App Import page ready; system picker cancelled after second Back; no force-stop.",
+  "pid": "8211",
+  "auto_review_rejection": {
+    "action": "Save full-screen settings screenshot",
+    "reason": "Potential credential field capture.",
+    "safer_completion": "Password-redacted XML feedback only; screenshot was not retried."
+  },
+  "history": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\summary-attempt-01-failure.json",
+      "bytes": 257,
+      "sha256": "edbd13543eff3a2050b25265c06430a8c16737dea63b6ab37344eca77d897e5a"
+    }
+  ],
+  "limits": [
+    "No saved API profile was present, so key/profile cold-start persistence is not verified.",
+    "No online model list, actual paid API or complete course preparation was invoked.",
+    "319f candidate predates new speech settings/runtime adapters; no cloud ASR or microphone validation.",
+    "VTT enabled state was observed; a file was not confirmed, so parser/import/semantic completion is not claimed."
+  ],
+  "evidence_files": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\app-pid.txt",
+      "bytes": 6,
+      "sha256": "b84d8b4e24fb658ed7af035e718d985bc975de441ca41db365e5ec6407ac6435"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\default-launch.log",
+      "bytes": 66,
+      "sha256": "e895ff1a0dc43558fb7e2d5131796d028ee9919d048c0997522479a19b3a4dac"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\final-app-confirmed.xml",
+      "bytes": 15781,
+      "sha256": "c14d142213fb3bb0737678c6f8ae14062408cead0d8544ecbc5e4d76ffec5422"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\final-app.xml",
+      "bytes": 53473,
+      "sha256": "7a5fa6f1cc47e3f032cd4c7aab8fe2deaa395026da902c70be797b32d8e8864a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\import-target.xml",
+      "bytes": 15781,
+      "sha256": "c14d142213fb3bb0737678c6f8ae14062408cead0d8544ecbc5e4d76ffec5422"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\install-result.json",
+      "bytes": 658,
+      "sha256": "fa7cd4a266c9666a68378bd3ff7a61d6985723fa2450b660061179e0183cafb8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\install.log",
+      "bytes": 38,
+      "sha256": "c4aa470acafcf8576c15b0f0b5ae7e852d1ec5413372d0e6a9272e788e1306d3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\model-entry.xml",
+      "bytes": 14703,
+      "sha256": "9046e50abc24b96b591f64035554efb4eeb9a07e4ecdcb5c0fed9776492a2871"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\provider-presets.png",
+      "bytes": 1859878,
+      "sha256": "ca6f991f4a0f91fce3947756dee10da223ea823aac1053a9da8337f1d9b0e92e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\provider-presets.xml",
+      "bytes": 7375,
+      "sha256": "4e900f1639c12b5c5aa431dd214f52b9be8d3e96ad20afea4ebf3ecc2b0514d1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\remove-blank-target.xml",
+      "bytes": 15609,
+      "sha256": "bebae456ddbbb09f9599e00d0b171939062c04ad933cbfbca38e8b0773195710"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\save-feedback-observation.json",
+      "bytes": 875,
+      "sha256": "ab42d5e9a1585fdda4bb8336c8fe314ba3d7eb027642cd29d714dd8c6f7a1ff9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\save-result.xml",
+      "bytes": 16750,
+      "sha256": "e43c0c051319201c7bb52d9a9c50fb10bbbbaba6ff55e377db39591f59ae3968"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\save-target.xml",
+      "bytes": 15992,
+      "sha256": "7fc3b17473b964898880a471b10931406decd596de99336ff8027ecf3cadac30"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\settings-blank-profile.xml",
+      "bytes": 15609,
+      "sha256": "3df19eea1be6c9207197b094a5caf701c2fd2425965150264f231951e8a63011"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\settings-lower.xml",
+      "bytes": 15818,
+      "sha256": "c5afb115f4aeea916de6239b3d18e3b93881783ecbac4c869723b6e268ff7020"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\settings-top.xml",
+      "bytes": 15227,
+      "sha256": "8b88481b642cd247fc92b9721cc1f30be38dd1d49cf8ba00b17d436f12c5611b"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\startup.png",
+      "bytes": 1882472,
+      "sha256": "0e59dae397470587c24cae789fd5469cc826eb7ad9232ed7e3c596533739b52c"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\startup.xml",
+      "bytes": 15369,
+      "sha256": "a81330be00a27688a4308ab4a7953ef4ca58f9c5fe96d4db5e473a799408e268"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\subtitle-picker.xml",
+      "bytes": 53058,
+      "sha256": "f28facd5edf56ce2e58d1e0350d9c750affb9f275c8966506be23f518a6f4fd1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\summary-attempt-01-failure.json",
+      "bytes": 257,
+      "sha256": "edbd13543eff3a2050b25265c06430a8c16737dea63b6ab37344eca77d897e5a"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-services-default-20261018-01\\vtt-picker-observation.json",
+      "bytes": 1337,
+      "sha256": "3e7b875a520c4ed067f50877512bb059f27c4de287f06553dd73cc813e205f76"
+    }
+  ]
+}

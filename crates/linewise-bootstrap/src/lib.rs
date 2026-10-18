@@ -17,9 +17,9 @@ pub mod local_transcript;
 #[cfg(feature = "factory-media")]
 pub mod media;
 #[cfg(feature = "factory-media")]
-pub mod native_audio;
-#[cfg(feature = "factory-media")]
 pub mod native_alignment;
+#[cfg(feature = "factory-media")]
+pub mod native_audio;
 #[cfg(feature = "factory-media")]
 pub mod native_stage;
 #[cfg(feature = "factory-media")]
@@ -30,6 +30,10 @@ pub mod processing_queue;
 pub mod processing_runtime;
 #[cfg(feature = "factory-media")]
 pub mod speech;
+#[cfg(feature = "factory-http")]
+pub mod speech_services;
+#[cfg(all(feature = "factory-http", feature = "factory-media"))]
+mod speech_sessions;
 #[cfg(all(windows, feature = "factory-media"))]
 pub mod windows_chunk_factory;
 #[cfg(all(windows, feature = "factory-media"))]

@@ -40,8 +40,18 @@ struct Control {
     app_calls: BTreeSet<u64>,
     waiters: BTreeMap<u64, oneshot::Sender<()>>,
     stop: Option<oneshot::Sender<()>>,
+    #[cfg(feature = "factory-http")]
+    speech: Option<Arc<crate::speech_services::SpeechRuntime>>,
+}
+struct ServicePublication {
+    text: Arc<dyn RawProvider>,
+    file_speech: Option<Arc<dyn RawProvider>>,
+    #[cfg(feature = "factory-http")]
+    speech: Option<Arc<crate::speech_services::SpeechRuntime>>,
 }
 struct SharedState {
+    #[cfg(feature = "factory-http")]
+    dictation: crate::speech_sessions::DictationSessions,
     shutdown: Arc<AtomicBool>,
     app: Arc<AsyncMutex<App>>,
     repo: Arc<dyn ProcessingQueueRepo>,
@@ -90,6 +100,8 @@ fn notify(shared: &SharedState, control: &mut Control) {
     shared.wake.notify_all();
 }
 fn stop(shared: &SharedState, error: Option<String>) {
+    #[cfg(feature = "factory-http")]
+    shared.dictation.close();
     let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
     control.stopping = true;
     shared.shutdown.store(true, Ordering::Release);
@@ -150,6 +162,8 @@ impl ProcessingRuntime {
         worker.set_shutdown_signal(shutdown.clone());
         let (stop_tx, stop_rx) = oneshot::channel();
         let shared = Arc::new(SharedState {
+            #[cfg(feature = "factory-http")]
+            dictation: Default::default(),
             shutdown,
             repo: app.processing_queue_repo(),
             cancellation: app.cancellation_token(),
@@ -169,6 +183,8 @@ impl ProcessingRuntime {
                 app_calls: BTreeSet::new(),
                 waiters: BTreeMap::new(),
                 stop: Some(stop_tx),
+                #[cfg(feature = "factory-http")]
+                speech: None,
             }),
             wake: Condvar::new(),
             stop: stop_rx.shared(),
@@ -368,6 +384,30 @@ fn observable(state: TaskLifecycle) -> bool {
 }
 
 impl ProcessingHandle {
+    #[cfg(feature = "factory-http")]
+    pub fn start_dictation(&self) -> Result<String, String> {
+        let speech = self.speech_services()?;
+        self.shared.dictation.start(speech.as_ref())
+    }
+    #[cfg(feature = "factory-http")]
+    pub fn append_dictation_audio(&self, id: &str, pcm: Vec<u8>) -> Result<(), String> {
+        self.shared.dictation.append(id, pcm)
+    }
+    #[cfg(feature = "factory-http")]
+    pub fn finish_dictation(&self, id: &str) -> Result<(), String> {
+        self.shared.dictation.finish(id)
+    }
+    #[cfg(feature = "factory-http")]
+    pub fn cancel_dictation(&self, id: &str) -> Result<(), String> {
+        self.shared.dictation.cancel(id)
+    }
+    #[cfg(feature = "factory-http")]
+    pub fn dictation_events(
+        &self,
+        id: &str,
+    ) -> Result<Vec<linewise_providers::realtime_asr::RealtimeAsrEvent>, String> {
+        self.shared.dictation.events(id)
+    }
     /// Received entrypoint calls must use this scope, not retain a naked App Arc.
     /// Stop wakes lock waiters. A granted call may finish while stopping, but the
     /// runtime keeps the OS worker lock until its guard has been dropped.
@@ -586,6 +626,41 @@ impl ProcessingHandle {
         Ok(result)
     }
     pub async fn replace_provider(&self, provider: Arc<dyn RawProvider>) -> Result<(), String> {
+        self.publish_services(ServicePublication {
+            text: provider,
+            file_speech: None,
+            #[cfg(feature = "factory-http")]
+            speech: None,
+        })
+        .await
+    }
+    #[cfg(feature = "factory-http")]
+    pub async fn replace_services(
+        &self,
+        provider: Arc<dyn RawProvider>,
+        speech: Arc<crate::speech_services::SpeechRuntime>,
+    ) -> Result<(), String> {
+        self.publish_services(ServicePublication {
+            text: provider,
+            file_speech: speech.file_provider.clone(),
+            speech: Some(speech),
+        })
+        .await
+    }
+    #[cfg(feature = "factory-http")]
+    pub fn speech_services(&self) -> Result<Arc<crate::speech_services::SpeechRuntime>, String> {
+        let control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        initialized(&control)?;
+        control
+            .speech
+            .clone()
+            .ok_or_else(|| "speech.not_configured".into())
+    }
+    async fn publish_services(&self, services: ServicePublication) -> Result<(), String> {
         {
             let control = self
                 .shared
@@ -605,7 +680,11 @@ impl ProcessingHandle {
             .publication
             .checked_add(1)
             .ok_or("service publication sequence exhausted")?;
-        app.replace_provider(provider);
+        app.replace_services(services.text, services.file_speech);
+        #[cfg(feature = "factory-http")]
+        {
+            control.speech = services.speech;
+        }
         control.ingress = control.ingress.refresh_from_app(&app);
         control.publication = publication;
         control.ready = true;

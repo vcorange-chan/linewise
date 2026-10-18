@@ -73,6 +73,7 @@ fn failure(kind: FailureKind) -> JobFailure {
         kind,
         code: "FIXTURE-ERROR".into(),
         task_id: Some("unchanged-provider-task".into()),
+        details: None,
     }
 }
 

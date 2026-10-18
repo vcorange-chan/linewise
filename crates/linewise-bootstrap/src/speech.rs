@@ -4,7 +4,7 @@ use linewise_app::{
     audio_import::{LocalAsrRequest, ProcessAudioRequest},
     cancellation::CancellationToken,
     contract::CommandResult,
-    App,
+    App, AppError,
 };
 use linewise_media::{
     checksum::file_sha256,
@@ -73,9 +73,20 @@ pub(crate) async fn process_source_file_with_provider(
     asr: Option<Arc<dyn RawProvider>>,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
-    app.check_cancelled().map_err(|e| e.to_string())?;
+    process_source_file_with_provider_typed(app, request, config, asr, now_ms)
+        .await
+        .map_err(|e| e.to_string())
+}
+pub(crate) async fn process_source_file_with_provider_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    config: WhisperConfig,
+    asr: Option<Arc<dyn RawProvider>>,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
-        return Err("request UUID v7 required".into());
+        return Err(AppError::Invalid("request UUID v7 required".into()));
     }
     let mut accepted = crate::file_commands::accept(
         app,
@@ -84,14 +95,16 @@ pub(crate) async fn process_source_file_with_provider(
         &request,
         &config,
         now_ms,
-    )?;
+    )
+    .map_err(AppError::Invalid)?;
     if let Some(result) = accepted.result.take() {
         return Ok(result);
     }
     let cancel = app.cancellation_token();
     let asr = match asr {
         Some(provider) => provider,
-        None => whisper_provider_with_cancel(config.clone(), cancel.clone())?,
+        None => whisper_provider_with_cancel(config.clone(), cancel.clone())
+            .map_err(AppError::Invalid)?,
     };
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     let source = request.pcm_path.clone();
@@ -109,12 +122,13 @@ pub(crate) async fn process_source_file_with_provider(
             })();
             let _ = tx.send(result);
         })
-        .map_err(|_| "cannot start media decoding worker".to_string())?;
+        .map_err(|_| AppError::Invalid("cannot start media decoding worker".into()))?;
     let (mut accepted, prepared) = rx
         .await
-        .map_err(|_| "media decoding worker interrupted".to_string())??;
-    let _binding = accepted.bind(app)?;
-    process_audio_with_origin(
+        .map_err(|_| AppError::Invalid("media decoding worker interrupted".into()))?
+        .map_err(AppError::Invalid)?;
+    let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
+    process_audio_with_origin_typed(
         app,
         AudioFileRequest {
             pcm_path: prepared.path,
@@ -565,7 +579,17 @@ pub async fn process_audio(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
-    app.check_cancelled().map_err(|e| e.to_string())?;
+    process_audio_typed(app, request, asr, now_ms)
+        .await
+        .map_err(|e| e.to_string())
+}
+pub async fn process_audio_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
@@ -573,7 +597,8 @@ pub async fn process_audio(
         &request,
         &asr.identity(),
         now_ms,
-    )?;
+    )
+    .map_err(AppError::Invalid)?;
     if let Some(result) = accepted.result.take() {
         return Ok(result);
     }
@@ -591,12 +616,13 @@ pub async fn process_audio(
             })();
             let _ = tx.send(result);
         })
-        .map_err(|_| "cannot start PCM acceptance worker")?;
+        .map_err(|_| AppError::Invalid("cannot start PCM acceptance worker".into()))?;
     let (mut accepted, owned) = rx
         .await
-        .map_err(|_| "PCM acceptance worker interrupted")??;
-    let _binding = accepted.bind(app)?;
-    process_audio_with_origin(
+        .map_err(|_| AppError::Invalid("PCM acceptance worker interrupted".into()))?
+        .map_err(AppError::Invalid)?;
+    let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
+    process_audio_with_origin_typed(
         app,
         AudioFileRequest {
             pcm_path: owned,
@@ -608,6 +634,7 @@ pub async fn process_audio(
     )
     .await
 }
+#[allow(dead_code)] // Retain the historical String entry; queue calls the typed form.
 pub(crate) async fn process_audio_with_origin(
     app: &mut App,
     request: AudioFileRequest,
@@ -615,7 +642,18 @@ pub(crate) async fn process_audio_with_origin(
     now_ms: i64,
     origin_hash: Option<String>,
 ) -> Result<CommandResult, String> {
-    app.check_cancelled().map_err(|e| e.to_string())?;
+    process_audio_with_origin_typed(app, request, asr, now_ms, origin_hash)
+        .await
+        .map_err(|e| e.to_string())
+}
+pub(crate) async fn process_audio_with_origin_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+    origin_hash: Option<String>,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let (tx, rx) = futures_channel::oneshot::channel();
     let source = request.pcm_path;
@@ -635,10 +673,11 @@ pub(crate) async fn process_audio_with_origin(
             })();
             let _ = tx.send(result);
         })
-        .map_err(|_| "cannot start audio identity worker".to_string())?;
+        .map_err(|_| AppError::Invalid("cannot start audio identity worker".into()))?;
     let (path, source_hash, media_duration_ms) = rx
         .await
-        .map_err(|_| "audio identity worker interrupted".to_string())??;
+        .map_err(|_| AppError::Invalid("audio identity worker interrupted".into()))?
+        .map_err(AppError::Invalid)?;
     app.process_audio(
         ProcessAudioRequest {
             idempotency_key: request.idempotency_key,
@@ -652,5 +691,4 @@ pub(crate) async fn process_audio_with_origin(
         now_ms,
     )
     .await
-    .map_err(|e| e.to_string())
 }

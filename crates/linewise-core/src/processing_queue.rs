@@ -95,11 +95,22 @@ pub enum FailureKind {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ProviderFailureDetails {
+    pub http_status: u16,
+    pub vendor_code: Option<String>,
+    pub message: String,
+    pub request_id: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobFailure {
     pub kind: FailureKind,
     /// Stable non-secret code, never an arbitrary provider exception/body.
     pub code: String,
     pub task_id: Option<String>,
+    /// Public, credential-redacted vendor response. Old records remain valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<ProviderFailureDetails>,
 }
 impl JobFailure {
     pub fn validate(&self) -> bool {
@@ -265,6 +276,25 @@ pub const fn stage_rank(stage: Stage) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failure_details_are_optional_and_old_record_bytes_are_unchanged() {
+        let old = r#"{"kind":"retryable","code":"provider_rate_limited","task_id":null}"#;
+        let mut failure: JobFailure = serde_json::from_str(old).unwrap();
+        assert!(failure.details.is_none());
+        assert_eq!(serde_json::to_string(&failure).unwrap(), old);
+        failure.details = Some(ProviderFailureDetails {
+            http_status: 429,
+            vendor_code: Some("quota_exceeded".into()),
+            message: "余额不足".into(),
+            request_id: Some("vendor-request".into()),
+        });
+        let saved = serde_json::to_vec(&failure).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<JobFailure>(&saved).unwrap(),
+            failure
+        );
+        assert!(failure.validate());
+    }
     #[test]
     fn recovered_cancellation_can_finish_only_after_its_native_domain_stopped() {
         use ProcessingAction as A;

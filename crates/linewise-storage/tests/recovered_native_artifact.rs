@@ -174,6 +174,7 @@ impl Fixture {
                     kind: FailureKind::Manual,
                     code: "fixture_recovery".into(),
                     task_id: None,
+                    details: None,
                 },
             )
             .unwrap();

@@ -121,6 +121,7 @@ pub struct QueueIngress {
     native_stages: Arc<dyn linewise_core::ports::NativeStageRepo>,
     files: FileCommandReader,
     service_identity: String,
+    file_speech_identity: Option<String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
 pub(crate) enum PreparedAdmission {
@@ -142,6 +143,9 @@ impl QueueIngress {
             native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
+            file_speech_identity: app
+                .configured_file_speech()
+                .map(|provider| provider.identity().to_owned()),
             native_platform: None,
         }
     }
@@ -300,14 +304,19 @@ impl QueueIngress {
                 now,
             )?,
             ProcessingCommand::AudioPcm { request, config } => {
-                let asr = crate::speech::whisper_provider(config.clone())?;
+                let asr_identity = match &self.file_speech_identity {
+                    Some(identity) => identity.clone(),
+                    None => crate::speech::whisper_provider(config.clone())?
+                        .identity()
+                        .to_owned(),
+                };
                 accept_with_reader(
                     reader,
                     identity,
                     key,
                     "process_pcm_audio",
                     request,
-                    &asr.identity(),
+                    &asr_identity,
                     now,
                 )?
             }
@@ -601,6 +610,7 @@ impl ProcessingWorker {
                 kind: FailureKind::Manual,
                 code: code.into(),
                 task_id: None,
+                details: None,
             }),
         )
     }
@@ -668,6 +678,10 @@ impl ProcessingWorker {
 }
 
 fn app_failure(error: AppError) -> JobFailure {
+    let (error, details) = match error {
+        AppError::ProviderDetailed(failure) => (AppError::Provider(failure.error), failure.details),
+        error => (error, None),
+    };
     let (kind, code, task_id) = match error {
         AppError::Ambiguous(task) => (FailureKind::Ambiguous, "dispatch_ambiguous", Some(task)),
         AppError::Provider(linewise_providers::ProviderError::Ambiguous { task_ref }) => {
@@ -686,6 +700,7 @@ fn app_failure(error: AppError) -> JobFailure {
         kind,
         code: code.into(),
         task_id,
+        details,
     }
 }
 async fn execute_command(
@@ -699,10 +714,11 @@ async fn execute_command(
         kind: FailureKind::Manual,
         code: "local_processing_requires_review".into(),
         task_id: None,
+        details: None,
     };
     match command {
         ProcessingCommand::NativeAudioSource { request, config } => serde_json::to_vec(
-            &crate::native_audio::process_source(
+            &crate::native_audio::process_source_typed(
                 app,
                 request,
                 config,
@@ -712,7 +728,7 @@ async fn execute_command(
                 now,
             )
             .await
-            .map_err(local_failure)?,
+            .map_err(app_failure)?,
         ),
         ProcessingCommand::Subtitle { request } => serde_json::to_vec(
             &app.process_subtitle(request, now)
@@ -750,7 +766,7 @@ async fn execute_command(
         ProcessingCommand::AudioSource { request, config } => {
             let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
             serde_json::to_vec(
-                &crate::speech::process_source_file_with_provider(
+                &crate::speech::process_source_file_with_provider_typed(
                     app,
                     request,
                     config,
@@ -758,15 +774,15 @@ async fn execute_command(
                     now,
                 )
                 .await
-                .map_err(local_failure)?,
+                .map_err(app_failure)?,
             )
         }
         ProcessingCommand::AudioPcm { request, config } => {
             let provider = speech_for_job(app, job, &config).map_err(local_failure)?;
             serde_json::to_vec(
-                &crate::speech::process_audio(app, request, provider, now)
+                &crate::speech::process_audio_typed(app, request, provider, now)
                     .await
-                    .map_err(local_failure)?,
+                    .map_err(app_failure)?,
             )
         }
         ProcessingCommand::LocalTranscript { request } => serde_json::to_vec(
@@ -779,6 +795,7 @@ async fn execute_command(
         kind: FailureKind::Manual,
         code: "invalid_business_result".into(),
         task_id: None,
+        details: None,
     })
 }
 
@@ -787,6 +804,9 @@ fn speech_for_job(
     job: &ProcessingJob,
     config: &WhisperConfig,
 ) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
+    if let Some(provider) = app.configured_file_speech() {
+        return Ok(provider);
+    }
     #[cfg(windows)]
     {
         crate::windows_chunk_factory::provider(app, job, config)

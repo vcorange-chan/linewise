@@ -72,11 +72,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if replay.is_some() && config.is_some() {
         return Err("--replay and --config are mutually exclusive".into());
     }
+    let mut speech = None;
     let provider: Arc<dyn RawProvider> = if let Some(path) = config {
         let config = serde_json::from_slice(&std::fs::read(path)?)
             .map_err(|_| "invalid provider configuration")?;
-        linewise_bootstrap::http_provider(config, Arc::new(linewise_providers::config::EnvSecrets))
-            .map_err(std::io::Error::other)?
+        let (config, speech_settings) =
+            linewise_bootstrap::speech_services::split_runtime_config(config)?;
+        let secrets = Arc::new(linewise_providers::config::EnvSecrets);
+        speech = Some(Arc::new(
+            linewise_bootstrap::speech_services::SpeechRuntime::build(
+                speech_settings,
+                secrets.clone(),
+            )?,
+        ));
+        linewise_bootstrap::http_provider(config, secrets).map_err(std::io::Error::other)?
     } else if let Some(path) = replay {
         let responses: Vec<Value> = serde_json::from_slice(&std::fs::read(path)?)?;
         Arc::new(ReplayProvider {
@@ -90,11 +99,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         Arc::new(UnconfiguredProvider)
     };
-    let app = assemble(defaults::sqlite(db.ok_or("--db required")?, provider)?);
+    let app = assemble(defaults::sqlite(
+        db.ok_or("--db required")?,
+        provider.clone(),
+    )?);
     let events = app.event_log();
-    let mut runtime = ProcessingRuntime::start(app, format!("headless-{}", std::process::id()))
-        .map_err(io::Error::other)?;
+    let owner = format!("headless-{}", std::process::id());
+    let mut runtime = if speech.is_some() {
+        ProcessingRuntime::start_suspended(app, owner)
+    } else {
+        ProcessingRuntime::start(app, owner)
+    }
+    .map_err(io::Error::other)?;
     let handle = runtime.handle();
+    if let Some(speech) = speech {
+        futures::executor::block_on(handle.replace_services(provider, speech))
+            .map_err(io::Error::other)?;
+    }
     let input: Box<dyn BufRead> = if let Some(path) = script {
         Box::new(io::BufReader::new(std::fs::File::open(path)?))
     } else {
@@ -162,6 +183,42 @@ async fn dispatch(
     params: Value,
 ) -> Result<Value, String> {
     match method {
+        "speech_service_presets" => {
+            serde_json::to_value(linewise_bootstrap::speech_services::speech_service_presets()?)
+                .map_err(|_| "speech.invalid_response".into())
+        }
+        "start_dictation" => Ok(json!(handle.start_dictation()?)),
+        "append_dictation_audio" => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Input {
+                session_id: String,
+                pcm: Vec<u8>,
+            }
+            let input: Input = parse(params)?;
+            handle.append_dictation_audio(&input.session_id, input.pcm)?;
+            Ok(Value::Null)
+        }
+        "finish_dictation" | "cancel_dictation" | "dictation_events" => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Input {
+                session_id: String,
+            }
+            let input: Input = parse(params)?;
+            match method {
+                "finish_dictation" => {
+                    handle.finish_dictation(&input.session_id)?;
+                    Ok(Value::Null)
+                }
+                "cancel_dictation" => {
+                    handle.cancel_dictation(&input.session_id)?;
+                    Ok(Value::Null)
+                }
+                _ => serde_json::to_value(handle.dictation_events(&input.session_id)?)
+                    .map_err(|_| "speech.invalid_response".into()),
+            }
+        }
         "service_presets" => serde_json::to_value(linewise_providers::catalog::service_presets())
             .map_err(|_| "models.invalid_response".into()),
         "discover_service_models" => {

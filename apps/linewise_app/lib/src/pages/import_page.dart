@@ -23,7 +23,7 @@ class _ImportPageState extends State<ImportPage> {
     return WorkspacePage(
       title: '导入素材',
       children: [
-        const Text('素材与学习记录保存在本机。视频不会上传；联网整理只发送文稿。'),
+        const Text('素材与学习记录保存在本机。'),
         const SizedBox(height: 18),
         DropdownButtonFormField<String>(
           initialValue: _language,
@@ -106,16 +106,11 @@ class _ImportPageState extends State<ImportPage> {
                         if (mounted) widget.nav.push(ShellPageId.progress);
                       }
                     : null,
-                child: const Text('无字幕 · 本地识别'),
+                child: const Text('无字幕 · 语音识别'),
               ),
             ],
           ),
-          Text(
-            Platform.isAndroid
-                ? '请先在设置中导入本地识别模型，并配置分句服务。'
-                : '请先在设置中指定识别程序和模型，并配置分句服务。',
-          ),
-          const Text('本地模型负责语音识别；整理为课程句子还需要所配置的服务。请先保存设置，再开始长素材识别。'),
+          const Text('请先在设置中选择语音识别方式，并配置文稿服务。'),
         ],
         const SizedBox(height: 24),
         Row(

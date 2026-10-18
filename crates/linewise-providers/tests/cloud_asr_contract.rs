@@ -1,0 +1,607 @@
+#![cfg(feature = "http")]
+use futures::executor::block_on;
+use linewise_core::{cachekey::content_hash, Subtitle};
+use linewise_providers::{
+    cloud_asr::{
+        cloud_asr_presets, cloud_asr_provider, extract_cloud_asr_error, CloudAsrConfig,
+        CloudAsrKind,
+    },
+    config::MemorySecrets,
+    transport::{DispatchCapability, RawProvider},
+    ProviderError,
+};
+use serde_json::json;
+use std::{
+    fs,
+    io::{Read, Write},
+    net::TcpListener,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc, Arc,
+    },
+    time::Duration,
+};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+struct Audio {
+    directory: PathBuf,
+    path: PathBuf,
+    bytes: Vec<u8>,
+}
+impl Audio {
+    fn new() -> Self {
+        let directory = std::env::temp_dir().join(format!(
+            "linewise-cloud-asr-{}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&directory).unwrap();
+        let path = directory.join("private-local-course-name.wav");
+        let bytes = b"RIFF-contract-fixture-WAVE-exact-PCM-bytes".to_vec();
+        fs::write(&path, &bytes).unwrap();
+        Self {
+            directory,
+            path,
+            bytes,
+        }
+    }
+    fn request(&self) -> Vec<u8> {
+        serde_json::to_vec(
+            &json!({"operation":"transcribe_audio","audio_path":self.path,
+            "source_hash":content_hash(&self.bytes),"language":"en-US"}),
+        )
+        .unwrap()
+    }
+}
+impl Drop for Audio {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.directory);
+    }
+}
+fn config(kind: CloudAsrKind, endpoint: String) -> CloudAsrConfig {
+    CloudAsrConfig {
+        provider: kind,
+        endpoint,
+        model: match kind {
+            CloudAsrKind::OpenAiWhisper => "whisper-1",
+            CloudAsrKind::ElevenLabs => "scribe_v2",
+            CloudAsrKind::DoubaoStreamingFile => "bigmodel",
+        }
+        .into(),
+        credential_ref: "immutable-key-version-1".into(),
+        timeout_ms: 2000,
+    }
+}
+fn provider(config: CloudAsrConfig) -> Arc<dyn RawProvider> {
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets
+        .insert(
+            "immutable-key-version-1".into(),
+            "contract-secret-only".into(),
+        )
+        .unwrap();
+    cloud_asr_provider(config, secrets).unwrap()
+}
+fn server(
+    status: u16,
+    raw: &[u8],
+    drop_reply: bool,
+) -> (String, mpsc::Receiver<Vec<u8>>, std::thread::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("http://{}/transcriptions", listener.local_addr().unwrap());
+    let raw = raw.to_vec();
+    let (tx, rx) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut incoming = Vec::new();
+        let mut buffer = [0u8; 8192];
+        loop {
+            let n = socket.read(&mut buffer).unwrap();
+            assert_ne!(n, 0, "multipart must finish before socket closes");
+            incoming.extend_from_slice(&buffer[..n]);
+            if let Some(end) = incoming.windows(4).position(|w| w == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&incoming[..end]);
+                let size = head
+                    .lines()
+                    .find_map(|line| {
+                        let (key, value) = line.split_once(':')?;
+                        key.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().unwrap())
+                    })
+                    .expect("streaming multipart has known content length");
+                if incoming.len() == end + 4 + size {
+                    break;
+                }
+                assert!(incoming.len() < end + 4 + size);
+            }
+        }
+        tx.send(incoming).unwrap();
+        if !drop_reply {
+            write!(socket, "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n", raw.len()).unwrap();
+            socket.write_all(&raw).unwrap();
+        }
+        // A second dispatch would be an observable connection; this adapter
+        // must return one outcome, never retry after reading a response/drop.
+        drop(socket);
+        listener.set_nonblocking(true).unwrap();
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    });
+    (endpoint, rx, handle)
+}
+fn openai_raw() -> Vec<u8> {
+    br#"{ "language":"english", "duration":1.5,"text":"Hello world.","segments":[{"start":0.1,"end":1.5,"text":"Hello world."}],"words":[{"start":0.1,"end":0.5,"word":"Hello"},{"start":0.6,"end":1.5,"word":"world."}] }"#.to_vec()
+}
+fn eleven_raw() -> Vec<u8> {
+    br#"{"language_code":"eng","language_probability":0.99,"text":"Hello world.","words":[{"text":"Hello","start":0.1,"end":0.5,"type":"word","logprob":-0.2},{"text":" ","start":0.5,"end":0.6,"type":"spacing"},{"text":"world.","start":0.6,"end":1.5,"type":"word","logprob":-0.1}]}"#.to_vec()
+}
+
+#[test]
+fn both_multipart_protocols_preserve_wire_before_request_bound_decode() {
+    for (kind, raw) in [
+        (CloudAsrKind::OpenAiWhisper, openai_raw()),
+        (CloudAsrKind::ElevenLabs, eleven_raw()),
+    ] {
+        let audio = Audio::new();
+        let input = audio.request();
+        let (url, incoming, server) = server(200, &raw, false);
+        let provider = provider(config(kind, url));
+        assert_eq!(provider.capability(), DispatchCapability::External);
+        let saved = block_on(provider.send("task-original", &input)).unwrap();
+        assert_eq!(saved, raw); // Exact envelope, spacing and all; no early semantic parse.
+        let wire = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let header_end = wire.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let headers = String::from_utf8_lossy(&wire[..header_end]).to_ascii_lowercase();
+        assert!(headers.starts_with("post /transcriptions http/1.1"));
+        assert!(headers.contains("content-type: multipart/form-data; boundary="));
+        let body = String::from_utf8_lossy(&wire[header_end + 4..]);
+        assert!(body.contains("filename=\"audio.wav\""));
+        assert!(!body.contains("private-local-course-name"));
+        assert!(wire
+            .windows(audio.bytes.len())
+            .any(|part| part == audio.bytes));
+        match kind {
+            CloudAsrKind::OpenAiWhisper => {
+                assert!(headers.contains("authorization: bearer contract-secret-only"));
+                assert!(!headers.contains("xi-api-key"));
+                assert!(body.contains("name=\"model\"\r\n\r\nwhisper-1"));
+                assert!(body.contains("name=\"response_format\"\r\n\r\nverbose_json"));
+                assert_eq!(
+                    body.matches("name=\"timestamp_granularities[]\"").count(),
+                    2
+                );
+                assert!(body.contains("name=\"language\"\r\n\r\nen"));
+            }
+            CloudAsrKind::ElevenLabs => {
+                assert!(headers.contains("xi-api-key: contract-secret-only"));
+                assert!(!headers.contains("authorization:"));
+                assert!(body.contains("name=\"model_id\"\r\n\r\nscribe_v2"));
+                assert!(body.contains("name=\"timestamps_granularity\"\r\n\r\nword"));
+                assert!(body.contains("name=\"webhook\"\r\n\r\nfalse"));
+            }
+            CloudAsrKind::DoubaoStreamingFile => {
+                unreachable!("only multipart fixtures in this test")
+            }
+        }
+        server.join().unwrap();
+        fs::remove_file(&audio.path).unwrap(); // Replay cannot require the uploaded file.
+        let subtitle: Subtitle =
+            serde_json::from_slice(&provider.decode_response_for(&input, &saved).unwrap()).unwrap();
+        assert_eq!(subtitle.lang, "en-US");
+        assert_eq!(
+            subtitle
+                .cues
+                .iter()
+                .map(|c| c.text.as_str())
+                .collect::<String>(),
+            "Hello world."
+        );
+        let words = subtitle
+            .cues
+            .iter()
+            .flat_map(|c| &c.words)
+            .collect::<Vec<_>>();
+        assert_eq!(words.len(), 2);
+        assert_eq!((words[0].start_ms, words[1].end_ms), (100, 1500));
+        assert!(words.iter().all(|w| w.confidence.is_none())); // logprob is NOT a probability.
+    }
+}
+
+#[test]
+fn invalid_success_body_is_saved_but_decode_rejects_without_a_second_send() {
+    let audio = Audio::new();
+    let raw = b"{bad-json-but-HTTP-success}";
+    let (url, incoming, server) = server(200, raw, false);
+    let provider = provider(config(CloudAsrKind::OpenAiWhisper, url));
+    let input = audio.request();
+    let saved = block_on(provider.send("raw-first", &input)).unwrap();
+    assert_eq!(saved, raw);
+    assert!(provider.decode_response_for(&input, &saved).is_err());
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn post_upload_unknowns_never_become_retryable_and_errors_are_redacted() {
+    for (status, drop_reply) in [
+        (503, false),
+        (408, false),
+        (307, false),
+        (200, true),
+        (401, false),
+        (429, false),
+    ] {
+        let audio = Audio::new();
+        let (url, incoming, server) = server(
+            status,
+            b"provider-private-body contract-secret-only",
+            drop_reply,
+        );
+        let provider = provider(config(CloudAsrKind::ElevenLabs, url));
+        let error = block_on(provider.send("same-paid-task", &audio.request())).unwrap_err();
+        match status {
+            401 => assert!(matches!(
+                error,
+                ProviderError::RejectedPermanent { code: 401, .. }
+            )),
+            429 => assert!(matches!(error, ProviderError::RateLimited { .. })),
+            _ => assert_eq!(
+                error,
+                ProviderError::Ambiguous {
+                    task_ref: "same-paid-task".into()
+                }
+            ),
+        }
+        let display = format!("{error:?}");
+        assert!(!display.contains("contract-secret-only"));
+        if status == 401 {
+            assert!(display.contains("provider-private-body"));
+        }
+        incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn public_error_projection_preserves_vendor_reasons_and_redacts_only_credentials() {
+    for (status, raw, code, message) in [
+        (
+            400,
+            json!({"error":{"code":"model_not_found","message":"模型不存在","request_id":"req-model"}}),
+            "model_not_found",
+            "模型不存在",
+        ),
+        (
+            429,
+            json!({"detail":{"status":"quota_exceeded","message":"余额不足；请充值"}}),
+            "quota_exceeded",
+            "余额不足；请充值",
+        ),
+        (
+            429,
+            json!({"error":{"code":"rate_limit_exceeded","message":"请求频率过高"}}),
+            "rate_limit_exceeded",
+            "请求频率过高",
+        ),
+    ] {
+        let details = extract_cloud_asr_error(
+            status,
+            &serde_json::to_vec(&raw).unwrap(),
+            Some("header-request-id"),
+            &[],
+        );
+        assert_eq!(details.http_status, status);
+        assert_eq!(details.vendor_code.as_deref(), Some(code));
+        assert_eq!(details.message, message);
+        assert_eq!(details.request_id.as_deref(), Some("header-request-id"));
+    }
+    let raw = json!({"error":{"code":"invalid_api_key","message":"Wrong contract-secret-only; Authorization: Bearer other-secret\nxi-api-key: third-secret\n余额不足","request_id":"req-clean"},"api_key":"never-copy-this-field"});
+    let details = extract_cloud_asr_error(
+        401,
+        &serde_json::to_vec(&raw).unwrap(),
+        None,
+        &["contract-secret-only"],
+    );
+    let public = serde_json::to_string(&details).unwrap();
+    for secret in [
+        "contract-secret-only",
+        "other-secret",
+        "third-secret",
+        "never-copy-this-field",
+    ] {
+        assert!(!public.contains(secret));
+    }
+    assert!(details.message.contains("余额不足"));
+    assert_eq!(details.request_id.as_deref(), Some("req-clean"));
+    let plain = extract_cloud_asr_error(502, b"Upstream unavailable", None, &[]);
+    assert_eq!(plain.message, "Upstream unavailable");
+    assert_eq!(plain.http_status, 502);
+}
+
+#[test]
+fn detailed_send_keeps_rate_limit_or_unknown_class_and_real_vendor_reason() {
+    for status in [429, 503] {
+        let audio = Audio::new();
+        let raw = serde_json::to_vec(&json!({"detail":{"status":"quota_exceeded","message":"余额不足；contract-secret-only 不得显示"},"request_id":"service-original-id"})).unwrap();
+        let (url, incoming, server) = server(status, &raw, false);
+        let asr = provider(config(CloudAsrKind::ElevenLabs, url));
+        let failure =
+            block_on(asr.send_detailed("original-detailed-task", &audio.request())).unwrap_err();
+        if status == 429 {
+            assert!(matches!(failure.error, ProviderError::RateLimited { .. }));
+        } else {
+            assert_eq!(
+                failure.error,
+                ProviderError::Ambiguous {
+                    task_ref: "original-detailed-task".into()
+                }
+            );
+        }
+        let details = failure.details.unwrap();
+        assert_eq!(details.http_status, status);
+        assert_eq!(details.vendor_code.as_deref(), Some("quota_exceeded"));
+        assert!(details.message.contains("余额不足"));
+        assert!(!details.message.contains("contract-secret-only"));
+        assert_eq!(details.request_id.as_deref(), Some("service-original-id"));
+        incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        server.join().unwrap();
+    }
+}
+
+#[test]
+fn unavailable_changed_oversized_audio_and_missing_key_are_not_sent() {
+    let audio = Audio::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let spec = config(
+        CloudAsrKind::OpenAiWhisper,
+        format!("http://{}/upload", listener.local_addr().unwrap()),
+    );
+    let asr = provider(spec.clone());
+    let input = audio.request();
+    fs::write(&audio.path, b"changed").unwrap();
+    assert!(matches!(
+        block_on(asr.send("changed", &input)),
+        Err(ProviderError::NotSent { .. })
+    ));
+    fs::File::create(&audio.path)
+        .unwrap()
+        .set_len(25_000_001)
+        .unwrap();
+    let too_large = block_on(asr.send("large", &input)).unwrap_err();
+    assert!(format!("{too_large:?}").contains("asr.file_exceeds_upload_limit"));
+    // The same 25 MB + 1 zero-filled local file is below Eleven's real bound.
+    // Its intentionally wrong digest must be rejected after bounded streaming,
+    // rather than reusing OpenAI's smaller upload limit or sending any bytes.
+    let eleven = provider(config(
+        CloudAsrKind::ElevenLabs,
+        format!("http://{}/upload", listener.local_addr().unwrap()),
+    ));
+    let changed = block_on(eleven.send("eleven-changed", &input)).unwrap_err();
+    assert!(format!("{changed:?}").contains("asr.source_changed"));
+    fs::remove_file(&audio.path).unwrap();
+    assert!(matches!(
+        block_on(asr.send("missing", &input)),
+        Err(ProviderError::NotSent { .. })
+    ));
+    let provider = cloud_asr_provider(spec, Arc::new(MemorySecrets::default())).unwrap();
+    assert!(matches!(
+        block_on(provider.send("no-key", &input)),
+        Err(ProviderError::NotSent { .. })
+    ));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
+fn decoder_keeps_valid_segments_but_rejects_language_or_cue_boundary_corruption() {
+    let audio = Audio::new();
+    let provider = provider(config(
+        CloudAsrKind::OpenAiWhisper,
+        "https://example.invalid/upload".into(),
+    ));
+    let input = audio.request();
+    let mut raw: serde_json::Value = serde_json::from_slice(&openai_raw()).unwrap();
+    raw["words"][0]["start"] = json!(-0.2);
+    let decoded = provider
+        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+        .unwrap();
+    let subtitle: Subtitle = serde_json::from_slice(&decoded).unwrap();
+    assert_eq!(subtitle.cues[0].text, "Hello world.");
+    assert!(subtitle.cues[0].words.is_empty());
+    raw["segments"][0]["end"] = json!(0.05);
+    assert!(provider
+        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+        .is_err());
+    raw = serde_json::from_slice(&openai_raw()).unwrap();
+    raw["language"] = json!("chinese");
+    assert_eq!(
+        provider
+            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+            .unwrap_err(),
+        "asr.language_mismatch"
+    );
+}
+
+#[test]
+fn constructor_is_offline_and_identity_binds_protocol_model_endpoint_and_key_reference() {
+    let base = config(
+        CloudAsrKind::ElevenLabs,
+        "https://example.invalid/transcribe".into(),
+    );
+    let identity = provider(base.clone()).identity().to_owned();
+    assert_eq!(provider(base.clone()).identity(), identity);
+    for change in 0..3 {
+        let mut config = base.clone();
+        match change {
+            0 => config.model = "scribe_v1".into(),
+            1 => config.endpoint.push_str("/other"),
+            _ => config.credential_ref = "new-version".into(),
+        }
+        assert_ne!(
+            cloud_asr_provider(config, Arc::new(MemorySecrets::default()))
+                .unwrap()
+                .identity(),
+            identity
+        );
+    }
+    let mut bad = base;
+    bad.endpoint = "http://example.invalid/insecure".into();
+    assert!(cloud_asr_provider(bad, Arc::new(MemorySecrets::default())).is_err());
+    assert!(!identity.contains("contract-secret-only"));
+}
+
+fn pcm_wave(audio: &mut Audio) {
+    let pcm = vec![17u8; 6400]; // Exactly 200 ms of real input bytes, no model.
+    let mut wave = b"RIFF".to_vec();
+    wave.extend_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
+    wave.extend_from_slice(b"WAVEfmt ");
+    wave.extend_from_slice(&16u32.to_le_bytes());
+    wave.extend_from_slice(&1u16.to_le_bytes());
+    wave.extend_from_slice(&1u16.to_le_bytes());
+    wave.extend_from_slice(&16000u32.to_le_bytes());
+    wave.extend_from_slice(&32000u32.to_le_bytes());
+    wave.extend_from_slice(&2u16.to_le_bytes());
+    wave.extend_from_slice(&16u16.to_le_bytes());
+    wave.extend_from_slice(b"data");
+    wave.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+    wave.extend_from_slice(&pcm);
+    fs::write(&audio.path, &wave).unwrap();
+    audio.bytes = wave;
+}
+fn doubao_reply() -> Vec<u8> {
+    let payload = br#"{"audio_info":{"duration":200},"result":{"text":"Hello.","utterances":[{"text":"Hello.","start_time":0,"end_time":200,"definite":true,"words":[{"text":"Hello.","start_time":0,"end_time":200}]}]}}"#;
+    let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gzip.write_all(payload).unwrap();
+    let compressed = gzip.finish().unwrap();
+    let mut reply = vec![0x11, 0x93, 0x11, 0]; // full server / final+seq / JSON gzip
+    reply.extend_from_slice(&(-1i32).to_be_bytes());
+    reply.extend_from_slice(&(compressed.len() as u32).to_be_bytes());
+    reply.extend_from_slice(&compressed);
+    reply
+}
+#[test]
+fn doubao_local_file_ws_sends_official_binary_frames_and_saves_exact_gzip_final() {
+    use tungstenite::handshake::server::{Request, Response};
+    let mut audio = Audio::new();
+    pcm_wave(&mut audio);
+    let input = audio.request();
+    let pcm = audio.bytes[44..].to_vec();
+    let reply = doubao_reply();
+    let saved_reply = reply.clone();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!(
+        "ws://{}/api/v3/sauc/bigmodel_async",
+        listener.local_addr().unwrap()
+    );
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut ws = tungstenite::accept_hdr(stream, |request: &Request, response: Response| {
+            assert_eq!(request.headers()["X-Api-Key"], "contract-secret-only");
+            assert_eq!(
+                request.headers()["X-Api-Resource-Id"],
+                "volc.seedasr.sauc.duration"
+            );
+            assert_eq!(request.headers()["X-Api-Request-Id"], "original-file-task");
+            Ok(response)
+        })
+        .unwrap();
+        let tungstenite::Message::Binary(config) = ws.read().unwrap() else {
+            panic!("binary full request required")
+        };
+        assert_eq!(&config[..4], &[0x11, 0x10, 0x10, 0]);
+        let value: serde_json::Value = serde_json::from_slice(&config[8..]).unwrap();
+        assert_eq!(
+            value["audio"],
+            json!({"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":1})
+        );
+        assert_eq!(value["request"]["model_name"], "bigmodel");
+        assert_eq!(value["request"]["result_type"], "full");
+        assert!(!String::from_utf8_lossy(&config).contains("private-local-course"));
+        let tungstenite::Message::Binary(audio) = ws.read().unwrap() else {
+            panic!("binary audio required")
+        };
+        assert_eq!(&audio[..4], &[0x11, 0x22, 0, 0]); // This is the actual last packet.
+        assert_eq!(&audio[8..], pcm);
+        ws.send(tungstenite::Message::Binary(reply.into())).unwrap();
+    });
+    let spec = config(CloudAsrKind::DoubaoStreamingFile, endpoint);
+    let asr = provider(spec.clone());
+    assert_eq!(asr.capability(), DispatchCapability::External);
+    let raw = block_on(asr.send("original-file-task", &input)).unwrap();
+    assert_eq!(raw, saved_reply);
+    server.join().unwrap();
+    fs::remove_file(&audio.path).unwrap();
+    // Neither file nor key is required to replay a successful saved response.
+    let reader = cloud_asr_provider(spec, Arc::new(MemorySecrets::default())).unwrap();
+    let subtitle: Subtitle =
+        serde_json::from_slice(&reader.decode_response_for(&input, &raw).unwrap()).unwrap();
+    assert_eq!(subtitle.cues[0].text, "Hello.");
+    assert_eq!(subtitle.cues[0].end_ms, 200);
+    assert!(subtitle.cues[0].words[0].confidence.is_none());
+    assert_eq!(subtitle.lang, "en-US");
+}
+
+#[test]
+fn doubao_file_disconnect_is_unknown_and_catalog_contains_only_real_transports() {
+    let mut audio = Audio::new();
+    pcm_wave(&mut audio);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("ws://{}/stream", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut socket = tungstenite::accept(stream).unwrap();
+        socket.read().unwrap();
+        socket.read().unwrap();
+        socket.close(None).unwrap(); // EOF is NOT a successful final transcript.
+    });
+    let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
+    assert_eq!(
+        block_on(asr.send("same-unknown", &audio.request())).unwrap_err(),
+        ProviderError::Ambiguous {
+            task_ref: "same-unknown".into()
+        }
+    );
+    server.join().unwrap();
+    let choices = cloud_asr_presets();
+    assert_eq!(choices.len(), 4); // Three providers; both supported Scribe file models.
+    for choice in choices {
+        assert!(matches!(
+            choice.provider_id,
+            "openai" | "elevenlabs" | "doubao"
+        ));
+        let built = cloud_asr_provider(
+            CloudAsrConfig {
+                provider: choice.provider,
+                endpoint: choice.endpoint.into(),
+                model: choice.model.into(),
+                credential_ref: "later-key".into(),
+                timeout_ms: 5000,
+            },
+            Arc::new(MemorySecrets::default()),
+        );
+        assert!(built.is_ok()); // Construction is offline, without a key.
+        if choice.provider_id == "doubao" {
+            assert_eq!(choice.transport, "paced_websocket_file");
+            assert!(choice.max_file_bytes.is_none());
+        }
+    }
+}

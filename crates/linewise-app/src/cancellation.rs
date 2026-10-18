@@ -1,6 +1,6 @@
 //! 独立读取端供FFI取消使用；不等待持有App的长处理锁。
 use linewise_providers::{
-    transport::{DispatchCapability, RawProvider},
+    transport::{DispatchCapability, ProviderFailure, RawProvider},
     ProviderError,
 };
 use std::sync::{
@@ -57,6 +57,16 @@ impl RawProvider for CancellationGuardProvider {
             return Err(ProviderError::Cancelled);
         }
         self.provider.send(task_id, request).await
+    }
+    async fn send_detailed(
+        &self,
+        task_id: &str,
+        request: &[u8],
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        if self.token.is_cancelled() {
+            return Err(ProviderError::Cancelled.into());
+        }
+        self.provider.send_detailed(task_id, request).await
     }
     async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
         if self.token.is_cancelled() {

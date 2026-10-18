@@ -1,0 +1,249 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:linewise_app/src/pages/settings_page.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/ui.dart';
+
+class _CatalogApi implements WorkspaceApi, SpeechServiceCatalog {
+  int catalogCalls = 0;
+  int configureCalls = 0;
+  bool failCatalog = false;
+
+  @override
+  Future<List<Map<String, dynamic>>> speechServicePresets() async {
+    catalogCalls++;
+    if (failCatalog) throw StateError('synthetic-secret-must-not-be-shown');
+    return [
+      {
+        'id': 'fixture-cloud',
+        'label': '测试语音供应商',
+        'file_models': ['file-model'],
+        'realtime_models': ['live-model'],
+        'credential_fields': [
+          {'id': 'api_key', 'label': '语音测试密钥'},
+        ],
+        'option_fields': <dynamic>[],
+        'file_endpoint': 'https://fixture.invalid/file',
+        'realtime_endpoint': 'wss://fixture.invalid/live',
+      },
+    ];
+  }
+
+  @override
+  Future<void> configure(
+    Map<String, dynamic> config,
+    Map<String, String> keys,
+  ) async {
+    configureCalls++;
+  }
+
+  @override
+  Future<void> open(String _) async {}
+  @override
+  Future<dynamic> query(Map<String, dynamic> _) async => <dynamic>[];
+  @override
+  Future<dynamic> write(PendingWrite _) async =>
+      throw StateError('No dispatch expected');
+}
+
+Map<String, dynamic> _speech() => {
+  'schema_version': 1,
+  'profiles': [
+    for (final kind in ['file', 'live'])
+      {
+        'id': kind,
+        'provider_id': 'fixture-cloud',
+        'model': '$kind-model',
+        'credential_refs': {'api_key': '$kind-key'},
+        'options': <String, dynamic>{},
+      },
+  ],
+  'routes': {
+    'file_asr': {'kind': 'cloud', 'profile_id': 'file'},
+    'dictation_asr': {'kind': 'cloud', 'profile_id': 'live'},
+  },
+};
+
+class _Controller extends WorkspaceController {
+  _Controller(_CatalogApi api, {Future<Map<String, String>> Function()? keys})
+    : super(
+        api: api,
+        root: Directory('build/test-speech-settings-ui'),
+        outbox: RequestOutbox(
+          Directory('build/test-speech-settings-ui/outbox'),
+          newId: () => 'unused',
+        ),
+        loadSecrets:
+            keys ??
+            () async => {
+              'chat-key': 'chat-secret',
+              'file-key': 'file-secret',
+              'live-key': 'live-secret',
+            },
+      ) {
+    ready = true;
+    serviceSettingsLoaded = true;
+    learningSettingsLoaded = true;
+    serviceConfig = {
+      'profiles': [
+        {
+          'id': 'chat',
+          'endpoint': 'https://fixture.invalid/chat/completions',
+          'model': 'chat-model',
+          'credential_ref': 'chat-key',
+        },
+      ],
+      'routes': {'group_fragments': 'chat'},
+      'speech': _speech(),
+    };
+    preferences = {
+      'whisper_model': 'saved-local',
+      'unrendered_setting': 'preserve',
+    };
+  }
+
+  Map<String, dynamic>? saved;
+  Map<String, String>? savedKeys;
+  Map<String, dynamic>? savedPreferences;
+
+  @override
+  Future<void> saveSettings(
+    Map<String, dynamic> config,
+    Map<String, String> keys,
+    Map<String, dynamic> prefs,
+  ) async {
+    saved = jsonDecode(jsonEncode(config)) as Map<String, dynamic>;
+    savedKeys = Map.from(keys);
+    savedPreferences = Map.from(prefs);
+    notice = '服务配置校验通过，设置已保存在这台设备。';
+  }
+}
+
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+Future<void> _show(WidgetTester tester, _Controller controller) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(1400, 6000);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: WorkspaceScope(notifier: controller, child: const SettingsPage()),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 1));
+  await tester.pumpAndSettle();
+}
+
+List<String?> _routeItems(WidgetTester tester, String operation) => [
+  for (final item
+      in tester
+          .widget<DropdownButtonFormField<String>>(
+            _key('speech-route-$operation'),
+          )
+          .items!)
+    item.value,
+];
+
+void main() {
+  testWidgets(
+    'two speech uses filter actual catalog capabilities and retain four text routes',
+    (tester) async {
+      final api = _CatalogApi();
+      final controller = _Controller(api);
+      await _show(tester, controller);
+      expect(api.catalogCalls, 1);
+      expect(
+        api.configureCalls,
+        0,
+        reason: 'Reading the offline catalog cannot configure or dispatch',
+      );
+      expect(_routeItems(tester, 'file_asr'), ['__local__', 'profile:file']);
+      expect(_routeItems(tester, 'dictation_asr'), [
+        '__disabled__',
+        'profile:live',
+      ]);
+      expect(find.text('整理句子'), findsOneWidget);
+      expect(find.text('文稿整理'), findsOneWidget);
+      expect(find.text('独立核对'), findsOneWidget);
+      expect(find.text('翻译'), findsOneWidget);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.saved!['speech'], _speech());
+      expect(controller.saved!['routes']['group_fragments'], 'chat');
+      expect(controller.savedKeys!['file-key'], 'file-secret');
+      expect(controller.savedKeys!['live-key'], 'live-secret');
+      expect(controller.savedPreferences!['unrendered_setting'], 'preserve');
+    },
+  );
+
+  testWidgets(
+    'catalog failure keeps existing speech and does not block saving text settings',
+    (tester) async {
+      final api = _CatalogApi()..failCatalog = true;
+      final controller = _Controller(api);
+      await _show(tester, controller);
+      expect(find.textContaining('语音服务目录暂时无法读取'), findsOneWidget);
+      expect(
+        find.textContaining('synthetic-secret-must-not-be-shown'),
+        findsNothing,
+      );
+      expect(
+        tester.widget<TextField>(_key('speech-model-file')).controller!.text,
+        'file-model',
+      );
+      await tester.enterText(_key('service-model-chat'), 'changed-chat-model');
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.saved!['profiles'][0]['model'], 'changed-chat-model');
+      expect(controller.saved!['speech'], _speech());
+      expect(api.configureCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'late secure read never replaces a speech key already edited or cleared',
+    (tester) async {
+      final gate = Completer<Map<String, String>>();
+      final controller = _Controller(_CatalogApi(), keys: () => gate.future);
+      await _show(tester, controller);
+      expect(
+        tester.widget<FilledButton>(_key('save-settings')).onPressed,
+        isNull,
+      );
+      await tester.enterText(_key('speech-key-file-api_key'), 'typed-new-key');
+      await tester.enterText(_key('speech-key-live-api_key'), 'temporary');
+      await tester.enterText(_key('speech-key-live-api_key'), '');
+      gate.complete({'file-key': 'late-old-key', 'live-key': 'late-other-key'});
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(_key('speech-key-file-api_key'))
+            .controller!
+            .text,
+        'typed-new-key',
+      );
+      expect(
+        tester
+            .widget<TextField>(_key('speech-key-live-api_key'))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      expect(
+        tester.widget<FilledButton>(_key('save-settings')).onPressed,
+        isNotNull,
+      );
+    },
+  );
+}

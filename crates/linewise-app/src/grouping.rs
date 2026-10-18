@@ -755,6 +755,20 @@ mod tests {
     }
 
     #[test]
+    fn legacy_known_word_confidence_keeps_grouping_request_bytes() {
+        let mut input = subtitle(1);
+        input.cues[0].text = "one".into();
+        input.cues[0].words = serde_json::from_slice(
+            br#"[{"start_ms":0,"end_ms":900,"text":"one","confidence":0.875}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            old_cue_request(&input),
+            br#"{"operation":"group_fragments","processing_version":1,"language":"en","cues":[{"id":0,"start_ms":0,"end_ms":900,"text":"one","words":[{"start_ms":0,"end_ms":900,"text":"one","confidence":0.875}]}]}"#,
+        );
+    }
+
+    #[test]
     fn unicode_and_paragraph_windows_are_an_exact_partition_and_reject_one_giant_grapheme() {
         let source = "段落🙂👨‍👩‍👧‍👦e\u{301}。\r\n\r\n".repeat(1100);
         let windows = text_windows(&source).unwrap();

@@ -10,6 +10,7 @@ class _SettingsApi implements WorkspaceApi {
   var calls = 0;
   var configureCalls = 0;
   Map<String, String> configuredKeys = {};
+  Map<String, dynamic> configuredConfig = {};
   @override
   Future<void> open(String _) async {}
   @override
@@ -18,6 +19,7 @@ class _SettingsApi implements WorkspaceApi {
     Map<String, String> secrets,
   ) async {
     configureCalls++;
+    configuredConfig = Map.from(config);
     configuredKeys = Map.from(secrets);
     if (failing) throw StateError('injected runtime failure');
   }
@@ -47,6 +49,63 @@ class _SettingsApi implements WorkspaceApi {
 }
 
 void main() {
+  test(
+    'cold start combines optional speech without rewriting either saved domain',
+    () async {
+      final parent = await Directory('build/test-settings')
+          .create(recursive: true);
+      final root = await parent.createTemp('speech-start-');
+      final file = File('${root.path}/settings.json');
+      final speech = {
+        'schema_version': 1,
+        'profiles': [
+          {
+            'id': 'speech-saved',
+            'provider_id': 'fixture-provider',
+            'model': 'fixture-file',
+            'credential_refs': {'api_key': 'speech-version'},
+            'options': <String, dynamic>{},
+          },
+        ],
+        'routes': {
+          'file_asr': {'kind': 'cloud', 'profile_id': 'speech-saved'},
+          'dictation_asr': {'kind': 'disabled'},
+        },
+      };
+      final body = jsonEncode({
+        'services': {'profiles': [], 'routes': {}},
+        'preferences': {'whisper_model': 'old-local'},
+        'speech': speech,
+      });
+      await file.writeAsString(body, flush: true);
+      final api = _SettingsApi()..failing = false;
+      final workspace = WorkspaceController(
+        api: api,
+        root: root,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => 'unused',
+        ),
+        loadSecrets: () async => {'speech-version': 'synthetic-speech-secret'},
+      );
+      try {
+        await workspace.start();
+        expect(workspace.serviceConfig['speech'], speech);
+        expect(api.configuredConfig['speech'], speech);
+        expect(api.configuredConfig['profiles'], isEmpty);
+        expect(api.configuredKeys['speech-version'], 'synthetic-speech-secret');
+        expect(workspace.preferences['whisper_model'], 'old-local');
+        expect(await file.readAsString(), body);
+        expect(api.configureCalls, 1);
+      } finally {
+        workspace.dispose();
+        await file.delete();
+        final outbox = Directory('${root.path}/outbox');
+        if (await outbox.exists()) await outbox.delete();
+        await root.delete();
+      }
+    },
+  );
   test('saved service settings and immutable key reference survive a fresh controller', () async {
     final parent = await Directory('build/test-settings')
         .create(recursive: true);

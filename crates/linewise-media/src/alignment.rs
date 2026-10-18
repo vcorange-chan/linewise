@@ -152,8 +152,9 @@ pub fn parse_alignment_response(
                 let mut cursor = 0;
                 for word in &cue.words {
                     if word.text.trim().is_empty()
-                        || !word.confidence.is_finite()
-                        || !(0.5..=1.0).contains(&word.confidence)
+                        || word
+                            .confidence
+                            .is_none_or(|value| !value.is_finite() || !(0.5..=1.0).contains(&value))
                     {
                         return Err(MediaError::Invalid(
                             "missing or low-confidence aligned word evidence",

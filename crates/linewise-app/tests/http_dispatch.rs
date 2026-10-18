@@ -88,13 +88,18 @@ fn fixture(
     (provider, calls, worker)
 }
 fn path() -> PathBuf {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/http-dispatch-tests");
     std::fs::create_dir_all(&root).unwrap();
-    root.join(format!("{}-{nonce}.sqlite", std::process::id()))
+    root.join(format!(
+        "{}-{nonce}-{}.sqlite",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
 }
 #[test]
 fn explicit_429_receipt_survives_restart_and_user_retry_persists_wire_original() {
@@ -114,10 +119,13 @@ fn explicit_429_receipt_survives_restart_and_user_retry_persists_wire_original()
         "task-http",
         REQUEST,
     ));
-    assert!(matches!(
-        result,
-        Err(AppError::Provider(ProviderError::RateLimited { .. }))
-    ));
+    let Err(AppError::ProviderDetailed(failure)) = result else {
+        panic!("rate-limit response must retain its public vendor details: {result:?}");
+    };
+    assert!(matches!(failure.error, ProviderError::RateLimited { .. }));
+    let details = failure.details.unwrap();
+    assert_eq!(details.http_status, 429);
+    assert_eq!(details.message, "rate limit");
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     assert!(stores
         .checkpoints

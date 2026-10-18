@@ -298,6 +298,7 @@ fn same_task_continues_prefix_after_uncertain_chunk_without_second_intent_or_leg
                 kind: FailureKind::Manual,
                 code: "controlled_interruption".into(),
                 task_id: Some(task.clone()),
+                details: None,
             },
         )
         .unwrap();

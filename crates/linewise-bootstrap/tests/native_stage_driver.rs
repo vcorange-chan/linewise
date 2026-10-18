@@ -932,6 +932,7 @@ fn rejected_complete_files_are_retained_and_quiescent_without_blocking_the_next_
                     kind: linewise_core::processing_queue::FailureKind::Manual,
                     code: "native_artifact_rejected".into(),
                     task_id: None,
+                    details: None,
                 },
             )
             .unwrap();

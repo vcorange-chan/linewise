@@ -33,11 +33,15 @@ fn source_words(sentence: &Sentence) -> Vec<SourceWord> {
     let words = word_segments(&sentence.raw_text);
     let mut evidence = Vec::new();
     for (index, word) in sentence.words.iter().enumerate() {
+        // A service may supply actual word times without a confidence score.
+        // Display still checks exact text and time consistency; this does not
+        // qualify unknown confidence for destructive audio editing.
         if word.start_ms >= word.end_ms
             || word.start_ms < sentence.start_ms
             || word.end_ms > sentence.end_ms
-            || !word.confidence.is_finite()
-            || !(0.0..=1.0).contains(&word.confidence)
+            || word
+                .confidence
+                .is_some_and(|value| !value.is_finite() || !(0.0..=1.0).contains(&value))
             || (index > 0 && sentence.words[index - 1].end_ms > word.start_ms)
         {
             return vec![];
@@ -222,7 +226,7 @@ mod tests {
                 start_ms,
                 end_ms,
                 text: text.into(),
-                confidence: 0.9,
+                confidence: Some(0.9),
             })
             .collect(),
             fidelity: Default::default(),
@@ -287,6 +291,23 @@ mod tests {
             .position(|p| p.active)
             .unwrap();
         assert!(first < second);
+    }
+    #[test]
+    fn unknown_confidence_uses_supplied_word_times_without_fabricating_a_score() {
+        let mut s = sentence();
+        for word in &mut s.words {
+            word.confidence = None;
+        }
+        let original_words = s.words.clone();
+        let spans = timed_text(&s, &s.raw_text, None, false);
+        assert_eq!(text(&spans), s.raw_text);
+        assert_eq!(active(&spans, 100), vec!["go"]);
+        assert!(active(&spans, 180).is_empty());
+        assert_eq!(active(&spans, 400), vec!["home"]);
+        assert_eq!(s.words, original_words);
+
+        s.words[1].start_ms = 50;
+        assert!(active(&timed_text(&s, &s.raw_text, None, false), 100).is_empty());
     }
     #[test]
     fn clean_delete_does_not_shift_later_timestamps_or_remove_punctuation() {
@@ -363,7 +384,7 @@ mod tests {
         s.words[1].start_ms = 50;
         cases.push(s);
         let mut s = original.clone();
-        s.words[1].confidence = f32::NAN;
+        s.words[1].confidence = Some(f32::NAN);
         cases.push(s);
         for s in cases {
             let spans = timed_text(&s, &s.raw_text, None, false);

@@ -11,8 +11,9 @@ pub struct WordSpan {
     pub end_ms: u64,
     /// 词文本
     pub text: String,
-    /// ASR 识别置信度，取值 [0.0, 1.0]
-    pub confidence: f32,
+    /// ASR 提供的识别置信度，已知值取 [0.0, 1.0]；None 表示服务未提供。
+    /// 未知值序列化为 null，不以 0/1 或其他服务的分数代填。
+    pub confidence: Option<f32>,
 }
 
 /// 词下标区间：Delete/Substitute 的音频时间戳载体（EditOp v2 的 `ts`）。
@@ -49,9 +50,32 @@ mod tests {
             start_ms: 120,
             end_ms: 340,
             text: "hello".to_string(),
-            confidence: 0.87,
+            confidence: Some(0.87),
         };
         assert_eq!(roundtrip(&span), span);
+    }
+
+    #[test]
+    fn known_confidence_keeps_legacy_json_bytes() {
+        let legacy = br#"{"start_ms":120,"end_ms":340,"text":"hello","confidence":0.9}"#;
+        let span: WordSpan = serde_json::from_slice(legacy).unwrap();
+        assert_eq!(span.confidence, Some(0.9));
+        assert_eq!(serde_json::to_vec(&span).unwrap(), legacy);
+    }
+
+    #[test]
+    fn unknown_confidence_keeps_times_and_serializes_explicit_null() {
+        let unknown = br#"{"start_ms":120,"end_ms":340,"text":"hello","confidence":null}"#;
+        let missing = br#"{"start_ms":120,"end_ms":340,"text":"hello"}"#;
+        for bytes in [unknown.as_slice(), missing.as_slice()] {
+            let span: WordSpan = serde_json::from_slice(bytes).unwrap();
+            assert_eq!(span.confidence, None);
+            assert_eq!(
+                (span.start_ms, span.end_ms, span.text.as_str()),
+                (120, 340, "hello")
+            );
+            assert_eq!(serde_json::to_vec(&span).unwrap(), unknown);
+        }
     }
 
     #[test]

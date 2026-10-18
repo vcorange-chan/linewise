@@ -49,13 +49,13 @@ impl RawProvider for Alignment {
                             start_ms: 0,
                             end_ms: 500,
                             text: "Hello".into(),
-                            confidence: 1.0,
+                            confidence: Some(1.0),
                         },
                         linewise_core::WordSpan {
                             start_ms: 500,
                             end_ms: 1000,
                             text: "world.".into(),
-                            confidence: 1.0,
+                            confidence: Some(1.0),
                         },
                     ],
                 }],
@@ -207,6 +207,7 @@ fn aligned_media_failure_resumes_same_uuid_from_sealed_inputs_without_second_mod
                 kind: FailureKind::Manual,
                 code: "fixture_local_media_failed".into(),
                 task_id: None,
+                details: None,
             },
         )
         .unwrap();

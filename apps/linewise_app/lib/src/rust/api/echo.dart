@@ -88,18 +88,18 @@ class SubtitleCue {
           words == other.words;
 }
 
-/// core [`WordSpan`] 的 frb 镜像（f32 置信度原样过桥）。
+/// core [`WordSpan`] 的 frb 镜像（可缺省的 f32 置信度原样过桥）。
 class WordSpan {
   final BigInt startMs;
   final BigInt endMs;
   final String text;
-  final double confidence;
+  final double? confidence;
 
   const WordSpan({
     required this.startMs,
     required this.endMs,
     required this.text,
-    required this.confidence,
+    this.confidence,
   });
 
   @override

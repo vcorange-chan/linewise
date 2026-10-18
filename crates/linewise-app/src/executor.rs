@@ -132,21 +132,28 @@ pub async fn execute<T: DeserializeOwned>(
                         task_id.into(),
                         cp.request_hash.clone(),
                     );
-                provider.send_fresh_local(task_id, request, &fresh).await
+                provider
+                    .send_fresh_local(task_id, request, &fresh)
+                    .await
+                    .map_err(linewise_providers::transport::ProviderFailure::from)
             } else {
-                provider.send(task_id, request).await
+                provider.send_detailed(task_id, request).await
             };
             let bytes = match sent {
                 Ok(bytes) => bytes,
-                Err(error) => {
+                Err(failure) => {
                     if audit.is_some() {
                         journal.append_dispatch_audit(&entry(error_disposition(
-                            &error,
+                            &failure.error,
                             now_ms(),
                             provider.capability(),
                         )))?;
                     }
-                    return Err(AppError::Provider(error));
+                    return Err(if failure.details.is_some() {
+                        AppError::ProviderDetailed(failure)
+                    } else {
+                        AppError::Provider(failure.error)
+                    });
                 }
             };
             (bytes, attempt, true)
@@ -173,7 +180,25 @@ pub async fn execute<T: DeserializeOwned>(
     }
     let decoded = provider
         .decode_response_for(request, &bytes)
-        .map_err(|e| AppError::Invalid(format!("response envelope: {e}")))?;
+        .map_err(|error| {
+            // A streaming adapter may receive its vendor error in a terminal
+            // frame. That exact frame is already persisted above. Keep its
+            // explicitly typed public projection without parsing error prose;
+            // conservative Ambiguous preserves the original no-resend rule.
+            if let Ok(details) = serde_json::from_str::<
+                linewise_core::processing_queue::ProviderFailureDetails,
+            >(&error)
+            {
+                AppError::ProviderDetailed(linewise_providers::transport::ProviderFailure {
+                    error: ProviderError::Ambiguous {
+                        task_ref: task_id.into(),
+                    },
+                    details: Some(details),
+                })
+            } else {
+                AppError::Invalid(format!("response envelope: {error}"))
+            }
+        })?;
     let parsed = serde_json::from_slice(&decoded)
         .map_err(|e| AppError::Invalid(format!("response schema: {e}")))?;
     // Parsing is replayable from the saved raw response. The caller commits

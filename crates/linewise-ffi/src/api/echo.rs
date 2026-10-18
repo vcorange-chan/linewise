@@ -32,13 +32,13 @@ pub struct _SubtitleCueMirror {
     pub words: Vec<WordSpan>,
 }
 
-/// core [`WordSpan`] 的 frb 镜像（f32 置信度原样过桥）。
+/// core [`WordSpan`] 的 frb 镜像（可缺省的 f32 置信度原样过桥）。
 #[flutter_rust_bridge::frb(mirror(WordSpan))]
 pub struct _WordSpanMirror {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
-    pub confidence: f32,
+    pub confidence: Option<f32>,
 }
 
 /// 命令 DTO 骨架：载荷即 core `Subtitle`（serde 单源）。

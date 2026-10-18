@@ -81,7 +81,7 @@ mod tests {
                     start_ms: 0,
                     end_ms: 400,
                     text: "hello".to_string(),
-                    confidence: 0.9,
+                    confidence: Some(0.9),
                 }],
             }],
             lang: "en".to_string(),

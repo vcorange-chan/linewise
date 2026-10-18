@@ -2,6 +2,25 @@
 use crate::{NotSentCause, ProviderError};
 use async_trait::async_trait;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProviderFailure {
+    pub error: ProviderError,
+    pub details: Option<linewise_core::processing_queue::ProviderFailureDetails>,
+}
+impl From<ProviderError> for ProviderFailure {
+    fn from(error: ProviderError) -> Self {
+        let serialized_details = match &error {
+            ProviderError::RejectedPermanent { detail, .. } => Some(detail.as_str()),
+            ProviderError::NotSent {
+                cause: NotSentCause::TransportBeforeSend { detail },
+            } => Some(detail.as_str()),
+            _ => None,
+        };
+        let details = serialized_details.and_then(|value| serde_json::from_str(value).ok());
+        Self { error, details }
+    }
+}
+
 /// 只能由受信组合根选中的adapter声明，业务输入/UI不能覆盖。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispatchCapability {
@@ -17,6 +36,15 @@ pub trait RawProvider: Send + Sync {
         DispatchCapability::External
     }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError>;
+    /// Preserve the retry class independently of public provider diagnostics.
+    /// Existing adapters keep their exact send behavior through this default.
+    async fn send_detailed(
+        &self,
+        task_id: &str,
+        request: &[u8],
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        self.send(task_id, request).await.map_err(Into::into)
+    }
     /// Explicit local-operation preparation, only before a first dispatch is
     /// recorded. May inspect the installed environment; MUST NOT load a model,
     /// infer, download, or send a provider request. Historical Sent/raw skips it.

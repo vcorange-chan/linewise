@@ -170,7 +170,7 @@ pub fn parse_whisper_response(raw: &[u8]) -> Result<Subtitle> {
                 start_ms,
                 end_ms,
                 text: word.word,
-                confidence: word.probability,
+                confidence: Some(word.probability),
             });
             previous_ms = end_ms;
         }

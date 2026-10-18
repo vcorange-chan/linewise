@@ -15,6 +15,8 @@ fn forced_alignment_preserves_source_and_rejects_invented_or_overlap_evidence() 
         "omitted_last",
         "low_confidence",
         "invalid_confidence",
+        "unknown_confidence",
+        "missing_confidence",
         "overlap",
         "no_words",
     ] {
@@ -25,6 +27,15 @@ fn forced_alignment_preserves_source_and_rejects_invented_or_overlap_evidence() 
             "low_confidence" => value["subtitle"]["cues"][0]["words"][0]["confidence"] = 0.1.into(),
             "invalid_confidence" => {
                 value["subtitle"]["cues"][0]["words"][0]["confidence"] = 1.1.into()
+            }
+            "unknown_confidence" => {
+                value["subtitle"]["cues"][0]["words"][0]["confidence"] = serde_json::Value::Null
+            }
+            "missing_confidence" => {
+                value["subtitle"]["cues"][0]["words"][0]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("confidence");
             }
             "omitted_first" => {
                 value["subtitle"]["cues"][0]["words"]

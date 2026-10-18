@@ -92,6 +92,27 @@ pub async fn service_presets() -> anyhow::Result<String> {
         &linewise_providers::catalog::service_presets(),
     )?)
 }
+/// Shared offline file and realtime speech capabilities; no account probe.
+pub async fn speech_service_presets() -> anyhow::Result<String> {
+    let presets = linewise_bootstrap::speech_services::speech_service_presets()
+        .map_err(anyhow::Error::msg)?;
+    Ok(serde_json::to_string(&presets)?)
+}
+pub async fn start_dictation() -> anyhow::Result<String> {
+    crate::bootstrap::start_dictation()
+}
+pub async fn append_dictation_audio(session_id: String, pcm: Vec<u8>) -> anyhow::Result<()> {
+    crate::bootstrap::append_dictation_audio(session_id, pcm)
+}
+pub async fn finish_dictation(session_id: String) -> anyhow::Result<()> {
+    crate::bootstrap::finish_dictation(session_id)
+}
+pub async fn cancel_dictation(session_id: String) -> anyhow::Result<()> {
+    crate::bootstrap::cancel_dictation(session_id)
+}
+pub async fn dictation_events(session_id: String) -> anyhow::Result<String> {
+    crate::bootstrap::dictation_events(session_id)
+}
 /// Explicit settings metadata request. Credentials stay transient and the active
 /// processing configuration is not changed by discovery.
 pub async fn discover_service_models(

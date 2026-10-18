@@ -732,7 +732,7 @@ pub fn assemble_subtitle(
                 start_ms: word.start_ms,
                 end_ms: word.end_ms,
                 text: word.original.clone(),
-                confidence: word.confidence as f32,
+                confidence: Some(word.confidence as f32),
             });
             previous_end = word.end_ms;
             next_word += 1;

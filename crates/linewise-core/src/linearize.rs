@@ -107,7 +107,7 @@ mod tests {
                     start_ms,
                     end_ms,
                     text: "word".into(),
-                    confidence: 1.0,
+                    confidence: Some(1.0),
                 })
                 .collect();
             assert!(linearize(&track(vec![c])).is_err());
@@ -121,7 +121,7 @@ mod tests {
             start_ms: 0,
             end_ms: 1000,
             text: "hello".into(),
-            confidence: 1.0,
+            confidence: Some(1.0),
         });
         let result = linearize(&track(vec![a, cue(2, 500, 1500, "world")])).unwrap();
         assert_eq!((result.cues[0].start_ms, result.cues[0].end_ms), (0, 1500));

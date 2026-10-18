@@ -56,7 +56,7 @@ fn aligned() -> serde_json::Value {
                     start_ms: 100,
                     end_ms: 500,
                     text: "Hello".into(),
-                    confidence: 0.9,
+                    confidence: Some(0.9),
                 }],
             },
             SubtitleCue {
@@ -69,7 +69,7 @@ fn aligned() -> serde_json::Value {
                     start_ms: 600,
                     end_ms: 1000,
                     text: "World".into(),
-                    confidence: 0.9,
+                    confidence: Some(0.9),
                 }],
             },
         ],

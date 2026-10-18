@@ -68,7 +68,7 @@ impl FileCommandReader {
 }
 impl App {
     pub fn processing_provider_identity(&self) -> &str {
-        self.provider.identity()
+        &self.service_identity
     }
     pub fn enter_file_command(
         &self,
@@ -109,7 +109,7 @@ impl App {
             Some(context) if context.key == key => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.provider.identity(),
+                self.processing_provider_identity(),
                 Some(&context.envelope),
                 now,
             )?,
@@ -121,7 +121,7 @@ impl App {
             None => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.provider.identity(),
+                self.processing_provider_identity(),
                 None,
                 now,
             )?,

@@ -8,6 +8,7 @@ use crate::{
 };
 use linewise_app::{
     audio_import::LocalAsrRequest, cancellation::CancellationToken, contract::CommandResult, App,
+    AppError,
 };
 use linewise_core::{
     asr_chunks::FreshLocalDispatchProof,
@@ -316,7 +317,19 @@ pub async fn process_source(
     platform: Arc<dyn NativeAudioPlatform>,
     now: i64,
 ) -> Result<CommandResult, String> {
-    app.check_cancelled().map_err(|e| e.to_string())?;
+    process_source_typed(app, request, config, job, platform, now)
+        .await
+        .map_err(|e| e.to_string())
+}
+pub async fn process_source_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    config: NativeAudioConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
     let mut accepted = crate::file_commands::accept(
         app,
         &request.idempotency_key,
@@ -324,7 +337,8 @@ pub async fn process_source(
         &request,
         &config,
         now,
-    )?;
+    )
+    .map_err(AppError::Invalid)?;
     // A completed command replays before requiring source, model or JNI.
     if let Some(result) = accepted.result.take() {
         return Ok(result);
@@ -332,15 +346,16 @@ pub async fn process_source(
     let cancellation = app.cancellation_token();
     let control = ProcessControl::from_shared_cancel(cancellation.shared_flag());
     let source = accepted
-        .capture("source", Some(&request.pcm_path), None, &control)?
-        .ok_or("source input missing")?;
-    let source = file_ref(&source, &control)?;
+        .capture("source", Some(&request.pcm_path), None, &control)
+        .map_err(AppError::Invalid)?
+        .ok_or_else(|| AppError::Invalid("source input missing".into()))?;
+    let source = file_ref(&source, &control).map_err(AppError::Invalid)?;
     let root = config.job_root.join("native");
     let broker_session = format!(
         "native-audio-v1:{}",
         content_hash(
             serde_json::to_string(&(&job.command.request_id, &job.worker, job.generation))
-                .map_err(|_| "native process identity invalid")?
+                .map_err(|_| AppError::Invalid("native process identity invalid".into()))?
                 .as_bytes()
         )
     );
@@ -352,7 +367,7 @@ pub async fn process_source(
             source: source.clone(),
         },
     )
-    .map_err(str::to_owned)?;
+    .map_err(|e| AppError::Invalid(e.into()))?;
     let driver = NativeStageDriver::new(
         stages.clone(),
         queue.clone(),
@@ -363,7 +378,7 @@ pub async fn process_source(
         &root,
         broker_session.clone(),
     )
-    .map_err(|_| "native decoder unavailable")?;
+    .map_err(|_| AppError::Invalid("native decoder unavailable".into()))?;
     let decoded = driver
         .run_with_admission(job, decode, cancellation.clone(), |record| {
             let processes = platform
@@ -377,36 +392,42 @@ pub async fn process_source(
                 .map_err(|_| crate::native_stage::NativeDriverError::Storage)?;
             Ok(())
         })
-        .map_err(|e| format!("native decode: {e:?}"))?;
+        .map_err(|e| AppError::Invalid(format!("native decode: {e:?}")))?;
     let pcm = decoded
         .record
         .artifact
-        .ok_or("native decode did not produce complete PCM")?
+        .ok_or_else(|| AppError::Invalid("native decode did not produce complete PCM".into()))?
         .file;
-    app.check_cancelled().map_err(|e| e.to_string())?;
-    let recipe = platform.recipe_hash();
-    let identity = format!(
-        "android-whisper-chunks-v1:{}",
-        content_hash(
-            &serde_json::to_vec(&(&config.model_path, &recipe))
-                .map_err(|_| "invalid native speech identity")?
-        )
-    );
-    let provider = Arc::new(LazyNativeAsr {
-        legacy: Arc::new(NativeResponseDecoder { identity }),
-        job: job.clone(),
-        config,
-        platform,
-        recipe,
-        stages,
-        chunks: app.asr_chunk_repo(),
-        queue,
-        cancellation,
-        broker_session,
-        ready: Mutex::new(None),
-    });
-    let _binding = accepted.bind(app)?;
-    crate::speech::process_audio_with_origin(
+    app.check_cancelled()?;
+    let provider: Arc<dyn RawProvider> = if let Some(cloud) = app.configured_file_speech() {
+        // Cloud speech uses the same system-decoded PCM and durable file
+        // envelope, without opening a local model or starting a chunk runtime.
+        cloud
+    } else {
+        let recipe = platform.recipe_hash();
+        let identity = format!(
+            "android-whisper-chunks-v1:{}",
+            content_hash(
+                &serde_json::to_vec(&(&config.model_path, &recipe))
+                    .map_err(|_| AppError::Invalid("invalid native speech identity".into()))?
+            )
+        );
+        Arc::new(LazyNativeAsr {
+            legacy: Arc::new(NativeResponseDecoder { identity }),
+            job: job.clone(),
+            config,
+            platform,
+            recipe,
+            stages,
+            chunks: app.asr_chunk_repo(),
+            queue,
+            cancellation,
+            broker_session,
+            ready: Mutex::new(None),
+        })
+    };
+    let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
+    crate::speech::process_audio_with_origin_typed(
         app,
         AudioFileRequest {
             pcm_path: pcm.path.into(),

@@ -52,6 +52,30 @@ Future<void> configureServices({
 Future<String> servicePresets() =>
     RustLib.instance.api.crateApiSessionServicePresets();
 
+/// Shared offline file and realtime speech capabilities; no account probe.
+Future<String> speechServicePresets() =>
+    RustLib.instance.api.crateApiSessionSpeechServicePresets();
+
+Future<String> startDictation() =>
+    RustLib.instance.api.crateApiSessionStartDictation();
+
+Future<void> appendDictationAudio({
+  required String sessionId,
+  required List<int> pcm,
+}) => RustLib.instance.api.crateApiSessionAppendDictationAudio(
+  sessionId: sessionId,
+  pcm: pcm,
+);
+
+Future<void> finishDictation({required String sessionId}) =>
+    RustLib.instance.api.crateApiSessionFinishDictation(sessionId: sessionId);
+
+Future<void> cancelDictation({required String sessionId}) =>
+    RustLib.instance.api.crateApiSessionCancelDictation(sessionId: sessionId);
+
+Future<String> dictationEvents({required String sessionId}) =>
+    RustLib.instance.api.crateApiSessionDictationEvents(sessionId: sessionId);
+
 /// Explicit settings metadata request. Credentials stay transient and the active
 /// processing configuration is not changed by discovery.
 Future<String> discoverServiceModels({

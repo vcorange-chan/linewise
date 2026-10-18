@@ -400,7 +400,7 @@ mod tests {
                     start_ms: *start,
                     end_ms: *end,
                     text: text.to_string(),
-                    confidence: 0.9,
+                    confidence: Some(0.9),
                 })
                 .collect(),
         }
@@ -699,7 +699,7 @@ mod tests {
                 start_ms: i as u64 * 100,
                 end_ms: i as u64 * 100 + 100,
                 text: c.to_string(),
-                confidence: 0.9,
+                confidence: Some(0.9),
             })
             .collect();
         let cues = vec![SubtitleCue {
