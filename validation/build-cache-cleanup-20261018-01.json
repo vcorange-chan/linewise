@@ -1,0 +1,1022 @@
+{
+  "schema": 1,
+  "started_utc": "2026-10-18T13:58:43.0846787Z",
+  "authorization": "User explicitly requested cleanup of unused OMP compiler caches, without affecting current builds.",
+  "scope": "Only selected generated compiler subdirectories in 11 inactive historical source clones; no entire clone removal.",
+  "protected_paths": [
+    "target/geek-client-source-01",
+    "target/geek-speech-source-01",
+    "target/debug",
+    "apps/linewise_app/build",
+    "apps/linewise_app/.dart_tool",
+    "target/windows-release-7720dcbc-20261018-01",
+    "target/shared-mute-grounding-regression-20261018-01",
+    "target/doubao-realtime-regression-20261018-01",
+    "target/speech-services-host-2af73ec-01",
+    "target/speech-services-host-1fc4470-01"
+  ],
+  "initial_free_bytes": 73488187392,
+  "batches": [
+    {
+      "clone": "native-projection-source-01",
+      "started_utc": "2026-10-18T13:58:43.1202646Z",
+      "free_before_bytes": 73488183296,
+      "deleted_logical_bytes": 2386596675,
+      "removed_files": 1078,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114030780,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 357874220,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 361818442,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 1337668040,
+          "file_count": 52
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 199742440,
+          "file_count": 38
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 13804332,
+          "file_count": 18
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-projection-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 1658421,
+          "file_count": 25
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 75791634432,
+      "observed_free_delta_bytes": 2303451136,
+      "finished_utc": "2026-10-18T13:58:47.7698533Z"
+    },
+    {
+      "clone": "geek-release-source-01",
+      "started_utc": "2026-10-18T13:58:47.7983003Z",
+      "free_before_bytes": 75791630336,
+      "deleted_logical_bytes": 1864067081,
+      "removed_files": 1512,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114030217,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 357863045,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 361807299,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 381723940,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 429428600,
+          "file_count": 20
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 113288220,
+          "file_count": 20
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 687252,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 356457,
+          "file_count": 11
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 77514416128,
+      "observed_free_delta_bytes": 1722785792,
+      "finished_utc": "2026-10-18T13:58:54.1146962Z"
+    },
+    {
+      "clone": "geek-services-source-01",
+      "started_utc": "2026-10-18T13:58:54.1175155Z",
+      "free_before_bytes": 77514412032,
+      "deleted_logical_bytes": 3472235909,
+      "removed_files": 3371,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114810021,
+          "file_count": 126
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 1075943687,
+          "file_count": 1317
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 1092432068,
+          "file_count": 1317
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 386532392,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 506384832,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 189958716,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 793760,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-services-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 498382,
+          "file_count": 39
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 80927686656,
+      "observed_free_delta_bytes": 3413274624,
+      "finished_utc": "2026-10-18T13:59:00.1921758Z"
+    },
+    {
+      "clone": "session-exit-release-source-01",
+      "started_utc": "2026-10-18T13:59:00.194374Z",
+      "free_before_bytes": 80927682560,
+      "deleted_logical_bytes": 2228216030,
+      "removed_files": 1573,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114031105,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 358059552,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 362006554,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 381886479,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 688854284,
+          "file_count": 38
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 203438264,
+          "file_count": 38
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 13718272,
+          "file_count": 15
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\session-exit-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 1339469,
+          "file_count": 22
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 83014262784,
+      "observed_free_delta_bytes": 2086580224,
+      "finished_utc": "2026-10-18T13:59:07.3830173Z"
+    },
+    {
+      "clone": "geek-picker-source-01",
+      "started_utc": "2026-10-18T13:59:07.3860354Z",
+      "free_before_bytes": 83014258688,
+      "deleted_logical_bytes": 2778609879,
+      "removed_files": 2495,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114810021,
+          "file_count": 126
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 731976061,
+          "file_count": 879
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 743088984,
+          "file_count": 879
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 386532392,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 506196576,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 189831652,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 793760,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-picker-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 498382,
+          "file_count": 39
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 85708967936,
+      "observed_free_delta_bytes": 2694709248,
+      "finished_utc": "2026-10-18T13:59:13.918159Z"
+    },
+    {
+      "clone": "geek-notices-source-01",
+      "started_utc": "2026-10-18T13:59:13.9203013Z",
+      "free_before_bytes": 85708963840,
+      "deleted_logical_bytes": 2086428119,
+      "removed_files": 1619,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114810127,
+          "file_count": 126
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 388527577,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 394269071,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 386614891,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 506194656,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 189837604,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 793760,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-notices-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 498382,
+          "file_count": 39
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 87648403456,
+      "observed_free_delta_bytes": 1939439616,
+      "finished_utc": "2026-10-18T13:59:20.8574874Z"
+    },
+    {
+      "clone": "geek-ctc-source-02",
+      "started_utc": "2026-10-18T13:59:20.8599243Z",
+      "free_before_bytes": 87648399360,
+      "deleted_logical_bytes": 2086302304,
+      "removed_files": 1593,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114801479,
+          "file_count": 126
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 388524125,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 394265619,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 386613543,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 506194648,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 189837604,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 793760,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-02\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 389475,
+          "file_count": 13
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 89601875968,
+      "observed_free_delta_bytes": 1953476608,
+      "finished_utc": "2026-10-18T13:59:27.9735489Z"
+    },
+    {
+      "clone": "shutdown-release-source-01",
+      "started_utc": "2026-10-18T13:59:27.9760115Z",
+      "free_before_bytes": 89601871872,
+      "deleted_logical_bytes": 1864118062,
+      "removed_files": 1512,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114030661,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 357871556,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 361815422,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 104882051,
+          "file_count": 113
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 381718979,
+          "file_count": 402
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\windows\\x64\\plugins\\linewise_ffi\\cargokit_build\\x86_64-pc-windows-msvc\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 429448120,
+          "file_count": 20
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 113307564,
+          "file_count": 20
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 687252,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\shutdown-release-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 356457,
+          "file_count": 11
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 91324870656,
+      "observed_free_delta_bytes": 1722998784,
+      "finished_utc": "2026-10-18T13:59:35.1830172Z"
+    },
+    {
+      "clone": "geek-ctc-source-01",
+      "started_utc": "2026-10-18T13:59:35.1885463Z",
+      "free_before_bytes": 91324866560,
+      "deleted_logical_bytes": 1594724974,
+      "removed_files": 1078,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114801479,
+          "file_count": 126
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 388523829,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 394265323,
+          "file_count": 441
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\x86_64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 506194648,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 189756460,
+          "file_count": 28
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 793760,
+          "file_count": 1
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-ctc-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 389475,
+          "file_count": 13
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 92831686656,
+      "observed_free_delta_bytes": 1506820096,
+      "finished_utc": "2026-10-18T13:59:40.4628219Z"
+    },
+    {
+      "clone": "media-memory-profile-source-01",
+      "started_utc": "2026-10-18T13:59:40.4661974Z",
+      "free_before_bytes": 92831682560,
+      "deleted_logical_bytes": 835368177,
+      "removed_files": 595,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114031105,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 357874720,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 259344228,
+          "file_count": 18
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\app\\intermediates\\stripped_native_libs",
+          "status": "removed",
+          "logical_bytes": 90104092,
+          "file_count": 18
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 13031020,
+          "file_count": 14
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\media-memory-profile-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 983012,
+          "file_count": 11
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 93625655296,
+      "observed_free_delta_bytes": 793972736,
+      "finished_utc": "2026-10-18T13:59:44.703326Z"
+    },
+    {
+      "clone": "release-readonly-source-01",
+      "started_utc": "2026-10-18T13:59:44.7081987Z",
+      "free_before_bytes": 93625651200,
+      "deleted_logical_bytes": 704487610,
+      "removed_files": 550,
+      "paths": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 114030661,
+          "file_count": 123
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\deps",
+          "status": "removed",
+          "logical_bytes": 357806977,
+          "file_count": 411
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\linewise_ffi\\build\\aarch64-linux-android\\release\\incremental",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\app\\intermediates\\merged_native_libs",
+          "status": "removed",
+          "logical_bytes": 231945872,
+          "file_count": 14
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\app\\intermediates\\dex",
+          "status": "removed",
+          "logical_bytes": 704100,
+          "file_count": 2
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\release-readonly-source-01\\apps\\linewise_app\\build\\app\\intermediates\\compressed_assets",
+          "status": "removed",
+          "logical_bytes": 0,
+          "file_count": 0
+        }
+      ],
+      "errors": [],
+      "free_after_bytes": 94288781312,
+      "observed_free_delta_bytes": 663130112,
+      "finished_utc": "2026-10-18T13:59:48.3060886Z"
+    }
+  ],
+  "status": "completed",
+  "finished_utc": "2026-10-18T13:59:48.3098032Z",
+  "final_free_bytes": 94288781312,
+  "observed_total_free_delta_bytes": 20800593920,
+  "observation_limit": "Available-space change is concurrent with the protected Windows build; logical byte sums are not a promise of exact physical reclaim. Current Windows build cache may legitimately change; no protected path was deleted.",
+  "protected_package_checks": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\target\\geek-release\\OMP-geek-android-7720dcbc.apk",
+      "before_length": 132945344,
+      "after_length": 132945344,
+      "before_sha256": "31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513",
+      "after_sha256": "31f482d693df2420466ccc19d7b68c538f36a1f0b710c61b0a46e9c185a1f513",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\target\\geek-release\\manifest-7720dcbc-Android.json",
+      "before_length": 50790,
+      "after_length": 50790,
+      "before_sha256": "0f9247f8f49788070ac860b73bbdfc01fc8b25d144dd29d7de8c843a6445654b",
+      "after_sha256": "0f9247f8f49788070ac860b73bbdfc01fc8b25d144dd29d7de8c843a6445654b",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\manifest-a1ef6130-Android.json",
+      "before_length": 22401,
+      "after_length": 22401,
+      "before_sha256": "57e6f6e4adb7943c10381d4b29b6e23d9045f7f218be8bda9416d2106dbad0b7",
+      "after_sha256": "57e6f6e4adb7943c10381d4b29b6e23d9045f7f218be8bda9416d2106dbad0b7",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\manifest-a1ef6130-Windows.json",
+      "before_length": 16694,
+      "after_length": 16694,
+      "before_sha256": "0a361a451b81db24bb52f626e72d87b5e5b12adb628d1e0e2191b19769b8e1c2",
+      "after_sha256": "0a361a451b81db24bb52f626e72d87b5e5b12adb628d1e0e2191b19769b8e1c2",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-android-a1ef6130.apk",
+      "before_length": 130258072,
+      "after_length": 130258072,
+      "before_sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e",
+      "after_sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e",
+      "unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-windows-x64-a1ef6130.zip",
+      "before_length": 37852310,
+      "after_length": 37852310,
+      "before_sha256": "1a0c8a15ffb2975282ab431a6e4a2722cdeced52df30f798545a9a16c48b91c0",
+      "after_sha256": "1a0c8a15ffb2975282ab431a6e4a2722cdeced52df30f798545a9a16c48b91c0",
+      "unchanged": true
+    }
+  ],
+  "active_source_checks": [
+    {
+      "clone": "geek-client-source-01",
+      "head": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+      "tracked_source_clean": true
+    },
+    {
+      "clone": "geek-speech-source-01",
+      "head": "7720dcbc978b1aa75a40c186759a2dfbfc737b24",
+      "tracked_source_clean": true
+    }
+  ],
+  "build_owner_confirmation": {
+    "agent": "/root/playback_acceptance",
+    "session_id": 61305,
+    "observed_utc": "2026-10-18T14:00:55.7061772Z",
+    "state": "Original Windows build still running at owner actual poll; no terminal exit or error; no extra build started."
+  },
+  "totals": {
+    "removed_file_count": 16976.0,
+    "deleted_logical_bytes": 21901154820.0,
+    "error_count": 0,
+    "successful_removed_paths": 129
+  },
+  "audit_script": {
+    "path": "target/cache-cleanup-20261018-01.ps1",
+    "sha256": "e12734b78c4569bb14d0054ed4399d29f47fcb49b8ddda3ab95a8208d4f14c32",
+    "guard": "Native PowerShell only; Resolve-Path/GetFullPath enforce target and exact clone ancestry; reject ancestor/descendant reparse points; per-path active-process check; refuse protected package/media/database/log content; no process stops."
+  }
+}
