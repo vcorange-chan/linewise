@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **用户明确新增七家服务模型选择，共用后端已通过32项定向回归。** OpenAI、DeepSeek、火山方舟、GLM、Kimi、Mistral、Upstage Solar；Kimi国内/国际分开，共8个预设。共用 `providers::catalog` 提供离线目录和显式metadata GET，标准chat端点派生同源models，自定义仍可手填；HTTP不重定向/不隐式重试、只返回公开错误。按官方已确认能力：OpenAI/DeepSeek/Kimi/Mistral取服务列表，Ark/GLM/Solar提供明确标注的官方参考模型，不能把兼容OpenAI当作支持所有端点。服务商及URL判断仅Rust一处，Dart只收输入/选ID/展示来源；headless同共用模块，元数据不派发制课任务、不替换生效服务。当前32 passed/0fail/0ignored，含7目录/受控TCP合同及headless RPC，见 `validation/service-model-backend-regression-20261018-01.json`。两份官方核对在 `validation/reviews/service-models-{ark-glm,kimi-mistral-solar}-20261018.md`，没有用户密钥或真实账号调用。源码及生成桥已接，Flutter全量02为163通过/1新增小屏滚动测试失败/27环境skip，正针对实际滚动修复测试；未安装，不加41/60检查点。未来服务变化仍走这同一目录/适配边界，本轮不做自动模型选择、价格推荐、账号计费或制课前探测。
+
+- **0fa字幕选择修复APK实际构建与静态检查完成。** 原72742 actual0、07:30:06Z→07:52:37Z，962源/4885既有文件保持；APK130258072B/SHA9a12e190762e4a8ddcb3e5e46a7cdfc27b9429f7dcbd83579afcc57fb41e0c78。独立27941的baseline/ORT/notice/merge均actual0，汇总 `validation/android-picker-candidate-static-20261018-01.json` SHAa153ba0ab2d8c09806b04e12db07d09bb0f85b3998433fed9cf28cef4d42dab6；未安装，不含后补保存反馈/模型列表。避免让用户再填一次旧界面，待本批整合候选再实机验证。0fa Windows不再单独重建，后续统一以整合源构建。不是原VTT已实机可选，不移记完整制课或持久化通过。
+
 - **保存反馈修复源码已备，当前仅格式/静态审查通过，功能回归待构建窗口。** UI按钮改“保存服务与工具设置”，保存中禁用服务/密钥/工具字段，按钮旁保留上次结果且Snackbar即时反馈；文件发布后才报“服务配置校验通过，设置已保存在这台设备”。原Rust规则只改为9种公开固定失败码，现有FFI签名不变；Dart仅剥离已知FRB backtrace后缀并精确白名单翻译，未知错误不展示原文。SettingsStore将公开原因带到controller；失败仍保旧文件/旧凭据引用。另去掉MemorySecrets.resolve对insert已验证字符串的重复扫描，保留缺失/锁错误、EnvSecrets外部输入校验。新增回归覆盖按钮处失败可见、修正再保存、新controller读取、保存中禁止编辑、已生效配置后两次业务调用不再configure，以及FRB已知/未知错误。四Rust rustfmt与全diff检查0、Dart format完成；尚未Flutter/Cargo测试、未安装，不作通过。下一步先等72742实际终态再以单worker验证，避免低内存并发。
 
 - **用户提出模型名未知的体验缺口，尚属待落地建议。** 当前保存校验不联网验证密钥/模型存在性；非空但错误的模型名会在真实请求失败，不能当成本次保存失败已确认原因。已核官方OpenAI/DeepSeek均有GET /models（`https://developers.openai.com/api/reference/resources/models/methods/list`、`https://api-docs.deepseek.com/api/list-models/`）。建议设置中主动获取列表、选真实id、保留兼容网关手填；只在设置触发，不在制课时反复获取。不把列表成功写成推理/JSON能力已验证；未实施此新能力，不增加发布门或检查点。

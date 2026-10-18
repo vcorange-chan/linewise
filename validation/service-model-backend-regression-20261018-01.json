@@ -1,0 +1,45 @@
+{
+  "scope": "Shared service presets/model metadata GET and headless regression; no real account, FFI, App or device acceptance",
+  "actual_exit_code": 0,
+  "tests": {
+    "ignored": 0,
+    "passed": 32,
+    "model_catalog_contracts": 7,
+    "failed": 0
+  },
+  "command": "cargo test -p linewise-providers -p linewise-headless --all-features",
+  "started_utc": "2026-10-18T08:07:06.701906Z",
+  "ended_utc": "2026-10-18T08:08:26.590183Z",
+  "log": {
+    "sha256": "e1edf077c9c7d3888bd0be43f5fb9eba9c0099c085a22c4bee869000568bdfc1",
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\service-model-discovery-20261018-01/rust-targeted-01.log"
+  },
+  "receipt": {
+    "sha256": "35969ebf7468dda6fabfa8125818c31d36b46a3b8c889502e735d2a0e2c71223",
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\service-model-discovery-20261018-01/rust-targeted-exit-01.json"
+  },
+  "implementation": {
+    "preset_count": 8,
+    "implicit_retry": false,
+    "active_provider_not_replaced": true,
+    "official_reference_services": [
+      "Ark",
+      "GLM",
+      "Upstage Solar"
+    ],
+    "service_count": 7,
+    "real_user_key_used": false,
+    "live_catalog_services": [
+      "OpenAI",
+      "DeepSeek",
+      "Kimi China",
+      "Kimi International",
+      "Mistral"
+    ]
+  },
+  "limitations": [
+    "Official reference entries do not prove account access or chat JSON support",
+    "Real account model metadata and App installation remain unverified",
+    "Frontend and generated FFI have separate pending regression"
+  ]
+}

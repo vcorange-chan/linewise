@@ -97,3 +97,54 @@ fn rpc_runs_real_sqlite_chain_with_independent_expected_events_and_restart_repla
     assert_eq!(resumed[3], a[3]);
     assert_eq!(resumed[4], a[4]);
 }
+
+#[test]
+fn service_metadata_uses_shared_catalog_without_dispatching_processing_or_echoing_secrets() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "../../target/rpc-tests/catalog-{}-{nonce}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let commands = [
+        json!({"jsonrpc":"2.0","id":1,"method":"service_presets","params":{}}),
+        json!({"jsonrpc":"2.0","id":2,"method":"discover_service_models","params":{
+            "chat_endpoint":"https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            "credential_ref":"OMP_CATALOG_REFERENCE_DOES_NOT_REQUIRE_KEY"
+        }}),
+        json!({"jsonrpc":"2.0","id":3,"method":"workspace_command","params":{"queue_snapshot":{}}}),
+        json!({"jsonrpc":"2.0","id":4,"method":"events_since","params":{"seq":0}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"discover_service_models","params":{
+            "chat_endpoint":"https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            "credential_ref":"unused",
+            "api_key":"synthetic-never-print"
+        }}),
+    ];
+    std::fs::write(
+        root.join("ops.jsonl"),
+        commands
+            .iter()
+            .map(|v| format!("{v}\n"))
+            .collect::<String>(),
+    )
+    .unwrap();
+    std::fs::write(root.join("empty.json"), b"[]").unwrap();
+    let replies = run(&root, "catalog.sqlite", "empty.json");
+    assert_eq!(replies.len(), 5);
+    assert_eq!(
+        replies[0]["result"],
+        serde_json::to_value(linewise_providers::catalog::service_presets()).unwrap()
+    );
+    assert_eq!(replies[1]["result"]["source"], "official_reference");
+    assert_eq!(replies[1]["result"]["models"][0]["id"], "glm-5.3");
+    assert_eq!(replies[2]["result"]["jobs"], json!([]));
+    assert_eq!(replies[2]["result"]["queue_depth"], 0);
+    assert_eq!(replies[3]["result"], json!([]));
+    assert!(replies[4].get("error").is_some());
+    assert!(!serde_json::to_string(&replies)
+        .unwrap()
+        .contains("synthetic-never-print"));
+}

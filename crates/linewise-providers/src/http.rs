@@ -52,7 +52,7 @@ impl HttpRegistry {
     }
 }
 
-fn validate_endpoint(endpoint: &str) -> Result<(), String> {
+pub(crate) fn validate_endpoint(endpoint: &str) -> Result<(), String> {
     let url = Url::parse(endpoint).map_err(|_| "settings.invalid_endpoint")?;
     if !url.username().is_empty()
         || url.password().is_some()

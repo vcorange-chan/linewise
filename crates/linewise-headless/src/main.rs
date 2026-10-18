@@ -162,6 +162,25 @@ async fn dispatch(
     params: Value,
 ) -> Result<Value, String> {
     match method {
+        "service_presets" => serde_json::to_value(linewise_providers::catalog::service_presets())
+            .map_err(|_| "models.invalid_response".into()),
+        "discover_service_models" => {
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct DiscoveryRequest {
+                chat_endpoint: String,
+                credential_ref: String,
+            }
+            let input: DiscoveryRequest = parse(params)?;
+            // Same environment-based credential source as --config. No key is
+            // placed in the JSON-RPC request, response or processing journal.
+            // Reference catalogs need no key; the shared discovery adapter
+            // validates a missing key only if it will make a metadata request.
+            let api_key = std::env::var(&input.credential_ref).unwrap_or_default();
+            let catalog =
+                linewise_providers::catalog::discover_models(input.chat_endpoint, api_key).await?;
+            serde_json::to_value(catalog).map_err(|_| "models.invalid_response".into())
+        }
         "process_subtitle" => {
             legacy(
                 handle,

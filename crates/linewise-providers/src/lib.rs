@@ -9,8 +9,10 @@
 
 #![forbid(unsafe_code)]
 
-mod error;
+#[cfg(feature = "http")]
+pub mod catalog;
 pub mod config;
+mod error;
 #[cfg(feature = "http")]
 pub mod http;
 pub mod transport;
