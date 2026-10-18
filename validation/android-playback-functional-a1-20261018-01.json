@@ -1,0 +1,105 @@
+{
+  "recorded_utc": "2026-10-18T07:24:27.1900708Z",
+  "scope": "Default Android a1 functional_v3 attempt; no millisecond gate",
+  "source_commit": "a1ef6130af1133e3d07b65122228e9559abb3347",
+  "installed_apk_sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e",
+  "status": "owned_old_task_cancelled_new_subtitle_awaiting_retry_routes_unconfigured",
+  "original_vtt": {
+    "sha256": "d998f0b18b1faafc6ca528a63ba7956365352c78f05c404e8cbb38c786ff95af",
+    "media_store_id": 704,
+    "mime": "application/octet-stream",
+    "original_unchanged": true,
+    "picker_enabled": false
+  },
+  "srt_fixture": {
+    "name": "OMP-course-functional.srt",
+    "bytes": 474,
+    "sha256": "d37000cd652180af839bfb4f5f1fdcff7d071b31c39fa88ad0672ec9072334ce",
+    "cue_count": 6,
+    "endpoints_same": 12,
+    "visible_cue_strings_exactly_equal": true,
+    "media_store_id": 714,
+    "mime": "application/x-subrip",
+    "picker_enabled": true,
+    "default_picker_selected": true
+  },
+  "old_task8": {
+    "request_id": "01a14ba6-881c-7791-8cd1-08906d4a625b",
+    "ownership_evidence": "crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json",
+    "before": "needs_manual",
+    "action": "actual_product_stop_button_once",
+    "after": "cancelled",
+    "original_failure_record_retained": true,
+    "raw_content_reverified_this_attempt": false
+  },
+  "new_task9": {
+    "enqueue_seq": 9,
+    "operation": "subtitle",
+    "before": "queued",
+    "after_old8_cancel": "awaiting_retry",
+    "stage": "segment",
+    "completed": false,
+    "request_id_not_exposed_by_UI": true,
+    "resume_not_clicked": true
+  },
+  "visible_service_routes": {
+    "group_fragments": "暂不配置",
+    "rewrite_sentence": "暂不配置",
+    "verify_equivalence": "暂不配置",
+    "translate": "暂不配置",
+    "visible_service_card_count": 0,
+    "settings_changed": false,
+    "secrets_read_or_displayed": false,
+    "settings_XML_or_screenshot_saved": false
+  },
+  "playback": {
+    "attempted": false,
+    "reason": "No completed playable course; task9 has no configured grouping service",
+    "human_listening_passed": false,
+    "functional_v3_accepted": false
+  },
+  "evidence": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\srt-fixture-check.json",
+      "bytes": 265,
+      "sha256": "68605febc803f0b90b5cae8af736f0734cda4ff38839df1c28ab4e8ee99817c3"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\picker-srt-enabled.xml",
+      "bytes": 51104,
+      "sha256": "084ded318a2ac59d489cc27d9971dfff56f1e3d6e86eb5fdf2bf6969e2832ac9"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\media-types-after-fixtures.txt",
+      "bytes": 1296,
+      "sha256": "ff51f9a4aacd74ae6637dc030f6f9f950bc1ee4020df08e6a7890478bc828f79"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\device-fixture-sha256.txt",
+      "bytes": 371,
+      "sha256": "84bea068291189c9feaee990e1302ad943208b203f0c1e08a51c492adefb4dbe"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\queue-existing-task8-blocks-task9.xml",
+      "bytes": 15629,
+      "sha256": "fffe3baeecf36f76e3d598817a8e58e26cce57fb1281e1905127fd3ecc6ae3a1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\before-stop-owned-task8.xml",
+      "bytes": 16694,
+      "sha256": "347540fa172481724e14d7d0f0948c0d70dc118963ef3d9a2df84db3842d2197"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-playback-functional-a1-20261018-01\\owned-task8-cancelled-task9-awaiting-retry.xml",
+      "bytes": 16419,
+      "sha256": "cbd8b5dc791c02705f8bf39d6e79e5e8362b6785802d0657b48d2099b7c1c535"
+    }
+  ],
+  "limitations": [
+    "SRT normal selection does not fix original VTT MIME bug; new candidate must retest original VTT.",
+    "Task9 dispatch reached Segment but not Completed; no real external API success demonstrated.",
+    "Original task8 raw was not rehashed in this UI attempt; its published failed-projection evidence is referenced, not rewritten.",
+    "No native pause/EOF/race observations or human listening have been obtained in this attempt.",
+    "No fixed progress checkpoint added."
+  ]
+}

@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **最新用户更正与优先修复：#39 设置冷重启尚未通过。** 用户未见保存成功、只见输入区域闪动，重启后服务卡全空；此前“已保存”答复不再可作真实服务测试前置。配置先纯本地校验再发布，拒绝后保留页面编辑，而 notice 在页顶、按钮在页底，存在明确反馈缺陷。同 endpoint/model 的文稿整理与独立核对在共享 Rust 被拒绝是可复现路径，未认定为用户的具体原因。main 正补保存按钮旁结果与 Snackbar，只有配置通过且文件发布成功才提示成功；共享 Rust 输出固定公开校验码、Dart 只翻译展示，不复制业务规则，不显示原始异常/地址/密钥。业务导入/整理/翻译/重试已直接复用生效配置，没有重复整份 validate 或 API 探测；不添加缓存、试请求、账号或支付。修改尚待回归和新包。0fa Android 原72742继续，固定源不混入本批；低内存时不再并发测试/模型。
+
+- **a1 Windows 完成、真实播放尝试的边界已核实。** build72051/headless70725/static/native87770实际0；两正式JSON `validation/windows-client-candidate-static-20261018-01.json`、`validation/windows-client-native-contract-20261018-01.json`，24+1 passed/零失败跳过、22新DB，不是可见GUI/模型/用户试听。a1自有坏窗口任务8已正常停止并保留失败原件，真实SRT任务9到Segment/AwaitingRetry，四用途尚未生效；未重试或完成，也未播放。详见 `validation/android-playback-functional-{a1,handoff}-20261018-01.*`；原octet-stream VTT仍待新0fa包实机。当前41/60不变。
+
 - **Android MIME选择修复通过定向回归，下一候选待实机复验。** main共用 `_pickSupportedFile` 在Android字幕/bin/onnx入口以any选择、再按扩展名检查，保留Windows/custom、音视频选择及模型实际内容校验。7新增+6既有模型导入共13项最终实际passed，changed-source分析No issues，原会话42667 actual0；首轮61316 tests13通过但多余test import使analyze actual1，原记录保留，仅清理导入后通过。正式 `validation/android-picker-filter-fix-20261018-01.json`（SHA76e2658be63d0524979f7d115aceba2aad5acd48760334f6f9e8e08ff5c8497a）。测试不替代原octet-stream VTT在新APK实际可选。永久PowerShell `scripts/seed-android-cargo-cache.ps1` 仅向新独立目录普通复制已退出Android Cargo缓存并保mtime，仍正常Cargo判断；小文件复制/source不变/已有目的拒绝/build_tool排除控制通过，`validation/android-cargo-cache-seed-controls-20261018-01.json`，未实际热启或承诺零重编。此共用积木供多候选构建入口复用；暂不实现共享可写缓存、二进制直装或跳过编译。
 
 - **新增播放与只读性能并行，平板UI只有播放代理操作。** 6次/79.3秒完整App基线同PID/starttoken、前后OS退出记录字节不变，PSS362273..481243kB、末368354kB；真实阶段为picker及新SRT入队被旧任务8阻塞，非播放/识别压力或取消释放验收。直接保存 `validation/android-client-idle-memory-20261018-01.json`，400MB仍仅优化目标。播放代理的独立SRT派生fixture正文与12端点相同，已正常可选并入队9；原VTT灰置失败保持。root查到旧8正是 `android-failed-projection-default-20261018-02.json` 中自有bad-window测试UUID01a14ba6-881c-7791-8cd1-08906d4a625b，旧ui-new-terminal.xml SHA4259d8e3bacc9dfeab4d78392f13a08d2fa12ff8a12a37d2302a2d9d616a822f与当前任务编号/状态匹配；已让播放代理正常UI停止该旧测试，保原件让9继续，执行结果仍待回执。≥5人工听感仍用户确认，不用自动状态代替；仍41/60。

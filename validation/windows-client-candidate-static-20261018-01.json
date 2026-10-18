@@ -1,0 +1,728 @@
+{
+  "status": "passed_static_checks_only",
+  "candidate_commit": "a1ef6130af1133e3d07b65122228e9559abb3347",
+  "fixed_source": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\fixed-source.json",
+    "bytes": 1765,
+    "sha256": "dfdcc8bb7a6e47ac85a3c071b873cedab331aab773f9945e14bb3cbdcb184c4d"
+  },
+  "source_root": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01",
+  "source_count": 946,
+  "preserved_file_count": 3832,
+  "source_before_after_equal": true,
+  "prior_files_before_after_equal": true,
+  "tracked_manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\tracked-inputs.json",
+    "bytes": 175311,
+    "sha256": "6b52265270d8c767a8bccfe927cf0becea1fe7069345345578950c83567e7e1f"
+  },
+  "preserved_manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\preserved-files.json",
+    "bytes": 957403,
+    "sha256": "d7cf0aaeef01f5b346121ebdd4792041bc2245605d527cb388b91fab8940d88a"
+  },
+  "android_owner": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-build-result-01.json",
+    "bytes": 3179,
+    "sha256": "d4fcbf5379e69e573cb82d76ff37db6a3552e4662932ca80eeffe4a0b7934cd7"
+  },
+  "android_merged_static": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\android-static-result-01.json",
+    "bytes": 5533,
+    "sha256": "7189f25c929eb9621f1c4bc35477f07fcca08cf23e2e118a20f09a44a5f21544"
+  },
+  "windows_owner": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\windows-build-result-01.json",
+    "bytes": 2861,
+    "sha256": "8529cf510a9d98bb178c47929035c65dac1076ec2718a824f5039bb8e72b7818"
+  },
+  "headless_owner": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\headless-build-result-01.json",
+    "bytes": 1768,
+    "sha256": "5f331d8174ad522ab19c857223d0d447d9eb8f4d5913bd3d26ff9ae05cd4850b"
+  },
+  "archive": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-windows-x64-a1ef6130.zip",
+    "bytes": 37852310,
+    "sha256": "1a0c8a15ffb2975282ab431a6e4a2722cdeced52df30f798545a9a16c48b91c0"
+  },
+  "release_manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\manifest-a1ef6130-Windows.json",
+    "bytes": 16694,
+    "sha256": "0a361a451b81db24bb52f626e72d87b5e5b12adb628d1e0e2191b19769b8e1c2"
+  },
+  "notice_bundle": {
+    "runtime_notice_source": {
+      "bundle_id": "omp-media",
+      "platform": "source_only",
+      "source_only": true,
+      "source_correspondence_confirmed": false,
+      "unresolved": [
+        {
+          "platform": "windows",
+          "id": "producer-recipe",
+          "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+        },
+        {
+          "platform": "windows",
+          "id": "static-dependencies-and-dirty",
+          "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+        },
+        {
+          "platform": "windows",
+          "id": "corresponding-source",
+          "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+        },
+        {
+          "platform": "android",
+          "id": "actual-checkout-and-dirty",
+          "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+        },
+        {
+          "platform": "android",
+          "id": "toolchain-and-link-map",
+          "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+        },
+        {
+          "platform": "android",
+          "id": "corresponding-source",
+          "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+        },
+        {
+          "platform": "windows",
+          "id": "angle-transitive-notice-mapping",
+          "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+        },
+        {
+          "platform": "all",
+          "id": "complete-notice-and-license-choice",
+          "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+        }
+      ],
+      "bundle_ref": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\crates\\linewise-media\\notices\\omp-media\\media-sources.json",
+        "bytes": 23607,
+        "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+      },
+      "source_file_count": 26,
+      "catalog": {
+        "bytes": 23607,
+        "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+      },
+      "files": {
+        "NOTICE.md": {
+          "bytes": 5086,
+          "sha256": "3ecbfbc197d25dbb8fa89fe7ff4848c7a3ce352bf50120f5c86277f208c0b3b9"
+        },
+        "components/dav1d/1.2.0/COPYING": {
+          "bytes": 1317,
+          "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+        },
+        "components/ffmpeg/n6.0/COPYING.GPLv2": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "components/ffmpeg/n6.0/COPYING.GPLv3": {
+          "bytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        },
+        "components/ffmpeg/n6.0/COPYING.LGPLv2.1": {
+          "bytes": 26526,
+          "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
+        },
+        "components/ffmpeg/n6.0/COPYING.LGPLv3": {
+          "bytes": 7651,
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        "components/ffmpeg/n6.0/LICENSE.md": {
+          "bytes": 4376,
+          "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2"
+        },
+        "components/freetype/VER-2-13-0/LICENSE.TXT": {
+          "bytes": 2074,
+          "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b"
+        },
+        "components/freetype/VER-2-13-0/docs/FTL.TXT": {
+          "bytes": 6743,
+          "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1"
+        },
+        "components/freetype/VER-2-13-0/docs/GPLv2.TXT": {
+          "bytes": 17994,
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18"
+        },
+        "components/fribidi/v1.0.12/COPYING": {
+          "bytes": 26440,
+          "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+        },
+        "components/harfbuzz/7.2.0/COPYING": {
+          "bytes": 1971,
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+        },
+        "components/libass/0.17.1/COPYING": {
+          "bytes": 755,
+          "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c"
+        },
+        "components/libxml2/v2.10.3/Copyright": {
+          "bytes": 1289,
+          "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd"
+        },
+        "components/mbedtls/v3.4.0/LICENSE": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "components/mpv/android-78d4374/Copyright": {
+          "bytes": 3740,
+          "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+        },
+        "components/mpv/android-78d4374/LICENSE.GPL": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "components/mpv/android-78d4374/LICENSE.LGPL": {
+          "bytes": 26530,
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        "components/mpv/windows-652a1dd/Copyright": {
+          "bytes": 3740,
+          "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+        },
+        "components/mpv/windows-652a1dd/LICENSE.GPL": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "components/mpv/windows-652a1dd/LICENSE.LGPL": {
+          "bytes": 26530,
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        "producer/android-v1.1.7/LICENSE": {
+          "bytes": 1879,
+          "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799"
+        },
+        "producer/android-v1.1.7/patches/dash_base_url_escape.patch": {
+          "bytes": 1135,
+          "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d"
+        },
+        "producer/android-v1.1.7/patches/hls_mp4_seek.patch": {
+          "bytes": 528,
+          "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd"
+        },
+        "producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch": {
+          "bytes": 1488,
+          "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259"
+        },
+        "media-sources.json": {
+          "bytes": 23607,
+          "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+        }
+      },
+      "runtime_bindings": [],
+      "runtime_checked": false,
+      "scope": "Exact notice/catalog and declared runtime byte identity only; producer source correspondence remains unresolved. No legal or distribution approval."
+    },
+    "runtime_notices": {
+      "bundle_id": "omp-media",
+      "platform": "windows",
+      "source_only": false,
+      "source_correspondence_confirmed": false,
+      "unresolved": [
+        {
+          "platform": "windows",
+          "id": "producer-recipe",
+          "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+        },
+        {
+          "platform": "windows",
+          "id": "static-dependencies-and-dirty",
+          "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+        },
+        {
+          "platform": "windows",
+          "id": "corresponding-source",
+          "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+        },
+        {
+          "platform": "android",
+          "id": "actual-checkout-and-dirty",
+          "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+        },
+        {
+          "platform": "android",
+          "id": "toolchain-and-link-map",
+          "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+        },
+        {
+          "platform": "android",
+          "id": "corresponding-source",
+          "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+        },
+        {
+          "platform": "windows",
+          "id": "angle-transitive-notice-mapping",
+          "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+        },
+        {
+          "platform": "all",
+          "id": "complete-notice-and-license-choice",
+          "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+        }
+      ],
+      "bundle_ref": {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\crates\\linewise-media\\notices\\omp-media\\media-sources.json",
+        "bytes": 23607,
+        "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+      },
+      "source_file_count": 26,
+      "catalog": {
+        "bytes": 23607,
+        "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+      },
+      "files": {
+        "notices/omp-media/NOTICE.md": {
+          "bytes": 5086,
+          "sha256": "3ecbfbc197d25dbb8fa89fe7ff4848c7a3ce352bf50120f5c86277f208c0b3b9"
+        },
+        "notices/omp-media/components/dav1d/1.2.0/COPYING": {
+          "bytes": 1317,
+          "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+        },
+        "notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv2": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv3": {
+          "bytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        },
+        "notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv2.1": {
+          "bytes": 26526,
+          "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
+        },
+        "notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv3": {
+          "bytes": 7651,
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        "notices/omp-media/components/ffmpeg/n6.0/LICENSE.md": {
+          "bytes": 4376,
+          "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2"
+        },
+        "notices/omp-media/components/freetype/VER-2-13-0/LICENSE.TXT": {
+          "bytes": 2074,
+          "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b"
+        },
+        "notices/omp-media/components/freetype/VER-2-13-0/docs/FTL.TXT": {
+          "bytes": 6743,
+          "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1"
+        },
+        "notices/omp-media/components/freetype/VER-2-13-0/docs/GPLv2.TXT": {
+          "bytes": 17994,
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18"
+        },
+        "notices/omp-media/components/fribidi/v1.0.12/COPYING": {
+          "bytes": 26440,
+          "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+        },
+        "notices/omp-media/components/harfbuzz/7.2.0/COPYING": {
+          "bytes": 1971,
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+        },
+        "notices/omp-media/components/libass/0.17.1/COPYING": {
+          "bytes": 755,
+          "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c"
+        },
+        "notices/omp-media/components/libxml2/v2.10.3/Copyright": {
+          "bytes": 1289,
+          "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd"
+        },
+        "notices/omp-media/components/mbedtls/v3.4.0/LICENSE": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "notices/omp-media/components/mpv/android-78d4374/Copyright": {
+          "bytes": 3740,
+          "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+        },
+        "notices/omp-media/components/mpv/android-78d4374/LICENSE.GPL": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "notices/omp-media/components/mpv/android-78d4374/LICENSE.LGPL": {
+          "bytes": 26530,
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        "notices/omp-media/components/mpv/windows-652a1dd/Copyright": {
+          "bytes": 3740,
+          "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+        },
+        "notices/omp-media/components/mpv/windows-652a1dd/LICENSE.GPL": {
+          "bytes": 18092,
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        "notices/omp-media/components/mpv/windows-652a1dd/LICENSE.LGPL": {
+          "bytes": 26530,
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        "notices/omp-media/producer/android-v1.1.7/LICENSE": {
+          "bytes": 1879,
+          "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799"
+        },
+        "notices/omp-media/producer/android-v1.1.7/patches/dash_base_url_escape.patch": {
+          "bytes": 1135,
+          "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d"
+        },
+        "notices/omp-media/producer/android-v1.1.7/patches/hls_mp4_seek.patch": {
+          "bytes": 528,
+          "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd"
+        },
+        "notices/omp-media/producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch": {
+          "bytes": 1488,
+          "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259"
+        },
+        "notices/omp-media/media-sources.json": {
+          "bytes": 23607,
+          "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+        }
+      },
+      "runtime_bindings": [
+        {
+          "entry": "libmpv-2.dll",
+          "bytes": 29764622,
+          "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+        }
+      ],
+      "runtime_checked": true,
+      "scope": "Exact notice/catalog and declared runtime byte identity only; producer source correspondence remains unresolved. No legal or distribution approval."
+    },
+    "helper": {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\scripts\\media_notice_bundle.py",
+      "bytes": 11920,
+      "sha256": "af33999ba264587fc673ed83e494c8245db68aa6fab177d46cd375c8a805b3c6"
+    },
+    "scope": "Independent notice/catalog and actual MPV byte check; no legal approval."
+  },
+  "zip_members": [
+    {
+      "entry": "data/app.so",
+      "bytes": 6800264,
+      "sha256": "976c5b26d7ba4da2c1fb2d486c19f56bc6cc13930ce985b6c2049f9b2ef197d0"
+    },
+    {
+      "entry": "data/icudtl.dat",
+      "bytes": 864880,
+      "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+    },
+    {
+      "entry": "data/flutter_assets/AssetManifest.bin",
+      "bytes": 313,
+      "sha256": "161b274ba528ae5babb0f6cf3f005ae0c6552a2eb9b87b76abde4b22f8a7edf4"
+    },
+    {
+      "entry": "data/flutter_assets/FontManifest.json",
+      "bytes": 208,
+      "sha256": "cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21"
+    },
+    {
+      "entry": "data/flutter_assets/NativeAssetsManifest.json",
+      "bytes": 45,
+      "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+    },
+    {
+      "entry": "data/flutter_assets/NOTICES.Z",
+      "bytes": 112771,
+      "sha256": "4298dbc5a87844fbabdd046f45b28deab02e2d3c8b3b4de193b5beb4537bdd70"
+    },
+    {
+      "entry": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+      "bytes": 3632,
+      "sha256": "054c04ddb359cd1d26bc597380a448027b19db26a6428df5f308fe6f31f098e9"
+    },
+    {
+      "entry": "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf",
+      "bytes": 257628,
+      "sha256": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
+    },
+    {
+      "entry": "data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js",
+      "bytes": 374690,
+      "sha256": "30b278794fd3f269a47e6dc7b76ae9a04f08acffdd72f9b8cc26d49d3ba09c38"
+    },
+    {
+      "entry": "data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js",
+      "bytes": 13669,
+      "sha256": "726c644cda17bf271d996fb629806a59409607e9b00e0dfbf75adfd3986bbb7e"
+    },
+    {
+      "entry": "data/flutter_assets/shaders/ink_sparkle.frag",
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    {
+      "entry": "data/flutter_assets/shaders/stretch_effect.frag",
+      "bytes": 17616,
+      "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+    },
+    {
+      "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "entry": "notices/omp-media/media-sources.json",
+      "bytes": 23607,
+      "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+    },
+    {
+      "entry": "notices/omp-media/NOTICE.md",
+      "bytes": 5086,
+      "sha256": "3ecbfbc197d25dbb8fa89fe7ff4848c7a3ce352bf50120f5c86277f208c0b3b9"
+    },
+    {
+      "entry": "notices/omp-media/components/dav1d/1.2.0/COPYING",
+      "bytes": 1317,
+      "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+    },
+    {
+      "entry": "notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv2",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "entry": "notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv3",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "entry": "notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv2.1",
+      "bytes": 26526,
+      "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
+    },
+    {
+      "entry": "notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv3",
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    {
+      "entry": "notices/omp-media/components/ffmpeg/n6.0/LICENSE.md",
+      "bytes": 4376,
+      "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2"
+    },
+    {
+      "entry": "notices/omp-media/components/freetype/VER-2-13-0/LICENSE.TXT",
+      "bytes": 2074,
+      "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b"
+    },
+    {
+      "entry": "notices/omp-media/components/freetype/VER-2-13-0/docs/FTL.TXT",
+      "bytes": 6743,
+      "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1"
+    },
+    {
+      "entry": "notices/omp-media/components/freetype/VER-2-13-0/docs/GPLv2.TXT",
+      "bytes": 17994,
+      "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18"
+    },
+    {
+      "entry": "notices/omp-media/components/fribidi/v1.0.12/COPYING",
+      "bytes": 26440,
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+    },
+    {
+      "entry": "notices/omp-media/components/harfbuzz/7.2.0/COPYING",
+      "bytes": 1971,
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "entry": "notices/omp-media/components/libass/0.17.1/COPYING",
+      "bytes": 755,
+      "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c"
+    },
+    {
+      "entry": "notices/omp-media/components/libxml2/v2.10.3/Copyright",
+      "bytes": 1289,
+      "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd"
+    },
+    {
+      "entry": "notices/omp-media/components/mbedtls/v3.4.0/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/android-78d4374/Copyright",
+      "bytes": 3740,
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/android-78d4374/LICENSE.GPL",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/android-78d4374/LICENSE.LGPL",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/windows-652a1dd/Copyright",
+      "bytes": 3740,
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/windows-652a1dd/LICENSE.GPL",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "entry": "notices/omp-media/components/mpv/windows-652a1dd/LICENSE.LGPL",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "entry": "notices/omp-media/producer/android-v1.1.7/LICENSE",
+      "bytes": 1879,
+      "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799"
+    },
+    {
+      "entry": "notices/omp-media/producer/android-v1.1.7/patches/dash_base_url_escape.patch",
+      "bytes": 1135,
+      "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d"
+    },
+    {
+      "entry": "notices/omp-media/producer/android-v1.1.7/patches/hls_mp4_seek.patch",
+      "bytes": 528,
+      "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd"
+    },
+    {
+      "entry": "notices/omp-media/producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch",
+      "bytes": 1488,
+      "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259"
+    },
+    {
+      "entry": "d3dcompiler_47.dll",
+      "bytes": 4891080,
+      "sha256": "5653bc7b0e2701561464ef36602ff6171c96bffe96e4c3597359cd7addcba88a"
+    },
+    {
+      "entry": "flutter_secure_storage_windows_plugin.dll",
+      "bytes": 159744,
+      "sha256": "31133d80dd5091ba71a0f5871a12cf215ba253d1232608a932ab6376b7787d00"
+    },
+    {
+      "entry": "flutter_windows.dll",
+      "bytes": 21274112,
+      "sha256": "7b03815958c49d72385be497fbd0eb1bb2ae27d24989d6c9aee83eafbd93e9d3"
+    },
+    {
+      "entry": "libEGL.dll",
+      "bytes": 472904,
+      "sha256": "b2590bd0692f0381fc45c20bf1c7f7f713c9ea19c7ea6bab62efdd1fadc4eaac"
+    },
+    {
+      "entry": "libGLESv2.dll",
+      "bytes": 7414088,
+      "sha256": "620bb6e38d7ed6c760a0cf4a8eb6a8f64b259b96ff286551cd32cefc6c35ca39"
+    },
+    {
+      "entry": "libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    },
+    {
+      "entry": "linewise_app.exe",
+      "bytes": 92160,
+      "sha256": "dd1290d771f25591370c1096638ac00514b756dc8460af833a9350e8c56b4883"
+    },
+    {
+      "entry": "linewise_ffi.dll",
+      "bytes": 10615296,
+      "sha256": "9fa782d2a7d12c89ade4e3b18da50e0211d9e1c9ffa5af8e8bf542ea7041d298"
+    },
+    {
+      "entry": "media_kit_libs_windows_video_plugin.dll",
+      "bytes": 12800,
+      "sha256": "7f34b0430d94de42c7c14f93be23c3a9f5b473a6f36eae2f75d76578190ac8f9"
+    },
+    {
+      "entry": "media_kit_video_plugin.dll",
+      "bytes": 151040,
+      "sha256": "ea653bdd7fe49a2fe8e568ffb0ec08ef04661cb686d6e364381f02453eb1c699"
+    },
+    {
+      "entry": "vk_swiftshader.dll",
+      "bytes": 4808008,
+      "sha256": "4f33eea716491972cb1ad123a78acef485f852581130d3f3a98a1981009004f2"
+    },
+    {
+      "entry": "vulkan-1.dll",
+      "bytes": 872776,
+      "sha256": "3be9a95dd9019aa1aca47ade26f5c1c7c0047f3cf6f633d586c9ec0d3b459566"
+    }
+  ],
+  "dll": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\windows-static-01\\zip-members\\linewise_ffi.dll",
+    "bytes": 10615296,
+    "sha256": "9fa782d2a7d12c89ade4e3b18da50e0211d9e1c9ffa5af8e8bf542ea7041d298"
+  },
+  "headless": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\windows-geek-client-native-pair-01\\linewise-headless.exe",
+    "bytes": 9990144,
+    "sha256": "fd819c5e5a0d588b10d78bad90147561c45cbe8d6823b0e69d4dc450fbdce379"
+  },
+  "headless_pe": {
+    "machine": 34404,
+    "optional_header_magic": 523,
+    "normal_imports": [
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "ws2_32.dll",
+      "kernel32.dll",
+      "ntdll.dll",
+      "bcryptprimitives.dll",
+      "bcrypt.dll",
+      "ADVAPI32.dll",
+      "KERNEL32.dll",
+      "VCRUNTIME140.dll",
+      "api-ms-win-crt-math-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-utility-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll"
+    ],
+    "delay_imports": []
+  },
+  "install_manifest": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\apps\\linewise_app\\build\\windows\\x64\\install_manifest.txt",
+    "bytes": 2019,
+    "sha256": "0a834e642c47c8d3d754d2d4a3d1cfb3c46c3eb439d159c6c1946ec6a3a1a9fb"
+  },
+  "content_proof": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\windows-static-01\\windows-content-proof.json",
+    "bytes": 11849,
+    "sha256": "19193b20938aa7f106cd6f6b7ef5873179d2977f1830b7f9623628ca13183879"
+  },
+  "extraction": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\windows-static-01\\zip-members",
+  "helper_sources": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\scripts\\release_support.py",
+      "bytes": 9649,
+      "sha256": "f84c595839bc86b4a95f1bc184827f02d9e409a66ae6c4ff00ce2edb77f222e1"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\scripts\\windows_pe_imports.py",
+      "bytes": 6443,
+      "sha256": "3988c1f8b0f95c0ee631b005b6d0f244d9fa265298d8f76f1b3bf879af584657"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\scripts\\media_notice_bundle.py",
+      "bytes": 11920,
+      "sha256": "af33999ba264587fc673ed83e494c8245db68aa6fab177d46cd375c8a805b3c6"
+    }
+  ],
+  "scope": "Static bytes/core payload/loader identity/normal and delay imports only; no executable loading, GUI, model, clean-machine, signing or Android runtime acceptance.",
+  "recorded_at_utc": "2026-10-18T07:16:33.029665+00:00",
+  "verifier": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-release-preparation-20261018-01\\verify_windows_notices_static.py",
+    "bytes": 19820,
+    "sha256": "00354b0ecf52d7a449eb68601f2c5d20151f2d4e7a73fded423c594991361984"
+  }
+}

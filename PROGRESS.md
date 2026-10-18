@@ -2,6 +2,10 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+当前主项为 **#39 设置重启留存**，并行 **#56 最新包与完整流程**。用户更正：切页似乎保留，但关闭重启后配置全空，保存时只看到输入处闪动、未见成功提示；撤回此前“真实 API 设置已确认持久化”的前置结论。已发现保存失败 notice 在页顶、按钮在页底，拒绝保存后本页仍保留编辑；同模型文稿整理/独立核对是可复现拒绝原因，但尚未证明用户本次就是该原因。main 正补按钮旁结果、弹出提示与稳定校验原因；未回归/未进安装包，不加分。同一份已生效配置在业务调用中没有重复整份 validate，也没有 API 试请求，不增加缓存。
+
+a1 Windows 包、同源 headless、静态及实际接口均已 actual0，正式 `validation/windows-client-candidate-static-20261018-01.json`、`validation/windows-client-native-contract-20261018-01.json`；24+1 passed/0fail/0skip、22隔离DB，仅接口与默认加载而非可见GUI/真实服务/模型。Android SRT旁路入队9后等待继续，旧自有坏窗口任务8已正常停止；原VTT灰置仍须新包复验，详见 `validation/android-playback-functional-a1-20261018-01.json`。0fa固定源新Android原会话72742持续构建，不含后续保存反馈修改；当前空闲内存不足1GiB，暂不并行测试/模型或第二重型构建。
+
 MIME过滤源码已修，最终13项选择/模型导入控制+分析No issues，原42667实际0；首轮多余test import导致分析1保留，正式 `validation/android-picker-filter-fix-20261018-01.json`。新增独立Android Cargo缓存预热helper小文件控制通过，仍正常Cargo构建，不跳Native。播放代理独占平板，用同正文/同端点SRT派生样本已正常入队9，旧自有坏窗口测试8阻塞，正在正常UI停止后继续；六次只读内存基线另存，不是播放/长任务压力通过。a1 Windows完整包与同源headless已实际0，静态actual0，原生接口87770正在执行；仍41/60。
 
 a1 Android新包已保数据更新、实际安装SHA匹配、默认冷启动可见“已就绪”及旧课程；但真实短VTT导入发现系统MIME为application/octet-stream时选择器灰置，尚未派发本次导入/API。失败原件见 `validation/android-client-device-smoke-20261018-01.json`，不把安装启动当整课通过。main正最小修Android MIME过滤，冻结a1未动；同源Windows原会话72051仍在构建，后续客户端回归与新APK复验串行，仍41/60。
