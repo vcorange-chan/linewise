@@ -1,6 +1,12 @@
 # 下一版与首版共用功能：隔离整合预览
 
-## 独立Windows预览包准备（尚未构建）
+## 独立Windows预览包已构建（未安装）
+
+固定6899074360b62905239049d14ed88c6acec8af90，原54614 actual0：20:16:40–20:33:10 UTC，完整driver16分29.8秒，1130全部tracked与87 literal include摘要不变。pub离线/enforce-lockfile0；analyze0（报告167.3秒）；全部Flutter234通过/0失败/32默认跳过；Windows实际构建477秒；原生worker独立重编、omp-setup release0（1分42秒）、原有所有装箱与Inno门actual0。包构建step721.78秒。正式收条`validation/native-release-preview-windows-20261019-01.json`。
+
+本树target/geek-release已保存ZIP142,781,298字节（SHA1276aa4f08bceda9a92cfa7b68ccbdb94951b5494a0681c612c2c629c48a22a1）、安装器121,024,114字节（SHAec6bf951b4852bb81ef22738eb8088251aa4e76edd4d30f7f5ef7c2afe49cf51）及schema20独立预览README。ZIP另解压到私有target，65文件与Release逐文件SHA完全一致，重跑现有PE/正常及delay imports/Debug CRT检查actual0。额外Windows准备、缓存、成品与解压共2,133,986,104字节，低于4GiB预算。未运行exe、未安装、未合main、未读取用户库；自然模型质量、升级和人工试听仍未证明，也不替代首版2c5。
+
+缓存准备只复制617MiB第三方依赖/archive。原31581 FFI预编译actual0（6分25秒）生成e31b7260…DLL；整包Cargokit把manifest规范化成C:/完整路径，仍重新编译项目，最终入包DLL为ab1e5b4192fa90846c8748f47e7c9898999ab788b423f017afee00bc09a25e91。两轮记录保留，不宣称完全复用FFI。首次sandbox映射U被Access denied挡住、未运行Cargo，随后正常主机执行同安全检查；U专属本树，V/W不改。官方SDK锁未删未绕，未设置FLUTTER_ALREADY_LOCKED，root核实源码并放行后与独立长播放器观察并行；无资源故障。
 
 原生owner的b2a87ff已验证构建仅移入两处最小离线支持：build-geek-release的Offline参数与环境恢复、Cargokit内部pub离线参数；对照差异保留本树其余功能。早先通过PowerShell文本重写生成的patch在git apply --check阶段失败，未应用；现使用逐hunk补丁，保留原失败文件于target。未整文件覆盖。
 
