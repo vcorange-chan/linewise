@@ -7,6 +7,7 @@
 当前实现共享Rust声学边界策略、Silero ONNX与Windows/Android原生CTC、私有模型导入及独立播放范围；保留原词戳和整课同时间轴双轨，不新建队列/恢复协议。core7、媒体18及新增符号维2、bootstrap/SQLite57个控制与相关strict0；Flutter53个不同控制组合通过、9文件analyze0。Android实际双ABI Rust库、16KiB/五个JNI导出、全13媒体Kotlin源编译及long+8String→byte[]通过；不是APK或真机模型证明。真实同源headless CTC+Silero3句/15词及48秒21句/105词跨20/40秒接缝、同UUID冷重放已过；Whisper仅一次正文15词、词戳0，不再试模型。详细收条见`validation/native-offline-next-{real-model,android-abi}-20261019-01.json`。
 
 独立Windows b2a87ff原67335实际exit0，ZIP/安装器已生成；固定ORT官方分发哈希、65文件解包一致、PE/通知、worker无模型EOF退出均过，1063输入零漂移，见`validation/native-offline-next-windows-package-20261019-01.json`。模型不打包、用户运行不要求Python；Python可用于开发测试。没有启动GUI、安装、自然困难语音或人工试听结论。schema20须在未来整合时按主线重新编号；不直接打开当前正式资料。本包不含另一独立树后续保留修复。仍未合并，不计首版进度。
+
 ## 当前接续快照（2026-10-19）
 
 - **最新范围覆盖旧本机必达要求。** 用户明确本轮先上线云制课、媒体播放、Windows/Android可用；本机模型/离线制作延期下一版，Whisper不再重复试验，不为模型阻挡发布。Windows脚本默认不带/不编Whisper与ORT，显式IncludeLocalModels才准备；安装助手及FFmpeg/FFprobe仍是当前范围。Android保留已有装配及真实ABI/原生输入守门，不为缩范围跳过已打包内容校验。TXT文字阅读与音频对齐分清，不用文字模型伪造时间戳。用户授权其离开后持续工作5小时，已授权事项直接推进，人工听感仍留待本人。

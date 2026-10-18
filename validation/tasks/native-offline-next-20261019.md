@@ -3,7 +3,7 @@
 - 分支：`codex/native-offline-next`，基线 `8509ec3bb01e669d6f806b65b9ddf2541cd71882`。
 - 用户裁定：本批不合并首版极客版，不阻塞云制课、播放和两端发布。
 - 变化点复用：服务商/语言/平台会增加，Flutter/headless共用Rust业务；未来商业服务仅留端口，不新增账号、支付或第二套队列。
-- 所有写入、Git与后续构建仅在本独立工作树；不使用主线target，不读主线API凭据。
+- 所有写入、Git与后续构建仅在本独立工作树；不写或复用主线编译缓存，不读主线API凭据。既有模型、第三方源码、原始发行归档与编译器仅按root授权只读复用并记录哈希。
 
 ## 三批实现
 
@@ -11,7 +11,15 @@
 2. 共用Silero ONNX推理与纯Rust句边界策略；原词戳不覆盖，另存播放范围与疑点。整课处理音轨样本数/时间轴不变，双模式仍仅句末停不停。
 3. 复用已有原生打包开关，补无Python运行检查与短链证据。实际模型、设备、试听分别记录，不以编译代签。
 
-## 当前实现与验证状态
+## 最新状态（历史批次见下）
+
+- 源码、Rust定向/strict、Flutter53个不同控制组合、双ABI原生库及全13 Android媒体Kotlin源实际编译已通过；不等于Android APK或真机。
+- 同源headless真实CTC+Silero合成3句/15词、48秒21句/105词跨20/40秒接缝与同UUID冷重放通过；部分VAD尾界无安全静音则保原词并标疑点，不代签听感。正式`validation/native-offline-next-real-model-20261019-01.json`。
+- Whisper仅一次15词正文/0词戳；词戳未证明，不再换模型重试。新编worker仅EOF启动0，不将旧worker推理证据冒充新包推理。
+- b2a87ff独立Windows ZIP/安装器actual0；固定ORT官方DLL、65文件解包一致、PE/通知/worker EOF、1063输入零漂移通过，正式`validation/native-offline-next-windows-package-20261019-01.json`。没有安装/启动GUI或合并主线，本包不含后续preservation/preview改动。
+- 自然20.16秒样本、Android APK/真机模型、GUI模型全链与人工试听尚待；自然样本等待root回归/资源窗口，不能拿合成片段重复当自然困难边界通过。
+
+## 各批历史检查（以下描述限对应当时）
 
 - **真实模型前置检查定位到旧失败根因**：既有CTC导出模型输出为`logits Float[Addlogits_dim_0,frames,29]`，原检查误要求声明batch字面为1，历史raw为`ctc_onnx_incompatible_io`，尚未到推理。只允许声明输出batch为符号或固定1，固定2仍拒绝；真实输出仍严格`[1,frames,29]`及长度，0.5置信/词表/数值规则均未改。纯形状1条+ONNX容器12条控制actual0；本树headless单job离线构建原69346 actual0。正式`validation/native-offline-next-symbolic-batch-20261019-01.json`，此时没有模型推理，不把根因定位当实际识别通过。
 - **真实短链输入已齐**：59.7MB GGML、377.8MB OMP recipe ONNX、2.3MB现存Silero及MIT许可、ORT1.22.0及CRT、6.763秒WAV/3句15词原文已逐一记录实际SHA。参数与保存UUID在本树`target/native-offline-validation-20261019-01/real-inputs-01/preparation.json`。沿已有验证脚本限制子进程PATH不含Python；明确检查Silero实际recipe/modelhash和无AcousticUnavailable，不将可选降级记成VAD通过；记录输入前后SHA和所属进程内存。当前等主线真实取消恢复验证归还模型窗口，至少3.5GiB后才启动，不下载、不改主库。
@@ -43,13 +51,11 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 ## 仍需完成
 
-- 包装原生运行组件并在无Python子进程环境完成真实短链；Rust和Flutter定向控制已通过，详见上方收条。
-- 模型短样本验证窗口（需root安排资源，不并跑发布构建）。
-- 原生Whisper词戳不可靠时的明确降级；不冒用旧Python词戳能力。
-- Android实际交叉编译与VAD模型打包/运行能力；不改生成FFI或Windows系统unsafe封装。
-- 无Python环境的制课、重开与播放，以及困难句首句尾人工试听。
-- 首版发出后由主代理决定合并，当前没有merge或cherry-pick。
-
+- 真实自然语音短样本一次及冷重放；等root释放模型窗口，启动时fresh内存>=3.5GiB，不改变置信规则。
+- GUI从导入原生模型到制课、重开、播放的实际操作及困难句首句尾人工试听；已有headless证据不能代签。
+- Android实际APK及模型/生命周期联调；两ABI库/Kotlin编译不等于真机能力通过，不覆盖当前2c5。
+- Whisper词戳未证明，按用户裁定不再追加试验；是否下一版继续由后续计划确定。
+- 首版后由主代理决定整合/迁移编号与其他分支修复，本树及产物未merge、未安装；独立包仍不计首版检查点。
 ## 原生CTC的可选配置（源码契约，尚未实测）
 
 现有`process_native_text_file`与共用队列入口沿用`NativeCtcConfig`，新增可选：
