@@ -30,6 +30,8 @@
 
 ## 当前状态和后续窗口
 
+本批收口：仅测试类型别名修正后的0ff32ee、原47189实际0，native_alignment 8通过/0失败/0忽略（14.74秒），完整workspace/allfeatures/alltargets严格Clippy actual0（47.55秒），1129输入SHA同。正式`validation/native-release-preview-20261019-04.json`。与9c源码的803全量分别陈列，不合称最新一次全量同源全绿。当前未合并/安装/运行模型，两个旧失败的证据均保留；重型窗口已释放。
+
 完整workspace实际通过，严格检查仅测试helper待修：固定9c953d5、原59209，workspace actual0（676.76秒），按107个Cargo父目标最后summary计803通过/0失败/18忽略；strict actual101（57.89秒），仅`native_alignment.rs:445`的返回tuple被type_complexity拒绝。1128全tracked输入SHA相同。正式`validation/native-release-preview-20261019-03.json`。最小修复只给测试返回类型起别名，不加allow、不改生产；后续只定向该测试与全workspace strict，不重复803全量，两个源码快照明确分开。
 
 最新仅新增整合控制通过：固定a5cd5ac、原64975实际0，1通过/0失败/0忽略、1127输入SHA不变，总命令9.165秒（编译6.86秒、测试0.53秒）。保存Align原件→合法5词Um清洗/独立verify→媒体失败→冷开同UUID只补媒体、clean改变且范围/50ms书签保留均已在声明式控制中实际断言。正式`validation/native-release-preview-20261019-02.json`。按协调在该步停止，未自动跑完整workspace/strict；模型窗口归原生owner，之后再排全量。

@@ -1,0 +1,116 @@
+{
+  "started_utc": "2026-10-19T05:57:38.861181+10:00",
+  "finished_utc": "2026-10-19T05:58:41.6342162+10:00",
+  "source_head": "0ff32eedaa41f967cce296f5d2533fbb00c490fb",
+  "source_count": 1129,
+  "source_changes": [],
+  "cargo_cache": "C:/Users/1/Documents/OMP/working/native-media-preservation/target/native-media-preservation-check-20261019-01/cargo",
+  "cargo_jobs": 1,
+  "test_threads": 2,
+  "cleared_test_environment_names": [],
+  "no_models_or_external_service_credentials": true,
+  "steps": [
+    {
+      "name": "native-alignment",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "linewise-bootstrap",
+        "--all-features",
+        "--offline",
+        "--test",
+        "native_alignment",
+        "--",
+        "--test-threads=2"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 14.7354581,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-05\\native-alignment.log"
+    },
+    {
+      "name": "strict",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 47.5494361,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-05\\strict.log"
+    }
+  ],
+  "actual_exit_code": 0,
+  "original_exec_handle": 47189,
+  "actual_wrapper_exit_code": 0,
+  "status": "targeted_eight_and_full_workspace_strict_passed",
+  "test_counts": {
+    "filtered": 0,
+    "failed": 0,
+    "ignored": 0,
+    "passed": 8
+  },
+  "previous_workspace": {
+    "source": "9c953d5fd23f9f397d1cd76a0541fa14aa77d1ec",
+    "original_exec_handle": 59209,
+    "actual_exit": 0,
+    "passed": 803,
+    "failed": 0,
+    "ignored": 18,
+    "parent_targets": 107,
+    "strict_actual_exit": 101,
+    "receipt": "validation/native-release-preview-20261019-03.json"
+  },
+  "source_delta": {
+    "rust_paths": [
+      "crates/linewise-bootstrap/tests/native_alignment.rs"
+    ],
+    "production_paths": [],
+    "description": "One test helper tuple return became a named type alias; no runtime logic or production source changed."
+  },
+  "proof_hashes": [
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\run.ps1",
+      "sha256": "4f867e072569f8dfbd4d10524f2c956ac5b22a0b59f596f5b898536735613263"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\preparation.json",
+      "sha256": "dc40b3ee93b381e9296fa75cf4aca8c2d27afa594e560d8f52f1461ed8ea2d18"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\prepared-inputs.json",
+      "sha256": "918019d95b37d369bab5191dd502817a117ae8b75403f8ede0abf128693554a4"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\compile-includes.json",
+      "sha256": "ee36449d9bed1932d35a0f8cda688f5985862a503be4590de14d1d1dbfe1e40c"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\inputs-after.json",
+      "sha256": "918019d95b37d369bab5191dd502817a117ae8b75403f8ede0abf128693554a4"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\result.json",
+      "sha256": "a729f007fdca9ad07ea0642dc7ddee06b174c5cce44fd3964cd50ee2dd6b90b8"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\native-alignment.log",
+      "sha256": "0085a4ed60f5026046b3295dcb3e0dbcc28a9f4b23ee5391a0b2ce6e9381c905"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-05\\strict.log",
+      "sha256": "f5ad067ab7d67eb4f0949d8cbb9e84f4aa490244dc57afb420e4f09befe7aa19"
+    }
+  ],
+  "limits": [
+    "Two source snapshots: previous full workspace 803/0/18 and latest fixture-only targeted 8/0/0 plus strict0, not one same-source all-green run.",
+    "No repeated full workspace tests; declared VAD/provider fixture, no real models/cloud/hearing.",
+    "No Flutter, SDK, package installation, user database access or mainline merge."
+  ]
+}
