@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ class _SettingsApi implements WorkspaceApi {
   var failing = true;
   var calls = 0;
   var configureCalls = 0;
+  Map<String, String> configuredKeys = {};
   @override
   Future<void> open(String _) async {}
   @override
@@ -16,11 +18,15 @@ class _SettingsApi implements WorkspaceApi {
     Map<String, String> secrets,
   ) async {
     configureCalls++;
+    configuredKeys = Map.from(secrets);
     if (failing) throw StateError('injected runtime failure');
   }
 
   @override
   Future<dynamic> query(Map<String, dynamic> command) async {
+    if (command.containsKey('learning_settings')) {
+      return {'desired_retention': .9, 'study_limits': {}};
+    }
     if (command.containsKey('course')) {
       return {'material_id': 'material', 'reading_only': true, 'sentences': []};
     }
@@ -41,6 +47,85 @@ class _SettingsApi implements WorkspaceApi {
 }
 
 void main() {
+  test('saved service settings and immutable key reference survive a fresh controller', () async {
+    final parent = await Directory('build/test-settings')
+        .create(recursive: true);
+    final root = await parent.createTemp('cold-start-');
+    var keys = <String, String>{};
+    var serial = 0;
+    WorkspaceController controller(_SettingsApi api) => WorkspaceController(
+      api: api,
+      root: root,
+      outbox: RequestOutbox(
+        Directory('${root.path}/outbox'),
+        newId: () => 'id-${++serial}',
+      ),
+      loadSecrets: () async => Map.from(keys),
+      saveSecrets: (value) async {
+        keys = Map.from(value);
+      },
+    );
+    final firstApi = _SettingsApi()..failing = false;
+    final first = controller(firstApi);
+    var firstDisposed = false;
+    WorkspaceController? reopened;
+    try {
+      await first.saveSettings(
+        {
+          'profiles': [
+            {
+              'id': 'chosen',
+              'endpoint': 'https://example.invalid/v1/chat/completions',
+              'model': 'selected-model',
+              'credential_ref': 'draft-key',
+              'timeout_ms': 120000,
+            },
+          ],
+          'routes': {'group_fragments': 'chosen', 'translate': 'chosen'},
+        },
+        {'draft-key': 'synthetic-api-key'},
+        {'whisper_model': 'saved-small'},
+      );
+      expect(first.notice, contains('服务配置校验通过'));
+      final body = await File('${root.path}/settings.json').readAsString();
+      final saved = jsonDecode(body) as Map;
+      expect(body, isNot(contains('synthetic-api-key')));
+      final reference =
+          saved['services']['profiles'][0]['credential_ref'] as String;
+      expect(reference, isNot('draft-key'));
+      first.dispose();
+      firstDisposed = true;
+
+      final nextApi = _SettingsApi()..failing = false;
+      reopened = controller(nextApi);
+      await reopened.start();
+      expect(reopened.serviceSettingsLoaded, isTrue);
+      expect(reopened.serviceConfig['profiles'][0]['model'], 'selected-model');
+      expect(reopened.serviceConfig['routes']['group_fragments'], 'chosen');
+      expect(reopened.serviceConfig['routes']['translate'], 'chosen');
+      expect(reopened.preferences['whisper_model'], 'saved-small');
+      expect(nextApi.configuredKeys[reference], 'synthetic-api-key');
+      expect(nextApi.configureCalls, 1);
+      final configured = nextApi.configureCalls;
+      await reopened.importSubtitle('next.srt', 'en');
+      expect(nextApi.calls, 1);
+      expect(
+        nextApi.configureCalls,
+        configured,
+        reason: 'After cold-start configuration, business calls reuse it',
+      );
+    } finally {
+      if (!firstDisposed) first.dispose();
+      reopened?.dispose();
+      final parentPath = await parent.resolveSymbolicLinks();
+      final rootPath = await root.resolveSymbolicLinks();
+      if (!rootPath.startsWith('$parentPath${Platform.pathSeparator}')) {
+        throw StateError('Test cleanup escaped its own parent');
+      }
+      await root.delete(recursive: true);
+    }
+  });
+
   test('uncertain service rollback blocks new and retried dispatch until settings save succeeds', () async {
     final parent = await Directory('build/test-settings')
         .create(recursive: true);

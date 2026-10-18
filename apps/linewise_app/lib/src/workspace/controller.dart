@@ -11,6 +11,8 @@ import 'settings_store.dart';
 import 'queue_transport.dart';
 import 'session_lifetime.dart';
 
+export 'service_models.dart';
+
 /// One transport façade for every page. It forwards Rust projections and never
 /// computes grouping, cleaning, scoring, scheduling, audio tracks or progress.
 abstract interface class WorkspaceApi {

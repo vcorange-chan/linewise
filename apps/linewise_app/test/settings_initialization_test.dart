@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/pages/settings_page.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
-import 'package:linewise_app/src/workspace/settings_store.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
 
 class _Api implements WorkspaceApi {
@@ -17,7 +16,6 @@ class _Api implements WorkspaceApi {
   final learningEntered = Completer<void>();
   var learningCalls = 0;
   var failLearning = false;
-  String? rejectedModel;
 
   @override
   Future<void> open(String _) async {}
@@ -27,14 +25,6 @@ class _Api implements WorkspaceApi {
     Map<String, dynamic> config,
     Map<String, String> keys,
   ) async {
-    if (rejectedModel != null &&
-        (config['profiles'] as List).any(
-          (profile) => profile['model'] == rejectedModel,
-        )) {
-      throw const SettingsValidationFailure(
-        'settings.independent_model_required',
-      );
-    }
     if (!configureEntered.isCompleted) configureEntered.complete();
     await configureGate?.future;
   }
@@ -79,6 +69,54 @@ Map<String, dynamic> _savedSettings() => {
   },
   'preferences': {'whisper_model': 'saved-small'},
 };
+
+class _SaveUiController extends WorkspaceController {
+  _SaveUiController(_Api api, Directory root)
+    : super(
+        api: api,
+        root: root,
+        outbox: RequestOutbox(
+          Directory('${root.path}/unused-ui-outbox'),
+          newId: () => 'unused',
+        ),
+        loadSecrets: () async => {'saved-key': 'synthetic-old-key'},
+      ) {
+    ready = true;
+    serviceSettingsLoaded = true;
+    learningSettingsLoaded = true;
+    serviceConfig = _savedSettings()['services'] as Map<String, dynamic>;
+    preferences = _savedSettings()['preferences'] as Map<String, dynamic>;
+  }
+
+  Completer<String> saveGate = Completer<String>();
+  final calls =
+      <
+        ({
+          Map<String, dynamic> services,
+          Map<String, String> secrets,
+          Map<String, dynamic> preferences,
+        })
+      >[];
+
+  @override
+  Future<void> saveSettings(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+    Map<String, dynamic> prefs,
+  ) async {
+    calls.add((
+      services: jsonDecode(jsonEncode(config)) as Map<String, dynamic>,
+      secrets: Map<String, String>.of(secrets),
+      preferences: Map<String, dynamic>.of(prefs),
+    ));
+    busy = true;
+    notice = null;
+    notifyListeners();
+    notice = await saveGate.future;
+    busy = false;
+    notifyListeners();
+  }
+}
 
 Future<void> _show(WidgetTester tester, WorkspaceController controller) async {
   tester.view.devicePixelRatio = 1;
@@ -155,112 +193,97 @@ void main() {
   });
 
   testWidgets(
-    'save failure is visible beside the button and retry survives a new controller',
+    'save feedback stays visible and retry keeps the edited form on a small screen',
     (tester) async {
+      controller.dispose();
+      final ui = _SaveUiController(api, root);
+      controller = ui;
       await _show(tester, controller);
-      await tester.runAsync(() async {
-        opening = controller.start();
-        await opening;
-      });
-      await _pumpUntil(
-        tester,
-        () =>
-            tester
-                .widget<FilledButton>(
-                  find.byKey(const ValueKey('save-settings')),
-                )
-                .onPressed !=
-            null,
-        reason: 'Saved sources and secure storage must finish before saving',
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        _field('完整 chat/completions 地址'),
+        ' https://saved.example/chat/completions ',
       );
-      final file = File('${root.path}/settings.json');
-      final before = await tester.runAsync(file.readAsString);
-      api.rejectedModel = 'rejected-model';
       await tester.enterText(_field('模型名称'), 'rejected-model');
+      await tester.enterText(_field('API 密钥'), 'synthetic-user-key');
       tester.view.physicalSize = const Size(844, 600);
       await tester.pump();
       final save = find.byKey(const ValueKey('save-settings'));
-      await tester.ensureVisible(save);
-      await tester.tap(save);
-      final result = find.byKey(const ValueKey('settings-save-result'));
-      await _pumpUntil(
-        tester,
-        () => result.evaluate().isNotEmpty,
-        reason: 'Rejected save must show a result by the button',
-      );
-      expect(tester.widget<Text>(result).data, contains('设置未能保存'));
-      expect(tester.widget<Text>(result).data, contains('独立核对须选择与文稿整理不同的模型'));
-      expect(result.hitTestable(), findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(await tester.runAsync(file.readAsString), before);
-
-      // The edit stays available to correct/retry, but was not published.
-      expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
-      await tester.ensureVisible(_field('模型名称'));
-      expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
-        'rejected-model',
-      );
-      await tester.enterText(_field('模型名称'), 'corrected-model');
-      api.rejectedModel = null;
-      await tester.runAsync(() async {
-        api.configureGate = Completer<void>();
-      });
-      await tester.ensureVisible(save);
+      Future<void> scrollTo(Finder target, {bool backward = false}) =>
+          tester.scrollUntilVisible(
+            target,
+            backward ? -350 : 350,
+            scrollable: find.byType(Scrollable).first,
+            maxScrolls: 30,
+          );
+      await scrollTo(save);
       await tester.tap(save);
       await tester.pump();
+      expect(ui.calls, hasLength(1));
+      expect(
+        ui.calls.single.services['profiles'][0]['endpoint'],
+        'https://saved.example/chat/completions',
+      );
+      expect(
+        ui.calls.single.services['profiles'][0]['model'],
+        'rejected-model',
+      );
+      expect(ui.calls.single.services['routes']['group_fragments'], 'saved');
+      expect(ui.calls.single.secrets, {'saved-key': 'synthetic-user-key'});
+      expect(ui.calls.single.preferences['whisper_model'], 'saved-small');
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      expect(find.text('正在保存…'), findsOneWidget);
+
       for (final label in [
         '完整 chat/completions 地址',
         '模型名称',
         'API 密钥',
         'Whisper 模型名称',
       ]) {
-        await tester.ensureVisible(_field(label));
-        expect(
-          tester.widget<TextField>(_field(label)).enabled,
-          isFalse,
-          reason: 'The form must not display an unsaved edit as the saved configuration',
+        await scrollTo(
+          _field(label),
+          backward: label == '完整 chat/completions 地址',
         );
+        expect(tester.widget<TextField>(_field(label)).enabled, isFalse);
       }
-      await tester.ensureVisible(save);
-      await tester.runAsync(() async {
-        api.configureGate!.complete();
-      });
-      await _pumpUntil(
-        tester,
-        () =>
-            result.evaluate().isNotEmpty &&
-            tester.widget<Text>(result).data!.contains('设置已保存在这台设备。'),
-        reason: 'Successful retry must replace the previous failure message',
-      );
-      final persisted =
-          jsonDecode((await tester.runAsync(file.readAsString))!) as Map;
-      expect(persisted['services']['profiles'][0]['model'], 'corrected-model');
-      expect(persisted['services']['routes']['group_fragments'], 'saved');
+      await scrollTo(save);
+      const failure = '设置未能保存：独立核对须选择与文稿整理不同的模型。';
+      ui.saveGate.complete(failure);
+      await tester.pumpAndSettle();
+      final result = find.byKey(const ValueKey('settings-save-result'));
+      await scrollTo(result);
+      expect(tester.widget<Text>(result).data, contains('设置未能保存'));
+      expect(tester.widget<Text>(result).data, contains('独立核对须选择与文稿整理不同的模型'));
       expect(result.hitTestable(), findsOneWidget);
+      expect(save.hitTestable(), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
 
-      await tester.pumpWidget(const SizedBox());
-      controller.dispose();
-      controller = WorkspaceController(
-        api: _Api(),
-        root: root,
-        outbox: RequestOutbox(
-          Directory('${root.path}/outbox'),
-          newId: () => 'unused',
-        ),
-        loadSecrets: () => secrets(),
-      );
-      await tester.runAsync(() async {
-        opening = controller.start();
-        await opening;
-      });
-      await _show(tester, controller);
-      await tester.pump();
+      // These controls prove UI feedback, not actual disk publication.
+      expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
+      await scrollTo(_field('模型名称'), backward: true);
       expect(
         tester.widget<TextField>(_field('模型名称')).controller!.text,
-        'corrected-model',
+        'rejected-model',
       );
-      expect(controller.serviceConfig['routes']['group_fragments'], 'saved');
+      await tester.enterText(_field('模型名称'), 'corrected-model');
+      ui.saveGate = Completer<String>();
+      await scrollTo(save);
+      await tester.tap(save);
+      await tester.pump();
+      expect(ui.calls, hasLength(2));
+      expect(ui.calls.last.services['profiles'][0]['model'], 'corrected-model');
+      expect(ui.calls.first.services['profiles'][0]['model'], 'rejected-model');
+      expect(ui.calls.last.services['routes']['group_fragments'], 'saved');
+      expect(ui.calls.last.secrets, {'saved-key': 'synthetic-user-key'});
+      ui.saveGate.complete('服务配置校验通过，设置已保存在这台设备。');
+      await tester.pumpAndSettle();
+      await scrollTo(result);
+      expect(tester.widget<Text>(result).data, contains('设置已保存在这台设备。'));
+      expect(tester.widget<Text>(result).data, isNot(contains('设置未能保存')));
+      expect(result.hitTestable(), findsOneWidget);
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
     },
   );
 

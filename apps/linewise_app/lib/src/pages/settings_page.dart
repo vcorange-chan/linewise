@@ -21,13 +21,37 @@ class _Profile {
     String key = '',
   }) : endpoint = TextEditingController(text: endpoint),
        model = TextEditingController(text: model),
-       key = TextEditingController(text: key);
+       key = TextEditingController(text: key),
+       _lastEndpoint = endpoint,
+       _lastKey = key {
+    this.endpoint.addListener(_invalidateModels);
+    this.key.addListener(_invalidateModels);
+  }
   final String id;
   final String credential;
   final TextEditingController endpoint;
   final TextEditingController model;
   final TextEditingController key;
+  String _lastEndpoint;
+  String _lastKey;
   bool keyEdited = false;
+  bool customEndpoint = false;
+  int modelEpoch = 0;
+  bool modelsLoading = false;
+  List<Map<String, dynamic>> models = [];
+  String? modelsNotice;
+  String? modelsSource;
+
+  void _invalidateModels() {
+    if (endpoint.text == _lastEndpoint && key.text == _lastKey) return;
+    _lastEndpoint = endpoint.text;
+    _lastKey = key.text;
+    modelEpoch++;
+    models = [];
+    modelsNotice = null;
+    modelsSource = null;
+  }
+
   void dispose() {
     endpoint.dispose();
     model.dispose();
@@ -44,6 +68,9 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _importingModel = false;
   bool _savingSettings = false;
   String? _saveNotice;
+  bool _presetsRequested = false;
+  List<Map<String, dynamic>> _servicePresets = [];
+  String? _presetsError;
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
   final _paths = <String, TextEditingController>{};
@@ -163,6 +190,76 @@ class _SettingsPageState extends State<SettingsPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _loadServicePresets(ServiceModelDiscovery discovery) async {
+    try {
+      final presets = await discovery.servicePresets();
+      if (!mounted) return;
+      setState(() => _servicePresets = presets);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _presetsError = '服务商目录暂时无法读取，可以继续手填地址和模型。';
+      });
+    }
+  }
+
+  Map<String, dynamic>? _presetFor(_Profile profile) {
+    if (profile.customEndpoint) return null;
+    for (final preset in _servicePresets) {
+      if (preset['chat_endpoint'] == profile.endpoint.text.trim()) {
+        return preset;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _discoverModels(
+    ServiceModelDiscovery discovery,
+    _Profile profile,
+  ) async {
+    if (profile.modelsLoading) return;
+    final epoch = profile.modelEpoch;
+    final endpoint = profile.endpoint.text.trim();
+    final key = profile.key.text.trim();
+    bool isCurrent() =>
+        mounted &&
+        _profiles.contains(profile) &&
+        profile.modelEpoch == epoch &&
+        profile.endpoint.text.trim() == endpoint &&
+        profile.key.text.trim() == key;
+    setState(() {
+      profile.modelsLoading = true;
+      profile.modelsNotice = null;
+    });
+    try {
+      final result = await discovery.discoverServiceModels(
+        chatEndpoint: endpoint,
+        apiKey: key,
+      );
+      if (!isCurrent()) return;
+      setState(() {
+        profile.models = [
+          for (final model in result['models'] as List)
+            Map<String, dynamic>.from(model as Map),
+        ];
+        profile.modelsSource = result['source'] as String;
+        profile.modelsNotice = result['notice'] as String;
+      });
+    } on ServiceModelDiscoveryFailure catch (error) {
+      if (!isCurrent()) return;
+      setState(() => profile.modelsNotice = error.message);
+    } catch (_) {
+      if (!isCurrent()) return;
+      setState(() {
+        profile.modelsNotice = '模型列表暂时无法读取，请检查地址和密钥，或手填模型名称。';
+      });
+    } finally {
+      if (mounted && _profiles.contains(profile)) {
+        setState(() => profile.modelsLoading = false);
+      }
+    }
+  }
+
   @override
   void dispose() {
     _retention.dispose();
@@ -180,6 +277,15 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
+    final api = workspace?.api;
+    final ServiceModelDiscovery? discovery = switch (api) {
+      ServiceModelDiscovery value => value,
+      _ => null,
+    };
+    if (discovery != null && !_presetsRequested) {
+      _presetsRequested = true;
+      Future<void>(() => _loadServicePresets(discovery));
+    }
     if (!_servicesInitialized && workspace?.serviceSettingsLoaded == true) {
       _loadServices(workspace!);
     }
@@ -199,6 +305,8 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text('服务配置', style: TextStyle(fontSize: 17)),
         const Text('使用你自己的兼容服务和密钥。密钥保存在系统安全存储，视频不会发往这些服务。'),
         const Text('服务、用途和本地工具填写后，请点击下方“保存服务与工具设置”；看到保存成功提示后再关闭应用。'),
+        const Text('保存仅检查本地配置，不会自动发送测试对话。'),
+        if (_presetsError case final message?) Text(message),
         if (!_servicesInitialized &&
             workspace?.serviceSettingsReadError == null)
           const Text('正在读取已保存的服务设置…'),
@@ -225,6 +333,7 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 14),
         for (final (index, profile) in _profiles.indexed)
           Card(
+            key: ValueKey('service-profile-${profile.id}'),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -250,28 +359,116 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
+                  if (discovery != null) ...[
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('service-preset-${profile.id}'),
+                      initialValue:
+                          _presetFor(profile)?['id'] as String? ?? '__custom__',
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: '服务商'),
+                      items: [
+                        for (final preset in _servicePresets)
+                          DropdownMenuItem(
+                            value: preset['id'] as String,
+                            child: Text(preset['label'] as String),
+                          ),
+                        const DropdownMenuItem(
+                          value: '__custom__',
+                          child: Text('自定义兼容服务'),
+                        ),
+                      ],
+                      onChanged: !available
+                          ? null
+                          : (id) => setState(() {
+                              profile.customEndpoint = id == '__custom__';
+                              if (!profile.customEndpoint) {
+                                final preset = _servicePresets.firstWhere(
+                                  (preset) => preset['id'] == id,
+                                );
+                                profile.endpoint.text =
+                                    preset['chat_endpoint'] as String;
+                              }
+                            }),
+                    ),
+                    if (_presetFor(profile)?['discovery_hint']
+                        case final String hint when hint.isNotEmpty)
+                      Text(hint),
+                  ],
                   TextField(
+                    key: ValueKey('service-endpoint-${profile.id}'),
                     controller: profile.endpoint,
                     enabled: !_savingSettings,
+                    onChanged: (_) => setState(() {
+                      profile.customEndpoint = true;
+                    }),
                     decoration: const InputDecoration(
                       labelText: '完整 chat/completions 地址',
                     ),
                   ),
                   TextField(
+                    key: ValueKey('service-model-${profile.id}'),
                     controller: profile.model,
                     enabled: !_savingSettings,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(labelText: '模型名称'),
                   ),
                   TextField(
                     key: ValueKey('api-key-${profile.id}'),
                     controller: profile.key,
                     enabled: !_savingSettings,
-                    onChanged: (_) => profile.keyEdited = true,
+                    onChanged: (_) => setState(() => profile.keyEdited = true),
                     obscureText: true,
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: const InputDecoration(labelText: 'API 密钥'),
                   ),
+                  if (discovery != null) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      key: ValueKey('discover-models-${profile.id}'),
+                      onPressed:
+                          !available || !_secretsLoaded || profile.modelsLoading
+                          ? null
+                          : () => _discoverModels(discovery, profile),
+                      child: Text(profile.modelsLoading ? '正在获取模型…' : '获取模型列表'),
+                    ),
+                    if (profile.modelsSource == 'official_reference')
+                      const Text('官方参考列表：尚未验证当前账号可用的模型。'),
+                    if (profile.modelsSource == 'service')
+                      const Text('列表来自当前服务的模型接口。'),
+                    if (profile.modelsNotice case final message?) Text(message),
+                    if (profile.models.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('service-model-options-${profile.id}'),
+                        initialValue:
+                            profile.models.any(
+                              (model) => model['id'] == profile.model.text,
+                            )
+                            ? profile.model.text
+                            : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: '选择模型'),
+                        items: [
+                          for (final model in profile.models)
+                            DropdownMenuItem(
+                              value: model['id'] as String,
+                              child: Text(
+                                model['name'] == null ||
+                                        model['name'] == model['id']
+                                    ? model['id'] as String
+                                    : '${model['id']} · ${model['name']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: !available
+                            ? null
+                            : (id) => setState(() {
+                                if (id != null) profile.model.text = id;
+                              }),
+                      ),
+                  ],
                 ],
               ),
             ),

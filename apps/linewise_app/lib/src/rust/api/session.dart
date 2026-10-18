@@ -48,6 +48,20 @@ Future<void> configureServices({
   secretsJson: secretsJson,
 );
 
+/// Offline service presets. No key, model load, provider replacement or network.
+Future<String> servicePresets() =>
+    RustLib.instance.api.crateApiSessionServicePresets();
+
+/// Explicit settings metadata request. Credentials stay transient and the active
+/// processing configuration is not changed by discovery.
+Future<String> discoverServiceModels({
+  required String chatEndpoint,
+  required String apiKey,
+}) => RustLib.instance.api.crateApiSessionDiscoverServiceModels(
+  chatEndpoint: chatEndpoint,
+  apiKey: apiKey,
+);
+
 Future<String> prepareCourse({
   required String requestJson,
   required PlatformInt64 nowMs,

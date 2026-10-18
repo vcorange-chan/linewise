@@ -86,6 +86,23 @@ pub async fn workspace_command(command_json: String) -> anyhow::Result<String> {
 pub async fn configure_services(config_json: String, secrets_json: String) -> anyhow::Result<()> {
     crate::bootstrap::configure_services(config_json, secrets_json).await
 }
+/// Offline service presets. No key, model load, provider replacement or network.
+pub async fn service_presets() -> anyhow::Result<String> {
+    Ok(serde_json::to_string(
+        &linewise_providers::catalog::service_presets(),
+    )?)
+}
+/// Explicit settings metadata request. Credentials stay transient and the active
+/// processing configuration is not changed by discovery.
+pub async fn discover_service_models(
+    chat_endpoint: String,
+    api_key: String,
+) -> anyhow::Result<String> {
+    let models = linewise_providers::catalog::discover_models(chat_endpoint, api_key)
+        .await
+        .map_err(anyhow::Error::msg)?;
+    Ok(serde_json::to_string(&models)?)
+}
 pub async fn prepare_course(request_json: String, now_ms: i64) -> anyhow::Result<String> {
     crate::bootstrap::prepare_course(request_json, now_ms).await
 }

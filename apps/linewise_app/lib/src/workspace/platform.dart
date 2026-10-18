@@ -81,7 +81,11 @@ Map<String, dynamic> _workspaceEvent(native_events.WorkspaceEvent value) {
 }
 
 class NativeWorkspaceApi
-    implements WorkspaceApi, WorkspaceEventSource, WorkspaceSessionOwner {
+    implements
+        WorkspaceApi,
+        WorkspaceEventSource,
+        WorkspaceSessionOwner,
+        ServiceModelDiscovery {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
     this.prepareNativeRuntime = _prepareNativeRuntime,
@@ -273,6 +277,33 @@ class NativeWorkspaceApi
     }
     return value;
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> servicePresets() => _session.run(() async {
+    final values = jsonDecode(await native.servicePresets()) as List;
+    return values
+        .map((value) => Map<String, dynamic>.from(value as Map))
+        .toList();
+  });
+
+  @override
+  Future<Map<String, dynamic>> discoverServiceModels({
+    required String chatEndpoint,
+    required String apiKey,
+  }) => _session.run(() async {
+    try {
+      return Map<String, dynamic>.from(
+        jsonDecode(
+          await native.discoverServiceModels(
+            chatEndpoint: chatEndpoint,
+            apiKey: apiKey,
+          ),
+        ) as Map,
+      );
+    } on AnyhowException catch (error) {
+      throw ServiceModelDiscoveryFailure.fromNativeMessage(error.message);
+    }
+  });
 
   @override
   Future<void> configure(

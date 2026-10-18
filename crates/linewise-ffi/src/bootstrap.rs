@@ -417,18 +417,28 @@ pub async fn workspace_command(json: String) -> anyhow::Result<String> {
     let app = handle.lock_app().await.map_err(anyhow::Error::msg)?;
     Ok(app.workspace_command(&json)?)
 }
+fn configured_http_provider(
+    config: linewise_providers::config::ProviderConfig,
+    mut values: std::collections::BTreeMap<String, String>,
+) -> anyhow::Result<Arc<dyn linewise_providers::transport::RawProvider>> {
+    let memory = Arc::new(linewise_providers::config::MemorySecrets::default());
+    for profile in &config.profiles {
+        // Only this parsed, temporary map is consumed. Historical secure-store
+        // versions stay untouched; a shared reference is inserted just once.
+        if let Some(value) = values.remove(&profile.credential_ref) {
+            memory
+                .insert(profile.credential_ref.clone(), value)
+                .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
+        }
+    }
+    linewise_bootstrap::http_provider(config, memory).map_err(anyhow::Error::msg)
+}
 pub async fn configure_services(config: String, secrets: String) -> anyhow::Result<()> {
     let config = serde_json::from_str(&config)
         .map_err(|_| anyhow::anyhow!("settings.invalid_configuration"))?;
-    let values: std::collections::BTreeMap<String, String> = serde_json::from_str(&secrets)
+    let values = serde_json::from_str(&secrets)
         .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
-    let memory = Arc::new(linewise_providers::config::MemorySecrets::default());
-    for (name, value) in values {
-        memory
-            .insert(name, value)
-            .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
-    }
-    let provider = linewise_bootstrap::http_provider(config, memory).map_err(anyhow::Error::msg)?;
+    let provider = configured_http_provider(config, values)?;
     processing_handle()?
         .replace_provider(provider)
         .await
@@ -457,6 +467,77 @@ pub async fn material(id: String) -> anyhow::Result<Option<linewise_core::execut
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn credential_config() -> linewise_providers::config::ProviderConfig {
+        serde_json::from_value(serde_json::json!({
+            "profiles": [
+                {"id":"group","endpoint":"https://provider.invalid/chat/completions",
+                 "model":"model-a","credential_ref":"active","timeout_ms":1000},
+                {"id":"verify","endpoint":"https://provider.invalid/chat/completions",
+                 "model":"model-b","credential_ref":"active","timeout_ms":1000}
+            ],
+            "routes":{"group_fragments":"group"}
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn configuration_ignores_orphan_credentials_and_accepts_shared_reference() {
+        let values = std::collections::BTreeMap::from([
+            ("active".into(), "synthetic-valid-key".into()),
+            ("old-empty-version".into(), "".into()),
+            ("old-control-version".into(), "synthetic\ninvalid".into()),
+        ]);
+        assert!(configured_http_provider(credential_config(), values).is_ok());
+    }
+
+    #[test]
+    fn configuration_rejects_invalid_referenced_credentials() {
+        for invalid in ["", "\n", "synthetic\0invalid"] {
+            let values = std::collections::BTreeMap::from([("active".into(), invalid.into())]);
+            let error = configured_http_provider(credential_config(), values)
+                .err()
+                .unwrap();
+            assert_eq!(error.to_string(), "settings.invalid_credential");
+        }
+    }
+
+    #[test]
+    fn configuration_missing_referenced_credential_fails_only_on_use() {
+        let provider = configured_http_provider(
+            credential_config(),
+            std::collections::BTreeMap::from([("old-empty-version".into(), "".into())]),
+        )
+        .unwrap();
+        // Secret resolution fails before a worker/network request is started.
+        let error = futures::executor::block_on(provider.send(
+            "missing-credential",
+            br#"{"operation":"group_fragments","cues":[]}"#,
+        ))
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            linewise_providers::ProviderError::NotSent {
+                cause: linewise_providers::NotSentCause::InvalidInput { .. }
+            }
+        ));
+    }
+
+    #[test]
+    fn configuration_retains_independent_model_validation() {
+        let mut config = credential_config();
+        config.profiles[1].model = config.profiles[0].model.clone();
+        config.routes.rewrite_sentence = Some("group".into());
+        config.routes.verify_equivalence = Some("verify".into());
+        let error = configured_http_provider(
+            config,
+            std::collections::BTreeMap::from([("active".into(), "synthetic-valid-key".into())]),
+        )
+        .err()
+        .unwrap();
+        assert_eq!(error.to_string(), "settings.independent_model_required");
+    }
+
     struct GateProvider {
         entered: std::sync::mpsc::Sender<()>,
         response: std::sync::Mutex<Option<futures::channel::oneshot::Receiver<Vec<u8>>>>,

@@ -246,6 +246,61 @@ void main() {
 
   test('real FFI handshake mismatch, ping sequence and closed-session original errors', () async {
     await native.closeSession();
+    final presets = jsonDecode(await native.servicePresets()) as List;
+    expect(presets, hasLength(8));
+    final reference = _map(
+      jsonDecode(
+        await native.discoverServiceModels(
+          chatEndpoint: 'https://api.upstage.ai/v1/chat/completions',
+          apiKey: '',
+        ),
+      ),
+    );
+    expect(reference['source'], 'official_reference');
+    expect(reference['models'][0]['id'], 'solar-pro4');
+    final metadataServer = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    Map<String, dynamic>? metadataRequest;
+    final metadataHandled = metadataServer.first.then((request) async {
+      metadataRequest = {
+        'method': request.method,
+        'path': request.uri.path,
+        'credential_matched_fixture':
+            request.headers.value('authorization') == 'Bearer $_secret',
+      };
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'data': [
+            {'id': 'actual-metadata-model'},
+          ],
+        }),
+      );
+      await request.response.close();
+    });
+    late Map<String, dynamic> liveModels;
+    try {
+      liveModels = _map(
+        jsonDecode(
+          await native.discoverServiceModels(
+            chatEndpoint:
+                'http://127.0.0.1:${metadataServer.port}/v1/chat/completions',
+            apiKey: _secret,
+          ),
+        ),
+      );
+      await metadataHandled;
+      expect(metadataRequest, {
+        'method': 'GET',
+        'path': '/v1/models',
+        'credential_matched_fixture': true,
+      });
+      expect(liveModels['models'][0]['id'], 'actual-metadata-model');
+    } finally {
+      await metadataServer.close(force: true);
+    }
     final init = await handshake.init(
       req: handshake.InitRequest(apiVersion: 3),
     );
@@ -290,6 +345,12 @@ void main() {
       'mismatch_original_error': mismatch,
       'ping_sequences': [first.seq.toString(), second.seq.toString()],
       'closed_errors': closed,
+      'service_metadata': {
+        'presets': presets,
+        'reference': reference,
+        'loopback_models': liveModels,
+        'request': metadataRequest,
+      },
       'scope': 'Transport API behavior, not business stage stream acceptance.',
     });
   }, skip: skip);
@@ -315,10 +376,29 @@ void main() {
       try {
         fixture.phase = 'ffi';
         await native.openSession(dbPath: '${root.path}/ffi.sqlite');
+        final credentialFailures = <String>[];
+        for (final invalid in ['', 'synthetic\ninvalid']) {
+          final rejected = await _observe(
+            () => native.configureServices(
+              configJson: jsonEncode(fixture.config),
+              secretsJson: jsonEncode({_credential: invalid}),
+            ),
+          );
+          expect(rejected['business_message'], 'settings.invalid_credential');
+          credentialFailures.add(rejected['business_message'] as String);
+        }
         await native.configureServices(
           configJson: jsonEncode(fixture.config),
-          secretsJson: jsonEncode({_credential: _secret}),
+          secretsJson: jsonEncode({
+            _credential: _secret,
+            'unreferenced-empty-version': '',
+            'unreferenced-control-version': 'synthetic\ninvalid',
+          }),
         );
+        caseEvidence['credential_projection'] = {
+          'referenced_invalid_rejections': credentialFailures,
+          'unused_invalid_versions_ignored': true,
+        };
         final imported = await native.processSubtitle(
           request: _ffiRequest(5011, 'Actual alias contract.'),
           nowMs: PlatformInt64Util.from(_now),

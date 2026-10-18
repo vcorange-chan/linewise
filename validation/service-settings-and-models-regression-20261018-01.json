@@ -1,0 +1,230 @@
+{
+  "recorded_utc": "2026-10-18T08:37:42.5130000Z",
+  "status": "passed_offline_and_host_native_only",
+  "base_commit": "61556ca45d5c47a0a83bae306a7ed9708d259150",
+  "changes": [
+    "Shared Rust model catalog exposed through generated FFI and optional client capability",
+    "Seven vendors/eight regional presets; explicit metadata fetch, source label and manual model input",
+    "Visible save result and immutable credential publication retained",
+    "FFI injects only profile-referenced credential versions; unused invalid historical values do not poison corrected saves"
+  ],
+  "client_targeted": {
+    "actual_exit_code": 0,
+    "scope": "Four settings, model picker and actual local-file fresh-controller tests",
+    "passed": 31,
+    "failed": 0,
+    "skipped": 0
+  },
+  "full_client": {
+    "sources_unchanged": true,
+    "skipped": 27,
+    "failed": 0,
+    "passed": 165,
+    "test_actual_exit_code": 0,
+    "source_scope": "lib/**/*.dart, test/**/*.dart, pubspec.yaml, pubspec.lock",
+    "guarded_sources": 79,
+    "analyze_actual_exit_code": 0
+  },
+  "full_rust_before_private_helper": {
+    "sources_unchanged": true,
+    "clippy_actual_exit_code": 0,
+    "ignored": 20,
+    "failed": 0,
+    "passed": 660,
+    "test_actual_exit_code": 0,
+    "literal_includes": 71,
+    "guarded_sources": 318
+  },
+  "follow_up_rust": {
+    "scope": "Entire FFI library tests, strict FFI all-targets/all-features Clippy, fresh host FFI/headless build; not a second full workspace run",
+    "new_configuration_tests": 4,
+    "test_actual_exit_code": 0,
+    "clippy_actual_exit_code": 0,
+    "passed": 20,
+    "sources_unchanged": true,
+    "ignored": 1,
+    "guarded_sources": 318,
+    "failed": 0,
+    "only_rust_delta_from_full": [
+      "crates/linewise-ffi/src/bootstrap.rs"
+    ],
+    "build_actual_exit_code": 0
+  },
+  "actual_native": {
+    "receipt": {
+      "path": "apps/linewise_app/build/native-transport-contract/actual-11c18852/evidence.json",
+      "bytes": 41972,
+      "sha256": "57746436b0eb092068a3f8d8aeffc7b6c4cd5b1da45ca99409a86ff21494d8c5"
+    },
+    "scope": "Actual FFI metadata plus loopback authenticated GET, current invalid key rejection and orphan projection, shared RPC results, cancellation ownership",
+    "binary_and_test_inputs_unchanged": true,
+    "skipped": 0,
+    "artifacts": [
+      {
+        "path": "target/debug/linewise_ffi.dll",
+        "bytes": 19747328,
+        "sha256": "fc9105a7631e3c20bb090df31f849c2df756367f23a027b36419f9502c4cd7d5"
+      },
+      {
+        "path": "target/debug/linewise-headless.exe",
+        "bytes": 18403840,
+        "sha256": "ba1d7a6c4314edcd021b5a68d8f5a730b6529e6ea36147a6b06b2fe826e777c0"
+      }
+    ],
+    "failed": 0,
+    "passed": 3,
+    "actual_exit_code": 0
+  },
+  "backend_and_official_sources": {
+    "path": "validation/service-model-backend-regression-20261018-01.json",
+    "bytes": 1584,
+    "sha256": "adabea6f012c26d4af609d9cc0a71e07705199525ed7a496598038ab2ea475b4"
+  },
+  "preserved_earlier_attempts": [
+    {
+      "path": "target/service-model-discovery-20261018-01/client-targeted-exit-01.json",
+      "bytes": 240,
+      "sha256": "fb776403b0088e68ecd5cb1fa62a1ccc9f046b0eb8f0b317b74ec7743eadf7f7"
+    },
+    {
+      "path": "target/service-model-discovery-20261018-01/full-client-exit-02.json",
+      "bytes": 293,
+      "sha256": "c732418ff2fe87c28cd5b3d9a9e4f1a184e6af24a5352a8de88c1467f5529def"
+    },
+    {
+      "path": "target/service-model-discovery-20261018-01/settings-visibility-exit-03.json",
+      "bytes": 220,
+      "sha256": "6b88c755a86a624391f06c97963170a6f03c591b81270933daa30fc6abdb0f2b"
+    },
+    {
+      "path": "target/service-model-discovery-20261018-01/settings-visibility-stop-03.json",
+      "bytes": 339,
+      "sha256": "748c9ee30a00cb566e6f281846b961b0f3b4651ea9fc4699d8c66e207be6bd21"
+    }
+  ],
+  "limitations": [
+    "No new APK/ZIP build or installation in this receipt",
+    "No real provider account/key or billable chat was used; official references do not establish access",
+    "Local-file controller restart is not Android process cold restart",
+    "Full client retains 27 native environment skips; three actual native transport cases run separately with fresh binaries",
+    "JVM and other ignored Rust cases retain explicit environment requirements",
+    "No player, human listening, model inference, long-task App memory or full course acceptance; progress remains 41/60"
+  ],
+  "raw_files": {
+    "codegen-exit-01.json": {
+      "path": "target/service-model-discovery-20261018-01/codegen-exit-01.json",
+      "bytes": 233,
+      "sha256": "2a96b3e0d273328a9807e228b3cfa8e62ed7e5ea39a88448ac2c4eb50f9b8448"
+    },
+    "full-rust-exit-02.json": {
+      "path": "target/service-model-discovery-20261018-01/full-rust-exit-02.json",
+      "bytes": 392,
+      "sha256": "3c6655d7c390b84bdcbd5b15b48d1dea93b998d3a64c616b844a1ad5588a62ce"
+    },
+    "rust-inputs-before-02.json": {
+      "path": "target/service-model-discovery-20261018-01/rust-inputs-before-02.json",
+      "bytes": 39266,
+      "sha256": "1452c3ca88273aa1adbccf7a9bba19f06465dfbda112fc1214472cdc3381bc42"
+    },
+    "rust-inputs-after-02.json": {
+      "path": "target/service-model-discovery-20261018-01/rust-inputs-after-02.json",
+      "bytes": 39266,
+      "sha256": "1452c3ca88273aa1adbccf7a9bba19f06465dfbda112fc1214472cdc3381bc42"
+    },
+    "full-rust-test-02.log": {
+      "path": "target/service-model-discovery-20261018-01/full-rust-test-02.log",
+      "bytes": 78162,
+      "sha256": "604c8871b0d3c266f84a3c59c3a4f4f581fdfbc8ae45493e5ac13d2da1854a2a"
+    },
+    "strict-clippy-02.log": {
+      "path": "target/service-model-discovery-20261018-01/strict-clippy-02.log",
+      "bytes": 568,
+      "sha256": "2009a3436a4c5d8ef6b20269eea19071901d366a7568b82cb71bcc4995dd383c"
+    },
+    "client-targeted-exit-04.json": {
+      "path": "target/service-model-discovery-20261018-01/client-targeted-exit-04.json",
+      "bytes": 252,
+      "sha256": "f75fc37f4a5e96d1c0a9d78ba38a6e7fb209b36b478576ec564500ac346ed262"
+    },
+    "client-targeted-04.log": {
+      "path": "target/service-model-discovery-20261018-01/client-targeted-04.log",
+      "bytes": 17450,
+      "sha256": "6b0f5aa99745eafc227efad3d9dc20b22432014c40c63536d28804c9835e898b"
+    },
+    "full-client-exit-05.json": {
+      "path": "target/service-model-discovery-20261018-01/full-client-exit-05.json",
+      "bytes": 344,
+      "sha256": "530b4230099a51f06f51a6219109845affaa82e2276ba02317417933760a7539"
+    },
+    "client-inputs-before-05.json": {
+      "path": "target/service-model-discovery-20261018-01/client-inputs-before-05.json",
+      "bytes": 11239,
+      "sha256": "b7bcff82ef7edd3eb085ff8a09000af8fdc84f08940f6813e9b4f7556900d4e0"
+    },
+    "client-inputs-after-05.json": {
+      "path": "target/service-model-discovery-20261018-01/client-inputs-after-05.json",
+      "bytes": 11239,
+      "sha256": "b7bcff82ef7edd3eb085ff8a09000af8fdc84f08940f6813e9b4f7556900d4e0"
+    },
+    "full-client-test-05.log": {
+      "path": "target/service-model-discovery-20261018-01/full-client-test-05.log",
+      "bytes": 123788,
+      "sha256": "e404764cee767e584978812876f76d5b5bcfd878b954c7f2b143272fc93a5316"
+    },
+    "full-client-analyze-05.log": {
+      "path": "target/service-model-discovery-20261018-01/full-client-analyze-05.log",
+      "bytes": 100,
+      "sha256": "22ee966ba0f296759c154c60162308618a1a7888db1fbf664c2dbb35b628609a"
+    },
+    "ffi-host-exit-06.json": {
+      "path": "target/service-model-discovery-20261018-01/ffi-host-exit-06.json",
+      "bytes": 794,
+      "sha256": "67cbcc70d40246ddfdf28e9a6445750a221c80ba468d8c953c34af43601b1cef"
+    },
+    "rust-inputs-before-06.json": {
+      "path": "target/service-model-discovery-20261018-01/rust-inputs-before-06.json",
+      "bytes": 39266,
+      "sha256": "db50f3aca72a468ab85de82b35d01a4bf1ff86cf2d6960eeed587b8f8ff91261"
+    },
+    "rust-inputs-after-06.json": {
+      "path": "target/service-model-discovery-20261018-01/rust-inputs-after-06.json",
+      "bytes": 39266,
+      "sha256": "db50f3aca72a468ab85de82b35d01a4bf1ff86cf2d6960eeed587b8f8ff91261"
+    },
+    "ffi-test-06.log": {
+      "path": "target/service-model-discovery-20261018-01/ffi-test-06.log",
+      "bytes": 2762,
+      "sha256": "8b682348b3a95eb7dea9f7d49c16f859663279b8798cd4671604477ecab12e2c"
+    },
+    "ffi-clippy-06.log": {
+      "path": "target/service-model-discovery-20261018-01/ffi-clippy-06.log",
+      "bytes": 481,
+      "sha256": "cd67cef091e8091edfa5f4d64521445a51ed61b34a2b1781d7671e5255844a0e"
+    },
+    "host-build-06.log": {
+      "path": "target/service-model-discovery-20261018-01/host-build-06.log",
+      "bytes": 268,
+      "sha256": "5114c436fdc7ec5b93d3d6d4f871ac915bcef6144236c05c8177747d3af849bc"
+    },
+    "native-transport-exit-07.json": {
+      "path": "target/service-model-discovery-20261018-01/native-transport-exit-07.json",
+      "bytes": 338,
+      "sha256": "f225a79331e6f36f412d6b20796b499c7ff62cff8af794a271918b0a544fa983"
+    },
+    "native-inputs-before-07.json": {
+      "path": "target/service-model-discovery-20261018-01/native-inputs-before-07.json",
+      "bytes": 658,
+      "sha256": "6883151e0ce8257ba7ddf1014dc966f0c7ecb54bcff0ebd7d9326fb5f5ebcd90"
+    },
+    "native-inputs-after-07.json": {
+      "path": "target/service-model-discovery-20261018-01/native-inputs-after-07.json",
+      "bytes": 658,
+      "sha256": "6883151e0ce8257ba7ddf1014dc966f0c7ecb54bcff0ebd7d9326fb5f5ebcd90"
+    },
+    "native-transport-07.log": {
+      "path": "target/service-model-discovery-20261018-01/native-transport-07.log",
+      "bytes": 3145,
+      "sha256": "5bb5249c6876a7bb42814f7f15d4a71885e3a5750b7b030971c9cef1e608f5fa"
+    }
+  }
+}
