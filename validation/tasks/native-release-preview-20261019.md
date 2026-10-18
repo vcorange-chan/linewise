@@ -34,7 +34,9 @@
 
 前置attempt01只因Git默认中文路径转义导致快照不完整，并有开发脚本布尔写法错误；原25550 wrapper0不构成准备通过，未启动Cargo。attempt02改用`git ls-files -z`原始UTF8/NUL读取，已覆盖1126文件、264Rust/Cargo/SQL与87literal include；不修改Git全局/仓库配置。这里的Python仅用于只读开发夹具SQLite诊断，不进入用户运行链。
 
-**已做：** 两批源码预览、逐段文档冲突处理、rustfmt、diff --check、生产路径静态比较。**未做：** 预览编译/测试/Clippy/Flutter/新包/安装/人工试听。之前b8fffe4的4＋7控制与strict只属于其原源版本，不冒充本整合版通过。
+**源码准备时的历史状态：** 两批源码预览、逐段文档冲突处理、rustfmt、diff --check、生产路径静态比较完成；当时尚未编译/测试。当前首次整合控制实际失败如上，Clippy/完整workspace/Flutter/新包/安装/人工试听仍未做。之前b8fffe4的4＋7控制与strict只属于其原源版本，不冒充本整合版通过。
+
+产品现有规则没有变化：3词短句删去一个Um仍因超过20%而保留原句，这不是本批已修复的问题，也不宣称所有真实Um均被过滤。下一次夹具只是选择原规则允许的5词样本来覆盖合法清洗后的媒体完成路径。
 
 下一步等独立Windows打包owner释放重型窗口后，另行固定本树source SHA、独立target、offline/单job，仅跑上述新增整合控制及受影响audio_media_completion/native_alignment、对应strict；不跑真实模型、不重做每家供应商或完整SDK。此前Windows原生Align-only fixture修正07377eb可在需要跑相应native合同前独立继承，当前不为test-only改动提前构建。
 
