@@ -204,6 +204,22 @@ pub async fn import_text(
     config: Option<CtcAlignmentConfig>,
     now_ms: i64,
 ) -> Result<CommandResult, String> {
+    import_text_with_factory(app, request, config, now_ms, |config, cancel, hash| {
+        provider_with_model_identity(config, cancel, Some(hash)).ok()
+    })
+    .await
+}
+
+async fn import_text_with_factory<F>(
+    app: &mut App,
+    request: TextFileRequest,
+    config: Option<CtcAlignmentConfig>,
+    now_ms: i64,
+    alignment_factory: F,
+) -> Result<CommandResult, String>
+where
+    F: FnOnce(CtcAlignmentConfig, CancellationToken, String) -> Option<Arc<dyn RawProvider>>,
+{
     app.check_cancelled().map_err(|e| e.to_string())?;
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err("request UUID v7 required".into());
@@ -217,6 +233,10 @@ pub async fn import_text(
         now_ms,
     )?;
     if let Some(result) = accepted.result.take() {
+        // The import/raw response may have committed before local media IO
+        // failed or shutdown interrupted it. Repair only that local tail; never
+        // construct a model provider or redispatch the completed alignment.
+        finish_text_media(app, &result, &mut accepted, &request, config.as_ref(), None)?;
         return Ok(result);
     }
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
@@ -293,10 +313,13 @@ pub async fn import_text(
     app.check_cancelled().map_err(|e| e.to_string())?;
     let _binding = accepted.bind(app)?;
     let alignment = model_hash.and_then(|hash| {
-        config.and_then(|config| {
-            provider_with_model_identity(config, app.cancellation_token(), Some(hash)).ok()
-        })
+        config
+            .clone()
+            .and_then(|config| alignment_factory(config, app.cancellation_token(), hash))
     });
+    let media_pcm = prepared
+        .as_ref()
+        .map(|(path, hash, _)| (path.clone(), hash.clone()));
     let (audio_path, audio_hash, audio_duration_ms) = match prepared {
         Some((path, hash, duration)) => (
             Some(path.to_string_lossy().into_owned()),
@@ -305,27 +328,150 @@ pub async fn import_text(
         ),
         None => (
             owned_audio
-                .or(request.audio_path)
+                .or_else(|| request.audio_path.clone())
                 .map(|p| p.to_string_lossy().into_owned()),
             None,
             None,
         ),
     };
-    app.process_text(
-        ProcessTextRequest {
-            idempotency_key: request.idempotency_key,
-            source,
-            language: request.language,
-            audio_path,
-            audio_hash,
-            audio_duration_ms,
-        },
-        alignment,
-        now_ms,
-    )
-    .await
-    .map_err(|e| e.to_string())
+    let result = app
+        .process_text_with_completion(
+            ProcessTextRequest {
+                idempotency_key: request.idempotency_key.clone(),
+                source,
+                language: request.language.clone(),
+                audio_path,
+                audio_hash,
+                audio_duration_ms,
+            },
+            alignment,
+            now_ms,
+            |app, result| {
+                finish_text_media(
+                    app,
+                    result,
+                    &mut accepted,
+                    &request,
+                    config.as_ref(),
+                    media_pcm,
+                )
+                .map_err(linewise_app::AppError::Invalid)
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(result)
 }
+
+fn finish_text_media(
+    app: &App,
+    result: &CommandResult,
+    accepted: &mut crate::file_commands::AcceptedFiles,
+    request: &TextFileRequest,
+    config: Option<&CtcAlignmentConfig>,
+    prepared: Option<(PathBuf, String)>,
+) -> Result<(), String> {
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    if app
+        .course(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .reading_only
+    {
+        return Ok(());
+    }
+    let config = config.ok_or("aligned text media configuration is unavailable")?;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    // AcceptedFiles resolves the sealed original even if its external path has
+    // disappeared. Its stored digest is checked before any decode/copy.
+    let owned = accepted
+        .capture(
+            "audio",
+            request.audio_path.as_deref().filter(|p| p.is_file()),
+            None,
+            &control,
+        )?
+        .ok_or("aligned text has no sealed audio input")?;
+    let (pcm, pcm_hash) = match prepared {
+        Some(value) => value,
+        None => {
+            let decode = config.decode.clone().unwrap_or(SourceDecodeConfig {
+                ffmpeg: PathBuf::new(),
+                ffprobe: None,
+                job_root: config.job_root.clone(),
+            });
+            let prepared = prepare_source(&owned, &decode, &control)?;
+            let hash = file_sha256(&prepared.path, &control).map_err(|e| e.to_string())?;
+            (prepared.path, hash)
+        }
+    };
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    if file_sha256(&pcm, &control).map_err(|e| e.to_string())? != pcm_hash {
+        return Err("aligned PCM content changed before media attachment".into());
+    }
+    let info = wav::inspect(&pcm).map_err(|e| e.to_string())?;
+    let plan = app
+        .audio_plan(&result.material_id)
+        .map_err(|e| e.to_string())?;
+    let previous = app
+        .media_assets(&result.material_id)
+        .map_err(|e| e.to_string())?;
+    let reusable = previous.as_ref().is_some_and(|assets| {
+        assets.contract.source_pcm_samples == info.frames
+            && assets.contract.sample_rate_hz == info.sample_rate_hz
+            && assets.contract.mute_spans == plan
+            && file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)
+                .ok()
+                .as_deref()
+                == Some(pcm_hash.as_str())
+            && file_sha256(std::path::Path::new(&assets.clean_audio_path), &control)
+                .ok()
+                .as_deref()
+                == Some(assets.rendered_sha256.as_str())
+            && wav::verify_rendered(
+                std::path::Path::new(&assets.clean_audio_path),
+                &assets.contract,
+                &control,
+            )
+            .is_ok()
+    });
+    let root = config.job_root.join("media");
+    let assets = if reusable {
+        previous.ok_or("text media unexpectedly disappeared")?
+    } else {
+        crate::media::attach_pcm(app, &result.material_id, &pcm, &root, &control)?
+    };
+    app.check_cancelled().map_err(|e| e.to_string())?;
+    if file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)
+        .map_err(|e| e.to_string())?
+        != pcm_hash
+    {
+        return Err("attached text audio differs from aligned PCM".into());
+    }
+    let source_hash = file_sha256(&owned, &control).map_err(|e| e.to_string())?;
+    let retained = assets.source_media_path.as_deref().is_some_and(|path| {
+        file_sha256(std::path::Path::new(path), &control)
+            .ok()
+            .as_deref()
+            == Some(source_hash.as_str())
+    });
+    if !retained {
+        // Only the existing media adapter classifies video formats. For an
+        // audio-only source it simply retains the audio assets without a video.
+        let assets = crate::media::attach_video_source(app, &result.material_id, &owned, &root)?;
+        if let Some(path) = assets.source_media_path {
+            if file_sha256(std::path::Path::new(&path), &control).map_err(|e| e.to_string())?
+                != source_hash
+            {
+                return Err("retained text source media content changed".into());
+            }
+        }
+    }
+    app.check_cancelled().map_err(|e| e.to_string())
+}
+
+#[cfg(all(test, feature = "factory-sqlite"))]
+#[path = "alignment_media_tests.rs"]
+mod media_completion_tests;
 
 #[cfg(test)]
 mod identity_tests {

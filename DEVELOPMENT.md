@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **TXT媒体完成尾段与可靠词戳高亮两处源码遗漏已补齐，尚未进入旧bea包。** 共享TXT对齐在raw/clean媒体就绪后才完成业务收条；本地媒体失败后原UUID可沿封存输入/已存对齐原件补尾段，完成重放不再调模型。raw/clean字幕共用Rust词证据投影、缓存Clock及界面高亮，无可靠证据不造时间。媒体另新增可供Android复用的纯CTC算法，ORT模型/JNI尚未接线，不能算真机对齐通过。正式证据 `validation/txt-media-and-ctc-20261018-01.json`：初版01完整Rust621 passed/20 ignored但Clippy3style失败；仅3个输入路径后续优化/lint变动，02定向核心6+CTC12+媒体4通过、Clippy余1testclone失败，03当前CTC12+完整workspace/alltargets严格Clippy通过。当前不是同字节重跑全621。客户端84输入前后不变，131 passed/27环境skip、完整analyze NoIssues；包含双轨媒体/恢复/缓存高亮受控断言，无真实CTC模型/物理播放/新GUI验收，仍41/60。
+
 - 新bea首次真实关闭恢复在2块原件保存后被核验工具的Windows长路径比较拒收，原模型/父进程均实际退出，首轮exit1保留。已确认普通/extended路径samefile、2原件与独立库副本一致；核验器补统一drive/UNC且保留真实junction逃逸拒收，11项控制通过，见 `validation/windows-shutdown-asr-recovery-verifier-fix-20261018-01.json`。尚未通过完整关闭/同UUID恢复，不增加检查点。
 
 - **bea00ce3两端候选已构建，Android独立静态通过。** Android原构建86123真实exit0，APK 88,448,905B / SHA `ab716710a984cdf4794dd8bd9c7e827664d0943008398a03a423c91393592d74`，852源前后不变，原Windows产物也保持原SHA。独立核验双ABI四FFI/whisper ELF及ZIP16KiB、JNI六源metadata、默认库名/API3源身份、AOT/无kernel、非debuggable/testOnly和原公开开发证书通过；根另核全部文件引用及4个APK原生成员SHA，见 `validation/android-session-exit-candidate-static-20261018-01.json`。实际Gradle单worker/2GB进程argv已保存并关联，不把env配置当实测。未连接/安装手机，发行身份仍未确认。最新媒体Profile已从同一clean bea852源构建并独立静态核验通过（52,061,109B / SHA e1691660b70143a3cc04db4b1d4bbc6465551ba94c66e02452426ad2d0aa091d，实际8个arm64 ELF和ZIP16KiB、显式entry/define绑定c68、原开发证书），见 validation/android-session-exit-media-profile-build-20261018-01.json。根另核21个文件引用和8个APK成员SHA；本轮Release/旧6eProfile/props/JNI均保全。未部署，非默认App或性能通过。总分仍41/60。

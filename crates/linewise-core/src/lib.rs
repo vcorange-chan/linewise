@@ -35,6 +35,7 @@ pub mod mute;
 pub mod native_stage;
 pub mod parse;
 pub mod playback;
+pub mod playback_text;
 pub mod ports;
 pub mod practice;
 pub mod processing_queue;

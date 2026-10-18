@@ -64,6 +64,10 @@ pub struct SentenceView {
     pub end_ms: Option<u64>,
     pub raw_text: String,
     pub clean_text: String,
+    #[serde(default)]
+    pub raw_text_spans: Vec<linewise_core::playback_text::TimedTextSpan>,
+    #[serde(default)]
+    pub clean_text_spans: Vec<linewise_core::playback_text::TimedTextSpan>,
     pub translation: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -176,6 +180,18 @@ pub(crate) fn course_from_snapshot(
                 start_ms: Some(sentence.start_ms),
                 end_ms: Some(sentence.end_ms),
                 raw_text: sentence.raw_text.clone(),
+                raw_text_spans: linewise_core::playback_text::timed_text(
+                    sentence,
+                    &sentence.raw_text,
+                    None,
+                    false,
+                ),
+                clean_text_spans: linewise_core::playback_text::timed_text(
+                    sentence,
+                    &clean_text,
+                    analysis.and_then(|a| a.script.as_ref()),
+                    choice.adopted_ungrounded,
+                ),
                 translation: analysis
                     .filter(|a| {
                         a.translation_source_hash.as_deref()
@@ -284,6 +300,8 @@ impl App {
                             end_ms: None,
                             raw_text: text.clone(),
                             clean_text: text,
+                            raw_text_spans: vec![],
+                            clean_text_spans: vec![],
                             translation: None,
                         })
                         .collect(),

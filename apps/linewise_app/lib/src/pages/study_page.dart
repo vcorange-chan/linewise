@@ -208,6 +208,7 @@ class _StudyPageState extends State<StudyPage> {
             SentenceText(
               sentence: sentence,
               displayText: view?['text'] as String?,
+              playbackSpans: view?['text_spans'] as List<dynamic>?,
               showTranslation: _showTranslation,
             ),
           if (_showAnswer) ...[

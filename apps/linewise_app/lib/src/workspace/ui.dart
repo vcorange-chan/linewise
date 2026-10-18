@@ -71,11 +71,13 @@ class SentenceText extends StatelessWidget {
     this.showRaw = false,
     this.displayText,
     this.showTranslation = true,
+    this.playbackSpans,
   });
   final Map<String, dynamic> sentence;
   final bool showRaw;
   final String? displayText;
   final bool showTranslation;
+  final List<dynamic>? playbackSpans;
   @override
   Widget build(BuildContext context) => Padding(
     key: ValueKey('sentence-${sentence['sentence_id']}'),
@@ -89,10 +91,31 @@ class SentenceText extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('学习文稿', style: TextStyle(color: ShellColors.fg1)),
         ],
-        SelectableText(
-          displayText ?? sentence['clean_text'] as String,
-          style: const TextStyle(fontSize: 17),
-        ),
+        if (playbackSpans case final spans? when spans.isNotEmpty)
+          SelectableText.rich(
+            TextSpan(
+              style: const TextStyle(fontSize: 17),
+              children: [
+                for (final span in spans)
+                  TextSpan(
+                    text: span['text'] as String,
+                    style: span['active'] == true
+                        ? TextStyle(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            fontWeight: FontWeight.w700,
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          )
+        else
+          SelectableText(
+            displayText ?? sentence['clean_text'] as String,
+            style: const TextStyle(fontSize: 17),
+          ),
         if (showTranslation && sentence['translation'] is String)
           Padding(
             padding: const EdgeInsets.only(top: 8),

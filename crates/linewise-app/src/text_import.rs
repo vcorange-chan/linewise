@@ -7,6 +7,7 @@ use linewise_core::{
     cachekey::content_hash,
     decode_bytes,
     execution::{valid_request_id, ReadingDraft, ReadingReason},
+    ports::IdemBegin,
     Stage, Subtitle,
 };
 use linewise_providers::transport::RawProvider;
@@ -58,6 +59,24 @@ impl App {
         alignment: Option<Arc<dyn RawProvider>>,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.process_text_with_completion(request, alignment, now_ms, |_, _| Ok(()))
+            .await
+    }
+
+    /// The file composition root completes local media ownership before the
+    /// import/queue business result becomes authoritative. Original model raw
+    /// and a timed material may already be durable when this local tail fails.
+    /// A retry reuses that material and invokes this hook before finish again.
+    pub async fn process_text_with_completion<F>(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         let alignment = alignment.map(|provider| {
             crate::cancellation::guard_provider(provider, self.cancellation_token())
@@ -99,9 +118,29 @@ impl App {
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&identity);
-        if let Some(result) =
-            self.begin_import(&request.idempotency_key, &fingerprint, &source_hash, now_ms)?
+        // Do not use begin_import's already-material shortcut: it finishes the
+        // receipt before a caller's remaining local stage can run.
+        if let IdemBegin::Replayed(bytes) =
+            self.begin_import_command(&request.idempotency_key, &fingerprint, now_ms)?
         {
+            let result =
+                serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
+            complete(self, &result)?;
+            return Ok(result);
+        }
+        self.emit(Event::ImportStarted)?;
+        if let Some(existing) = self.stores.materials.get(&source_hash)? {
+            if existing.processing_fingerprint != fingerprint {
+                return Err(AppError::Invalid(
+                    "processing options differ; explicit reprocessing required".into(),
+                ));
+            }
+            let result = CommandResult {
+                material_id: source_hash.clone(),
+                sentence_count: existing.sentences.len(),
+            };
+            complete(self, &result)?;
+            self.finish(&request.idempotency_key, &fingerprint, &result)?;
             return Ok(result);
         }
         if let Some(draft) = self.stores.materials.get_reading(&source_hash)? {
@@ -294,6 +333,7 @@ impl App {
             raw,
             SentenceGrouping { groups },
         )?;
+        complete(self, &result)?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)
     }

@@ -4,6 +4,7 @@
 
 pub mod alignment;
 pub mod checksum;
+pub mod ctc;
 pub mod process;
 pub mod runtime;
 pub mod speech;

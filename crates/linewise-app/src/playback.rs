@@ -98,6 +98,8 @@ pub struct PlaybackView {
     pub sentence_id: String,
     pub sentence_index: usize,
     pub text: String,
+    #[serde(default)]
+    pub text_spans: Vec<linewise_core::playback_text::PlaybackTextSpan>,
     pub audio_path: Option<String>,
     pub audio_track: AudioTrack,
     pub mode: PlaybackMode,
@@ -446,6 +448,13 @@ fn apply_cached(
         sentence_id: sentence.sentence_id.clone(),
         sentence_index: state.sentence_index,
         text,
+        text_spans: linewise_core::playback_text::at_position(
+            match track {
+                AudioTrack::Raw => &sentence.raw_text_spans,
+                AudioTrack::Clean => &sentence.clean_text_spans,
+            },
+            state.position_ms,
+        ),
         audio_path: path,
         audio_track: track,
         mode: state.mode,

@@ -1,0 +1,507 @@
+{
+  "status": "source_omissions_fixed_controlled_regression_verified_not_packaged",
+  "observed_utc": "2026-10-18T01:25:19.461636+00:00",
+  "production_source_edited_by_receipt_author": false,
+  "tests_models_SDK_or_device_reexecuted_by_receipt_author": false,
+  "fixed_omissions": [
+    {
+      "problem": "Successful TXT forced alignment previously did not ensure media tail completion before publishing business success.",
+      "implementation": "Shared TXT import completes raw/clean local media and retained source before completion; media IO failure preserves raw/material and leaves completion rows pending. SameUUID retry uses sealed input and saved alignment without second model send; completed replay avoids provider construction.",
+      "controlled_evidence": "Actual SQLite, WAV/media IO and queue CAS; segmentation/alignment providers are explicitly declared fixtures, not real model inference."
+    },
+    {
+      "problem": "Selected raw/clean text lacked shared word-evidence playback highlighting.",
+      "implementation": "Rust projects exact displayed text into existing reliable word times, with edit-script provenance and generation-aware cached clock. UI renders supplied spans; no evidence or unsupported replacement stays untimed/readable, without guessed word times.",
+      "controlled_evidence": "Core6 tests and actual shared App/media control cover raw/clean tracks, repeated words, Unicode, deletion/substitution, missing/nonfinite/overlap evidence, cached/direct equality and stale generation; two widget controls verify rendering/fallback."
+    }
+  ],
+  "additional_shared_algorithm": {
+    "module": "crates/linewise-media/src/ctc.rs",
+    "scope": "Model-independent bounded English-vocabulary CTC forced alignment; explicit acoustic log probabilities and original text, frame-derived timings/confidence, greedy anchors only for bounded section planning.",
+    "covered_controls": "12 tests include exhaustive short Viterbi-path oracle, repeated labels/required blank, confidence threshold, invalid probabilities/vocabulary/working set, global frame offsets, exact original slices, long-audio missing-anchor refusal, repeated phrase planning and4h schedule coverage.",
+    "four_hour_schedule_is_synthetic_algorithm_control_not_model_inference": true,
+    "Android_ORT_model_runtime_wired": false,
+    "Android_JNI_CTC_wired": false,
+    "Android_device_alignment_verified": false,
+    "Python_CTC_runtime_replaced_by_this_module": false,
+    "not_guessed_uniform_word_or_text_length_timing": true
+  },
+  "rust_regression_runs": [
+    {
+      "run": "01",
+      "scope": "Current Rust source regression only; no real models, GUI, phone, or external services",
+      "started_utc": "2026-10-18T01:04:39.293060+00:00",
+      "input_count": 245,
+      "inputs_before_after_equal": true,
+      "exit_code": 1,
+      "phases": [
+        {
+          "phase": "full-rust-test",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-01/full-rust-test.log",
+            "bytes": 72951,
+            "sha256": "59a99790a269e5085cdc90eac737c0eb2fee2bc51037fa512842020b4098452b"
+          },
+          "log_sha256": "59a99790a269e5085cdc90eac737c0eb2fee2bc51037fa512842020b4098452b",
+          "passed": 621,
+          "failed": 0,
+          "ignored": 20,
+          "summaries": 100
+        },
+        {
+          "phase": "full-rust-clippy",
+          "exit_code": 101,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-01/full-rust-clippy.log",
+            "bytes": 2359,
+            "sha256": "ef153c135be276ee4e1b60aa3ff5030031847c304ff63ffd452fffc694bd5f61"
+          },
+          "log_sha256": "ef153c135be276ee4e1b60aa3ff5030031847c304ff63ffd452fffc694bd5f61"
+        }
+      ]
+    },
+    {
+      "run": "02",
+      "scope": "Current Rust source targeted post-lint controls and full strict Clippy; full621 baseline remains separate01; no real models, GUI, phone, or external services",
+      "started_utc": "2026-10-18T01:13:45.970462+00:00",
+      "input_count": 245,
+      "inputs_before_after_equal": true,
+      "exit_code": 1,
+      "phases": [
+        {
+          "phase": "core-playback-controls",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-02/core-playback-controls.log",
+            "bytes": 960,
+            "sha256": "e37f45058aa1209511ecb7084ebdf517447bfa2decc2e5a04ab8d0e60c72ce30"
+          },
+          "log_sha256": "e37f45058aa1209511ecb7084ebdf517447bfa2decc2e5a04ab8d0e60c72ce30",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "summaries": 1
+        },
+        {
+          "phase": "ctc-controls",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-02/ctc-controls.log",
+            "bytes": 1608,
+            "sha256": "c257f053d1ee518b62f7ef19d448756f67317b197f5413bc7e26d537837fc17a"
+          },
+          "log_sha256": "c257f053d1ee518b62f7ef19d448756f67317b197f5413bc7e26d537837fc17a",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "summaries": 1
+        },
+        {
+          "phase": "text-completion-controls",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-02/text-completion-controls.log",
+            "bytes": 1479,
+            "sha256": "3f394302c49ecb6a1f1d7f8957fd8f1845e9d2e29a38a0f6f36ed53b41986adb"
+          },
+          "log_sha256": "3f394302c49ecb6a1f1d7f8957fd8f1845e9d2e29a38a0f6f36ed53b41986adb",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "summaries": 1
+        },
+        {
+          "phase": "full-rust-clippy",
+          "exit_code": 101,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-02/full-rust-clippy.log",
+            "bytes": 1592,
+            "sha256": "e032cde5b6af4625a0f5fad65fda4b138fce485f0d7f5eab76a8941bcc87fb95"
+          },
+          "log_sha256": "e032cde5b6af4625a0f5fad65fda4b138fce485f0d7f5eab76a8941bcc87fb95"
+        }
+      ]
+    },
+    {
+      "run": "03",
+      "scope": "Current Rust source targeted post-lint controls and full strict Clippy; full621 baseline remains separate01; no real models, GUI, phone, or external services",
+      "started_utc": "2026-10-18T01:16:19.187006+00:00",
+      "input_count": 245,
+      "inputs_before_after_equal": true,
+      "exit_code": 0,
+      "phases": [
+        {
+          "phase": "ctc-controls",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-03/ctc-controls.log",
+            "bytes": 1399,
+            "sha256": "8f799ba48cc66d98263cab2fd7077d76284bb2481cc5eef35ac498e1b924bba0"
+          },
+          "log_sha256": "8f799ba48cc66d98263cab2fd7077d76284bb2481cc5eef35ac498e1b924bba0",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "summaries": 1
+        },
+        {
+          "phase": "full-rust-clippy",
+          "exit_code": 0,
+          "log": {
+            "path": "target/txt-media-and-ctc-regression-20261018-03/full-rust-clippy.log",
+            "bytes": 772,
+            "sha256": "9f36b960d8d014a284eff6070685e6162a9c95c13fc0599612c6178ad2f2453b"
+          },
+          "log_sha256": "9f36b960d8d014a284eff6070685e6162a9c95c13fc0599612c6178ad2f2453b"
+        }
+      ]
+    }
+  ],
+  "source_lineage": {
+    "snapshots_before_after_equal_each_run": true,
+    "current_Rust_physical_inputs_equal_run03": true,
+    "input_count_each": 245,
+    "transitions": [
+      {
+        "from": "01",
+        "to": "02",
+        "changed_inputs": [
+          {
+            "path": "crates/linewise-core/src/playback_text.rs",
+            "before": {
+              "bytes": 13594,
+              "sha256": "cbc35601c821195e0436aaae798347105e655c4c6f91d4f601191337a6d49ea4"
+            },
+            "after": {
+              "bytes": 13980,
+              "sha256": "514e24370e9076f967fd2db7435c07db6ab555587382de5b7cb97b0de2bd8fdf"
+            }
+          },
+          {
+            "path": "crates/linewise-media/src/ctc.rs",
+            "before": {
+              "bytes": 27778,
+              "sha256": "753be55da40f273286be320f12e2c78049270c3e481fc0f7eeea641312a9cc63"
+            },
+            "after": {
+              "bytes": 27773,
+              "sha256": "7ffc9338056d5e4ff765b9b75582413f9c5c2c44b91b3cb028183d91dc70a52b"
+            }
+          }
+        ],
+        "unchanged_input_count": 243
+      },
+      {
+        "from": "02",
+        "to": "03",
+        "changed_inputs": [
+          {
+            "path": "crates/linewise-media/tests/ctc_contract.rs",
+            "before": {
+              "bytes": 15850,
+              "sha256": "5810f0639864d30ff7196caa578a2eed363450e0351f20c9db7df4e326dd888d"
+            },
+            "after": {
+              "bytes": 15862,
+              "sha256": "e4d5ce43e3b8f4cdf286e73fa44fb340fe36ec85c229e8cf0d350ed8c111f41c"
+            }
+          }
+        ],
+        "unchanged_input_count": 244
+      }
+    ],
+    "01_to02_explanation": "Only no-word-evidence fast return in core playback text and three equivalent CTC lint rewrites; targeted core6/CTC12/media4 then ran on02. The full621 run was not repeated after these changes.",
+    "02_to03_explanation": "Only CTC test clone-to-slice::from_ref style correction; currentCTC12 and full workspace/alltargets strictClippy then ran on03.",
+    "full_workspace621_scope": "Run01 source only:621passed/20ignored/0failed/100summaries; accompanyingClippy failed3style warnings. Run02 laterClippy failed1test clone warning. Both failures retained, not retroactively changed to success.",
+    "current_full_workspace621_reexecuted": false,
+    "current_targeted_coverage": {
+      "core_playback": {
+        "passed": 6,
+        "run": "02",
+        "corresponding_source_unchanged_in03": true
+      },
+      "TXT_media_completion": {
+        "passed": 4,
+        "run": "02",
+        "corresponding_source_unchanged_in03": true
+      },
+      "CTC": {
+        "passed": 12,
+        "run": "03"
+      },
+      "strict_Clippy": {
+        "exit_code": 0,
+        "run": "03",
+        "workspace": true,
+        "all_features": true,
+        "all_targets": true
+      }
+    },
+    "do_not_sum_repeated12_into_distinct_tests": true
+  },
+  "text_media_controls": [
+    {
+      "name": "aligned_media_failure_resumes_same_uuid_from_sealed_inputs_without_second_model_send",
+      "assertions": [
+        "Failure after alignment/raw/material leaves idempotency/file/processing resultsNULL, media absent",
+        "Remove external TXT/WAV then reopenSQLite and resume sameUUID; sealedinput repairs media",
+        "raw/clean files exist,16000rawframes and equal source/render frame contract",
+        "Both provider counters stay1;raw response rows unchanged;completed replay avoids provider construction",
+        "Continuous raw and intensive clean select correct media;100msHello/600msworld highlight from declared evidence",
+        "Cached/direct clock text_spans equal;oldgenerationclock cannot mutate current projection"
+      ],
+      "physical_playback_or_model_quality_claimed": false
+    },
+    {
+      "name": "explicit_cancel_after_saved_alignment_and_failed_media_is_cancelled_not_completed",
+      "assertions": [
+        "Cancel after failedmedia leaves raw unchanged;queue settlesCancelled",
+        "Cancelledtask cannotResume;no fakeCompleted"
+      ]
+    },
+    {
+      "name": "unavailable_alignment_reading_draft_has_no_media_or_fabricated_timeline",
+      "assertions": [
+        "Readingonly,mediaNone,semanticprovider sends0,alignment factory not constructed"
+      ]
+    },
+    {
+      "name": "unsupported_language_does_not_attach_audio_or_start_the_english_runtime",
+      "assertions": [
+        "Chinese input remains readingonly;mediaNone and sends0;Englishruntime factory not constructed"
+      ]
+    }
+  ],
+  "client_regression": {
+    "scope": "Complete current Flutter suite and analysis, no model/GUI/phone/external API; native environment skips retained",
+    "source_input_count": 84,
+    "inputs_before_after_equal": true,
+    "current_client_inputs_match_after": true,
+    "exit_code": 0,
+    "phases": [
+      {
+        "phase": "full-client-test",
+        "exit_code": 0,
+        "log_sha256": "9d2a417b67d8b25a7508c417663cdcb2000dd84f581733a5f584fb9131d4a904",
+        "log": {
+          "path": "target/txt-playback-client-regression-20261018-01/full-client-test.log",
+          "bytes": 107660,
+          "sha256": "9d2a417b67d8b25a7508c417663cdcb2000dd84f581733a5f584fb9131d4a904"
+        },
+        "counts": {
+          "passed": 131,
+          "failed": 0,
+          "skipped": 27
+        },
+        "native_environment_skips_retained": true
+      },
+      {
+        "phase": "full-client-analysis",
+        "exit_code": 0,
+        "log_sha256": "4f19d212632000ea985c6e4c867712902561c5ba59bf5c2b10377fc6b49215ba",
+        "log": {
+          "path": "target/txt-playback-client-regression-20261018-01/full-client-analysis.log",
+          "bytes": 98,
+          "sha256": "4f19d212632000ea985c6e4c867712902561c5ba59bf5c2b10377fc6b49215ba"
+        }
+      }
+    ],
+    "counts": {
+      "passed": 131,
+      "skipped": 27,
+      "failed": 0
+    },
+    "independent_machine_log_check": "Counted nonhidden testDone events and required finaldone success=true; actual131success+27skipped.",
+    "analysis": "No issues found; actualexit0;228.1s",
+    "two_new_widget_controls": [
+      "selected track keeps Unicode and only the selected repeated word active",
+      "old courses and reading drafts without word evidence remain readable"
+    ],
+    "native_environment_tests_not_run_as_pass": true
+  },
+  "independent_review": {
+    "all_phase_log_SHA256_checked": true,
+    "Rust_summary_counts_recomputed_from_raw_logs": true,
+    "each_snapshot_before_after_compared": true,
+    "all_current245Rust_and84client_input_hashes_checked": true,
+    "only_three_input_paths_differ_between01and03": true,
+    "media_control_source_assertions_reviewed": true,
+    "old_failures_or_reports_changed": false
+  },
+  "scope_limits": {
+    "new_binaries_or_packages_built": false,
+    "old_bea00ce3_packages_contain_this_source": false,
+    "real_CTC_model_or_Android_ORT_JNI_validation": false,
+    "real_speech_quality_or_physical_highlight_accuracy": false,
+    "complete_GUI_or_phone_flow": false,
+    "real_external_semantic_provider": false,
+    "user_API_credentials_used": false,
+    "original4h_run_or_receipts_reclassified": false,
+    "score": "41/60 unchanged; source fixes and controlled tests do not add acceptance checkpoints"
+  },
+  "current_relevant_source_files": [
+    {
+      "path": "crates/linewise-core/src/playback_text.rs",
+      "bytes": 13980,
+      "sha256": "514e24370e9076f967fd2db7435c07db6ab555587382de5b7cb97b0de2bd8fdf"
+    },
+    {
+      "path": "crates/linewise-app/src/playback.rs",
+      "bytes": 16968,
+      "sha256": "9821b947eb06f7f17e5af848f9ac4b0a7e06e81beef064fd8c51a6cd068d26e6"
+    },
+    {
+      "path": "crates/linewise-app/src/text_import.rs",
+      "bytes": 13167,
+      "sha256": "e414c41e9e999f2e23553b1c56147d29b722becfd5ad4c8d9a55eddaf620e90c"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/alignment.rs",
+      "bytes": 19715,
+      "sha256": "d414ab184b44a630bd372f636e79f0287b1f176d3fd040a6583c3315b78977be"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/alignment_media_tests.rs",
+      "bytes": 16424,
+      "sha256": "5d691b4dc2486850dfb6ec06748f8dcbe7368bac916d521338521172b4dd42ae"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc.rs",
+      "bytes": 27773,
+      "sha256": "7ffc9338056d5e4ff765b9b75582413f9c5c2c44b91b3cb028183d91dc70a52b"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_contract.rs",
+      "bytes": 15862,
+      "sha256": "e4d5ce43e3b8f4cdf286e73fa44fb340fe36ec85c229e8cf0d350ed8c111f41c"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/ui.dart",
+      "bytes": 4630,
+      "sha256": "59cf221b57cfbb23d0edb7ed36a8fff18f7993a4cf7695e9ebc99d6a7600ae8a"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/study_page.dart",
+      "bytes": 9644,
+      "sha256": "36858523ed11bde8ea7c7dd65ccbccd17a36a02f1a76c69b4ebe035af8093815"
+    },
+    {
+      "path": "apps/linewise_app/test/playback_text_test.dart",
+      "bytes": 2168,
+      "sha256": "ee4dc6adaf6e583dfaf1d82e282a4f7088cf61f7351b4211df6249fcd543ed43"
+    }
+  ],
+  "references": [
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-01/result.json",
+      "bytes": 1448,
+      "sha256": "27a8e9b34b9a8513c6f8fd06305fc3bf7e50d6600ec766b83f7d6302a11e6bc4"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-01/inputs-before.json",
+      "bytes": 40321,
+      "sha256": "c99ab9904cf0ae597a527cce40fd4d76636463307e120d957d67b8ec86745f6f"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-01/inputs-after.json",
+      "bytes": 40321,
+      "sha256": "c99ab9904cf0ae597a527cce40fd4d76636463307e120d957d67b8ec86745f6f"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-01/full-rust-test.log",
+      "bytes": 72951,
+      "sha256": "59a99790a269e5085cdc90eac737c0eb2fee2bc51037fa512842020b4098452b"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-01/full-rust-clippy.log",
+      "bytes": 2359,
+      "sha256": "ef153c135be276ee4e1b60aa3ff5030031847c304ff63ffd452fffc694bd5f61"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/result.json",
+      "bytes": 2830,
+      "sha256": "2c555279b4dc6197b9a3c65cf5cec6d0145a4ffd43ce939ab05a8699e8075ea7"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/inputs-before.json",
+      "bytes": 40321,
+      "sha256": "c5e4f180eb275c5a4a686bcbd957056be11cabe0635288d02f720b2c8587e640"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/inputs-after.json",
+      "bytes": 40321,
+      "sha256": "c5e4f180eb275c5a4a686bcbd957056be11cabe0635288d02f720b2c8587e640"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/core-playback-controls.log",
+      "bytes": 960,
+      "sha256": "e37f45058aa1209511ecb7084ebdf517447bfa2decc2e5a04ab8d0e60c72ce30"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/ctc-controls.log",
+      "bytes": 1608,
+      "sha256": "c257f053d1ee518b62f7ef19d448756f67317b197f5413bc7e26d537837fc17a"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/text-completion-controls.log",
+      "bytes": 1479,
+      "sha256": "3f394302c49ecb6a1f1d7f8957fd8f1845e9d2e29a38a0f6f36ed53b41986adb"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-02/full-rust-clippy.log",
+      "bytes": 1592,
+      "sha256": "e032cde5b6af4625a0f5fad65fda4b138fce485f0d7f5eab76a8941bcc87fb95"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-03/result.json",
+      "bytes": 1526,
+      "sha256": "fd2db5f81754605a099d0b54aa088523ca8381730d99d0527f3f4dd63ed7fc15"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-03/inputs-before.json",
+      "bytes": 40321,
+      "sha256": "5f21f874271f4b563f8a2ee72fbbae74ec4e60ded10ee46b22fc5c3aaeab67bf"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-03/inputs-after.json",
+      "bytes": 40321,
+      "sha256": "5f21f874271f4b563f8a2ee72fbbae74ec4e60ded10ee46b22fc5c3aaeab67bf"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-03/ctc-controls.log",
+      "bytes": 1399,
+      "sha256": "8f799ba48cc66d98263cab2fd7077d76284bb2481cc5eef35ac498e1b924bba0"
+    },
+    {
+      "path": "target/txt-media-and-ctc-regression-20261018-03/full-rust-clippy.log",
+      "bytes": 772,
+      "sha256": "9f36b960d8d014a284eff6070685e6162a9c95c13fc0599612c6178ad2f2453b"
+    },
+    {
+      "path": "target/txt-playback-client-regression-20261018-01/full-client-test.log",
+      "bytes": 107660,
+      "sha256": "9d2a417b67d8b25a7508c417663cdcb2000dd84f581733a5f584fb9131d4a904"
+    },
+    {
+      "path": "target/txt-playback-client-regression-20261018-01/full-client-analysis.log",
+      "bytes": 98,
+      "sha256": "4f19d212632000ea985c6e4c867712902561c5ba59bf5c2b10377fc6b49215ba"
+    },
+    {
+      "path": "target/txt-playback-client-regression-20261018-01/result.json",
+      "bytes": 39160,
+      "sha256": "a05b787c976aab666a5375419331e27e4831d6ed44da5d2fcd8b45187e806414"
+    },
+    {
+      "path": "target/txt-playback-client-regression-20261018-01/inputs-before.json",
+      "bytes": 12709,
+      "sha256": "4de75acc5b5de905736df1f0bcaa132190826795d715e6629b79ca55acdaeed6"
+    },
+    {
+      "path": "target/txt-playback-client-regression-20261018-01/inputs-after.json",
+      "bytes": 12709,
+      "sha256": "4de75acc5b5de905736df1f0bcaa132190826795d715e6629b79ca55acdaeed6"
+    }
+  ]
+}

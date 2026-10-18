@@ -2,6 +2,8 @@
 
 2026-10-18 当前 **41 / 60 = 68.3%（约 68%）**。用户要求每次关心进度均报告百分比。
 
+TXT对齐后的媒体尾段完成/同UUID补全，以及raw/clean可靠词戳高亮，两处已补共享源码和控制；Android仅新增纯CTC算法，ORT模型/JNI未接。初版全Rust621/20ignored通过后仅3输入优化/lint变动，当前定向核心6+CTC12+媒体4与最终严格Clippy通过，不能称当前同字节全621重跑；客户端131 passed/27环境skip、完整analyze通过。来源 `validation/txt-media-and-ctc-20261018-01.json`；旧bea候选不含此批，不加分，仍41/60。
+
 新bea首次真实关闭恢复在2块原件保存后被核验工具的Windows长路径比较拒收，原模型/父进程均实际退出，首轮exit1保留。已确认普通/extended路径samefile、2原件与独立库副本一致；核验器补统一drive/UNC且保留真实junction逃逸拒收，11项控制通过，见 `validation/windows-shutdown-asr-recovery-verifier-fix-20261018-01.json`。尚未通过完整关闭/同UUID恢复，不增加检查点。
 
 Windows 近四小时重复自然课素材的真实本地 ASR 已完成：14399.89975 秒、480/480 窗、230398396 帧，480 份原件/收条链、manifest、旧 Native key Stopped 及原 HANDLE 退出/reader join 已由终态独立副本审计通过，见 `validation/windows-4h-asr-final-20261018-01.json`。原任务随后因未配置语义服务停在 NeedsManual/segment，不是完整制课 Complete；旧424块工具故障记录保留，本轮独立 UUID 从零推理，未拼接旧原件。
