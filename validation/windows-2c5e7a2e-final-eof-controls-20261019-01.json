@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-18T18:30:40.7387968Z",
+  "status": "passed_real_Rust_FFI_plus_real_mpv_physical_course_EOF_controls",
+  "source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "actual_exec_session": 35275,
+  "actual_exit_code": 0,
+  "test": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds_from_test_runner": 16,
+    "driver_started_utc": "2026-10-18T18:29:31.0131412Z",
+    "driver_ended_utc": "2026-10-18T18:29:55.0448445Z"
+  },
+  "libraries": [
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/linewise_ffi.dll",
+      "bytes": 12592128,
+      "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/geek-final-integration-20261019-01/windows-2c5e7a2e/unpacked/libmpv-2.dll",
+      "bytes": 29764622,
+      "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+    }
+  ],
+  "source_identity": {
+    "input_count": 276,
+    "inputs_before_after_equal": true,
+    "changed_inputs": [],
+    "tracked_production_or_test_source_modified": false,
+    "workspace_tested_source_paths_equal_candidate": true,
+    "workspace_head_difference_note": "Test workspace HEAD fcf2fc6 includes only an additional safe-native-boundary plan document. git diff candidate..workspace HEAD over the inventoried Rust/Dart/test/Cargo.lock paths was empty; actual candidate DLL hash is bound independently."
+  },
+  "fixture": {
+    "audio_path": "target/android-real-api-short-media-20261018-01/OMP-course-short.wav",
+    "audio_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "original_vtt_path": "target/playback-listening-pack-20261018-01/02-math0910.vtt",
+    "loopback_groups": [
+      [
+        0
+      ],
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "loopback_HTTP_call_count": 1,
+    "original_cue_count": 6,
+    "actual_Rust_sentence_count": 3,
+    "actual_final_sentence_start_ms": 12520,
+    "actual_final_sentence_end_ms": 20160,
+    "own_SQLite": true,
+    "hand_constructed_PlaybackViews": false,
+    "audio_output": "null",
+    "video_output": "null",
+    "real_external_provider_requests": 0,
+    "models_run": 0
+  },
+  "observations": {
+    "actual_Rust_view_count": 20,
+    "native_snapshot_count": 7,
+    "call_counts": {
+      "audio-track": 1,
+      "open": 1,
+      "pause": 17,
+      "play": 4,
+      "seek": 3
+    },
+    "native_Ended_events": [
+      {
+        "intent": {
+          "ended": {
+            "generation": 4,
+            "play_until_ms": 20160
+          }
+        },
+        "current_generation_at_delivery": 4
+      },
+      {
+        "intent": {
+          "ended": {
+            "generation": 7,
+            "play_until_ms": 20160
+          }
+        },
+        "current_generation_at_delivery": 7
+      }
+    ],
+    "snapshots": [
+      {
+        "phase": "initial final sentence starts in its actual range",
+        "time_pos": "12.762854",
+        "pause": "no",
+        "eof_reached": "no",
+        "seeking": "no",
+        "mode": "intensive",
+        "position_ms": 12520,
+        "sentence_index": 2,
+        "playing": true,
+        "generation": 4
+      },
+      {
+        "phase": "last sentence reaches physical course EOF intensive",
+        "time_pos": "20.159938",
+        "pause": "yes",
+        "eof_reached": "yes",
+        "seeking": "no",
+        "mode": "intensive",
+        "position_ms": 20160,
+        "sentence_index": 2,
+        "playing": false,
+        "generation": 5
+      },
+      {
+        "phase": "continuous replays last sentence not first sentence",
+        "time_pos": "12.763684",
+        "pause": "no",
+        "eof_reached": "no",
+        "seeking": "no",
+        "mode": "continuous",
+        "position_ms": 12520,
+        "sentence_index": 2,
+        "playing": true,
+        "generation": 7
+      },
+      {
+        "phase": "last sentence reaches physical course EOF continuous",
+        "time_pos": "20.159938",
+        "pause": "yes",
+        "eof_reached": "yes",
+        "seeking": "no",
+        "mode": "continuous",
+        "position_ms": 20160,
+        "sentence_index": 2,
+        "playing": false,
+        "generation": 8
+      },
+      {
+        "phase": "intensive replays last sentence without another Select",
+        "time_pos": "12.769571",
+        "pause": "no",
+        "eof_reached": "no",
+        "seeking": "no",
+        "mode": "intensive",
+        "position_ms": 12520,
+        "sentence_index": 2,
+        "playing": true,
+        "generation": 10
+      },
+      {
+        "phase": "old callbacks remain stopped after paused mode roundtrip",
+        "time_pos": "12.783923",
+        "pause": "yes",
+        "eof_reached": "no",
+        "seeking": "no",
+        "mode": "intensive",
+        "position_ms": 12781,
+        "sentence_index": 2,
+        "playing": false,
+        "generation": 13
+      },
+      {
+        "phase": "paused roundtrip resumes without sentence reselection",
+        "time_pos": "12.931097",
+        "pause": "no",
+        "eof_reached": "no",
+        "seeking": "no",
+        "mode": "intensive",
+        "position_ms": 12781,
+        "sentence_index": 2,
+        "playing": true,
+        "generation": 14
+      }
+    ],
+    "native_errors": [],
+    "transport_errors": [],
+    "fixture_errors": []
+  },
+  "assertions_passed": [
+    "Physical WAV EOF intensive: actual native ended -> Rust paused at final course end",
+    "Intensive EOF -> continuous -> Play without reselect: restarts current final sentence, not sentence one",
+    "Physical WAV EOF continuous -> intensive -> Play without reselect: actual native playback resumes",
+    "Mid-sentence Pause -> both Mode changes preserves actual Rust position and paused state",
+    "Repeated stale real Ended and injected stale-generation Clock cannot revive playback",
+    "Play after paused Mode roundtrip resumes without selecting a different sentence",
+    "Mode changes while playing do not add native transport calls",
+    "Only one initial Select, native open and audio-track attachment"
+  ],
+  "evidence": {
+    "start.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/start.json",
+      "bytes": 636,
+      "sha256": "b29de95787fa3463cd1e33abee17cacc4fe9051b9349079bd12722e953a3dc1f"
+    },
+    "result.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/result.json",
+      "bytes": 201,
+      "sha256": "dee8b64627e3b4e2c5cdf2350f3b287b168f3f88751645a6f876a1ab13b06d2d"
+    },
+    "inputs-before.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/inputs-before.json",
+      "bytes": 33896,
+      "sha256": "23ba4e58c439fb294251d5c1ec12e9236bf3f51407eac5a9b6cec174108d82ce"
+    },
+    "inputs-after.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/inputs-after.json",
+      "bytes": 33896,
+      "sha256": "23ba4e58c439fb294251d5c1ec12e9236bf3f51407eac5a9b6cec174108d82ce"
+    },
+    "test.log": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/test.log",
+      "bytes": 287,
+      "sha256": "e402400c177ea2ae85065b2500636e3c73c482dab40dc19d6f097a7f1abe6a17"
+    },
+    "probe.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/probe.json",
+      "bytes": 66394,
+      "sha256": "ded8a71d6a43e5ef1cddb90ba66a09c3ae9f3d69759072bec5ead89046fe351c"
+    },
+    "actual-course.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/actual-course.json",
+      "bytes": 2360,
+      "sha256": "df8cd8b832f6a16fabf126fa7e9290ffe9085c3c3a08abb459c85f26a5b96ddd"
+    },
+    "actual-assets.json": {
+      "path": "target/playback-final-controls-20261019-01/attempt-01/actual-assets.json",
+      "bytes": 752,
+      "sha256": "27fc8d832f5d21a90263d4434dde52ebf7b4bb636579243f7b486054dc94497a"
+    }
+  },
+  "limits": [
+    "Actual public Rust FFI, production MediaKitDevice and real libmpv with null outputs; does not instantiate GUI controller or whole App window.",
+    "Grouping is an explicit loopback protocol fixture returning indices over the original six timed cues; no transcription, translation or model quality is asserted.",
+    "Course/sentence membership and paused/EOF consistency only; not a millisecond-precision claim.",
+    "No Android device, microphone, audible output, loopback recording or human listening acceptance.",
+    "Manual listening remains 0/5; original VTT boundaries were reused, not acoustically validated.",
+    "These are one combined control test, not eight independent test cases."
+  ],
+  "private_test_sources": [
+    {
+      "path": "target/playback-final-controls-20261019-01/final_eof_controls_test.dart",
+      "bytes": 16858,
+      "sha256": "81ded385ec91e55186677f6482e75bc323a104d900f7d4ff69024f82d6c881f8"
+    },
+    {
+      "path": "target/playback-final-controls-20261019-01/run-controls.ps1",
+      "bytes": 3341,
+      "sha256": "4702df13d9ff21887e30aa04684ab19758b3a221d0ab1eefed5c0c11009e61df"
+    },
+    {
+      "path": "target/playback-final-controls-20261019-01/PLAN.md",
+      "bytes": 2592,
+      "sha256": "22aa2e385d722546a0a6b7ba407efaad857288f6af63ce08e1982da10fe40796"
+    }
+  ],
+  "workspace_head_at_test_start": "fcf2fc67d8282e554cf04337edddf7cc0e136a84"
+}
