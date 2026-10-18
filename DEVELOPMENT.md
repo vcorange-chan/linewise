@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **整合前最终批已验证：仍44/65。** Rust `1fc4470` 全workspace723通过/20显式忽略，严格Clippy0；完整Flutter209通过/31环境skip、完整分析0，88输入前后不变。详见 `validation/speech-services-workspace-20261018-07.json`、`validation/speech-client-final-regression-20261018-01.json`。波形7控件与小屏18场景通过；模拟窗口不等于真机性能。选轨缺陷已实际复现并窄修（85eaef1）：目标audio==source也执行既有URI选轨，之后seek共享绝对时间；WAV同源/WAV外轨/MP4三真实播放器对照通过。该缺陷不是已证实的Android归零根因，下一包开启默认关闭的OMP_PLAYBACK_TRACE诊断，人工仍0/5。不重写Rust模式算法，不引入单句偏移/双书签。
+
+- **真实云短课结算已通过，清洗降级单列。** 新同源host1fc4470、原64795实际0，37.365秒、3句、9份原响应全部attempt1，导入和Prepare均Completed；重开同UUID无新dispatch，业务digest与导出不变，两个actor正常退出且reader join。正式 `validation/real-cloud-course-short-20261018-02.json`。Eleven词戳存在但confidence为空，句3实际Delete又无grounded/ts，故静音计划为空，raw=clean；不能把这轮降级归因为‘无词戳’，也不能宣称静音/全面um过滤已通过。原01结算失败和02初始化失败均保留。下一步构建两端固定整合包；Windows导入/进度取消恢复/设置重启三GUI项由用户明确交GLM，任务书 `validation/tasks/glm53-windows-gui-closeout.md`，不重复逐供应商整课或未经协调派发新云课。
+
 - **711实机播放复测仍失败，优先定位。** 用户分别确认“切连续从第1句”和“切回逐句明确选第2句仍从第1句”；711修复的是旧Clock误发Play路径，不能据此宣称现场选句问题已解决。播放代理正使用实际libmpv及media_kit无窗口链路隔离定位，原三句自然停和循环暂停分项保留，人工0/5。用户另确认Android录音/停止、60秒结束、文字可编辑；缺输入框下波形，Android代理补控件显示，实际服务模块接线尚待验收。
 
 - **当前44/65=67.7%，通用语音配置完成。** 用户确认选ElevenLabs v2 realtime后实时用途出现并保存，且明确认可配置项完成；根711同签名升级安装99028实际0，重启PID28302后公开UI仍scribe_v2_realtime/实时Eleven/文件LocalWhisper，课程保留。正式 `validation/speech-config-persistence-acceptance-20261018-01.json`，不读取密钥、不扩大到新Doubao wire或实际mic。711播放修复已装，用户复测‘第2句回第1句’仍失败，详见上条；新通用型号标签/中文指引4c56076已11target/分析0，未进711。豆包实时共享codec+目录/装配定向在独立providers代理执行，不改旧bigmodel身份。um判分现象因本试听课仅导入+attach、尚无prepare/delete，现有core判分未证实删除后漏免责；cue无词戳时声音保留是明确降级，须给用户说明，不能加全局um黑名单或伪造删除。
