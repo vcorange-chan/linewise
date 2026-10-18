@@ -276,15 +276,29 @@ fn configuration_is_non_secret_and_zero_network_and_rejects_fake_independence() 
     assert!(HttpRegistry::new(cfg.clone(), secrets.clone()).is_ok()); // No DNS or key probes.
     let mut same_model = cfg.clone();
     same_model.profiles[1].model = same_model.profiles[0].model.clone();
-    assert!(HttpRegistry::new(same_model, secrets.clone()).is_err());
-    for endpoint in [
-        "http://external.invalid/chat",
-        "https://user:password@example.invalid/chat",
-        "https://example.invalid/chat?api_key=secret",
+    assert_eq!(
+        HttpRegistry::new(same_model, secrets.clone())
+            .err()
+            .as_deref(),
+        Some("settings.independent_model_required")
+    );
+    for (endpoint, expected) in [
+        ("http://external.invalid/chat", "settings.https_required"),
+        (
+            "https://user:password@example.invalid/chat",
+            "settings.endpoint_has_extra_parts",
+        ),
+        (
+            "https://example.invalid/chat?api_key=secret",
+            "settings.endpoint_has_extra_parts",
+        ),
     ] {
         let mut invalid = cfg.clone();
         invalid.profiles[0].endpoint = endpoint.into();
-        assert!(HttpRegistry::new(invalid, secrets.clone()).is_err());
+        assert_eq!(
+            HttpRegistry::new(invalid, secrets.clone()).err().as_deref(),
+            Some(expected)
+        );
     }
     let mut unknown = serde_json::to_value(&cfg).unwrap();
     unknown["api_key"] = "should-not-be-here".into();

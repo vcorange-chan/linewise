@@ -7,6 +7,35 @@ typedef ConfigureServices = Future<void> Function(
 );
 typedef PublishSettingsFile = Future<void> Function(File staged, File current);
 
+/// Public Rust validation codes only; never display arbitrary native errors,
+/// endpoints or credential values as a settings failure.
+class SettingsValidationFailure implements Exception {
+  const SettingsValidationFailure(this.code);
+  static SettingsValidationFailure? fromNativeMessage(String message) {
+    // FRB serializes anyhow with Debug, which may append this backtrace.
+    // Match the complete public code only, never arbitrary error substrings.
+    final code = message.split('\n\nStack backtrace:\n').first;
+    final failure = SettingsValidationFailure(code);
+    return failure.message == null ? null : failure;
+  }
+
+  final String code;
+  String? get message => switch (code) {
+    'settings.invalid_profile' => '请填写模型名称，检查服务资料和超时设置。',
+    'settings.duplicate_profile' => '服务编号重复，请移除重复服务后重新添加。',
+    'settings.missing_route_profile' => '某个用途选择的服务已不存在，请重新选择。',
+    'settings.independent_model_required' => '独立核对须选择与文稿整理不同的模型。',
+    'settings.invalid_endpoint' => '请输入完整的 chat/completions 服务地址。',
+    'settings.endpoint_has_extra_parts' => '服务地址不能包含用户名、密码、查询参数或片段。',
+    'settings.https_required' => '远程服务地址须使用 HTTPS；本机服务可使用 HTTP。',
+    'settings.invalid_configuration' => '服务配置格式不正确，请检查后重新保存。',
+    'settings.invalid_credential' => '密钥格式不正确，请检查是否为空或包含换行等控制字符。',
+    _ => null,
+  };
+  @override
+  String toString() => 'Service settings validation failed.';
+}
+
 class SettingsPublication {
   const SettingsPublication(this.services, this.preferences);
   final Map<String, dynamic> services;
@@ -17,9 +46,11 @@ class SettingsPublicationFailure implements Exception {
   const SettingsPublicationFailure({
     required this.runtimeUncertain,
     this.publicationUncertain = false,
+    this.validationMessage,
   });
   final bool runtimeUncertain;
   final bool publicationUncertain;
+  final String? validationMessage;
   @override
   String toString() => 'Settings could not be published safely.';
 }
@@ -142,7 +173,7 @@ class SettingsStore {
       publishing = true;
       await publishFile(staged, file);
       return SettingsPublication(next, prefs);
-    } catch (_) {
+    } catch (error) {
       // A rename may commit before an IO error is returned. Inspect the exact
       // published bytes instead of rolling back a configuration already on disk.
       var publicationUncertain = publishing;
@@ -168,6 +199,9 @@ class SettingsStore {
       throw SettingsPublicationFailure(
         runtimeUncertain: uncertain,
         publicationUncertain: publicationUncertain,
+        validationMessage: error is SettingsValidationFailure
+            ? error.message
+            : null,
       );
     } finally {
       if (staging != null) {

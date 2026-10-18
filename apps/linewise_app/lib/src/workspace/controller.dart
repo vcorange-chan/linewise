@@ -698,7 +698,7 @@ class WorkspaceController extends ChangeNotifier {
       serviceSettingsLoaded = true;
       serviceSettingsReadError = null;
       _serviceConfigurationUncertain = false;
-      notice = '设置已保存在这台设备。';
+      notice = '服务配置校验通过，设置已保存在这台设备。';
     });
   }
 
@@ -1053,7 +1053,9 @@ class WorkspaceController extends ChangeNotifier {
           : error is NativePauseUnconfirmed
           ? '播放器暂停状态无法确认，已阻止继续播放。请重新启动应用。'
           : error is SettingsPublicationFailure
-          ? (_serviceConfigurationUncertain
+          ? (error.validationMessage != null
+                ? '服务配置校验失败：${error.validationMessage} 设置未能保存。${_serviceConfigurationUncertain ? '请重新保存服务设置后再进行制课，本地课程仍可浏览。' : '之前已保存的设置仍保留。'}'
+                : _serviceConfigurationUncertain
                 ? '设置未能完整保存。请重新保存服务设置后再进行制课，本地课程仍可浏览。'
                 : '设置未能保存，之前的服务与密钥仍保留。请重试。')
           : error is WorkspaceCancelled

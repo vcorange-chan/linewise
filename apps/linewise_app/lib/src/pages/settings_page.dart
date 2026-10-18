@@ -42,6 +42,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _secretsReadError;
   Future<void>? _secretsRead;
   bool _importingModel = false;
+  bool _savingSettings = false;
+  String? _saveNotice;
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
   final _paths = <String, TextEditingController>{};
@@ -125,6 +127,42 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _saveSettings(WorkspaceController workspace) async {
+    setState(() {
+      _savingSettings = true;
+      _saveNotice = null;
+    });
+    await workspace.saveSettings(
+      {
+        'profiles': [
+          for (final profile in _profiles)
+            {
+              'id': profile.id,
+              'endpoint': profile.endpoint.text.trim(),
+              'model': profile.model.text.trim(),
+              'credential_ref': profile.credential,
+              'timeout_ms': 120000,
+            },
+        ],
+        'routes': _routes,
+      },
+      {
+        for (final profile in _profiles)
+          profile.credential: profile.key.text.trim(),
+      },
+      {for (final path in _paths.entries) path.key: path.value.text.trim()},
+    );
+    if (!mounted) return;
+    final message = workspace.notice ?? '设置尚未确认保存，请重试。';
+    setState(() {
+      _savingSettings = false;
+      _saveNotice = message;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   void dispose() {
     _retention.dispose();
@@ -151,7 +189,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final interactive =
         workspace?.ready == true &&
         workspace?.busy == false &&
-        !_importingModel;
+        !_importingModel &&
+        !_savingSettings;
     final available = interactive && _servicesInitialized;
     final learningAvailable = interactive && _learningInitialized;
     return WorkspacePage(
@@ -159,6 +198,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('服务配置', style: TextStyle(fontSize: 17)),
         const Text('使用你自己的兼容服务和密钥。密钥保存在系统安全存储，视频不会发往这些服务。'),
+        const Text('服务、用途和本地工具填写后，请点击下方“保存服务与工具设置”；看到保存成功提示后再关闭应用。'),
         if (!_servicesInitialized &&
             workspace?.serviceSettingsReadError == null)
           const Text('正在读取已保存的服务设置…'),
@@ -212,17 +252,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   TextField(
                     controller: profile.endpoint,
+                    enabled: !_savingSettings,
                     decoration: const InputDecoration(
                       labelText: '完整 chat/completions 地址',
                     ),
                   ),
                   TextField(
                     controller: profile.model,
+                    enabled: !_savingSettings,
                     decoration: const InputDecoration(labelText: '模型名称'),
                   ),
                   TextField(
                     key: ValueKey('api-key-${profile.id}'),
                     controller: profile.key,
+                    enabled: !_savingSettings,
                     onChanged: (_) => profile.keyEdited = true,
                     obscureText: true,
                     enableSuggestions: false,
@@ -365,6 +408,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Expanded(
                   child: TextField(
                     controller: path.value,
+                    enabled: !_savingSettings,
                     decoration: InputDecoration(
                       labelText: _pathNames[path.key],
                     ),
@@ -425,32 +469,22 @@ class _SettingsPageState extends State<SettingsPage> {
                     !_secretsLoaded ||
                     workspace!.serviceSettingsLoading
                 ? null
-                : () => workspace.saveSettings(
-                    {
-                      'profiles': [
-                        for (final profile in _profiles)
-                          {
-                            'id': profile.id,
-                            'endpoint': profile.endpoint.text.trim(),
-                            'model': profile.model.text.trim(),
-                            'credential_ref': profile.credential,
-                            'timeout_ms': 120000,
-                          },
-                      ],
-                      'routes': _routes,
-                    },
-                    {
-                      for (final profile in _profiles)
-                        profile.credential: profile.key.text.trim(),
-                    },
-                    {
-                      for (final path in _paths.entries)
-                        path.key: path.value.text.trim(),
-                    },
-                  ),
-            child: const Text('保存设置'),
+                : () => _saveSettings(workspace),
+            child: Text(_savingSettings ? '正在保存…' : '保存服务与工具设置'),
           ),
         ),
+        if (_saveNotice case final message?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                '上次保存结果：$message',
+                key: const ValueKey('settings-save-result'),
+              ),
+            ),
+          ),
+        const Text('保存失败时请检查服务地址、模型名称和用途配置；独立核对须选择与文稿整理不同的模型。'),
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),
         const Text('无账号、无云同步。导入文件、课程、听写和复习记录仅保存在这台设备。'),

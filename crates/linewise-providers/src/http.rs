@@ -34,7 +34,8 @@ impl HttpRegistry {
         for profile in &config.profiles {
             validate_endpoint(&profile.endpoint)?;
         }
-        let config_bytes = serde_json::to_vec(&config).map_err(|_| "invalid provider config")?;
+        let config_bytes =
+            serde_json::to_vec(&config).map_err(|_| "settings.invalid_configuration")?;
         let identity = format!(
             "chat-json-v1:{}",
             linewise_core::cachekey::content_hash(&config_bytes)
@@ -52,17 +53,17 @@ impl HttpRegistry {
 }
 
 fn validate_endpoint(endpoint: &str) -> Result<(), String> {
-    let url = Url::parse(endpoint).map_err(|_| "invalid provider endpoint URL")?;
+    let url = Url::parse(endpoint).map_err(|_| "settings.invalid_endpoint")?;
     if !url.username().is_empty()
         || url.password().is_some()
         || url.query().is_some()
         || url.fragment().is_some()
     {
-        return Err("provider URL must not contain credentials, query or fragment".into());
+        return Err("settings.endpoint_has_extra_parts".into());
     }
     let loopback = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
     if url.scheme() != "https" && !(url.scheme() == "http" && loopback) {
-        return Err("provider endpoint requires HTTPS (HTTP is only allowed on loopback)".into());
+        return Err("settings.https_required".into());
     }
     Ok(())
 }

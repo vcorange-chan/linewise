@@ -69,10 +69,10 @@ impl ProviderConfig {
                 || profile.timeout_ms == 0
                 || profile.timeout_ms > 3_600_000
             {
-                return Err("profile fields or timeout are invalid".into());
+                return Err("settings.invalid_profile".into());
             }
             if !ids.insert(&profile.id) {
-                return Err("duplicate provider profile id".into());
+                return Err("settings.duplicate_profile".into());
             }
         }
         for operation in [
@@ -83,7 +83,7 @@ impl ProviderConfig {
         ] {
             if let Some(id) = self.routes.profile_id(operation) {
                 if !ids.contains(&id.to_string()) {
-                    return Err("operation references missing provider profile".into());
+                    return Err("settings.missing_route_profile".into());
                 }
             }
         }
@@ -94,7 +94,7 @@ impl ProviderConfig {
             if rewrite.endpoint.trim_end_matches('/') == verify.endpoint.trim_end_matches('/')
                 && rewrite.model == verify.model
             {
-                return Err("semantic verification requires an independent model".into());
+                return Err("settings.independent_model_required".into());
             }
         }
         Ok(())
@@ -169,7 +169,9 @@ impl SecretResolver for MemorySecrets {
             .get(credential_ref)
             .cloned()
             .ok_or_else(|| invalid("credential is missing; open settings"))?;
-        Secret::new(value)
+        // The private map accepts writes only through insert, which validates
+        // once. Resolving an unchanged credential must not rescan it per call.
+        Ok(Secret(value))
     }
 }
 /// Headless 显式选择的环境变量凭据源；不读取 .env，不写明文配置。

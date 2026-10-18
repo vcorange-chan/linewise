@@ -7,6 +7,7 @@ import 'package:linewise_app/src/workspace/outbox.dart';
 class _SettingsApi implements WorkspaceApi {
   var failing = true;
   var calls = 0;
+  var configureCalls = 0;
   @override
   Future<void> open(String _) async {}
   @override
@@ -14,6 +15,7 @@ class _SettingsApi implements WorkspaceApi {
     Map<String, dynamic> config,
     Map<String, String> secrets,
   ) async {
+    configureCalls++;
     if (failing) throw StateError('injected runtime failure');
   }
 
@@ -69,8 +71,16 @@ void main() {
       api.failing = false;
       await workspace.saveSettings(config, {}, {});
       expect(workspace.notice, contains('已保存'));
+      final configured = api.configureCalls;
       await workspace.importSubtitle('pending.srt', 'en');
       expect(api.calls, 1);
+      await workspace.importSubtitle('next.srt', 'en');
+      expect(api.calls, 2);
+      expect(
+        api.configureCalls,
+        configured,
+        reason: 'Business calls reuse the published configuration without configuring or validating it again',
+      );
     } finally {
       workspace.dispose();
       final outbox = Directory('${root.path}/outbox');

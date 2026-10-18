@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/pages/settings_page.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/settings_store.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
 
 class _Api implements WorkspaceApi {
@@ -16,15 +17,24 @@ class _Api implements WorkspaceApi {
   final learningEntered = Completer<void>();
   var learningCalls = 0;
   var failLearning = false;
+  String? rejectedModel;
 
   @override
   Future<void> open(String _) async {}
 
   @override
   Future<void> configure(
-    Map<String, dynamic> _,
+    Map<String, dynamic> config,
     Map<String, String> keys,
   ) async {
+    if (rejectedModel != null &&
+        (config['profiles'] as List).any(
+          (profile) => profile['model'] == rejectedModel,
+        )) {
+      throw const SettingsValidationFailure(
+        'settings.independent_model_required',
+      );
+    }
     if (!configureEntered.isCompleted) configureEntered.complete();
     await configureGate?.future;
   }
@@ -143,6 +153,116 @@ void main() {
     controller.dispose();
     await root.delete(recursive: true);
   });
+
+  testWidgets(
+    'save failure is visible beside the button and retry survives a new controller',
+    (tester) async {
+      await _show(tester, controller);
+      await tester.runAsync(() async {
+        opening = controller.start();
+        await opening;
+      });
+      await _pumpUntil(
+        tester,
+        () =>
+            tester
+                .widget<FilledButton>(
+                  find.byKey(const ValueKey('save-settings')),
+                )
+                .onPressed !=
+            null,
+        reason: 'Saved sources and secure storage must finish before saving',
+      );
+      final file = File('${root.path}/settings.json');
+      final before = await tester.runAsync(file.readAsString);
+      api.rejectedModel = 'rejected-model';
+      await tester.enterText(_field('模型名称'), 'rejected-model');
+      tester.view.physicalSize = const Size(844, 600);
+      await tester.pump();
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      final result = find.byKey(const ValueKey('settings-save-result'));
+      await _pumpUntil(
+        tester,
+        () => result.evaluate().isNotEmpty,
+        reason: 'Rejected save must show a result by the button',
+      );
+      expect(tester.widget<Text>(result).data, contains('设置未能保存'));
+      expect(tester.widget<Text>(result).data, contains('独立核对须选择与文稿整理不同的模型'));
+      expect(result.hitTestable(), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(await tester.runAsync(file.readAsString), before);
+
+      // The edit stays available to correct/retry, but was not published.
+      expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
+      await tester.ensureVisible(_field('模型名称'));
+      expect(
+        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        'rejected-model',
+      );
+      await tester.enterText(_field('模型名称'), 'corrected-model');
+      api.rejectedModel = null;
+      await tester.runAsync(() async {
+        api.configureGate = Completer<void>();
+      });
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pump();
+      for (final label in [
+        '完整 chat/completions 地址',
+        '模型名称',
+        'API 密钥',
+        'Whisper 模型名称',
+      ]) {
+        await tester.ensureVisible(_field(label));
+        expect(
+          tester.widget<TextField>(_field(label)).enabled,
+          isFalse,
+          reason: 'The form must not display an unsaved edit as the saved configuration',
+        );
+      }
+      await tester.ensureVisible(save);
+      await tester.runAsync(() async {
+        api.configureGate!.complete();
+      });
+      await _pumpUntil(
+        tester,
+        () =>
+            result.evaluate().isNotEmpty &&
+            tester.widget<Text>(result).data!.contains('设置已保存在这台设备。'),
+        reason: 'Successful retry must replace the previous failure message',
+      );
+      final persisted =
+          jsonDecode((await tester.runAsync(file.readAsString))!) as Map;
+      expect(persisted['services']['profiles'][0]['model'], 'corrected-model');
+      expect(persisted['services']['routes']['group_fragments'], 'saved');
+      expect(result.hitTestable(), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      controller = WorkspaceController(
+        api: _Api(),
+        root: root,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => 'unused',
+        ),
+        loadSecrets: () => secrets(),
+      );
+      await tester.runAsync(() async {
+        opening = controller.start();
+        await opening;
+      });
+      await _show(tester, controller);
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        'corrected-model',
+      );
+      expect(controller.serviceConfig['routes']['group_fragments'], 'saved');
+    },
+  );
 
   testWidgets(
     'early settings uses separately arriving saved sources and never resets edits',

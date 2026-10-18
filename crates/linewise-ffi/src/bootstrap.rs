@@ -419,14 +419,14 @@ pub async fn workspace_command(json: String) -> anyhow::Result<String> {
 }
 pub async fn configure_services(config: String, secrets: String) -> anyhow::Result<()> {
     let config = serde_json::from_str(&config)
-        .map_err(|_| anyhow::anyhow!("invalid service configuration"))?;
+        .map_err(|_| anyhow::anyhow!("settings.invalid_configuration"))?;
     let values: std::collections::BTreeMap<String, String> = serde_json::from_str(&secrets)
-        .map_err(|_| anyhow::anyhow!("invalid credential entries"))?;
+        .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
     let memory = Arc::new(linewise_providers::config::MemorySecrets::default());
     for (name, value) in values {
         memory
             .insert(name, value)
-            .map_err(|_| anyhow::anyhow!("invalid credential"))?;
+            .map_err(|_| anyhow::anyhow!("settings.invalid_credential"))?;
     }
     let provider = linewise_bootstrap::http_provider(config, memory).map_err(anyhow::Error::msg)?;
     processing_handle()?

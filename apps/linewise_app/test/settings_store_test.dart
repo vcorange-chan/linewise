@@ -19,6 +19,24 @@ String reference(Map<String, dynamic> config) =>
     (config['profiles'] as List).single['credential_ref'] as String;
 
 void main() {
+  test('FRB backtrace preserves known public codes but never exposes unknown errors', () {
+    final failure = SettingsValidationFailure.fromNativeMessage(
+      'settings.independent_model_required\n\nStack backtrace:\n0: native stack',
+    );
+    expect(failure?.message, '独立核对须选择与文稿整理不同的模型。');
+    expect(
+      SettingsValidationFailure.fromNativeMessage(
+        'unknown synthetic-secret settings.independent_model_required',
+      ),
+      isNull,
+    );
+    expect(
+      SettingsValidationFailure.fromNativeMessage(
+        'settings.independent_model_required extra synthetic-secret\n\nStack backtrace:\n0: native stack',
+      ),
+      isNull,
+    );
+  });
   late Directory root;
   late File file;
   late Map<String, String> secure;
@@ -88,6 +106,39 @@ void main() {
       );
       expect(secure[reopenedRef], 'new-secret');
       expect(await root.list().length, 1);
+    },
+  );
+  test(
+    'known configuration rejection keeps its public reason and the saved file',
+    () async {
+      final before = await file.readAsString();
+      await expectLater(
+        change(
+          store(
+            configure: (value, keys) async {
+              if (value['profiles'][0]['endpoint'] == 'https://new.example') {
+                throw const SettingsValidationFailure(
+                  'settings.independent_model_required',
+                );
+              }
+              runtime = value;
+              runtimeKeys = Map.from(keys);
+            },
+          ),
+        ),
+        throwsA(
+          isA<SettingsPublicationFailure>()
+              .having(
+                (e) => e.validationMessage,
+                'public reason',
+                '独立核对须选择与文稿整理不同的模型。',
+              )
+              .having((e) => e.runtimeUncertain, 'old runtime restored', false),
+        ),
+      );
+      expect(await file.readAsString(), before);
+      expect(runtime, old);
+      expect(runtimeKeys['key'], 'old-secret');
     },
   );
   test(

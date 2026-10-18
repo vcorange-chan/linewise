@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-18）
 
+- **保存反馈修复源码已备，当前仅格式/静态审查通过，功能回归待构建窗口。** UI按钮改“保存服务与工具设置”，保存中禁用服务/密钥/工具字段，按钮旁保留上次结果且Snackbar即时反馈；文件发布后才报“服务配置校验通过，设置已保存在这台设备”。原Rust规则只改为9种公开固定失败码，现有FFI签名不变；Dart仅剥离已知FRB backtrace后缀并精确白名单翻译，未知错误不展示原文。SettingsStore将公开原因带到controller；失败仍保旧文件/旧凭据引用。另去掉MemorySecrets.resolve对insert已验证字符串的重复扫描，保留缺失/锁错误、EnvSecrets外部输入校验。新增回归覆盖按钮处失败可见、修正再保存、新controller读取、保存中禁止编辑、已生效配置后两次业务调用不再configure，以及FRB已知/未知错误。四Rust rustfmt与全diff检查0、Dart format完成；尚未Flutter/Cargo测试、未安装，不作通过。下一步先等72742实际终态再以单worker验证，避免低内存并发。
+
+- **用户提出模型名未知的体验缺口，尚属待落地建议。** 当前保存校验不联网验证密钥/模型存在性；非空但错误的模型名会在真实请求失败，不能当成本次保存失败已确认原因。已核官方OpenAI/DeepSeek均有GET /models（`https://developers.openai.com/api/reference/resources/models/methods/list`、`https://api-docs.deepseek.com/api/list-models/`）。建议设置中主动获取列表、选真实id、保留兼容网关手填；只在设置触发，不在制课时反复获取。不把列表成功写成推理/JSON能力已验证；未实施此新能力，不增加发布门或检查点。
+
 - **最新用户更正与优先修复：#39 设置冷重启尚未通过。** 用户未见保存成功、只见输入区域闪动，重启后服务卡全空；此前“已保存”答复不再可作真实服务测试前置。配置先纯本地校验再发布，拒绝后保留页面编辑，而 notice 在页顶、按钮在页底，存在明确反馈缺陷。同 endpoint/model 的文稿整理与独立核对在共享 Rust 被拒绝是可复现路径，未认定为用户的具体原因。main 正补保存按钮旁结果与 Snackbar，只有配置通过且文件发布成功才提示成功；共享 Rust 输出固定公开校验码、Dart 只翻译展示，不复制业务规则，不显示原始异常/地址/密钥。业务导入/整理/翻译/重试已直接复用生效配置，没有重复整份 validate 或 API 探测；不添加缓存、试请求、账号或支付。修改尚待回归和新包。0fa Android 原72742继续，固定源不混入本批；低内存时不再并发测试/模型。
 
 - **a1 Windows 完成、真实播放尝试的边界已核实。** build72051/headless70725/static/native87770实际0；两正式JSON `validation/windows-client-candidate-static-20261018-01.json`、`validation/windows-client-native-contract-20261018-01.json`，24+1 passed/零失败跳过、22新DB，不是可见GUI/模型/用户试听。a1自有坏窗口任务8已正常停止并保留失败原件，真实SRT任务9到Segment/AwaitingRetry，四用途尚未生效；未重试或完成，也未播放。详见 `validation/android-playback-functional-{a1,handoff}-20261018-01.*`；原octet-stream VTT仍待新0fa包实机。当前41/60不变。

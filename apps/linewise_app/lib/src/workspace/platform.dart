@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
+    show AnyhowException;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path_provider/path_provider.dart';
@@ -24,6 +26,7 @@ import 'local_model_import.dart';
 import 'native_range_events.dart';
 import 'native_runtime_lifetime.dart';
 import 'session_lifetime.dart';
+import 'settings_store.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -275,12 +278,20 @@ class NativeWorkspaceApi
   Future<void> configure(
     Map<String, dynamic> config,
     Map<String, String> secrets,
-  ) => _session.run(
-    () => native.configureServices(
-      configJson: jsonEncode(config),
-      secretsJson: jsonEncode(secrets),
-    ),
-  );
+  ) => _session.run(() async {
+    try {
+      await native.configureServices(
+        configJson: jsonEncode(config),
+        secretsJson: jsonEncode(secrets),
+      );
+    } on AnyhowException catch (error) {
+      final failure = SettingsValidationFailure.fromNativeMessage(
+        error.message,
+      );
+      if (failure != null) throw failure;
+      rethrow;
+    }
+  });
 
   @override
   Future<dynamic> write(PendingWrite request) {
