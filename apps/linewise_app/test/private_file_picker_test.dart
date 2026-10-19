@@ -301,17 +301,15 @@ void main() {
             ),
           ),
         );
-        picker.selected = _SelectedFile('原字幕 e\u0301.srt', [1, 2, 3]);
-        await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：原字幕 e\u0301.srt');
-        final field = find.byKey(const ValueKey('import-display-name'));
-        expect(
-          tester.widget<TextField>(field).controller!.text,
-          '原字幕 e\u0301.srt',
-        );
-        expect(find.byKey(const ValueKey('start-course')), findsOneWidget);
-        expect(nav.current, ShellPageId.import);
+        expect(find.byKey(const ValueKey('choose-subtitle')), findsNothing);
         picker.selected = _SelectedFile('原视频 中文.mp4', [4, 5, 6]);
         await _choose(tester, 'choose-media', '已选择音视频：原视频 中文.mp4');
+        final field = find.byKey(const ValueKey('import-display-name'));
+        expect(tester.widget<TextField>(field).controller!.text, '原视频 中文.mp4');
+        expect(find.byKey(const ValueKey('start-course')), findsOneWidget);
+        expect(nav.current, ShellPageId.import);
+        picker.selected = _SelectedFile('原字幕 e\u0301.srt', [1, 2, 3]);
+        await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：原字幕 e\u0301.srt');
         expect(tester.widget<TextField>(field).controller!.text, '原视频 中文.mp4');
         await tester.enterText(field, '我修改的课程名');
         picker.selected = _SelectedFile('另一个视频.mp4', [7]);
@@ -353,13 +351,25 @@ void main() {
           final start = find.byKey(const ValueKey('start-course'));
           await _reveal(tester, start);
           expect(tester.widget<FilledButton>(start).onPressed, isNull);
-          expect(find.text('请先选择字幕、文稿或音视频文件。'), findsOneWidget);
-          if (withSubtitle) {
-            picker.selected = _SelectedFile('lesson.vtt', [1, 2, 3]);
-            await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：lesson.vtt');
-          }
+          expect(find.text('请先选择音频或视频文件。'), findsOneWidget);
+          expect(find.byKey(const ValueKey('choose-subtitle')), findsNothing);
+          expect(find.text('确认并开始制课'), findsOneWidget);
           picker.selected = _SelectedFile('lesson.wav', [4, 5, 6]);
           await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+          if (withSubtitle) {
+            picker.selected = _SelectedFile('unrelated-transcript.vtt', [
+              1,
+              2,
+              3,
+            ]);
+            await _choose(
+              tester,
+              'choose-subtitle',
+              '已选择字幕或文稿：unrelated-transcript.vtt',
+            );
+          } else {
+            expect(find.text('字幕或文稿：未添加，将使用语音识别'), findsOneWidget);
+          }
           expect(controller.submissions, isEmpty);
           await _reveal(tester, start);
           expect(start.hitTestable(), findsOneWidget);
@@ -381,7 +391,7 @@ void main() {
           expect(submitted['display_name'], 'lesson.wav');
           expect(submitted['language'], 'en');
           if (withSubtitle) {
-            expect(submitted['path'], endsWith('-lesson.vtt'));
+            expect(submitted['path'], endsWith('-unrelated-transcript.vtt'));
             expect(submitted['audio_path'], endsWith('-lesson.wav'));
           } else {
             expect(submitted['path'], endsWith('-lesson.wav'));
@@ -389,6 +399,69 @@ void main() {
           controller.pendingSubmission!.complete();
           await tester.pumpAndSettle();
           expect(nav.current, ShellPageId.progress);
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
+  for (final filename in ['notes.txt', 'captions.srt']) {
+    testWidgets(
+      'secondary document-only entry preserves $filename without enabling playable-course confirmation',
+      (tester) async {
+        workspace.dispose();
+        final controller = _ImportSubmissionWorkspace(root);
+        workspace = controller;
+        final nav = ShellNav();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: controller,
+                  child: ImportPage(nav: nav),
+                ),
+              ),
+            ),
+          );
+          final secondary = find.byKey(const ValueKey('document-only-import'));
+          await _reveal(tester, secondary);
+          expect(
+            find.byKey(const ValueKey('choose-document-only')),
+            findsNothing,
+            reason: 'Document-only workflow starts collapsed',
+          );
+          await tester.tap(find.text('仅导入字幕或文稿'));
+          await tester.pumpAndSettle();
+          picker.selected = _SelectedFile(filename, [1, 2, 3]);
+          await _choose(tester, 'choose-document-only', '仅文稿已选择：$filename');
+          expect(
+            controller.submissions,
+            isEmpty,
+            reason: 'Selecting a file does not start model work',
+          );
+          final submit = find.byKey(const ValueKey('submit-document-only'));
+          await _reveal(tester, submit);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(controller.submissions, hasLength(1));
+          final captured = controller.submissions.single;
+          expect(captured['route'], 'subtitle');
+          expect(captured['path'], endsWith('-$filename'));
+          expect(captured['audio_path'], isNull);
+          expect(captured['display_name'], filename);
+          expect(nav.current, ShellPageId.progress);
+          final primary = find.byKey(const ValueKey('start-course'));
+          await _reveal(tester, primary);
+          expect(
+            tester.widget<FilledButton>(primary).onPressed,
+            isNull,
+            reason: 'Document-only selection is not a selected audio/video',
+          );
           expect(tester.takeException(), isNull);
         } finally {
           await tester.pumpWidget(const SizedBox());

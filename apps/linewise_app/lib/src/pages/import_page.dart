@@ -20,19 +20,47 @@ class _ImportPageState extends State<ImportPage> {
   String? _subtitle;
   String? _subtitleName;
   final _name = TextEditingController();
+  String? _document;
+  String? _documentFileName;
+  final _documentName = TextEditingController();
   bool _nameEdited = false;
   bool _submitting = false;
 
   void _setDefaultName() {
-    if (!_nameEdited) _name.text = _mediaName ?? _subtitleName ?? '';
+    if (!_nameEdited) _name.text = _mediaName ?? '';
   }
 
-  Future<void> _startCourse() async {
+  Future<void> _chooseSubtitle({bool documentOnly = false}) async {
+    final workspace = WorkspaceScope.of(context);
+    if (workspace == null) return;
+    await showActionError(context, () async {
+      String? selectedName;
+      final path = await pickPrivateFile(
+        workspace,
+        subtitle: true,
+        onSelectedName: (name) => selectedName = name,
+      );
+      if (path == null || !mounted) return;
+      setState(() {
+        if (documentOnly) {
+          _document = path;
+          _documentFileName = selectedName;
+          _documentName.text = selectedName ?? '';
+        } else {
+          _subtitle = path;
+          _subtitleName = selectedName;
+        }
+      });
+    });
+  }
+
+  Future<void> _startCourse({bool documentOnly = false}) async {
     final workspace = WorkspaceScope.of(context);
     if (_submitting || workspace?.ready != true || workspace!.busy) return;
-    final subtitle = _subtitle;
-    final media = _media;
-    if (subtitle == null && media == null) return;
+    final subtitle = documentOnly ? _document : _subtitle;
+    final media = documentOnly ? null : _media;
+    final name = documentOnly ? _documentName.text : _name.text;
+    if (documentOnly ? subtitle == null : media == null) return;
     setState(() => _submitting = true);
     try {
       await showActionError(context, () async {
@@ -41,14 +69,10 @@ class _ImportPageState extends State<ImportPage> {
             subtitle,
             _language,
             audioPath: media,
-            displayName: _name.text,
+            displayName: name,
           );
         } else {
-          await workspace.importAudio(
-            media!,
-            _language,
-            displayName: _name.text,
-          );
+          await workspace.importAudio(media!, _language, displayName: name);
         }
         if (mounted) widget.nav.push(ShellPageId.progress);
       });
@@ -60,6 +84,7 @@ class _ImportPageState extends State<ImportPage> {
   @override
   void dispose() {
     _name.dispose();
+    _documentName.dispose();
     super.dispose();
   }
 
@@ -76,7 +101,7 @@ class _ImportPageState extends State<ImportPage> {
         const Text('素材与学习记录保存在本机。'),
         const SizedBox(height: 18),
         const Text('制作新课程', style: TextStyle(fontSize: 17)),
-        const Text('选择字幕或音视频，确认课程名称后，点击“开始制课”。有配套字幕时请一起选择。'),
+        const Text('先选择音频或视频，再按需添加字幕，最后确认开始制课。'),
         const SizedBox(height: 18),
         DropdownButtonFormField<String>(
           initialValue: _language,
@@ -90,67 +115,61 @@ class _ImportPageState extends State<ImportPage> {
               : null,
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: const ValueKey('import-display-name'),
-          controller: _name,
-          enabled: available,
-          decoration: const InputDecoration(
-            labelText: '课程名称',
-            helperText: '默认使用原音视频文件名；没有音视频时使用字幕或文稿名。',
-            helperMaxLines: 2,
-          ),
-          onChanged: (_) => _nameEdited = true,
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            OutlinedButton.icon(
-              key: const ValueKey('choose-subtitle'),
-              onPressed: !available
-                  ? null
-                  : () => showActionError(context, () async {
-                      String? selectedName;
-                      final path = await pickPrivateFile(
-                        workspace!,
-                        subtitle: true,
-                        onSelectedName: (name) => selectedName = name,
-                      );
-                      if (path == null || !mounted) return;
+        const Text('1. 选择音频或视频', style: TextStyle(fontSize: 16)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            key: const ValueKey('choose-media'),
+            onPressed: !available
+                ? null
+                : () => showActionError(context, () async {
+                    String? selectedName;
+                    final path = await pickPrivateFile(
+                      workspace!,
+                      subtitle: false,
+                      onSelectedName: (name) => selectedName = name,
+                    );
+                    if (path != null && mounted) {
                       setState(() {
-                        _subtitle = path;
-                        _subtitleName = selectedName;
+                        _media = path;
+                        _mediaName = selectedName;
                         _setDefaultName();
                       });
-                    }),
-              icon: const Icon(Icons.subtitles),
-              label: const Text('选择字幕或文稿'),
-            ),
-            OutlinedButton.icon(
-              key: const ValueKey('choose-media'),
-              onPressed: !available
-                  ? null
-                  : () => showActionError(context, () async {
-                      String? selectedName;
-                      final path = await pickPrivateFile(
-                        workspace!,
-                        subtitle: false,
-                        onSelectedName: (name) => selectedName = name,
-                      );
-                      if (path != null && mounted) {
-                        setState(() {
-                          _media = path;
-                          _mediaName = selectedName;
-                          _setDefaultName();
-                        });
-                      }
-                    }),
-              icon: const Icon(Icons.video_file),
-              label: const Text('选择音视频'),
-            ),
-          ],
+                    }
+                  }),
+            icon: const Icon(Icons.video_file),
+            label: const Text('选择音视频'),
+          ),
         ),
+        const SizedBox(height: 16),
+        const Text('2. 添加字幕或文稿（可选）', style: TextStyle(fontSize: 16)),
+        if (_media == null)
+          const Text('选择音视频后，可以添加配套字幕；不添加则使用语音识别。')
+        else ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('choose-subtitle'),
+              onPressed: available ? _chooseSubtitle : null,
+              icon: const Icon(Icons.subtitles),
+              label: const Text('添加字幕或文稿（可选）'),
+            ),
+          ),
+          if (_subtitle != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey('remove-optional-subtitle'),
+                onPressed: available
+                    ? () => setState(() {
+                        _subtitle = null;
+                        _subtitleName = null;
+                      })
+                    : null,
+                child: const Text('移除字幕，使用语音识别'),
+              ),
+            ),
+        ],
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('new-course-input-summary'),
@@ -161,13 +180,26 @@ class _ImportPageState extends State<ImportPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Text('3. 确认制课素材', style: TextStyle(fontSize: 16)),
+              const SizedBox(height: 10),
+              Text(_media == null ? '音视频：未选择' : '已选择音视频：${_mediaName ?? ''}'),
+              const SizedBox(height: 6),
               Text(
                 _subtitle == null
-                    ? '字幕或文稿：未选择'
+                    ? '字幕或文稿：未添加，将使用语音识别'
                     : '已选择字幕或文稿：${_subtitleName ?? ''}',
               ),
-              const SizedBox(height: 6),
-              Text(_media == null ? '音视频：未选择' : '已选择音视频：${_mediaName ?? ''}'),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('import-display-name'),
+                controller: _name,
+                enabled: available,
+                decoration: const InputDecoration(
+                  labelText: '课程名称',
+                  helperText: '默认使用原音视频文件名。',
+                ),
+                onChanged: (_) => _nameEdited = true,
+              ),
             ],
           ),
         ),
@@ -178,21 +210,58 @@ class _ImportPageState extends State<ImportPage> {
             key: const ValueKey('start-course'),
             onPressed:
                 available &&
-                    (_subtitle != null ||
-                        (_media != null &&
-                            (Platform.isWindows || Platform.isAndroid)))
-                ? _startCourse
+                    _media != null &&
+                    (Platform.isWindows || Platform.isAndroid)
+                ? () => _startCourse()
                 : null,
             icon: const Icon(Icons.add_task),
-            label: Text(_submitting ? '正在提交…' : '开始制课'),
+            label: Text(_submitting ? '正在提交…' : '确认并开始制课'),
           ),
         ),
         Text(
-          _subtitle == null && _media == null
-              ? '请先选择字幕、文稿或音视频文件。'
+          _media == null
+              ? '请先选择音频或视频文件。'
               : _subtitle == null
               ? '将使用设置中的文件识别服务制作课程。提交后到处理进度查看结果。'
               : '将使用所选字幕或文稿；提交后到处理进度查看结果。',
+        ),
+        const SizedBox(height: 24),
+        ExpansionTile(
+          key: const ValueKey('document-only-import'),
+          tilePadding: EdgeInsets.zero,
+          title: const Text('仅导入字幕或文稿'),
+          subtitle: const Text('没有音视频时使用；保留纯字幕和TXT阅读稿导入。'),
+          children: [
+            const Text('此入口只导入所选字幕或文稿，不使用上方音视频。'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const ValueKey('choose-document-only'),
+                onPressed: available
+                    ? () => _chooseSubtitle(documentOnly: true)
+                    : null,
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('选择字幕或文稿'),
+              ),
+            ),
+            if (_document != null) Text('仅文稿已选择：$_documentFileName'),
+            TextField(
+              key: const ValueKey('document-only-display-name'),
+              controller: _documentName,
+              enabled: available,
+              decoration: const InputDecoration(labelText: '文稿课程名称'),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                key: const ValueKey('submit-document-only'),
+                onPressed: available && _document != null
+                    ? () => _startCourse(documentOnly: true)
+                    : null,
+                child: const Text('确认导入字幕/文稿'),
+              ),
+            ),
+          ],
         ),
         if (workspace?.materialId != null) ...[
           const SizedBox(height: 24),
@@ -227,7 +296,7 @@ class _ImportPageState extends State<ImportPage> {
           ],
         ),
         if (workspace?.library.isEmpty != false)
-          const Text('还没有课程，先选择素材并点击“开始制课”。'),
+          const Text('还没有课程，先选择素材并点击“确认并开始制课”。'),
         for (final item in workspace?.library ?? <Map<String, dynamic>>[])
           ListTile(
             key: ValueKey('course-${item['material_id']}'),
