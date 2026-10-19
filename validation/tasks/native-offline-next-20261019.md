@@ -3,7 +3,7 @@
 - 分支：`codex/native-offline-next`，基线 `8509ec3bb01e669d6f806b65b9ddf2541cd71882`。
 - 用户裁定：本批不合并首版极客版，不阻塞云制课、播放和两端发布。
 - 变化点复用：服务商/语言/平台会增加，Flutter/headless共用Rust业务；未来商业服务仅留端口，不新增账号、支付或第二套队列。
-- 所有写入、Git与后续构建仅在本独立工作树；不使用主线target，不读主线API凭据。
+- 所有写入、Git与后续构建仅在本独立工作树；不写或复用主线编译缓存，不读主线API凭据。既有模型、第三方源码、原始发行归档与编译器仅按root授权只读复用并记录哈希。
 
 ## 三批实现
 
@@ -11,7 +11,17 @@
 2. 共用Silero ONNX推理与纯Rust句边界策略；原词戳不覆盖，另存播放范围与疑点。整课处理音轨样本数/时间轴不变，双模式仍仅句末停不停。
 3. 复用已有原生打包开关，补无Python运行检查与短链证据。实际模型、设备、试听分别记录，不以编译代签。
 
-## 当前实现与验证状态
+## 最新状态（历史批次见下）
+
+- 源码、Rust定向/strict、Flutter53个不同控制组合、双ABI原生库及全13 Android媒体Kotlin源实际编译已通过；不等于Android APK或真机。
+- 同源headless真实CTC+Silero合成3句/15词、48秒21句/105词跨20/40秒接缝与同UUID冷重放通过；部分VAD尾界无安全静音则保原词并标疑点，不代签听感。正式`validation/native-offline-next-real-model-20261019-01.json`。
+- Whisper仅一次15词正文/0词戳；词戳未证明，不再换模型重试。新编worker仅EOF启动0，不将旧worker推理证据冒充新包推理。
+- b2a87ff独立Windows ZIP/安装器actual0；固定ORT官方DLL、65文件解包一致、PE/通知/worker EOF、1063输入零漂移通过，正式`validation/native-offline-next-windows-package-20261019-01.json`。没有安装/启动GUI或合并主线，本包不含后续preservation/preview改动。
+- 自然20.16秒样本已实际运行一次CTC：原41707 driver1/模型子进程0，原件为`ctc_evidence_below_threshold`，原文3句完整保留为阅读稿；没有发布词戳，Silero未运行。只查询课程的冷重开0、原件SHA不变，七项输入零漂移。正式`validation/native-offline-next-natural-model-20261019-01.json`；自然边界未通过，不调门/换模型/追加推理。Android APK/真机模型、GUI模型全链与人工试听尚待。
+
+## 各批历史检查（以下描述限对应当时）
+
+- **自然样本首次驱动失败在测试分句夹具，未调用模型**：原59018实际1，headless子进程0；生成阅读稿`segmentation_failed`，native stage/raw均0，峰值约23.2MiB。原因是夹具把三句都trim，原TXT句间空格丢失，违反`grouped.sentences.concat()==raw_text`；不是CTC置信或Silero失败。首UUID/原件/阅读稿完整保留，七项输入前后零漂移，正式`validation/native-offline-next-natural-fixture-20261019-01.json`。只为新测试夹具恢复第2/3句前导空格并先自检逐字一致；新UUID/新输出隔离，原WAV/VTT/TXT不改，不降低业务校验。
 
 - **真实模型前置检查定位到旧失败根因**：既有CTC导出模型输出为`logits Float[Addlogits_dim_0,frames,29]`，原检查误要求声明batch字面为1，历史raw为`ctc_onnx_incompatible_io`，尚未到推理。只允许声明输出batch为符号或固定1，固定2仍拒绝；真实输出仍严格`[1,frames,29]`及长度，0.5置信/词表/数值规则均未改。纯形状1条+ONNX容器12条控制actual0；本树headless单job离线构建原69346 actual0。正式`validation/native-offline-next-symbolic-batch-20261019-01.json`，此时没有模型推理，不把根因定位当实际识别通过。
 - **真实短链输入已齐**：59.7MB GGML、377.8MB OMP recipe ONNX、2.3MB现存Silero及MIT许可、ORT1.22.0及CRT、6.763秒WAV/3句15词原文已逐一记录实际SHA。参数与保存UUID在本树`target/native-offline-validation-20261019-01/real-inputs-01/preparation.json`。沿已有验证脚本限制子进程PATH不含Python；明确检查Silero实际recipe/modelhash和无AcousticUnavailable，不将可选降级记成VAD通过；记录输入前后SHA和所属进程内存。当前等主线真实取消恢复验证归还模型窗口，至少3.5GiB后才启动，不下载、不改主库。
@@ -43,13 +53,11 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 
 ## 仍需完成
 
-- 包装原生运行组件并在无Python子进程环境完成真实短链；Rust和Flutter定向控制已通过，详见上方收条。
-- 模型短样本验证窗口（需root安排资源，不并跑发布构建）。
-- 原生Whisper词戳不可靠时的明确降级；不冒用旧Python词戳能力。
-- Android实际交叉编译与VAD模型打包/运行能力；不改生成FFI或Windows系统unsafe封装。
-- 无Python环境的制课、重开与播放，以及困难句首句尾人工试听。
-- 首版发出后由主代理决定合并，当前没有merge或cherry-pick。
-
+- 自然语音已完成一次真实CTC检查，但声学证据门未过；保留75B失败原件和3句原文，未进入Silero，不作为自然边界通过。后续模型适配/原生质量诊断留下一版，不继续追加模型实验；冷读通过只证明阅读稿持久保存，不冒充同UUID制课重放或播放验收。
+- GUI从导入原生模型到制课、重开、播放的实际操作及困难句首句尾人工试听；已有headless证据不能代签。
+- Android实际APK及模型/生命周期联调；两ABI库/Kotlin编译不等于真机能力通过，不覆盖当前2c5。
+- Whisper词戳未证明，按用户裁定不再追加试验；是否下一版继续由后续计划确定。
+- 首版后由主代理决定整合/迁移编号与其他分支修复，本树及产物未merge、未安装；独立包仍不计首版检查点。
 ## 原生CTC的可选配置（源码契约，尚未实测）
 
 现有`process_native_text_file`与共用队列入口沿用`NativeCtcConfig`，新增可选：
@@ -93,3 +101,15 @@ Silero官方ONNX包装器使用16kHz的512样本块、64样本上下文以及`[2
 Whisper仅本轮一次：原77168 actual0，49.11秒，15词正文、v2原件和真实退出通过；发布词戳为0，词戳能力仍未证明，不继续换模型重试。使用已有worker，未将其视为本分支新worker源码构建绑定。正式收条`validation/native-offline-next-real-model-20261019-01.json`。下一步仅官方ORT装箱误拒窄修/实际正负控制、严格检查及独立原生产物；仍不合并、不安装覆盖首版。
 
 官方ORT装箱误拒已窄修：固定已有Microsoft1.22.0 CPU分发包及DLL哈希，Windows ProductVersion仅记诊断，不误当语义版本；真实1.22.0 DLL正控接受、真实另一1.22.1 DLL负控拒绝，原a839a0 actual0/2通过。媒体CTC修复后all-targets严格Clippy原c4e4ba actual0。这不是构建/安装包验收，下一步仅独立产物与Android ABI编译。
+
+## Android实际原生编译收口（2026-10-19）
+
+以46d39ff的267个Cargo/Rust/Kotlin输入冻结，正常host单job离线实际ARM64原21262 exit0(5m37s)、x64原46623 exit0(4m08s)；两debug .so架构、全部LOAD16KiB与5个CTC JNI导出通过。原13547沙箱clang Temp rename权限失败保留，无源码绕行。全13个Android媒体Kotlin生产文件含NativeStageRunner/Android系统类已用缓存编译原90094 actual0，3条基线warning保留；javap为long+8String→byte[]。267输入前后零漂移。正式`validation/native-offline-next-android-abi-20261019-01.json`，并非APK、模型或真机验收。
+
+Windows原生包下一步复用原build-geek-release脚本；仅新增显式Offline开关及Cargokit Windows离线pub get透传，默认不变。这两个工具文件变化不归入旧46d全树冻结，Windows包须按新提交独立固定。已有mpv/ANGLE发行归档按插件MD5与SHA复制核验，不复用主线编译产物，不下载；原生运行库按固定官方DLL哈希装箱。当前重型窗口已释放给独立声学范围保留修复，待其测试结束再编包。
+
+## 独立Windows原生包实际收口（2026-10-19）
+
+b2a87ff原67335 actual0，17分16秒冷构建完成ZIP及安装器，1063跟踪输入前后零漂移；显式Offline，未下载新依赖。官方ORT原ProductVersion误拒已在真实装箱中消除；新worker与静态CRT omp-setup实际从源码编译。解包65文件hash完全一致，实际x64 PE/无Debug CRT/通知复核0，worker仅System32 PATH、stdin EOF启动退出0，不加载模型、不启动GUI/安装器。正式`validation/native-offline-next-windows-package-20261019-01.json`。产物仅本树target/geek-release，附下一版隔离说明；未放主线releases、未覆盖2c5或设备。新worker本批不再推理，唯一Whisper旧worker正文/0词戳限制保留。
+
+窗口已交回root先做视频定向与preview回归。自然20.16秒数学语音及VTT已只读核验WAV SHA27aca47d…b03d1；尚未推理，必须等root回归收口及启动时fresh内存>=3.5GiB后才做一次CTC/Silero与冷重放，不重试Whisper、不调整置信门冒充通过。

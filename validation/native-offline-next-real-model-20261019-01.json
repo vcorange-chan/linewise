@@ -126,7 +126,44 @@
           }
         ]
       },
-      "window_seams": null
+      "window_seams": null,
+      "input_files": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\debug\\linewise-headless.exe",
+          "bytes": 22503936,
+          "sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-model-smoke-20261019-01\\bin\\onnxruntime.dll",
+          "bytes": 14855240,
+          "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\wav2vec2-ls960-fp32-opset17.onnx",
+          "bytes": 377822046,
+          "sha256": "fae649a33277035258f469f06852353d2c2b9499c1e06b5c086e07eb5cc19573"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\real-inputs-01\\audio.wav",
+          "bytes": 298316,
+          "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\real-inputs-01\\original.txt",
+          "bytes": 76,
+          "sha256": "795726428994f704d694a498397a380cdd807d25ecb5f0be338e23ce6b7759bf"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\real-inputs-01\\sentences.json",
+          "bytes": 86,
+          "sha256": "b8d50136e2e5751908a0c26c2f0e4c384ecfb27f913b367a7b0e4929745318c7"
+        },
+        {
+          "path": "C:\\dev\\zhuju\\.tools\\alignment\\silero-vad.onnx",
+          "bytes": 2327524,
+          "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
+        }
+      ]
     },
     {
       "artifact_root": "target\\native-offline-model-cross-20261019-01",
@@ -488,6 +525,43 @@
             }
           ]
         }
+      ],
+      "input_files": [
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\debug\\linewise-headless.exe",
+          "bytes": 22503936,
+          "sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\native-model-smoke-20261019-01\\bin\\onnxruntime.dll",
+          "bytes": 14855240,
+          "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\android-ctc-runtime-preparation-20261018-01\\runs\\v2-20261018-06\\wav2vec2-ls960-fp32-opset17.onnx",
+          "bytes": 377822046,
+          "sha256": "fae649a33277035258f469f06852353d2c2b9499c1e06b5c086e07eb5cc19573"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\cross-inputs-01\\cross-48s.wav",
+          "bytes": 2123248,
+          "sha256": "fb5725319eec31f61984b1bfd549031a10ba01e75e635d91a36bc9bb49b80353"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\cross-inputs-01\\original.txt",
+          "bytes": 532,
+          "sha256": "e24a952c0e18588f5c33b59e7068018dda021e4d2a70853154546cedb774fcee"
+        },
+        {
+          "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\cross-inputs-01\\sentences.json",
+          "bytes": 596,
+          "sha256": "5c9059a5e390bc54ead364e80d944671abc27f15ac7a9d785f58739834bc7cb7"
+        },
+        {
+          "path": "C:\\dev\\zhuju\\.tools\\alignment\\silero-vad.onnx",
+          "bytes": 2327524,
+          "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
+        }
       ]
     }
   ],
@@ -517,7 +591,29 @@
     "raw_path": "target/whisper-session-proof/21868-1792349202883044700-0/attempt/chunk-000000.json",
     "raw_sha256": "4bfdfa91ff9929f8eeb9d44ba282f9b33ac416d30ad4c052970636618648b6e2",
     "worker_source_build_binding_proven": false,
-    "further_model_attempts": 0
+    "further_model_attempts": 0,
+    "input_files": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\debug\\deps\\linewise_media-56ceaeb5b8caaf53.exe",
+        "bytes": 2767360,
+        "sha256": "a8f448b6833dd3ec9004ac9ff071ab1e90efa2f707aeb3ddd98aff46bfd73dd7"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-whisper-20261019-01\\bin\\linewise-whisper-worker.exe",
+        "bytes": 1636352,
+        "sha256": "fd3e0aab18903f311a99ea52a781b099d1f14a44be8be69dd38c1263c2584e03"
+      },
+      {
+        "path": "C:/Users/1/Documents/OMP/zhuju-step/target/models/whisper-base/ggml-base-q5_1.bin",
+        "bytes": 59707625,
+        "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-validation-20261019-01\\real-inputs-01\\audio.wav",
+        "bytes": 298316,
+        "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+      }
+    ]
   },
   "limits": [
     "Synthetic eSpeak fixture, not natural long material or human audition",

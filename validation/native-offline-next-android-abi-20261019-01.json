@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-18T19:06:37.3388281Z",
+  "branch": "codex/native-offline-next",
+  "rust_jni_source_commit": "46d39ff",
+  "scope": "Actual independent Android Rust JNI cross compilation and Android media Kotlin compilation; not APK/device proof",
+  "source_scope": "267 Cargo/Rust/Kotlin inputs unchanged; build-geek-release.ps1 and run_build_tool.cmd changed subsequently only for explicit offline dependency flag, not part of this Android source freeze",
+  "source_files": 267,
+  "source_drift": 0,
+  "commands": [
+    {
+      "original_session": 13547,
+      "actual_exit_code": 101,
+      "phase": "aarch64 first sandbox build",
+      "cause": "Clang assembly preprocessing temporary rename denied in sandbox Temp; no source change made"
+    },
+    {
+      "original_session": 21262,
+      "actual_exit_code": 0,
+      "command": "cargo build -p linewise_ffi --target aarch64-linux-android --all-features --offline --locked -j 1",
+      "duration": "5m37s",
+      "normal_host": true
+    },
+    {
+      "original_session": 46623,
+      "actual_exit_code": 0,
+      "command": "cargo build -p linewise_ffi --target x86_64-linux-android --all-features --offline --locked -j 1",
+      "duration": "4m08s",
+      "normal_host": true
+    },
+    {
+      "original_session": 90094,
+      "actual_exit_code": 0,
+      "command": "cached Kotlin compiler -Xmx512m, Android36 android.jar, all13 media Kotlin production files",
+      "source_files": 13,
+      "warnings": [
+        "existing MediaCodec deprecated INFO_OUTPUT_BUFFERS_CHANGED",
+        "existing Object monitor recommendation in two coordinators"
+      ]
+    },
+    {
+      "chunk": "e907e1",
+      "actual_exit_code": 0,
+      "command": "javap LocalCtc",
+      "alignNative_descriptor": "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B"
+    }
+  ],
+  "ndk": "28.2.13676358",
+  "android_api": 23,
+  "profile": "debug",
+  "link_arg": "-Wl,-z,max-page-size=16384",
+  "artifacts": [
+    {
+      "abi": "arm64-v8a",
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\aarch64-linux-android\\debug\\liblinewise_ffi.so",
+      "sha256": "36e12689cf5b883ec7a11ce10d228e2b53d768509aa82f8a4ae1dd74c25372a4",
+      "bytes": 167328872,
+      "machine": 183,
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "jni_exports": [
+        "alignNative",
+        "inspectNative",
+        "cancelNative",
+        "releaseNative",
+        "bindRuntimeNative"
+      ]
+    },
+    {
+      "abi": "x86_64",
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\x86_64-linux-android\\debug\\liblinewise_ffi.so",
+      "sha256": "7d1691c3dff5831c53093a544f7fc53a22103b47e7b26b1c541be523fe016c5d",
+      "bytes": 168621224,
+      "machine": 62,
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "jni_exports": [
+        "alignNative",
+        "inspectNative",
+        "cancelNative",
+        "releaseNative",
+        "bindRuntimeNative"
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "path": "target/native-offline-validation-20261019-01/android-arm64-build-01.log",
+      "bytes": 5665,
+      "sha256": "9696976083e6bdbe25fec6e8d1691b6dc1674af1efe971e4e6e68b347201f31b"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-arm64-build-02.log",
+      "bytes": 5616,
+      "sha256": "47e82368c838a53917182e0a8f9949c62642f573ff6b5208eebcfa376c6706c6"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-x64-build-01.log",
+      "bytes": 6089,
+      "sha256": "f54cbbdc7edd39d2ca13b42f6759cae509881c4d0cb44be8b19f6e64f686ae84"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-media-compile-01.log",
+      "bytes": 887,
+      "sha256": "30091eb935417fc599da5db734191c6fadf63cd7620d6a04ff38e4dfbf962748"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-media-descriptor-01.log",
+      "bytes": 6413,
+      "sha256": "cdb70d33831ee6ec2e4167d14c524d7b0a986a1e2306620affffd348f13a4260"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-media-compile-argv-01.json",
+      "bytes": 3707,
+      "sha256": "decbc0a77fa5ff094c018932599411c8f1fa30efc4afd92a8a1eb74935b9df89"
+    },
+    {
+      "path": "target/native-offline-validation-20261019-01/android-source-before-01.json",
+      "bytes": 42811,
+      "sha256": "e63adf8c34e46547a9c245f10bca5d116a3a91a42df173c07e72456b464770bf"
+    }
+  ],
+  "model_run_on_android": false,
+  "apk_built": false,
+  "installed": false,
+  "main_merged": false
+}

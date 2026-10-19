@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-18T19:31:34.9455783Z",
+  "branch": "codex/native-offline-next",
+  "source_commit": "b2a87ff778f4d8313cbf7ca208e59b16c89f144b",
+  "scope": "Independent next-version Windows native-runtime assembly, not first geek release or full GUI acceptance",
+  "original_session": 67335,
+  "actual_exit_code": 0,
+  "process": {
+    "started_utc": "2026-10-18T19:12:38.488708Z",
+    "ended_utc": "2026-10-18T19:29:54.3036851Z",
+    "actual_exit_code": 0,
+    "source_commit": "b2a87ff778f4d8313cbf7ca208e59b16c89f144b"
+  },
+  "build_flags": [
+    "Windows",
+    "SkipChecks",
+    "Offline",
+    "IncludeLocalModels"
+  ],
+  "checks_skipped_meaning": "Pre-build full workspace/Flutter suites were not repeated; affected module controls, strict checks and real model receipts recorded separately",
+  "source_files": 1063,
+  "source_drift": 0,
+  "source_snapshot_sha256": "cfbaedd3297f1fa1f4a5b24e61236cd983bc6a2e0565857ce9805860702646bb",
+  "vendor_archives": [
+    {
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\apps\\linewise_app\\build\\windows\\x64\\mpv-dev-x86_64-20230924-git-652a1dd.7z",
+      "destination": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\apps\\linewise_app\\build\\windows\\x64\\mpv-dev-x86_64-20230924-git-652a1dd.7z",
+      "bytes": 8785710,
+      "sha256": "dce982222d7a23e4a1c6f0fb6cc39f6e899a6714624b95ea49cff6558ee97572",
+      "plugin_expected_md5": "a832ef24b3a6ff97cd2560b5b9d04cd8"
+    },
+    {
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\apps\\linewise_app\\build\\windows\\x64\\ANGLE.7z",
+      "destination": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\apps\\linewise_app\\build\\windows\\x64\\ANGLE.7z",
+      "bytes": 5035414,
+      "sha256": "cc5911bb15d596fd5a2b362613ad35b7093b427117269a7359054a65746a5f9a",
+      "plugin_expected_md5": "e866f13e8d552348058afaafe869b1ed"
+    }
+  ],
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "2c8b91309236a16367e7046dfc4e7ecbdacf4d962061adf1694a936529721a24",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "ffdfd17c7002ecf60136a17ca332feca5a64f093011f7f03decda3d297d98c90",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "native_runtime": {
+    "schema_version": 1,
+    "local_models_prepared": true,
+    "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+    "whisper_device": "cpu",
+    "whisper_msvc_runtime": "MultiThreaded",
+    "setup_rust_target": "x86_64-pc-windows-msvc",
+    "setup_crt_static": true,
+    "onnxruntime_product_version": "1.22.20250508.5.f217402",
+    "onnxruntime_distribution": {
+      "package": "onnxruntime",
+      "version": "1.22.0",
+      "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+      "archive": "onnxruntime-1.22.0-cp312-cp312-win_amd64.whl",
+      "archive_sha256": "c0d534a43d1264d1273c2d4f00a5a588fa98d21117a3345b7104fa0bbcaadb9a",
+      "windows_product_version": "1.22.20250508.5.f217402"
+    },
+    "sources": {
+      "crates/linewise-media/native-whisper/CMakeLists.txt": {
+        "bytes": 1781,
+        "sha256": "412000cd7b7b895caec299854896e878e1b9b562b250075c19d4ceea860c2795"
+      },
+      "crates/linewise-media/native-whisper/worker.cpp": {
+        "bytes": 8470,
+        "sha256": "83537662b4eb7337705136da5a74cc8dfe2ecf709b47d33a0762d849d0683691"
+      },
+      "crates/linewise-media/native-whisper/shared_engine.hpp": {
+        "bytes": 11799,
+        "sha256": "728fcf8af35441f2f83ec0fe9cb2504589e23fe4c80ee6e271339f7c8e50c255"
+      },
+      "crates/linewise-media/android/src/main/cpp/native_session.hpp": {
+        "bytes": 12496,
+        "sha256": "ac7223cd42fe4a5258e109688c48c644d1d99b566ecd1c44476b4b4f663e38a4"
+      },
+      "crates/linewise-media/android/src/main/cpp/native_response.hpp": {
+        "bytes": 2491,
+        "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e"
+      }
+    },
+    "files": {
+      "omp-setup.exe": {
+        "bytes": 480768,
+        "sha256": "4e104fe147267de465546b414b32ea0506be3440755c15e15163167877b6fff7"
+      },
+      "tools/ffmpeg.exe": {
+        "bytes": 124936704,
+        "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+      },
+      "tools/ffprobe.exe": {
+        "bytes": 124771840,
+        "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+      },
+      "linewise-whisper-worker.exe": {
+        "bytes": 2141184,
+        "sha256": "ce7eca0174e62a40afa6f3087985e47e97bae343e3a5ca6d2bb21280cf659b69"
+      },
+      "onnxruntime.dll": {
+        "bytes": 14855240,
+        "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+      },
+      "notices/linewise-media/whisper.cpp-LICENSE.txt": {
+        "bytes": 1078,
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      "notices/onnxruntime-1.22.0/LICENSE.txt": {
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      "notices/onnxruntime-1.22.0/ThirdPartyNotices.txt": {
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      },
+      "MSVCP140.dll": {
+        "bytes": 557728,
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+      },
+      "MSVCP140_1.dll": {
+        "bytes": 35952,
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+      },
+      "VCRUNTIME140.dll": {
+        "bytes": 124544,
+        "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+      },
+      "VCRUNTIME140_1.dll": {
+        "bytes": 49792,
+        "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+      },
+      "onnxruntime_providers_shared.dll": {
+        "bytes": 22072,
+        "sha256": "a59d755a2022981337dbd584bd02c030f08b8f9ce9b924440865f30d7a57e3de"
+      }
+    },
+    "ffmpeg_source_correspondence_confirmed": false,
+    "ffmpeg_source_note": "Explicit existing build input; binary hashes are recorded. Producer recipe, static dependencies and corresponding-source completeness have not been verified.",
+    "legal_or_distribution_approval": false,
+    "pe_import_validation": "Required after assembly by verify-windows-contents; preparation is not a PE acceptance receipt.",
+    "runtime_python_required": false
+  },
+  "windows_installer": {
+    "product_flavor": "geek",
+    "product_name": "OMP 极客版",
+    "version": "1.0.0.1",
+    "payload_directory": "V:\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release",
+    "compiler": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\installer-compiler-20261019-01\\compiler\\ISCC.exe",
+    "compiler_exit_code": 0,
+    "script_sha256": "4329f6c9b420d8b748b3a21f9fbd02d624b949c7e3b0cf150d58a7be49dcbe05",
+    "artifact": "V:\\target\\geek-release\\OMP-geek-windows-x64-b2a87ff7-setup.exe",
+    "byte_len": 121003534,
+    "sha256": "c1965beff741ceed3e0f30aa9dd89764c0f065e474547ac6b847afa09d35309d",
+    "installation_executed": false
+  },
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-b2a87ff7.zip",
+      "bytes": 142755770,
+      "sha256": "84497aa99061f060edf09b11a5deadc13b21f88a1bc1daf54c6d5f1f4a80c282"
+    },
+    {
+      "name": "OMP-geek-windows-x64-b2a87ff7-setup.exe",
+      "bytes": 121003534,
+      "sha256": "c1965beff741ceed3e0f30aa9dd89764c0f065e474547ac6b847afa09d35309d"
+    }
+  ],
+  "artifact_root": "target/geek-release",
+  "unpack_control": {
+    "chunk": "6820ae",
+    "actual_exit_code": 0,
+    "directory": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-windows-unpacked-b2a87ff7",
+    "files": 65,
+    "files_identical": true,
+    "python_runtime_files": 0,
+    "worker_eof_exit": 0,
+    "worker_path_env": "C:\\WINDOWS\\System32",
+    "worker_model_loaded": false,
+    "pe_receipt_path": "target/native-offline-validation-20261019-01/windows-unpacked-pe-proof-01.json",
+    "pe_receipt_sha256": "e2c445c1ed9e56fdcde6460f44e111381e31532728fbf649b430685d8c8be450"
+  },
+  "cpu_build_flags": [
+    "GGML_AVX:BOOL=OFF",
+    "GGML_AVX2:BOOL=OFF",
+    "GGML_AVX512:BOOL=OFF",
+    "GGML_BMI2:BOOL=ON",
+    "GGML_F16C:BOOL=OFF",
+    "GGML_FMA:BOOL=OFF",
+    "GGML_NATIVE:BOOL=OFF",
+    "GGML_SSE42:BOOL=ON"
+  ],
+  "limits": [
+    "Headless real CTC/Silero proofs use the same Rust source, not an exercised GUI packaged model flow",
+    "New worker startup/EOF verified; recognition test used a previous worker, so no model inference claimed for this new worker",
+    "Single Whisper recognition proof published0word timings; capability remains unproved and no extra Whisper inference was attempted",
+    "Models are not bundled; no model auto-download or training runtime shipped",
+    "No GUI launch, install, existing-user DB upgrade, Android APK/device, natural audio or audition acceptance in this package round",
+    "This branch does not contain the later preservation or integration-preview branch changes",
+    "Schema20 must be reconciled with main before future integration; current2c5 refuses future schema as designed",
+    "Current CPU build does not establish compatibility with all old x64 CPUs",
+    "No merge into main; no first-release checkpoint credited"
+  ]
+}
