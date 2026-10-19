@@ -973,21 +973,34 @@ impl Protocol {
                     return Err(invalid_structure("JSON的顶层不是对象"));
                 }
                 let result = match &value["result"] {
-                    Value::Array(items) if items.len() == 1 => &items[0],
-                    result => result,
+                    Value::Null => None,
+                    Value::Object(_) => Some(&value["result"]),
+                    Value::Array(items) if items.is_empty() => None,
+                    Value::Array(items) if items.len() == 1 => match &items[0] {
+                        Value::Null => None,
+                        result @ Value::Object(_) => Some(result),
+                        _ => return Err(invalid_structure("的结果不是对象")),
+                    },
+                    _ => return Err(invalid_structure("的结果不是对象")),
                 };
-                // A nonterminal acknowledgement or a period with no detected
-                // speech is not a transcript. Preserve the existing draft and
-                // wait for text; an empty final or malformed text still fails.
-                let no_result = result.is_null()
-                    || result.as_object().is_some_and(serde_json::Map::is_empty)
-                    || result.as_array().is_some_and(Vec::is_empty);
-                if no_result && !frame.terminal {
-                    return Ok(None);
-                }
-                let text_value = result
-                    .get("text")
-                    .ok_or_else(|| invalid_structure("缺少文字字段"))?;
+                // The protocol only supplies text after recognition. A valid
+                // result may contain metadata/empty utterances before text.
+                // Do not erase a draft or mistake missing text for bad JSON.
+                let Some(text_value) = result.and_then(|result| result.get("text")) else {
+                    if !frame.terminal {
+                        return Ok(None);
+                    }
+                    if !finishing {
+                        return Err(Failure::local(
+                            "asr.incomplete_response",
+                            "服务在录音结束前关闭了识别结果。",
+                        ));
+                    }
+                    return Err(Failure::local(
+                        "asr.no_transcript",
+                        "服务已结束，但未返回识别文字；已保留当前输入。",
+                    ));
+                };
                 let text = text_value
                     .as_str()
                     .ok_or_else(|| invalid_structure("的文字字段不是字符串"))?;

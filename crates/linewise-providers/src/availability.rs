@@ -290,7 +290,10 @@ fn check_live(config: RealtimeAsrConfig, secrets: Arc<dyn SecretResolver>) -> Se
             } => {
                 let status = if matches!(
                     code.as_str(),
-                    "insufficient_audio_activity" | "no_speech" | "asr.empty_audio"
+                    "insufficient_audio_activity"
+                        | "no_speech"
+                        | "asr.empty_audio"
+                        | "asr.no_transcript"
                 ) {
                     ServiceCheckStatus::Unverified
                 } else {

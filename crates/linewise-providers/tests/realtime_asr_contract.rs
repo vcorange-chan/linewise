@@ -601,6 +601,8 @@ fn doubao_empty_nonterminal_results_wait_for_real_transcript() {
             json!({"result":{}}),
             json!({"result":[]}),
             json!({"result":[{}]}),
+            json!({"result":{"utterances":[]}}),
+            json!({"result":{"duration":0}}),
         ] {
             if socket
                 .send(Message::Binary(doubao_response_bytes(value, false).into()))
@@ -678,7 +680,7 @@ fn doubao_empty_nonterminal_results_wait_for_real_transcript() {
 }
 
 #[test]
-fn doubao_invalid_structure_and_empty_final_remain_failures_without_payload_logging() {
+fn doubao_invalid_structure_remains_failure_without_payload_logging() {
     let malformed_json = format!("not-json-{KEY}").into_bytes();
     let mut json_frame = vec![0x11, 0x90, 0x10, 0];
     json_frame.extend_from_slice(&(malformed_json.len() as u32).to_be_bytes());
@@ -702,20 +704,12 @@ fn doubao_invalid_structure_and_empty_final_remain_failures_without_payload_logg
             "不是字符串",
         ),
         (
-            Message::Binary(doubao_response_bytes(json!({"result":{"duration":0}}), false).into()),
-            "缺少文字字段",
+            Message::Binary(doubao_response_bytes(json!({"result":42}), false).into()),
+            "结果不是对象",
         ),
         (
-            Message::Binary(doubao_response_bytes(json!({"result":{}}), true).into()),
-            "缺少文字字段",
-        ),
-        (
-            Message::Binary(doubao_response_bytes(json!({"result":null}), true).into()),
-            "缺少文字字段",
-        ),
-        (
-            Message::Binary(doubao_response_bytes(json!({"result":[]}), true).into()),
-            "缺少文字字段",
+            Message::Binary(doubao_response_bytes(json!({"result":[{},{}]}), false).into()),
+            "结果不是对象",
         ),
     ];
     for (response, reason) in cases {
@@ -736,6 +730,44 @@ fn doubao_invalid_structure_and_empty_final_remain_failures_without_payload_logg
         );
         assert_eq!(event["request_id"], "doubao-upgrade-trace");
         assert!(!event.to_string().contains(KEY));
+    }
+}
+
+#[test]
+fn doubao_final_without_text_preserves_draft_and_reports_no_transcript() {
+    for value in [
+        json!({"audio_info":{"duration":200}}),
+        json!({"result":{}}),
+        json!({"result":null}),
+        json!({"result":[]}),
+        json!({"result":{"utterances":[]}}),
+    ] {
+        let (endpoint, server) = doubao_server(move |mut socket| {
+            assert!(!doubao_audio(&mut socket).1);
+            doubao_response(&mut socket, json!({"result":{"text":"保留草稿"}}), false);
+            assert!(doubao_audio(&mut socket).1);
+            doubao_response(&mut socket, value, true);
+            let _ = socket.read();
+        });
+        let session = doubao_session(endpoint);
+        session.append_pcm(vec![1, 0, 2, 0]).unwrap();
+        session.append_pcm(vec![3, 0, 4, 0]).unwrap();
+        session.finish_input().unwrap();
+        session.wait_closed().unwrap();
+        let events = session.drain_events().unwrap();
+        server.join().unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.event, RealtimeAsrEventKind::DraftReplace { text } if text == "保留草稿"
+        )));
+        assert!(matches!(
+            &events.last().unwrap().event,
+            RealtimeAsrEventKind::Failed { code, request_id, .. }
+            if code == "asr.no_transcript" && request_id.as_deref() == Some("doubao-upgrade-trace")
+        ));
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event.event, RealtimeAsrEventKind::Completed { .. })));
+        assert!(!serde_json::to_string(&events).unwrap().contains(KEY));
     }
 }
 

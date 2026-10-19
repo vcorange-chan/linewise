@@ -1,6 +1,7 @@
 {
   "date": "2026-10-19",
   "status": "open_known_issue",
+  "followup_20261020": "Source now handles no-text metadata and classifies missing-text final as no transcript/Unverified. Local 26 contracts and targeted strict check passed; see doubao-no-transcript-20261020-01.json. Original response shape and real runtime retry are still unverified; no new client package built.",
   "source": "User supplied screenshot codex-clipboard-b7660a9d-d567-4c78-a2ec-35cabafa8d7e.png",
   "operation": "Explicit settings-save service checks",
   "passed_in_user_report": ["DeepSeek text, sentence grouping/document rewrite/translation", "Doubao text, independent verification", "Doubao file ASR"],

@@ -266,3 +266,57 @@ fn websocket_upgrade_alone_never_claims_service_available() {
     assert_eq!(outcome.status, ServiceCheckStatus::Unverified);
     assert_eq!(outcome.code, "service_check.no_final_response");
 }
+
+#[test]
+fn doubao_no_transcript_final_is_unverified_not_bad_configuration() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("ws://{}/live", listener.local_addr().unwrap());
+    let server = thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        #[allow(clippy::result_large_err)]
+        let mut socket =
+            tungstenite::accept_hdr(stream, |request: &Request, mut response: Response| {
+                assert_eq!(request.headers()["x-api-key"], KEY);
+                response
+                    .headers_mut()
+                    .insert("x-tt-logid", "no-transcript-check".parse().unwrap());
+                Ok(response)
+            })
+            .unwrap();
+        let initial = socket.read().unwrap().into_data();
+        assert_eq!(initial[1], 0x10);
+        let mut received = Vec::new();
+        while let Ok(Message::Binary(frame)) = socket.read() {
+            received.extend_from_slice(&frame[8..]);
+            if frame[1] & 2 != 0 {
+                break;
+            }
+        }
+        assert_eq!(received, CHECK_PCM);
+        let payload = br#"{"audio_info":{"duration":1000},"result":{"utterances":[]}}"#;
+        let mut frame = vec![0x11, 0x92, 0x10, 0];
+        frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        frame.extend_from_slice(payload);
+        socket.send(Message::Binary(frame.into())).unwrap();
+        let _ = socket.read();
+    });
+    let outcome = block_on(check(
+        AvailabilityTarget::RealtimeSpeech(RealtimeAsrConfig {
+            provider: RealtimeAsrKind::Doubao,
+            endpoint,
+            model: "bigmodel".into(),
+            credential_ref: "version-1".into(),
+            resource_id: None,
+            sample_rate_hz: 16000,
+        }),
+        secrets(),
+    ));
+    server.join().unwrap();
+    assert_eq!(outcome.status, ServiceCheckStatus::Unverified);
+    assert_eq!(outcome.code, "asr.no_transcript");
+    assert_eq!(outcome.request_id.as_deref(), Some("no-transcript-check"));
+    assert!(!serde_json::to_string(&outcome).unwrap().contains(KEY));
+}

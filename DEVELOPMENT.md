@@ -1,5 +1,11 @@
 # OMP 开发交接记录
 
+## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
+
+- 用户确认新主仓库路径；接续前HEAD为9d19046且干净，旧C:/Users/1/Documents/OMP仍保外层资料/发布包。Rust/Flutter/Android环境分别在D:/Rustlang、D:/flutter、D:/Android/sdk；全局Cargo target为D:/Rustlang/rust-target。不要再从旧zhuju-step运行，不改历史证据里的旧路径。
+- 豆包无文字结果补漏已定向验证，尚未打包/真实厂商复测。官方协议text可选；中途仅有元数据继续等待，终态仍无text报asr.no_transcript保留草稿，保存检查显示Unverified；格式错误仍拒绝。先红4通过/3失败（含一个新错误文案断言），后两个协议集18+8通过、相关Clippy0，4输入前后同、无真实API/新包，正式`validation/doubao-no-transcript-20261020-01.json`。不能只凭旧截图宣称真实原因已唯一定位或现场已通过；已装8d测试版仍不变，总52/65。
+- Android视频验证已准备9.3秒640x360真实课程片段和两句原字幕，偏移仅-9500ms/未造词戳，文件与probe记录`validation/android-video-fixture-20261020-01.json`。当前adb无设备，尚未传输/导入/试听；下次连接从此夹具继续，不重复五份WAV验收。
+
 ## 当前接续快照（2026-10-19）
 
 - **8d现成两端补丁已安装并作为极客测试版交付，仍52/65。** 用户明确要求额度优先、更新后边用边测，剩余验收不阻挡本次。Windows64413实际0/安装器0，已装EXE/FFI/AOT与包同，普通桌面可见Ready/已有服务路由；Android47963实际0/install-r/默认COLD启动0，已装APK SHA一致、Ready/原课程列表保留。根未重建或发API。正式`validation/patch-8d-data-preserving-install-20261019-01.json`。用户刚保存检查：两文字和豆包file通过，豆包实时bigmodel缺少text（request20261019145605D5877F7DEE88317C3B47），已记开放问题`validation/doubao-realtime-save-check-user-failure-20261019-01.json`，不误判Key、不宣称只限探针；先沿用此前通过的ElevenLabs实时型号。Android视频/小屏长课性能后续使用反馈，本机/TXT原生仍下一版。
