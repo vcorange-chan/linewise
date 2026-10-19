@@ -937,13 +937,18 @@ impl Protocol {
                 }
             }
             Self::Doubao => {
-                let Message::Binary(raw) = message else {
-                    return Err(invalid());
+                let invalid_structure = |reason: &str| {
+                    Failure::local("asr.invalid_response", format!("豆包语音响应{reason}。"))
                 };
-                let frame =
-                    crate::doubao_wire::response(&raw, MAX_MESSAGE_BYTES).map_err(|_| invalid())?;
-                let payload = crate::doubao_wire::payload(&frame, MAX_MESSAGE_BYTES)
-                    .map_err(|code| Failure::local(&code, "语音服务返回的消息不可用。"))?;
+                let Message::Binary(raw) = message else {
+                    return Err(invalid_structure("不是二进制消息"));
+                };
+                let frame = crate::doubao_wire::response(&raw, MAX_MESSAGE_BYTES)
+                    .map_err(|_| invalid_structure("的帧头或长度无效"))?;
+                let payload =
+                    crate::doubao_wire::payload(&frame, MAX_MESSAGE_BYTES).map_err(|code| {
+                        Failure::local(&code, "豆包语音响应解压失败或超过长度限制。")
+                    })?;
                 let value = serde_json::from_slice::<Value>(&payload).ok();
                 if let Some(code) = frame.error_code {
                     let message = value
@@ -963,20 +968,33 @@ impl Protocol {
                         .map(|value| redact_field(&value, key, 256));
                     return Err(error);
                 }
-                let value = value.ok_or_else(invalid)?;
+                let value = value.ok_or_else(|| invalid_structure("不是可读取的JSON"))?;
+                if !value.is_object() {
+                    return Err(invalid_structure("JSON的顶层不是对象"));
+                }
                 let result = match &value["result"] {
                     Value::Array(items) if items.len() == 1 => &items[0],
                     result => result,
                 };
-                // A first server response can acknowledge audio without text.
-                if result.is_null() && !frame.terminal {
+                // A nonterminal acknowledgement or a period with no detected
+                // speech is not a transcript. Preserve the existing draft and
+                // wait for text; an empty final or malformed text still fails.
+                let no_result = result.is_null()
+                    || result.as_object().is_some_and(serde_json::Map::is_empty)
+                    || result.as_array().is_some_and(Vec::is_empty);
+                if no_result && !frame.terminal {
                     return Ok(None);
                 }
-                let text = result["text"]
+                let text_value = result
+                    .get("text")
+                    .ok_or_else(|| invalid_structure("缺少文字字段"))?;
+                let text = text_value
                     .as_str()
-                    .filter(|text| text.len() <= MAX_TEXT_BYTES)
-                    .ok_or_else(invalid)?
-                    .to_owned();
+                    .ok_or_else(|| invalid_structure("的文字字段不是字符串"))?;
+                if text.len() > MAX_TEXT_BYTES {
+                    return Err(invalid_structure("的文字字段超过单次长度上限"));
+                }
+                let text = text.to_owned();
                 if frame.terminal {
                     if !finishing {
                         return Err(Failure::local(

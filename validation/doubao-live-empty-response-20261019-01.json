@@ -1,0 +1,131 @@
+{
+  "validation_id": "doubao-live-empty-response-20261019-01",
+  "status": "passed_host_protocol_scope",
+  "created_utc": "2026-10-19T04:32:52.2951062Z",
+  "source_snapshot": "761f49d15c9595a85996fe5ecacf95b9ed285cd2",
+  "reported_issue": {
+    "windows_provider": "Doubao streaming",
+    "android_provider": "ElevenLabs",
+    "reported_code": "asr.invalid_response",
+    "reported_message": "语音服务返回了无法读取的消息。",
+    "root_cause_limit": "Actual user payload was not captured. The confirmed parser defect is a possible cause, not proof of the unique cause of the reported production session."
+  },
+  "change": {
+    "production_file": "crates/linewise-providers/src/realtime_asr.rs",
+    "scope": "Only Doubao realtime response interpretation. Ignore nonterminal absent/null/empty-container results, preserve current draft and continue receiving. Do not treat an empty terminal as success.",
+    "diagnostics": "Static structure descriptions distinguish binary type, frame/length, decompression, JSON, text-field type and length. Existing code and request_id retained; no raw transcript/audio/key included in new diagnostics.",
+    "untouched": "Shared binary frame codec, file ASR path, ElevenLabs adapter, microphone capture, routing, user configuration, installed clients and first-release packages."
+  },
+  "before_fix": {
+    "sandbox_owner": 73326,
+    "sandbox_actual_exit": 1,
+    "sandbox_interrupted": true,
+    "sandbox_limit": "Sandbox case exceeded60s; explicitly interrupted. Not counted as parser assertion evidence. Exact process names absent in successful subsequent normal-host CIM read.",
+    "host_actual_exit": 101,
+    "host_test_count": 1,
+    "host_failed": 1,
+    "host_duration_seconds": 0.03,
+    "actual_failure": "asr.invalid_response with original generic message and synthetic upgrade request_id"
+  },
+  "after_fix": {
+    "owner_handle": 37722,
+    "owner_actual_exit": 0,
+    "test_command": "cargo test -p linewise-providers --features http --offline --test realtime_asr_contract -- --nocapture",
+    "passed": 17,
+    "failed": 0,
+    "ignored": 0,
+    "test_duration_seconds": 0.24,
+    "clippy_command": "cargo clippy -p linewise-providers --all-targets --features http --offline -- -D warnings",
+    "clippy_actual_exit": 0,
+    "clippy_duration_seconds": 12.69,
+    "input_count": 86,
+    "inputs_unchanged": true,
+    "input_scope": "Tracked/untracked core and providers files plus workspace Cargo.toml and Cargo.lock",
+    "jobs": 1,
+    "offline": true,
+    "incremental": 0,
+    "network": "127.0.0.1 fixture only",
+    "synthetic_credentials_only": true
+  },
+  "coverage": [
+    "Empty initial result null/object/array/single-empty-object and an empty update after a real draft do not abort or erase draft; subsequent actual final text completes.",
+    "Nine malformed or incomplete-response variants retain failure: nonbinary, unsupported type11 frame, malformed JSON, nonobject JSON, nonstring text, missing text in nonempty result, and three empty terminal forms. Static reasons/request_id retained and synthetic secret absent from diagnostic.",
+    "Existing full realtime target also covers original Doubao drafts/manual final PCM, binary business error/code/request_id redaction, upgrade header-only error, cancellation/late result, plus ElevenLabs contracts."
+  ],
+  "limits": [
+    "No real provider request, microphone recording, Windows patched package, physical device or human hearing acceptance in this receipt.",
+    "Windows and Android user reports use different providers; Android success is not a same-provider platform comparison.",
+    "Unsupported type11 frames remain rejected; no speculative ACK protocol expansion.",
+    "The installed first-release binaries still need patch build and original Windows Doubao flow user retest.",
+    "No full Rust workspace rerun; this is the affected providers realtime target and providers strict Clippy."
+  ],
+  "changed_inputs": [
+    {
+      "path": "crates/linewise-providers/src/realtime_asr.rs",
+      "bytes": 43850,
+      "sha256": "d32c0974985d21bcd175d0daf354dbf8ed91bda7919dd002ab184ca22dcd6e34"
+    },
+    {
+      "path": "crates/linewise-providers/tests/realtime_asr_contract.rs",
+      "bytes": 33307,
+      "sha256": "1b23b1be75387ab24c9cc06b21667ecb46e9269bb7f76aeefc5cced3030ef6b6"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/before-fix-test.log",
+      "bytes": 406,
+      "sha256": "f0c2f5fe55015b4cfdbc14bdb1e0faf03e18a656c5c556d652aa3cea975f99a6"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/before-fix-sandbox-exit.json",
+      "bytes": 208,
+      "sha256": "7696c24ffac345cd4150228758dca4ce77ee2c18009b1b99ca3cda25b1d9e661"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/before-fix-host-test.log",
+      "bytes": 1082,
+      "sha256": "4ff90fa308d7347719bc2b5ccfdf78ef8e6577bdaf78d28e1fd1d88243fb6d9b"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/before-fix-host-exit.json",
+      "bytes": 170,
+      "sha256": "92f443e96b0642da10278def430bd99ddbc5378dd85cadfd3140ba5b42718e4d"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-contract.log",
+      "bytes": 1836,
+      "sha256": "c989518d545acd358e626edf1c85597367a1b2f98f43df9955f71d6c4d2c7768"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-test-exit.json",
+      "bytes": 68,
+      "sha256": "1223113267c59dd2e991a36dccb08ab0b0f9cc9b734d102217468332b3014687"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-clippy.log",
+      "bytes": 272,
+      "sha256": "15eb314eb89b12d2b9f14dafa3895f43aeed67e2cddc05f345f3ac339eb67905"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-clippy-exit.json",
+      "bytes": 68,
+      "sha256": "e9dfc88528dad2a055bb66f42f5d60c09796eefea87ea6b7d03798161748366c"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-inputs-before.json",
+      "bytes": 15917,
+      "sha256": "000cf01b6def93a3a79f0ee131af032ba28aaf9d6dfa85c6bb9e897f3314b450"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-inputs-after.json",
+      "bytes": 15917,
+      "sha256": "764f7a4c99316ce34f4229c8f9ad59ac1df8b40e308c365607e5b02008c57822"
+    },
+    {
+      "path": "target/doubao-live-empty-response-20261019-01/after-fix-result.json",
+      "bytes": 166,
+      "sha256": "8d894592801c89bfa5477b75eeae8b90a0847c51ceec7a3ddbe44a298897c090"
+    }
+  ]
+}

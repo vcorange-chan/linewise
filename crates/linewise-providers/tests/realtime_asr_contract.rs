@@ -593,6 +593,153 @@ fn doubao_full_drafts_replace_and_manual_finish_sends_last_real_packet_once() {
 }
 
 #[test]
+fn doubao_empty_nonterminal_results_wait_for_real_transcript() {
+    let (endpoint, server) = doubao_server(|mut socket| {
+        for value in [
+            json!({"audio_info":{"duration":0}}),
+            json!({"result":null}),
+            json!({"result":{}}),
+            json!({"result":[]}),
+            json!({"result":[{}]}),
+        ] {
+            if socket
+                .send(Message::Binary(doubao_response_bytes(value, false).into()))
+                .is_err()
+            {
+                return;
+            }
+        }
+        if matches!(socket.read(), Ok(Message::Binary(_))) {
+            if socket
+                .send(Message::Binary(
+                    doubao_response_bytes(json!({"result":{"text":"真实草稿"}}), false).into(),
+                ))
+                .is_err()
+            {
+                return;
+            }
+            if socket
+                .send(Message::Binary(
+                    doubao_response_bytes(json!({"result":{}}), false).into(),
+                ))
+                .is_err()
+            {
+                return;
+            }
+            if !matches!(socket.read(), Ok(Message::Binary(_))) {
+                return;
+            }
+            let _ = socket.send(Message::Binary(
+                doubao_response_bytes(json!({"result":{"text":"真实最终文字"}}), true).into(),
+            ));
+            let _ = socket.read();
+        }
+    });
+    let session = doubao_session(endpoint);
+    session.append_pcm(vec![1, 0, 2, 0]).unwrap();
+    session.append_pcm(vec![3, 0, 4, 0]).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(4);
+    let mut seen = Vec::new();
+    loop {
+        seen.extend(session.drain_events().unwrap());
+        if seen.iter().any(|event| {
+            matches!(&event.event, RealtimeAsrEventKind::DraftReplace { text } if text == "真实草稿")
+                || matches!(&event.event, RealtimeAsrEventKind::Failed { .. })
+        }) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "No draft or failure from fixture"
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+    if !seen
+        .iter()
+        .any(|event| matches!(event.event, RealtimeAsrEventKind::Failed { .. }))
+    {
+        session.finish_input().unwrap();
+    }
+    session.wait_closed().unwrap();
+    seen.extend(session.drain_events().unwrap());
+    server.join().unwrap();
+    assert!(
+        !seen
+            .iter()
+            .any(|event| matches!(event.event, RealtimeAsrEventKind::Failed { .. })),
+        "Nonterminal no-text acknowledgement must not fail: {seen:?}"
+    );
+    assert!(seen.iter().any(|event| {
+        matches!(&event.event, RealtimeAsrEventKind::Completed { text } if text == "真实最终文字")
+    }));
+    assert!(!seen.iter().any(|event| {
+        matches!(&event.event, RealtimeAsrEventKind::DraftReplace { text } if text.is_empty())
+    }));
+}
+
+#[test]
+fn doubao_invalid_structure_and_empty_final_remain_failures_without_payload_logging() {
+    let malformed_json = format!("not-json-{KEY}").into_bytes();
+    let mut json_frame = vec![0x11, 0x90, 0x10, 0];
+    json_frame.extend_from_slice(&(malformed_json.len() as u32).to_be_bytes());
+    json_frame.extend_from_slice(&malformed_json);
+    let cases = [
+        (
+            Message::Text(format!("not-binary-{KEY}").into()),
+            "不是二进制",
+        ),
+        (
+            Message::Binary(vec![0x11, 0xb0, 0, 0, 0, 0, 0, 0].into()),
+            "帧头或长度",
+        ),
+        (Message::Binary(json_frame.into()), "可读取的JSON"),
+        (
+            Message::Binary(doubao_response_bytes(json!(true), false).into()),
+            "顶层不是对象",
+        ),
+        (
+            Message::Binary(doubao_response_bytes(json!({"result":{"text":42}}), false).into()),
+            "不是字符串",
+        ),
+        (
+            Message::Binary(doubao_response_bytes(json!({"result":{"duration":0}}), false).into()),
+            "缺少文字字段",
+        ),
+        (
+            Message::Binary(doubao_response_bytes(json!({"result":{}}), true).into()),
+            "缺少文字字段",
+        ),
+        (
+            Message::Binary(doubao_response_bytes(json!({"result":null}), true).into()),
+            "缺少文字字段",
+        ),
+        (
+            Message::Binary(doubao_response_bytes(json!({"result":[]}), true).into()),
+            "缺少文字字段",
+        ),
+    ];
+    for (response, reason) in cases {
+        let (endpoint, server) = doubao_server(move |mut socket| {
+            socket.send(response).unwrap();
+            let _ = socket.read();
+        });
+        let session = doubao_session(endpoint);
+        session.wait_closed().unwrap();
+        let events = session.drain_events().unwrap();
+        server.join().unwrap();
+        assert_eq!(events.len(), 1, "Unexpected events for {reason}");
+        let event = serde_json::to_value(&events[0]).unwrap();
+        assert_eq!(event["code"], "asr.invalid_response");
+        assert!(
+            event["message"].as_str().unwrap().contains(reason),
+            "{event}"
+        );
+        assert_eq!(event["request_id"], "doubao-upgrade-trace");
+        assert!(!event.to_string().contains(KEY));
+    }
+}
+
+#[test]
 fn doubao_binary_error_keeps_code_message_and_request_id_without_audio_replay() {
     let (endpoint, server) = doubao_server(|mut socket| {
         let payload =
