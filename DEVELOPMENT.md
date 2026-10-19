@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **用户新实测：Android ElevenLabs录音四项通过，Windows豆包读包失败，优先修Windows。** 用户明确波形、实时文字、60秒停止和编辑在Android通过；未报告录音期间前后台/拒绝权限，不据此代签完整Android录音检查点。Windows显示`asr.invalid_response`与“无法读取的消息”，服务request_id为20261019122259BD4768E5D47463603B2；两端不同厂商，不能当同厂商跨平台对照。正式`validation/user-realtime-dictation-feedback-20261019-01.json`。主线先补豆包非终态空结果的先红后绿回归及静态结构原因，尚不能唯一归因现场；原完整GUI队列验收入口已静态通过，私有构建暂停，不重发真实云/重填Key。并行小屏检查另发现320宽大字下录音提示Row溢出，做纯布局最小修复；新增改名/隐藏三入口差分等待主树SDK窗口。
+
 - **最后Windows窗口实际可读，勿追查未经证实的退出。** 交接终端Get-Process未见17464，CIM/Application日志读被拒；根agent起初据此推断退出，随后用既有电脑控制只读list/get原3607084窗口成功，实际Ready、第2句连续暂停，没有重启/重装/点击。原110分钟owner0结论不变；当前终端不可见性不证明崩溃，也不推断新PID。正式`validation/windows-2c5e7a2e-final-window-readback-20261019-01.json`，交接索引已记清，避免下一AI为诊断器差异改产品。
 
 - **睡眠窗口最终交接复核完成，首版保持2c5。** 原62626 actual0：UTC20:34:43→22:24:44，只读110分钟/23样本同已装Windows PID17464及出生时间、每次响应，无GUI/API/录音/任务或配置操作；不与此前60分钟观察的空档合并、不作性能结论。隔离预览及长测结束后，三个交付包/两个manifest大小SHA全同，标签准确指向2c5。正式`validation/windows-2c5e7a2e-handoff-liveness-20261019-01.json`。所有本轮构建/模型/播放器/采样任务已收尾，Windows保留运行；Android最后句2逐句暂停、volume4/键盘收起。仍48/65、人工0/5；17未签项按当前/下一版边界在交付索引列明，醒后从`C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/开始验收.md`打开，不需重装或重填Key。

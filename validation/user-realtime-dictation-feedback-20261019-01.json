@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T04:29:15.4323435Z",
+  "evidence_type": "direct_user_manual_feedback",
+  "last_delivered_candidate": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "windows": {
+    "feature": "microphone dictation",
+    "provider": "Doubao",
+    "result": "failed",
+    "public_code": "asr.invalid_response",
+    "public_message": "语音服务返回了无法读取的消息。",
+    "provider_request_id": "20261019122259BD4768E5D47463603B2",
+    "structural_failure_reason_not_available_in_current_package": true
+  },
+  "android": {
+    "provider": "ElevenLabs",
+    "user_confirmed_features": [
+      "waveform",
+      "realtime text",
+      "60-second stop",
+      "editing"
+    ],
+    "result": "passed_by_user",
+    "microphone_permission_rejection_not_reported": true,
+    "recording_background_lifecycle_not_reported": true
+  },
+  "playback_mode_roundtrip": {
+    "instruction_repeated_by_user": true,
+    "explicit_pass_or_fail_not_given": true,
+    "not_counted_as_listening_acceptance": true
+  },
+  "image": {
+    "path": "C:/Users/1/AppData/Local/Temp/codex-clipboard-5861f318-c395-4de6-824c-0d2509838e7f.png",
+    "bytes": 12051,
+    "sha256": "94c261a40f30fb7ae6a8adc424406343cd5bc4598ed71b0b7a97805a6db19438"
+  },
+  "limits": [
+    "This is user evidence for the named features, not independent Windows/Android vendor equivalence.",
+    "Windows used Doubao while Android used ElevenLabs; Android success does not validate Doubao parsing.",
+    "No key, voice recording or raw model text is captured here; no extra external request was made.",
+    "No full checkpoint is automatically closed from this partial feature report."
+  ]
+}
