@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **8d现成两端补丁已安装并作为极客测试版交付，仍52/65。** 用户明确要求额度优先、更新后边用边测，剩余验收不阻挡本次。Windows64413实际0/安装器0，已装EXE/FFI/AOT与包同，普通桌面可见Ready/已有服务路由；Android47963实际0/install-r/默认COLD启动0，已装APK SHA一致、Ready/原课程列表保留。根未重建或发API。正式`validation/patch-8d-data-preserving-install-20261019-01.json`。用户刚保存检查：两文字和豆包file通过，豆包实时bigmodel缺少text（request20261019145605D5877F7DEE88317C3B47），已记开放问题`validation/doubao-realtime-save-check-user-failure-20261019-01.json`，不误判Key、不宣称只限探针；先沿用此前通过的ElevenLabs实时型号。Android视频/小屏长课性能后续使用反馈，本机/TXT原生仍下一版。
+
 - **用户进度页验收完成，52/65=80%。** 私有完整Windows壳固定8d220142/已发布DLL，用户确认继续原任务及正常关闭重开后HTTP400/业务码/原因均保留，独立服务计数仍1；用户停止手动错误任务后继承队列，停止在途任务显示正在停止/后项保持排队，底层返回后停止完成/后继完成/排队0。真实SQLite3任务、2份成功原件、1课程，两个peer实际退出0；新窗口未冒充正式包已安装。正式`validation/windows-visible-queue-8d220142-user-session-20261019-01.json`，结合b114已有Unknown与打开结果实测关闭Windows进度页项。下一步现成8d两端保数据更新及受影响启动/接口、Android视频+处理轨、小屏性能；本机/原生TXT仍延期，不重建包或重跑全套。
 
 - **Android录音后台实测签收，51/65=78.5%。** 用户确认录音说话/出现实时文字→Home3秒→返回后“停止正常，文字保留且可编辑”；结合此前四项交互和已有权限拒绝组件回归关闭Android语音输入功能项，正式`validation/android-microphone-functional-signoff-20261019-01.json`。不外推所有OEM权限策略。8d两端driver实际构建均0，1194输入/旧产物不变；Windows57文件匹配、PE0，Android18ELF/双ABI/AOT/16KiB和签名独立核对0。两代理额度中断后根接管原进程并读取最终driver收条，无重启构建；新包尚待安装/受影响GUI复测。十项已验/剩余见`validation/releases/remaining-ten-20261019.md`；TXT旧Python任务书已标历史，不重新执行本机延期项。

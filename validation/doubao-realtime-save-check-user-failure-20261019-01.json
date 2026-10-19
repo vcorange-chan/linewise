@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-19",
+  "status": "open_known_issue",
+  "source": "User supplied screenshot codex-clipboard-b7660a9d-d567-4c78-a2ec-35cabafa8d7e.png",
+  "operation": "Explicit settings-save service checks",
+  "passed_in_user_report": ["DeepSeek text, sentence grouping/document rewrite/translation", "Doubao text, independent verification", "Doubao file ASR"],
+  "failed_in_user_report": {
+    "provider": "Doubao speech",
+    "model": "bigmodel",
+    "purpose": "speech.dictation",
+    "code": "asr.invalid_response",
+    "message": "豆包语音响应缺少文字字段。",
+    "request_id": "20261019145605D5877F7DEE88317C3B47"
+  },
+  "static_observation": "Current realtime parser already skips empty nonterminal result; missing text still fails for a populated result lacking text or a terminal result lacking text. Screenshot does not provide raw frame/terminal flag, so exact branch and cause are not determined.",
+  "interpretation": "No auth error shown. Does not prove incorrect API key or failure of the file-ASR route. Does not establish whether failure is exclusive to the synthetic save-time check.",
+  "release_treatment": "Known issue in geek test release; keep previously user-accepted ElevenLabs realtime route as available alternative. No new vendor call, speculative parser change or package rebuild in this release batch."
+}

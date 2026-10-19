@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-19",
+  "source_commit": "8d2201428aa5281b3573b6aeae9e53f0cd685876",
+  "status": "installed_and_started_on_both_platforms",
+  "release_decision": "User explicitly requested installation of existing patches and geek test release for use with ongoing feedback; remaining acceptance and deferred native capabilities are recorded, not release blockers.",
+  "windows": {
+    "owner_session": 64413,
+    "actual_exit": 0,
+    "installer_actual_exit": 0,
+    "installed_directory": "C:/Users/1/AppData/Local/Programs/OMP-geek",
+    "identity_files_match": ["linewise_app.exe", "linewise_ffi.dll", "data/app.so"],
+    "ffi_sha256": "a83d70c90f2e8fb805a6e98f099ed29039edaea999c1a5ef927f8e2e2f4e8db5",
+    "normal_visible_start": "Installed process appeared during Explorer interaction; root click was rejected because user input intervened, so exact click actor is not attributed. Actual installed window15206874 was observed Ready.",
+    "existing_settings_observed": "Four text routes retain DeepSeek and independent Doubao model; speech service cards and selected file route remain. No settings edited, saved or probed by root.",
+    "dictation_selection_observation": "Visible route said capability needs checking; do not infer a working realtime selection from the retained file-model card.",
+    "data_cleared": false,
+    "proof_root": "target/windows-8d-installation-20261019-01"
+  },
+  "android": {
+    "owner_session": 47963,
+    "actual_exit": 0,
+    "install_arguments": ["install", "-r", "verified existing APK"],
+    "installed_apk_sha256": "d1097f43012dea71442de655463cbb037453e4367e410ff9f2323d8b931504df",
+    "launch_actual_exit": 0,
+    "launch_type": "COLD",
+    "ready_observed": true,
+    "existing_courses_observed": ["05-synthetic-control.wav, 3 sentences", "03-math0908-course-update.wav, 3 sentences", "01-math0908.wav, 1 sentence", "04-math0910-twist.wav, 2 sentences", "课程2, 3 sentences", "课程1, reading draft"],
+    "settings_observation": "Existing DeepSeek service card visible. All routes and secret values were not enumerated or independently compared in this batch.",
+    "data_cleared": false,
+    "proof_root": "target/android-8d-upgrade-20261019-01"
+  },
+  "limits": [
+    "Installed launch and observed data retention do not imply all bridge interfaces or full workflow acceptance.",
+    "Android video plus processed audio, target compact/performance and long cloud media remain unaccepted.",
+    "Native offline models and native TXT forced alignment remain next-version work.",
+    "User reports settings-save Doubao realtime check missing transcript field; file ASR and two text services passed that user check. Realtime cause not yet determined."
+  ],
+  "checkpoint": "52/65 unchanged; this patch update reuses existing package delivery checkpoints",
+  "no_builds_started": true,
+  "root_API_requests": 0
+}
