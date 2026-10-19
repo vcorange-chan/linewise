@@ -29,8 +29,13 @@
   ],
   "loop_pause_step": "passed_by_user",
   "this_material_listening_result": "passed_by_user",
-  "five_material_listening_acceptance": {"passed": 1, "required": 5, "remaining": 4},
-  "remaining_materials": ["01-math0908", "03-math0908-course-update", "04-math0910-twist", "05-synthetic-control"],
+  "additional_materials": [
+    {"name":"01-math0908", "user_reply":"只有这一句，全部正常。", "result":"passed_by_user", "scope":"intact sentence start/end, natural pause, no adjacent sentence or restart as asked"},
+    {"name":"03-math0908-course-update", "user_reply":"全部正常", "result":"passed_by_user", "scope":"each sentence start/end, natural pause, no adjacent sentence or restart as asked"},
+    {"name":"04-math0910-twist", "user_reply":"全部正常", "result":"passed_by_user", "scope":"each sentence start/end, natural pause, no adjacent sentence or restart as asked"}
+  ],
+  "five_material_listening_acceptance": {"passed": 4, "required": 5, "remaining": 1},
+  "remaining_materials": ["05-synthetic-control"],
   "approved_followup_transfer": {
     "user_reply": "允许复制这8个文件，继续准备试听",
     "destination": "/sdcard/Download/OMP-listening-20261019",
@@ -39,6 +44,17 @@
     "all_device_sha256_match": true,
     "receipt": "target/listening-transfer-20261019-01/result.json",
     "import_is_separate": true
+  },
+  "file_chooser_followup": {
+    "old_directory_initially_open": "OMP-test-a1ef613",
+    "approved_directory_subsequently_showed_no_items": true,
+    "all_eight_files_present_on_filesystem": true,
+    "scanned_only_the_eight_approved_files": true,
+    "followup_media_index_contains_eight_files": true,
+    "followup_actual_chooser_displays_03_vtt": true,
+    "no_extra_file_copies_or_permission_changes": true,
+    "diagnostic_query_first_failed_due_to_shell_sql_quoting": true,
+    "diagnostic_query_corrected_and_succeeded": true
   },
   "limits": ["The first material is the existing three-sentence course, not a new claim of exact identity with file 02-math0910.", "The first material listening actions did not send a provider request; later file transfer is separately approved and verified.", "This does not close all five materials, Windows playback, or Android microphone lifecycle."]
 }
