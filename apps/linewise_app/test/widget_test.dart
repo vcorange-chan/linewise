@@ -49,7 +49,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('导入素材'), findsOneWidget);
     expect(find.textContaining('演示素材'), findsNothing);
-    expect(find.text('还没有课程，选择字幕开始。'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('还没有课程，先选择素材并点击“确认并开始制课”。'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('workspace-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('还没有课程，先选择素材并点击“确认并开始制课”。'), findsOneWidget);
     for (final (key, marker) in [
       (LogicalKeyboardKey.digit2, '工序阶段'),
       (LogicalKeyboardKey.digit3, '文稿审查'),

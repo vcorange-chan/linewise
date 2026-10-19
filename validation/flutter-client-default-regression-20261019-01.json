@@ -1,0 +1,46 @@
+{
+  "initial_full_suite": {
+    "passed": 251,
+    "inputs_unchanged": true,
+    "skipped": 36,
+    "actual_exit": 1,
+    "log": "target/flutter-client-final-regression-20261019-01/test.log",
+    "failed": 1,
+    "owner": 31482,
+    "inputs_count": 150,
+    "failure": "widget_test.dart:52 old empty-library wording; current wording is also below initial viewport in lazy ListView"
+  },
+  "scope": "One full default Flutter suite plus full analyze; only stale empty-library widget assertion corrected afterward",
+  "test_only_correction": {
+    "path": "apps/linewise_app/test/widget_test.dart",
+    "changed_guard_paths": [
+      "apps/linewise_app/test/widget_test.dart"
+    ],
+    "first_wording_only_attempt": {
+      "failed": 1,
+      "passed": 3,
+      "log": "target/flutter-client-final-regression-20261019-01/widget-corrected.log",
+      "actual_exit": 1
+    },
+    "final_targeted": {
+      "failed": 0,
+      "skipped": 0,
+      "passed": 4,
+      "log": "target/flutter-client-final-regression-20261019-01/widget-scrolled.log",
+      "actual_exit": 0
+    },
+    "sha256": "868fc814180a360b0dfd97054c69227b0f93a85cb620928af22542d0666e7d0e",
+    "changes": "Copy current production empty-library text and scroll existing workspace ListView to reveal it; retain empty-library and six-page assertions"
+  },
+  "full_analyze": {
+    "owner": 97210,
+    "actual_exit": 0,
+    "log": "target/flutter-client-final-regression-20261019-01/analyze.log",
+    "result": "No issues found",
+    "inputs_count": 150,
+    "source_note": "Before test-only assertion/scroll correction; no production source changed",
+    "seconds": 104.1,
+    "inputs_unchanged": true
+  },
+  "limits": "Combined verification, not a second full-suite green run; 36 native/model/environment skips retained; no real API/model/user workspace variables configured; no GUI acceptance or fixed b114 package changed"
+}
