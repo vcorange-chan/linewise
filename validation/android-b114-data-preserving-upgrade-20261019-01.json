@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:57:11.724420+00:00",
+  "candidate_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "status": "passed_install_default_ready_and_readonly_public_UI_checks_with_preserved_diagnostic_failures",
+  "package": "dev.linewise.linewise_app",
+  "device": {
+    "model": "Samsung SM-X520",
+    "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f"
+  },
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-b114cdd5.apk",
+    "bytes": 134027012,
+    "sha256": "b5f10c8f9f7c50fa4ba057663c6a5eea06047913e2a847be8a54612d74844867"
+  },
+  "build_static_receipt": {
+    "path": "validation/android-b114cdd5-build-static-20261019-01.json",
+    "bytes": 6085,
+    "sha256": "d1446c54a70ed34ddfc7b58bf26dce441bf4b4147c084f35d59e6a0cad1a2b49"
+  },
+  "upgrade": {
+    "install_arguments": [
+      "install",
+      "-r",
+      "<verified APK>"
+    ],
+    "install_actual_exit": 0,
+    "resolve_actual_exit": 0,
+    "resolved_activity": "dev.linewise.linewise_app/.MainActivity",
+    "normal_launch_actual_exit": 0,
+    "launch_type": "COLD",
+    "ready_observed": true,
+    "installed_before": {
+      "sha256": "a9d9910ce18fb2cf63848dc3f66fee84aa4a729b815d405513e6203fa340ea13",
+      "version": {
+        "versionCode": "1",
+        "versionName": "1.0.0"
+      }
+    },
+    "installed_after": {
+      "sha256": "b5f10c8f9f7c50fa4ba057663c6a5eea06047913e2a847be8a54612d74844867",
+      "version": {
+        "versionCode": "1",
+        "versionName": "1.0.0"
+      }
+    },
+    "signature": "existing public development identity; not confirmed distribution identity",
+    "preconditions_evidence": {
+      "path": "target/android-b114-device-upgrade-20261019-01/preconditions.json",
+      "bytes": 3206,
+      "sha256": "4af6ab956b40c75173a3f92cdbe98f41b8c867f6dd2bc845af2e3d37bcb6a4f2"
+    }
+  },
+  "import_entry": {
+    "media_first_and_optional_subtitle_explanation": {
+      "先选择音频或视频，再按需添加字幕，最后确认开始制课。": true,
+      "1. 选择音频或视频": true,
+      "2. 添加字幕或文稿（可选）": true,
+      "3. 确认制课素材": false,
+      "确认并开始制课": false
+    },
+    "confirmation_button_observed_after_scroll": {
+      "label": "确认并开始制课",
+      "enabled": "false",
+      "clickable": "false"
+    },
+    "confirmation_section_title_exact_accessibility_match": false,
+    "no_media_chosen_or_submission": true,
+    "final_page": "Import, first viewport; media and optional subtitle sections visible"
+  },
+  "readonly_progress": {
+    "actual_owner_exit": 0,
+    "queue_header": "本机任务 · 0 项排队中",
+    "old_task_18": {
+      "sequence": 18,
+      "display_title": "05-synthetic-control.wav",
+      "operation_label": "语音识别",
+      "state_labels": [
+        "需要处理"
+      ],
+      "visible_actions": [
+        {
+          "label": "修改名称",
+          "enabled": "true"
+        },
+        {
+          "label": "停止此任务",
+          "enabled": "true"
+        },
+        {
+          "label": "继续原任务",
+          "enabled": "true"
+        }
+      ]
+    },
+    "pending_audio_preparation_count": 4,
+    "pending_original_request_retry_buttons": 4,
+    "completed_jobs_observed": [
+      {
+        "sequence": 6,
+        "display_title": "课程1",
+        "operation_label": "文稿导入",
+        "state_labels": [
+          "已完成"
+        ],
+        "visible_actions": [
+          {
+            "label": "修改名称",
+            "enabled": "true"
+          },
+          {
+            "label": "从列表删除",
+            "enabled": "true"
+          },
+          {
+            "label": "打开结果",
+            "enabled": "true"
+          }
+        ]
+      },
+      {
+        "sequence": 10,
+        "display_title": "课程2",
+        "operation_label": "字幕导入",
+        "state_labels": [
+          "已完成"
+        ],
+        "visible_actions": [
+          {
+            "label": "修改名称",
+            "enabled": "true"
+          },
+          {
+            "label": "从列表删除",
+            "enabled": "true"
+          },
+          {
+            "label": "打开结果",
+            "enabled": "true"
+          }
+        ]
+      },
+      {
+        "sequence": 11,
+        "display_title": "01-math0908.wav",
+        "operation_label": "语音识别",
+        "state_labels": [
+          "已完成"
+        ],
+        "visible_actions": [
+          {
+            "label": "修改名称",
+            "enabled": "true"
+          },
+          {
+            "label": "从列表删除",
+            "enabled": "true"
+          },
+          {
+            "label": "打开结果",
+            "enabled": "true"
+          }
+        ]
+      },
+      {
+        "sequence": 12,
+        "display_title": "03-math0908-course-update.wav",
+        "operation_label": "语音识别",
+        "state_labels": [
+          "已完成"
+        ],
+        "visible_actions": [
+          {
+            "label": "修改名称",
+            "enabled": "true"
+          },
+          {
+            "label": "从列表删除",
+            "enabled": "true"
+          },
+          {
+            "label": "打开结果",
+            "enabled": "true"
+          }
+        ]
+      },
+      {
+        "sequence": 13,
+        "display_title": "04-math0910-twist.wav",
+        "operation_label": "语音识别",
+        "state_labels": [
+          "已完成"
+        ],
+        "visible_actions": [
+          {
+            "label": "修改名称",
+            "enabled": "true"
+          },
+          {
+            "label": "从列表删除",
+            "enabled": "true"
+          },
+          {
+            "label": "打开结果",
+            "enabled": "true"
+          }
+        ]
+      }
+    ],
+    "FIFO_scope": "Task18 remains needs_manual. No new job was enqueued, so blocking of a future submission was not dynamically tested. Four audio-preparation entries are pending-request UI records, not asserted to be four queued jobs.",
+    "task_action_invocations": 0
+  },
+  "preserved_diagnostics": [
+    {
+      "owner_session": 57588,
+      "actual_exit": 1,
+      "reason": {
+        "type": "AssertionError",
+        "message": "Some new route labels not visible; no file picker or scrolling attempted"
+      },
+      "interpretation": "Install/resolve/launch all actually exited0. Exact route label assertions assumed all content fit the initial viewport; this is not evidence of failed installation or a product defect."
+    },
+    {
+      "owner_session": 45209,
+      "actual_exit": 1,
+      "reason": {
+        "type": "AssertionError",
+        "message": "Confirmation section not reached"
+      },
+      "interpretation": "Scroll observed disabled confirmation button; exact section-heading accessibility match did not succeed. No progress task operation occurred."
+    },
+    {
+      "owner_session": 12504,
+      "actual_exit": 0,
+      "scope": "Read-only progress tasks and return Import; pending audio labels were not collected in this first observer."
+    },
+    {
+      "owner_session": 60669,
+      "actual_exit": 0,
+      "scope": "Read-only public task/pending-request observations and return Import; no task action."
+    }
+  ],
+  "evidence": {
+    "preconditions.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/preconditions.json",
+      "bytes": 3206,
+      "sha256": "4af6ab956b40c75173a3f92cdbe98f41b8c867f6dd2bc845af2e3d37bcb6a4f2"
+    },
+    "install_and_start.py": {
+      "path": "target/android-b114-device-upgrade-20261019-01/install_and_start.py",
+      "bytes": 6927,
+      "sha256": "dfbafe2df9375a48718a174a334cd0887a2322aebb8b8c7f53dd12cfb893fc90"
+    },
+    "owner.log": {
+      "path": "target/android-b114-device-upgrade-20261019-01/owner.log",
+      "bytes": 6387,
+      "sha256": "c19148a03358daa3178e9f1d376016d91b351a5a5bed0edac6a42e2ddfaf3559"
+    },
+    "actual-exit.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/actual-exit.json",
+      "bytes": 124,
+      "sha256": "8ddea31f3c93604e8d6cdaf0472243b7319d62666f7e27eda290759c84ac3730"
+    },
+    "install-r.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/install-r.json",
+      "bytes": 380,
+      "sha256": "1fcd47d19bb428e96cb6f8db0a963b3b23ac5998248157c871e0ddc2ac280b17"
+    },
+    "resolve-main.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/resolve-main.json",
+      "bytes": 417,
+      "sha256": "02bcd869d8971ba89f1d9c6d847d2f4f8e277a4848a5e49494e7117dfdebdd1a"
+    },
+    "launch-main.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/launch-main.json",
+      "bytes": 480,
+      "sha256": "c6f746dd78dd1f34524b285c62672989565be3daaee17e0c8a29d3ccea9cbecc"
+    },
+    "installed-after.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/installed-after.json",
+      "bytes": 159,
+      "sha256": "eac2a9cd7ad0eb1988bb1c267d424034f3d39263a826263f8287ff030f40fb00"
+    },
+    "startup-ui.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/startup-ui.json",
+      "bytes": 575,
+      "sha256": "28258ea4bace15d102e300dc6f0c6a146621a05cf06c2cf0b846cbe663dcdef8"
+    },
+    "result.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/result.json",
+      "bytes": 6012,
+      "sha256": "60bce66e3552e85a81922df559097af7752150802d5ee053d96a3ef1e4df9124"
+    },
+    "readonly_followup.py": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly_followup.py",
+      "bytes": 5271,
+      "sha256": "d5839a99fdde99c22f1b3431e1731599c7dbe37ee8c2ad3cad7746538e0996f3"
+    },
+    "readonly-followup-owner.log": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-owner.log",
+      "bytes": 1232,
+      "sha256": "3c1b24c72074b2dd6d028f98148de13e46a78b3ce33fd79e5b81cb76782d29d5"
+    },
+    "readonly-followup-actual-exit.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-actual-exit.json",
+      "bytes": 162,
+      "sha256": "d29f316d7c167d1d12fed2442ef7b7c7f77aa411a7c9676204cd27f7a22414ac"
+    },
+    "readonly-followup-result.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-result.json",
+      "bytes": 5962,
+      "sha256": "8274c3939434bb558da1c0b9b5b7c2a1118903389dcbb1ad9785a11735b1daf8"
+    },
+    "readonly_followup_02.py": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly_followup_02.py",
+      "bytes": 5128,
+      "sha256": "c1e540c95796b117c632c6ed730cefa753c6d70eec16245016d8805a66ceb030"
+    },
+    "readonly-followup-02-owner.log": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-02-owner.log",
+      "bytes": 4682,
+      "sha256": "aa41f3a6003612c61af9c0ace12e8b6519d7d1970863a2260661b4e8e39b4dfd"
+    },
+    "readonly-followup-02-actual-exit.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-02-actual-exit.json",
+      "bytes": 165,
+      "sha256": "c23b7c8dc642df077045d077ae60a7744fadc7a7b961b5236a205ddf1ea2a4b6"
+    },
+    "readonly-followup-02-result.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-02-result.json",
+      "bytes": 16799,
+      "sha256": "8574626f6f7a6319b7c3befd246c93d4d11ed2d62a50ba52b2d01d5c1a6d09f5"
+    },
+    "readonly_followup_03.py": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly_followup_03.py",
+      "bytes": 5309,
+      "sha256": "cbcce001415aabc32f4a5a85a8a5469c0f4b09f064200cbff247cbf68e39350e"
+    },
+    "readonly-followup-03-owner.log": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-03-owner.log",
+      "bytes": 6166,
+      "sha256": "c446d99ae7d3970e90cd904825657d0236be65e3dbdc1b020c5dced13458737f"
+    },
+    "readonly-followup-03-actual-exit.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-03-actual-exit.json",
+      "bytes": 165,
+      "sha256": "53a49e4bf50d2b508b0dd8fdfa155f0788af919b1371ea7c0dd59e202b5eeef7"
+    },
+    "readonly-followup-03-result.json": {
+      "path": "target/android-b114-device-upgrade-20261019-01/readonly-followup-03-result.json",
+      "bytes": 20074,
+      "sha256": "563ee597d324bddd7c9cc992d4fed632929c3523598199f444604ad41e19faf6"
+    }
+  },
+  "boundaries": {
+    "uninstall_clear_data_permission_or_security_changes": false,
+    "file_transfer_picker_import_task_cancel_retry_delete_resume_play_record_or_API": false,
+    "user_secrets_or_private_DB_read": false,
+    "public_prior_course_and_task_records_observed": true,
+    "credential_or_database_byte_retention_claim": false,
+    "new_course_real_API_playback_or_human_listening_claim": false,
+    "all_accessibility_labels_visible_at_once_claim": false
+  }
+}
