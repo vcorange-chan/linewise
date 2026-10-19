@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:23:30.0408921Z",
+  "source_commit": "fae538dc5b76ef21ee3cb8909a852e6da1b1f7ff",
+  "user_decision": "先选择音频/视频，再可选上传字幕，最后确认。",
+  "source_files": [
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "bytes": 13173,
+      "sha256": "865fc3c4ff2898051389062aa85a17b05ac4df407e1514829966db4d34edd409"
+    },
+    {
+      "path": "apps/linewise_app/test/private_file_picker_test.dart",
+      "bytes": 22440,
+      "sha256": "efa7d560e1a2abe3b32562175cc171ff993a4ab2073e669776bc4af26f8101fc"
+    }
+  ],
+  "implementation": [
+    "Main flow is media first, optional subtitle/document second, file/name summary and one Confirm and Start action last. Without media the main action is disabled.",
+    "Without optional subtitle use existing file ASR; removing subtitle returns to the same ASR path. Default course name comes from original audio/video filename and remains editable.",
+    "Standalone subtitle/TXT import is a separate collapsed secondary entry with its own draft; attaching media to an existing named course remains secondary and does not create a course."
+  ],
+  "validation": {
+    "owner_session": 29107,
+    "actual_exit": 0,
+    "tests": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "path": "target/media-first-import-ui-20261019-01/attempt-01/test.log",
+        "bytes": 1349,
+        "sha256": "0be622c4b933033a6f5aac603b1cd105796ceffc9febef52a64567464fb2a245"
+      },
+      "receipt": {
+        "path": "target/media-first-import-ui-20261019-01/attempt-01/test-exit.json",
+        "bytes": 77,
+        "sha256": "2e5339a0c2c9029c30172b75c177b533a26d1cdf6844f5a2efb7b8f76ad60e49"
+      }
+    },
+    "analysis": {
+      "actual_exit": 0,
+      "issues": 0,
+      "files": 2,
+      "log": {
+        "path": "target/media-first-import-ui-20261019-01/attempt-01/analyze.log",
+        "bytes": 98,
+        "sha256": "003f4130b522b34876c1e27f8d31690f44fced9e67274b232d33bf87e6065d13"
+      },
+      "receipt": {
+        "path": "target/media-first-import-ui-20261019-01/attempt-01/analyze-exit.json",
+        "bytes": 77,
+        "sha256": "de7223b0e8813e15d0df50cb11b6df9be05649d8fdf3fd44ad2a6288abf0af01"
+      }
+    },
+    "input_guard": {
+      "count": 96,
+      "changes": [],
+      "receipt": {
+        "path": "target/media-first-import-ui-20261019-01/attempt-01/input-comparison.json",
+        "bytes": 68,
+        "sha256": "949a559b58f136c3a6075085ed42064ca2cf58f45252af6c32c58a4a59321193"
+      }
+    }
+  },
+  "covered": [
+    "320-pixel layout keeps confirmation reachable by scrolling.",
+    "File selection itself makes no submit; confirmation submits once despite repeated taps.",
+    "Media with differently named subtitle is supported; absent media cannot enable main creation.",
+    "Standalone TXT and SRT do not consume the main media draft."
+  ],
+  "limits": [
+    "Widget/controller fakes and synthetic files; no installed device UI acceptance or listening claim.",
+    "Root shared subtitle-media completion evidence is recorded separately.",
+    "No device operation, user API request, configuration change or fixed build tree modification."
+  ],
+  "artifacts": [
+    {
+      "path": "target/media-first-import-ui-20261019-01/attempt-01/inputs-before.json",
+      "bytes": 19884,
+      "sha256": "ee816fc6561508703c181017137b347b4a51fa1e1e42c0988e1f6c239558e180"
+    },
+    {
+      "path": "target/media-first-import-ui-20261019-01/attempt-01/inputs-after.json",
+      "bytes": 19884,
+      "sha256": "ee816fc6561508703c181017137b347b4a51fa1e1e42c0988e1f6c239558e180"
+    }
+  ]
+}

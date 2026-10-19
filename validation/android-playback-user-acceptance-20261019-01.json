@@ -12,7 +12,12 @@
       "instruction": "Select sentence 2 at its start; continuous play; pause mid-sentence; switch to sentence mode; do not reselect a sentence; press play.",
       "user_reply": "正常接着第2句播放，句末停住且尾词完整",
       "result": "passed_by_user",
-      "claims": ["direct play resumes sentence 2 without sentence reselection", "sentence-end pause", "last word intact", "no next-sentence audio as asked"]
+      "claims": [
+        "direct play resumes sentence 2 without sentence reselection",
+        "sentence-end pause",
+        "last word intact",
+        "no next-sentence audio as asked"
+      ]
     },
     {
       "name": "sentence_2_loop_and_pause_near_boundary",
@@ -30,12 +35,33 @@
   "loop_pause_step": "passed_by_user",
   "this_material_listening_result": "passed_by_user",
   "additional_materials": [
-    {"name":"01-math0908", "user_reply":"只有这一句，全部正常。", "result":"passed_by_user", "scope":"intact sentence start/end, natural pause, no adjacent sentence or restart as asked"},
-    {"name":"03-math0908-course-update", "user_reply":"全部正常", "result":"passed_by_user", "scope":"each sentence start/end, natural pause, no adjacent sentence or restart as asked"},
-    {"name":"04-math0910-twist", "user_reply":"全部正常", "result":"passed_by_user", "scope":"each sentence start/end, natural pause, no adjacent sentence or restart as asked"}
+    {
+      "name": "01-math0908",
+      "user_reply": "只有这一句，全部正常。",
+      "result": "passed_by_user",
+      "scope": "intact sentence start/end, natural pause, no adjacent sentence or restart as asked"
+    },
+    {
+      "name": "03-math0908-course-update",
+      "user_reply": "全部正常",
+      "result": "passed_by_user",
+      "scope": "each sentence start/end, natural pause, no adjacent sentence or restart as asked"
+    },
+    {
+      "name": "04-math0910-twist",
+      "user_reply": "全部正常",
+      "result": "passed_by_user",
+      "scope": "each sentence start/end, natural pause, no adjacent sentence or restart as asked"
+    }
   ],
-  "five_material_listening_acceptance": {"passed": 4, "required": 5, "remaining": 1},
-  "remaining_materials": ["05-synthetic-control"],
+  "five_material_listening_acceptance": {
+    "passed": 4,
+    "required": 5,
+    "remaining": 1
+  },
+  "remaining_materials": [
+    "05-synthetic-control"
+  ],
   "approved_followup_transfer": {
     "user_reply": "允许复制这8个文件，继续准备试听",
     "destination": "/sdcard/Download/OMP-listening-20261019",
@@ -56,5 +82,28 @@
     "diagnostic_query_first_failed_due_to_shell_sql_quoting": true,
     "diagnostic_query_corrected_and_succeeded": true
   },
-  "limits": ["The first material is the existing three-sentence course, not a new claim of exact identity with file 02-math0910.", "The first material listening actions did not send a provider request; later file transfer is separately approved and verified.", "This does not close all five materials, Windows playback, or Android microphone lifecycle."]
+  "limits": [
+    "The first material is the existing three-sentence course, not a new claim of exact identity with file 02-math0910.",
+    "The first material listening actions did not send a provider request; later file transfer is separately approved and verified.",
+    "This does not close all five materials, Windows playback, or Android microphone lifecycle."
+  ],
+  "fifth_material_followup": {
+    "name": "05-synthetic-control",
+    "user_reply": "是不是没有音频？没有声音，语音识别也无结果。只能导入字幕",
+    "followup_audio_preparation_reply": "需要处理",
+    "result": "not_passed",
+    "observed_file": {
+      "device_sha256_matches_local": true,
+      "bytes": 298316,
+      "sample_rate_hz": 22050,
+      "duration_seconds": 6.763,
+      "local_decode": "non-silent PCM16 mono; not evidence of attachment or audible tablet output"
+    },
+    "readonly_list": "05 subtitle course visible; four pending audio-preparation outbox entries; ASR task18 needs manual handling without a recorded stage. Do not assign a unique cause or resend.",
+    "identified_code_gaps": [
+      "Old non-TXT queued subtitle route omitted selected audio; new shared paired-media route is being integrated.",
+      "Doubao file input rejected non-16k PCM; separate provider patch in progress, not sole proven cause of task18."
+    ],
+    "next": "Pause old confusing import actions; prepare media-first paired import update, then finish this one material. Four passed materials stay passed."
+  }
 }

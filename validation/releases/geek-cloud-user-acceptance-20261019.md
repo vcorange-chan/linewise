@@ -1,6 +1,6 @@
 # 云主链极客版：醒后按顺序验收
 
-**新包：[同源 2c5e7a2e Windows / Android 索引](geek-2c5e7a2e-20261019.md)。** 包已集中到 `C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/`。Windows 已标准目录安装，Android 已保数据更新且默认启动通过。最新用户引导式试听为 **1/5**：平板既有三句课程的模式往返、循环暂停、三句首尾完整均由用户通过；见[用户记录](../android-playback-user-acceptance-20261019-01.json)。下面旧待执行步骤保留参考，不要求重做已通过动作。
+**已装包：[同源 2c5e7a2e Windows / Android 索引](geek-2c5e7a2e-20261019.md)。** 包已集中到 `C:/Users/1/Documents/OMP/releases/geek-20261019-2c5e7a2e/`。Windows 已标准目录安装，Android 已保数据更新且默认启动通过。最新用户引导式试听为 **4/5**：既有三句课及01/03/04明确通过；05没有完成音频准备，暂不签收，先修导入流程。见[用户记录](../android-playback-user-acceptance-20261019-01.json)。下面旧待执行步骤保留参考，不要求重做已通过动作。后续导入与学习控件源码修复不等于已装包已含修复。
 
 ## 1．打开新包，先用已有课程
 
