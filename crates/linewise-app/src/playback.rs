@@ -60,6 +60,8 @@ pub enum PlaybackIntent {
     Select {
         sentence_id: String,
     },
+    PreviousSentence {},
+    NextSentence {},
     Mode {
         mode: PlaybackMode,
     },
@@ -97,6 +99,11 @@ pub struct PlaybackView {
     pub material_id: String,
     pub sentence_id: String,
     pub sentence_index: usize,
+    pub can_previous_sentence: bool,
+    pub can_next_sentence: bool,
+    pub loop_active: bool,
+    pub loop_start_ms: Option<u64>,
+    pub loop_end_ms: Option<u64>,
     pub text: String,
     #[serde(default)]
     pub text_spans: Vec<linewise_core::playback_text::PlaybackTextSpan>,
@@ -338,7 +345,7 @@ fn apply_cached(
     let was_playing = state.playing;
     let previous_track = state.track();
     let previous_limit = state.play_until_ms(&session.bounds);
-    let explicit_progress = !matches!(
+    let mut explicit_progress = !matches!(
         &intent,
         PlaybackIntent::Snapshot {}
             | PlaybackIntent::Tick { .. }
@@ -354,8 +361,22 @@ fn apply_cached(
                 .iter()
                 .position(|s| s.sentence_id == sentence_id)
                 .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
-            state.select(index, session.bounds[index].0);
-            seek = Some(state.position_ms);
+            seek = Some(select_sentence(state, &session.bounds, index));
+        }
+        PlaybackIntent::PreviousSentence {} => {
+            if let Some(index) = state.sentence_index.checked_sub(1) {
+                seek = Some(select_sentence(state, &session.bounds, index));
+            } else {
+                explicit_progress = false;
+            }
+        }
+        PlaybackIntent::NextSentence {} => {
+            let index = state.sentence_index + 1;
+            if index < session.bounds.len() {
+                seek = Some(select_sentence(state, &session.bounds, index));
+            } else {
+                explicit_progress = false;
+            }
         }
         PlaybackIntent::Mode { mode } => state.set_mode(mode, current_start, current_end),
         PlaybackIntent::Play {} => {
@@ -451,6 +472,11 @@ fn apply_cached(
         material_id: material_id.into(),
         sentence_id: sentence.sentence_id.clone(),
         sentence_index: state.sentence_index,
+        can_previous_sentence: state.sentence_index > 0,
+        can_next_sentence: state.sentence_index + 1 < session.bounds.len(),
+        loop_active: state.loop_ab.is_some(),
+        loop_start_ms: state.loop_ab.map(|(start, _)| start),
+        loop_end_ms: state.loop_ab.map(|(_, end)| end),
         text,
         text_spans: linewise_core::playback_text::at_position(
             &sentence.clean_text_spans,
@@ -467,6 +493,15 @@ fn apply_cached(
         rate: state.rate,
         seek_ms: seek,
     })
+}
+
+fn select_sentence(
+    state: &mut linewise_core::playback::PlaybackState,
+    bounds: &[(u64, u64)],
+    index: usize,
+) -> u64 {
+    state.select(index, bounds[index].0);
+    state.position_ms
 }
 
 #[cfg(test)]
@@ -682,5 +717,145 @@ mod mode_contract_tests {
             assert_eq!(view.play_until_ms, None);
             assert!(!view.playing);
         }
+    }
+
+    #[test]
+    fn previous_and_next_share_select_stop_seek_and_stale_event_rules() {
+        for (from, intent, target) in [
+            (0, PlaybackIntent::NextSentence {}, 1),
+            (1, PlaybackIntent::PreviousSentence {}, 0),
+        ] {
+            let mut navigated = session(true);
+            let mut selected = session(true);
+            for fixture in [&mut navigated, &mut selected] {
+                // Identifiers deliberately have the opposite lexical order.
+                fixture.course.sentences[0].sentence_id = "z-first".into();
+                fixture.course.sentences[1].sentence_id = "a-second".into();
+                fixture.state.select(from, fixture.bounds[from].0);
+                fixture.state.position_ms += 100;
+                fixture.state.playing = true;
+                fixture.state.rate = 1.5;
+                fixture.state.mode = PlaybackMode::Intensive;
+                fixture.state.loop_ab = Some(fixture.bounds[from]);
+            }
+            let stale_generation = navigated.generation;
+            let target_id = selected.course.sentences[target].sentence_id.clone();
+            let actual = apply_cached("c", &mut navigated, intent).unwrap();
+            let expected = apply_cached(
+                "c",
+                &mut selected,
+                PlaybackIntent::Select {
+                    sentence_id: target_id,
+                },
+            )
+            .unwrap();
+            assert_ne!(actual.generation, stale_generation);
+            assert_eq!(actual.sentence_index, target);
+            assert!(!actual.playing);
+            assert!(!actual.loop_active);
+            assert_eq!(actual.seek_ms, Some(navigated.bounds[target].0));
+            let mut actual_json = serde_json::to_value(&actual).unwrap();
+            let mut expected_json = serde_json::to_value(expected).unwrap();
+            actual_json.as_object_mut().unwrap().remove("generation");
+            expected_json.as_object_mut().unwrap().remove("generation");
+            assert_eq!(actual_json, expected_json);
+            let stale = apply_cached(
+                "c",
+                &mut navigated,
+                PlaybackIntent::Clock {
+                    generation: stale_generation,
+                    position_ms: 900,
+                },
+            )
+            .unwrap();
+            assert_eq!(stale.sentence_id, actual.sentence_id);
+            assert_eq!(stale.position_ms, actual.position_ms);
+            assert!(!stale.playing);
+            assert_eq!(stale.seek_ms, None);
+        }
+    }
+
+    #[test]
+    fn navigation_at_course_edges_does_not_wrap_restart_or_clear_loop() {
+        for (index, intent) in [
+            (0, PlaybackIntent::PreviousSentence {}),
+            (1, PlaybackIntent::NextSentence {}),
+        ] {
+            let mut fixture = session(true);
+            fixture.state.select(index, fixture.bounds[index].0);
+            fixture.state.position_ms += 100;
+            fixture.state.playing = true;
+            fixture.state.loop_ab = Some(fixture.bounds[index]);
+            let before = apply_cached("c", &mut fixture, PlaybackIntent::Snapshot {}).unwrap();
+            let after = apply_cached("c", &mut fixture, intent).unwrap();
+            assert_eq!(
+                serde_json::to_value(before).unwrap(),
+                serde_json::to_value(&after).unwrap()
+            );
+            assert_eq!(after.can_previous_sentence, index > 0);
+            assert_eq!(after.can_next_sentence, index == 0);
+            assert!(!after.progress_dirty);
+        }
+    }
+
+    #[test]
+    fn loop_projection_follows_shared_range_and_sentence_selection() {
+        let mut fixture = session(true);
+        let enabled = apply_cached(
+            "c",
+            &mut fixture,
+            PlaybackIntent::Loop {
+                start_ms: Some(100),
+                end_ms: Some(800),
+            },
+        )
+        .unwrap();
+        assert!(enabled.loop_active);
+        assert_eq!(enabled.loop_start_ms, Some(100));
+        assert_eq!(enabled.loop_end_ms, Some(800));
+        assert_eq!(enabled.play_until_ms, Some(800));
+        let paused = apply_cached("c", &mut fixture, PlaybackIntent::Pause {}).unwrap();
+        assert!(paused.loop_active);
+        let disabled = apply_cached(
+            "c",
+            &mut fixture,
+            PlaybackIntent::Loop {
+                start_ms: None,
+                end_ms: None,
+            },
+        )
+        .unwrap();
+        assert!(!disabled.loop_active);
+        assert_eq!(disabled.loop_start_ms, None);
+        assert_eq!(disabled.loop_end_ms, None);
+        apply_cached(
+            "c",
+            &mut fixture,
+            PlaybackIntent::Loop {
+                start_ms: Some(0),
+                end_ms: Some(1000),
+            },
+        )
+        .unwrap();
+        let next = apply_cached("c", &mut fixture, PlaybackIntent::NextSentence {}).unwrap();
+        assert!(!next.loop_active);
+        assert_eq!(next.loop_start_ms, None);
+        assert_eq!(next.loop_end_ms, None);
+    }
+
+    #[test]
+    fn navigation_wire_intents_use_shared_course_availability() {
+        let mut fixture = session(true);
+        let next: PlaybackIntent = serde_json::from_str(r#"{"next_sentence":{}}"#).unwrap();
+        let last = apply_cached("c", &mut fixture, next).unwrap();
+        let json = serde_json::to_value(last).unwrap();
+        assert_eq!(json["can_previous_sentence"], true);
+        assert_eq!(json["can_next_sentence"], false);
+        assert_eq!(json["loop_active"], false);
+        let previous: PlaybackIntent = serde_json::from_str(r#"{"previous_sentence":{}}"#).unwrap();
+        let first = apply_cached("c", &mut fixture, previous).unwrap();
+        assert_eq!(first.sentence_index, 0);
+        assert!(!first.can_previous_sentence);
+        assert!(first.can_next_sentence);
     }
 }

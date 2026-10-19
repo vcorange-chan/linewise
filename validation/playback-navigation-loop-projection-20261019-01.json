@@ -1,0 +1,92 @@
+{
+  "validation_id": "playback-navigation-loop-projection-20261019-01",
+  "status": "passed_shared_app_module_scope",
+  "source": {
+    "base_commit": "c2cbf1166c2826c40400d495c9b30dbb26b91531",
+    "changed_production_file": "crates/linewise-app/src/playback.rs",
+    "changed_file_sha256": "5e17e446810a9e995db3471974f395d5777a26521ae08e07d9cbb9f43333d3a1",
+    "scope": "Base commit plus the named uncommitted playback module; unrelated concurrent changes are not covered by the six-input guard"
+  },
+  "contract": {
+    "intents": [
+      "previous_sentence",
+      "next_sentence"
+    ],
+    "view_fields": [
+      "can_previous_sentence",
+      "can_next_sentence",
+      "loop_active",
+      "loop_start_ms",
+      "loop_end_ms"
+    ],
+    "navigation": "Shared Rust course order; same selection function as existing Select: stop, seek target start, clear loop, advance generation",
+    "edge": "No wrap/restart/state change at first/last sentence; seek absent, generation and loop retained",
+    "loop": "Projection directly from current material PlaybackState.loop_ab; no Dart latch",
+    "unchanged": "Snapshot/openCourse bookmark and cached-course loop preservation, Mode, EOF and existing playback queue/algorithm"
+  },
+  "execution": {
+    "owner_session": 71531,
+    "owner_actual_exit": 0,
+    "started_utc": "2026-10-19T05:08:30.8251743Z",
+    "ended_utc": "2026-10-19T05:09:02.2998566Z",
+    "test_command": "cargo test -p linewise-app --lib playback::mode_contract_tests --offline -- --nocapture",
+    "test_actual_exit": 0,
+    "passed": 7,
+    "new_tests": 4,
+    "existing_mode_eof_tests": 3,
+    "failed": 0,
+    "ignored": 0,
+    "filtered_out": 17,
+    "clippy_command": "cargo clippy -p linewise-app --lib --offline -- -D warnings",
+    "clippy_actual_exit": 0,
+    "guarded_input_count": 6,
+    "guarded_inputs_unchanged": true,
+    "jobs": 1,
+    "offline": true,
+    "incremental": 0
+  },
+  "coverage": [
+    "Forward/backward selection agrees with Select while playing and looping; course order is used despite reverse lexical IDs",
+    "Old generation Clock cannot move the new selected sentence or start playback",
+    "First Previous and last Next preserve every projected state field, generation and range",
+    "Loop enable/disable/current sentence selection updates actual range projection; Pause does not falsify configured loop",
+    "Serde wire intents and Rust-supplied edge availability fields",
+    "Existing Mode, clean-track readiness and intensive EOF/continuous gap behavior remain passing"
+  ],
+  "limits": [
+    "No UI/native player/device/microphone/cloud or installed-package assertion",
+    "No cross-course activation semantic change; existing per-course cached loop state remains as before",
+    "Only app library strict Clippy and seven playback module tests; no full workspace or client suite rerun"
+  ],
+  "source_evidence": [
+    {
+      "path": "target/playback-navigation-20261019-01/attempt-01/test.log",
+      "bytes": 1483,
+      "sha256": "84fb1696b5f767a33f457980dc44f92917fe7add13d11af8cea8bd8bdee5ac9c"
+    },
+    {
+      "path": "target/playback-navigation-20261019-01/attempt-01/clippy.log",
+      "bytes": 363,
+      "sha256": "480f634ddd4bd75b99df2ef193c748f3177f6ca6ad7d9bbed0a5fa3addf70184"
+    },
+    {
+      "path": "target/playback-navigation-20261019-01/attempt-01/result.json",
+      "bytes": 357,
+      "sha256": "9e4f2f239c8e5585958e3c66c46cd1f6c796765dabfae8f654d91d1633806317"
+    },
+    {
+      "path": "target/playback-navigation-20261019-01/attempt-01/inputs-before.json",
+      "bytes": 606,
+      "sha256": "eb19d1416a1e3657e0531d0bfbd134e631d6f3edb1f59a507f55ca10eac40b0b"
+    },
+    {
+      "path": "target/playback-navigation-20261019-01/attempt-01/inputs-after.json",
+      "bytes": 606,
+      "sha256": "eb19d1416a1e3657e0531d0bfbd134e631d6f3edb1f59a507f55ca10eac40b0b"
+    }
+  ],
+  "GUI_started": false,
+  "API_requests": 0,
+  "models_run": false,
+  "installed": false
+}
