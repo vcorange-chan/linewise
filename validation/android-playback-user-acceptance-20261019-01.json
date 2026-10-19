@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "evidence_type": "direct_user_manual_feedback",
+  "platform": "Android tablet",
+  "material_description": "previously used existing three-sentence course",
+  "last_known_installed_source": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "package_identity_rechecked_this_manual_step": false,
+  "steps": [
+    {
+      "name": "sentence_2_continuous_pause_sentence_mode_direct_play",
+      "instruction": "Select sentence 2 at its start; continuous play; pause mid-sentence; switch to sentence mode; do not reselect a sentence; press play.",
+      "user_reply": "正常接着第2句播放，句末停住且尾词完整",
+      "result": "passed_by_user",
+      "claims": ["direct play resumes sentence 2 without sentence reselection", "sentence-end pause", "last word intact", "no next-sentence audio as asked"]
+    }
+  ],
+  "loop_pause_step": "pending_user_feedback",
+  "five_material_listening_acceptance": "not_completed",
+  "limits": ["The real listening result covers this material and this action only.", "No new media was transferred or sent to a provider.", "This does not close all five materials, Windows playback, or Android microphone lifecycle."]
+}
