@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T04:33:32.9476369Z",
+  "scope": "Production Flutter ShellPage + StudyPage + VoiceAnswerInput layout in host widget tests; virtual compact viewport and keyboard insets. Native IO, speech provider and storage are controlled fixtures.",
+  "source": {
+    "base_commit": "276721c22b51a26ead0d0d023e8276596e3dd165",
+    "uncommitted_files": [
+      "apps/linewise_app/lib/src/widgets/voice_answer_input.dart",
+      "apps/linewise_app/test/small_screen_layout_test.dart"
+    ],
+    "final_owned_inputs": [
+      {
+        "Path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\widgets\\voice_answer_input.dart",
+        "Hash": "1C2BBDB7E9C7E2D8E3CF807F175CC55544477B32F9DB5EA3A7CA3D728E975950"
+      },
+      {
+        "Path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\small_screen_layout_test.dart",
+        "Hash": "60AC13AF75807820AD542271DAE311D452199279CF32013E10F4BE7DF2A7BF13"
+      }
+    ],
+    "test_source_note": "27 passing tests preceded only removal of an unused dart:typed_data import in the test. Production source and executable test behavior are unchanged. Final exact source separately passed analyze."
+  },
+  "defect": {
+    "reproduced_attempt": "attempt-03",
+    "log": {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-03/test.log",
+      "bytes": 8853,
+      "sha256": "c67eaea569c91f663e37e4ba802b36337cdbd6ba6105d5a860283e9923f67ff7"
+    },
+    "description": "At 320px width with production 56px rail and 1.3x text, available voice input width is 227px. The unbounded Row around the finishing status Text overflowed 13px right.",
+    "minimal_fix": "Remove the one-child Row so the existing Text wraps within the available column width. No change to recording, service routing, time limits or business logic."
+  },
+  "tests": {
+    "command": "flutter test --no-pub test/small_screen_layout_test.dart test/voice_answer_input_test.dart --reporter expanded",
+    "cwd": "apps/linewise_app",
+    "owner_session": 44236,
+    "actual_exit": 0,
+    "finished_utc": "2026-10-19T04:29:20.0587277Z",
+    "passed": 27,
+    "failed": 0,
+    "skipped": 0,
+    "composition": "20 layout cases including 2 new keyboard cases, plus 7 existing voice control cases",
+    "log": {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-07/test.log",
+      "bytes": 4842,
+      "sha256": "57763ecf4bc3415085e2fd51a56c0e855ea18652d636d7308b0f7e8c505422b9"
+    },
+    "viewports": [
+      {
+        "height": 640,
+        "text_scale": 1.3,
+        "keyboard_inset": 300,
+        "width": 320
+      },
+      {
+        "height": 640,
+        "text_scale": 1.3,
+        "keyboard_inset": 300,
+        "width": 360
+      }
+    ],
+    "assertions": [
+      "Real shell rail, top/status bars and study widgets remain mounted.",
+      "Answer input, microphone/stop, waveform and submit can be reached by vertical scrolling; bounds stay within the horizontal screen and above keyboard inset.",
+      "NativeDictationRecorder uses controlled record MethodChannel/event channels and forwards 4 declared PCM bytes to fake API; no microphone hardware is opened.",
+      "At virtual 59 seconds still recording; at virtual 60 seconds capture stop and service finish occur once; waveform/stop disappear.",
+      "Answer remains editable; a late completed transcript does not overwrite the manual edit; submit enables after service completion.",
+      "No layout exceptions or right/bottom clipping in the asserted controls."
+    ],
+    "input_guard": {
+      "before_count": 93,
+      "after_count": 93,
+      "unchanged_count": 92,
+      "external_changed_file": "apps/linewise_app/test/native_queue_display_entry_contract_test.dart",
+      "explanation": "The other agent changed its own new contract test during this batch. Both owned layout files and remaining inputs stayed unchanged through test and first analyze.",
+      "comparison": {
+        "path": "target/compact-keyboard-layout-20261019-01/attempt-07/input-comparison.json",
+        "bytes": 593,
+        "sha256": "87b34500dd3acd2c49285b54e653b0b21fcc4d7faadd2963dee9a9b9a4ba4894"
+      }
+    }
+  },
+  "analysis": {
+    "command": "flutter analyze --no-pub lib/src/widgets/voice_answer_input.dart test/small_screen_layout_test.dart",
+    "actual_exit": 0,
+    "finished_utc": "2026-10-19T04:32:44.3450303Z",
+    "issues": 0,
+    "log": {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-08/analyze.log",
+      "bytes": 98,
+      "sha256": "379ce7668edeb8bee622e547d075a1f79207f54a967bdf24388651f54708860d"
+    },
+    "owned_input_count": 2,
+    "owned_inputs_unchanged": true
+  },
+  "prior_attempts": [
+    {
+      "classification": "Restricted Flutter batch startup could not reach Dart. Elevated read-only CIM verified owned cmd and parent; only that startup cmd was terminated. SDK locks were neither removed nor bypassed.",
+      "actual_exit": -1,
+      "attempt": "01",
+      "owner_session": 35470
+    },
+    {
+      "classification": "Test fixture used ensureVisible before a lazy list child was built. Existing 18 cases passed; corrected to scrollUntilVisible.",
+      "actual_exit": 1,
+      "attempt": "02",
+      "owner_session": 53271
+    },
+    {
+      "classification": "Actual 13px production Row overflow plus fixture PCM stream missing independent EOF on stop.",
+      "actual_exit": 1,
+      "attempt": "03",
+      "owner_session": 68137
+    },
+    {
+      "classification": "Production overflow fixed; fixture had not supplied service completion before requiring submit to be hit-testable.",
+      "actual_exit": 1,
+      "attempt": "04",
+      "owner_session": 87610
+    },
+    {
+      "classification": "New late-result explanation grew lazy list; fixture attempted reading unbuilt submit child.",
+      "actual_exit": 1,
+      "attempt": "05",
+      "owner_session": 30164
+    },
+    {
+      "classification": "record plugin broadcast cancellation awaits root-zone Future._nullFuture; FakeAsync needed runAsync drain of SDK receipt. No production lifecycle change.",
+      "actual_exit": 1,
+      "attempt": "06",
+      "owner_session": 53648
+    },
+    {
+      "classification": "One unnecessary_import after adding flutter/services. Removed old dart:typed_data import; final analyze passed.",
+      "actual_exit": 1,
+      "attempt": "07-analyze",
+      "owner_session": 37975
+    }
+  ],
+  "limits": [
+    "Not a physical Android screen, Android IME or native permission/lifecycle test.",
+    "60-second time uses Flutter fake time, not another real-minute hardware recording.",
+    "No actual provider requests, transcript quality, natural listening, installed-app flow or full performance gate is certified.",
+    "No new release package was built or installed. Fixed first release remains 2c5e7a2e until root integrates and builds a patch.",
+    "Global checkpoints and manual listening count are unchanged."
+  ],
+  "artifacts": [
+    {
+      "path": "target/compact-keyboard-layout-20261019-01/startup-observation.json",
+      "bytes": 586,
+      "sha256": "56a2819e6fce390a8e4553fe307fc7d82270be5852941a47a0b0e098ca88a878"
+    },
+    {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-07/test-exit.json",
+      "bytes": 75,
+      "sha256": "422e442acf61a16381ca663e88b9b319926d083db1ee690338def6e23339e030"
+    },
+    {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-08/analyze-exit.json",
+      "bytes": 78,
+      "sha256": "4abe546577086f25c593686e3a0e034e0e7d2675aec11a2cbef1150284370901"
+    },
+    {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-08/owned-inputs-before.json",
+      "bytes": 422,
+      "sha256": "b7926781e468c7e82b797e42a5cc1fda74b1c8b84ecaf681f877bb26296f4696"
+    },
+    {
+      "path": "target/compact-keyboard-layout-20261019-01/attempt-08/owned-inputs-after.json",
+      "bytes": 422,
+      "sha256": "b7926781e468c7e82b797e42a5cc1fda74b1c8b84ecaf681f877bb26296f4696"
+    }
+  ]
+}

@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/bridge/bridge.dart';
 import 'package:linewise_app/src/pages/progress_page.dart';
 import 'package:linewise_app/src/pages/settings_page.dart';
 import 'package:linewise_app/src/pages/study_page.dart';
+import 'package:linewise_app/src/shell/nav_model.dart';
+import 'package:linewise_app/src/shell/shell_scaffold.dart';
 import 'package:linewise_app/src/widgets/voice_answer_input.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
@@ -46,9 +48,24 @@ class _LayoutApi implements WorkspaceApi, SpeechServiceCatalog {
   ];
 }
 
-WorkspaceController _workspace() =>
-    WorkspaceController(
-        api: _LayoutApi(),
+// ShellPage normally opens storage on mount. Keep that IO boundary fake while
+// exercising the production shell, page, recorder adapter and scroll layout.
+class _LayoutWorkspace extends WorkspaceController {
+  _LayoutWorkspace({
+    required super.api,
+    required super.root,
+    required super.outbox,
+    required super.loadSecrets,
+    required super.queueProcessing,
+  });
+
+  @override
+  Future<void> start() async {}
+}
+
+WorkspaceController _workspace({WorkspaceApi? api}) =>
+    _LayoutWorkspace(
+        api: api ?? _LayoutApi(),
         root: Directory('build/unused-small-screen'),
         outbox: RequestOutbox(
           Directory('build/unused-small-screen/outbox'),
@@ -262,7 +279,254 @@ class _DictationApi implements RealtimeDictationApi {
   Future<List<Map<String, dynamic>>> dictationEvents(String id) async => [];
 }
 
+class _RecordingLayoutApi extends _LayoutApi implements RealtimeDictationApi {
+  int starts = 0;
+  int finishes = 0;
+  int appended = 0;
+  final events = <Map<String, dynamic>>[];
+
+  @override
+  Future<String> startDictation() async => 'keyboard-session-${++starts}';
+  @override
+  Future<void> appendDictationAudio(String id, Uint8List pcm) async {
+    appended += pcm.length;
+  }
+
+  @override
+  Future<void> finishDictation(String id) async {
+    finishes++;
+  }
+
+  @override
+  Future<void> cancelDictation(String id) async {}
+  @override
+  Future<List<Map<String, dynamic>>> dictationEvents(String id) async {
+    final batch = List<Map<String, dynamic>>.of(events);
+    events.clear();
+    return batch;
+  }
+}
+
+class _RecordingChannel {
+  static const messages = MethodChannel('com.llfbandit.record/messages');
+  final List<String> eventChannels = [];
+  String? recorderId;
+  int stops = 0;
+
+  void install(WidgetTester tester) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(messages, (call) async {
+      final args = call.arguments as Map;
+      final id = args['recorderId'] as String;
+      switch (call.method) {
+        case 'create':
+          recorderId = id;
+          for (final prefix in ['events', 'eventsRecord']) {
+            final channel = 'com.llfbandit.record/$prefix/$id';
+            eventChannels.add(channel);
+            messenger.setMockMethodCallHandler(
+              MethodChannel(channel),
+              (_) async => null,
+            );
+          }
+          return null;
+        case 'hasPermission':
+          return true;
+        case 'startStream':
+          expect(args['encoder'], 'pcm16bits');
+          expect(args['sampleRate'], 16000);
+          expect(args['numChannels'], 1);
+          return null;
+        case 'stop':
+          stops++;
+          // A real capture backend ends the PCM event stream on stop. Supply
+          // that independent exit signal as well as the method acknowledgement.
+          tester.binding.channelBuffers.push(
+            'com.llfbandit.record/eventsRecord/$id',
+            null,
+            (_) {},
+          );
+          return null;
+        case 'dispose':
+          return null;
+        default:
+          throw StateError('Unexpected recorder call: ${call.method}');
+      }
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(messages, null);
+      for (final channel in eventChannels) {
+        messenger.setMockMethodCallHandler(MethodChannel(channel), null);
+      }
+    });
+  }
+
+  Future<void> pcm(WidgetTester tester) async {
+    final complete = Completer<void>();
+    tester.binding.channelBuffers.push(
+      'com.llfbandit.record/eventsRecord/$recorderId',
+      const StandardMethodCodec().encodeSuccessEnvelope(
+        Uint8List.fromList([0, 32, 0, 64]),
+      ),
+      (_) => complete.complete(),
+    );
+    await tester.pump();
+    await complete.future;
+    await tester.pump();
+  }
+}
+
+Future<void> _reachableAboveKeyboard(
+  WidgetTester tester,
+  Finder finder,
+  Size size,
+) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('workspace-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  expect(finder.hitTestable(), findsOneWidget);
+  final bounds = tester.getRect(finder);
+  expect(bounds.left, greaterThanOrEqualTo(0));
+  expect(bounds.right, lessThanOrEqualTo(size.width));
+  expect(bounds.top, greaterThanOrEqualTo(0));
+  expect(bounds.bottom, lessThanOrEqualTo(size.height - 300));
+  expect(tester.takeException(), isNull);
+}
+
 void main() {
+  for (final width in [320.0, 360.0]) {
+    testWidgets('shell study, recording and sixty-second stop remain reachable '
+        'above keyboard at $width', (tester) async {
+      final size = Size(width, 640);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final channel = _RecordingChannel()..install(tester);
+      final api = _RecordingLayoutApi();
+      final workspace = _workspace(api: api);
+      final nav = ShellNav()..selectRoot(ShellPageId.study);
+      final bridge = BridgeController(
+        handshake: () async => throw StateError('offline fixture'),
+      );
+      addTearDown(workspace.dispose);
+      addTearDown(nav.dispose);
+      addTearDown(bridge.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: ShellPage(workspace: workspace, nav: nav, bridge: bridge),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final answer = find.byKey(const ValueKey('dictation-input'));
+      await tester.scrollUntilVisible(
+        answer,
+        160,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('workspace-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pump();
+      await tester.showKeyboard(answer);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await _reachableAboveKeyboard(tester, answer, size);
+      await tester.enterText(answer, 'My answer');
+      final microphone = find.byKey(const ValueKey('dictation-microphone'));
+      await _reachableAboveKeyboard(tester, microphone, size);
+      await tester.tap(microphone);
+      await tester.pump();
+      for (var step = 0; step < 20 && api.starts == 0; step++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      await channel.pcm(tester);
+      expect(api.starts, 1);
+      expect(api.appended, 4);
+      final waveform = find.byKey(const ValueKey('dictation-waveform'));
+      await _reachableAboveKeyboard(tester, waveform, size);
+      await _reachableAboveKeyboard(tester, microphone, size);
+      expect(find.byIcon(Icons.stop).hitTestable(), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('submit-dictation')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.pump(const Duration(seconds: 59));
+      expect(find.text('录音 59/60秒'), findsOneWidget);
+      expect(channel.stops, 0);
+      await tester.pump(const Duration(seconds: 1));
+      for (var step = 0; step < 20 && api.finishes == 0; step++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      expect(channel.stops, 1);
+      expect(api.finishes, 1);
+      expect(waveform, findsNothing);
+      expect(find.byIcon(Icons.stop), findsNothing);
+      await _reachableAboveKeyboard(tester, answer, size);
+      await tester.enterText(answer, 'Editable answer after stop');
+      expect(
+        tester.widget<TextField>(answer).controller!.text,
+        'Editable answer after stop',
+      );
+      api.events.add({
+        'seq': 1,
+        'kind': 'completed',
+        'text': 'Late transcript must not replace my edited answer',
+      });
+      await tester.pump(const Duration(milliseconds: 151));
+      // record's internal broadcast stream has no onCancel future. Its SDK
+      // Future._nullFuture belongs to the root zone; let that cancellation
+      // receipt drain without substituting recorder lifecycle logic.
+      await tester.runAsync(() async {
+        await Future<void>.delayed(Duration.zero);
+      });
+      for (var step = 0; step < 20; step++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      expect(
+        tester.widget<TextField>(answer).controller!.text,
+        'Editable answer after stop',
+      );
+      await _reachableAboveKeyboard(
+        tester,
+        find.byKey(const ValueKey('submit-dictation')),
+        size,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('submit-dictation')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    });
+  }
   for (final width in [320.0, 360.0, 390.0]) {
     for (final height in [640.0, 800.0]) {
       final size = Size(width, height);

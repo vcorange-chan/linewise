@@ -176,17 +176,12 @@ class _VoiceAnswerInputState extends State<VoiceAnswerInput>
             ),
             const SizedBox(height: 4),
           ],
-          Row(
-            children: [
-              Text(switch (phase) {
-                DictationPhase.starting => '正在准备麦克风…',
-                DictationPhase.recording =>
-                  '录音 ${dictation!.elapsedSeconds}/60秒',
-                DictationPhase.finishing => '录音已停止，正在接收文字…',
-                DictationPhase.idle => '',
-              }),
-            ],
-          ),
+          Text(switch (phase) {
+            DictationPhase.starting => '正在准备麦克风…',
+            DictationPhase.recording => '录音 ${dictation!.elapsedSeconds}/60秒',
+            DictationPhase.finishing => '录音已停止，正在接收文字…',
+            DictationPhase.idle => '',
+          }),
         ],
         if (_manualEdit && dictation?.transcript.isNotEmpty == true) ...[
           const SizedBox(height: 6),
