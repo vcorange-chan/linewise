@@ -274,6 +274,49 @@ impl SpeechSettings {
     }
 }
 
+// One provider-catalog mapping for both runtime composition and the explicit
+// settings check. Constructing either config is local and never resolves keys.
+pub(crate) fn file_config(profile: &SpeechProfile) -> Option<CloudAsrConfig> {
+    let preset = cloud_asr_presets().into_iter().find(|preset| {
+        preset.provider_id == profile.provider_id && preset.model == profile.model
+    })?;
+    Some(CloudAsrConfig {
+        provider: preset.provider,
+        endpoint: profile
+            .endpoint
+            .clone()
+            .unwrap_or_else(|| preset.endpoint.to_owned()),
+        model: profile.model.clone(),
+        credential_ref: profile.credential_refs.get("api_key")?.clone(),
+        timeout_ms: FILE_TIMEOUT_MS,
+    })
+}
+
+pub(crate) fn realtime_config(
+    profile: &SpeechProfile,
+) -> Result<Option<RealtimeAsrConfig>, String> {
+    let Some(preset) = realtime_presets()?
+        .into_iter()
+        .find(|preset| preset.provider_id == profile.provider_id && preset.model == profile.model)
+    else {
+        return Ok(None);
+    };
+    let config = RealtimeAsrConfig {
+        provider: preset.provider,
+        endpoint: profile.endpoint.clone().unwrap_or(preset.endpoint),
+        model: profile.model.clone(),
+        credential_ref: profile
+            .credential_refs
+            .get("api_key")
+            .ok_or(INVALID_CREDENTIAL)?
+            .clone(),
+        resource_id: None,
+        sample_rate_hz: preset.sample_rate_hz,
+    };
+    validate_config(&config).map_err(|_| INVALID_PROFILE.to_owned())?;
+    Ok(Some(config))
+}
+
 #[derive(Clone)]
 pub struct SpeechRuntime {
     pub settings: Option<SpeechSettings>,
@@ -292,46 +335,14 @@ impl SpeechRuntime {
         let mut realtime_configs = BTreeMap::new();
         if let Some(settings) = &settings {
             settings.validate()?;
-            let realtime = realtime_presets()?;
             for profile in &settings.profiles {
-                let credential_ref = profile
-                    .credential_refs
-                    .get("api_key")
-                    .ok_or(INVALID_CREDENTIAL)?
-                    .clone();
-                if let Some(preset) = cloud_asr_presets().into_iter().find(|preset| {
-                    preset.provider_id == profile.provider_id && preset.model == profile.model
-                }) {
-                    let config = CloudAsrConfig {
-                        provider: preset.provider,
-                        endpoint: profile
-                            .endpoint
-                            .clone()
-                            .unwrap_or_else(|| preset.endpoint.to_string()),
-                        model: profile.model.clone(),
-                        credential_ref: credential_ref.clone(),
-                        timeout_ms: FILE_TIMEOUT_MS,
-                    };
+                if let Some(config) = file_config(profile) {
                     // Provider construction performs only its local validation.
                     let provider = cloud_asr_provider(config, secrets.clone())
                         .map_err(|_| INVALID_PROFILE.to_owned())?;
                     file_providers.insert(profile.id.clone(), provider);
                 }
-                if let Some(preset) = realtime.iter().find(|preset| {
-                    preset.provider_id == profile.provider_id && preset.model == profile.model
-                }) {
-                    let config = RealtimeAsrConfig {
-                        provider: preset.provider,
-                        endpoint: profile
-                            .endpoint
-                            .clone()
-                            .unwrap_or_else(|| preset.endpoint.clone()),
-                        model: profile.model.clone(),
-                        credential_ref,
-                        resource_id: None,
-                        sample_rate_hz: preset.sample_rate_hz,
-                    };
-                    validate_config(&config).map_err(|_| INVALID_PROFILE.to_owned())?;
+                if let Some(config) = realtime_config(profile)? {
                     realtime_configs.insert(profile.id.clone(), config);
                 }
             }

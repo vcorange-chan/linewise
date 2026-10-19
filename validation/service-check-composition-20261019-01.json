@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "owner_session": 98774,
+  "actual_exit": 0,
+  "scope": "explicit settings service-check composition, common native workspace_command and JSON-RPC dispatch",
+  "tests": {
+    "bootstrap_service_check": {"passed": 4, "failed": 0, "ignored": 0},
+    "speech_runtime_composition": {"passed": 7, "failed": 0, "ignored": 0},
+    "strict_clippy": {"actual_exit": 0, "packages": ["linewise-bootstrap", "linewise_ffi", "linewise-headless"], "all_targets": true}
+  },
+  "invariants": [
+    "Each saved profile is checked once even when used by several processing routes.",
+    "Only referenced current credentials enter explicit checks; a malformed historical orphan cannot block them.",
+    "Mixed success and HTTP401 results retain profile order, model, uses and public failure diagnostics.",
+    "No check action and an empty profile list create no probe.",
+    "Both transport entries share the same bootstrap handler before acquiring the business app lock.",
+    "Speech runtime and explicit checks use the same provider-catalog-to-config mapping.",
+    "Check inputs and results are transient and never stored as queue jobs or business replay receipts."
+  ],
+  "input_guard": {"count": 10, "before_after_unchanged": true, "before": "target/save-service-check-bootstrap-20261019-01/inputs-before.json", "after": "target/save-service-check-bootstrap-20261019-01/inputs-after.json"},
+  "owner_evidence": {"result": "target/save-service-check-bootstrap-20261019-01/result.json", "actual_exits": "target/save-service-check-bootstrap-20261019-01/actual-exits.json"},
+  "limits": [
+    "Loopback HTTP and synthetic credentials only; no real provider key or user media was read.",
+    "The native and JSON-RPC route additions compiled under strict Clippy; this batch is not a new packaged-DLL GUI or real-account acceptance.",
+    "This is the first provider check implementation snapshot; subsequent synthetic-speech asset refinement has its own receipt.",
+    "Application settings save behavior and UI results are separately covered by settings-availability-client-20261019-01.json.",
+    "Does not close remaining six-stage checklist items or human listening materials."
+  ]
+}

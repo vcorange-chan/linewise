@@ -322,6 +322,10 @@ async fn dispatch(
         }
         "events_since" => Ok(json!(events.since(params["seq"].as_u64().unwrap_or(0)))),
         "workspace_command" => {
+            if let Some(result) = linewise_bootstrap::service_check::command(&params).await? {
+                return serde_json::from_str(&result)
+                    .map_err(|_| "invalid service check response".into());
+            }
             if let Some(result) = linewise_bootstrap::native_alignment::inspection_command(&params)?
             {
                 return serde_json::from_str(&result).map_err(|_| "invalid model response".into());

@@ -392,6 +392,12 @@ pub async fn attach_audio(json: String, now: i64) -> anyhow::Result<String> {
 }
 pub async fn workspace_command(json: String) -> anyhow::Result<String> {
     let value: serde_json::Value = serde_json::from_str(&json)?;
+    if let Some(result) = linewise_bootstrap::service_check::command(&value)
+        .await
+        .map_err(anyhow::Error::msg)?
+    {
+        return Ok(result);
+    }
     if let Some(result) = linewise_bootstrap::native_alignment::inspection_command(&value)
         .map_err(anyhow::Error::msg)?
     {

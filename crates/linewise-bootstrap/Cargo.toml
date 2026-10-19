@@ -7,7 +7,7 @@ license.workspace = true
 [features]
 default = []
 factory-sqlite = ["dep:linewise-storage"]
-factory-http = ["linewise-providers/http"]
+factory-http = ["linewise-providers/http", "dep:futures"]
 factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process", "dep:fs2"]
 factory-native-ctc = ["factory-media", "linewise-media/ctc-onnx"]
 
