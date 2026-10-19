@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "scope": "Private synthetic Windows queue acceptance shell build; separate from the successful b114 release package",
+  "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "private_app": "C:/Users/1/Documents/OMP/working/queue-gui-b114cdd/apps/linewise_app",
+  "root_cause": {
+    "previous_owner_session": 85728,
+    "previous_actual_exit": 1,
+    "old_alias_target": "C:\\Users\\1\\Documents\\OMP\\working\\queue-gui-b114cdd\\apps\\linewise_app",
+    "diagnostic_exec_chunk": "678fb1",
+    "diagnostic_actual_exit": 0,
+    "observed": [
+      "generated_config.cmake had PROJECT_DIR=Q:\\ trailing separator",
+      "CMake list parsed PROJECT_DIR=Q:;FLUTTER_ROOT=... as one environment item",
+      "CMake list parsed PROJECT_DIR=Q:;FLUTTER_TARGET=tool/queue_gui_acceptance.dart as one environment item",
+      "flutter_assemble.vcxproj custom command retained merged environment; normal W repo-root configuration had separate variables"
+    ],
+    "first_failure": "Earlier owner 63434 actual1 was MAX_PATH; its build cache remains windows-longpath-failure-01."
+  },
+  "correction": {
+    "old_failed_build_preserved": "C:\\Users\\1\\Documents\\OMP\\working\\queue-gui-b114cdd\\apps\\linewise_app\\build\\windows-root-alias-failure-02",
+    "new_alias_target": "C:/Users/1/Documents/OMP/working/queue-gui-b114cdd",
+    "working_directory": "Q:/apps/linewise_app",
+    "other_drive_mappings_unchanged": true,
+    "media_caches_reused": [
+      "ANGLE",
+      "libmpv",
+      "ANGLE.7z",
+      "mpv-dev-x86_64-20230924-git-652a1dd.7z"
+    ],
+    "source_modified": false,
+    "Rust_compiled": false,
+    "Rust_boundary": "Private CMake override hashes and bundles already verified b114 DLL"
+  },
+  "build": {
+    "owner_session": 55305,
+    "actual_exit": 0,
+    "offline_pub_actual_exit": 0,
+    "started_utc": "2026-10-19T05:54:50.936333Z",
+    "finished_utc": "2026-10-19T05:57:14.8943666Z",
+    "elapsed_seconds": 143.9580336,
+    "source_count": 213,
+    "inputs_unchanged": true,
+    "input_differences": [],
+    "artifacts": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\queue-gui-b114cdd\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "ffa5c3b08649dc293689ab90b267cf5207d5b531d0040d705c83fedb16c54c0b"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working\\queue-gui-b114cdd\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_ffi.dll",
+        "bytes": 12859904,
+        "sha256": "c76d7c10ccfff4d9c6c27492337d4fa376144aff3388a17b7fc874871ea223e0"
+      }
+    ]
+  },
+  "proof_root": "target/windows-visible-queue-b114cdd-01",
+  "proof": [
+    "shell-build-start-03.json",
+    "shell-build-exit-03.json",
+    "shell-build-03.log",
+    "shell-pub-exit-03.json",
+    "shell-inputs-before-03.json",
+    "shell-inputs-after-03.json",
+    "short-build-alias-03.json",
+    "diagnose-root-alias.cmake",
+    "diagnose-root-alias.log",
+    "flutter-assemble-root-alias-failure-02.vcxproj",
+    "generated-config-root-alias-failure-02.cmake",
+    "generated-config-repo-alias-success-03.cmake"
+  ],
+  "limits": [
+    "Build only. No GUI launch, install, device control, real API, model or user configuration access.",
+    "No production App/Rust source or final b114 package changed.",
+    "Private queue GUI acceptance itself remains owned by root; build success does not sign off that interaction."
+  ]
+}
