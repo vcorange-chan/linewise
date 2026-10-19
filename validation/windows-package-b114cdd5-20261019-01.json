@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "purpose": "Fixed-source Windows geek integration packaging and static artifact verification",
+  "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "source_root": "target/geek-client-source-01",
+  "preparation_receipt": "target\\geek-final-integration-20261019-01\\preparation-windows-b114cdd5.json",
+  "existing_cache_reused": true,
+  "build": {
+    "owner_session": 75050,
+    "actual_exit": 0,
+    "started_utc": "2026-10-19T05:35:15.4583481Z",
+    "ended_utc": "2026-10-19T05:41:25.3900236Z",
+    "elapsed_seconds": 369.9316755,
+    "flutter_release_seconds": 243.1,
+    "checks_skipped": true,
+    "reason": "Reuse already recorded targeted tests and strict checks; packaging only",
+    "input_count": 1178,
+    "source_inventory_unchanged": true,
+    "source_inputs_unchanged": true,
+    "source_clean": true,
+    "prior_artifacts_count": 18,
+    "prior_artifacts_unchanged": true
+  },
+  "artifact_root": "target/geek-client-source-01/target/geek-release",
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-b114cdd5.zip",
+      "bytes": 135936243,
+      "sha256": "05ae8442bd6534f2211976490159ae5828e04ba18f57a5f376d68f32fb2f7d11",
+      "matches_manifest": true
+    },
+    {
+      "name": "OMP-geek-windows-x64-b114cdd5-setup.exe",
+      "bytes": 115791052,
+      "sha256": "965f9a2d8816916833e93ad79ee399058e13523d6aaec196552b782ab05d6bd0",
+      "matches_manifest": true
+    }
+  ],
+  "verification": {
+    "verifier": "target/geek-final-integration-20261019-01/verify-windows-b114cdd5.ps1",
+    "actual_exec_chunk": "43b5e9",
+    "actual_exit": 0,
+    "file_count": 57,
+    "release_file_count": 57,
+    "all_file_bytes_match_release": true,
+    "archive_unchanged": true,
+    "manifest_commit_matches": true,
+    "pe_actual_exit": 0,
+    "pe_images": 16,
+    "debug_crt_dependencies": 0,
+    "prior_setup_owner_session": 4872,
+    "prior_setup_actual_exit": 0,
+    "prior_setup_count": 5,
+    "prior_setups_unchanged": true
+  },
+  "intermediate": {
+    "source_commit": "5e27667472634c2fb066196fa1c533653d18e77b",
+    "owner_session": 1531,
+    "actual_exit": 0,
+    "retained": true,
+    "not_final_delivery": true,
+    "note": "Preserved intermediate package; only switched the clean Windows source after its original build exited, to include the subtitle-media recovery-order fix."
+  },
+  "limits": [
+    "No client GUI started, installation, device update, user settings access or new API/model calls in this packaging task.",
+    "No new full Flutter or model/provider test run; existing change-specific proof is reused.",
+    "PE check covers normal/delay imports and package contents, not clean-machine startup or dynamic-loading behavior.",
+    "Existing media runtime corresponding-source and producer-provenance gaps remain recorded in manifest; this is not distribution or license approval.",
+    "Manual listening evidence is owned by root; this package verification does not sign off hearing or final overall release."
+  ],
+  "proof": [
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\build-start.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\build-exit.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\build-result.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\build.log",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\inputs-before.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\inputs-after.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\extraction.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\unpacked-pe-proof.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5-prior-setups.json",
+    "target\\geek-final-integration-20261019-01\\windows-b114cdd5\\prior-setups-after.json"
+  ]
+}
