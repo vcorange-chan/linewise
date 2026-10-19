@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **ElevenLabs现场原因用户已确认：Windows填错Key，停止客户端鉴权追查。** 用户直接纠正此前“同一个Key”的说法：“破案了，我填错了elvenlab key。”已追加到`validation/windows-elevenlabs-user-auth-failure-20261019-01.json`，旧截图/断言保留为历史，不宣称由它证明Windows鉴权缺陷。没有针对ElevenLabs修改生产逻辑；ded2f10本地凭据链通过证据保留。正确Key后的Windows录音成功尚待用户明确反馈，不自动勾选。豆包空结果解析仍是独立已复现缺陷，2b5765f Windows补丁继续构建，用户填写期间不做UI输入。
+
 - **Windows ElevenLabs另有真实auth_error，不能和豆包空结果混成同一修复。** 用户截图为WS `auth_error: You must be authenticated to use this endpoint.`，确认两端同一个Key且Windows保存后再录音；Android这四项通过仍有效。只读UI确认当前两个ElevenLabs卡片（实时/file）、默认地址、保存提示、遮罩凭据，未改Key/保存/录音，检测到用户输入即停UI。已知标准/重定向路径的终端读取仍是旧豆包配置，不认作活动窗口真相、不恢复/覆盖文件。ded2f10合成真实SettingsStore→FFI头链2/0、分析0、48输入同，四次头严格old/old/new/new，包含失败回滚与session重开；没有据此修改生产。Windows真实安全插件/运行时凭据仍待核，正式`validation/windows-elevenlabs-user-auth-failure-20261019-01.json`。新Windows补丁固定2b5765f（含276721c与f61ce51）正在缓存构建，只宣称已证豆包解析和小屏文字换行修复，不签ElevenLabs认证已解决。
 
 - **用户新实测：Android ElevenLabs录音四项通过，Windows豆包读包失败，优先修Windows。** 用户明确波形、实时文字、60秒停止和编辑在Android通过；未报告录音期间前后台/拒绝权限，不据此代签完整Android录音检查点。Windows显示`asr.invalid_response`与“无法读取的消息”，服务request_id为20261019122259BD4768E5D47463603B2；两端不同厂商，不能当同厂商跨平台对照。正式`validation/user-realtime-dictation-feedback-20261019-01.json`。主线先补豆包非终态空结果的先红后绿回归及静态结构原因，尚不能唯一归因现场；原完整GUI队列验收入口已静态通过，私有构建暂停，不重发真实云/重填Key。并行小屏检查另发现320宽大字下录音提示Row溢出，做纯布局最小修复；新增改名/隐藏三入口差分等待主树SDK窗口。

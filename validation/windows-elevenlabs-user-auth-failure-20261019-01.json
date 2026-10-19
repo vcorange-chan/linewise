@@ -37,5 +37,15 @@
     "Synthetic SettingsStore/FFI exact header test passed, but it does not verify the Windows secure plugin or the actual secret bytes.",
     "No production change has been justified for this auth_error; no real API replay or key inspection was made.",
     "The in-progress 2b5765f Windows patch fixes Doubao no-text parsing and a narrow layout issue; it is not claimed to fix ElevenLabs authentication."
-  ]
+  ],
+  "followup_resolution": {
+    "recorded_utc": "2026-10-19T04:42:40.9212325Z",
+    "source": "direct user correction",
+    "user_statement": "破案了，我填错了elvenlab key。",
+    "status": "wrong_windows_key_identified_by_user",
+    "earlier_same_key_assertion_superseded": true,
+    "client_authentication_defect_not_established": true,
+    "no_ElevenLabs_production_fix_required_by_this_report": true,
+    "successful_Windows_recording_retest_not_yet_explicitly_reported": true
+  }
 }
