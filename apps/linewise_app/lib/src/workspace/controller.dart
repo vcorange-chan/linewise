@@ -435,7 +435,7 @@ class WorkspaceController extends ChangeNotifier {
         }
       }
       notice = switch (action) {
-        'cancel' => '停止请求已保存，请等待任务的实际结束状态。',
+        'cancel' => '停止请求已保存。实际状态请看任务卡片。',
         'delete' => '已从列表移除，课程和原文件保留。',
         'rename' => '名称已保存。',
         _ => '已请求继续原任务，请查看处理进度。',

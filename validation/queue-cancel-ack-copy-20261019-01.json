@@ -1,0 +1,42 @@
+{
+  "scope": "One global cancel acknowledgement wording change; Rust/task-card state logic unchanged",
+  "change": {
+    "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+    "from": "停止请求已保存，请等待任务的实际结束状态。",
+    "to": "停止请求已保存。实际状态请看任务卡片。"
+  },
+  "regression": {
+    "before_fix_actual_exit": 1,
+    "after_fix_actual_exit": 0,
+    "passed": 1,
+    "after_fix_log": "target/cancel-ack-copy-20261019-01/after-fix.log",
+    "path": "apps/linewise_app/test/processing_queue_test.dart",
+    "purpose": "Existing cancel/CAS case now checks the acknowledgement remains neutral after a supplied cancelled backend projection; no claim that frontend decides terminal state",
+    "failed": 0,
+    "case": "queue control bypasses blocked App reads, keeps CAS and never retries a conflict",
+    "before_fix_log": "target/cancel-ack-copy-20261019-01/before-fix.log",
+    "skipped": 0
+  },
+  "analyze": {
+    "log": "target/cancel-ack-copy-20261019-01/analyze.log",
+    "actual_exit": 0,
+    "files": [
+      "controller.dart",
+      "processing_queue_test.dart"
+    ]
+  },
+  "inputs": [
+    {
+      "sha256": "0d729796e4aa3810cadffe02b6a0f8e072a2f382ccced1b4dd083b6c1d4cd322",
+      "path": "lib/src/workspace/controller.dart"
+    },
+    {
+      "sha256": "b47b0d08a9a4ffe8ee9d122709752dd2fb12c115c045f6bde2659360e6a23015",
+      "path": "test/processing_queue_test.dart"
+    }
+  ],
+  "inputs_unchanged_during_green_checks": true,
+  "actual_result": "target/cancel-ack-copy-20261019-01/result.json",
+  "preserved_preflight": "target/cancel-ack-copy-20261019-01/preflight-correction.json",
+  "installed_and_release_boundary": "Installed b114 and fixed b114 packages still show previous global notice. New source only, pending a later integration package. No two-end build, installed-GUI verification, real API or model call in this batch."
+}

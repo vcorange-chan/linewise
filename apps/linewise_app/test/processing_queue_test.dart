@@ -921,6 +921,16 @@ void main() {
         'queue_cancel': {'request_id': 'only-this-job', 'expected_revision': 7},
       },
     );
+    expect(controller.notice, contains('停止请求已保存'));
+    api.jobs = [
+      {
+        ...job('only-this-job', state: 'cancelled', actions: []),
+        'cancel_requested': true,
+      },
+    ];
+    await controller.refreshProcessing();
+    expect(controller.processingJobs.single['state'], 'cancelled');
+    expect(controller.notice, '停止请求已保存。实际状态请看任务卡片。');
     api.courseGate!.complete();
     await opening;
     api.rejectAction = true;
