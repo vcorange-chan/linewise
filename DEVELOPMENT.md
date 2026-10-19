@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **b114两端整合包已交付并实际更新；新导入已显示。** 最新交付目录 `C:/Users/1/Documents/OMP/releases/geek-20261019-b114cdd5/`，固定生产源b114cdd，五份包/manifest与源产物SHA一致。Android保数据install-r/默认COLD启动各0、已装APK一致、Ready、新导入首屏及禁用确认按钮已见，正式`validation/android-b114-data-preserving-upgrade-20261019-01.json`。Windows安装日志成功、独立EXE/FFI/AOT核对0，普通Explorer启动Ready、原有两句课程与已观察文字配置保留，新三步导入可见，正式`validation/windows-b114-install-and-import-ui-20261019-01.json`。Windows原wrapper因核对DLL误名退出1，保留原件未重装；直接工具启动的空资料环境不用于保留证明。当前仍49/65、试听4/5，真实完整制课/取消恢复与第五份听感另验。以下旧“构建中/尚未安装”均为对应批次历史快照。
+
 - **最终Rust回归完成：801/0/18，严格检查0。** 原71886正常host实际退出0，workspace/all-features测试及all-targets Clippy通过，508输入前后相同，主生产源码b114cdd（后续只增开发工具/测试/证据）。正式`validation/final-client-rust-b114cdd-20261019-01.json`。Windows b114最终构建已实际0并正核验，Android b114最终包仍在原2981构建；已结束的5e两端中间包保留、不安装。完整Flutter原31482是251通过/36环境skip/1旧文案断言失败，生产不改，定向修旧test及分析另证，不冒称全套重新全绿。当前仍49/65、试听4/5。
 
 - **导入最后恢复顺序补丁已先红后绿，5e276674仅中间包。** 新增“同任务媒体连续失败两次”检查发现，复用字幕的内部begin_import先写完成再调用媒体尾部。现把同一完成回调传入复用分支，在finish前执行；媒体缺失时完成收条保持空，修好本地目标后只补媒体、不再调用模型。原83149实际101保留，原20915实际0：字幕3、原队列6、四crate严格Clippy0、两源码摘要不变，见`validation/subtitle-media-completion-20261019-02.json`。此修正晚于正在构建的5e固定树；不修改或中断在写目录，等原构建退出后复用缓存更新最终版本，不安装中间包。

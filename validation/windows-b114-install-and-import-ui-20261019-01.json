@@ -1,0 +1,51 @@
+{
+  "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "date": "2026-10-19",
+  "scope": "Data-preserving Windows update and actual default import UI observation. No course submitted and no provider called in this check.",
+  "installation": {
+    "directory": "C:/Users/1/AppData/Local/Programs/OMP-geek",
+    "installer": "C:/Users/1/Documents/OMP/releases/geek-20261019-b114cdd5/OMP-geek-windows-x64-b114cdd5-setup.exe",
+    "installer_sha256": "965f9a2d8816916833e93ad79ee399058e13523d6aaec196552b782ab05d6bd0",
+    "old_app_normally_closed": true,
+    "forced_close": false,
+    "old_progress_observed": "No active task and zero queued; one stopped historical task and three completed tasks. No task action taken.",
+    "data_cleared": false,
+    "owner_session": 32155,
+    "owner_actual_exit": 1,
+    "installer_process_exit_separately_persisted": null,
+    "installer_log_result": "Installation process succeeded. Need to restart Windows? No",
+    "log": "target/windows-b114-installation-20261019-01/setup.log",
+    "diagnostic_failure": "The original wrapper checked the nonexistent linewise_native.dll after the installer completed. The actual package contains linewise_ffi.dll. The wrapper failure is retained; installation was not repeated.",
+    "independent_identity_check_actual_exit": 0,
+    "identity_receipt": "target/windows-b114-installation-20261019-01/installed-identity.json",
+    "installed_files": [
+      {"name":"linewise_app.exe","bytes":92160,"sha256":"fdb5b6198c9367e61a5eca432e39797e54282ba6c6b2cfb5fc9798b73ef4a5ef","matches_package":true},
+      {"name":"linewise_ffi.dll","bytes":12859904,"sha256":"c76d7c10ccfff4d9c6c27492337d4fa376144aff3388a17b7fc874871ea223e0","matches_package":true},
+      {"name":"data/app.so","bytes":7308168,"sha256":"5a3ee19b9d9503c28dceb01481efaabee659b7fc694a08b6bc1b895105aaf52a","matches_package":true}
+    ]
+  },
+  "normal_desktop_start": {
+    "method": "Explorer navigation to the installed directory and double-click of linewise_app; normal user desktop environment.",
+    "ready_observed": true,
+    "existing_course_visible": "OMP-course-short.wav, en, 2 sentences",
+    "settings_observed_without_editing": "Existing text service cards and selected DeepSeek sentence-processing route remain; no key values copied and no save/probe performed. Other routes not all scrolled into view in this check.",
+    "import_steps_visible": ["1. 选择音频或视频", "2. 添加字幕或文稿（可选）", "3. 确认制课素材"],
+    "confirmation_visible": "确认并开始制课",
+    "no_media_hint_visible": "请先选择音频或视频文件。",
+    "default_name_hint_visible": "默认使用原音视频文件名。",
+    "standalone_documents_secondary": true,
+    "final_page": "Import",
+    "prior_tool_launch": "A direct tool launch showed a different empty data environment. It was normally closed and was not used as evidence of retained user data. Explorer startup then showed the existing course and configuration."
+  },
+  "related": [
+    "validation/media-first-import-ui-20261019-01.json",
+    "validation/subtitle-media-completion-20261019-02.json",
+    "validation/windows-package-b114cdd5-20261019-01.json",
+    "validation/android-b114-data-preserving-upgrade-20261019-01.json"
+  ],
+  "limits": [
+    "File selection and submission behavior are covered by the existing 14 UI tests; this actual installed observation did not submit a new course or send user material.",
+    "No microphone, listening or visible cancellation/recovery acceptance inferred.",
+    "Manual listening remains 4/5; the fifth material still requires user hearing after media attachment."
+  ]
+}
