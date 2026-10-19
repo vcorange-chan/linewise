@@ -27,6 +27,9 @@ internal object NativeStageWire {
                 operation.getString("language"), operation.getJSONArray("sentences").let { array ->
                     (0 until array.length()).map { array.getString(it) }
                 },
+                operation.optJSONObject("acoustic")?.let { value ->
+                    StageAcoustic(file(value.getJSONObject("model")), value.toString())
+                },
             )
             else -> error("Unsupported native operation")
         }

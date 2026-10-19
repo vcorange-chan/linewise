@@ -35,11 +35,51 @@ pub struct NativeCtcConfig {
     pub job_root: PathBuf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decode: Option<crate::speech::SourceDecodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic: Option<NativeVadConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeVadConfig {
+    pub model_path: PathBuf,
+    #[serde(default)]
+    pub policy: linewise_core::acoustic_boundary::BoundaryPolicy,
 }
 
 /// Import metadata only: never constructs an ORT Session or starts inference.
 /// Both transports call this leaf instead of duplicating model validation.
 pub fn inspection_command(value: &serde_json::Value) -> Result<Option<String>, String> {
+    if value.get("inspect_silero_model").is_some() {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Input {
+            path: PathBuf,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Command {
+            inspect_silero_model: Input,
+        }
+        let command: Command = serde_json::from_value(value.clone())
+            .map_err(|_| "silero_invalid_inspection_request")?;
+        #[cfg(feature = "factory-native-ctc")]
+        {
+            let inspected = linewise_media::ctc_onnx::inspect_silero_model(
+                &command.inspect_silero_model.path,
+                None,
+            )
+            .map_err(|error| error.code().to_owned())?;
+            return serde_json::to_string(&inspected)
+                .map(Some)
+                .map_err(|_| "silero_invalid_inspection_response".into());
+        }
+        #[cfg(not(feature = "factory-native-ctc"))]
+        {
+            let _ = command.inspect_silero_model.path;
+            return Err("silero_runtime_not_built".into());
+        }
+    }
     if value.get("inspect_alignment_model").is_none() {
         return Ok(None);
     }
@@ -124,7 +164,26 @@ pub(crate) fn admit_model(
         Some(value) => value,
         None => return absent("alignment_runtime_unavailable"),
     };
-    let binding = NativeAlignmentBinding { model, recipe_hash };
+    let acoustic = config
+        .acoustic
+        .as_ref()
+        .map(|config| {
+            if !platform.is_some_and(|platform| platform.supports_acoustic_boundaries()) {
+                return Err("native acoustic refinement is unavailable on this platform".into());
+            }
+            config.policy.validate().map_err(str::to_owned)?;
+            let model = file_ref(&config.model_path, control)?;
+            Ok::<_, String>(linewise_core::native_stage::NativeAcousticConfig {
+                model,
+                policy: config.policy,
+            })
+        })
+        .transpose()?;
+    let binding = NativeAlignmentBinding {
+        model,
+        recipe_hash,
+        acoustic,
+    };
     stages
         .bind_alignment_model(request_id, envelope, &binding)
         .map(Some)
@@ -209,6 +268,7 @@ impl NativeCtcProvider {
             NativeStageOperation::Align {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
+                acoustic: self.binding.acoustic.clone(),
                 sentences: input.sentences,
                 language: input.language,
             },
@@ -487,7 +547,7 @@ pub async fn import_text(
             root,
             broker,
             platform,
-            stages,
+            stages: stages.clone(),
             queue: app.processing_queue_repo(),
             cancellation,
         }) as Arc<dyn RawProvider>
@@ -535,9 +595,82 @@ pub async fn import_text(
                 source,
                 &config.job_root.join("media"),
             )
-            .map_err(linewise_app::AppError::Invalid)
+            .map_err(linewise_app::AppError::Invalid)?;
+            if binding
+                .as_ref()
+                .is_some_and(|binding| binding.acoustic.is_some())
+            {
+                attach_acoustic_ranges(app, result, stages.as_ref(), &job.command.request_id)
+                    .map_err(linewise_app::AppError::Invalid)?;
+            }
+            Ok(())
         },
     )
     .await
     .map_err(|e| e.to_string())
+}
+
+fn attach_acoustic_ranges(
+    app: &App,
+    result: &CommandResult,
+    stages: &dyn NativeStageRepo,
+    request_id: &str,
+) -> Result<(), String> {
+    let records = stages.list_for_job(request_id).map_err(|e| e.to_string())?;
+    let record = records
+        .iter()
+        .rev()
+        .find(|record| {
+            record.state == linewise_core::native_stage::NativeStageState::Stopped
+                && matches!(record.request.operation, NativeStageOperation::Align { .. })
+                && record.artifact.is_some()
+        })
+        .ok_or("saved acoustic alignment missing")?;
+    let artifact = &record
+        .artifact
+        .as_ref()
+        .ok_or("saved alignment artifact missing")?
+        .file;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    if file_ref(std::path::Path::new(&artifact.path), &control)? != *artifact {
+        return Err("saved acoustic alignment changed".into());
+    }
+    let raw = std::fs::read(&artifact.path).map_err(|_| "saved acoustic alignment unreadable")?;
+    let response: linewise_media::alignment::AlignmentResponse =
+        serde_json::from_slice(&raw).map_err(|_| "saved acoustic alignment invalid")?;
+    let material = app
+        .material(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic material missing")?;
+    if response.subtitle.as_ref() != Some(&material.raw) {
+        return Err("saved acoustic evidence differs from current material".into());
+    }
+    let boundaries = response
+        .acoustic_boundaries
+        .ok_or("saved acoustic ranges missing")?;
+    let mut assets = app
+        .media_assets(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic audio assets missing")?;
+    let duration = assets
+        .contract
+        .source_pcm_samples
+        .saturating_mul(1000)
+        .div_ceil(u64::from(assets.contract.sample_rate_hz));
+    boundaries.validate(duration).map_err(str::to_owned)?;
+    let identity = crate::media::acoustic_media_identity(
+        app,
+        &result.material_id,
+        std::path::Path::new(&assets.raw_audio_path),
+        &control,
+    )?;
+    let NativeStageOperation::Align { pcm, .. } = &record.request.operation else {
+        return Err("saved acoustic stage is not alignment".into());
+    };
+    if identity.pcm_sha256 != pcm.sha256 {
+        return Err("saved acoustic PCM differs from attached audio".into());
+    }
+    assets.acoustic_media_identity = Some(identity);
+    assets.acoustic_boundaries = Some(boundaries);
+    app.register_media(&assets).map_err(|e| e.to_string())
 }

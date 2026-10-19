@@ -50,12 +50,13 @@ object NativeStageRunner {
                 }
                 is StageOperation.Align -> {
                     verifyInput(operation.pcm, cancelled); verifyInput(operation.model, cancelled)
+                    operation.acoustic?.let { verifyInput(it.model, cancelled) }
                     enteredPlatform = true
                     LocalCtc.alignRawWithLifecycle(operation.model, operation.pcm,
                         operation.language, operation.sentences, cancelled, { raw ->
                             emit(publishRaw(raw, target.path))
                             if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
-                        }, confirmedExit)
+                        }, confirmedExit, operation.acoustic?.json ?: "", target.path + ".ctc.json")
                 }
             }
         } finally {

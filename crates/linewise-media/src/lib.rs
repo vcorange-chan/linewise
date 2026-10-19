@@ -11,6 +11,8 @@ pub mod ctc_pcm;
 pub mod process;
 pub mod runtime;
 pub mod speech;
+#[cfg(feature = "ctc-onnx")]
+pub mod vad_onnx;
 pub mod wav;
 pub mod whisper_model;
 #[cfg(windows)]

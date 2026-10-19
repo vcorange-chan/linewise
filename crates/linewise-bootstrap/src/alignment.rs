@@ -18,14 +18,7 @@ use linewise_providers::{
     NotSentCause, ProviderError,
 };
 use serde::{Deserialize, Serialize};
-use std::{
-    io::Read,
-    path::PathBuf,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
-};
+use std::{io::Read, path::PathBuf, sync::Arc};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -47,16 +40,8 @@ pub struct TextFileRequest {
 }
 struct CtcProvider {
     config: CtcAlignmentConfig,
-    cancel: CancellationToken,
     identity: String,
     model_hash: Option<String>,
-    busy: Arc<AtomicBool>,
-}
-struct Permit(Arc<AtomicBool>);
-impl Drop for Permit {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
 }
 fn missing(detail: &str) -> ProviderError {
     ProviderError::NotSent {
@@ -65,6 +50,7 @@ fn missing(detail: &str) -> ProviderError {
         },
     }
 }
+/// Historical identity/raw reader. Fresh execution uses NativeTextFile only.
 pub fn ctc_provider(
     config: CtcAlignmentConfig,
     cancel: CancellationToken,
@@ -73,7 +59,7 @@ pub fn ctc_provider(
 }
 fn provider_with_model_identity(
     config: CtcAlignmentConfig,
-    cancel: CancellationToken,
+    _cancel: CancellationToken,
     model_hash: Option<String>,
 ) -> Result<Arc<dyn RawProvider>, String> {
     if config.python_executable.as_os_str().is_empty()
@@ -86,13 +72,11 @@ fn provider_with_model_identity(
         .map_err(|_| "invalid alignment configuration")?;
     Ok(Arc::new(CtcProvider {
         config,
-        cancel,
         model_hash,
         identity: format!(
             "local-ctc-en-v2:{}",
             linewise_core::cachekey::content_hash(&bytes)
         ),
-        busy: Arc::new(AtomicBool::new(false)),
     }))
 }
 #[async_trait]
@@ -103,75 +87,10 @@ impl RawProvider for CtcProvider {
     fn capability(&self) -> DispatchCapability {
         DispatchCapability::LocalReadOnly
     }
-    async fn send(&self, task_id: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
-        let request: LocalAlignmentRequest = serde_json::from_slice(bytes)
-            .map_err(|_| missing("invalid local alignment request"))?;
-        if request.operation != "align_text" {
-            return Err(missing("unsupported alignment operation"));
-        }
-        self.busy
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .map_err(|_| missing("local alignment is already running"))?;
-        let permit = Permit(self.busy.clone());
-        let config = self.config.clone();
-        let model_hash = self.model_hash.clone();
-        let task_ref = task_id.to_owned();
-        let control = ProcessControl::from_shared_cancel(self.cancel.shared_flag());
-        let (tx, rx) = futures_channel::oneshot::channel();
-        std::thread::Builder::new()
-            .name("linewise-local-alignment".into())
-            .spawn(move || {
-                let _permit = permit;
-                let result = (|| {
-                    let hash = file_sha256(std::path::Path::new(&request.audio_path), &control)
-                        .map_err(|e| {
-                            if matches!(e, linewise_media::MediaError::Cancelled) {
-                                ProviderError::Cancelled
-                            } else {
-                                missing("alignment audio cannot be read")
-                            }
-                        })?;
-                    if hash != request.source_hash {
-                        return Err(missing("alignment audio content changed"));
-                    }
-                    if !config.python_executable.is_file() || !config.model_path.is_file() {
-                        return Err(missing("local alignment runtime/model is not installed"));
-                    }
-                    if let Some(expected) = model_hash {
-                        let actual = file_sha256(&config.model_path, &control)
-                            .map_err(|_| missing("alignment model cannot be verified"))?;
-                        if actual != expected {
-                            return Err(missing("alignment model content changed"));
-                        }
-                    }
-                    let runtime = CtcAlignmentRuntime {
-                        python_executable: config.python_executable,
-                        model_path: config.model_path,
-                        job_root: config.job_root,
-                    };
-                    runtime
-                        .align_segments_raw(
-                            std::path::Path::new(&request.audio_path),
-                            &request.sentences,
-                            &request.language,
-                            &control,
-                        )
-                        .map_err(|e| {
-                            if matches!(e, linewise_media::MediaError::Cancelled) {
-                                ProviderError::Cancelled
-                            } else {
-                                ProviderError::Ambiguous {
-                                    task_ref: task_ref.clone(),
-                                }
-                            }
-                        })
-                })();
-                let _ = tx.send(result);
-            })
-            .map_err(|_| missing("cannot start local alignment worker"))?;
-        rx.await.map_err(|_| ProviderError::Ambiguous {
-            task_ref: task_id.to_owned(),
-        })?
+    async fn send(&self, _task_id: &str, _bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        // Keep the original identity and saved-response decoder; do not silently
+        // reinterpret an old UUID with a new model or start a Python runtime.
+        Err(missing("legacy Python alignment is read-only; import an OMP ONNX model and submit native text alignment"))
     }
     fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
@@ -279,10 +198,7 @@ where
                 }
                 let model_hash = match (&audio, &worker_config) {
                     (Some(audio), Some(config))
-                        if language_supported
-                            && audio.is_file()
-                            && config.python_executable.is_file()
-                            && config.model_path.is_file() =>
+                        if language_supported && audio.is_file() && config.model_path.is_file() =>
                     {
                         file_sha256(&config.model_path, &worker_control).ok()
                     }
@@ -440,8 +356,20 @@ pub(crate) fn attach_text_media(
     let previous = app
         .media_assets(&result.material_id)
         .map_err(|e| e.to_string())?;
+    let acoustic_matches = match previous.as_ref() {
+        Some(assets) if assets.acoustic_boundaries.is_some() => {
+            assets.acoustic_media_identity.as_ref()
+                == Some(&crate::media::acoustic_identity_with_pcm_hash(
+                    app,
+                    &result.material_id,
+                    pcm_hash.to_owned(),
+                )?)
+        }
+        _ => true,
+    };
     let reusable = previous.as_ref().is_some_and(|assets| {
-        assets.contract.source_pcm_samples == info.frames
+        acoustic_matches
+            && assets.contract.source_pcm_samples == info.frames
             && assets.contract.sample_rate_hz == info.sample_rate_hz
             && assets.contract.mute_spans == plan
             && file_sha256(std::path::Path::new(&assets.raw_audio_path), &control)

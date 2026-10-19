@@ -1,0 +1,155 @@
+{
+  "source_head": "6899074360b62905239049d14ed88c6acec8af90",
+  "branch": "codex/native-release-preview",
+  "original_exec_session": 54614,
+  "actual_exit": 0,
+  "start_utc": "2026-10-19T06:16:40.8647248+10:00",
+  "end_utc": "2026-10-19T06:33:10.6575286+10:00",
+  "source_inputs": 1130,
+  "source_changes": [],
+  "literal_includes": 87,
+  "external_runtime_inputs_unchanged": true,
+  "flutter": {
+    "concurrency": 2,
+    "pub_actual_exit": 0,
+    "tests_passed": 234,
+    "analyze_report_seconds": 167.3,
+    "test_actual_exit": 0,
+    "analyze_actual_exit": 0,
+    "tests_failed": 0,
+    "tests_skipped": 32
+  },
+  "windows_build_report_seconds": 477.0,
+  "package_step_seconds": 721.7821035,
+  "installer_actual_exit": 0,
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-68990743.zip",
+      "bytes": 142781298,
+      "sha256": "1276aa4f08bceda9a92cfa7b68ccbdb94951b5494a0681c612c2c629c48a22a1"
+    },
+    {
+      "name": "OMP-geek-windows-x64-68990743-setup.exe",
+      "bytes": 121024114,
+      "sha256": "ec6bf951b4852bb81ef22738eb8088251aa4e76edd4d30f7f5ef7c2afe49cf51"
+    }
+  ],
+  "artifact_directory": "target/geek-release",
+  "readme": "target/geek-release/README-schema20-independent-preview.md",
+  "unpacked_check": {
+    "files": 65,
+    "all_release_files_sha_equal": true,
+    "pe_actual_exit": 0,
+    "unpacked": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-preview-unpacked-68990743"
+  },
+  "assembled_ffi_sha256": "ab1e5b4192fa90846c8748f47e7c9898999ab788b423f017afee00bc09a25e91",
+  "initial_ffi_precompile_sha256": "e31b7260f2c38deb8d396b8643880b14f5efec41e5bc56c602b03e2b4dca3c4e",
+  "ffi_recompiled_in_flutter": true,
+  "ffi_recompile_reason": "Cargokit canonical manifest path C:/... differs from initial U:/...; final package uses newly built canonical-path DLL",
+  "offline": true,
+  "single_cargo_job": true,
+  "windows_preparation_disk_bytes": 2133986104,
+  "disk_budget_bytes": 4294967296,
+  "carried_rust_evidence": {
+    "ignored": 18,
+    "alias_followup_source": "0ff32eedaa41f967cce296f5d2533fbb00c490fb",
+    "full_workspace_source": "9c953d5fd23f9f397d1cd76a0541fa14aa77d1ec",
+    "passed": 803,
+    "failed": 0,
+    "workspace_alltargets_allfeatures_strict_actual_exit": 0,
+    "native_alignment_passed": 8,
+    "strict_failed_then": "test-only type_complexity",
+    "full_workspace_repeated": false
+  },
+  "scope": {
+    "user_database_opened": false,
+    "distribution_approval": false,
+    "main_merged": false,
+    "installed": false,
+    "natural_model_quality_or_manual_listening_proved": false,
+    "cloud_called": false,
+    "runtime_python_required": false,
+    "app_started": false,
+    "first_release_replaced": false,
+    "independent_preview": true,
+    "models_run": false,
+    "schema": 20
+  },
+  "evidence": [
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/prepared-inputs.json",
+      "sha256": "c420ca921acbc059ed77044d031ae509e54f04c796397d642dae2856ebb84869",
+      "bytes": 186261
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/inputs-after.json",
+      "sha256": "c420ca921acbc059ed77044d031ae509e54f04c796397d642dae2856ebb84869",
+      "bytes": 186261
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/compile-includes.json",
+      "sha256": "ee36449d9bed1932d35a0f8cda688f5985862a503be4590de14d1d1dbfe1e40c",
+      "bytes": 19283
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/external-inputs.json",
+      "sha256": "998d7a041c1a85c168a6eeeedf2fd23fd8dc09ac3de897f8ad4bfd3dfd696a35",
+      "bytes": 2088
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/cache-preparation.json",
+      "sha256": "546eac9a317f461de9963d8629df3d7c00d9e06fc5b5341ab3eddfc8fab3be67",
+      "bytes": 2819
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/ffi-precompile-result.json",
+      "sha256": "7d9f063ae8a94402b4243f78b92d78725d8d3c07d364f1144a4d5f7aa49f096c",
+      "bytes": 864
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/ffi-precompile.log",
+      "sha256": "a170f2046c98ccf78a02296f7156353ba3519404cf93dd8ee012c36b8701a33a",
+      "bytes": 970
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/flutter-pub.log",
+      "sha256": "aa7952192cd5c8456e3e7d5010372bec1e33603bd47f8915b73ef1c2f9253f33",
+      "bytes": 619
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/flutter-analyze.log",
+      "sha256": "c9b0b3304947eeb90733acf63ff1e2df264d790c8cdd73f6d2feaa0274e51b16",
+      "bytes": 100
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/flutter-test.log",
+      "sha256": "ce9688f4c7785716c101693f6b3af6cd7ca0aff173358371a381a3d552d1b3d4",
+      "bytes": 43606
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/windows-package.log",
+      "sha256": "e09e7fce1b1d64ccf1f8e67d0deb385d0417270fd6f274a75520c850daf68d7e",
+      "bytes": 47345
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/windows-preview-result.json",
+      "sha256": "b20b9cc0a0633144b2a0da0f2c1b5ba181035aa140a334ed923c2b952380a6e2",
+      "bytes": 3083
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/unpacked-pe-proof.json",
+      "sha256": "87e230afcfdeeaf3eb9291188d2645ed1ea0e7c1a2a9fe5b2a2f27f4ff7d3c43",
+      "bytes": 20390
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/unpacked-file-identities.json",
+      "sha256": "73a854aaa7a8853db14e2ba379dfbee31a7981d7d3d44e9500285149a56a25b2",
+      "bytes": 11091
+    },
+    {
+      "path": "target/native-preview-windows-preparation-20261019-01/unpacked-check.json",
+      "sha256": "a593c6df6630a79b414120096552fa236ddc5cb659b6a3d3bb8bd83e6e3ad11f",
+      "bytes": 207
+    }
+  ]
+}

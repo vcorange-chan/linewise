@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+> 独立整合目录：D:/Projects/Linewise-integration-20261020；分支codex/native-integration-20261020。以下已发布状态沿用master；本目录新增原生能力尚待组合回归，不代表已安装客户端升级。整合记录见validation/tasks/native-integration-20261020.md。
+
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
 - **Android视频专项用户签收，53/65=81.5%。** 设备重新连接后，已装APK仍8d/D109…504df。视频/VTT各传一次SHA同；SAF首次空目录经两文件MediaScanner刷新恢复，正常选择媒体+字幕→任务21完成→打开两句结果/媒体就绪/学习白板画面。用户确认两句画面声音正常，以及第2句Mode往返直接播放全部正常；最后只读UI在第1句逐句暂停，照实记录，不伪称自动证明第2句终态。结合Windows既有实际视频+clean轨90分钟证据关闭两端视频项，正式`validation/android-video-device-20261020-01.json`。没有新APK、ASR或设置修改；字幕既有文字流程调用未独立计数，四条历史待确认请求未动。6f57dc9豆包源码补漏仍未进已装包。

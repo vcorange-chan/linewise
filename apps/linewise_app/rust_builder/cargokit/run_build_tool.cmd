@@ -3,6 +3,9 @@ setlocal
 
 setlocal ENABLEDELAYEDEXPANSION
 
+set "CARGOKIT_PUB_OFFLINE_ARG="
+if "%CARGOKIT_OFFLINE%"=="1" set "CARGOKIT_PUB_OFFLINE_ARG=--offline"
+
 SET BASEDIR=%~dp0
 
 if not exist "%CARGOKIT_TOOL_TEMP_DIR%" (
@@ -77,7 +80,7 @@ REM There is no CUR_PACKAGE_INFO it was renamed in previous step to %PREV_PACKAG
 REM which means  we need to do pub get and precompile
 if not exist "%PRECOMPILED%" (
     echo Running pub get in "%cd%"
-    "%DART%" pub get --no-precompile
+    "%DART%" pub get --no-precompile %CARGOKIT_PUB_OFFLINE_ARG%
     if errorlevel 1 exit /b !ERRORLEVEL!
     "%DART%" compile kernel bin/build_tool_runner.dart
     if errorlevel 1 exit /b !ERRORLEVEL!
@@ -88,7 +91,7 @@ SET BUILD_TOOL_RESULT=%ERRORLEVEL%
 
 REM 253 means invalid snapshot version.
 If %BUILD_TOOL_RESULT% equ 253 (
-    "%DART%" pub get --no-precompile
+    "%DART%" pub get --no-precompile %CARGOKIT_PUB_OFFLINE_ARG%
     if errorlevel 1 exit /b !ERRORLEVEL!
     "%DART%" compile kernel bin/build_tool_runner.dart
     if errorlevel 1 exit /b !ERRORLEVEL!

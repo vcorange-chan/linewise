@@ -51,6 +51,8 @@ pub struct TextAlignmentResponse {
     pub status: TextAlignmentStatus,
     pub subtitle: Option<Subtitle>,
     pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_boundaries: Option<linewise_core::acoustic_boundary::AcousticBoundaries>,
 }
 /// Internal caller policy, deliberately absent from all request/fingerprint DTOs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

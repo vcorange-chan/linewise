@@ -137,6 +137,8 @@ class WorkspaceController extends ChangeNotifier {
     'local_alignment_model_path',
     'android_alignment_model_path',
   );
+  String get localAcousticModelPath =>
+      preferences['local_acoustic_model_path'] as String? ?? '';
   String _localModelPath(String key, String oldAndroidKey) {
     if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
     return Platform.isAndroid
@@ -629,6 +631,8 @@ class WorkspaceController extends ChangeNotifier {
             'native_alignment_config': {
               'model_path': localAlignmentModelPath,
               'job_root': '${root.path}/alignment',
+              if (localAcousticModelPath.isNotEmpty)
+                'acoustic': {'model_path': localAcousticModelPath},
               if (Platform.isWindows)
                 'decode': {
                   'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',

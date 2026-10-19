@@ -434,9 +434,18 @@ impl NativeStageRepo for SqliteStores {
             }
             linewise_core::native_stage::NativeStageOperation::Transcribe {
                 pcm, model, ..
-            }
-            | linewise_core::native_stage::NativeStageOperation::Align { pcm, model, .. } => {
-                pcm.path == output_path || model.path == output_path
+            } => pcm.path == output_path || model.path == output_path,
+            linewise_core::native_stage::NativeStageOperation::Align {
+                pcm,
+                model,
+                acoustic,
+                ..
+            } => {
+                pcm.path == output_path
+                    || model.path == output_path
+                    || acoustic
+                        .as_ref()
+                        .is_some_and(|a| a.model.path == output_path)
             }
         };
         if overwrites_input {

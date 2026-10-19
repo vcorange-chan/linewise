@@ -37,6 +37,7 @@ $ffprobeFile = Existing-File $FFprobe 'FFprobe executable'
 $nativeSources = @()
 $sourceIdentity = [ordered]@{}
 $ortVersion = $null
+$ortIdentity = $null
 if ($IncludeLocalModels) {
     if (!$WhisperSourceDir -or !$NativeBuildDir -or !$OnnxRuntime -or !$VCRuntimeDirectory) {
         throw 'IncludeLocalModels requires WhisperSourceDir, NativeBuildDir, OnnxRuntime and VCRuntimeDirectory.'
@@ -52,8 +53,8 @@ if ($IncludeLocalModels) {
     $crtNames = @('MSVCP140.dll', 'MSVCP140_1.dll', 'VCRUNTIME140.dll', 'VCRUNTIME140_1.dll')
     $crt = [ordered]@{}
     foreach ($name in $crtNames) { $crt[$name] = Existing-File (Join-Path $crtRoot $name) "Release CRT $name" }
-    $ortVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($ort).ProductVersion
-    if ($ortVersion -and $ortVersion -notmatch '^1\.22\.0(?:[.\s+-]|$)') { throw 'Use ONNX Runtime 1.22.0 to match the bundled runtime notices.' }
+    $ortIdentity = & (Join-Path $PSScriptRoot 'resolve-windows-onnx-runtime.ps1') -OnnxRuntime $ort
+    $ortVersion = $ortIdentity.windows_product_version
     $noticeRoot = Join-Path $repo 'crates/linewise-media/android/licenses'
     $whisperNotice = Existing-File (Join-Path $noticeRoot 'whisper.cpp-LICENSE.txt') 'Whisper MIT notice'
     $ortLicense = Existing-File (Join-Path $noticeRoot 'onnxruntime-1.22.0/LICENSE.txt') 'ONNX Runtime license'
@@ -131,6 +132,7 @@ $result = [ordered]@{
     setup_rust_target = 'x86_64-pc-windows-msvc'
     setup_crt_static = $true
     onnxruntime_product_version = $ortVersion
+    onnxruntime_distribution = $ortIdentity
     sources = $sourceIdentity
     files = $files
     ffmpeg_source_correspondence_confirmed = $false

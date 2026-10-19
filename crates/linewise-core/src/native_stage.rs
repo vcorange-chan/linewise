@@ -53,6 +53,8 @@ pub enum NativeStageOperation {
     Align {
         pcm: NativeFileRef,
         model: NativeFileRef,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        acoustic: Option<NativeAcousticConfig>,
         sentences: Vec<String>,
         language: String,
     },
@@ -76,11 +78,15 @@ impl NativeStageOperation {
             Self::Align {
                 pcm,
                 model,
+                acoustic,
                 sentences,
                 language,
             } => {
                 pcm.validate()
                     && model.validate()
+                    && acoustic
+                        .as_ref()
+                        .is_none_or(|a| a.model.validate() && a.policy.validate().is_ok())
                     && label(language, 128)
                     && !sentences.is_empty()
                     && sentences.iter().all(|s| !s.trim().is_empty())
@@ -93,6 +99,14 @@ impl NativeStageOperation {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeAcousticConfig {
+    pub model: NativeFileRef,
+    #[serde(default)]
+    pub policy: crate::acoustic_boundary::BoundaryPolicy,
+}
+
 /// Immutable admission identity, separate from the sealed original source
 /// copies and from artifacts. A model reference never claims it was loaded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,10 +114,17 @@ impl NativeStageOperation {
 pub struct NativeAlignmentBinding {
     pub model: NativeFileRef,
     pub recipe_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic: Option<NativeAcousticConfig>,
 }
 impl NativeAlignmentBinding {
     pub fn validate(&self) -> bool {
-        self.model.validate() && hash(&self.recipe_hash)
+        self.model.validate()
+            && hash(&self.recipe_hash)
+            && self
+                .acoustic
+                .as_ref()
+                .is_none_or(|a| a.model.validate() && a.policy.validate().is_ok())
     }
 }
 /// This hash binds the exact stage input, not the existing business/provider
@@ -420,6 +441,45 @@ impl NativeStageRecord {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_acoustic_model_preserves_legacy_bytes_and_changes_new_request_identity() {
+        let file = NativeFileRef {
+            path: "private/input".into(),
+            sha256: content_hash(b"input"),
+            byte_len: 5,
+        };
+        let file_json = serde_json::to_string(&file).unwrap();
+        let legacy = format!(
+            r#"{{"kind":"align","pcm":{file_json},"model":{file_json},"sentences":["Original."],"language":"en"}}"#
+        );
+        let operation: NativeStageOperation = serde_json::from_str(&legacy).unwrap();
+        assert_eq!(serde_json::to_vec(&operation).unwrap(), legacy.as_bytes());
+        let mut request = NativeStageRequest::new(content_hash(b"align"), operation).unwrap();
+        let hash = request.request_hash.clone();
+        if let NativeStageOperation::Align { acoustic, .. } = &mut request.operation {
+            *acoustic = Some(NativeAcousticConfig {
+                model: file,
+                policy: Default::default(),
+            });
+        }
+        assert!(request.validate().is_err());
+        let new = NativeStageRequest::new(request.stage_id, request.operation).unwrap();
+        assert_ne!(new.request_hash, hash);
+        let mut changed = new.operation.clone();
+        if let NativeStageOperation::Align {
+            acoustic: Some(acoustic),
+            ..
+        } = &mut changed
+        {
+            acoustic.policy.preferred_padding_ms = 120;
+        }
+        assert_ne!(
+            new.request_hash,
+            NativeStageRequest::new(new.stage_id, changed)
+                .unwrap()
+                .request_hash
+        );
+    }
     #[test]
     fn state_machine_does_not_infer_stop_from_cancel_raw_or_recovery() {
         use NativeStageEvent as E;

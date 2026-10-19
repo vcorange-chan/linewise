@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "package": "onnxruntime",
+  "version": "1.22.0",
+  "platform": "windows-x64-cpu",
+  "archive": "onnxruntime-1.22.0-cp312-cp312-win_amd64.whl",
+  "archive_sha256": "c0d534a43d1264d1273c2d4f00a5a588fa98d21117a3345b7104fa0bbcaadb9a",
+  "member": "onnxruntime/capi/onnxruntime.dll",
+  "dll_sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+  "windows_product_version": "1.22.20250508.5.f217402",
+  "provenance": "Existing Microsoft ONNX Runtime 1.22.0 distribution; archive metadata and member hash verified locally. The DLL, not the Python package, is shipped.",
+  "api_validation": "ORT API 22 loaded by pinned ort crate; real native CTC and Silero runs recorded in validation/native-offline-next-real-model-20261019-01.json"
+}

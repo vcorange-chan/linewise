@@ -696,6 +696,23 @@ Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
   );
 }
 
+Future<String?> pickPrivateAcousticModel(WorkspaceController workspace) async {
+  final selected = await _pickSupportedFile(['onnx'], androidAny: true);
+  if (selected == null) return null;
+  return importLocalAlignmentModel(
+    bytes: selected.readAsByteStream(),
+    folder: Directory('${workspace.root.path}/models'),
+    filename: selected.name,
+    version: _uuid.v7(),
+    expectedBytes: selected.lengthSync(),
+    validate: (file) async {
+      await workspace.api.query({
+        'inspect_silero_model': {'path': file.path},
+      });
+    },
+  );
+}
+
 Future<PlatformFile?> _pickSupportedFile(
   List<String> extensions, {
   required bool androidAny,

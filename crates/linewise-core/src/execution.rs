@@ -91,6 +91,12 @@ pub struct ReadingDraft {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaAssets {
+    /// Local projection identity, sealed only after checking the saved Align
+    /// artifact and its PCM. Not part of the model response or request identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_media_identity: Option<AcousticMediaIdentity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_boundaries: Option<crate::acoustic_boundary::AcousticBoundaries>,
     #[serde(default)]
     pub source_media_path: Option<String>,
     pub material_id: String,
@@ -98,6 +104,20 @@ pub struct MediaAssets {
     pub clean_audio_path: String,
     pub rendered_sha256: String,
     pub contract: crate::mute::ProcessedAudioContract,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AcousticMediaIdentity {
+    pub pcm_sha256: String,
+    pub material_evidence_hash: String,
+}
+impl AcousticMediaIdentity {
+    pub fn validate(&self) -> bool {
+        [&self.pcm_sha256, &self.material_evidence_hash]
+            .iter()
+            .all(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+    }
 }
 
 /// 一次请求身份内的最后持久步骤，响应引用必须由真实字节验证。

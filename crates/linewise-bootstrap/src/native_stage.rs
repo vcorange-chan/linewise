@@ -629,8 +629,19 @@ fn retry_persistence<T>(
 fn inputs(operation: &NativeStageOperation) -> Vec<&NativeFileRef> {
     match operation {
         NativeStageOperation::Decode { source } => vec![source],
-        NativeStageOperation::Transcribe { pcm, model, .. }
-        | NativeStageOperation::Align { pcm, model, .. } => vec![pcm, model],
+        NativeStageOperation::Transcribe { pcm, model, .. } => vec![pcm, model],
+        NativeStageOperation::Align {
+            pcm,
+            model,
+            acoustic,
+            ..
+        } => {
+            let mut files = vec![pcm, model];
+            if let Some(acoustic) = acoustic {
+                files.push(&acoustic.model);
+            }
+            files
+        }
     }
 }
 fn identify(path: &Path) -> Result<NativeFileRef, NativeDriverError> {

@@ -1,0 +1,86 @@
+{
+  "started_utc": "2026-10-19T05:39:20.9865601+10:00",
+  "finished_utc": "2026-10-19T05:39:30.9378236+10:00",
+  "source_head": "a5cd5acab594a2a433e7bcc502bb032127fa7990",
+  "source_count": 1127,
+  "source_changes": [],
+  "cargo_cache": "C:/Users/1/Documents/OMP/working/native-media-preservation/target/native-media-preservation-check-20261019-01/cargo",
+  "cargo_jobs": 1,
+  "test_threads": 2,
+  "cleared_test_environment_names": [],
+  "no_models_or_external_service_credentials": true,
+  "steps": [
+    {
+      "name": "integrated-prepare",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "linewise-bootstrap",
+        "--offline",
+        "--all-features",
+        "--test",
+        "native_alignment",
+        "integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_native_acoustics",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 9.1646521,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-release-preview\\target\\native-release-preview-full-rust-20261019-03\\integrated-prepare.log"
+    }
+  ],
+  "actual_exit_code": 0,
+  "original_exec_handle": 64975,
+  "actual_wrapper_exit_code": 0,
+  "status": "single_integrated_control_passed_workspace_and_strict_pending",
+  "test_counts": {
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 7,
+    "passed": 1
+  },
+  "fixture_only_change": "Three-word 1/3 deletion correctly failed the existing >20% guard; fixture now uses the already accepted five-word 1/5 example. Production guard and media behavior unchanged.",
+  "checks": [
+    "Saved declared Native Align raw is verified and sealed with PCM/Material identity.",
+    "Actual shared Prepare calls declared rewrite, independent verify and translate; valid grounded Um deletion changes clean.",
+    "Media tail fails after semantic evidence was saved; same UUID after normal close/new owner repairs only media with original model/source files removed.",
+    "Original PCM/Material/native stage/raw response records and playback ranges/50ms bookmark retained; no additional semantic or Align calls."
+  ],
+  "limits": [
+    "Declared provider/VAD fixture, actual SQLite/PCM IO; no real neural models/cloud/hearing.",
+    "No full workspace, strict, SDK, package or installation has run for this preview yet.",
+    "No mainline merge; delivered first-release packages unchanged by this task."
+  ],
+  "proof_hashes": [
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\run.ps1",
+      "sha256": "70e84dd1172a43c4ef31547df74c82a4444841d837b9cc9e7ade82e18cf59faa"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\preparation.json",
+      "sha256": "ee5ddb831ca9868065986f442765e2510f13cf30bcd95ae44b7023a01f2a17df"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\prepared-inputs.json",
+      "sha256": "79c2b7c09bb10b57d94efe067d3d427bad682e21ac8741f5973cb79ad4662e97"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\compile-includes.json",
+      "sha256": "ee36449d9bed1932d35a0f8cda688f5985862a503be4590de14d1d1dbfe1e40c"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\inputs-after.json",
+      "sha256": "79c2b7c09bb10b57d94efe067d3d427bad682e21ac8741f5973cb79ad4662e97"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\result.json",
+      "sha256": "cb3fe0d8eb2baa3c05514f53d80b14f112a45f831c31c84964f36d1299f80563"
+    },
+    {
+      "path": "target\\native-release-preview-full-rust-20261019-03\\integrated-prepare.log",
+      "sha256": "1185d15d62043c7afc7f1f6b4ea9fd4d378b3b2c499a9811d53b02db58813470"
+    }
+  ]
+}

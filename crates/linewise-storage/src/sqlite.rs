@@ -60,7 +60,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 19 {
+        if version > 20 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -233,6 +233,13 @@ impl SqliteStores {
                 }
             }
             tx.pragma_update(None, "user_version", 19).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 20 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0020.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 20).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -501,6 +508,24 @@ impl MaterialRepo for SqliteStores {
                 .all(|b| b.is_ascii_hexdigit())
         {
             return Err(corrupt("invalid rendered media proof"));
+        }
+        if let Some(boundaries) = &assets.acoustic_boundaries {
+            boundaries
+                .validate(
+                    assets
+                        .contract
+                        .source_pcm_samples
+                        .saturating_mul(1000)
+                        .div_ceil(u64::from(assets.contract.sample_rate_hz)),
+                )
+                .map_err(corrupt)?;
+        }
+        if assets
+            .acoustic_media_identity
+            .as_ref()
+            .is_some_and(|identity| assets.acoustic_boundaries.is_none() || !identity.validate())
+        {
+            return Err(corrupt("invalid acoustic media identity"));
         }
         self.lock()?.execute("INSERT INTO material_media(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![assets.material_id,serde_json::to_string(assets).map_err(corrupt)?]).map_err(io)?;
         Ok(())

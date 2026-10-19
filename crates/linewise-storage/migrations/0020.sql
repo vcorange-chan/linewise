@@ -1,0 +1,4 @@
+-- Persisted JSON contracts now permit acoustic model bindings and independent
+-- playback ranges. Existing rows/requests/raw stay byte-for-byte unchanged.
+-- The version bump makes an older client reject this database before it can
+-- read a newer deny_unknown_fields JSON shape; no data rewrite is needed.

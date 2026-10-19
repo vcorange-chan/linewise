@@ -39,6 +39,8 @@ pub struct AlignmentResponse {
     pub status: AlignmentStatus,
     pub subtitle: Option<Subtitle>,
     pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_boundaries: Option<linewise_core::acoustic_boundary::AcousticBoundaries>,
 }
 impl CtcAlignmentRuntime {
     /// Capability of the explicitly installed LS960 adapter, with zero IO.
@@ -133,6 +135,34 @@ pub fn parse_alignment_response(
     language: &str,
 ) -> Result<AlignmentResponse> {
     let response: AlignmentResponse = serde_json::from_slice(raw)?;
+    if let Some(boundaries) = &response.acoustic_boundaries {
+        let subtitle = response
+            .subtitle
+            .as_ref()
+            .ok_or(MediaError::Invalid("acoustic ranges have no alignment"))?;
+        if boundaries.sentences.len() != subtitle.cues.len()
+            || boundaries
+                .sentences
+                .iter()
+                .zip(&subtitle.cues)
+                .any(|(range, cue)| {
+                    range.evidence.start_ms != cue.start_ms || range.evidence.end_ms != cue.end_ms
+                })
+        {
+            return Err(MediaError::Invalid(
+                "acoustic ranges changed alignment evidence",
+            ));
+        }
+        boundaries
+            .validate(
+                subtitle
+                    .cues
+                    .last()
+                    .map_or(0, |cue| cue.end_ms)
+                    .saturating_add(boundaries.policy.maximum_padding_ms),
+            )
+            .map_err(MediaError::Invalid)?;
+    }
     match response.status {
         AlignmentStatus::Aligned => {
             let subtitle = response.subtitle.as_ref().ok_or(MediaError::Invalid(

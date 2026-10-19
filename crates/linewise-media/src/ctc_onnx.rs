@@ -1,6 +1,6 @@
 //! Explicit, dynamically loaded ORT CTC adapter. Never downloads a runtime or
 //! model. `inspect_model` does not load ORT or allocate a model-sized buffer.
-//! Existing Python alignment remains the default and retains its identity.
+//! Native execution and legacy Python replay retain distinct identities.
 use crate::{
     alignment::{AlignmentResponse, AlignmentStatus},
     ctc,
@@ -480,7 +480,10 @@ pub fn inspect_model(path: &Path, expected_hash: Option<&str>) -> Result<Inspect
         || input.dimensions != [Some(1), None]
         || output.name != "logits"
         || output.element_type != 1
-        || output.dimensions != [Some(1), None, Some(29)]
+        || !matches!(
+            output.dimensions.as_slice(),
+            [None | Some(1), None, Some(29)]
+        )
     {
         return invalid("ctc_onnx_incompatible_io");
     }
@@ -527,6 +530,128 @@ pub fn decoder_identity() -> String {
     format!("{DECODER_RECIPE_VERSION}:{}", sha(include_bytes!("ctc.rs")))
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct InspectedSileroModel {
+    pub format: &'static str,
+    pub model_sha256: String,
+    pub model_bytes: u64,
+}
+/// Reuses the bounded ONNX container reader. Import checks do not initialize ORT.
+/// Operator support/actual probability shape are checked only by explicit use.
+pub fn inspect_silero_model(
+    path: &Path,
+    expected_hash: Option<&str>,
+) -> Result<InspectedSileroModel> {
+    if expected_hash.is_some_and(|hash| !is_sha(hash)) {
+        return invalid("silero_invalid_expected_sha256");
+    }
+    let mut file = File::open(path)?;
+    let bytes = file.metadata()?.len();
+    if bytes == 0 || bytes > 32 * 1024 * 1024 {
+        return invalid("silero_model_size_unsupported");
+    }
+    let (mut graph, mut ir, mut opset) = (None, None, None);
+    fields(&mut file, 0, bytes, |file, field| {
+        match field.number {
+            1 if field.wire == 0 && ir.replace(field.value).is_some() => {
+                return invalid("silero_duplicate_ir");
+            }
+            7 if field.wire == 2 && graph.replace((field.start, field.end)).is_some() => {
+                return invalid("silero_duplicate_graph");
+            }
+            8 if field.wire == 2 => {
+                if opset.is_some() {
+                    return invalid("silero_multiple_opsets_unsupported");
+                }
+                let (mut domain, mut version) = (String::new(), None);
+                fields(file, field.start, field.end, |file, value| {
+                    match value.number {
+                        1 => domain = text(file, value)?,
+                        2 if value.wire == 0 => version = Some(value.value),
+                        _ => return invalid("silero_invalid_opset"),
+                    }
+                    Ok(())
+                })?;
+                if !domain.is_empty() || !matches!(version, Some(16 | 17)) {
+                    return invalid("silero_unsupported_opset");
+                }
+                opset = version;
+            }
+            20 | 25 => return invalid("silero_training_or_functions_unsupported"),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    if !matches!(ir, Some(7..=10)) || opset.is_none() {
+        return invalid("silero_unsupported_ir_or_opset");
+    }
+    let (start, end) = graph.ok_or(OnnxCtcError::Invalid("silero_graph_missing"))?;
+    scan_tensors(&mut file, start, end, Container::Graph, 0)?;
+    let (mut inputs, mut outputs) = (BTreeMap::new(), BTreeMap::new());
+    fields(&mut file, start, end, |file, field| {
+        if field.number == 11 || field.number == 12 {
+            if field.wire != 2 {
+                return invalid("silero_invalid_graph_io");
+            }
+            let tensor = tensor_descriptor(file, field.start, field.end)?;
+            let values = if field.number == 11 {
+                &mut inputs
+            } else {
+                &mut outputs
+            };
+            if values.insert(tensor.name.clone(), tensor).is_some() {
+                return invalid("silero_duplicate_io");
+            }
+        }
+        Ok(())
+    })?;
+    fn descriptor(
+        values: &BTreeMap<String, TensorDescriptor>,
+        name: &str,
+        element_type: u64,
+        dims: &[u64],
+    ) -> bool {
+        values.get(name).is_some_and(|tensor| {
+            tensor.element_type == element_type
+                && tensor.dimensions.len() == dims.len()
+                && tensor
+                    .dimensions
+                    .iter()
+                    .zip(dims)
+                    .all(|(actual, expected)| actual.is_none_or(|actual| actual == *expected))
+        })
+    }
+    if inputs.len() != 3
+        || outputs.len() != 2
+        || !descriptor(&inputs, "input", 1, &[1, 576])
+        || !descriptor(&inputs, "state", 1, &[2, 1, 128])
+        || !descriptor(&inputs, "sr", 7, &[])
+        || !descriptor(&outputs, "output", 1, &[1, 1])
+        || !descriptor(&outputs, "stateN", 1, &[2, 1, 128])
+    {
+        return invalid("silero_incompatible_io");
+    }
+    file.seek(SeekFrom::Start(0))?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    let model_sha256 = format!("{:x}", digest.finalize());
+    if expected_hash.is_some_and(|hash| !hash.eq_ignore_ascii_case(&model_sha256)) {
+        return invalid("silero_model_identity_changed");
+    }
+    Ok(InspectedSileroModel {
+        format: "silero-onnx-16k-recurrent-v1",
+        model_sha256,
+        model_bytes: bytes,
+    })
+}
+
 #[derive(Default, Clone)]
 pub struct CtcCancellation {
     inner: Arc<CancellationInner>,
@@ -543,6 +668,9 @@ impl CtcCancellation {
     pub fn is_cancelled(&self) -> bool {
         self.inner.requested.load(Ordering::Acquire)
     }
+    pub(crate) fn shared_flag(&self) -> Arc<AtomicBool> {
+        self.inner.requested.clone()
+    }
     /// Only requests termination. The caller must still wait for align/open to
     /// return and for Session ownership to be dropped before claiming native exit.
     pub fn cancel(&self) -> Result<()> {
@@ -557,14 +685,14 @@ impl CtcCancellation {
         }
         Ok(())
     }
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.is_cancelled() {
             Err(OnnxCtcError::Cancelled)
         } else {
             Ok(())
         }
     }
-    fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
+    pub(crate) fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
         let mut guard = self
             .inner
             .active
@@ -578,7 +706,7 @@ impl CtcCancellation {
         Ok(RunRegistration { cancel: self })
     }
 }
-struct RunRegistration<'a> {
+pub(crate) struct RunRegistration<'a> {
     cancel: &'a CtcCancellation,
 }
 impl Drop for RunRegistration<'_> {
@@ -607,6 +735,41 @@ struct RuntimeBinding {
     ready: bool,
 }
 static LOADED_RUNTIME: OnceLock<Mutex<Option<RuntimeBinding>>> = OnceLock::new();
+/// CTC and VAD share one process-wide explicitly selected native library.
+pub(crate) fn initialize_runtime(library: &Path) -> Result<String> {
+    let (path, runtime_sha256) = resolve_runtime_library(library)?;
+    let text = path
+        .to_str()
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
+    let mut selected = LOADED_RUNTIME
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
+    if selected
+        .as_ref()
+        .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
+    {
+        return invalid("ctc_onnx_runtime_already_bound_to_other_library");
+    }
+    if selected.as_ref().is_some_and(|old| !old.ready) {
+        return invalid("ctc_onnx_runtime_initialization_previously_failed");
+    }
+    if selected.is_none() {
+        *selected = Some(RuntimeBinding {
+            path: path.clone(),
+            runtime_sha256: runtime_sha256.clone(),
+            ready: false,
+        });
+        let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
+            .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
+            .map_err(ort_error)?;
+        if !committed {
+            return invalid("ctc_onnx_runtime_initialized_outside_adapter");
+        }
+        selected.as_mut().unwrap().ready = true;
+    }
+    Ok(runtime_sha256)
+}
 impl OnnxCtcRuntime {
     /// Cancellation before open performs zero model/runtime IO; during synchronous
     /// ORT construction it is observed after construction, then Session is dropped.
@@ -617,41 +780,7 @@ impl OnnxCtcRuntime {
         }
         let model = inspect_model(&config.model_path, Some(&config.expected_model_sha256))?;
         cancel.check()?;
-        let (path, runtime_sha256) = resolve_runtime_library(&config.runtime_library)?;
-        let text = path
-            .to_str()
-            .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
-        {
-            let mut selected = LOADED_RUNTIME
-                .get_or_init(|| Mutex::new(None))
-                .lock()
-                .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
-            if selected
-                .as_ref()
-                .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
-            {
-                return invalid("ctc_onnx_runtime_already_bound_to_other_library");
-            }
-            if selected.as_ref().is_some_and(|old| !old.ready) {
-                return invalid("ctc_onnx_runtime_initialization_previously_failed");
-            }
-            if selected.is_none() {
-                // ort rc10's dynamic loader may panic for missing symbols/version mismatch.
-                // Catch at this explicit load boundary; do not let it escape the native port.
-                *selected = Some(RuntimeBinding {
-                    path: path.clone(),
-                    runtime_sha256: runtime_sha256.clone(),
-                    ready: false,
-                });
-                let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
-                    .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
-                    .map_err(ort_error)?;
-                if !committed {
-                    return invalid("ctc_onnx_runtime_initialized_outside_adapter");
-                }
-                selected.as_mut().unwrap().ready = true;
-            }
-        }
+        let runtime_sha256 = initialize_runtime(&config.runtime_library)?;
         cancel.check()?;
         let session = Session::builder()
             .map_err(ort_error)?
@@ -669,16 +798,20 @@ impl OnnxCtcRuntime {
         {
             return invalid("ctc_onnx_runtime_io_mismatch");
         }
-        for (kind, expected) in [
-            (&session.inputs[0].input_type, vec![1, -1]),
-            (&session.outputs[0].output_type, vec![1, -1, 29]),
+        for (kind, output) in [
+            (&session.inputs[0].input_type, false),
+            (&session.outputs[0].output_type, true),
         ] {
             match kind {
                 ValueType::Tensor {
                     ty: TensorElementType::Float32,
                     shape,
                     ..
-                } if shape.as_ref() == expected.as_slice() => {}
+                } if if output {
+                    valid_output_metadata(shape.as_ref())
+                } else {
+                    shape.as_ref() == [1, -1]
+                } => {}
                 _ => return invalid("ctc_onnx_runtime_io_mismatch"),
             }
         }
@@ -725,9 +858,7 @@ impl OnnxCtcRuntime {
             .try_extract_tensor::<f32>()
             .map_err(ort_error)?;
         let frames = (samples.len() - 400) / 320 + 1;
-        if shape.as_ref() != [1, frames as i64, 29] || values.len() != frames * 29 {
-            return invalid("ctc_onnx_output_shape_mismatch");
-        }
+        validate_output_shape(shape.as_ref(), values.len(), frames)?;
         let values = logits_to_log_probabilities(values)?;
         drop(output);
         drop(registration);
@@ -735,6 +866,18 @@ impl OnnxCtcRuntime {
         // its completed raw response belongs to the shared durable executor.
         Ok(values)
     }
+}
+
+// Exporters may leave the declared output batch symbolic. Each actual run is
+// still a single supplied waveform and must return exactly [1, frames, 29].
+fn valid_output_metadata(shape: &[i64]) -> bool {
+    matches!(shape, [1 | -1, -1, 29])
+}
+fn validate_output_shape(shape: &[i64], values: usize, frames: usize) -> Result<()> {
+    if shape != [1, frames as i64, 29] || values != frames * 29 {
+        return invalid("ctc_onnx_output_shape_mismatch");
+    }
+    Ok(())
 }
 
 /// Stable FP32 log-softmax. Reject non-finite logits instead of manufacturing
@@ -845,6 +988,7 @@ impl OnnxCtcRuntime {
     ) -> Result<Vec<u8>> {
         let response = match self.align(audio, sentences, language, cancel) {
             Ok(subtitle) => AlignmentResponse {
+                acoustic_boundaries: None,
                 status: AlignmentStatus::Aligned,
                 subtitle: Some(subtitle),
                 reason: None,
@@ -863,6 +1007,7 @@ impl OnnxCtcRuntime {
                     )
                 );
                 AlignmentResponse {
+                    acoustic_boundaries: None,
                     status: if unsupported {
                         AlignmentStatus::Unsupported
                     } else {
@@ -1071,6 +1216,29 @@ fn resolve_runtime_library(path: &Path) -> Result<(PathBuf, String)> {
 #[cfg(test)]
 mod window_controls {
     use super::*;
+    #[test]
+    fn symbolic_batch_metadata_does_not_allow_batched_actual_output() {
+        assert!(valid_output_metadata(&[-1, -1, 29]));
+        assert!(valid_output_metadata(&[1, -1, 29]));
+        for shape in [[2, -1, 29], [-1, -1, 32], [-1, -1, -1]] {
+            assert!(!valid_output_metadata(&shape));
+        }
+        assert!(validate_output_shape(&[1, 10, 29], 290, 10).is_ok());
+        for (shape, length) in [
+            ([2, 10, 29], 580),
+            ([-1, 10, 29], 290),
+            ([1, 9, 29], 261),
+            ([1, 10, 32], 320),
+            ([1, 10, 29], 289),
+        ] {
+            assert_eq!(
+                validate_output_shape(&shape, length, 10)
+                    .unwrap_err()
+                    .code(),
+                "ctc_onnx_output_shape_mismatch"
+            );
+        }
+    }
     #[test]
     fn centre_crop_counts_real_terminal_frames_including_empty_final_core() {
         for samples in [95 * 16000, 20 * 16000 + 50, 60 * 16000, 400] {

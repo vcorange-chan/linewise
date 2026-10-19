@@ -1,0 +1,1310 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-18T17:40:57.4120751Z",
+  "branch": "codex/native-offline-next",
+  "basis_commit": "045343f",
+  "source_change_after_initial_tests": "ctc_onnx.rs: collapse two match guards only; full ONNX contracts rerun",
+  "checks": [
+    {
+      "command": "cargo check -p linewise-media --features ctc-onnx --offline --locked -j 1",
+      "original_session": 11442,
+      "actual_exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-media --features ctc-onnx --lib vad_onnx --offline --locked -j 1",
+      "original_session": 34821,
+      "actual_exit_code": 1,
+      "passed": 3,
+      "failed": 2,
+      "reason": "sandbox denied hard_link; complete .ctc.part files retained",
+      "retained_files": {
+        "file_b": "target/vad-contracts/37884-1792345084907571800-1.ctc.part",
+        "file_a": "target/vad-contracts/37884-1792345084906725500-0.ctc.part",
+        "bytes_a": 193,
+        "bytes_b": 31
+      }
+    },
+    {
+      "command": "same VAD tests, same source, elevated filesystem access",
+      "original_chunk": "3e918c",
+      "actual_exit_code": 0,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-media --features ctc-onnx --test alignment_contract --test ctc_onnx_contract --offline --locked -j 1",
+      "original_chunk": "da806e",
+      "actual_exit_code": 0,
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-media --features ctc-onnx --all-targets --offline --locked -j 1 -- -D warnings",
+      "original_chunk": "505b21",
+      "actual_exit_code": 1,
+      "reason": "two collapsible_match warnings",
+      "production_change": "collapse guards, no allow or disabled assertion"
+    },
+    {
+      "command": "same strict media Clippy after narrow fix",
+      "original_chunk": "c409dd",
+      "actual_exit_code": 0
+    },
+    {
+      "command": "ONNX contract rerun after narrow guard fix",
+      "original_chunk": "f9f7a9",
+      "actual_exit_code": 0,
+      "passed": 11,
+      "failed": 0
+    }
+  ],
+  "distinct_passed_test_cases": 18,
+  "scope": "native media code compiles; controlled no-model tests only",
+  "model_inference": false,
+  "sdk_or_gui_or_android": false,
+  "python_required": false,
+  "mainline_merge": false,
+  "memory_observation": {
+    "total_gib": 15.69,
+    "free_gib": 3.39
+  },
+  "target_directory": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target",
+  "inputs": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "1d174f3e6bc690b92390cbdfd81fe7413eea66844ea38061c838717cd4d21955"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "ae0745e8002929745ab413927f89a7b36f96e7001d220c2c8514df166fe31f1f"
+    },
+    {
+      "path": "crates/linewise-core/Cargo.toml",
+      "sha256": "38b8217a1b495e1d72904eb5f4aa9bdc61f06995ccbd9cec706c735730b7f95d"
+    },
+    {
+      "path": "crates/linewise-core/examples/spike_s1_pcm_timing.rs",
+      "sha256": "6b56d92253a209225a9a7e1bd7402ba98ef953618b52ad49685b3d5b0ad89285"
+    },
+    {
+      "path": "crates/linewise-core/examples/spike_s2_track_fallback.rs",
+      "sha256": "0de30ebd3ef5bebcf7577111de88bfbb6ade2ceb4426c8208058bff8548b6746"
+    },
+    {
+      "path": "crates/linewise-core/examples/spike_s3_cmd_script.rs",
+      "sha256": "de33537ddd20cc0c12240880fc2e70aa4f1e31f4aa8acd5648a1c53920da7988"
+    },
+    {
+      "path": "crates/linewise-core/examples/spike_s3_script.json",
+      "sha256": "f19be5c933c39658998a96baee792a54cc8a3bd1388df7febd356174881c629c"
+    },
+    {
+      "path": "crates/linewise-core/examples/spike_s4_kill_recovery.rs",
+      "sha256": "2646ac093f3499d7a23d60bb3532690383aef1d798f34fa0acacf6418113a3b4"
+    },
+    {
+      "path": "crates/linewise-core/src/acoustic_boundary.rs",
+      "sha256": "fbb3d2a880a86b71c4fa8ad0a9accf50b6dd9777b56e46733d66d214f0755900"
+    },
+    {
+      "path": "crates/linewise-core/src/asr_chunks.rs",
+      "sha256": "e6e11f58e41734d6370222cf5154e7d918dce34d0955e950fde63ddcbb0ff947"
+    },
+    {
+      "path": "crates/linewise-core/src/cache.rs",
+      "sha256": "461294d99a9953a9b305a6203cc17178ecafe2df0b452a0b2a26040877d59506"
+    },
+    {
+      "path": "crates/linewise-core/src/cachekey.rs",
+      "sha256": "4842674a5e69c2da2517d63d21962881bd27f4a8d5af96917ec7cec36dc49e22"
+    },
+    {
+      "path": "crates/linewise-core/src/consent.rs",
+      "sha256": "7a78811063b26a1878a15366add837959f633e88ef4e91b944701947b1e37903"
+    },
+    {
+      "path": "crates/linewise-core/src/dispatch_audit.rs",
+      "sha256": "e6d22771afa80580845500920d5722561aab76403e9488323689126c57f38cc4"
+    },
+    {
+      "path": "crates/linewise-core/src/edit_script.rs",
+      "sha256": "1ddf8c85d17de99b3db6cfb73ded76676489cafc8aa425ae9066290f81f6b1e4"
+    },
+    {
+      "path": "crates/linewise-core/src/execution.rs",
+      "sha256": "a67d881a07d9441e76f228e431f7b6fc3a120655cdeb8c282c30306009437cb5"
+    },
+    {
+      "path": "crates/linewise-core/src/file_command.rs",
+      "sha256": "29223d1f85a3997d04fe6706e112e922c09d0313ab8c03b497f5e3a2c5fde3b7"
+    },
+    {
+      "path": "crates/linewise-core/src/fold.rs",
+      "sha256": "99cee506dd0d7a14663c21f91a80131ec2c840326658e47e046920de4a5f1ffd"
+    },
+    {
+      "path": "crates/linewise-core/src/fsrs.rs",
+      "sha256": "4cf5ed4bcff1895c5bff4ad5f7ecf59923044177a32566d7b343c1e84e000071"
+    },
+    {
+      "path": "crates/linewise-core/src/guard.rs",
+      "sha256": "19d4315e3fa1dc37ad15c44bfb4afd9d963ad17f626db0e7428a339f88ebd70c"
+    },
+    {
+      "path": "crates/linewise-core/src/guard_literals.rs",
+      "sha256": "da2204a058dd72ab0b4120c48b200be67be01de1919aa56f6efda5fd23e65862"
+    },
+    {
+      "path": "crates/linewise-core/src/learning.rs",
+      "sha256": "16bf82c8c9ea3cb553bbfc26723e183580c161b2f98e94d913e731cd9ed68674"
+    },
+    {
+      "path": "crates/linewise-core/src/lib.rs",
+      "sha256": "40cba92e7940723c024d808c5af20b4582886738e1eacbf1684f6a510d2aeb82"
+    },
+    {
+      "path": "crates/linewise-core/src/linearize.rs",
+      "sha256": "545ee9a164d8c8798114d2b3ec28ea1d0aa18068ccb3513909e10a22517bd29c"
+    },
+    {
+      "path": "crates/linewise-core/src/lww.rs",
+      "sha256": "3fbc8d6db4369609430ea25203bc8113a3b25c97f45ca600781c4ac3ca5ec7df"
+    },
+    {
+      "path": "crates/linewise-core/src/mute.rs",
+      "sha256": "1ddbff078a597ad3aac130108d5065ffa9a173ac7609c5003abc78c33c4c0b5d"
+    },
+    {
+      "path": "crates/linewise-core/src/native_stage.rs",
+      "sha256": "6d8cefeb0fc64ebd1b3d184d9d8fd18c75d87f4d16ce924cc02c3015a26cc6a8"
+    },
+    {
+      "path": "crates/linewise-core/src/parse.rs",
+      "sha256": "1575b32f9328ff2d27c6e0ad862071989f132697631af819ad50f36b30e1d1d4"
+    },
+    {
+      "path": "crates/linewise-core/src/playback.rs",
+      "sha256": "cd22e9ba0b3a24fae68ac360076f85c41aa9c6d8555e4030664ccfce93c46dc5"
+    },
+    {
+      "path": "crates/linewise-core/src/playback_text.rs",
+      "sha256": "a1ac2e7a361902d344fcdc1db594b2941dd9a4474b1afa581d0903f0efc79407"
+    },
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "sha256": "e9fafe63495e0bc12adc159a46b68345813d47086f081bba54372021b7a1dd42"
+    },
+    {
+      "path": "crates/linewise-core/src/practice.rs",
+      "sha256": "5a72dcac643f673d9c379678ad8f5c40aeda53b3c82113c18447b32b0aa67203"
+    },
+    {
+      "path": "crates/linewise-core/src/processing_queue.rs",
+      "sha256": "e117d7b3c410ce52f49542a61f71c8755b431382b0347883cf51a021509cf440"
+    },
+    {
+      "path": "crates/linewise-core/src/resegment.rs",
+      "sha256": "019ef4ccc55fa906db7afab42e23ac44b19de289028a61095945dc27fd25e382"
+    },
+    {
+      "path": "crates/linewise-core/src/scoring.rs",
+      "sha256": "42bb22daf5b743fbcb4b57665d5c07c49ecf5a76b22ce170051d6d4066dfc9aa"
+    },
+    {
+      "path": "crates/linewise-core/src/segmentation.rs",
+      "sha256": "c0ec3de75b3b1a8e74a535bfbc1dfe31a75de2f7bdc3063af54b662e52537364"
+    },
+    {
+      "path": "crates/linewise-core/src/study.rs",
+      "sha256": "29ffb8b662d0ecbbbdd95aadd5c069a73ee105cbe721bef6a80255485a0fd456"
+    },
+    {
+      "path": "crates/linewise-core/src/subtitle.rs",
+      "sha256": "b3dda9681e9ccf22861a0620d35bda522ef1329b0fd9d97ade5b48bad3cf0edb"
+    },
+    {
+      "path": "crates/linewise-core/src/task.rs",
+      "sha256": "a30660c9df695715bad64c38224240bedf6a8173b89580bfa40eb4a59fec79d1"
+    },
+    {
+      "path": "crates/linewise-core/src/text_track.rs",
+      "sha256": "ca9e1540687211d8407364ee58043ea2344aecb5586320368994bb7efe6123d0"
+    },
+    {
+      "path": "crates/linewise-core/src/timing.rs",
+      "sha256": "b25dc6747724fb4ee9e94694897ee33063643d3bb9a79bf76d6a66bdbc292633"
+    },
+    {
+      "path": "crates/linewise-core/src/validate.rs",
+      "sha256": "27142ff1fcca2d3cf0a69d9a74187be39839502475d2c7b0c01e674010f9d543"
+    },
+    {
+      "path": "crates/linewise-core/src/webvtt_entities.rs",
+      "sha256": "b1ac37ebe8c4b73f366f23a908999fac813fb0fa0403a889cb9925631d4d441c"
+    },
+    {
+      "path": "crates/linewise-core/tests/boundary_regressions.rs",
+      "sha256": "f0b5b69fc32ff3adeb1c250778fe7503e22f59b11c79c2489849bf34809f56a2"
+    },
+    {
+      "path": "crates/linewise-core/tests/common/mod.rs",
+      "sha256": "28206829ef6b3c38ed00e7609183eea0579192a94fd8f7531c7499c7a02863de"
+    },
+    {
+      "path": "crates/linewise-core/tests/execution_contracts.rs",
+      "sha256": "40004cded9f0d46b4ae5589fbba421b7993784f40e105d2f914a4c24e17f0934"
+    },
+    {
+      "path": "crates/linewise-core/tests/fixtures/golden/canonical_vocab.json",
+      "sha256": "55ec6a812fa3aebc8c50d805ee315d50e1172c44699635b4aeb3aa581d7aef09"
+    },
+    {
+      "path": "crates/linewise-core/tests/fixtures/golden/dto_catalog.json",
+      "sha256": "5f7d2c9829b2dd84e79e80756afa97fdd5c4f257c3eeb4a86f1f90a05b06f1ee"
+    },
+    {
+      "path": "crates/linewise-core/tests/fixtures/golden/edit_script_forms.json",
+      "sha256": "aca6de7a427cfa89fcd3b3300b2a12927a6c6b00193951a3ede7e249baa6fdfd"
+    },
+    {
+      "path": "crates/linewise-core/tests/fixtures/golden/pipeline_dispatch_order.json",
+      "sha256": "6f72b22dbb5dcd1e58454d417f9d4c4a33fef222e101bef40d15ce6fd60c1bc8"
+    },
+    {
+      "path": "crates/linewise-core/tests/fixtures/golden/view_state_semantics.json",
+      "sha256": "07f9628d7de66b45b01ea16b005ee0af5efe3fc987293650f5ab59638dd07896"
+    },
+    {
+      "path": "crates/linewise-core/tests/golden_canonical_vocab.rs",
+      "sha256": "da3ee11b50709d524c0c8b13487a16f2c063c5b2d6db25dcf2295365548bb577"
+    },
+    {
+      "path": "crates/linewise-core/tests/golden_dto_catalog.rs",
+      "sha256": "ab068b27835fa910b9a2d9e5e2ca49373ac1bcf4f664027aaf7bbef5fd7c12cf"
+    },
+    {
+      "path": "crates/linewise-core/tests/golden_edit_script.rs",
+      "sha256": "7ca49d9cd91e105953059e0b1b6f4c79631febbfeaa67712e57c8a7ebe86feb2"
+    },
+    {
+      "path": "crates/linewise-core/tests/golden_pipeline_spec.rs",
+      "sha256": "e602cc9fcfcffd2a7180a1c067d6b6fbb9e149cbda420421aa959f9ad77898ed"
+    },
+    {
+      "path": "crates/linewise-core/tests/golden_view_state.rs",
+      "sha256": "ae6d60a3d29d04585c68f5f8182b823bb091b8c196dd2afdb54b44b4880928cc"
+    },
+    {
+      "path": "crates/linewise-core/tests/merge_regressions.rs",
+      "sha256": "848471c8a3aabc66d0dc7e20968672124303b734630b65ba76ad65ef4b602eef"
+    },
+    {
+      "path": "crates/linewise-core/tests/mutation/harness.rs",
+      "sha256": "ecf28690a0df109ec303d3f326c15de5eca4f7f77bcbd2a7c766330338e3fc56"
+    },
+    {
+      "path": "crates/linewise-core/tests/mutation/main.rs",
+      "sha256": "4a1db3af1bbc1320383b279b66cabefd251907995f1500abdc04c72d8db74c26"
+    },
+    {
+      "path": "crates/linewise-core/tests/mutation/rules.rs",
+      "sha256": "91b3c5ae65c7dbf83da1f9cfb4f0be4655b21f8ff01303934fc025d02b2d6a3b"
+    },
+    {
+      "path": "crates/linewise-core/tests/mutation/suites.rs",
+      "sha256": "7f4a0b2c2970288d8e6421d24c9e2adebc9213af6a2c4def0f23c1cfd1ff7252"
+    },
+    {
+      "path": "crates/linewise-core/tests/mute_planning.rs",
+      "sha256": "1ea0323dcecb6698ca785455f60cfbab433f406d9d3b752d5119e2f8d652a02c"
+    },
+    {
+      "path": "crates/linewise-core/tests/playback_modes.rs",
+      "sha256": "b8cf6c7337f1730aaad68db63b70fc6a844ceb6a924d21c2a2d8cb77443f20af"
+    },
+    {
+      "path": "crates/linewise-core/tests/vtt_compatibility.rs",
+      "sha256": "016111cc7fd1cd32efe0a05fd1285e81f9327b6d3379cd130acc4cab22fb9b09"
+    },
+    {
+      "path": "crates/linewise-core/validation/vtt-downloads-20261018.json",
+      "sha256": "3cdd734d81f688f30c0dea7c768587da4abca1c2ff03ca552522ea6c7ce105ef"
+    },
+    {
+      "path": "crates/linewise-media/ALIGNMENT.md",
+      "sha256": "d38e2a598377730c779f4516a2ce5949842d7b81e56e09b1702c741b32e4f5e3"
+    },
+    {
+      "path": "crates/linewise-media/Cargo.toml",
+      "sha256": "5134aed76c6cd5d71427eedc624c318cff80e636662cf820421299fa63a2e17c"
+    },
+    {
+      "path": "crates/linewise-media/FRAME_SLICE.md",
+      "sha256": "20a4e7ed2bceb6bbfc7afde70d5ffe807f4134e4ff95fdf8f3b61abd99d36d28"
+    },
+    {
+      "path": "crates/linewise-media/README.md",
+      "sha256": "f9fb116ad77b6907ff575010658aceb540b08871054236a6051df16302d64d3c"
+    },
+    {
+      "path": "crates/linewise-media/WHISPER_SESSION.md",
+      "sha256": "4e888922a2af1ccb2a5cb9929aeec7d5b1f6ac4f266bb3bfb1d4b50e6662ce9c"
+    },
+    {
+      "path": "crates/linewise-media/android/ASR.md",
+      "sha256": "9d15a1a2cec9ad094ae77843162f96cf5fb04381ff91f6f1869e6ab0308227ce"
+    },
+    {
+      "path": "crates/linewise-media/android/CMakeLists.txt",
+      "sha256": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23"
+    },
+    {
+      "path": "crates/linewise-media/android/CPP_RESPONSE.md",
+      "sha256": "8e01a31a30e3231aaded012001f4cde73b12498c84b63bf7dc1dced80687cfa5"
+    },
+    {
+      "path": "crates/linewise-media/android/FAILED_PROJECTION_REVIEW.md",
+      "sha256": "c7781bc1aa4a8b83239843c049045d34b71bbb46d6b32996d212a8a899963109"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_ASR_SESSION.md",
+      "sha256": "13564db308e2c802648f0894b24ef08ba5c6d4eab677fa82241b55dc82e036ac"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_BUILD_IDENTITY.md",
+      "sha256": "54b8e8f24e47c326b43ca7cd7ea7ad5f98f9702bf9b6a8fee082e3cfc29bd9c2"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_CHUNK_JVM.md",
+      "sha256": "673348ccee624389bb7c76b12ac5c351b3f38367525fd4c3f445ee0c7ee191f3"
+    },
+    {
+      "path": "crates/linewise-media/android/NATIVE_STAGE_RUNNER.md",
+      "sha256": "e4fd2ab71b1b81a76a64cee7b57bdd74882f8a3cdc554f5a1246a71f6785ae42"
+    },
+    {
+      "path": "crates/linewise-media/android/PROJECTION_RECEIPT_TEST.md",
+      "sha256": "f328b3e18606a9821e4f5d0b382956fd1766ba5bc4cd0d9361280acea3ee72b9"
+    },
+    {
+      "path": "crates/linewise-media/android/README.md",
+      "sha256": "fcdc78454c45fb07ae735cce396f5a3d427a826b2c381005ce6eb72f0e170adb"
+    },
+    {
+      "path": "crates/linewise-media/android/build_profile_proof.py",
+      "sha256": "b61f55709373b012bb06eda05974a763add5246c4fe6c23c9956e5abf1507027"
+    },
+    {
+      "path": "crates/linewise-media/android/build_projection_receipt_test.py",
+      "sha256": "77c860fdf4011ef0b9801dec0c4928c37ffe0b3cf7f12394c1d4cb400ef02fe0"
+    },
+    {
+      "path": "crates/linewise-media/android/build_release_receipt_test.py",
+      "sha256": "7a204a6f498c318e0943fc72060c49e2264cdb9842eddb091ce142595ee53ffb"
+    },
+    {
+      "path": "crates/linewise-media/android/build_whisper.py",
+      "sha256": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48"
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/LICENSE.txt",
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+      "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+    },
+    {
+      "path": "crates/linewise-media/android/licenses/whisper.cpp-LICENSE.txt",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "path": "crates/linewise-media/android/patches/decoder-init-batch32-v1.patch",
+      "sha256": "33b6b3d22b7a63819c97bcf576c35bd05f319c2842f4ada2c880f2c3c84cdecf"
+    },
+    {
+      "path": "crates/linewise-media/android/prepare_bridge_contract.py",
+      "sha256": "1566d2d021532e428e8571dece7928902e3e0fbf362d16fc0c1bcc93ca61219c"
+    },
+    {
+      "path": "crates/linewise-media/android/prepare_decoder_overlay.py",
+      "sha256": "902cd4b9a867b7d4979e6302e69f3ba3a76e9d5be56c347f81b0a1ac42b228fd"
+    },
+    {
+      "path": "crates/linewise-media/android/prepare_whisper.py",
+      "sha256": "14b94f4c70aebcdcda234134813b6cd33b8ee83472ddc75b206c08e832a38a79"
+    },
+    {
+      "path": "crates/linewise-media/android/probe_whisper_window.py",
+      "sha256": "6d7892b973e61a954be71f4fa19c33a66778ff47e09804f32630eab9f44c3c38"
+    },
+    {
+      "path": "crates/linewise-media/android/quantize_model.py",
+      "sha256": "939684c0c367e7fb719f143a88cfb4dc979e27394c74a7df81c17484499f3870"
+    },
+    {
+      "path": "crates/linewise-media/android/release_support.py",
+      "sha256": "6607f5277078925f902db9e910a1fdccdb5e80dd2a6a5cce4caafd7e3918f31d"
+    },
+    {
+      "path": "crates/linewise-media/android/session_fixture_oracle.py",
+      "sha256": "11118af9de4f2cd6ad2474cc242c46158d83da5f318756814caa65d0fca5263a"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/assets/hello.fixture.wav",
+      "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/assets/media-local-video.mp4",
+      "sha256": "58a70013826ca5fec5cb9cdb77bdbccccc4a792880cac341c5f164e96aed5b9c"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/assets/media-offset-video.mp4",
+      "sha256": "e76d7ad99e789d11494eb1293e183351eb096751006a7559835be5f738775742"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalAsrDeviceFixture.kt",
+      "sha256": "0fd3b1aa80bb6b2d414c7ec97e83ba48f3784cbf3f00c01096c443267e33b662"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalWhisperSessionDeviceFixture.kt",
+      "sha256": "b8471a43c3c6d64cd002d590f5ce6092397e9c5d4ebec6b7176e0ac73218d38f"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt",
+      "sha256": "3912b4b559abdc35947edbdddfca4086babf8605bb9a4f99cee87d5ecf78ca7f"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeChunkLifecycleDeviceFixture.kt",
+      "sha256": "add8669b84685d3d99415797a758b4c27b316e44e1dcb47c36603d6714a27efb"
+    },
+    {
+      "path": "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/NativeStageDeviceFixture.kt",
+      "sha256": "ccc86381e4e8b87e79241afcb7e8fb3f2a22a9eded4168c3c54c99ae371860c8"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/local_whisper.cpp",
+      "sha256": "2fbc2b0d7cd783efc68536c1451a917a12221870c0f644ab1d558a1172fb0811"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_publish.hpp",
+      "sha256": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "sha256": "ac7223cd42fe4a5258e109688c48c644d1d99b566ecd1c44476b4b4f663e38a4"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt",
+      "sha256": "0e9963ed74aa3af003ebfbca0b6291a10a347dd78441f4b06cee5bd1c9fb5d7b"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalMediaDecoder.kt",
+      "sha256": "fd394a5e8572af05db9a2d65c7c55e498fd02e47cb7aadb7de15a433e1ad1c23"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt",
+      "sha256": "fc022013aa6a323d48fc7bc1d030bd40d301c794cc55d2e4d56fa57ac36e42d6"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalWhisper.kt",
+      "sha256": "d05ed88be6a0482ab581c397d86722d4f4b1f513213cbacdacba838ff291be41"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalWhisperSession.kt",
+      "sha256": "1e772dd799769a926c250e4b3ac8152198488e5cfb0c137441796674888e8390"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkBroker.kt",
+      "sha256": "9454c73c0372b00ab34108acd2a151184d3845066f88abd29e98630c52866930"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkCoordinator.kt",
+      "sha256": "9bf3bb612cddb1fc1dbd6783f993bf4806367a6612d12775dea0c42f55ed0cff"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeChunkEnvelope.kt",
+      "sha256": "4297ec050aef33cdbfac4f101c37871c27287159c3574965c4eee47f123eeab2"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeForegroundAdmission.kt",
+      "sha256": "be8288722722510e8f1ee122ac0c91d8a29d329493c9b780996b8b2741090c1c"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeResourceCleanup.kt",
+      "sha256": "cca984717a00bc2bb66cf36c21810129167550aabe45ea1f8ed7e2253c79b79e"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+      "sha256": "acc94a3c4fa8b73630614df90b16f0e0bda6caef23ffb75a3e9ea0efaa06c6de"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt",
+      "sha256": "5a84a3b62614da49af7cd902b2bfb041082a7c69e6b4b4436c708633e4854218"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt",
+      "sha256": "f39e4bc807ac406c1b77868644ed2c2898c1cbcd9849d1976e829f5c288384cc"
+    },
+    {
+      "path": "crates/linewise-media/android/src/projectionReceiptTest/java/dev/linewise/media/ProjectionReceiptInstrumentation.java",
+      "sha256": "e65d999387077d16d7e62ded984612c1d8ee503e276667f05f0eac97c304527c"
+    },
+    {
+      "path": "crates/linewise-media/android/src/releaseReceiptTest/java/dev/linewise/media/ReleaseReceiptInstrumentation.java",
+      "sha256": "944edb3beab93e1ed75da02dda912ecc3b6063a5d209375a68e7df1025dad2b5"
+    },
+    {
+      "path": "crates/linewise-media/android/test_prepare_bridge_contract.py",
+      "sha256": "d4f49061ff1da4fcf28115592cfa10b61680b788bcae68218abeb8f02c07734f"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/LocalAsrDeviceFixtureTest.kt",
+      "sha256": "d7f9e048f69a58415758a64793cfccd3660214ea284c9ab754cb625f3218e04d"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/LocalCtcTest.kt",
+      "sha256": "9aadaf8b506504cfcd1b100f6b08fa7c158d5eec5ebbeca0bd50e0dc31d699d3"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/LocalSpeechCallTest.kt",
+      "sha256": "a02245f22f1e17baded9bf8f084632c698fe498fbdc821b21fb4bb6dcbac54a8"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/NativeChunkCoordinatorTest.kt",
+      "sha256": "1608505506b0aa20224038a9cc34dd97eaeafef362e784caf85d288b47152573"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/NativeChunkEnvelopeTest.kt",
+      "sha256": "5a9926643c5163f5043b19fe883cdb962e4221937a33e3a362dcaef0b0beb4eb"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/NativeServiceStopReceiptsTest.kt",
+      "sha256": "97bed09f27bcf8e03453316a05d1e842961f8c545439a451f690bff320b517d3"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/NativeStageCoordinatorTest.kt",
+      "sha256": "48028b280a0956175b049a4cd833893b679b9b2e5cfbceed060d727174547c21"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/ProcessEngineOwnerTest.kt",
+      "sha256": "1a79e8c6d23bfd3fdc855be5179eeabc829fb6f55488ffea0cb38e1b55f13620"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/ProjectionReceiptTest.java",
+      "sha256": "d9c9f0fb4ddf2751d5433990db2c07ab72c03891557d8bcaf72b8f597a9ae9e9"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/failed_projection.cpp",
+      "sha256": "84fbc924e8021f75de09b42a8a51d0721afeba3c6cb42d89d8f10815605a73ac"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_chunk_response.cpp",
+      "sha256": "ba92a333d861b8f29596f0b37b374fcec1cbeb18edefe3cba87448f3e2cf9dcb"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_publish.cpp",
+      "sha256": "817de8c9aec418401cf7bef1186dcfd8f461a161e6d693ce93efc3f667f660a1"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_session.cpp",
+      "sha256": "a975f997754ee7144fffdef4124a3e0f45827dbf6c2b4238c0851f77d2087dfc"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/test_build_jobs.py",
+      "sha256": "59ccf9230ddb547164ca79f176a494e95b2252004e7f0605156e78a20929fe04"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/test_projection_receipt.py",
+      "sha256": "1c7b9e1a395fd0a55845e0b19b895a27aa0cf78d6aae84a618126fb75c2fac0f"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/test_window_probe_control.py",
+      "sha256": "b6d4b8f7a3cf5c8f0941eb12f6bdebcc3366abdc033c58c7444f49ffe6c1f743"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/verify_build_entrypoint.py",
+      "sha256": "5ab1762542e8721a8beefe2836563d15ac829a1f6545f32129a9ccfa9c533084"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/verify_native_identity.py",
+      "sha256": "6a22459998e2fdca5ebcbd20e4aea76cf9ea129971ad1246a160ea5323b97086"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/verify_session_fixture_oracle.py",
+      "sha256": "a6571942c4c323d34a68a56052ed3d4e15ec162ab49c30901ecd707eb703a083"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/whisper_window_probe.cpp",
+      "sha256": "88b80686dea95dbacdb3ab7afabef3df018dd710316a1a09e605d2c433fbf0af"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T083303Z-a70785250bca.json",
+      "sha256": "b231fbbff63fb6f3c2e4ce43c897d3d9fb43b1c420b1eefdf3df023022ab8f5b"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T083410Z-179ee1db08fb.json",
+      "sha256": "c5c2e70d94eb167e2ad0bfd15f66b3c5f97f1bc0471e13207556e77f13a74fbb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T083854Z-29de4e1e677f.json",
+      "sha256": "0a66a8e7ef23cd89b8fe5bc781dc3a106cba78565bb4e4eb9e55a177fd994882"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T084257Z-e539bafff7b8.json",
+      "sha256": "3917bb6f222eef986f798ad76df530ab998e58e8afb54d9a4c9b2df2697e2ced"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T084301Z-19cebd3fc074.json",
+      "sha256": "6164d365c08ed5a7b5f7bda59c7f74cf38db809645720311094a6be5e970a2da"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T091922Z-acb7190857b3-rust.json",
+      "sha256": "d75d80907e3fce46ba84031f37a175acc59ef0695a2bf99270bea48e4fcdf5bd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T091922Z-acb7190857b3.json",
+      "sha256": "3ee9cb376f415650bc8ebdd0f16d4ca9d2942327f71975f59b186f7f04b47706"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T093238Z-6df2575dd44a-rust.json",
+      "sha256": "c6845010203ab763d722be8e51e8ca8346a12b6bf6264e60d4cea04ab5500267"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T093238Z-6df2575dd44a.json",
+      "sha256": "6100df2b5f0a11666153db047cd1e8ce40c00045be55eff7e6d8fd57c5cc2668"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T093937Z-6fb10558ac2b-failed.json",
+      "sha256": "b685fe18a8f7b1a6c3e7bf115fb74e4c67d4c742524fa0e8f0329ad83a9616e4"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T095919Z-d9e55c0b17bb-rust.json",
+      "sha256": "50efcbdf604b3489bca617c1acddaba8fe0d353188f60a67bf0eba52a057dfa8"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T095919Z-d9e55c0b17bb.json",
+      "sha256": "5cb565940b0b7e3305836f0c585cbcd09226268070363b60db3b51cb6498c298"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a-jni-restored.json",
+      "sha256": "7154b907363e71f19705e2b5d93073b8318c39905ade9d2d59a42a75599ccf82"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a-rust.json",
+      "sha256": "2e0815ddab6b89db01c7e90b79113987e0768b35c2d55eedcc761d1ab361ccc2"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/20261017T101709Z-90c31a4d187a.json",
+      "sha256": "0ab183645478b4aa8911787a312a0456c576603ec8d8e4119e0ff15f729eebe9"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-default-cancel-kill-20261017-07.json",
+      "sha256": "ce722406b839e7d3a1732bca494bb51eaa00e49bc74ca881adcd93f44d8beed0"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-default-model-20261017-05.json",
+      "sha256": "dcc126cee1199a05459d8b3256ff724990bfe5aa39a8c2e67e9e78bd8644117f"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-failed-projection-default-20261018-02.json",
+      "sha256": "e11d74e45e7c9bac4ec3494ba725131321d77023ec098666a3eeed9fe1182982"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-failed-projection-startup-20261018-01.json",
+      "sha256": "2f5a4f518b4b22be9bfdcbe168875e3fc6385c985d95069b3eb32fad567006c3"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-native-ranges-20261017-05.json",
+      "sha256": "7b1bd86c151a76afb576195e5ff910a5dd7a34d40d3296268544cc2954cbbb3f"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-native-ranges-20261017-06.json",
+      "sha256": "c8a2fa65f40daf246fb7c109b4878af31a9c6c2380f2dffcc8c75d2703259ba3"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-native-ranges-20261017-07.json",
+      "sha256": "08cbbb9b0aff5f8637d7eea48eaa15636d0b02628fa64888925cd1f754259016"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-public-native-20261017-02.json",
+      "sha256": "3c3031ee7f6de0132739b32992b926378e4d433a346dbdc5e511795dc23e18b6"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-public-native-20261017-03.json",
+      "sha256": "93a9d445315ac0cbc2244123318d50101d7143ee5455c840b25c212ccba141b9"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-public-native-20261017-04.json",
+      "sha256": "c908f31208c13ee7c9d79059a4d933fbc1bee21ab2b7d0dbd1795be80923d157"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-public-startup-20261017T153937Z-bef97c58d2a9.json",
+      "sha256": "07730bcc001d752154cd414a680f426085f1ab5829506aea4adff8213ba855cc"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-release-4h-20261018-01.json",
+      "sha256": "a2440f24db8499c171fbac7a9b607713a559907057aa92fd2ef565cbb77ce762"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-release-lifecycle-20261018-01.json",
+      "sha256": "87b4540dd10a230b81e860f4bb8542be042a26762e82300439c7dbfc3462db9b"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-release-lifecycle-20261018-02.json",
+      "sha256": "c13d9036f7561e23a1693e91fa73bf7cfccacda82a31f661cf02b0484c1b3480"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-release-reading-20261018-02.json",
+      "sha256": "d14e12a6c5d076f037f2adf346d1e6ce25eac5c735edc9cd73296d041d38956f"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/android-task7-before-update-20261018-03.json",
+      "sha256": "1568a58061fdd52706b49bfc9196006c1415ee00a5cf5b46fb4a3a11525acee2"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/asr-physical-20261017T133557Z-4d5090e994a9-failure.json",
+      "sha256": "276c3a173dd49c59d808c7282e97c81cc37188279b41b31a511ecad6030b3c62"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/asr-physical-20261017T133557Z-4d5090e994a9-raw.json",
+      "sha256": "2518491248210db73d7c65e942c900ba17fd70c17855cf1a87c4add6350808a2"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T091559Z-17d21ee0cc32-artifacts.json",
+      "sha256": "a81865dad585e51f3c892c766e9bacaff3443e8e509de15fd061f58b21c9bbbf"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T091559Z-17d21ee0cc32.json",
+      "sha256": "039b5ba175eb0c51df74741761db6f20399def8a5f9b943967ddb589181e25b7"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T092658Z-2f93bc8adecd-artifacts.json",
+      "sha256": "14345d1bcf3ce3bd0c94656839c237fd653c030e384374f0d4c8718bab67abdb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T092658Z-2f93bc8adecd.json",
+      "sha256": "a080555e9dba6fdb9fa975601e4a02349a32c584ad9aab6330c13becb3577db7"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T095503Z-687823ca1526-artifacts.json",
+      "sha256": "5eee77066181ebbba57aedec845c670e808801af6fd7807e683163615b955e1d"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T095503Z-687823ca1526.json",
+      "sha256": "c3d96e6c972c1a32d18fbeb329aa099918984eb1142ba1c0f5c1ff02ac5004aa"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T101227Z-ccb74ba36d17-artifacts.json",
+      "sha256": "8aea7129af167134cb11898b75d6f242e1d7d63d56a0a8fdb76a3f94046e0f87"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-20261017T101227Z-ccb74ba36d17.json",
+      "sha256": "59410dfdb6a17565b2fc1f09f2727c092392344232bad6c1f4ff3acb56f0dcb7"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/build-entrypoint-20261017T152443Z-8bf003e53bee.json",
+      "sha256": "82e85e874f971571034d6ff4b44d90c833918fbf43c6dd55d59bd08e4159a77d"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/failed-projection-20261018-01.json",
+      "sha256": "493492f108e9c256fbb138004178d64d606ca1ac540af552e61ccbd12cd256b4"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/jni-failed-projection-build-20261018-01.json",
+      "sha256": "3576cf72e654b95c09c9ab42d820036b83ce40f8ae496594aedbf2786cfd0111"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-arm-build-20261017T133017Z-01d926af82be-sources.json",
+      "sha256": "b02ecd55919413ce9a5c6da1c23b2153260a067bca28075fde2a362ac07d9a9c"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-arm-build-20261017T133017Z-01d926af82be.json",
+      "sha256": "c07452561e109d233b8f6ae79a9453d705ea2a934114968ca8bf9bcde546f497"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T124539Z-a2fb7b5ff2ca.json",
+      "sha256": "4b7cb4bcc3ddf90371fb761e68bcad7bc3603310df85d987be64f4868b70bcd6"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T132817Z-5b5c4e02add0.json",
+      "sha256": "035dde46851341846de0043a48176ccfe5d526ceeaea393fd58b385bfb1f241a"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T135654Z-9e44fee5f8f3-legacy-comparison.json",
+      "sha256": "1db2a215e49660303ee4061b2b38fbb8f54edd9e1a7188134e6152a3b0940103"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-chunk-response-20261017T135654Z-9e44fee5f8f3.json",
+      "sha256": "aaeb7703ece4bbe3f74627a7de26faf862d759597f8a6b3331fdf909dbd2e002"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-identity-old-inputs-20261017T125818Z-aac0fb80346b.json",
+      "sha256": "51546c093fecc260b6c140d485c61677d87d44aabaf6c5379598af336b9914d2"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-identity-tests-20261017T125743Z-7443c029494d.json",
+      "sha256": "35a699685c1ec3938573d7668fa6d0434ec941416d13b390799d627019bcdc56"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-identity-tests-20261017T132451Z-80f4c19305bf.json",
+      "sha256": "940623e18e385112463dbe759072611acfd873b8c84f68472dd50e992bdcb2a0"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-identity-tests-20261017T135708Z-758c2acd8a0d.json",
+      "sha256": "fbe276f4ae65ca8132d3eac9c1fd83d08a6e137587532f4bd78e64f6ddc1524c"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T130039Z-7468983281d5-postflight.json",
+      "sha256": "5f7f8b10363057c0565f146725b7e200d161fffc6b3eb1daeda9fee8b1f988a8"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T130039Z-7468983281d5.json",
+      "sha256": "301e38bc3816605d3d4b6d93b048f351189d6992711e2c5754afe2eebcafd4fd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T132835Z-c92e9eaa925d-postflight.json",
+      "sha256": "9af1be83af2cd17751e20d65d8d179aa64529908aa1ff34833a16936840058c8"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T132835Z-c92e9eaa925d.json",
+      "sha256": "c82cb55fa1dcd7691ac05cc1256155b811bd537715e731a412ac1c9996989ecb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T140022Z-8a2c97ed1a55-postflight.json",
+      "sha256": "9eec231e4cf7cc34341776101278ccbf5df5f02af83aacf6e6bde3748e66f786"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-jni-build-20261017T140022Z-8a2c97ed1a55.json",
+      "sha256": "0795756f433a190166455a7e75411b4a619ae97a6700fed51c80a37d5b99426b"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-publish-20261017T132517Z-d58edd8af65f.json",
+      "sha256": "47a24498dbe6c0a27cc7d5c98b7a430aca1086e28724fa605f5d27bd693fa594"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-session-20261017T135553Z-b76198927ef7.json",
+      "sha256": "f05046da5071d8fc33215d80fafd01fb6a55cf871a79c7a155697125649c7754"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T123641Z-07d055a5e84c.json",
+      "sha256": "c2ebf495f928d500217732711202301194b041cf92c5b426eff76e5e420ac16f"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T132454Z-3cf46bba5256.json",
+      "sha256": "492cd41479021d6415f0c466a842be99fbeea8209b68aad28ec9c84e4b102849"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T135626Z-39c91e956101.json",
+      "sha256": "958ee4c174dc94f7e8becc2fa44da9c86343317781e4a1b9c0a4e180e8dd8107"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T140643Z-e8fbf52881df.json",
+      "sha256": "899c3b3a1974a3a2ac61a522da5f72954ac29e6f0a6dec5f1d9c21f00098bd1c"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T145840Z-334f3bbc4efc.json",
+      "sha256": "791c3cc754f7836d85a5cb2879f63e6cf30ec69bd01ba01bc4d013c70c6f35a5"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T155348Z-25eaa6c266b7.json",
+      "sha256": "68af4fd3c0ed1a86fd7ccab723ef7cdebf880b517478cd6e00f32d5ade6184fd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-coordination-20261017T164415Z-e88914c72896.json",
+      "sha256": "5b0c242fbcd0ca4626ef36f902799f7292c4aeb09cc70a6dffd10a9f8ed1c92b"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-device-20261017T131852Z-14ace9793d3f-hardlink.json",
+      "sha256": "048c535a1f0b8514637a3f3ad64e3d6bcb8094b64c2d18bd62651f04be806efd"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-device-20261017T131852Z-14ace9793d3f.json",
+      "sha256": "91e9d37e5e22efa354d294316ab4f96abea5d061ca1220fea778287da9dfb4cb"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/native-stage-device-20261017T133527Z-4fd729cafefd.json",
+      "sha256": "e1edb52a4ec3fffa1d369ae4dede2593bb2bd109ce10e4d593c1ce325ad459d7"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/projection-receipt-controls-20261018-01.json",
+      "sha256": "f9712ddb0fb08ce63c3b6bab0b2e94e9aa7c49752a5d20fdc2fdf6c218dcfd66"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/projection-receipt-controls-20261018-02.json",
+      "sha256": "0ad3fd7bf4e7f673c9d9aa1dee2ad122127608baa875c1cef07796064290b397"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/release-readonly-receipt-20261018-01.json",
+      "sha256": "7aba578fefa24261f9e209c76e47c308ec30b382f9ce47d4cfe1fe88afa8d807"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/release-support-20261017T102850Z-134f3b3eff7a.json",
+      "sha256": "5888f2da3eb9b2d2f74b1a3ddaa9b2cff685152f38d40b3b078705a89e9ebc47"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/release-support-20261017T102934Z-d628257108fa.json",
+      "sha256": "b4f39c034160b86c7d3c94160de77605aedef3fcd197428aaac454d21336457b"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/release-window-component-20261018-01.json",
+      "sha256": "629a8c642744bbbf67e50ff7391375338f6b0f10c7361add78c22009ae0ca343"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/release-window-input-20261018-02.json",
+      "sha256": "4307b82cf8afcb9e460e13fec8d86484d036012d652c84ec6dcb17984ac040d8"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/session-fixture-oracle-20261017T140758Z-5ea019a0ea65.json",
+      "sha256": "910920be26ee3ae149175be1925558c64998d961de9322a2f11fd77ba5d54ac9"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/speech-coordination-20261017T120237Z-859284173945.json",
+      "sha256": "cc024e83691751616ce289e24349c6163d4f2c27c19285ecc51ddf94c6083f45"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/speech-coordination-20261017T123203Z-da0009c94608.json",
+      "sha256": "943feab480a7545b86808465c439effbbec6a113be0318cacce7c5e4904e0c03"
+    },
+    {
+      "path": "crates/linewise-media/android/validation/speech-coordination-20261017T135240Z-2aac7436f7de.json",
+      "sha256": "fd773dc7853126958b8990233b3862e2a98d3fda46ec5b9c29d0d842f1f3dc17"
+    },
+    {
+      "path": "crates/linewise-media/android/verify.py",
+      "sha256": "36d326da73036d214c60dc572c75117b227a0aeaa1451b6bd385cf7a61729a4b"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_asr.py",
+      "sha256": "0d887bc644a7abdd6e967e8ee21ecc9450726292d83dd40200ca5599da7d965a"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_chunk_response.py",
+      "sha256": "5f7d0122f2dd366c98d6957c3a3930e7108897d0c89dc29fe0c6b47224a2aa74"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_failed_projection.py",
+      "sha256": "95ddf615bb98edc3e15ca9845ed6a1cc48e33336e1edd2dedc1fa189f62a0d9f"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_local_ctc.py",
+      "sha256": "a3742198bfa03358618f398bad14bee6b8c713ba8e3e74c454f391d200c7392d"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_publish.py",
+      "sha256": "8db1043af652333857f791097c79c38a99761a1c13ad0335281efcb7c4446cbd"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_session.py",
+      "sha256": "0dd25432f3b381889cc61376091ab0b5c44f99ebc2dbed37ae3f1a568e42b06b"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_stage_runner.py",
+      "sha256": "cc10071f3feeaaa489754df94bb42c3a19e78eb7533ebd636a7c26b19ba3319b"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_projection_receipt.py",
+      "sha256": "0bcc84dba78391a2cf97966be842a4cd50f65b3f1666f3306ee3f731fa5ebfcd"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_projection_receipt_controls.py",
+      "sha256": "59e313039b3fd40954c02e5cf670ee8e3feb458326b10c2bab6ac01bf289a0b2"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_release_receipt.py",
+      "sha256": "bd262e7d1716fba83f3faec020a6d89f0b8ac15392b02b7eb019d47f98eed5e2"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_speech_coordination.py",
+      "sha256": "713eb18224f497248036f4911d8ff1a19b600cdf666a865659e041c2fbcdd5b4"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_stage_device.py",
+      "sha256": "2da08609f6a33d7b642b5e486528256c0d3bfb7dcb6235ff76f8bcfe1f720e50"
+    },
+    {
+      "path": "crates/linewise-media/examples/frame_slice_spike.rs",
+      "sha256": "25c155963fdf67500a2e213587a97aa9d6c73fbab89a60bc9cb1e64559b5d393"
+    },
+    {
+      "path": "crates/linewise-media/examples/render_pcm.rs",
+      "sha256": "ff5de0eab8c4ff906773ca5cdd6fb6a2fd65871943d4befe7732a241efae1b4e"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/CMakeLists.txt",
+      "sha256": "412000cd7b7b895caec299854896e878e1b9b562b250075c19d4ceea860c2795"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/shared_engine.hpp",
+      "sha256": "728fcf8af35441f2f83ec0fe9cb2504589e23fe4c80ee6e271339f7c8e50c255"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/worker.cpp",
+      "sha256": "83537662b4eb7337705136da5a74cc8dfe2ecf709b47d33a0762d849d0683691"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/NOTICE.md",
+      "sha256": "3ecbfbc197d25dbb8fa89fe7ff4848c7a3ce352bf50120f5c86277f208c0b3b9"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/dav1d/1.2.0/COPYING",
+      "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv2",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/ffmpeg/n6.0/COPYING.GPLv3",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv2.1",
+      "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/ffmpeg/n6.0/COPYING.LGPLv3",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/ffmpeg/n6.0/LICENSE.md",
+      "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/freetype/VER-2-13-0/LICENSE.TXT",
+      "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/freetype/VER-2-13-0/docs/FTL.TXT",
+      "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/freetype/VER-2-13-0/docs/GPLv2.TXT",
+      "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/fribidi/v1.0.12/COPYING",
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/harfbuzz/7.2.0/COPYING",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/libass/0.17.1/COPYING",
+      "sha256": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/libxml2/v2.10.3/Copyright",
+      "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mbedtls/v3.4.0/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/android-78d4374/Copyright",
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/android-78d4374/LICENSE.GPL",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/android-78d4374/LICENSE.LGPL",
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/windows-652a1dd/Copyright",
+      "sha256": "ca8f78358716ff15098bf681e07d508007e4e5f1bbcbefc5d859bef55559d00d"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/windows-652a1dd/LICENSE.GPL",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/components/mpv/windows-652a1dd/LICENSE.LGPL",
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/media-sources.json",
+      "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/producer/android-v1.1.7/LICENSE",
+      "sha256": "8f25da1621b9e063833aaae0d4a28c6b83c3e70176aad0fae5e4893e219ae799"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/producer/android-v1.1.7/patches/dash_base_url_escape.patch",
+      "sha256": "625b8c09f356fcf60850a18856736d9b96055674102177d4faf739f50bd8dd7d"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/producer/android-v1.1.7/patches/hls_mp4_seek.patch",
+      "sha256": "a8f5445db1e2d0fec936b1b885d98fbd07d3d989b951b8b60c20a29d6f49edfd"
+    },
+    {
+      "path": "crates/linewise-media/notices/omp-media/producer/android-v1.1.7/patches/mpv_lavc_set_java_vm.patch",
+      "sha256": "7184d1b1d52c2877b623fad23ad5cacf0e528311c15f64376fcf68de44602259"
+    },
+    {
+      "path": "crates/linewise-media/src/alignment.rs",
+      "sha256": "b819a7ac3796961bc9bd3c3a27056099c935aa78069df96008e25d457f40ab0a"
+    },
+    {
+      "path": "crates/linewise-media/src/checksum.rs",
+      "sha256": "62f384c16251708e366dd05f96ef3722a3fa8db94d4f2bd8b8719f25f83f3ef7"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc.rs",
+      "sha256": "d75e167b2f6b70ebc8c14e803361548313e024f0ded2d7ea998f85d2977e0f15"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_alignment.py",
+      "sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "d608841f0c743c5f5f9a612f7c25733607c6d92b50205ff5df94065f24d957f7"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_pcm.rs",
+      "sha256": "f5d89e2beabeb879778447888c935546dc7846931555ea02e65b5948fa9ac080"
+    },
+    {
+      "path": "crates/linewise-media/src/frame_slice.rs",
+      "sha256": "75b083efe39fb5082b60c8ad336312ac6c40efe301b840ddf99e7e4d38161601"
+    },
+    {
+      "path": "crates/linewise-media/src/lib.rs",
+      "sha256": "065f2367b5c10822260d8439a0c39cbd09bffeac7a78e921fdd06ccda13f2dcd"
+    },
+    {
+      "path": "crates/linewise-media/src/process.rs",
+      "sha256": "c10dc457944ed76ec9728b5bcd376812282389a943d8280910ccc7f1c2a8093b"
+    },
+    {
+      "path": "crates/linewise-media/src/runtime.rs",
+      "sha256": "4f9735f26bdaa5c77ea23da1588f9827c2ba8203d989babc8702a02f72c71a7d"
+    },
+    {
+      "path": "crates/linewise-media/src/speech.rs",
+      "sha256": "9da02d870eb60d18da616f579f6000a0f757ccef8a2db68d0d40f047b2ccac52"
+    },
+    {
+      "path": "crates/linewise-media/src/vad_onnx.rs",
+      "sha256": "97721b00124fcc6533193685204ff61e6b71a347239c8f9896d6766240d63d52"
+    },
+    {
+      "path": "crates/linewise-media/src/wav.rs",
+      "sha256": "899108aa263648f39a7f85c9fc790c27f3a98ec6ba7d9790a90147a6b056e9a7"
+    },
+    {
+      "path": "crates/linewise-media/src/whisper_model.rs",
+      "sha256": "f50edbe21b8e3f811a6d66e102aa6d79611f0dfbb14ae05256b731e98ae27f7c"
+    },
+    {
+      "path": "crates/linewise-media/src/whisper_session.rs",
+      "sha256": "08b7c9f50e19d45a6df84cabed1af22c077f97e62d008d85e08c34d6ad734294"
+    },
+    {
+      "path": "crates/linewise-media/tests/alignment_contract.rs",
+      "sha256": "7a437770c268236652bcab20c9087345fbe14334bcffc1e107bb9701bc1a4e70"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_contract.rs",
+      "sha256": "e4d5ce43e3b8f4cdf286e73fa44fb340fe36ec85c229e8cf0d350ed8c111f41c"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_long.rs",
+      "sha256": "68692dd8361e4117416a2ec733486dec166476eb13123230fe66768ea533d167"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_onnx_contract.rs",
+      "sha256": "0721f3cc91bf2200750e467a649a676e8cd326906030be5b7310d64636bf595b"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_pcm_contract.rs",
+      "sha256": "3bc9d9b5112c038c9cb85358ce04bd8ae5ed7ba9780147f4b4497bb2749a77a6"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_window_contract.py",
+      "sha256": "b3a81736c39136b3239fee047cbda0cd830c464372c0c93ec2bfbf3a6b6bb905"
+    },
+    {
+      "path": "crates/linewise-media/tests/fixtures/native-whisper-hello-unreliable-words.json",
+      "sha256": "eb5cfa26e8747c7736d6869862f338997c66a00f426e46ca61a36ca389d468d6"
+    },
+    {
+      "path": "crates/linewise-media/tests/frame_slice.rs",
+      "sha256": "1da39f072895be5dbed5142edbd0a3195f29352600e532d9106f9dfeff806e42"
+    },
+    {
+      "path": "crates/linewise-media/tests/legacy_whisper_chunk_worker.py",
+      "sha256": "9bf83048215f1f668a65c11d74724ec1117a1803d8cec02255efa83e212182e8"
+    },
+    {
+      "path": "crates/linewise-media/tests/media_pipeline.rs",
+      "sha256": "250ae1d01fe3d9cdfc6555badce3dff75bfc3a6d4184ef7efe866d63f1ec197a"
+    },
+    {
+      "path": "crates/linewise-media/tests/test_whisper_chunk_worker.py",
+      "sha256": "f5d4c0c4194b8b78f819691f3f162e08ad25d616a830db6e0668f2f26f9004a6"
+    },
+    {
+      "path": "crates/linewise-media/tools/probe_slice_eof.py",
+      "sha256": "b8498aa9711d31e427d0ed15b2ff3cced14b3603b27af21732eaa6c3ddddd958"
+    },
+    {
+      "path": "crates/linewise-media/tools/verify_frame_slice.py",
+      "sha256": "ac31358f2648239cfca8086e438a3482740f54cb3ff9fdf8baf35d738975e234"
+    },
+    {
+      "path": "crates/linewise-media/validation/frame-slice-20261017T115907Z-07891f584c2c.json",
+      "sha256": "d26b761260c39a4f15ead190a1b52262efab888ee43ef1d15ccbb5a04988b930"
+    },
+    {
+      "path": "crates/linewise-media/validation/frame-slice-20261017T120042Z-6370317f4590.json",
+      "sha256": "1c22ca44546c386ce8fbfbccc1741a3fc9cf683215810b5c926cfc29076e1a75"
+    },
+    {
+      "path": "crates/linewise-media/validation/slice-eof-20261017T121036Z-4f16596d5b58.json",
+      "sha256": "3275ef39e021839dc77c5cca4efa9c052f1eb76a8fb3e860a3c75c1db6431cfb"
+    },
+    {
+      "path": "crates/linewise-media/validation/slice-eof-20261017T121228Z-4d0753ce5140.json",
+      "sha256": "e4188255af440b05d3cc44aabb1eb2481f2d3f7c9730d7231e344927c81dc0d4"
+    },
+    {
+      "path": "crates/linewise-media/validation/windows-whisper-session-20261017T144950Z.json",
+      "sha256": "b0c12b6f78faa4f7195356afe0a28fafe04a7e8182609943ce1aea8f4adf024b"
+    },
+    {
+      "path": "crates/linewise-windows-process/Cargo.toml",
+      "sha256": "916abbfd3ba654fe66eed60c84fd30c9bb91b418a4b6ab0e34b5f3606cdc62b7"
+    },
+    {
+      "path": "crates/linewise-windows-process/README.md",
+      "sha256": "d95d687696c03f10165f6e92f8acff587cc2af7e791b14695bcb93efe4d084ee"
+    },
+    {
+      "path": "crates/linewise-windows-process/src/lib.rs",
+      "sha256": "b3d43b145629129461c3423366bfc9c4a10e3eff951d6be13031befa5a8d9570"
+    },
+    {
+      "path": "crates/linewise-windows-process/src/windows.rs",
+      "sha256": "81d4453b5fb23fbee24a28bb994888515bc0d941ab5a0eb189353486fd6ba4f8"
+    },
+    {
+      "path": "crates/linewise-windows-process/tests/fixtures/child.rs",
+      "sha256": "712891550bda8e2513bd0cd4bbd46f86b19b560252dcc1d7c0f56e2aa5a69d6a"
+    },
+    {
+      "path": "crates/linewise-windows-process/tests/ownership.rs",
+      "sha256": "6c0c1dab8c5fb59187ca8a49f9b8576c94e5add026de72576cbce48dbec08dbf"
+    }
+  ]
+}

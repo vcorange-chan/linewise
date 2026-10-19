@@ -41,6 +41,9 @@ pub struct NativeAudioConfig {
     pub job_root: PathBuf,
 }
 pub trait NativeAudioPlatform: Send + Sync {
+    fn supports_acoustic_boundaries(&self) -> bool {
+        false
+    }
     /// The Windows CTC host reuses the owned FFmpeg decoder. Android keeps its
     /// existing native Decode stage, including when emulated by host controls.
     fn uses_host_source_decoder(&self) -> bool {

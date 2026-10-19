@@ -1,0 +1,532 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-18T18:51:55.8354218Z",
+  "branch": "codex/native-offline-next",
+  "source_commit": "8a40f9990c8204b6e869992c69d8a31566963cf1",
+  "source_inputs": 501,
+  "source_drift": 0,
+  "headless_source_binding": {
+    "original_build_session": 69346,
+    "actual_exit_code": 0,
+    "command": "cargo build -p linewise-headless --all-features --offline --locked -j 1",
+    "binary_sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212",
+    "source_snapshot_sha256": "76617ea54d0dae3efd13712a932ec9f169605d9be15aac20e579e98cc9462b81"
+  },
+  "ctc_silero_cases": [
+    {
+      "artifact_root": "target\\native-offline-model-20261019-01",
+      "result": {
+        "schema_version": 1,
+        "status": "passed",
+        "request_id": "01a1504f-5803-7661-b9ee-7309d0bf853a",
+        "headless_sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212",
+        "headless_source_binding_verified": false,
+        "ort_sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+        "material_id": "795726428994f704d694a498397a380cdd807d25ecb5f0be338e23ce6b7759bf",
+        "runtime_python_required": false,
+        "child_path": "C:\\WINDOWS\\System32",
+        "semantic_provider": "explicit-offline-fixture",
+        "python_isolation": "Owned child PATH limited to System32; host Python installation unchanged.",
+        "native_artifacts_unchanged_on_reopen": true,
+        "original_material_unchanged_on_reopen": true,
+        "silero_requested": true,
+        "input_files_unchanged": true,
+        "silero_inference_confirmed": true,
+        "human_auditioned": false,
+        "gui_or_android_verified": false,
+        "native_files": [
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\media\\5e015722f8c40957426fdd72dc81ae36a73897c2a03c6fa8074868f3da7abd59-1792349105840626400\\clean.wav",
+            "bytes": 298316,
+            "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\media\\5e015722f8c40957426fdd72dc81ae36a73897c2a03c6fa8074868f3da7abd59-1792349105840626400\\raw.wav",
+            "bytes": 298316,
+            "sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\native\\37488-1792349084500100200-0\\response.ctc.json",
+            "bytes": 1355,
+            "sha256": "be738abe91da322fb0b5381552546f7d6fd855cc70e59152ce981ca1f12956b0"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-20261019-01\\jobs\\native\\37488-1792349084500100200-0\\response.json",
+            "bytes": 2032,
+            "sha256": "51cf1cd70fa18cd441c4346b083f4e10f2ade2aa71cc9f1d468c23e6c7fdf48a"
+          }
+        ]
+      },
+      "initial_process": {
+        "started_utc": "2026-10-18T18:44:23.4747728Z",
+        "ended_utc": "2026-10-18T18:45:05.9847122Z",
+        "exit_code": 0,
+        "finished_before_timeout": true,
+        "owned_process_exited": true
+      },
+      "reopen_process": {
+        "started_utc": "2026-10-18T18:45:06.2273863Z",
+        "ended_utc": "2026-10-18T18:45:06.7386543Z",
+        "exit_code": 0,
+        "finished_before_timeout": true,
+        "owned_process_exited": true
+      },
+      "sentences": 3,
+      "word_count": 15,
+      "minimum_word_confidence": 0.9300899,
+      "peak_working_set_bytes": 793333760.0,
+      "memory_samples": 179,
+      "acoustic_ranges": {
+        "recipe": "silero-onnx-16k-512-context64-state2x1x128-v1:word-anchors-silero-quiet-neighbour-v1",
+        "model_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "policy": {
+          "minimum_padding_ms": 50,
+          "preferred_padding_ms": 100,
+          "maximum_padding_ms": 150,
+          "minimum_quiet_ms": 32,
+          "speech_threshold_milli": 500
+        },
+        "sentences": [
+          {
+            "evidence": {
+              "start_ms": 122,
+              "end_ms": 402
+            },
+            "playback": {
+              "start_ms": 22,
+              "end_ms": 402
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 1362,
+              "end_ms": 2842
+            },
+            "playback": {
+              "start_ms": 1262,
+              "end_ms": 2842
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 3822,
+              "end_ms": 5922
+            },
+            "playback": {
+              "start_ms": 3722,
+              "end_ms": 6049
+            },
+            "issues": []
+          }
+        ]
+      },
+      "window_seams": null
+    },
+    {
+      "artifact_root": "target\\native-offline-model-cross-20261019-01",
+      "result": {
+        "schema_version": 1,
+        "status": "passed",
+        "request_id": "01a15058-243e-7987-a77f-b32bd0c6225e",
+        "headless_sha256": "dec215cbd67409fb04ca24e34878bd0bdcba4ebae42053da0851d16bc6f28212",
+        "headless_source_binding_verified": false,
+        "ort_sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+        "material_id": "e24a952c0e18588f5c33b59e7068018dda021e4d2a70853154546cedb774fcee",
+        "runtime_python_required": false,
+        "child_path": "C:\\WINDOWS\\System32",
+        "semantic_provider": "explicit-offline-fixture",
+        "python_isolation": "Owned child PATH limited to System32; host Python installation unchanged.",
+        "native_artifacts_unchanged_on_reopen": true,
+        "original_material_unchanged_on_reopen": true,
+        "silero_requested": true,
+        "input_files_unchanged": true,
+        "silero_inference_confirmed": true,
+        "human_auditioned": false,
+        "gui_or_android_verified": false,
+        "native_files": [
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-cross-20261019-01\\jobs\\media\\46479ba5b66cd60d5030ed6c42220ecdc8162c11e7380e96a6132cbaa4eb1d17-1792349397585799200\\clean.wav",
+            "bytes": 2123248,
+            "sha256": "fb5725319eec31f61984b1bfd549031a10ba01e75e635d91a36bc9bb49b80353"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-cross-20261019-01\\jobs\\media\\46479ba5b66cd60d5030ed6c42220ecdc8162c11e7380e96a6132cbaa4eb1d17-1792349397585799200\\raw.wav",
+            "bytes": 2123248,
+            "sha256": "fb5725319eec31f61984b1bfd549031a10ba01e75e635d91a36bc9bb49b80353"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-cross-20261019-01\\jobs\\native\\41968-1792349364765581600-0\\response.ctc.json",
+            "bytes": 9313,
+            "sha256": "3cd3dcc3ff02653e1f5acf129d6ad7158b7d0f1ff758731ddd4cf7e229bb0359"
+          },
+          {
+            "path": "C:\\Users\\1\\Documents\\OMP\\working\\native-offline-next\\target\\native-offline-model-cross-20261019-01\\jobs\\native\\41968-1792349364765581600-0\\response.json",
+            "bytes": 12041,
+            "sha256": "fcc523e46f907e4839e0d1f1eddd36f25e240f364203e049453706c89a8c2e89"
+          }
+        ]
+      },
+      "initial_process": {
+        "started_utc": "2026-10-18T18:49:03.6954598Z",
+        "ended_utc": "2026-10-18T18:49:57.9722606Z",
+        "exit_code": 0,
+        "finished_before_timeout": true,
+        "owned_process_exited": true
+      },
+      "reopen_process": {
+        "started_utc": "2026-10-18T18:49:58.1069394Z",
+        "ended_utc": "2026-10-18T18:49:58.715754Z",
+        "exit_code": 0,
+        "finished_before_timeout": true,
+        "owned_process_exited": true
+      },
+      "sentences": 21,
+      "word_count": 105,
+      "minimum_word_confidence": 0.83344644,
+      "peak_working_set_bytes": 1106305024.0,
+      "memory_samples": 231,
+      "acoustic_ranges": {
+        "recipe": "silero-onnx-16k-512-context64-state2x1x128-v1:word-anchors-silero-quiet-neighbour-v1",
+        "model_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "policy": {
+          "minimum_padding_ms": 50,
+          "preferred_padding_ms": 100,
+          "maximum_padding_ms": 150,
+          "minimum_quiet_ms": 32,
+          "speech_threshold_milli": 500
+        },
+        "sentences": [
+          {
+            "evidence": {
+              "start_ms": 922,
+              "end_ms": 1182
+            },
+            "playback": {
+              "start_ms": 822,
+              "end_ms": 1182
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 2142,
+              "end_ms": 3642
+            },
+            "playback": {
+              "start_ms": 2042,
+              "end_ms": 3642
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 4622,
+              "end_ms": 6722
+            },
+            "playback": {
+              "start_ms": 4522,
+              "end_ms": 6849
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 7682,
+              "end_ms": 7962
+            },
+            "playback": {
+              "start_ms": 7582,
+              "end_ms": 7962
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 8922,
+              "end_ms": 10402
+            },
+            "playback": {
+              "start_ms": 8822,
+              "end_ms": 10402
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 11402,
+              "end_ms": 13482
+            },
+            "playback": {
+              "start_ms": 11302,
+              "end_ms": 13482
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 14462,
+              "end_ms": 14722
+            },
+            "playback": {
+              "start_ms": 14362,
+              "end_ms": 14722
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 15682,
+              "end_ms": 17162
+            },
+            "playback": {
+              "start_ms": 15582,
+              "end_ms": 17162
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 18162,
+              "end_ms": 20242
+            },
+            "playback": {
+              "start_ms": 18062,
+              "end_ms": 20385
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 21222,
+              "end_ms": 21482
+            },
+            "playback": {
+              "start_ms": 21122,
+              "end_ms": 21482
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 22442,
+              "end_ms": 23922
+            },
+            "playback": {
+              "start_ms": 22342,
+              "end_ms": 23922
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 24922,
+              "end_ms": 27002
+            },
+            "playback": {
+              "start_ms": 24822,
+              "end_ms": 27137
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 27982,
+              "end_ms": 28242
+            },
+            "playback": {
+              "start_ms": 27882,
+              "end_ms": 28242
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 29202,
+              "end_ms": 30682
+            },
+            "playback": {
+              "start_ms": 29102,
+              "end_ms": 30682
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 31682,
+              "end_ms": 33782
+            },
+            "playback": {
+              "start_ms": 31582,
+              "end_ms": 33921
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 34742,
+              "end_ms": 35002
+            },
+            "playback": {
+              "start_ms": 34642,
+              "end_ms": 35002
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 35962,
+              "end_ms": 37442
+            },
+            "playback": {
+              "start_ms": 35862,
+              "end_ms": 37442
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 38442,
+              "end_ms": 40542
+            },
+            "playback": {
+              "start_ms": 38342,
+              "end_ms": 40673
+            },
+            "issues": []
+          },
+          {
+            "evidence": {
+              "start_ms": 41502,
+              "end_ms": 41762
+            },
+            "playback": {
+              "start_ms": 41402,
+              "end_ms": 41762
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 42742,
+              "end_ms": 44222
+            },
+            "playback": {
+              "start_ms": 42642,
+              "end_ms": 44222
+            },
+            "issues": [
+              "no_quiet_end"
+            ]
+          },
+          {
+            "evidence": {
+              "start_ms": 45202,
+              "end_ms": 47302
+            },
+            "playback": {
+              "start_ms": 45102,
+              "end_ms": 47425
+            },
+            "issues": []
+          }
+        ]
+      },
+      "window_seams": [
+        {
+          "boundary_ms": 20000,
+          "crossing_words": [
+            {
+              "start_ms": 19682,
+              "end_ms": 20242,
+              "text": "timeline",
+              "confidence": 0.94939154
+            }
+          ]
+        },
+        {
+          "boundary_ms": 40000,
+          "crossing_words": [
+            {
+              "start_ms": 39982,
+              "end_ms": 40542,
+              "text": "timeline",
+              "confidence": 0.9476906
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "original_driver_sessions": [
+    75465,
+    80870
+  ],
+  "driver_actual_exit_codes": [
+    0,
+    0
+  ],
+  "whisper_single_attempt": {
+    "original_session": 77168,
+    "actual_exit_code": 0,
+    "process": {
+      "started_utc": "2026-10-18T18:46:42.8172913Z",
+      "ended_utc": "2026-10-18T18:47:31.9950914Z",
+      "actual_exit_code": 0,
+      "child_path": "System32 only",
+      "compiled_during_model_window": false,
+      "word_timing_capability_not_assumed": true
+    },
+    "input_files_unchanged": true,
+    "transcript_words": 15,
+    "published_word_timings": 0,
+    "word_timing_capability_proven": false,
+    "raw_path": "target/whisper-session-proof/21868-1792349202883044700-0/attempt/chunk-000000.json",
+    "raw_sha256": "4bfdfa91ff9929f8eeb9d44ba282f9b33ac416d30ad4c052970636618648b6e2",
+    "worker_source_build_binding_proven": false,
+    "further_model_attempts": 0
+  },
+  "limits": [
+    "Synthetic eSpeak fixture, not natural long material or human audition",
+    "Explicit offline semantic fixture; no cloud API validation",
+    "Child PATH System32 and no Python environment; host Python not uninstalled",
+    "Short standalone headless memory peaks do not prove full GUI or long-run stability",
+    "Some VAD sentence tails have no quiet end; original word evidence retained and quality flags kept",
+    "Cold replay is not mid-inference cancellation or crash checkpoint proof",
+    "Android target, GUI and human listening not verified by these runs",
+    "Independent next-version branch; not merged, no first-release progress credited"
+  ]
+}

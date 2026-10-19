@@ -48,6 +48,9 @@ impl WindowsCtcPlatform {
     }
 }
 impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn supports_acoustic_boundaries(&self) -> bool {
+        true
+    }
     fn uses_host_source_decoder(&self) -> bool {
         true
     }
@@ -74,6 +77,10 @@ impl NativeAudioPlatform for WindowsCtcPlatform {
                 content_hash(include_bytes!("speech.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+                content_hash(include_bytes!(
+                    "../../linewise-core/src/acoustic_boundary.rs"
+                )),
             ))
             .map_err(|_| "ctc_onnx_recipe_invalid")?,
         ))
@@ -132,6 +139,7 @@ impl OnnxPort {
         let NativeStageOperation::Align {
             pcm,
             model,
+            acoustic,
             sentences,
             language,
         } = &permit.request.operation
@@ -149,7 +157,7 @@ impl OnnxPort {
         {
             return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
         }
-        let raw = match OnnxCtcRuntime::open(
+        let mut raw = match OnnxCtcRuntime::open(
             &OnnxCtcConfig {
                 runtime_library: self.runtime.clone(),
                 model_path: model.path.clone().into(),
@@ -167,6 +175,21 @@ impl OnnxPort {
                 &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
             )?,
         };
+        if let Some(acoustic) = acoustic {
+            // align_segments_raw consumes/drops CTC before VAD starts.
+            raw = linewise_media::vad_onnx::refine_alignment_raw(
+                &self.runtime,
+                &linewise_media::vad_onnx::SileroConfig {
+                    model_path: acoustic.model.path.clone().into(),
+                    model_sha256: acoustic.model.sha256.clone(),
+                    policy: acoustic.policy,
+                },
+                Path::new(&pcm.path),
+                &raw,
+                &Path::new(&permit.output_path).with_extension("ctc.json"),
+                cancel,
+            )?;
+        }
         // ORT Session and RunOptions have returned/dropped before publication.
         // Complete raw is retained even when cancellation arrived after inference.
         let output = Path::new(&permit.output_path);
@@ -270,6 +293,7 @@ mod tests {
         let request = NativeStageRequest::new(
             content_hash(b"control"),
             NativeStageOperation::Align {
+                acoustic: None,
                 pcm: source.clone(),
                 model: source,
                 sentences: vec!["Hello world.".into()],

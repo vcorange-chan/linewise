@@ -1,0 +1,137 @@
+{
+  "started_utc": "2026-10-19T05:06:30.5075167+10:00",
+  "finished_utc": "2026-10-19T05:11:44.9761256+10:00",
+  "source_head": "5b9bdfb6628be8fcc2bc33f962486fba6cb66112",
+  "scope": "isolated controlled PCM/SQLite/native-stage fixtures; no models, network, device or mainline merge",
+  "source_count": 242,
+  "source_changes": [],
+  "steps": [
+    {
+      "name": "media-acoustic",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "linewise-bootstrap",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "factory-media,factory-sqlite",
+        "--lib",
+        "media::acoustic_tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 140.831604,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-media-preservation\\target\\native-media-preservation-check-20261019-01\\media-acoustic.log",
+      "summaries": [
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.91s"
+      ]
+    },
+    {
+      "name": "native-alignment",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "linewise-bootstrap",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "factory-media,factory-sqlite",
+        "--test",
+        "native_alignment",
+        "--",
+        "--test-threads=1"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 31.06423,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-media-preservation\\target\\native-media-preservation-check-20261019-01\\native-alignment.log",
+      "summaries": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.13s"
+      ]
+    },
+    {
+      "name": "strict",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "linewise-bootstrap",
+        "-p",
+        "linewise-core",
+        "-p",
+        "linewise-storage",
+        "-p",
+        "linewise-app",
+        "--offline",
+        "--all-targets",
+        "--no-default-features",
+        "--features",
+        "linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "actual_exit_code": 0,
+      "seconds": 142.3758814,
+      "log": "C:\\Users\\1\\Documents\\OMP\\working\\native-media-preservation\\target\\native-media-preservation-check-20261019-01\\strict.log",
+      "summaries": []
+    }
+  ],
+  "actual_exit_code": 0,
+  "original_exec_handle": 31327,
+  "branch": "codex/native-media-preservation",
+  "base": "46d39ffeb2a6722f81c143aabf73d1ed03486d13",
+  "counts": {
+    "media_acoustic": {
+      "failed": 0,
+      "passed": 4,
+      "ignored": 0
+    },
+    "native_alignment": {
+      "failed": 0,
+      "passed": 7,
+      "ignored": 0
+    },
+    "strict_actual_exit": 0
+  },
+  "proof_hashes": [
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\run.ps1",
+      "sha256": "d9cfe7d9af9769960d86e6663908cff97409a78b825f6c5c54ebc87da6aec51d"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\result.json",
+      "sha256": "d32d2ee7e10a7d6f463e83a8d40611d674c5304a647b149ffbdc5106e5848e16"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\inputs-before.json",
+      "sha256": "3be84802fe263618bcd577e24c0c1fbb53a949796ece3d1d76e570b1283f1254"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\inputs-after.json",
+      "sha256": "3be84802fe263618bcd577e24c0c1fbb53a949796ece3d1d76e570b1283f1254"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\media-acoustic.log",
+      "sha256": "4eb68e190195dd7a81586009aa0ba3bacfda9cccd67052bccc510c2bc8adb9b8"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\native-alignment.log",
+      "sha256": "e9741ffc3b299daf6264d831c2d9ddaa1d4dd6f53835edff6c14043b9968c090"
+    },
+    {
+      "path": "target\\native-media-preservation-check-20261019-01\\strict.log",
+      "sha256": "2695d5c1e3bce5a594667ca8080bf17a60f9fa2f0e792ff28fcdada366ca25eb"
+    }
+  ],
+  "limits": [
+    "Isolated branch only; no merge/cherry-pick or installed package change.",
+    "Controlled declared native/VAD outputs plus actual PCM rendering and SQLite, not a real model or listening result.",
+    "Cleanup control seeds an already structurally valid grounded deletion analysis; it does not claim a new cloud rewrite or independent verification run.",
+    "Same-UUID retry is the existing media command local-IO repair; complete merged Prepare completion must still be checked when integrating mainline.",
+    "No Python, cloud, microphone, device, SDK or model execution."
+  ]
+}
