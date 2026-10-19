@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:08:15.3731981Z",
+  "scope": "New-course import confirmation UI plus thin queued subtitle/media command forwarding. No new queue or Dart media/business algorithm.",
+  "source": {
+    "base_commit": "fd216875c125b16697b8a2fa243b5557e175cfeb",
+    "files": [
+      {
+        "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+        "sha256": "4b12f823bab5af688c4f39a76797eff5a8813aeac3b996b87c61a66d275f039f"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+        "sha256": "35741d5e7368e7ad4458643f5f2fef81579739441bf8b6e7d3d9da57326b2288"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+        "sha256": "1df5425675c0142796f64d57c8822cbd10a726212cbbdfef20df2590a0c0e60d"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+        "sha256": "156f05882679af2cbfd8d4625dd94683f484c3faed6c18edd71f39c1b742847d"
+      },
+      {
+        "path": "apps/linewise_app/test/private_file_picker_test.dart",
+        "sha256": "49d8ee923b976841346bcb23fd4583922f1199dc7d8e311b4f54be4b352f5e02"
+      },
+      {
+        "path": "apps/linewise_app/test/processing_queue_test.dart",
+        "sha256": "0f671646424707e24ddd0ba99e5ceeea32e64675ff351895e9a6073a1dc9dbe0"
+      },
+      {
+        "path": "apps/linewise_app/test/android_queue_transport_test.dart",
+        "sha256": "2fcbbee51afc27bd6b93f4533fad87a3d490b1a01f2936ca6b9fdd19c12b73de"
+      }
+    ]
+  },
+  "implementation": [
+    "Subtitle/document and audio/video selectors are secondary actions. One always-visible primary Start Course button confirms the selected inputs and course name; disabled before a file is chosen.",
+    "Selected file names are grouped. New-course confirmation is separate from the secondary prepare/replace audio action for a named already-open course. Naming and progress navigation use existing controller methods.",
+    "A page-owned submitting flag prevents double-click submission; it is UI request ownership, not a new processing state machine. Queue admission is not presented as completed course creation.",
+    "For queueProcessing=true and non-TXT subtitle with audio, controller retains audio_path and subtitle_media_config. Windows decode paths are forwarded; Android sets native_subtitle_media=true.",
+    "queue_transport emits subtitle_media/native_subtitle_media with the original subtitle request and UUID plus config. Existing plain-subtitle and TXT command shapes remain intact.",
+    "Android native runtime admission includes the new flag, still after original ACK lookup; known receipt replay requires neither source files nor another native start/submit."
+  ],
+  "validation": {
+    "owner_session": 88131,
+    "actual_exit": 0,
+    "test": {
+      "command": "flutter test --no-pub test/private_file_picker_test.dart test/processing_queue_test.dart test/android_queue_transport_test.dart --reporter expanded",
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0,
+      "finished_utc": "2026-10-19T05:07:38.4795218Z",
+      "log": {
+        "path": "target/import-confirmation-ui-20261019-01/attempt-03/test.log",
+        "bytes": 9726,
+        "sha256": "bde0303a55678d456cc5041b5798a775c1ce7f983f37bce9c0eea35fb4dc31ed"
+      }
+    },
+    "analysis": {
+      "command": "flutter analyze --no-pub lib/src/pages/import_page.dart lib/src/workspace/controller.dart lib/src/workspace/queue_transport.dart lib/src/workspace/platform.dart test/private_file_picker_test.dart test/processing_queue_test.dart test/android_queue_transport_test.dart",
+      "actual_exit": 0,
+      "issues": 0,
+      "finished_utc": "2026-10-19T05:07:47.2043272Z",
+      "log": {
+        "path": "target/import-confirmation-ui-20261019-01/attempt-03/analyze.log",
+        "bytes": 98,
+        "sha256": "2d79066337bad3ddf272252c20694809ff9feaee2e342df7e7464716661f2e98"
+      }
+    },
+    "input_guard": {
+      "before_count": 95,
+      "after_count": 95,
+      "changes": []
+    },
+    "guard_receipt": {
+      "path": "target/import-confirmation-ui-20261019-01/attempt-03/input-comparison.json",
+      "bytes": 68,
+      "sha256": "0f55bfc5fc0155f772ea21a8dde7c61fd6059541b2c332b4c1bc4e4a8670d525"
+    }
+  },
+  "covered": [
+    "Actual ImportPage at virtual 320x640: primary action visible/disabled before input; subtitle+media and media-only selection each submit exactly once despite duplicate taps; audioPath/name/language preserved and progress navigation requested.",
+    "Existing-course attachment is an Outlined secondary action with named target, does not create a course or consume the new-course action.",
+    "Real WorkspaceController creates one paired queue intent; processingCommand preserves subtitle bytes, format, language, original UUID and media/decode config.",
+    "Android NativeWorkspaceApi fake read port observes queue_get, foreground-ready, one queue_submit with native_subtitle_media. Deleting the synthetic subtitle before original-UUID replay still yields only queue_get.",
+    "Existing TXT, plain subtitle, queued names, failed admission and unknown-ACK transport regressions remain included."
+  ],
+  "prior_attempts": [
+    {
+      "owner_session": 27749,
+      "attempt": "01",
+      "analysis_exit": 0,
+      "passed": 12,
+      "scope": "Initial UI-only batch before root authorized paired-media transport extension.",
+      "analysis_session": 27841,
+      "test_exit": 0
+    },
+    {
+      "owner_session": 75542,
+      "attempt": "02",
+      "analysis_exit": 1,
+      "passed": 51,
+      "reason": "One new test multi-line if needed braces. Corrected lint only; production unchanged. Final attempt also verifies owned test cleanup paths.",
+      "analysis_session": 89846,
+      "test_exit": 0
+    }
+  ],
+  "limits": [
+    "UI submissions and native runtime ports use controlled fakes and synthetic files. This does not certify Rust media decoding/rendering, provider quality, installed GUI or manual listening.",
+    "Paired non-TXT media forwarding is for the actual GUI queued path. Legacy nonqueue import contract is unchanged; no Dart follow-up attach workflow is introduced.",
+    "The currently building fd216875 Windows/Android fixed source trees were not modified. This is a later main-tree patch, not an already-installed feature.",
+    "No user UI, recording, real API call or user settings/files were touched. Global progress/manual listening are owned by parent agent."
+  ],
+  "artifacts": [
+    {
+      "path": "target/import-confirmation-ui-20261019-01/attempt-03/test-exit.json",
+      "bytes": 77,
+      "sha256": "b8f4d7204044fd33fc6ed29a2a7588291992241ed62613e3aa05d8bd2e148add"
+    },
+    {
+      "path": "target/import-confirmation-ui-20261019-01/attempt-03/analyze-exit.json",
+      "bytes": 77,
+      "sha256": "c16704bc77ab258e9a2d03feac8452a2a4018f5bc8c7c8f95bd22627349eb97d"
+    },
+    {
+      "path": "target/import-confirmation-ui-20261019-01/attempt-03/inputs-before.json",
+      "bytes": 19682,
+      "sha256": "02b9ad4cbb49ca7ab6709f43dd9e537ad9f2ff686ee16af8b35676e46848bd23"
+    },
+    {
+      "path": "target/import-confirmation-ui-20261019-01/attempt-03/inputs-after.json",
+      "bytes": 19682,
+      "sha256": "02b9ad4cbb49ca7ab6709f43dd9e537ad9f2ff686ee16af8b35676e46848bd23"
+    }
+  ]
+}

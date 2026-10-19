@@ -183,6 +183,12 @@ void main() {
   });
   tearDown(() async {
     controller.dispose();
+    final parentPath = await Directory('build/test-processing-ui')
+        .resolveSymbolicLinks();
+    final targetPath = await root.resolveSymbolicLinks();
+    if (!targetPath.startsWith('$parentPath${Platform.pathSeparator}')) {
+      throw StateError('Test cleanup escaped its own parent');
+    }
     await root.delete(recursive: true);
   });
 
@@ -626,6 +632,51 @@ void main() {
       ]);
     },
   );
+
+  test('subtitle plus media admission keeps both files in one original queue command', () async {
+    final source = await File('${root.path}/paired.vtt')
+        .writeAsString('WEBVTT\n\n00:00.000 --> 00:01.000\nHello.');
+    controller.runtimePaths = {
+      'ffmpeg_path': 'fixture-ffmpeg',
+      'ffprobe_path': 'fixture-ffprobe',
+    };
+    await controller.importSubtitle(
+      source.path,
+      'en',
+      audioPath: '${root.path}/paired.wav',
+      displayName: 'paired lesson',
+    );
+    expect(api.writes, hasLength(1));
+    final intent = api.writes.single;
+    expect(intent.route, 'queue_import');
+    expect(intent.displayName, 'paired lesson');
+    expect(intent.payload['audio_path'], '${root.path}/paired.wav');
+    final config = intent.payload['subtitle_media_config'] as Map;
+    expect(config['source_path'], '${root.path}/paired.wav');
+    expect(config['job_root'], '${root.path}/subtitle-media');
+    if (Platform.isWindows) {
+      expect(config['decode'], {
+        'ffmpeg': 'fixture-ffmpeg',
+        'ffprobe': 'fixture-ffprobe',
+        'job_root': '${root.path}/subtitle-decode',
+      });
+    }
+    final command = await processingCommand(intent);
+    final body = command['subtitle_media'] as Map;
+    expect(body['config'], config);
+    expect(body['request']['idempotency_key'], intent.id);
+    expect(body['request']['source'], await source.readAsBytes());
+    expect(body['request']['format'], 'vtt');
+    expect(body['request']['language'], 'en');
+    expect(body['request']['media_duration_ms'], isNull);
+    expect(controller.lastSubmittedJobId, intent.id);
+    expect(controller.notice, contains('完成后可在进度页打开结果'));
+    expect(
+      controller.course,
+      isNull,
+      reason: 'Queue acceptance is not course completion',
+    );
+  });
 
   test('subtitle bytes and TXT/prepare transport preserve UUID and explicit configuration', () async {
     final source = await File('${root.path}/source.srt').writeAsString('原文😀');

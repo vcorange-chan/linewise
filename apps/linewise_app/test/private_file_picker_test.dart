@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -78,6 +79,95 @@ class _UnusedApi implements WorkspaceApi {
   );
 }
 
+class _ImportSubmissionWorkspace extends WorkspaceController {
+  _ImportSubmissionWorkspace(Directory directory)
+    : super(
+        api: _UnusedApi(),
+        root: directory,
+        outbox: RequestOutbox(
+          Directory('${directory.path}/outbox'),
+          newId: () => 'unused',
+        ),
+      ) {
+    ready = true;
+  }
+  final submissions = <Map<String, dynamic>>[];
+  Completer<void>? pendingSubmission;
+
+  @override
+  Future<void> importSubtitle(
+    String path,
+    String language, {
+    String? audioPath,
+    String? displayName,
+  }) async {
+    submissions.add({
+      'route': 'subtitle',
+      'path': path,
+      'language': language,
+      'audio_path': audioPath,
+      'display_name': displayName,
+    });
+    await pendingSubmission?.future;
+  }
+
+  @override
+  Future<void> importAudio(
+    String path,
+    String language, {
+    String? displayName,
+  }) async {
+    submissions.add({
+      'route': 'audio',
+      'path': path,
+      'language': language,
+      'display_name': displayName,
+    });
+    await pendingSubmission?.future;
+  }
+
+  @override
+  Future<void> attachMedia(String? path) async {
+    submissions.add({
+      'route': 'attach',
+      'path': path,
+      'material_id': materialId,
+    });
+  }
+}
+
+Future<void> _reveal(WidgetTester tester, Finder target) async {
+  if (target.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      target,
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('workspace-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  await tester.ensureVisible(target);
+  await tester.pump();
+}
+
+Future<void> _choose(WidgetTester tester, String button, String label) async {
+  final target = find.byKey(ValueKey(button));
+  await _reveal(tester, target);
+  await tester.tap(target);
+  final deadline = DateTime.now().add(const Duration(seconds: 2));
+  while (find.text(label).evaluate().isEmpty) {
+    if (DateTime.now().isAfter(deadline)) fail('Private copy did not complete');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
@@ -109,6 +199,12 @@ void main() {
     FilePickerPlatform.instance = previousPicker;
     debugDefaultTargetPlatformOverride = null;
     workspace.dispose();
+    final parentPath = await Directory('build/test-private-file-picker')
+        .resolveSymbolicLinks();
+    final targetPath = await root.resolveSymbolicLinks();
+    if (!targetPath.startsWith('$parentPath${Platform.pathSeparator}')) {
+      throw StateError('Test cleanup escaped its own parent');
+    }
     await root.delete(recursive: true);
   });
 
@@ -192,20 +288,6 @@ void main() {
     'import name defaults to original selection and remains editable before submission',
     (tester) async {
       final nav = ShellNav();
-      Future<void> choose(String button, String label) async {
-        await tester.tap(find.byKey(ValueKey(button)));
-        final deadline = DateTime.now().add(const Duration(seconds: 2));
-        while (find.text(label).evaluate().isEmpty) {
-          if (DateTime.now().isAfter(deadline)) {
-            fail('Private copy did not complete');
-          }
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 5)),
-          );
-          await tester.pump();
-        }
-        await tester.pumpAndSettle();
-      }
 
       try {
         workspace.ready = true;
@@ -220,26 +302,154 @@ void main() {
           ),
         );
         picker.selected = _SelectedFile('原字幕 e\u0301.srt', [1, 2, 3]);
-        await choose('choose-subtitle', '已选择字幕或文稿：原字幕 e\u0301.srt');
+        await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：原字幕 e\u0301.srt');
         final field = find.byKey(const ValueKey('import-display-name'));
         expect(
           tester.widget<TextField>(field).controller!.text,
           '原字幕 e\u0301.srt',
         );
-        expect(find.byKey(const ValueKey('submit-subtitle')), findsOneWidget);
+        expect(find.byKey(const ValueKey('start-course')), findsOneWidget);
         expect(nav.current, ShellPageId.import);
         picker.selected = _SelectedFile('原视频 中文.mp4', [4, 5, 6]);
-        await choose('choose-media', '已选择：原视频 中文.mp4');
+        await _choose(tester, 'choose-media', '已选择音视频：原视频 中文.mp4');
         expect(tester.widget<TextField>(field).controller!.text, '原视频 中文.mp4');
         await tester.enterText(field, '我修改的课程名');
         picker.selected = _SelectedFile('另一个视频.mp4', [7]);
-        await choose('choose-media', '已选择：另一个视频.mp4');
+        await _choose(tester, 'choose-media', '已选择音视频：另一个视频.mp4');
         expect(tester.widget<TextField>(field).controller!.text, '我修改的课程名');
         expect(nav.current, ShellPageId.import);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         nav.dispose();
         // testWidgets verifies global platform overrides before tearDown runs.
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+
+  for (final withSubtitle in [true, false]) {
+    testWidgets(
+      'one visible start action submits ${withSubtitle ? 'subtitle plus media' : 'media only'} once at compact width',
+      (tester) async {
+        workspace.dispose();
+        final controller = _ImportSubmissionWorkspace(root);
+        workspace = controller;
+        final nav = ShellNav();
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: controller,
+                  child: ImportPage(nav: nav),
+                ),
+              ),
+            ),
+          );
+          final start = find.byKey(const ValueKey('start-course'));
+          await _reveal(tester, start);
+          expect(tester.widget<FilledButton>(start).onPressed, isNull);
+          expect(find.text('请先选择字幕、文稿或音视频文件。'), findsOneWidget);
+          if (withSubtitle) {
+            picker.selected = _SelectedFile('lesson.vtt', [1, 2, 3]);
+            await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：lesson.vtt');
+          }
+          picker.selected = _SelectedFile('lesson.wav', [4, 5, 6]);
+          await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+          expect(controller.submissions, isEmpty);
+          await _reveal(tester, start);
+          expect(start.hitTestable(), findsOneWidget);
+          final bounds = tester.getRect(start);
+          expect(bounds.left, greaterThanOrEqualTo(0));
+          expect(bounds.right, lessThanOrEqualTo(320));
+          expect(bounds.bottom, lessThanOrEqualTo(640));
+          expect(
+            find.byWidgetPredicate((widget) => widget is FilledButton),
+            findsOneWidget,
+            reason: 'Selecting files must not compete with the single primary confirmation',
+          );
+          controller.pendingSubmission = Completer<void>();
+          await tester.tap(start);
+          await tester.tap(start);
+          expect(controller.submissions, hasLength(1));
+          final submitted = controller.submissions.single;
+          expect(submitted['route'], withSubtitle ? 'subtitle' : 'audio');
+          expect(submitted['display_name'], 'lesson.wav');
+          expect(submitted['language'], 'en');
+          if (withSubtitle) {
+            expect(submitted['path'], endsWith('-lesson.vtt'));
+            expect(submitted['audio_path'], endsWith('-lesson.wav'));
+          } else {
+            expect(submitted['path'], endsWith('-lesson.wav'));
+          }
+          controller.pendingSubmission!.complete();
+          await tester.pumpAndSettle();
+          expect(nav.current, ShellPageId.progress);
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'existing course media is a separate secondary action and never changes the new-course submission',
+    (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root)
+        ..course = {
+          'material_id': 'existing-course',
+          'display_name': '之前打开的课程',
+          'reading_only': false,
+          'sentences': [],
+        };
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        picker.selected = _SelectedFile('replacement.wav', [7, 8]);
+        await _choose(tester, 'choose-media', '已选择音视频：replacement.wav');
+        final attach = find.byKey(
+          const ValueKey('attach-current-course-media'),
+        );
+        await _reveal(tester, attach);
+        expect(tester.widget<OutlinedButton>(attach).onPressed, isNotNull);
+        expect(find.text('目标课程：之前打开的课程'), findsOneWidget);
+        expect(find.text('此操作使用上方选择的音视频，不会新建课程。'), findsOneWidget);
+        await tester.tap(attach);
+        await tester.pump();
+        expect(controller.submissions.single['route'], 'attach');
+        expect(controller.submissions.single['material_id'], 'existing-course');
+        expect(nav.current, ShellPageId.import);
+        final start = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.map((value) => value['route']), [
+          'attach',
+          'audio',
+        ]);
+        expect(nav.current, ShellPageId.progress);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
         debugDefaultTargetPlatformOverride = null;
       }
     },

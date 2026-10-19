@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
@@ -38,6 +39,67 @@ const textIntent = PendingWrite(
 );
 
 void main() {
+  test('paired subtitle media starts native runtime once after ACK lookup and replays without reading files', () async {
+    final parent = await Directory('build/test-android-subtitle-media')
+        .create(recursive: true);
+    final directory = await parent.createTemp('case-');
+    final source = await File('${directory.path}/lesson.vtt')
+        .writeAsString('WEBVTT\n\n00:00.000 --> 00:01.000\nHello.');
+    final calls = <String>[];
+    Map<String, dynamic>? sent;
+    var admitted = false;
+    final api = NativeWorkspaceApi(
+      platformIsAndroid: true,
+      prepareNativeRuntime: () async => calls.add('foreground-ready'),
+      readCommand: (command) async {
+        calls.add(command.keys.single);
+        if (command.containsKey('queue_get')) {
+          return admitted ? {'request_id': id} : null;
+        }
+        sent = command;
+        admitted = true;
+        return {'request_id': id};
+      },
+    );
+    final config = {
+      'source_path': '${directory.path}/lesson.wav',
+      'job_root': '${directory.path}/media',
+      'decode': null,
+    };
+    final request = PendingWrite(
+      id,
+      'queue_import',
+      {
+        'source_path': source.path,
+        'format': 'vtt',
+        'language': 'en',
+        'audio_path': config['source_path'],
+        'subtitle_media_config': config,
+        'native_subtitle_media': true,
+      },
+      123,
+      receiptKind: WriteReceiptKind.queueAdmission,
+    );
+    try {
+      await api.write(request);
+      expect(calls, ['queue_get', 'foreground-ready', 'queue_submit']);
+      final body =
+          sent!['queue_submit']['command']['native_subtitle_media'] as Map;
+      expect(body['config'], config);
+      expect(body['request']['idempotency_key'], id);
+      expect(body['request']['source'], await source.readAsBytes());
+      expect(body['request']['format'], 'vtt');
+      await source.delete();
+      calls.clear();
+      final replayed = await api.write(request) as Map;
+      expect(replayed['request_id'], id);
+      expect(calls, ['queue_get']);
+    } finally {
+      if (await source.exists()) await source.delete();
+      await directory.delete();
+    }
+  });
+
   test('native TXT admission starts the service and sends its original request once', () async {
     final calls = <String>[];
     Map<String, dynamic>? sent;

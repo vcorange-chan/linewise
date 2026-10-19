@@ -21,9 +21,40 @@ class _ImportPageState extends State<ImportPage> {
   String? _subtitleName;
   final _name = TextEditingController();
   bool _nameEdited = false;
+  bool _submitting = false;
 
   void _setDefaultName() {
     if (!_nameEdited) _name.text = _mediaName ?? _subtitleName ?? '';
+  }
+
+  Future<void> _startCourse() async {
+    final workspace = WorkspaceScope.of(context);
+    if (_submitting || workspace?.ready != true || workspace!.busy) return;
+    final subtitle = _subtitle;
+    final media = _media;
+    if (subtitle == null && media == null) return;
+    setState(() => _submitting = true);
+    try {
+      await showActionError(context, () async {
+        if (subtitle != null) {
+          await workspace.importSubtitle(
+            subtitle,
+            _language,
+            audioPath: media,
+            displayName: _name.text,
+          );
+        } else {
+          await workspace.importAudio(
+            media!,
+            _language,
+            displayName: _name.text,
+          );
+        }
+        if (mounted) widget.nav.push(ShellPageId.progress);
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -35,13 +66,17 @@ class _ImportPageState extends State<ImportPage> {
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
-    final available = workspace?.ready == true && workspace?.busy == false;
+    final available =
+        workspace?.ready == true && workspace?.busy == false && !_submitting;
     final canRename =
         workspace != null && workspace.ready && !workspace.closing;
     return WorkspacePage(
       title: '导入素材',
       children: [
         const Text('素材与学习记录保存在本机。'),
+        const SizedBox(height: 18),
+        const Text('制作新课程', style: TextStyle(fontSize: 17)),
+        const Text('选择字幕或音视频，确认课程名称后，点击“开始制课”。有配套字幕时请一起选择。'),
         const SizedBox(height: 18),
         DropdownButtonFormField<String>(
           initialValue: _language,
@@ -62,6 +97,7 @@ class _ImportPageState extends State<ImportPage> {
           decoration: const InputDecoration(
             labelText: '课程名称',
             helperText: '默认使用原音视频文件名；没有音视频时使用字幕或文稿名。',
+            helperMaxLines: 2,
           ),
           onChanged: (_) => _nameEdited = true,
         ),
@@ -70,7 +106,7 @@ class _ImportPageState extends State<ImportPage> {
           spacing: 10,
           runSpacing: 10,
           children: [
-            FilledButton.icon(
+            OutlinedButton.icon(
               key: const ValueKey('choose-subtitle'),
               onPressed: !available
                   ? null
@@ -115,64 +151,69 @@ class _ImportPageState extends State<ImportPage> {
             ),
           ],
         ),
-        if (_subtitle != null) ...[
-          const SizedBox(height: 12),
-          Text('已选择字幕或文稿：${_subtitleName ?? ''}'),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              key: const ValueKey('submit-subtitle'),
-              onPressed: !available
-                  ? null
-                  : () => showActionError(context, () async {
-                      await workspace!.importSubtitle(
-                        _subtitle!,
-                        _language,
-                        audioPath: _media,
-                        displayName: _name.text,
-                      );
-                      if (mounted) widget.nav.push(ShellPageId.progress);
-                    }),
-              child: const Text('导入字幕或文稿'),
-            ),
+        const SizedBox(height: 12),
+        Container(
+          key: const ValueKey('new-course-input-summary'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
-        ],
-        if (_media != null) ...[
-          const SizedBox(height: 12),
-          Text('已选择：${_mediaName ?? ''}'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              OutlinedButton(
-                onPressed:
-                    available &&
-                        workspace?.materialId != null &&
-                        workspace?.readingOnly != true
-                    ? () async {
-                        await workspace!.attachMedia(_media!);
-                      }
-                    : null,
-                child: const Text('为当前课程准备音频'),
+              Text(
+                _subtitle == null
+                    ? '字幕或文稿：未选择'
+                    : '已选择字幕或文稿：${_subtitleName ?? ''}',
               ),
-              OutlinedButton(
-                onPressed:
-                    available && (Platform.isWindows || Platform.isAndroid)
-                    ? () async {
-                        await workspace!.importAudio(
-                          _media!,
-                          _language,
-                          displayName: _name.text,
-                        );
-                        if (mounted) widget.nav.push(ShellPageId.progress);
-                      }
-                    : null,
-                child: const Text('无字幕 · 语音识别'),
-              ),
+              const SizedBox(height: 6),
+              Text(_media == null ? '音视频：未选择' : '已选择音视频：${_mediaName ?? ''}'),
             ],
           ),
-          const Text('请先在设置中选择语音识别方式，并配置文稿服务。'),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('start-course'),
+            onPressed:
+                available &&
+                    (_subtitle != null ||
+                        (_media != null &&
+                            (Platform.isWindows || Platform.isAndroid)))
+                ? _startCourse
+                : null,
+            icon: const Icon(Icons.add_task),
+            label: Text(_submitting ? '正在提交…' : '开始制课'),
+          ),
+        ),
+        Text(
+          _subtitle == null && _media == null
+              ? '请先选择字幕、文稿或音视频文件。'
+              : _subtitle == null
+              ? '将使用设置中的文件识别服务制作课程。提交后到处理进度查看结果。'
+              : '将使用所选字幕或文稿；提交后到处理进度查看结果。',
+        ),
+        if (workspace?.materialId != null) ...[
+          const SizedBox(height: 24),
+          const Divider(),
+          const Text('已有课程的音频', style: TextStyle(fontSize: 17)),
+          Text(
+            '目标课程：${workspace!.course?['display_name'] ?? workspace.materialId}',
+          ),
+          const Text('此操作使用上方选择的音视频，不会新建课程。'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              key: const ValueKey('attach-current-course-media'),
+              onPressed:
+                  available && _media != null && workspace.readingOnly != true
+                  ? () => workspace.attachMedia(_media!)
+                  : null,
+              child: const Text('为已打开的课程替换/准备音频'),
+            ),
+          ),
+          if (_media == null) const Text('先在上方选择要使用的音视频。'),
         ],
         const SizedBox(height: 24),
         Row(
@@ -185,7 +226,8 @@ class _ImportPageState extends State<ImportPage> {
             ),
           ],
         ),
-        if (workspace?.library.isEmpty != false) const Text('还没有课程，选择字幕开始。'),
+        if (workspace?.library.isEmpty != false)
+          const Text('还没有课程，先选择素材并点击“开始制课”。'),
         for (final item in workspace?.library ?? <Map<String, dynamic>>[])
           ListTile(
             key: ValueKey('course-${item['material_id']}'),

@@ -424,7 +424,8 @@ class NativeWorkspaceApi
       final needsRuntime =
           _androidRuntime &&
           (request.payload['native_config'] is Map ||
-              request.payload['native_alignment_config'] is Map);
+              request.payload['native_alignment_config'] is Map ||
+              request.payload['native_subtitle_media'] == true);
       Future<dynamic> submit() => submitProcessing(
         request,
         query,

@@ -602,6 +602,24 @@ class WorkspaceController extends ChangeNotifier {
         'source_path': path,
         'language': language,
         'format': path.split('.').last.toLowerCase(),
+        if (queueProcessing &&
+            !path.toLowerCase().endsWith('.txt') &&
+            audioPath != null &&
+            audioPath.isNotEmpty) ...{
+          'audio_path': audioPath,
+          'subtitle_media_config': {
+            'source_path': audioPath,
+            'job_root': '${root.path}/subtitle-media',
+            'decode': Platform.isWindows
+                ? {
+                    'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+                    'ffprobe': runtimePaths['ffprobe_path'],
+                    'job_root': '${root.path}/subtitle-decode',
+                  }
+                : null,
+          },
+          if (Platform.isAndroid) 'native_subtitle_media': true,
+        },
         if (path.toLowerCase().endsWith('.txt')) ...{
           'audio_path': audioPath,
           if ((Platform.isAndroid || Platform.isWindows) &&

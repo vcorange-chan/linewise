@@ -49,17 +49,25 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
           },
         };
       }
-      return {
-        'subtitle': {
-          'request': {
-            'idempotency_key': request.id,
-            'source': await File(payload['source_path'] as String)
-                .readAsBytes(),
-            'format': payload['format'],
-            'language': payload['language'],
-            'media_duration_ms': null,
+      final subtitleRequest = {
+        'idempotency_key': request.id,
+        'source': await File(payload['source_path'] as String).readAsBytes(),
+        'format': payload['format'],
+        'language': payload['language'],
+        'media_duration_ms': null,
+      };
+      if (payload['subtitle_media_config'] is Map) {
+        return {
+          payload['native_subtitle_media'] == true
+              ? 'native_subtitle_media'
+              : 'subtitle_media': {
+            'request': subtitleRequest,
+            'config': payload['subtitle_media_config'],
           },
-        },
+        };
+      }
+      return {
+        'subtitle': {'request': subtitleRequest},
       };
     case 'queue_prepare':
       return {
