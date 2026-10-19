@@ -1,0 +1,114 @@
+{
+  "scope": "Saved real ASR material query contract using fixed b114 packaged DLL and existing headless; migration-normalized private source, no inference or external request",
+  "status": "passed_after_separating_schema_migration_from_query_only_snapshot",
+  "test": {
+    "path": "apps/linewise_app/test/native_material_evidence_contract_test.dart",
+    "sha256": "b35bdf741b5022580f745e80060e80be618b1b498fef39aba256e6ddbfb98939",
+    "production_and_test_source_changes": false,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "actual_exit": 0,
+    "input_count": 154,
+    "inputs_unchanged": true,
+    "log": "target/native-material-evidence-b114cdd-20261019-02/test.log",
+    "result": "target/native-material-evidence-b114cdd-20261019-02/result.json"
+  },
+  "binaries": [
+    {
+      "sha256": "2f9ad93b87dbb59f0243beb92086e183172b7da46766d7069f90a8f060c744fa",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\debug\\linewise-headless.exe"
+    },
+    {
+      "sha256": "c76d7c10ccfff4d9c6c27492337d4fa376144aff3388a17b7fc874871ea223e0",
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\windows-b114cdd5\\unpacked\\linewise_ffi.dll"
+    }
+  ],
+  "source": {
+    "provenance": "First attempt FFI-owned copy migrated from schema17 to19 by fixed b114, no shared processing row fields changed; original real ASR/material/raw bytes retained",
+    "original_source_sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+    "schema_comparison": "target/native-material-evidence-b114cdd-20261019-01/compare.json",
+    "source_sha256": "8e34e19b06e20b63f61c759af0a30ba1b753ba8d8f2dff47a99e728f02570bc9",
+    "original_source": "apps/linewise_app/build/native-processing-contract/actual-38455b2e/saved-transcript/state.sqlite",
+    "source": "apps/linewise_app/build/native-material-evidence-contract/actual-7e6735f2/ffi/state.sqlite"
+  },
+  "source_original_sha256_after": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+  "preflight": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\cloud-course-short-20261018-02-01b\\course.sqlite",
+      "database_sha256": "bdd9c2ff624c2c6a2fe752295e655426fe2ac2e03ea568a1bb494ecc72d04d08",
+      "pending_jobs": 0,
+      "material_count": 1,
+      "raw_word_count": 48,
+      "null_confidence_count": 48,
+      "numeric_confidence_count": 0,
+      "fractional_numeric_count": 0,
+      "raw_response_count": 9,
+      "database_unchanged": true
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-processing-contract\\actual-38455b2e\\saved-transcript\\state.sqlite",
+      "database_sha256": "648161f9f0ad67ff79b51931d7fa799944d67ef52af92d76e6dc3a5e001eb152",
+      "pending_jobs": 0,
+      "material_count": 1,
+      "raw_word_count": 34,
+      "null_confidence_count": 0,
+      "numeric_confidence_count": 34,
+      "fractional_numeric_count": 34,
+      "raw_response_count": 2,
+      "database_unchanged": true
+    }
+  ],
+  "cloud_source_not_selected": "Completed real cloud source has 48/48 null confidence; this numerical f32-specific contract requires numeric confidence and noninteger stored short decimals. No cloud quality or optional-field failure inferred.",
+  "original_attempt": {
+    "owner": 78374,
+    "actual_exit": 1,
+    "log": "target/native-material-evidence-b114cdd-20261019-01/test.log",
+    "input_count": 154,
+    "inputs_unchanged": true,
+    "failure": "Query copies migrated schema17 to19; SELECT-star processing_jobs digest includes added requires_native_runtime column; all original columns/values/row counts unchanged",
+    "schema_comparison": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-7e6735f2\\ffi\\state.sqlite",
+        "baseline_schema_version": 17,
+        "schema_version": 19,
+        "added_columns": [
+          "requires_native_runtime"
+        ],
+        "shared_columns_changed": [],
+        "same_row_count": true
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\build\\native-material-evidence-contract\\actual-7e6735f2\\rpc\\state.sqlite",
+        "baseline_schema_version": 17,
+        "schema_version": 19,
+        "added_columns": [
+          "requires_native_runtime"
+        ],
+        "shared_columns_changed": [],
+        "same_row_count": true
+      }
+    ]
+  },
+  "verified": {
+    "materials": 1,
+    "raw_words": 34,
+    "raw_receipts": 2,
+    "pending_jobs": 0,
+    "word_confidence_occurrences_per_representation": 96,
+    "ffi_rpc_decimal_differences": 0,
+    "stored_vs_transport_short_decimal_differences": 96,
+    "ieee754_binary32_bits_equal_all_three_representations": true,
+    "all_other_material_fields_exact": true,
+    "missing_material_explicit_null": true,
+    "all_business_tables_and_raw_receipts_unchanged_during_pure_query": true,
+    "real_api_requests": 0,
+    "model_runs": 0
+  },
+  "private_evidence": {
+    "path": "apps/linewise_app/build/native-material-evidence-contract/actual-ce12ed9d/evidence.json",
+    "sha256": "fb99c39f50d7e93424d46f60eeb9279b5f086ee0e4d8371d1a0e2ddf4539352b",
+    "not_committed": "Contains original course text and numeric values; only metadata/hashes committed."
+  },
+  "limits": "Reuses the same earlier real ASR result after actual current-runtime schema migration; not new recognition, vendor quality, nullable-confidence transport coverage, GUI or human-listening acceptance. No installed-user database, key or fixed package modified."
+}
