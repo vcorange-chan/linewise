@@ -1,9 +1,30 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/service_availability.dart';
+
+class _CheckingSettingsApi extends _SettingsApi
+    implements ServiceAvailabilityCheck {
+  int checks = 0;
+  Map<String, dynamic>? checkedConfig;
+  Map<String, String>? checkedKeys;
+  Future<List<Map<String, dynamic>>> Function()? checkReply;
+
+  @override
+  Future<List<Map<String, dynamic>>> checkServices(
+    Map<String, dynamic> config,
+    Map<String, String> keys,
+  ) async {
+    checks++;
+    checkedConfig = config;
+    checkedKeys = keys;
+    return checkReply == null ? [] : await checkReply!();
+  }
+}
 
 class _SettingsApi implements WorkspaceApi {
   var failing = true;
@@ -46,6 +67,15 @@ class _SettingsApi implements WorkspaceApi {
     calls++;
     return {'material_id': 'material'};
   }
+}
+
+Future<void> _deleteOwned(Directory root, Directory parent) async {
+  final ownerPath = await parent.resolveSymbolicLinks();
+  final targetPath = await root.resolveSymbolicLinks();
+  if (!targetPath.startsWith('$ownerPath${Platform.pathSeparator}')) {
+    throw StateError('Test cleanup escaped its own parent');
+  }
+  await root.delete(recursive: true);
 }
 
 void main() {
@@ -145,7 +175,8 @@ void main() {
         {'draft-key': 'synthetic-api-key'},
         {'whisper_model': 'saved-small'},
       );
-      expect(first.notice, contains('服务配置校验通过'));
+      expect(first.notice, contains('设置已保存在这台设备'));
+      expect(first.serviceAvailabilityNotice, contains('尚未检查'));
       final body = await File('${root.path}/settings.json').readAsString();
       final saved = jsonDecode(body) as Map;
       expect(body, isNot(contains('synthetic-api-key')));
@@ -234,4 +265,199 @@ void main() {
       await root.delete();
     }
   });
+
+  for (final throwing in [false, true]) {
+    test('explicit availability failure still publishes immutable settings; '
+        'restart and business calls do not check again (throw=$throwing)', () async {
+      final parent = await Directory('build/test-settings')
+          .create(recursive: true);
+      final root = await parent.createTemp('availability-');
+      var keys = <String, String>{'unrelated-history': 'invalid\nold-key'};
+      var serial = 0;
+      WorkspaceController controller(_SettingsApi api) => WorkspaceController(
+        api: api,
+        root: root,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => 'check-${++serial}',
+        ),
+        loadSecrets: () async => Map.from(keys),
+        saveSecrets: (value) async {
+          keys = Map.from(value);
+        },
+      );
+      final api = _CheckingSettingsApi()..failing = false;
+      api.checkReply = () async {
+        expect(await File('${root.path}/settings.json').exists(), isTrue);
+        if (throwing) throw StateError('synthetic-secret-never-display');
+        return [
+          {
+            'domain': 'chat',
+            'profile_id': 'chat',
+            'model': 'fixture-model',
+            'uses': ['translate'],
+            'status': 'failed',
+            'code': 'service.authentication_failed',
+            'message': 'Synthetic credential rejected',
+            'http_status': 401,
+            'provider_code': 'invalid_api_key',
+          },
+        ];
+      };
+      final first = controller(api);
+      WorkspaceController? reopened;
+      try {
+        await first.saveSettings(
+          {
+            'profiles': [
+              {
+                'id': 'chat',
+                'model': 'fixture-model',
+                'endpoint': 'https://fixture.invalid/chat/completions',
+                'credential_ref': 'draft-chat',
+              },
+            ],
+            'routes': {'translate': 'chat'},
+            'speech': {
+              'schema_version': 1,
+              'profiles': [
+                {
+                  'id': 'speech',
+                  'provider_id': 'fixture',
+                  'model': 'fixture-asr',
+                  'credential_refs': {'api_key': 'draft-speech'},
+                  'options': {},
+                },
+              ],
+              'routes': {
+                'file_asr': {'kind': 'cloud', 'profile_id': 'speech'},
+              },
+            },
+          },
+          {
+            'draft-chat': 'new-chat-secret',
+            'draft-speech': 'new-speech-secret',
+          },
+          {},
+        );
+        expect(api.checks, 1);
+        final chatRef =
+            first.serviceConfig['profiles'][0]['credential_ref'] as String;
+        final speechRef =
+            first.serviceConfig['speech']['profiles'][0]['credential_refs']['api_key']
+                as String;
+        expect(chatRef, startsWith('local-v1-'));
+        expect(speechRef, startsWith('local-v1-'));
+        expect(api.checkedKeys, {
+          chatRef: 'new-chat-secret',
+          speechRef: 'new-speech-secret',
+        });
+        expect(api.checkedConfig, first.serviceConfig);
+        expect(first.notice, contains('已保存'));
+        expect(first.notice, isNot(contains('synthetic-secret')));
+        expect(first.serviceAvailabilityChecking, isFalse);
+        expect(await first.outbox.pending(), isEmpty);
+        if (throwing) {
+          expect(first.serviceAvailabilityNotice, contains('联网检查未完成'));
+        } else {
+          expect(first.serviceAvailabilityResults.single['http_status'], 401);
+        }
+        await first.importSubtitle('after-failed-check.srt', 'en');
+        expect(
+          api.calls,
+          1,
+          reason: 'Failed check must not make configuration uncertain',
+        );
+        expect(api.checks, 1);
+        final body = await File('${root.path}/settings.json').readAsString();
+        expect(body, isNot(contains('new-chat-secret')));
+        final nextApi = _CheckingSettingsApi()..failing = false;
+        reopened = controller(nextApi);
+        await reopened.start();
+        expect(nextApi.checks, 0);
+        expect(reopened.serviceConfig, first.serviceConfig);
+        await reopened.importSubtitle('cold-start.srt', 'en');
+        expect(nextApi.calls, 1);
+        expect(nextApi.checks, 0);
+        expect(await File('${root.path}/settings.json').readAsString(), body);
+      } finally {
+        first.dispose();
+        reopened?.dispose();
+        await _deleteOwned(root, parent);
+      }
+    });
+  }
+
+  for (final close in [false, true]) {
+    test(
+      'late check cannot repopulate results after ${close ? 'close' : 'leaving settings'}',
+      () async {
+        final parent = await Directory('build/test-settings')
+            .create(recursive: true);
+        final root = await parent.createTemp('check-epoch-');
+        final reply = Completer<List<Map<String, dynamic>>>();
+        final api = _CheckingSettingsApi()
+          ..failing = false
+          ..checkReply = () => reply.future;
+        final workspace = WorkspaceController(
+          api: api,
+          root: root,
+          outbox: RequestOutbox(
+            Directory('${root.path}/outbox'),
+            newId: () => 'unused',
+          ),
+        );
+        try {
+          final save = workspace.saveSettings(
+            {'profiles': [], 'routes': {}},
+            {},
+            {},
+          );
+          for (var attempt = 0; attempt < 100 && api.checks == 0; attempt++) {
+            await Future<void>.delayed(const Duration(milliseconds: 2));
+          }
+          expect(api.checks, 1);
+          expect(workspace.serviceAvailabilityChecking, isTrue);
+          expect(workspace.notice, contains('设置已保存'));
+          await workspace.saveSettings({'profiles': [], 'routes': {}}, {}, {});
+          expect(
+            api.checks,
+            1,
+            reason: 'Busy duplicate save must not launch another check',
+          );
+          Future<void>? closing;
+          if (close) {
+            closing = workspace.close();
+          } else {
+            workspace.invalidateServiceAvailabilityCheck();
+          }
+          reply.complete([
+            {'status': 'available', 'model': 'late-old-model'},
+          ]);
+          await save;
+          await closing;
+          expect(workspace.serviceAvailabilityChecking, isFalse);
+          expect(workspace.serviceAvailabilityResults, isEmpty);
+          if (!close) {
+            api.checkReply = () async => [
+              {'status': 'failed', 'model': 'new-model'},
+            ];
+            await workspace.saveSettings(
+              {'profiles': [], 'routes': {}},
+              {},
+              {},
+            );
+            expect(api.checks, 2);
+            expect(
+              workspace.serviceAvailabilityResults.single['model'],
+              'new-model',
+            );
+          }
+        } finally {
+          workspace.dispose();
+          await _deleteOwned(root, parent);
+        }
+      },
+    );
+  }
 }

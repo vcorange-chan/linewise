@@ -143,6 +143,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _importingModel = false;
   bool _savingSettings = false;
   String? _saveNotice;
+  WorkspaceController? _availabilityWorkspace;
   bool _presetsRequested = false;
   List<Map<String, dynamic>> _servicePresets = [];
   String? _presetsError;
@@ -772,6 +773,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
+    _availabilityWorkspace?.invalidateServiceAvailabilityCheck();
     _retention.dispose();
     _newPerDay.dispose();
     _reviewPerDay.dispose();
@@ -790,6 +792,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
+    _availabilityWorkspace = workspace;
     final api = workspace?.api;
     final ServiceModelDiscovery? discovery = switch (api) {
       ServiceModelDiscovery value => value,
@@ -826,7 +829,7 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text('文字服务配置', style: TextStyle(fontSize: 17)),
         const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
         const Text('服务、用途和本地模型调整后，请点击下方“保存服务与模型设置”；看到保存成功提示后再关闭应用。'),
-        const Text('保存仅检查本地配置，不会自动发送测试对话。'),
+        const Text('保存后会联网检查所选服务；检查失败仍保留设置，并显示每项结果。启动和日常使用不会重复检查。'),
         if (_presetsError case final message?) Text(message),
         if (!_servicesInitialized &&
             workspace?.serviceSettingsReadError == null)
@@ -1178,9 +1181,70 @@ class _SettingsPageState extends State<SettingsPage> {
                     workspace!.serviceSettingsLoading
                 ? null
                 : () => _saveSettings(workspace),
-            child: Text(_savingSettings ? '正在保存…' : '保存服务与模型设置'),
+            child: Text(
+              workspace?.serviceAvailabilityChecking == true
+                  ? '正在检查服务…'
+                  : _savingSettings
+                  ? '正在保存…'
+                  : '保存服务与模型设置',
+            ),
           ),
         ),
+        if (workspace?.serviceAvailabilityChecking == true)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              '设置已保存，正在检查服务可用性…',
+              key: ValueKey('settings-services-checking'),
+            ),
+          ),
+        if (workspace?.serviceAvailabilityNotice case final message?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              message,
+              key: const ValueKey('settings-services-check-notice'),
+            ),
+          ),
+        for (final (index, result)
+            in (workspace?.serviceAvailabilityResults ??
+                    <Map<String, dynamic>>[])
+                .indexed)
+          Padding(
+            key: ValueKey('settings-service-check-$index'),
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${result['domain'] == 'chat' ? '文字服务' : '语音服务'} · ${result['profile_id']} · ${result['model']}',
+                ),
+                Text(
+                  '用途：${(result['uses'] as List? ?? []).map((use) => _operations[use] ?? switch (use) {
+                        'file_asr' => '文件制课识别',
+                        'dictation_asr' => '听写答题语音输入',
+                        _ => use,
+                      }).join('、')}',
+                ),
+                Text(
+                  '${switch (result['status']) {
+                    'available' => '检查通过',
+                    'failed' => '检查失败',
+                    _ => '尚未验证',
+                  }}：${result['message'] ?? ''}',
+                ),
+                Text(
+                  [
+                    if (result['code'] case final String code) code,
+                    if (result['http_status'] case final num status)
+                      'HTTP $status',
+                    if (result['provider_code'] case final String code) code,
+                    if (result['request_id'] case final String id) '请求编号 $id',
+                  ].join(' · '),
+                ),
+              ],
+            ),
+          ),
         if (_saveNotice case final message?)
           Padding(
             padding: const EdgeInsets.only(top: 10),

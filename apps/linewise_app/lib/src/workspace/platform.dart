@@ -29,6 +29,7 @@ import 'session_lifetime.dart';
 import 'settings_store.dart';
 import 'realtime_dictation.dart';
 import 'media_configuration_failure.dart';
+import 'service_availability.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -100,6 +101,7 @@ class NativeWorkspaceApi
         WorkspaceSessionOwner,
         ServiceModelDiscovery,
         SpeechServiceCatalog,
+        ServiceAvailabilityCheck,
         RealtimeDictationApi {
   NativeWorkspaceApi({
     this.readCommand = _readNativeCommand,
@@ -236,6 +238,19 @@ class NativeWorkspaceApi
   @override
   Future<dynamic> query(Map<String, dynamic> command) =>
       _session.run(() => _query(command));
+
+  @override
+  Future<List<Map<String, dynamic>>> checkServices(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) async {
+    final result = await query({
+      'check_services': {'config': config, 'secrets': secrets},
+    }) as Map;
+    return (result['results'] as List)
+        .map((value) => Map<String, dynamic>.from(value as Map))
+        .toList();
+  }
 
   Future<dynamic> _query(Map<String, dynamic> command) async {
     final resume = command['queue_resume'];

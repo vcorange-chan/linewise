@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T04:55:27.5812297Z",
+  "scope": "Thin Dart settings-save availability check capability, controller publication ordering, UI projection and directed tests. Shared Rust owns provider rules and real network checking.",
+  "source": {
+    "base_commit": "d42128e79524947adc2524cfd2bb5422c6c79510",
+    "owned_files": [
+      {
+        "path": "apps/linewise_app/lib/src/workspace/service_availability.dart",
+        "sha256": "13f1ff8aee1e9efa1b0ab50f02dc02ec4907812f42c26c9c3ac0706b43dc1971"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+        "sha256": "edef18c948f9e22a7152275c0e2d23491f7c7ca702a35eb00152f4176d52e495"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+        "sha256": "f17e9c5d946d2034d62f16d006b444163c7119c64240b8e9d22d6bcc0514f5c2"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+        "sha256": "2720790a13fe0bbef2fc553c1324b3daf28aad5f9cbd0452c5330b07195c70df"
+      },
+      {
+        "path": "apps/linewise_app/test/settings_controller_test.dart",
+        "sha256": "053dca61b4222b2d69632d3c781d914ff8982caf15ab641164604451eb7ae766"
+      },
+      {
+        "path": "apps/linewise_app/test/service_availability_test.dart",
+        "sha256": "4ff7d12bee7ee309f6c54ec7de70832509d58455182f56ceb55b4e351cd49442"
+      }
+    ]
+  },
+  "implementation": [
+    "Optional ServiceAvailabilityCheck interface; NativeWorkspaceApi forwards query check_services once and returns shared results. No outbox, processing job, native recorder runtime or secret logging.",
+    "SettingsStore publication and immutable credential rotation complete before check starts. Check loads secure storage and passes only versions referenced by saved chat and speech profiles, never stale draft refs or unrelated historical keys.",
+    "Available, failed and unverified statuses, model, uses, code, provider_code, http_status and request_id are direct UI projections. No provider-specific business decisions in Dart.",
+    "Check failures and reporting exceptions never roll back saved settings or set service-configuration uncertainty.",
+    "Startup/configure/normal business calls do not invoke checking. Optional API implementations without the capability explicitly remain unverified.",
+    "A presentation epoch discards results after settings page disposal, controller close/dispose or a subsequent accepted save. Save/busy controls retain existing single-in-flight behavior."
+  ],
+  "tests": {
+    "command": "flutter test --no-pub test/settings_store_test.dart test/settings_controller_test.dart test/speech_settings_test.dart test/service_availability_test.dart --reporter expanded",
+    "actual_exit": 0,
+    "finished_utc": "2026-10-19T04:53:42.3841035Z",
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0,
+    "execution": "Synchronous exec_command result actual exit 0; chunk ffa0fa. Original attempt-04 test-exit is retained.",
+    "log": {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/test.log",
+      "bytes": 5635,
+      "sha256": "8390a2c83c029b49eeb345659b329c1511d5c47363a57ccb9deca2a2790e4008"
+    },
+    "covered": [
+      "Existing atomic-publication, immutable credential and speech settings tests.",
+      "Per-item failure and thrown check error both leave settings saved, current references correct and no plaintext keys on disk.",
+      "Both chat and speech key versions passed to checker; unrelated invalid historical key omitted.",
+      "Configuration successfully reused for downstream import after failed check. Fresh controller startup and downstream import produce zero new checks.",
+      "Duplicate save during in-flight check launches no second check; late results after leaving/close are discarded; subsequent accepted save shows its own result.",
+      "Native transport sends exactly one check_services request and does not start Android native runtime.",
+      "Actual SettingsPage renders checking/saved distinction and each available/failed/unverified result with model/use/code/status/reason fields; leaving clears stale presentation."
+    ],
+    "input_guard": {
+      "before_count": 95,
+      "after_count": 95,
+      "changes": []
+    },
+    "guard_artifact": {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/input-comparison.json",
+      "bytes": 68,
+      "sha256": "0f55bfc5fc0155f772ea21a8dde7c61fd6059541b2c332b4c1bc4e4a8670d525"
+    }
+  },
+  "analysis": {
+    "command": "flutter analyze --no-pub lib/src/workspace/service_availability.dart lib/src/workspace/controller.dart lib/src/workspace/platform.dart lib/src/pages/settings_page.dart test/settings_controller_test.dart test/service_availability_test.dart",
+    "owner_session": 49693,
+    "actual_exit": 0,
+    "issues": 0,
+    "finished_utc": "2026-10-19T04:54:50.8121641Z",
+    "log": {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/analyze.log",
+      "bytes": 99,
+      "sha256": "c5a25e7be4638e6f595152a5eca4c54df6f807cfa450312ddce307a1a734a65a"
+    }
+  },
+  "preserved_failures": [
+    {
+      "attempt": "01",
+      "failed": 1,
+      "actual_exit": 1,
+      "owner_session": 68519,
+      "passed": 29,
+      "reason": "New UI fixture used ensureVisible on an unbuilt lazy-list child; corrected scrollUntilVisible locator only."
+    },
+    {
+      "attempt": "02",
+      "actual_exit": 1,
+      "failed": 1,
+      "passed": 29,
+      "reason": "New UI projection fixture declared checking but omitted the real controller busy state; corrected fixture, no redundant production gate."
+    },
+    {
+      "attempt": "03",
+      "failed": 1,
+      "actual_exit": 1,
+      "owner_session": 38208,
+      "passed": 29,
+      "reason": "The real busy indicator intentionally animates; pumpAndSettle was invalid. Corrected to finite pumps for fixture async load without changing busy behavior."
+    }
+  ],
+  "limits": [
+    "Controlled providers and synthetic credentials only; no user secrets read, no real HTTP/service quality certification.",
+    "No Android/Windows GUI operation, permissions, recording or manual listening performed in this batch.",
+    "Does not certify shared Rust provider check implementation; that belongs to separate root/providers receipts.",
+    "No build/install or checkpoint completion is inferred. Parent agent owns integration and release packaging."
+  ],
+  "artifacts": [
+    {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/test-exit.json",
+      "bytes": 77,
+      "sha256": "d463e0dc8131f72ddb16dd2e0433ef13eff2cf5e1a3b449395d227d0d3cfae04"
+    },
+    {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/analyze-exit.json",
+      "bytes": 77,
+      "sha256": "b832e6b2accf56935df967095bb814bdc81380200fbda723a6f40ea001429485"
+    },
+    {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/inputs-before.json",
+      "bytes": 19682,
+      "sha256": "d084eb96a240f9adb7390297bdd306c86f592909451fdf9b4eaf21f728c55c1a"
+    },
+    {
+      "path": "target/settings-availability-client-20261019-01/attempt-04/inputs-after.json",
+      "bytes": 19682,
+      "sha256": "d084eb96a240f9adb7390297bdd306c86f592909451fdf9b4eaf21f728c55c1a"
+    }
+  ]
+}

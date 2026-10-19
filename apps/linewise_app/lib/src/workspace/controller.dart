@@ -11,6 +11,7 @@ import 'settings_store.dart';
 import 'queue_transport.dart';
 import 'session_lifetime.dart';
 import 'media_configuration_failure.dart';
+import 'service_availability.dart';
 
 export 'service_models.dart';
 export 'speech_settings.dart';
@@ -102,6 +103,10 @@ class WorkspaceController extends ChangeNotifier {
   String? serviceSettingsReadError;
   String? learningSettingsReadError;
   bool get serviceSettingsLoading => _serviceConfigurationLoading;
+  bool serviceAvailabilityChecking = false;
+  List<Map<String, dynamic>> serviceAvailabilityResults = [];
+  String? serviceAvailabilityNotice;
+  int _serviceAvailabilityEpoch = 0;
   double desiredRetention = 0.9;
   Map<String, dynamic> studyLimits = {
     'new_per_day': null,
@@ -764,6 +769,10 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     await run(() async {
+      final checkEpoch = ++_serviceAvailabilityEpoch;
+      serviceAvailabilityChecking = false;
+      serviceAvailabilityResults = [];
+      serviceAvailabilityNotice = null;
       final store = SettingsStore(
         file: File('${root.path}/settings.json'),
         configure: _configure,
@@ -789,8 +798,69 @@ class WorkspaceController extends ChangeNotifier {
       serviceSettingsLoaded = true;
       serviceSettingsReadError = null;
       _serviceConfigurationUncertain = false;
-      notice = '服务配置校验通过，设置已保存在这台设备。';
+      notice = '服务与模型设置已保存在这台设备。';
+      _notify();
+      await _checkSavedServices(saved.services, checkEpoch);
     });
+  }
+
+  bool _currentServiceCheck(int epoch) =>
+      !_disposed && !closing && epoch == _serviceAvailabilityEpoch;
+
+  /// A page leaving discards its in-flight presentation. The accepted save and
+  /// immutable credentials remain published; a late reply cannot repopulate a
+  /// newly opened settings page. No notify during widget disposal.
+  void invalidateServiceAvailabilityCheck() {
+    _serviceAvailabilityEpoch++;
+    serviceAvailabilityChecking = false;
+    serviceAvailabilityResults = [];
+    serviceAvailabilityNotice = null;
+    if (notice == '设置已保存，正在检查服务可用性…') {
+      notice = '服务与模型设置已保存在这台设备。';
+    }
+  }
+
+  Future<void> _checkSavedServices(
+    Map<String, dynamic> services,
+    int epoch,
+  ) async {
+    if (!_currentServiceCheck(epoch)) return;
+    final checker = api;
+    if (checker is! ServiceAvailabilityCheck) {
+      serviceAvailabilityNotice = '当前入口不支持联网检查，服务可用性尚未检查。';
+      return;
+    }
+    serviceAvailabilityChecking = true;
+    notice = '设置已保存，正在检查服务可用性…';
+    _notify();
+    try {
+      final keys = referencedServiceSecrets(
+        services,
+        await loadSecrets?.call() ?? {},
+      );
+      if (!_currentServiceCheck(epoch)) return;
+      final results = await _calls.run(
+        () =>
+            (checker as ServiceAvailabilityCheck).checkServices(services, keys),
+      );
+      if (!_currentServiceCheck(epoch)) return;
+      serviceAvailabilityResults = results;
+      serviceAvailabilityNotice = results.isEmpty
+          ? '没有需要联网检查的服务。'
+          : '服务检查已结束，逐项结果如下；设置已保存。';
+      notice = '服务与模型设置已保存，服务检查结果见下方。';
+    } catch (_) {
+      if (!_currentServiceCheck(epoch)) return;
+      // A connectivity/reporting failure cannot undo a completed publication or
+      // turn a usable saved configuration into uncertain runtime state.
+      serviceAvailabilityNotice = '联网检查未完成，请查看网络连接后再保存检查；已保存的设置仍可使用。';
+      notice = '设置已保存，联网检查未完成。';
+    } finally {
+      if (_currentServiceCheck(epoch)) {
+        serviceAvailabilityChecking = false;
+        _notify();
+      }
+    }
   }
 
   Future<void> saveLearningTarget(String percentText) async {
@@ -1210,6 +1280,7 @@ class WorkspaceController extends ChangeNotifier {
     final completion = Completer<void>();
     _closeFuture = completion.future;
     _calls.seal();
+    invalidateServiceAvailabilityCheck();
     ready = false;
     _eventStreamEpoch++;
     _playbackEpoch++;
@@ -1260,6 +1331,7 @@ class WorkspaceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    invalidateServiceAvailabilityCheck();
     _disposed = true;
     _eventStreamEpoch++;
     _eventPoll?.cancel();
