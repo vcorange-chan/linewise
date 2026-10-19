@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:43:03.7066972Z",
+  "production_source": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "scope": "One final Rust workspace all-feature regression and strict Clippy after subtitle-media, playback navigation and explicit service checks. Later dev-tool commits do not alter these Rust inputs.",
+  "execution": {
+    "owner_session": 71886,
+    "actual_exit": 0,
+    "normal_host": true,
+    "offline": true,
+    "single_cargo_job": true,
+    "models_loaded": false,
+    "real_vendor_requests": false
+  },
+  "results": {
+    "test_actual_exit": 0,
+    "passed": 801,
+    "failed": 0,
+    "ignored": 18,
+    "parent_targets": 108,
+    "method": "Last result per Cargo parent target, excluding repeated helper output",
+    "strict_actual_exit": 0,
+    "strict_all_targets": true,
+    "strict_all_features": true,
+    "deny_warnings": true,
+    "input_count": 508,
+    "inputs_unchanged": true
+  },
+  "commands": [
+    "cargo test --workspace --all-features --offline --no-fail-fast",
+    "cargo clippy --workspace --all-targets --all-features --offline -- -D warnings"
+  ],
+  "related_targeted": [
+    "validation/subtitle-media-completion-20261019-02.json",
+    "validation/doubao-file-resampling-20261019-01.json",
+    "validation/media-first-import-ui-20261019-01.json"
+  ],
+  "drift": {
+    "actual_exit": 0,
+    "pairs": 23,
+    "scope": "Markdown/HTML titles and ADR markers, specified obsolete terms and orphan check only; not full text equality",
+    "log": {
+      "path": "target/import-closeout-20261019-01/check-drift.log",
+      "bytes": 114,
+      "sha256": "75a5828c4e7b6a8d42e7daed59e56e539032106e19d6075f704eaeb07246b726"
+    }
+  },
+  "limits": [
+    "No installed GUI, provider quality, microphone lifecycle, model inference or manual listening acceptance is inferred.",
+    "801/0/18 is the final executed Rust suite; Flutter, real FFI and headless entry contracts have separate evidence.",
+    "The first counter implementation summed dictionary properties as null. Numeric JSON row counting corrected it; tests were not rerun."
+  ],
+  "artifacts": [
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/start.json",
+      "bytes": 356,
+      "sha256": "ac6f5954f343a6cbeff6ab8b0e1108b2c6b3ac11d4c2fe4b52369555009fb79d"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/test-exit.json",
+      "bytes": 124,
+      "sha256": "11e52bf1de3776925a6629a8a05254873ddca8a23d90cf8a33f057811f6fd4e4"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/clippy-exit.json",
+      "bytes": 124,
+      "sha256": "c3e141a32b16094515608c0ecd63f85972c54d4bb05731d937d3e96e46626bbc"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/result.json",
+      "bytes": 203,
+      "sha256": "9fe2e58bc99f5333817c4ef4386ee5a79b2eed7c83756799d49e24083e6cf8f2"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/workspace-tests.log",
+      "bytes": 94045,
+      "sha256": "7739a5c299b0b8fdcfac6b6c0ef9f6da4194562ec8a83e064792da0199d61a19"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/workspace-clippy.log",
+      "bytes": 974,
+      "sha256": "586a19c59f86d491e319f6d5dfb4ac86516f428e109d9282e61b7129b383105b"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/inputs-before.json",
+      "bytes": 100445,
+      "sha256": "64df3bb9b8ccc67709b95eaa93422adffcc4c871c45182afb492662b6ca99d5f"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/inputs-after.json",
+      "bytes": 100445,
+      "sha256": "d60d8f95a24b2c10f67bf1cd72129e49c92c5bc837a878605e25894d93e18eac"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/parent-target-summaries.json",
+      "bytes": 20173,
+      "sha256": "7f7aa0946b584ff09ee864bf22757732a94fcb60bafb580b8ed03310235e3720"
+    },
+    {
+      "path": "target/final-client-rust-b114cdd-20261019-01/test-summary.json",
+      "bytes": 331,
+      "sha256": "aabe5c1bc12fb69d4adf88bb11529fad138ce2c7bfa832f24386e74610416c7f"
+    }
+  ]
+}
