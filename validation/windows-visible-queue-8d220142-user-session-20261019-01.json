@@ -1,6 +1,6 @@
 {
   "date": "2026-10-19",
-  "status": "user_validation_in_progress",
+  "status": "passed_requested_user_scope",
   "source_commit": "8d2201428aa5281b3573b6aeae9e53f0cd685876",
   "scope": "Private complete Windows shell with fixed released Rust DLL, synthetic localhost services and independent SQLite; no production credentials or course changes",
   "fixture": "target/windows-visible-queue-8d220142-01",
@@ -31,10 +31,56 @@
       "01a152e7-69b8-71e1-b7ca-5420dadce5e1"
     ],
     "observation": "User has resumed the first task. By 06:45:02Z generation=4, needs_manual and the same HTTP400/vendor code/message are restored; peer has still received exactly one request. Root did not click Resume/Cancel.",
-    "user_confirmation": "pending",
-    "normal_reopen": "pending",
-    "cancel_active_then_FIFO": "pending",
-    "receipt_logs_live": true
+    "user_confirmation": "User confirmed all three details remain after Resume: HTTP400, fixture_invalid_input and exact synthetic reason.",
+    "normal_reopen": "User normally closed the fixture window; root verified it absent and relaunched the same private EXE. New PID43796 restored same task UUIDs/generation4/revision12/details, with total request_count=1. User confirmed all three details remain after reopening.",
+    "cancel_active_then_FIFO": "User confirmed task1 cancelled/task2 active/task3 queued, then task2 cancelling/task3 queued. Root released local held response only after user observation; user confirmed task2 cancelled/task3 completed/queue0. Actual projections and SQLite match.",
+    "receipt_logs_live": false,
+    "final_GUI_pid": 43796,
+    "final_GUI_left_open": true,
+    "combined_HTTP_requests": 3,
+    "cancellation_peer_root": "target/windows-visible-queue-8d220142-cancel-peer-01",
+    "cancellation_peer_owner": 71600,
+    "peers_actual_exit": [
+      0,
+      0
+    ]
   },
-  "progress": "51/65 unchanged; setup and machine observation do not substitute for the requested user acceptance"
+  "progress": "52/65=80%; Windows progress checkpoint accepted. Composite local30s chunk recovery remains deferred and unchecked. Installed packages still b114; private fixed8d shell does not establish installed8d acceptance.",
+  "user_confirmation_question_ids": [
+    "call_dbaab56c14074cc9ba40f8b1495ca9f8",
+    "call_74dc66a39f8f42d39916667f6ee719c7",
+    "call_a2b4684ab2664df9a104227b3fc11daf",
+    "call_ff2e1df869e044a5ac2974fb493d4c1e",
+    "call_efb785c46e2847e1b40aee846ecfe4a6"
+  ],
+  "final_database": {
+    "audit_events": 6,
+    "courses": 1,
+    "note": "Snapshot peer_requests counts the reject peer only; combined HTTP count includes the separate hold-first peer.",
+    "jobs": 3,
+    "successful_raw_responses": 2,
+    "job_states": [
+      "cancelled",
+      "cancelled",
+      "completed"
+    ]
+  },
+  "frozen_evidence": [
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-visible-queue-8d220142-01/gui-receipts-user-final-prefix.jsonl",
+      "sha256": "22e9ea31ed7fac7549d86ea19ede0a53b988c917e354d369757a8b7f9e4f93ac"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-visible-queue-8d220142-01/peer-receipts.jsonl",
+      "sha256": "90ab3e058e03931d0f7be31a9530c7583ec8f8fe53680eb428c8fa4255fb10da"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-visible-queue-8d220142-01/snapshot-after-cancel-fifo.json",
+      "sha256": "239550ef759ba9a3cb9514781e7c985bd65b7c8931b076627de510b49bbfcd6d"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/zhuju-step/target/windows-visible-queue-8d220142-cancel-peer-01/peer-receipts.jsonl",
+      "sha256": "ff9e657b0edbbad7daf7a1476a96ed8e330fd176313b1ea14c1c728753862419"
+    }
+  ]
 }
