@@ -17,6 +17,7 @@ class _StudyPageState extends State<StudyPage> {
   bool _showText = true;
   bool _showTranslation = true;
   bool _showAnswer = false;
+  bool _showSentenceText = false;
   bool _voiceActive = false;
   @override
   void initState() {
@@ -106,6 +107,30 @@ class _StudyPageState extends State<StudyPage> {
                 ),
                 label: Text(view?['playing'] == true ? '暂停' : '播放'),
               ),
+              IconButton(
+                key: const ValueKey('previous-sentence'),
+                tooltip: '上一句',
+                onPressed: available && view?['can_previous_sentence'] == true
+                    ? () => workspace.run(
+                        () => workspace.playbackIntent({
+                          'previous_sentence': <String, dynamic>{},
+                        }),
+                      )
+                    : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              IconButton(
+                key: const ValueKey('next-sentence'),
+                tooltip: '下一句',
+                onPressed: available && view?['can_next_sentence'] == true
+                    ? () => workspace.run(
+                        () => workspace.playbackIntent({
+                          'next_sentence': <String, dynamic>{},
+                        }),
+                      )
+                    : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
               DropdownButton<String>(
                 value: view?['mode'] as String? ?? 'continuous',
                 items: const [
@@ -139,6 +164,13 @@ class _StudyPageState extends State<StudyPage> {
                       ),
               ),
               OutlinedButton(
+                key: const ValueKey('loop-current-sentence'),
+                style: view?['loop_active'] == true
+                    ? OutlinedButton.styleFrom(
+                        backgroundColor: ShellColors.accent,
+                        foregroundColor: ShellColors.bg,
+                      )
+                    : null,
                 onPressed: !available
                     ? null
                     : () => workspace.run(
@@ -152,6 +184,7 @@ class _StudyPageState extends State<StudyPage> {
                 child: const Text('循环本句'),
               ),
               TextButton(
+                key: const ValueKey('clear-sentence-loop'),
                 onPressed: !available
                     ? null
                     : () => workspace.run(
@@ -175,7 +208,9 @@ class _StudyPageState extends State<StudyPage> {
                 DropdownMenuItem(
                   value: item['sentence_id'] as String,
                   child: Text(
-                    '${index + 1}. ${item['clean_text']}',
+                    _showSentenceText
+                        ? '${index + 1}. ${item['clean_text']}'
+                        : '第${index + 1}句',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -188,6 +223,15 @@ class _StudyPageState extends State<StudyPage> {
                       'select': {'sentence_id': id},
                     }),
                   ),
+          ),
+          CheckboxListTile(
+            key: const ValueKey('sentence-menu-show-text'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('选句列表显示文稿'),
+            value: _showSentenceText,
+            onChanged: (value) => setState(() => _showSentenceText = value!),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -213,7 +257,20 @@ class _StudyPageState extends State<StudyPage> {
               sentence: sentence,
               displayText: view?['text'] as String?,
               playbackSpans: view?['text_spans'] as List<dynamic>?,
-              showTranslation: _showTranslation,
+              showTranslation: false,
+            ),
+          if (_showTranslation)
+            Padding(
+              key: const ValueKey('study-translation'),
+              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              child:
+                  sentence['translation'] is String &&
+                      (sentence['translation'] as String).trim().isNotEmpty
+                  ? SelectableText(
+                      sentence['translation'] as String,
+                      style: const TextStyle(color: ShellColors.fg1),
+                    )
+                  : const Text('当前句尚未生成译文，可到审查页整理与翻译。'),
             ),
           if (_showAnswer) ...[
             const Text('RAW · 原文', style: TextStyle(color: ShellColors.fg1)),

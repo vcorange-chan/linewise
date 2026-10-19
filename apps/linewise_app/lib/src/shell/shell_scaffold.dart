@@ -168,6 +168,36 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
           setState(() => _paletteOpen = !_paletteOpen),
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
           setState(() => _paletteOpen = !_paletteOpen),
+      if (_nav.current == ShellPageId.study &&
+          !_paletteOpen &&
+          defaultTargetPlatform == TargetPlatform.windows) ...{
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          final workspace = _workspace;
+          if (workspace?.ready == true &&
+              workspace!.playback?['can_previous_sentence'] == true) {
+            unawaited(
+              workspace.run(
+                () => workspace.playbackIntent({
+                  'previous_sentence': <String, dynamic>{},
+                }),
+              ),
+            );
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          final workspace = _workspace;
+          if (workspace?.ready == true &&
+              workspace!.playback?['can_next_sentence'] == true) {
+            unawaited(
+              workspace.run(
+                () => workspace.playbackIntent({
+                  'next_sentence': <String, dynamic>{},
+                }),
+              ),
+            );
+          }
+        },
+      },
     };
     final focused = FocusManager.instance.primaryFocus?.context;
     if (focused?.widget is EditableText ||
@@ -182,6 +212,8 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
               LogicalKeyboardKey.digit4,
               LogicalKeyboardKey.digit5,
               LogicalKeyboardKey.digit6,
+              LogicalKeyboardKey.arrowLeft,
+              LogicalKeyboardKey.arrowRight,
             }.contains(key.trigger),
       );
     }

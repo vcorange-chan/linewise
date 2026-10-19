@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:13:32.4026777Z",
+  "scope": "Four user-reported study UI improvements: number-only sentence selection, shared loop highlight, previous/next controls and guarded Windows shortcuts, independent translation visibility.",
+  "source": {
+    "base_commit": "4d3b7efcfc890409d1ea6856df02cea8cd3f0ffa",
+    "shared_playback_contract_commit": "4d3b7efcfc890409d1ea6856df02cea8cd3f0ffa",
+    "files": [
+      {
+        "path": "apps/linewise_app/lib/src/pages/study_page.dart",
+        "sha256": "3e3f04844b12e0a0e211c2664f8e26ef9766b45a3610f62c42c02b651cfb095b"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/shell/shell_scaffold.dart",
+        "sha256": "d2d790cfad57b2ad55f53eefa13ac771f1123166d91540e3cb81184b30e7d4bb"
+      },
+      {
+        "path": "apps/linewise_app/test/study_controls_test.dart",
+        "sha256": "979e8115d5f342f6af2471d3461a60e7ae10c24cf5082af2c70098a391dc4d93"
+      }
+    ]
+  },
+  "implementation": [
+    "Sentence dropdown defaults to numbered labels without answer text. An explicit display-only checkbox enables sentence text; no request or provider call.",
+    "Loop button receives filled background only from View.loop_active. Clicking loop/cancel forwards existing intents and never locally invents loop state.",
+    "Previous/next buttons read can_previous_sentence/can_next_sentence and send previous_sentence/next_sentence. Rust alone chooses order, edges, seek, pause, generation and loop clearing.",
+    "Windows arrow shortcuts are installed only on Study outside command palette. Existing EditableText focus exclusion now also removes arrow shortcuts, preserving text editing and IME.",
+    "Translation display no longer depends on transcript visibility. Nonempty existing translation is shown independently; missing/empty translation shows an explicit not-generated message with review guidance, without model dispatch."
+  ],
+  "validation": {
+    "owner_session": 89348,
+    "actual_exit": 0,
+    "test": {
+      "command": "flutter test --no-pub test/study_controls_test.dart test/small_screen_layout_test.dart test/workspace_test.dart --reporter expanded",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "composition": "5 new study UI cases, 20 existing small-screen/keyboard cases, 5 existing workspace cases",
+      "finished_utc": "2026-10-19T05:12:54.1317113Z",
+      "log": {
+        "path": "target/study-controls-ui-20261019-01/attempt-02/test.log",
+        "bytes": 5569,
+        "sha256": "be50c142de8e1580e30b74971e5c1e4deb86d91519f8785b12f936813e94063a"
+      }
+    },
+    "analysis": {
+      "command": "flutter analyze --no-pub lib/src/pages/study_page.dart lib/src/shell/shell_scaffold.dart test/study_controls_test.dart",
+      "actual_exit": 0,
+      "issues": 0,
+      "finished_utc": "2026-10-19T05:13:02.5215112Z",
+      "log": {
+        "path": "target/study-controls-ui-20261019-01/attempt-02/analyze.log",
+        "bytes": 98,
+        "sha256": "50f3c4e9579f5629f5a9f3dd75d7d99f64aa3fc29fdeb2f9ed0572ad15126aa7"
+      }
+    },
+    "input_guard": {
+      "before_count": 96,
+      "after_count": 96,
+      "changes": []
+    },
+    "guard_receipt": {
+      "path": "target/study-controls-ui-20261019-01/attempt-02/input-comparison.json",
+      "bytes": 68,
+      "sha256": "949a559b58f136c3a6075085ed42064ca2cf58f45252af6c32c58a4a59321193"
+    }
+  },
+  "assertions": [
+    "Dropdown item labels are initially only 第1句/第2句; explicit opt-in reveals original sentence labels and opt-out hides them again.",
+    "Previous unavailable state disables the button; next/previous controls emit exact shared intent maps.",
+    "Loop/cancel clicks emit exact existing ranges/null ranges; highlight remains unchanged until an explicit shared projection changes loop_active.",
+    "Hiding transcript keeps a supplied translation visible. Translation toggle works independently. Missing translation shows a truthful placeholder. No model/native IO occurs in these display tests.",
+    "Actual ShellPage shortcut dispatches next outside editor, honors false previous projection, and does not dispatch either arrow while text or composing IME input owns focus.",
+    "Existing 320/360/390 compact study, recording, keyboard, settings and progress layout cases stay green."
+  ],
+  "preserved_prior_attempt": {
+    "attempt": "01",
+    "test_session": 83611,
+    "test_actual_exit": 0,
+    "passed": 30,
+    "analysis_session": 14118,
+    "analysis_actual_exit": 1,
+    "reason": "Two redundant non-null assertions in new button closures. Removed only redundant ! operators; final exact source reran same tests and analyzer successfully."
+  },
+  "limits": [
+    "Widget tests use controlled WorkspaceController projections and synthetic key events; shared Rust algorithm verification is a separate receipt owned by playback agent.",
+    "No physical tablet/desktop UI, microphone, actual listening, real API or model generation occurred. Existing absent translations are not fabricated or automatically regenerated.",
+    "No package/install or manual listening completion inferred. Fixed fd216875 construction trees were not changed.",
+    "Global progress and release packaging are managed by parent agent."
+  ],
+  "artifacts": [
+    {
+      "path": "target/study-controls-ui-20261019-01/attempt-02/test-exit.json",
+      "bytes": 77,
+      "sha256": "a2a724bddfcc632d29edcd8ec6cb32d30b7a71eb863636e232c1af32c8423e91"
+    },
+    {
+      "path": "target/study-controls-ui-20261019-01/attempt-02/analyze-exit.json",
+      "bytes": 77,
+      "sha256": "a1cf631e9c7d0d6d7b04f98e4bbf6035e6f679fb10c1c2c93288127025651ccc"
+    },
+    {
+      "path": "target/study-controls-ui-20261019-01/attempt-02/inputs-before.json",
+      "bytes": 19884,
+      "sha256": "303323d1a356b61df7529172cbed00f463f6f5baf106c36e59a00e4a4198b44b"
+    },
+    {
+      "path": "target/study-controls-ui-20261019-01/attempt-02/inputs-after.json",
+      "bytes": 19884,
+      "sha256": "303323d1a356b61df7529172cbed00f463f6f5baf106c36e59a00e4a4198b44b"
+    }
+  ]
+}
