@@ -19,9 +19,10 @@ use std::{
 };
 
 const CHECK_TIMEOUT_MS: u64 = 8_000;
+const CHECK_PCM: &[u8] = include_bytes!("../assets/service-check-hello.pcm");
 const CHAT_SCOPE: &str = "配置模型的合成JSON对话请求；不评判业务内容质量";
-const FILE_SCOPE: &str = "自生成静音文件的识别协议；不评判真实声音识别质量";
-const LIVE_SCOPE: &str = "自生成静音音频的实时协议；不评判麦克风或识别质量";
+const FILE_SCOPE: &str = "自有合成测试语音的文件识别协议；不评判真实声音识别质量";
+const LIVE_SCOPE: &str = "自有合成测试语音的实时协议；不评判麦克风或识别质量";
 
 #[derive(Debug, Clone)]
 pub enum AvailabilityTarget {
@@ -242,7 +243,7 @@ fn check_file(mut config: CloudAsrConfig, secrets: Arc<dyn SecretResolver>) -> S
         ),
         Err(code) if code == "asr.empty_response" => ServiceCheckOutcome::unverified(
             "service_check.no_speech",
-            "服务已响应，但合成静音未产生可检验的识别文字；不代表密钥错误。",
+            "服务已响应，但合成测试语音未产生可检验的识别文字；不代表密钥错误。",
             FILE_SCOPE,
         ),
         Err(code) => match serde_json::from_str::<CloudAsrErrorDetails>(&code) {
@@ -267,10 +268,10 @@ fn check_live(config: RealtimeAsrConfig, secrets: Arc<dyn SecretResolver>) -> Se
             )
         }
     };
-    // Half a second of our own PCM16 mono silence, never microphone/user data.
-    let _input = session
-        .append_pcm(vec![0; 8_000])
-        .and_then(|()| session.append_pcm(vec![0; 8_000]))
+    // The same owned TTS control asset as file checks, never user/microphone data.
+    let _input = CHECK_PCM
+        .chunks(8_000)
+        .try_for_each(|chunk| session.append_pcm(chunk.to_vec()))
         .and_then(|()| session.finish_input());
     let deadline = Instant::now() + Duration::from_millis(CHECK_TIMEOUT_MS);
     let mut outcome = loop {
@@ -376,9 +377,9 @@ impl SyntheticWave {
         let directory =
             std::env::temp_dir().join(format!("omp-service-check-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&directory)?;
-        let path = directory.join("synthetic-silence.wav");
+        let path = directory.join("synthetic-check-speech.wav");
         let mut wave = b"RIFF".to_vec();
-        wave.extend_from_slice(&16_036u32.to_le_bytes());
+        wave.extend_from_slice(&(CHECK_PCM.len() as u32 + 36).to_le_bytes());
         wave.extend_from_slice(b"WAVEfmt ");
         wave.extend_from_slice(&16u32.to_le_bytes());
         wave.extend_from_slice(&1u16.to_le_bytes());
@@ -388,8 +389,8 @@ impl SyntheticWave {
         wave.extend_from_slice(&2u16.to_le_bytes());
         wave.extend_from_slice(&16u16.to_le_bytes());
         wave.extend_from_slice(b"data");
-        wave.extend_from_slice(&16_000u32.to_le_bytes());
-        wave.resize(16_044, 0);
+        wave.extend_from_slice(&(CHECK_PCM.len() as u32).to_le_bytes());
+        wave.extend_from_slice(CHECK_PCM);
         let value = Self {
             directory,
             path,

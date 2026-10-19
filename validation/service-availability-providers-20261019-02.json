@@ -1,0 +1,105 @@
+{
+  "validation_id": "service-availability-providers-20261019-02",
+  "status": "passed_host_synthetic_speech_increment",
+  "created_utc": "2026-10-19T04:58:57.4623988Z",
+  "source_snapshot": "f7c7073646055399b48ad34044ce3189cccea0f2",
+  "previous_batch": "8b3b002; validation/service-availability-providers-20261019-01.json remains original silence/48-contract snapshot, not overwritten",
+  "change": "Replace silence only with a pinned owned synthesized TTS-control excerpt. Shared PCM feeds file WAV and realtime chunks; same explicit check/status/error/lifecycle logic.",
+  "asset": {
+    "path": "crates/linewise-providers/assets/service-check-hello.pcm",
+    "bytes": 32000,
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "encoding": "signed16 little-endian",
+    "duration_seconds": 1,
+    "sha256": "b5c40bd2c7936a70fc16d8c7aa60901b1a8ff2636c245a486ac080782f200f34",
+    "source_path": "target/listening-ready-pairs-20261019-01/05-synthetic-control.wav",
+    "source_sha256": "19aa120b27a7a9e99f404827913f70b65402a6fab3830c39fdd01ddc838200b0",
+    "source_hash_reverified": true,
+    "provenance": "Existing project synthesized Hello TTS control, not a natural user recording. Root produced first1s resampled16k mono PCM via FFmpeg; README records source and conversion."
+  },
+  "tests": {
+    "original_owner": 57215,
+    "actual_exit": 0,
+    "availability_passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "duration_seconds": 8.03,
+    "strict_clippy_actual_exit": 0,
+    "strict_duration_seconds": 4.54,
+    "input_count": 90,
+    "inputs_unchanged": true,
+    "scope": "providers availability target + providers all-targets/http Clippy",
+    "network": "127.0.0.1 only, synthetic key and owned audio",
+    "jobs": 1,
+    "offline": true
+  },
+  "evidence": [
+    "Multipart contains exact32000B pinned PCM within WAV.",
+    "Realtime received PCM concatenates exactly to same32000B asset before commit.",
+    "BadKey/model, malformed JSON, timeout, auth_error, empty recognition and101-only safeguards remain passing.",
+    "No requirement to recognize a particular word. Available describes actual response protocol; transcript quality is not asserted."
+  ],
+  "limits": [
+    "No real provider call, actual microphone or GUI acceptance.",
+    "A valid service may still return unverified for no text or no final response; no retry/threshold relaxation or provider switching.",
+    "Prior41 normal HTTP/file/realtime contracts were not rerun for this asset-only increment; their earlier source-specific evidence remains separate."
+  ],
+  "artifacts": [
+    {
+      "path": "crates/linewise-providers/src/availability.rs",
+      "bytes": 14760,
+      "sha256": "42390d4e3877db3492e19bbe43bde4522add1bddc7feef7969087d0864254c09"
+    },
+    {
+      "path": "crates/linewise-providers/tests/availability_contract.rs",
+      "bytes": 10436,
+      "sha256": "37b1c3fe40ad318ba7a7b5bf53da50f284cc9f9dfd6a09718b2e041e45a2f65a"
+    },
+    {
+      "path": "crates/linewise-providers/assets/service-check-hello.pcm",
+      "bytes": 32000,
+      "sha256": "b5c40bd2c7936a70fc16d8c7aa60901b1a8ff2636c245a486ac080782f200f34"
+    },
+    {
+      "path": "crates/linewise-providers/assets/README-service-check.md",
+      "bytes": 1283,
+      "sha256": "c79c2316ad9935251679551b80fbc5fe9e8c499549aadd6731a3c3172fe58685"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/availability.log",
+      "bytes": 970,
+      "sha256": "a4389dedac9082b7d283c802dc7f8f7a5536365d00716ea7891148fd2a508aac"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/test-exit.json",
+      "bytes": 68,
+      "sha256": "8fad62839e6b398b1c493634c80aa4967cddc09217e52bcca8f4c0c943203de2"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/clippy.log",
+      "bytes": 177,
+      "sha256": "b838a7a3d3ffab81088cc411b5a1bfe5263bd30f1a21d1cbb0fcd569af1d5762"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/clippy-exit.json",
+      "bytes": 68,
+      "sha256": "72bbb54a3e54f3660dce1617fbbc252fc2c78dee05562d1092ee0fa3cae8177f"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/inputs-before.json",
+      "bytes": 16693,
+      "sha256": "4022454beafec86cc7f1ba8405db87d95031b065e5ac0da06c341f5ae93affb8"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/inputs-after.json",
+      "bytes": 16693,
+      "sha256": "176a21b57876f5e0b3c981202042bc4fb2921c3c151704dc764837e0a2901b42"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-02/result.json",
+      "bytes": 166,
+      "sha256": "28343e937de33012a3ff02788d3c98fa1673b58e0478479a67fc772977b3567c"
+    }
+  ]
+}

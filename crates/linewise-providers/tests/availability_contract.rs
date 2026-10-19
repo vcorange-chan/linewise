@@ -1,4 +1,5 @@
 #![cfg(feature = "http")]
+use base64::Engine as _;
 use futures::executor::block_on;
 use linewise_providers::{
     availability::{check, AvailabilityTarget, ServiceCheckStatus},
@@ -20,6 +21,7 @@ use tungstenite::{
 };
 
 const KEY: &str = "synthetic-explicit-check-key";
+const CHECK_PCM: &[u8] = include_bytes!("../assets/service-check-hello.pcm");
 fn secrets() -> Arc<MemorySecrets> {
     let secrets = Arc::new(MemorySecrets::default());
     secrets.insert("version-1".into(), KEY.into()).unwrap();
@@ -166,6 +168,8 @@ fn file_check_sends_own_pcm_and_empty_recognition_is_unverified_not_bad_key() {
     assert!(text.contains("filename=\"audio.wav\""));
     assert!(text.contains("RIFF"));
     assert!(text.contains("whisper-1"));
+    assert_eq!(CHECK_PCM.len(), 32_000);
+    assert!(wire.windows(CHECK_PCM.len()).any(|part| part == CHECK_PCM));
     assert_eq!(outcome.status, ServiceCheckStatus::Unverified);
     assert_eq!(outcome.code, "service_check.no_speech");
 }
@@ -196,10 +200,19 @@ fn live_server(auth_error: bool, final_result: bool) -> (AvailabilityTarget, Joi
         if auth_error {
             socket.send(Message::Text(json!({"message_type":"auth_error","message":format!("Not authenticated {KEY}")}).to_string().into())).unwrap();
         }
+        let mut received_pcm = Vec::new();
         while let Ok(message) = socket.read() {
             match message {
                 Message::Text(text) => {
                     let value: Value = serde_json::from_str(&text).unwrap();
+                    received_pcm.extend(
+                        base64::engine::general_purpose::STANDARD
+                            .decode(value["audio_base_64"].as_str().unwrap())
+                            .unwrap(),
+                    );
+                    if !auth_error && value["commit"] == true {
+                        assert_eq!(received_pcm, CHECK_PCM);
+                    }
                     if value["commit"] == true && final_result {
                         socket
                             .send(Message::Text(
