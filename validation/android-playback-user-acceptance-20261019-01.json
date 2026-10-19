@@ -52,16 +52,22 @@
       "user_reply": "全部正常",
       "result": "passed_by_user",
       "scope": "each sentence start/end, natural pause, no adjacent sentence or restart as asked"
+    },
+    {
+      "name": "05-synthetic-control",
+      "user_reply": "三句全部正常",
+      "result": "passed_by_user",
+      "scope": "All three sentences audible; intact starts/ends, natural stops, no adjacent speech or spontaneous restart as explicitly asked",
+      "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+      "readiness_receipt": "validation/android-b114-fifth-listening-readiness-20261019-01.json"
     }
   ],
   "five_material_listening_acceptance": {
-    "passed": 4,
+    "passed": 5,
     "required": 5,
-    "remaining": 1
+    "remaining": 0
   },
-  "remaining_materials": [
-    "05-synthetic-control"
-  ],
+  "remaining_materials": [],
   "approved_followup_transfer": {
     "user_reply": "允许复制这8个文件，继续准备试听",
     "destination": "/sdcard/Download/OMP-listening-20261019",
@@ -85,7 +91,7 @@
   "limits": [
     "The first material is the existing three-sentence course, not a new claim of exact identity with file 02-math0910.",
     "The first material listening actions did not send a provider request; later file transfer is separately approved and verified.",
-    "This does not close all five materials, Windows playback, or Android microphone lifecycle."
+    "The original first-material observation alone does not establish Windows playback or Android microphone lifecycle; cumulative five-material acceptance is now recorded with its later user retest."
   ],
   "fifth_material_followup": {
     "name": "05-synthetic-control",
@@ -105,5 +111,15 @@
       "Doubao file input rejected non-16k PCM; separate provider patch in progress, not sole proven cause of task18."
     ],
     "next": "Pause old confusing import actions; prepare media-first paired import update, then finish this one material. Four passed materials stay passed."
+  },
+  "fifth_material_retest": {
+    "result": "passed_by_user",
+    "user_reply": "三句全部正常",
+    "question_id": "call_a0353a5c9cbb4e3487afe1c0e2e79ffd",
+    "task_sequence": 20,
+    "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+    "scope": "Three actual sentences heard individually by the user; all conditions in the prompt normal",
+    "old_failed_feedback_preserved": true,
+    "signoff": "validation/playback-functional-v3-signoff-20261019-01.json"
   }
 }

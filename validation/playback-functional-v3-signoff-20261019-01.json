@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-19",
+  "status": "passed_functional_v3_combined_evidence",
+  "criterion": "ADR-CODEX-05 / NFR-T1: bounded sentence playback, coherent pause/play/AB/mode state, at least five real-device manual listening materials",
+  "scope": "Functional acceptance. No millisecond maximum, speaker drain measurement or P95 claim.",
+  "criteria": {
+    "bounded_playback": {
+      "passed": true,
+      "evidence": [
+        "validation/android-playback-user-acceptance-20261019-01.json",
+        "validation/native-contract-b114cdd-20261019-01.json",
+        "validation/windows-2c5e7a2e-native-range-soak-20261019-01.json"
+      ],
+      "basis": "Five real-device materials heard by the user with intact starts and ends, natural sentence-end stops and no next sentence; actual native range/EOF automation supports execution-state checks. Silent automation alone is not used as hearing evidence."
+    },
+    "state_consistency": {
+      "passed": true,
+      "evidence": [
+        "validation/playback-same-stream-regression-20261019-01.json",
+        "validation/playback-navigation-loop-projection-20261019-01.json",
+        "validation/native-contract-b114cdd-20261019-01.json",
+        "validation/windows-2c5e7a2e-native-range-soak-20261019-01.json",
+        "validation/android-playback-user-acceptance-20261019-01.json"
+      ],
+      "basis": "User confirmed sentence2 continuous→pause→intensive→direct Play without reselecting, loop/pause near end and three seconds without restart. Transport and actual native checks cover current/stale/duplicate EOF, mode preservation, AB and source/track ordering. Windows actual 90-minute native test recorded 1474 range ends, 89 mode roundtrips, 17 pause/play roundtrips and final stale-event no-restart."
+    },
+    "real_device_manual_listening": {
+      "passed": true,
+      "passed_materials": 5,
+      "required_materials": 5,
+      "platform": "Android tablet",
+      "materials": ["existing three-sentence course", "01-math0908", "03-math0908-course-update", "04-math0910-twist", "05-synthetic-control"],
+      "fifth_installed_source": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+      "fifth_context": "Existing completed task20, 05-synthetic-control.wav, subtitle import, three sentences. Public UI readiness and installed package identity recorded separately; no new task or API call by the preparation agent.",
+      "fifth_prompt": "第5份试听：平板已打开05-synthetic-control，第1句保持暂停。请确认本句循环未开启，再分别播放第1、2、3句，让每句自然停下。是否都有声音、句首尾完整、不串入邻句，停后不自行重播？",
+      "fifth_user_reply": "三句全部正常",
+      "fifth_readiness_receipt": "validation/android-b114-fifth-listening-readiness-20261019-01.json"
+    }
+  },
+  "version_scope": {
+    "earlier_manual_materials": "User accepted on the earlier installed 2c5 line; exact initial material identity is described in the manual receipt and is not relabelled as file02.",
+    "source_comparison": "2c5→b114: core playback, native command broker and native range-event source unchanged. platform.dart changes concern availability checks and native subtitle-media queue dispatch, not MediaKitDevice playback execution. App playback adds previous/next intents and loop/navigation projection through the existing select rule, covered by its seven targeted checks and the b114 native contract.",
+    "next_patch": "b114→8d22014 changes neither core/App playback nor the native broker/range/media execution source. The next package still requires its own build/startup verification; this signoff is not that verification."
+  },
+  "historical_failures_retained": [
+    "Earlier sentence1 restart/mode stall reports and their corrections remain in the historical receipts.",
+    "Initial fifth-material no-audio feedback remains as a failed earlier attempt; the direct user retest above is a later success, not a rewrite of the earlier observation."
+  ],
+  "excluded_claims": ["All Windows/Android workflow acceptance", "Android microphone permission/lifecycle", "All physical devices or all future material boundaries", "Millisecond industrial precision", "Old task18 was stopped; it was not located in the latest bounded scan"]
+}
