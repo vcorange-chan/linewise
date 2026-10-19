@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "candidate_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "status": "passed_build_and_static_checks_only",
+  "actual_owner_session": "2981",
+  "actual_owner_exit": 0,
+  "actual_build_exit": 0,
+  "started_utc": "2026-10-19T05:38:03.8533688Z",
+  "ended_utc": "2026-10-19T05:45:49.7328418Z",
+  "source_input_count": 1178,
+  "source_inventory_and_bytes_unchanged": true,
+  "source_clean": true,
+  "prior_artifacts_unchanged_count": 18,
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-b114cdd5.apk",
+    "bytes": 134027012,
+    "sha256": "b5f10c8f9f7c50fa4ba057663c6a5eea06047913e2a847be8a54612d74844867"
+  },
+  "manifest": {
+    "path": "target/geek-speech-source-01/target/geek-release/manifest-b114cdd5-Android.json",
+    "bytes": 22780,
+    "sha256": "fa563b655a35db245b5d502f1f3224201220cf894539d3f3cca3188faa5e1bbf"
+  },
+  "build_scope": {
+    "canonical_C_source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01",
+    "existing_cache_reused": true,
+    "new_clone_or_cache_clear": false,
+    "SkipChecks": true,
+    "mandatory_loader_dual_ABI_ELF_signing_ORT_notices_gates_preserved": true,
+    "resource_configuration": "Existing driver: CARGO jobs1/incremental0/offline, Gradle2048m/metaspace768m/workers1, CMAKE1; configured values, no new daemonOpts audit."
+  },
+  "static_summary": {
+    "actual_native_entries": 18,
+    "ABIs": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "all_actual_ELF64_PT_LOAD_and_ZIP_STORED_16KiB": true,
+    "AOT_both_ABIs_no_kernel": true,
+    "default_loader_stem": "linewise_ffi",
+    "API_VERSION_source_only": 3,
+    "official_ORT_version": "1.22.0",
+    "exact_ORT_native_members": 4,
+    "exact_ORT_notices": 2,
+    "Whisper_reused_components_source_metadata_match": true,
+    "notice_bundle_files": 26,
+    "notice_source_correspondence_confirmed": false,
+    "notice_unresolved_count": 8
+  },
+  "android_signing": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "evidence_refs": [
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/build-start.json",
+      "bytes": 1113,
+      "sha256": "7a53364026c45f57b3b03b1557a274a14677fecceaf228e31f433e2f8e586a26"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/build-exit.json",
+      "bytes": 214,
+      "sha256": "370f5c2cf49b3a91f59a53b13209c1e8af312fc8a887faed08fe8b804a7718d1"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/build-result.json",
+      "bytes": 3476,
+      "sha256": "13f7a3ab16fb8bac142f1f5bbeb1ad0b590b1c4b6b0e5e69e96235ccbcac1e5b"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/build.log",
+      "bytes": 26224,
+      "sha256": "cab57559a9c90747013993edecfde2053ab78f8e3c1d7336c04527221cfef4fe"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/inputs-before.json",
+      "bytes": 153295,
+      "sha256": "dcc097a91972af7f4cc597e1601e5e9e676333cc4596dda2e3c327988d389208"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/inputs-after.json",
+      "bytes": 153295,
+      "sha256": "dcc097a91972af7f4cc597e1601e5e9e676333cc4596dda2e3c327988d389208"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/prior-artifacts.json",
+      "bytes": 2930,
+      "sha256": "04ecc6737563fce08963417d4f795a08798d89f484c173d8ba6c0a4f3028ba08"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/post-build-static.json",
+      "bytes": 10940,
+      "sha256": "699982e6023138a05f04992f39f05daf7fa101b3f2665a6a8b1fe875326226f2"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/build-driver-as-run.ps1",
+      "bytes": 5981,
+      "sha256": "d49e4b626338f8a6824a11fa1f704379d659c60083746f865792ce896fd0a21b"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-b114cdd5/prepare-driver-as-run.ps1",
+      "bytes": 1789,
+      "sha256": "b59fd2621c5e1fc3f3f1e516bd2bb52337f471f16cb1efea7cfb756cab50d732"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/preparation-android-b114cdd5.json",
+      "bytes": 374,
+      "sha256": "67622c0427ae3ee92220f7d5f241cfd1254e6403608db53a1a8957eed5d44104"
+    }
+  ],
+  "preserved_intermediate_5e": {
+    "actual_owner_session": "12284",
+    "actual_exit": 0,
+    "role": "Intermediate build only; not installed or final delivery.",
+    "build_exit": {
+      "path": "target/geek-final-integration-20261019-01/android-5e276674/build-exit.json",
+      "bytes": 214,
+      "sha256": "2480635a5ff85a6b5eb2aa4a51baa81bf18d9c707984eba4ec69d116adbf3c86"
+    },
+    "build_result": {
+      "path": "target/geek-final-integration-20261019-01/android-5e276674/build-result.json",
+      "bytes": 3129,
+      "sha256": "7d52b70586e20305fb29a5f04474ba77c2b4576750dd4e46962f4095c8455df0"
+    }
+  },
+  "ADB_or_install_or_GUI_operations": false,
+  "product_API_or_model_calls": false,
+  "limitations": [
+    "仅固定b114最终补丁候选的实际构建/主机静态检验，未安装、未干扰用户原包人工试听，不声明新包运行时/联网/听感通过。",
+    "SkipChecks复用根已完成定向与strict结果；本轮不重跑模型、逐厂商或全客户端测试。",
+    "API_VERSION为源码检查；签名/loader是本次真实mandatory构建门结果，不冒称新APK已启动握手。",
+    "现有Whisper组件按实际metadata源hash复用，不冒称本轮重编组件或实现了本机下一版本。",
+    "开发证书9067已核但正式分发身份未确认；媒体来源对应false/八项未解决保持，不提供法律结论。"
+  ]
+}
