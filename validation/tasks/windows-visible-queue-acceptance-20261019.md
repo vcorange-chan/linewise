@@ -33,12 +33,15 @@ Pop-Location
 ```powershell
 $peer = 'C:/Users/1/Documents/OMP/zhuju-step/apps/linewise_app/tool/queue_acceptance_peer.dart'
 Get-FileHash -LiteralPath $peer -Algorithm SHA256
+Get-FileHash -LiteralPath (Join-Path (Split-Path $peer -Parent) 'queue_acceptance_paths.dart') -Algorithm SHA256
 & C:/Users/1/flutter-sdk/bin/cache/dart-sdk/bin/dart.exe $peer $fixture 18761 hold-first
 ```
 
 等待 `peer-ready.json` 后，由 Computer Use 启动上述私有 EXE、操作实际进度页。取消首任务时，先观察“停止中”及后继任务尚未启动，再向 peer stdin 输入 `release`：仅放回当前已发送请求的合成响应，server 保持监听；据真实响应/退出证据观察取消终态与后继任务启动。现有 HTTP 是 blocking 工作线程，取消不保证撤销已经发送的请求；不能把夹具等候15分钟误判成产品取消死锁，也不能在响应尚未退出时提前代签槽已释放。`release` 不是产品控制命令，没有新增 HTTP 端点或改变生产取消逻辑。
 
 peer stdin 输入 `stop` 正常退出；后续在同端口换 `reject-400`、`drop-after-body` 或 `success`，通过真实导入页另选本 fixture root 内的新 SRT。`gui-receipts.jsonl`、`peer-receipts.jsonl`、`seed-*.json` 和私有 SQLite 供 root 核对同 UUID/重开计数；不自动代做点击、不清空资料、不重发 Unknown。当前构建与可见验收未执行。开发 peer 的独立 loopback 烟测已通过：release 前300ms无响应、release 后两请求200、stop 后实际exit0、端口可重绑，见 `validation/queue-peer-release-20261019-01.json`；不是 GUI 验收。
+
+开发 helper 随后补每个目标文件的串行 append，每条仍 flush，写失败仍返回调用者。并发 peer 烟测实际通过：1个等待请求加8个并行请求，22行 JSONL 全部可读且 request/response ordinal 各完整1..9，hold/release/start/stop无缺行，实际exit0；目录写入错误显式返回。peer/helper分别固定SHA，见 `validation/queue-peer-serialized-receipts-20261019-01.json`。b114私有GUI仍使用归档旧helper，GUI JSONL仅辅助；验收以实际UI、SQLite及上述新peer严格计数共同确认，不将新helper冒作固定生产包的一部分。
 
 复用现有 `ShellPage.workspaceFactory`、`WorkspaceController`、`NativeWorkspaceApi`、SQLite 和队列，不新增生产开关、队列或业务状态机。`lib/main.dart` 不引用这些工具文件。
 

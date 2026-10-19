@@ -1,0 +1,59 @@
+{
+  "smoke_source": "target/windows-visible-queue-peer-serialized-20261019-01/smoke.dart",
+  "peer_receipts": "target/windows-visible-queue-peer-serialized-20261019-01/peer-receipts.jsonl",
+  "peer_path": "apps/linewise_app/tool/queue_acceptance_peer.dart",
+  "scope": "Development-only per-file serialized JSONL; actual synthetic loopback peer, no production or fixed b114 changes",
+  "smoke_sha256": "01c35169d7c46ea397a1b4785c6e223a3c0cb2bfe324c72fc37af1dbe28b1cdb",
+  "helper_sha256": "3889f41782d834d2b486cc181ff69493eef94fcd41d50800f14878c1858483f5",
+  "result": {
+    "peer_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step/apps/linewise_app/tool/queue_acceptance_peer.dart",
+    "launcher_pid": 7796,
+    "peer_runtime_pid": 2544,
+    "port": 52328,
+    "first_no_response_before_release_300ms": true,
+    "first": {
+      "status": 200,
+      "groups": [
+        [
+          0
+        ]
+      ]
+    },
+    "parallel_response_count": 8,
+    "request_ordinals": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "response_ordinals": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "all_jsonl_rows_readable_complete": true,
+    "receipt_count": 22,
+    "write_failure_returned": true,
+    "peer_actual_exit": 0,
+    "port_rebound_after_stop": true,
+    "peer_stdout": "",
+    "peer_stderr": ""
+  },
+  "peer_sha256": "5c2a6f95d614572c599b5cda29896802ef9e2e7d2a135acb69e18541c32f9d63",
+  "actual_exit": 0,
+  "limits": "Main-repo peer imports this helper; archived b114 GUI helper remains unchanged, GUI JSONL auxiliary only. Not an App cancellation/GUI acceptance.",
+  "dart_analyze_exit": 0,
+  "dart_format_exit": 0,
+  "helper_path": "apps/linewise_app/tool/queue_acceptance_paths.dart"
+}

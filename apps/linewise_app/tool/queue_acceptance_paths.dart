@@ -1,4 +1,5 @@
 // Development-only fixture IO. Not imported by the production entry point.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,12 +23,31 @@ Future<Directory> acceptanceDirectory(String path) async {
   return directory;
 }
 
-Future<void> appendReceipt(File file, Map<String, dynamic> receipt) async {
-  await file.writeAsString(
-    '${jsonEncode({'utc': DateTime.now().toUtc().toIso8601String(), ...receipt})}\n',
-    mode: FileMode.append,
-    flush: true,
+final _receiptWrites = <String, Future<void>>{};
+
+Future<void> appendReceipt(File file, Map<String, dynamic> receipt) {
+  final line =
+      '${jsonEncode({'utc': DateTime.now().toUtc().toIso8601String(), ...receipt})}\n';
+  final absolute = file.absolute.path;
+  final key = Platform.isWindows ? absolute.toLowerCase() : absolute;
+  // Concurrent open/append handles can overwrite each other's EOF on Windows.
+  // Queue only this fixture file; each caller still observes its write failure.
+  final write = (_receiptWrites[key] ?? Future<void>.value()).then(
+    (_) => file.writeAsString(line, mode: FileMode.append, flush: true),
   );
+  final completion = write.then<void>((_) {});
+  _receiptWrites[key] = completion;
+  void forget() {
+    if (identical(_receiptWrites[key], completion)) _receiptWrites.remove(key);
+  }
+
+  unawaited(
+    completion.then<void>(
+      (_) => forget(),
+      onError: (Object error, StackTrace stack) => forget(),
+    ),
+  );
+  return completion;
 }
 
 Map<String, dynamic> fixtureServices(int port) => {
