@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-19",
+  "status": "user_validation_in_progress",
+  "source_commit": "8d2201428aa5281b3573b6aeae9e53f0cd685876",
+  "scope": "Private complete Windows shell with fixed released Rust DLL, synthetic localhost services and independent SQLite; no production credentials or course changes",
+  "fixture": "target/windows-visible-queue-8d220142-01",
+  "private_app": "C:/Users/1/Documents/OMP/working/queue-gui-b114cdd/apps/linewise_app",
+  "released_dll_sha256": "a83d70c90f2e8fb805a6e98f099ed29039edaea999c1a5ef927f8e2e2f4e8db5",
+  "build": {
+    "owner_session": 39227,
+    "actual_exit": 0,
+    "started_utc": "2026-10-19T06:43:02.4364516Z",
+    "finished_utc": "2026-10-19T06:44:07.0031223Z",
+    "guarded_source_count": 150,
+    "inputs_unchanged": true,
+    "rust_rebuild": false,
+    "installed": false,
+    "proof": "build-exit-02.json",
+    "earlier_failure": "First private CMake used Windows backslashes and failed with invalid escape. Preserved build-path-escape-failure-01.log/json; corrected only the private fixture CMake path. No production change."
+  },
+  "runtime": {
+    "GUI_pid": 44544,
+    "peer_pid": 26588,
+    "peer_owner_session": 43000,
+    "port": 56456,
+    "mode": "reject-400",
+    "request_count_after_user_resume": 1,
+    "task_request_ids": [
+      "01a152e7-6920-768c-9fc5-3eab0b31617e",
+      "01a152e7-697a-7f92-9a30-2042c8ae2154",
+      "01a152e7-69b8-71e1-b7ca-5420dadce5e1"
+    ],
+    "observation": "User has resumed the first task. By 06:45:02Z generation=4, needs_manual and the same HTTP400/vendor code/message are restored; peer has still received exactly one request. Root did not click Resume/Cancel.",
+    "user_confirmation": "pending",
+    "normal_reopen": "pending",
+    "cancel_active_then_FIFO": "pending",
+    "receipt_logs_live": true
+  },
+  "progress": "51/65 unchanged; setup and machine observation do not substitute for the requested user acceptance"
+}
