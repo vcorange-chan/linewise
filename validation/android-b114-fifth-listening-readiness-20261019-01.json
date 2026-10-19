@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T06:25:34.955619+00:00",
+  "candidate_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "installed_apk_sha256": "b5f10c8f9f7c50fa4ba057663c6a5eea06047913e2a847be8a54612d74844867",
+  "package": "dev.linewise.linewise_app",
+  "device_serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+  "status": "existing_completed_fifth_course_opened_and_left_paused_public_UI_only",
+  "scope": "Reuse already-completed local subtitle course20. No new course, external request, media preparation, playback or microphone action.",
+  "preconditions": {
+    "actual_exit": 0,
+    "online_unlocked_target_only": true,
+    "no_focused_edit_or_recording": true
+  },
+  "old_task18": {
+    "requested_title": "05-synthetic-control.wav",
+    "requested_operation": "语音识别",
+    "bounded_public_UI_scan": "not_located",
+    "stop_attempt_owner_actual_exit": 1,
+    "stop_attempt_failure": {
+      "type": "AssertionError",
+      "message": "Exact task18 Stop not reached"
+    },
+    "stop_clicks": 0,
+    "stopped_or_deleted_claim": false,
+    "interpretation": "Exact old18 Stop was not reached; no task was changed. Existing completed20 was independently observed and reused under updated authorization."
+  },
+  "existing_task20": {
+    "public_state": {
+      "sequence": 20,
+      "title": "05-synthetic-control.wav",
+      "operation": "字幕导入",
+      "state": "已完成"
+    },
+    "observed_before_any_task_mutation_by_this_agent": true,
+    "open_result_clicks": 1,
+    "open_owner_actual_exit": 0,
+    "creation_provenance": "Already present at current inspection; this agent did not create or resume it."
+  },
+  "course_public_readiness": {
+    "sentence_count": 3,
+    "observed_sentence_options": [
+      "第1句",
+      "第2句",
+      "第3句"
+    ],
+    "selected_before": "选择句子\n第3句",
+    "selected_after": [
+      "选择句子\n第1句"
+    ],
+    "mode": "逐句精听",
+    "play_button": [
+      {
+        "label": "播放",
+        "enabled": "true"
+      }
+    ],
+    "reading_only_notice": false,
+    "media_readiness_evidence": "Completed subtitle job result opened successfully; Study renders normal media controls and enabled Play, rather than reading-only view. No explicit physical-track-ready label or file-level media validation was observed.",
+    "actual_track_audio_or_decoder_success_tested": false,
+    "first_sentence_text": "Not captured: device operation stopped as root handed the course to user.",
+    "loop_state": "Not changed or independently verified in this observation; root user guide requests confirmation before listening.",
+    "all_started_audio_config_count": 0,
+    "final_screen": "Study; completed task20; sentence1 paused; play enabled; no playback invoked",
+    "observed_utc": "2026-10-19T06:24:44.965176+00:00"
+  },
+  "pending_audio_requests": {
+    "four_pending_audio_preparation_entries_observed": true,
+    "retry_actions_invoked": 0,
+    "unchanged_claim_scope": "No interaction with these records; no private database comparison."
+  },
+  "boundaries": {
+    "new_import_or_submission": false,
+    "paid_API_or_ASR_or_prepare_retry": false,
+    "task_cancel_delete_resume": false,
+    "playback_or_recording": false,
+    "settings_or_permission_security_changes": false,
+    "file_transfer": false,
+    "private_DB_or_secret_read": false,
+    "human_listening_completed_count": "4/5 remains prior evidence; fifth awaiting user feedback",
+    "no_human_hearing_signature": true,
+    "device_operations_stopped_for_user": true
+  },
+  "evidence": {
+    "commands.jsonl": {
+      "path": "target/android-fifth-listening-b114-20261019-01/commands.jsonl",
+      "bytes": 10088,
+      "sha256": "d1f5d5182f9d6fda09cd27910a106b3da43a939bf6d6009891e2a42569f713a7"
+    },
+    "device_ui.py": {
+      "path": "target/android-fifth-listening-b114-20261019-01/device_ui.py",
+      "bytes": 3264,
+      "sha256": "84b4abbd297c077f9da43c90da2d32ae5c546f69311fc73c2b751f16d84e7b42"
+    },
+    "old18-readonly-current.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/old18-readonly-current.json",
+      "bytes": 528,
+      "sha256": "c4fdc2559e67a04a67f2cfae2b879156b1d590ae4d2aab532f289a05a4229925"
+    },
+    "open-completed20-result.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/open-completed20-result.json",
+      "bytes": 1447,
+      "sha256": "83310672d01751c7e3a9782e64ef03da94eef54bf843bde14f4210eadfd3b0f4"
+    },
+    "open-task20-owner-exit.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/open-task20-owner-exit.json",
+      "bytes": 74,
+      "sha256": "3a0d2df1c3a782b84e1c1ef7dc722028f8b728a2f66da0b2751b02479b86e456"
+    },
+    "open-task20-owner.log": {
+      "path": "target/android-fifth-listening-b114-20261019-01/open-task20-owner.log",
+      "bytes": 1117,
+      "sha256": "272c8478567710e2621a906949fce6f5c917f6a920f889f21fee0319a6a309e0"
+    },
+    "open_task20.py": {
+      "path": "target/android-fifth-listening-b114-20261019-01/open_task20.py",
+      "bytes": 1929,
+      "sha256": "ce94b5c26e8dc0305308b3372c33f70960d078e707c2fc4b3d561cb983325256"
+    },
+    "preconditions.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/preconditions.json",
+      "bytes": 1197,
+      "sha256": "92bbc72de06f178b748af10901bb64fc7cabc7415cd5eab596c2c248c2174121"
+    },
+    "stop-task18-owner-exit.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/stop-task18-owner-exit.json",
+      "bytes": 74,
+      "sha256": "cde325e54434acf82bb7ea1f13b0214db191260db082d4cf1f25c1802ff5d62f"
+    },
+    "stop-task18-owner.log": {
+      "path": "target/android-fifth-listening-b114-20261019-01/stop-task18-owner.log",
+      "bytes": 122,
+      "sha256": "76ea00bca07e67820cada238dab8613c5771258326296f77d4d314daf6d4fd0f"
+    },
+    "stop-task18-result.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/stop-task18-result.json",
+      "bytes": 147,
+      "sha256": "221f172a834bc3932fd8a2beec1ccbf1d72a68240032b206d1fcc2ffc269d1c1"
+    },
+    "stop_task18.py": {
+      "path": "target/android-fifth-listening-b114-20261019-01/stop_task18.py",
+      "bytes": 887,
+      "sha256": "f5ccea871a69eb252173a791cc88af392de5786bd3b447c164fea2839764677a"
+    },
+    "target-current-public-state.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/target-current-public-state.json",
+      "bytes": 288,
+      "sha256": "28d44dc5ef320f2f6a973e99a9a9a0095f1686a07f7c5e08bb3b25b3fe19c22c"
+    },
+    "task20-sentence1-paused-result.json": {
+      "path": "target/android-fifth-listening-b114-20261019-01/task20-sentence1-paused-result.json",
+      "bytes": 592,
+      "sha256": "1f5fe887b198fd4dc319ed4a93960ed52373c7067ecb5044fcf8c90fd56d2b4b"
+    }
+  },
+  "candidate_build_static_receipt": {
+    "path": "validation/android-b114cdd5-build-static-20261019-01.json",
+    "bytes": 6085,
+    "sha256": "d1446c54a70ed34ddfc7b58bf26dce441bf4b4147c084f35d59e6a0cad1a2b49"
+  }
+}
