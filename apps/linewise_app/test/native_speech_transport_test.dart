@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:linewise_app/src/rust/api/session.dart' as native;
 import 'package:linewise_app/src/rust/frb_generated.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/workspace/settings_store.dart';
+import 'package:uuid/uuid.dart';
 
 const _credential = 'LINEWISE_SPEECH_TRANSPORT_FIXTURE';
 const _secret = 'synthetic-speech-loopback-only';
@@ -210,5 +214,208 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(seconds: 45)),
+  );
+
+  test(
+    'saved speech key rotation and failed publication bind exact endpoint headers after reopen',
+    () async {
+      const oldKey = 'synthetic-old-endpoint-key';
+      const newKey = 'synthetic-new-endpoint-key';
+      final root = await Directory('${suite.path}/credential-replacement')
+          .create();
+      final trace = <String, dynamic>{'passed': false};
+      proof['credential_replacement'] = trace;
+      var secure = <String, String>{};
+      final requestsSeen = <Map<String, dynamic>>[];
+      final errors = <String>[];
+      final sockets = <WebSocket>[];
+      final handlers = <Future<void>>{};
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      var cleaningUp = false;
+      final subscription = server.listen((request) {
+        late final Future<void> handler;
+        handler = () async {
+          try {
+            final old = request.uri.path == '/old/realtime';
+            expect(request.uri.path, anyOf('/old/realtime', '/new/realtime'));
+            expect(request.headers.value('xi-api-key'), old ? oldKey : newKey);
+            expect(request.headers.value('authorization'), isNull);
+            requestsSeen.add({
+              'endpoint_label': old ? 'old' : 'new',
+              'exact_expected_key': true,
+              'other_key_absent': true,
+              'model_id': request.uri.queryParameters['model_id'],
+            });
+            final socket = await WebSocketTransformer.upgrade(request);
+            sockets.add(socket);
+            await for (final message in socket) {
+              final frame = jsonDecode(message as String) as Map;
+              socket.add(
+                jsonEncode({
+                  'message_type': frame['commit'] == true
+                      ? 'committed_transcript'
+                      : 'partial_transcript',
+                  'text': 'Synthetic transcript',
+                }),
+              );
+            }
+          } catch (error, stack) {
+            if (!cleaningUp) errors.add('$error\n$stack');
+          }
+        }();
+        handlers.add(handler);
+        unawaited(handler.whenComplete(() => handlers.remove(handler)));
+      });
+      late NativeWorkspaceApi api;
+      WorkspaceController? controller;
+      Future<void> open() async {
+        api = NativeWorkspaceApi(platformIsAndroid: false);
+        controller = WorkspaceController(
+          api: api,
+          root: root,
+          outbox: RequestOutbox(
+            Directory('${root.path}/outbox'),
+            newId: const Uuid().v7,
+          ),
+          queueProcessing: true,
+          loadSecrets: () async => Map<String, String>.from(secure),
+          saveSecrets: (values) async =>
+              secure = Map<String, String>.from(values),
+        );
+        await controller!.start().timeout(_deadline);
+        expect(controller!.ready, isTrue);
+        expect(controller!.serviceSettingsLoaded, isTrue);
+      }
+
+      Map<String, dynamic> config(String endpoint, String reference) => {
+        'profiles': <dynamic>[],
+        'routes': <String, dynamic>{},
+        'speech': {
+          'schema_version': 1,
+          'profiles': [
+            {
+              'id': 'switchable-profile',
+              'provider_id': 'elevenlabs',
+              'model': 'scribe_v2_realtime',
+              'endpoint': 'ws://127.0.0.1:${server.port}/$endpoint/realtime',
+              'credential_refs': {'api_key': reference},
+              'options': <String, dynamic>{},
+            },
+          ],
+          'routes': {
+            'file_asr': {'kind': 'local_whisper'},
+            'dictation_asr': {
+              'kind': 'cloud',
+              'profile_id': 'switchable-profile',
+            },
+          },
+        },
+      };
+      String keyReference(Map<String, dynamic> config) =>
+          config['speech']['profiles'][0]['credential_refs']['api_key']
+              as String;
+      Future<void> transcribe() async {
+        final id = await api.startDictation().timeout(_deadline);
+        final events = <Map<String, dynamic>>[];
+        try {
+          await api
+              .appendDictationAudio(id, Uint8List.fromList([1, 0, 2, 0]))
+              .timeout(_deadline);
+          await api
+              .appendDictationAudio(id, Uint8List.fromList([3, 0, 4, 0]))
+              .timeout(_deadline);
+          await api.finishDictation(id).timeout(_deadline);
+          await _untilEvent(api, id, events, 'completed');
+          expect(events.last['text'], 'Synthetic transcript');
+        } finally {
+          await api.cancelDictation(id).timeout(_deadline);
+        }
+      }
+
+      try {
+        await open();
+        await controller!.saveSettings(config('old', 'editor-input'), {
+          'editor-input': oldKey,
+        }, {});
+        final oldConfig = controller!.serviceConfig;
+        final oldReference = keyReference(oldConfig);
+        expect(secure[oldReference], oldKey);
+        await transcribe();
+        final settings = File('${root.path}/settings.json');
+        final oldBody = await settings.readAsString();
+        final failedStore = SettingsStore(
+          file: settings,
+          configure: api.configure,
+          newId: const Uuid().v7,
+          loadSecrets: () async => Map<String, String>.from(secure),
+          saveSecrets: (values) async =>
+              secure = Map<String, String>.from(values),
+          publishFile: (_, _) async =>
+              throw const FileSystemException('Synthetic rename failure'),
+        );
+        await expectLater(
+          failedStore.save(
+            previousServices: oldConfig,
+            services: config('new', oldReference),
+            secrets: {oldReference: newKey},
+            preferences: {},
+          ),
+          throwsA(isA<SettingsPublicationFailure>()),
+        );
+        expect(await settings.readAsString(), oldBody);
+        expect(secure[oldReference], oldKey);
+        expect(secure.values, contains(newKey));
+        // A newly persisted orphan key may exist after failed publication, but
+        // the previous endpoint must still authenticate only with its old key.
+        await transcribe();
+        await controller!.saveSettings(config('new', oldReference), {
+          oldReference: newKey,
+        }, {});
+        final newReference = keyReference(controller!.serviceConfig);
+        expect(newReference, isNot(oldReference));
+        expect(secure[oldReference], oldKey);
+        expect(secure[newReference], newKey);
+        await transcribe();
+        final savedBody = await settings.readAsString();
+        expect(savedBody, isNot(contains(oldKey)));
+        expect(savedBody, isNot(contains(newKey)));
+        await controller!.close().timeout(_deadline);
+        controller!.dispose();
+        controller = null;
+        await open();
+        expect(keyReference(controller!.serviceConfig), newReference);
+        expect(await settings.readAsString(), savedBody);
+        await transcribe();
+        expect(errors, isEmpty);
+        expect(requestsSeen.map((request) => request['endpoint_label']), [
+          'old',
+          'old',
+          'new',
+          'new',
+        ]);
+        trace.addAll({
+          'passed': true,
+          'headers': requestsSeen,
+          'old_reference_retained': true,
+          'new_reference_distinct': true,
+          'failed_publication_restored_old_runtime': true,
+          'cold_session_reopen_uses_published_reference': true,
+          'plain_settings_contain_no_synthetic_key': true,
+          'secure_storage': 'Injected in-memory adapter; actual Windows plugin is outside this test scope',
+        });
+      } finally {
+        cleaningUp = true;
+        await controller?.close().timeout(_deadline);
+        controller?.dispose();
+        for (final socket in sockets) {
+          await socket.close().timeout(_deadline);
+        }
+        await subscription.cancel();
+        await server.close(force: true);
+        await Future.wait(handlers.toList()).timeout(_deadline);
+      }
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(seconds: 60)),
   );
 }
