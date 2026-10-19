@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:30:10.2505090Z",
+  "base_commit": "5e27667472634c2fb066196fa1c533653d18e77b",
+  "scope": "Finish paired subtitle-media callback before publishing completion when subtitle evidence is reused.",
+  "confirmed_gap": "Fresh import invoked media before finish, but begin_import reused existing subtitle evidence by finishing internally before the outer callback. Two consecutive media failures left a durable app completion receipt while media was absent.",
+  "change": "Pass the existing completion callback into begin_import. It runs before finish for existing material and during result replay. Fresh import still completes media before finish. No new state machine, retry, request identity or vendor behavior.",
+  "source_files": [
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "bytes": 15924,
+      "sha256": "9517884a6f84e3fa0b97596ac4dfe1559f3d6b5f203561e4fe5065f87f96b59f"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/subtitle_media.rs",
+      "bytes": 14812,
+      "sha256": "acffb2de23a8080f7421c8c0332726f3ea32f7af3f837066b68a29576961da59"
+    }
+  ],
+  "before": {
+    "owner_session": 83149,
+    "actual_exit": 101,
+    "passed": 0,
+    "failed": 1,
+    "assertion": "After a second controlled media failure, processing_commands.result must remain NULL.",
+    "log": {
+      "path": "target/subtitle-media-20261019-01/receipt-before.log",
+      "bytes": 1416,
+      "sha256": "be94c0f4783ab4e48cbb75ea5156b82964240cebafc52c48270f1b2c43651c55"
+    }
+  },
+  "after": {
+    "owner_session": 20915,
+    "actual_exit": 0,
+    "subtitle_tests": 3,
+    "existing_queue_tests": 6,
+    "strict_packages": [
+      "linewise-app",
+      "linewise-bootstrap",
+      "linewise_ffi",
+      "linewise-headless"
+    ],
+    "strict_all_targets": true,
+    "deny_warnings": true,
+    "inputs_unchanged": true,
+    "logs": [
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-tests.log",
+        "bytes": 797,
+        "sha256": "365c06553cae8a04fbd127b190712a062d2006f3e6c1746792517aaf8a60fa5b"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-queue.log",
+        "bytes": 821,
+        "sha256": "2cdb4a3897c77d906b2a1da32bb897769483b913078df57271c3bfc1470c702b"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-clippy.log",
+        "bytes": 464,
+        "sha256": "c887ed5de89b42e90a910034205155bfde0f548fd39d4a6999d5233963a7ed1d"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-tests-exit.json",
+        "bytes": 77,
+        "sha256": "0883bad4a61eb2a3d07986fdf922df918656068865d56d993071988727982e42"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-queue-exit.json",
+        "bytes": 26,
+        "sha256": "ba5f8f291951262ce0edd2a824e89cdd8cdc8710f96d6d6f7ec49c5837932e0a"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-clippy-exit.json",
+        "bytes": 106,
+        "sha256": "651f6d9559bc0e7ab5ea98f8c839e13922d318305f809cb181f53074da6d6c6f"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-inputs-before.json",
+        "bytes": 302,
+        "sha256": "86fe8369db29e719ff8d9e5e70c00788764cf70b855495891db01ac00ac0e875"
+      },
+      {
+        "path": "target/subtitle-media-20261019-01/receipt-after-inputs-after.json",
+        "bytes": 302,
+        "sha256": "86fe8369db29e719ff8d9e5e70c00788764cf70b855495891db01ac00ac0e875"
+      }
+    ]
+  },
+  "coverage": "Two media failures retain grouped evidence and no completion receipt. Repairing only the owned destination finishes media with the model call count still one. Existing PCM22.05k, LRC actual duration, cold reopen/replay and queue regressions remain green.",
+  "limits": [
+    "Temporary files/local SQLite/provider fixtures only, no user data, actual cloud call or installed GUI claim.",
+    "Supersedes the completion-order claim of 01 for reused subtitle evidence. First baseline remains preserved.",
+    "The currently running fixed5e276674 builds are intermediate; a final fixed source including this correction must be built before presenting this as the installed update."
+  ]
+}

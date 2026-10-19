@@ -288,7 +288,7 @@ mod tests {
 
     #[test]
     fn media_failure_keeps_subtitle_evidence_and_resume_only_repairs_local_tail() {
-        let (_, mut app, provider, request, config, command) = setup(false);
+        let (root, mut app, provider, request, config, command) = setup(false);
         let ingress = QueueIngress::from_app(&app);
         ingress
             .enqueue(command, 100, &ProcessControl::default())
@@ -309,10 +309,26 @@ mod tests {
         assert_eq!(failed.state, TaskLifecycle::NeedsManual);
         assert!(failed.result.is_none());
         assert_eq!(provider.0.load(Ordering::SeqCst), 1);
+        // A second media failure must not publish the earlier subtitle-only
+        // result as the paired command's durable completion receipt.
+        let failed_again = worker
+            .resume(&mut app, &request.idempotency_key, failed.revision)
+            .unwrap();
+        assert_eq!(failed_again.state, TaskLifecycle::NeedsManual);
+        assert!(failed_again.result.is_none());
+        let receipt: Option<Vec<u8>> = rusqlite::Connection::open(root.join("state.sqlite"))
+            .unwrap()
+            .query_row(
+                "SELECT result FROM processing_commands WHERE request_id=?1",
+                [&request.idempotency_key],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(receipt.is_none(), "media is still missing; no completion yet");
         std::fs::remove_file(&obstruction).unwrap();
         std::fs::remove_file(&config.source_path).unwrap();
         let done = worker
-            .resume(&mut app, &request.idempotency_key, failed.revision)
+            .resume(&mut app, &request.idempotency_key, failed_again.revision)
             .unwrap();
         assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
         let receipt: CommandResult = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();

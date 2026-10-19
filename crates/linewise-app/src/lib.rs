@@ -221,6 +221,7 @@ impl App {
             &source_hash,
             linewise_core::processing_queue::ProcessingOperation::Subtitle,
             now_ms,
+            &mut complete,
         ) {
             // A conflicting v2 begin commits nothing. Only the identical old
             // source/options/service binding can accept v1. Keep its original
@@ -234,12 +235,12 @@ impl App {
                     &source_hash,
                     linewise_core::processing_queue::ProcessingOperation::Subtitle,
                     now_ms,
+                    &mut complete,
                 )?
             }
             result => result?,
         };
         if let Some(result) = begun {
-            complete(self, &result)?;
             return Ok(result);
         }
         let (text, _) = decode_bytes(&request.source);
@@ -267,21 +268,26 @@ impl App {
         Ok(result)
     }
     /// 字幕与ASR的共同入口，UUID重放与材料内容去重独立进行。
-    fn begin_import(
+    fn begin_import<F>(
         &mut self,
         key: &str,
         fingerprint: &str,
         source_hash: &str,
         operation: linewise_core::processing_queue::ProcessingOperation,
         now_ms: i64,
-    ) -> Result<Option<CommandResult>, AppError> {
+        complete: &mut F,
+    ) -> Result<Option<CommandResult>, AppError>
+    where
+        F: FnMut(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         if let IdemBegin::Replayed(bytes) =
             self.begin_import_command(key, fingerprint, operation, now_ms)?
         {
-            return serde_json::from_slice(&bytes)
-                .map(Some)
-                .map_err(|e| AppError::Invalid(e.to_string()));
+            let result = serde_json::from_slice(&bytes)
+                .map_err(|e| AppError::Invalid(e.to_string()))?;
+            complete(self, &result)?;
+            return Ok(Some(result));
         }
         self.emit(Event::ImportStarted)?;
         if let Some(existing) = self.stores.materials.get(source_hash)? {
@@ -294,6 +300,7 @@ impl App {
                 material_id: source_hash.into(),
                 sentence_count: existing.sentences.len(),
             };
+            complete(self, &result)?;
             self.finish(key, fingerprint, &result)?;
             return Ok(Some(result));
         }
