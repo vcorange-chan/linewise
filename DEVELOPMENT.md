@@ -2,6 +2,12 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **用户正在引导式试听，第一份已通过，当前49/65、人工1/5。** 平板既有三句课第2句连续→暂停→逐句→不选句直接播放、循环临近边界暂停3秒、三句首尾与不串句均获明确用户答复通过，见`validation/android-playback-user-acceptance-20261019-01.json`。用户具体批准剩余01/03/04/05四组WAV/VTT复制到平板Download/OMP-listening-20261019，8文件SHA一致；第二份已在实际UI读到good morning内容，仍等用户听感，不据此代签。旧睡眠时的传输拒绝保留为历史，本次有新具体批准。
+
+- **保存时联网检查已按用户新裁定实现，尚待整合包。** 先原子保存、再逐项检查；联网失败仍保存，正常启动/configure/业务页面不探测。Dart fd82f3d定向30/0、六文件分析0；providers 8b3b002首批48/0与strict0；bootstrap/FFI/headless f7c7073实际4+7通过、三crate严格Clippy0、10关键输入不变。各批来源不同且均是本地夹具，不冒充真实账号或新包已验。检查共用providers/两入口bootstrap、仅合成内容与当前凭据，不写业务队列；微小合成Hello检查资产增量另行验证。
+
+- **Windows豆包/布局固定补丁已可交付，未安装覆盖用户。** 固定2b5765f7实际构建0、7分47秒，1150输入同、57解包文件SHA同、16x64PE/DebugCRT0；交付`C:/Users/1/Documents/OMP/releases/geek-windows-patch-20261019-2b5765f7/`，见`validation/releases/windows-dictation-patch-2b5765f7-20261019.md`（89efbb5）。该包不含保存联网检查；没有ElevenLabs auth修复，原错Key已由用户解决。第一版2c5及用户配置均保留，当前平板人工操作期间不打断安装。
+
 - **用户确认Windows真实录音四项通过，当前49/65=75.4%，人工试听仍0/5。** ElevenLabs Key更正后用户明确答复“波形、实时文字、60秒自动停止、编辑四项都通过”。正式报告已追加成功复测，Windows麦克风检查点由未完成改已完成，阶段4为9/11；不代签豆包、五素材听感或Android录音期间生命周期。Android所列四项也已用户通过，完整权限/后台收口仍未勾。首版交付索引同步为16项未整签，旧48/65历史快照保留。2b5765f Windows豆包/布局补丁构建继续，不重复ElevenLabs实测。
 
 - **ElevenLabs现场原因用户已确认：Windows填错Key，停止客户端鉴权追查。** 用户直接纠正此前“同一个Key”的说法：“破案了，我填错了elvenlab key。”已追加到`validation/windows-elevenlabs-user-auth-failure-20261019-01.json`，旧截图/断言保留为历史，不宣称由它证明Windows鉴权缺陷。没有针对ElevenLabs修改生产逻辑；ded2f10本地凭据链通过证据保留。正确Key后的Windows录音成功尚待用户明确反馈，不自动勾选。豆包空结果解析仍是独立已复现缺陷，2b5765f Windows补丁继续构建，用户填写期间不做UI输入。
