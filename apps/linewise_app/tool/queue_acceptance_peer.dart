@@ -37,22 +37,39 @@ Future<void> main(List<String> args) async {
   final holds = <Completer<void>>{};
   final holdTimers = <Timer>{};
   var stopping = false;
-  Future<void> stop() async {
-    if (stopping) return;
-    stopping = true;
+  int releaseHolds() {
+    final released = holds.length;
     for (final hold in holds.toList()) {
       if (!hold.isCompleted) hold.complete();
     }
     for (final timer in holdTimers.toList()) {
       timer.cancel();
     }
+    return released;
+  }
+
+  Future<void> stop() async {
+    if (stopping) return;
+    stopping = true;
+    releaseHolds();
     await server.close(force: true);
   }
 
+  Future<void> controlWrites = Future.value();
   final controls = stdin
       .transform(utf8.decoder)
       .transform(const LineSplitter())
       .listen((line) {
+        if (line.trim() == 'release') {
+          final released = releaseHolds();
+          controlWrites = controlWrites.then(
+            (_) => appendReceipt(receipts, {
+              'event': 'holds_released',
+              'pid': pid,
+              'count': released,
+            }),
+          );
+        }
         if (line.trim() == 'stop') unawaited(stop());
       });
   await File('${root.path}/peer-ready.json').writeAsString(
@@ -112,8 +129,8 @@ Future<void> main(List<String> args) async {
           return;
         }
         if (mode == 'hold-first' && current == 1) {
-          // No remote control endpoint. The real client cancellation may close
-          // this wire; later requests remain independent concurrent handlers.
+          // stdin release ends the synthetic wait without closing the server.
+          // Cancellation need not abort an already dispatched blocking HTTP.
           final hold = Completer<void>();
           holds.add(hold);
           void releaseHold() {
@@ -198,6 +215,7 @@ Future<void> main(List<String> args) async {
   }
   await Future.wait(handlers.toList());
   await controls.cancel();
+  await controlWrites;
   for (final timer in holdTimers) {
     timer.cancel();
   }

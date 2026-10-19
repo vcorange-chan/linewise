@@ -1,6 +1,6 @@
 # Windows 可见完整壳队列验收
 
-状态：验收入口已格式化、三文件静态分析通过；尚未构建或操作可见窗口。用户新报豆包实时听写读包失败，先修该故障，再继续本任务。不以入口就绪代签“进度页真实事件、取消与恢复”。
+状态：验收入口及私有壳准备脚本已就绪；本任务尚未构建或操作可见窗口。不以入口就绪代签“进度页真实事件、取消与恢复”。
 
 更新：已准备 `scripts/prepare-visible-queue-shell.ps1`，固定从 `b114cdd52e13d59549f02359253509fbe4e1d8ee` 的 Git 对象提取 app-only 快照。默认只准备；不启动 SDK、peer 或 GUI。新私有树默认 `OMP/working/queue-gui-b114cdd`，旧 `queue-gui-acceptance-01` 及其私有 CMake 原样保留。传入最终已验 DLL 路径和 SHA256 后，私有 CMake 仅 bundle 该 DLL，构建时再次核 SHA，不调用 Cargo。生产 tool、CMake、main 均未修改。
 
@@ -28,18 +28,22 @@ Pop-Location
 
 也可在**第一次准备**时显式加 `-Build`，脚本会串行 pub/build、检查两个实际 exit，并核对产出 DLL 的 SHA。已存在的私有目录一律不覆盖；准备后手工构建不再重跑准备脚本。只编 Dart 和 Windows 插件壳，仍有 Flutter/native 插件编译时间，不能承诺全缓存命中。产物是 `$app/build/windows/x64/runner/Release/linewise_app.exe`，这是私有验收壳，不是正式发布包验收。
 
-之后 root 在独立带 stdin 的进程执行：
+之后 root 在独立带 stdin 的进程执行**主仓库最新 peer**，不是 b114 私有归档中的旧 peer；GUI 仍用固定 b114，不需要因此重编。另记此 peer 的 SHA256：
 
 ```powershell
-& C:/Users/1/flutter-sdk/bin/cache/dart-sdk/bin/dart.exe "$app/tool/queue_acceptance_peer.dart" $fixture 18761 hold-first
+$peer = 'C:/Users/1/Documents/OMP/zhuju-step/apps/linewise_app/tool/queue_acceptance_peer.dart'
+Get-FileHash -LiteralPath $peer -Algorithm SHA256
+& C:/Users/1/flutter-sdk/bin/cache/dart-sdk/bin/dart.exe $peer $fixture 18761 hold-first
 ```
 
-等待 `peer-ready.json` 后，由 Computer Use 启动上述私有 EXE、操作实际进度页。peer stdin 输入 `stop` 正常退出；后续在同端口换 `reject-400`、`drop-after-body` 或 `success`，通过真实导入页另选本 fixture root 内的新 SRT。`gui-receipts.jsonl`、`peer-receipts.jsonl`、`seed-*.json` 和私有 SQLite 供 root 核对同 UUID/重开计数；不自动代做点击、不清空资料、不重发 Unknown。当前只完成脚本静态准备，构建与可见验收未执行。
+等待 `peer-ready.json` 后，由 Computer Use 启动上述私有 EXE、操作实际进度页。取消首任务时，先观察“停止中”及后继任务尚未启动，再向 peer stdin 输入 `release`：仅放回当前已发送请求的合成响应，server 保持监听；据真实响应/退出证据观察取消终态与后继任务启动。现有 HTTP 是 blocking 工作线程，取消不保证撤销已经发送的请求；不能把夹具等候15分钟误判成产品取消死锁，也不能在响应尚未退出时提前代签槽已释放。`release` 不是产品控制命令，没有新增 HTTP 端点或改变生产取消逻辑。
+
+peer stdin 输入 `stop` 正常退出；后续在同端口换 `reject-400`、`drop-after-body` 或 `success`，通过真实导入页另选本 fixture root 内的新 SRT。`gui-receipts.jsonl`、`peer-receipts.jsonl`、`seed-*.json` 和私有 SQLite 供 root 核对同 UUID/重开计数；不自动代做点击、不清空资料、不重发 Unknown。当前构建与可见验收未执行。开发 peer 的独立 loopback 烟测已通过：release 前300ms无响应、release 后两请求200、stop 后实际exit0、端口可重绑，见 `validation/queue-peer-release-20261019-01.json`；不是 GUI 验收。
 
 复用现有 `ShellPage.workspaceFactory`、`WorkspaceController`、`NativeWorkspaceApi`、SQLite 和队列，不新增生产开关、队列或业务状态机。`lib/main.dart` 不引用这些工具文件。
 
 - `apps/linewise_app/tool/queue_gui_acceptance.dart`：完整六页壳，默认进度页；显式私有 root、固定已验 DLL、合成凭据、loopback 端口和 SRT 输入。独立 seed 收条防重开盲目受理。
-- `apps/linewise_app/tool/queue_acceptance_peer.dart`：独立 Dart 本地 HTTP 进程，支持首请求等待、完整请求后断线、HTTP400和正常响应；跨 App 重开保留请求计数，stdin `stop` 正常释放等待及收尾。
+- `apps/linewise_app/tool/queue_acceptance_peer.dart`：独立 Dart 本地 HTTP 进程，支持首请求等待、完整请求后断线、HTTP400和正常响应；跨 App 重开保留请求计数，stdin `release` 放回等待响应并继续监听、`stop` 释放等待及收尾。
 - `apps/linewise_app/tool/queue_acceptance_paths.dart`：只接受当前仓库 `target/windows-visible-queue-*` 已存在目录，不退回用户资料目录。
 
 GUI 编译参数均为 `--dart-define`：`LINEWISE_QUEUE_ACCEPTANCE_ROOT`、`LINEWISE_QUEUE_ACCEPTANCE_DLL`、`LINEWISE_QUEUE_ACCEPTANCE_PORT`、`LINEWISE_QUEUE_ACCEPTANCE_INPUTS`（绝对 SRT 路径 JSON 数组）。Peer 用 Dart 直接运行：`tool/queue_acceptance_peer.dart ROOT PORT MODE`。

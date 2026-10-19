@@ -1,0 +1,40 @@
+{
+  "peer_path": "apps/linewise_app/tool/queue_acceptance_peer.dart",
+  "gui_acceptance": "not executed; fixed b114 GUI must use this main-repo peer separately",
+  "peer_sha256": "5c2a6f95d614572c599b5cda29896802ef9e2e7d2a135acb69e18541c32f9d63",
+  "result_path": "target/windows-visible-queue-peer-release-20261019-01/result.json",
+  "scope": "Development peer stdin release only; synthetic loopback, no GUI or product cancellation change",
+  "actual_exit": 0,
+  "command": "C:/Users/1/flutter-sdk/bin/cache/dart-sdk/bin/dart.exe target/windows-visible-queue-peer-release-20261019-01/smoke.dart <absolute-fixture-root> <absolute-main-repo-peer-path>",
+  "smoke_sha256": "94a46e252cfc1a147c6bb6d66f0a80f52710d50640d89f01e4637d4de3a3c94e",
+  "peer_receipts": "target/windows-visible-queue-peer-release-20261019-01/peer-receipts.jsonl",
+  "dart_analyze_exit": 0,
+  "dart_format_exit": 0,
+  "result": {
+    "peer_path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step/apps/linewise_app/tool/queue_acceptance_peer.dart",
+    "peer_pid": 31400,
+    "port": 49679,
+    "first_no_response_before_release_300ms": true,
+    "first": {
+      "status": 200,
+      "groups": [
+        [
+          0
+        ]
+      ]
+    },
+    "second": {
+      "status": 200,
+      "groups": [
+        [
+          0
+        ]
+      ]
+    },
+    "peer_actual_exit": 0,
+    "port_rebound_after_stop": true,
+    "peer_stdout": "",
+    "peer_stderr": ""
+  },
+  "smoke_source": "target/windows-visible-queue-peer-release-20261019-01/smoke.dart"
+}
