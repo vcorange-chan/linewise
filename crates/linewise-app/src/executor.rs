@@ -107,8 +107,9 @@ pub async fn execute<T: DeserializeOwned>(
                         }));
                     }
                     Some(RetryDecision::Terminal) => {
-                        return Err(AppError::Invalid(
-                            "dispatch attempt reached a terminal outcome".into(),
+                        return Err(terminal_failure(
+                            audit.as_deref().unwrap_or_default(),
+                            "dispatch attempt reached a terminal outcome",
                         ));
                     }
                     _ => return Err(AppError::Ambiguous(task_id.into())),
@@ -145,6 +146,7 @@ pub async fn execute<T: DeserializeOwned>(
                     if audit.is_some() {
                         journal.append_dispatch_audit(&entry(error_disposition(
                             &failure.error,
+                            failure.details.as_deref(),
                             now_ms(),
                             provider.capability(),
                             attempt,
@@ -214,8 +216,32 @@ fn now_ms() -> i64 {
         .map(|d| d.as_millis().min(i64::MAX as u128) as i64)
         .unwrap_or(0)
 }
+/// A permanent rejection is durable response evidence, not permission to send
+/// again. Restore only details attached to that exact audited task/attempt;
+/// legacy kind/code-only receipts retain their original generic error.
+pub(crate) fn terminal_failure(entries: &[DispatchAuditEntry], legacy_message: &str) -> AppError {
+    if let Some(DispatchAuditEntry {
+        event:
+            DispatchAuditEvent::PermanentRejected {
+                code,
+                details: Some(details),
+            },
+        ..
+    }) = entries.last()
+    {
+        return AppError::ProviderDetailed(linewise_providers::transport::ProviderFailure {
+            error: ProviderError::RejectedPermanent {
+                code: *code,
+                detail: details.message.clone(),
+            },
+            details: Some(details.clone()),
+        });
+    }
+    AppError::Invalid(legacy_message.into())
+}
 fn error_disposition(
     error: &ProviderError,
+    details: Option<&linewise_core::processing_queue::ProviderFailureDetails>,
     now: i64,
     capability: DispatchCapability,
     attempt: u32,
@@ -231,9 +257,10 @@ fn error_disposition(
         ProviderError::RateLimited { retry_after } => DispatchAuditEvent::RateLimited {
             retry_at_ms: now.saturating_add(retry_after.unwrap_or(500).min(i64::MAX as u64) as i64),
         },
-        ProviderError::RejectedPermanent { code, .. } => {
-            DispatchAuditEvent::PermanentRejected { code: *code }
-        }
+        ProviderError::RejectedPermanent { code, .. } => DispatchAuditEvent::PermanentRejected {
+            code: *code,
+            details: details.cloned().map(Box::new),
+        },
         ProviderError::Unavailable { .. } => DispatchAuditEvent::Unavailable {
             retry_at_ms: Some(
                 now.saturating_add(

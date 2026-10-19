@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "purpose": "Preserve permanent provider rejection details when the same task is resumed without a new HTTP request",
+  "trigger": {
+    "gui_evidence": "target/windows-visible-queue-b114cdd-01/gui-receipts.jsonl",
+    "peer_evidence": "target/windows-visible-queue-b114cdd-01/peer-receipts.jsonl",
+    "observation": "Initial synthetic HTTP400 had structured status/vendor code/message. Same UUID resume sent no request but lost details.",
+    "evidence_clarification": "HTTP400 is a permanent-rejection dispatch audit receipt, not a successful raw_response. The old audit stored only code; queue resume cleared its transient failure projection."
+  },
+  "change": {
+    "shared_core": "Add optional non-secret ProviderFailureDetails to existing PermanentRejected audit outcome; absent details preserve exact legacy JSON serialization.",
+    "shared_execution": "Persist the adapter-projected details with the permanent rejection; terminal replay restores only the same task/attempt receipt as ProviderDetailed, without send.",
+    "legacy_semantics": "Legacy large subtitle/text migration gate forwards the same terminal receipt. Code-only legacy receipts keep their prior generic error; no details are invented.",
+    "schema_migration": false,
+    "new_queues": 0,
+    "new_retries": 0,
+    "GUI_changes": 0
+  },
+  "red": {
+    "owner_session": 73938,
+    "actual_exit": 101,
+    "inputs_unchanged": true,
+    "assertion": "After database reopen, resumed.failure.details=None while first failure had HTTP400/vendor/message/request_id."
+  },
+  "validation": {
+    "first_owner_session": 73549,
+    "continuation_owner_session": 60083,
+    "continuation_actual_exit": 0,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "composition": "Queue400=1, core dispatch-audit=3, legacy grouping=4, HTTP/dispatch retry=6. Reuse passed groups; do not claim original partial invocation exited zero.",
+    "strict_lib": "core/app/bootstrap --all-features --lib -D warnings actual0",
+    "strict_regression": "bootstrap --all-features --test terminal_failure_replay -D warnings actual0",
+    "input_count": 224,
+    "inputs_unchanged": true,
+    "commands": [
+      {
+        "name": "queue-http400",
+        "argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--test",
+          "terminal_failure_replay"
+        ],
+        "started_utc": "2026-10-19T06:18:21.2840313Z",
+        "ended_utc": "2026-10-19T06:18:46.4753707Z",
+        "actual_exit": 0
+      },
+      {
+        "name": "audit-compat",
+        "argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-core",
+          "--lib",
+          "dispatch_audit::tests"
+        ],
+        "started_utc": "2026-10-19T06:18:46.4876136Z",
+        "ended_utc": "2026-10-19T06:18:53.0916148Z",
+        "actual_exit": 0
+      },
+      {
+        "name": "legacy-grouping",
+        "argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "grouping::tests::legacy_"
+        ],
+        "started_utc": "2026-10-19T06:19:48.9956795Z",
+        "ended_utc": "2026-10-19T06:19:55.0408031Z",
+        "actual_exit": 0
+      },
+      {
+        "name": "http-retry",
+        "argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-app",
+          "--test",
+          "http_dispatch",
+          "--test",
+          "dispatch_retry"
+        ],
+        "started_utc": "2026-10-19T06:19:55.047031Z",
+        "ended_utc": "2026-10-19T06:20:11.0400294Z",
+        "actual_exit": 0
+      },
+      {
+        "name": "strict-lib",
+        "argv": [
+          "cargo",
+          "clippy",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-core",
+          "-p",
+          "linewise-app",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--lib",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-19T06:20:11.043672Z",
+        "ended_utc": "2026-10-19T06:20:29.0476168Z",
+        "actual_exit": 0
+      },
+      {
+        "name": "strict-regression",
+        "argv": [
+          "cargo",
+          "clippy",
+          "--offline",
+          "--locked",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--test",
+          "terminal_failure_replay",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-19T06:20:29.0492624Z",
+        "ended_utc": "2026-10-19T06:20:30.0838661Z",
+        "actual_exit": 0
+      }
+    ],
+    "fixture_correction": "First new legacy test seeded Sent without Dispatched and SQLite rejected missing dispatch intent. Preserved first partial actual1; corrected only fixture setup to real checkpoint sequence before remaining checks."
+  },
+  "proved": [
+    "Real loopback HTTP400 first response and same-UUID recovery after database reopen retain identical full JobFailure: status400, fixture_invalid_input, original message and request id.",
+    "Two explicit resumes leave total HTTP calls at one; audit remains one Intent plus one permanent rejection, successful raw_response count zero.",
+    "Legacy detailed rejection does not fan out into new chunk requests; code-only legacy rejection retains prior generic error.",
+    "Existing not-sent/rate-limit/unavailable/unknown-result retry and raw replay tests still pass."
+  ],
+  "files": [
+    {
+      "path": "crates/linewise-core/src/dispatch_audit.rs",
+      "sha256": "9f0b2e18117fa397ef95645f9d22061292f4e19f1e39ea422f221fd834709c62"
+    },
+    {
+      "path": "crates/linewise-app/src/executor.rs",
+      "sha256": "3dc747849f2c32dd0e76c734b97d9aafce5e1b1057a63fa3e3c1ba021cc5561c"
+    },
+    {
+      "path": "crates/linewise-app/src/grouping.rs",
+      "sha256": "36a3d6d6ea6f8c4749511da2f3b8213d6110a32bf1f64c270897bc72cdc55124"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/terminal_failure_replay.rs",
+      "sha256": "7e0cfc96dc50f4a6e70718b7a28c443f4b764244db85c75f0138b8f7e40360f7"
+    }
+  ],
+  "proof_root": "target/terminal-failure-details-20261019-01",
+  "proof": [
+    "red.log",
+    "red-exit.json",
+    "red-inputs.json",
+    "queue-http400.log",
+    "audit-compat.log",
+    "legacy-grouping.log",
+    "validation-result.json",
+    "inputs-before.json",
+    "inputs-after.json",
+    "fixture-correction-01/legacy-grouping.log",
+    "fixture-correction-01/http-retry.log",
+    "fixture-correction-01/strict-lib.log",
+    "fixture-correction-01/strict-regression.log",
+    "fixture-correction-01/validation-result.json",
+    "fixture-correction-01/inputs-before.json",
+    "fixture-correction-01/inputs-after.json"
+  ],
+  "limits": [
+    "Main shared Rust patch only; fixed b114 trees/packages and the running private GUI were not changed or rebuilt.",
+    "No user data, real vendor service, model, device or GUI operation was involved.",
+    "Already persisted code-only audit receipts have no structured details to recover; their legacy fallback remains honest.",
+    "No claim of live installed-client acceptance for this patch; a future package must include it."
+  ]
+}

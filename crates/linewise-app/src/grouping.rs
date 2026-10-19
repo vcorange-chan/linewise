@@ -261,8 +261,9 @@ fn legacy_response_or_safe_migration(
         RetryDecision::WaitUntil(deadline) => Err(AppError::Provider(ProviderError::RateLimited {
             retry_after: Some(deadline.saturating_sub(now).max(0) as u64),
         })),
-        RetryDecision::Terminal => Err(AppError::Invalid(
-            "legacy semantic dispatch is terminal".into(),
+        RetryDecision::Terminal => Err(executor::terminal_failure(
+            &entries,
+            "legacy semantic dispatch is terminal",
         )),
         RetryDecision::Ambiguous => Err(AppError::Ambiguous(legacy_task.into())),
     }
@@ -963,6 +964,90 @@ mod tests {
                         assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
                     }
                 }
+            }
+        });
+    }
+
+    #[test]
+    fn legacy_permanent_rejection_preserves_its_receipt_without_fanning_out_into_chunks() {
+        use linewise_core::{
+            dispatch_audit::{DispatchAuditEntry, DispatchAuditEvent},
+            execution::Checkpoint,
+            processing_queue::ProviderFailureDetails,
+        };
+        futures::executor::block_on(async {
+            for detailed in [false, true] {
+                let input = subtitle(130);
+                let legacy = old_cue_request(&input);
+                let provider = Fixture::new(Failure::None, 0);
+                let stores = SqliteStores::memory().unwrap();
+                let legacy_task = task_id(&provider, &legacy);
+                let hash = content_hash(&legacy);
+                for step in [DispatchStep::Dispatched, DispatchStep::Sent] {
+                    stores
+                        .checkpoints
+                        .save(&Checkpoint {
+                            task_id: legacy_task.clone(),
+                            request_hash: hash.clone(),
+                            step,
+                            response_hash: None,
+                        })
+                        .unwrap();
+                }
+                let details = detailed.then(|| {
+                    Box::new(ProviderFailureDetails {
+                        http_status: Some(400),
+                        ws_message_type: None,
+                        vendor_code: Some("invalid_legacy".into()),
+                        message: "original legacy rejection".into(),
+                        request_id: Some("legacy-1".into()),
+                    })
+                });
+                for event in [
+                    DispatchAuditEvent::Intent,
+                    DispatchAuditEvent::PermanentRejected {
+                        code: 400,
+                        details: details.clone(),
+                    },
+                ] {
+                    stores
+                        .checkpoints
+                        .append_dispatch_audit(&DispatchAuditEntry {
+                            task_id: legacy_task.clone(),
+                            request_hash: hash.clone(),
+                            attempt: 1,
+                            event,
+                        })
+                        .unwrap();
+                }
+                let error = group_cues(
+                    &*stores.checkpoints,
+                    &provider,
+                    &input,
+                    &CancellationToken::default(),
+                    |_| {},
+                )
+                .await
+                .unwrap_err();
+                if detailed {
+                    let AppError::ProviderDetailed(failure) = error else {
+                        panic!("lost legacy detail: {error:?}")
+                    };
+                    assert_eq!(failure.details, details);
+                } else {
+                    assert!(
+                        matches!(error,AppError::Invalid(message) if message == "legacy semantic dispatch is terminal")
+                    );
+                }
+                assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+                assert_eq!(
+                    stores
+                        .checkpoints
+                        .dispatch_audit(&legacy_task)
+                        .unwrap()
+                        .len(),
+                    2
+                );
             }
         });
     }

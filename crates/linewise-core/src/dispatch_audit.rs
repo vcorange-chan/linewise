@@ -21,6 +21,8 @@ pub enum DispatchAuditEvent {
     },
     PermanentRejected {
         code: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        details: Option<Box<crate::processing_queue::ProviderFailureDetails>>,
     },
     Unavailable {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -60,6 +62,8 @@ impl<'de> Deserialize<'de> for DispatchAuditEvent {
         #[serde(deny_unknown_fields)]
         struct Code {
             code: u32,
+            #[serde(default)]
+            details: Option<Box<crate::processing_queue::ProviderFailureDetails>>,
         }
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -89,7 +93,10 @@ impl<'de> Deserialize<'de> for DispatchAuditEvent {
             }
             "permanent_rejected" => {
                 let value: Code = serde_json::from_value(fields).map_err(D::Error::custom)?;
-                Ok(Self::PermanentRejected { code: value.code })
+                Ok(Self::PermanentRejected {
+                    code: value.code,
+                    details: value.details,
+                })
             }
             "response_persisted" => {
                 let value: Response = serde_json::from_value(fields).map_err(D::Error::custom)?;
@@ -216,6 +223,36 @@ mod tests {
         }
     }
     #[test]
+    fn permanent_rejection_keeps_legacy_bytes_and_optional_public_details() {
+        let old = r#"{"kind":"permanent_rejected","code":400}"#;
+        let event: DispatchAuditEvent = serde_json::from_str(old).unwrap();
+        assert_eq!(serde_json::to_string(&event).unwrap(), old);
+        assert_eq!(
+            retry_decision(&[entry(1, event)], 100),
+            RetryDecision::Terminal
+        );
+        let details = crate::processing_queue::ProviderFailureDetails {
+            http_status: Some(400),
+            ws_message_type: None,
+            vendor_code: Some("invalid_input".into()),
+            message: "original rejection reason".into(),
+            request_id: Some("request-1".into()),
+        };
+        let event = DispatchAuditEvent::PermanentRejected {
+            code: 400,
+            details: Some(Box::new(details)),
+        };
+        assert_eq!(
+            serde_json::from_slice::<DispatchAuditEvent>(&serde_json::to_vec(&event).unwrap())
+                .unwrap(),
+            event
+        );
+        assert_eq!(
+            retry_decision(&[entry(1, event)], 100),
+            RetryDecision::Terminal
+        );
+    }
+    #[test]
     fn only_explicit_no_execution_proof_unlocks_another_user_attempt() {
         let mut entries = vec![entry(1, DispatchAuditEvent::Intent)];
         assert_eq!(retry_decision(&entries, 100), RetryDecision::Ambiguous);
@@ -243,12 +280,10 @@ mod tests {
             serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"local_cancelled"}"#).unwrap(),
             DispatchAuditEvent::LocalCancelled
         );
-        assert!(
-            serde_json::from_str::<DispatchAuditEvent>(
-                r#"{"kind":"local_cancelled","proof":"ui-claim"}"#
-            )
-            .is_err()
-        );
+        assert!(serde_json::from_str::<DispatchAuditEvent>(
+            r#"{"kind":"local_cancelled","proof":"ui-claim"}"#
+        )
+        .is_err());
         assert!(
             serde_json::from_str::<DispatchAuditEvent>(r#"{"kind":"intent","proof":"fake"}"#)
                 .is_err()
@@ -283,11 +318,9 @@ mod tests {
             retry_decision(&[entry(1, old)], 0),
             RetryDecision::Allowed { attempt: 2 }
         );
-        assert!(
-            serde_json::from_str::<DispatchAuditEvent>(
-                r#"{"kind":"unavailable","retry_at_ms":500,"proof":true}"#
-            )
-            .is_err()
-        );
+        assert!(serde_json::from_str::<DispatchAuditEvent>(
+            r#"{"kind":"unavailable","retry_at_ms":500,"proof":true}"#
+        )
+        .is_err());
     }
 }
