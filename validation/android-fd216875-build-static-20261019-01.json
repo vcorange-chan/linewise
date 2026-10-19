@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-19T05:13:33.065644+00:00",
+  "candidate_commit": "fd216875c125b16697b8a2fa243b5557e175cfeb",
+  "status": "passed_build_and_static_checks_only",
+  "actual_owner_session": "73322",
+  "actual_owner_exit": 0,
+  "actual_build_exit": 0,
+  "build_started_utc": "2026-10-19T05:00:07.3336846Z",
+  "build_ended_utc": "2026-10-19T05:11:19.1577618Z",
+  "canonical_C_source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01",
+  "source_input_count": 1167,
+  "source_inventory_unchanged": true,
+  "source_inputs_unchanged": true,
+  "changed_inputs": [],
+  "source_clean": true,
+  "prior_artifact_count": 14,
+  "all_prior_artifacts_unchanged": true,
+  "build_options": {
+    "SkipChecks": true,
+    "mandatory_default_loader_APK_native_signing_CTC_notice_gates_not_skipped": true,
+    "cargo_jobs": 1,
+    "incremental": 0,
+    "offline": true,
+    "Gradle_heap_mB": 2048,
+    "Gradle_metaspace_mB": 768,
+    "Gradle_workers": 1,
+    "CMAKE_parallel": 1,
+    "trace_enabled": false,
+    "existing_independent_clone_cache_reused": true,
+    "new_clone_or_cache_clear": false,
+    "resource_values_basis": "Configured values from the existing as-run owner driver environment; no additional daemonOpts audit claimed this round."
+  },
+  "apk": {
+    "path": "target/geek-speech-source-01/target/geek-release/OMP-geek-android-fd216875.apk",
+    "bytes": 133715484,
+    "sha256": "2ade30b40d98dce32e850bd945d32cec8e6139272fc99e81039f34af9bb45b5f"
+  },
+  "manifest": {
+    "path": "target/geek-speech-source-01/target/geek-release/manifest-fd216875-Android.json",
+    "bytes": 22780,
+    "sha256": "ce8ac54b8cecb1ba292bf4d63e159f5a12fcd2b061246ebb71897d5b312eb8dc"
+  },
+  "hello_PCM_tracked_compile_input": {
+    "path": "crates/linewise-providers/assets/service-check-hello.pcm",
+    "bytes": 32000,
+    "sha256": "b5c40bd2c7936a70fc16d8c7aa60901b1a8ff2636c245a486ac080782f200f34",
+    "tracked_source_input": true
+  },
+  "default_loader": {
+    "manifest": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-ffi\\Cargo.toml",
+    "manifest_sha256": "2c8b91309236a16367e7046dfc4e7ecbdacf4d962061adf1694a936529721a24",
+    "generated": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\apps\\linewise_app\\lib\\src\\rust\\frb_generated.dart",
+    "generated_sha256": "ffdfd17c7002ecf60136a17ca332feca5a64f093011f7f03decda3d297d98c90",
+    "cargo_package": "linewise_ffi",
+    "cargo_cdylib_target": "linewise_ffi",
+    "default_loader_stem": "linewise_ffi",
+    "native_basenames": {
+      "Windows": "linewise_ffi.dll",
+      "Android": "liblinewise_ffi.so"
+    },
+    "metadata_mode": "--no-deps --offline --locked",
+    "verified": true
+  },
+  "API_VERSION_source_only": {
+    "status": "verified_source_only",
+    "API_VERSION": 3,
+    "source": {
+      "path": "target/geek-speech-source-01/crates/linewise-ffi/src/api/handshake.rs",
+      "bytes": 2745,
+      "sha256": "17ec95e2b0c6a906ee81141be3036c161c811ac5d8307549297361c7e0adcbfa"
+    },
+    "note": "Separate correct handshake source lookup; earlier static byte proof kept its empty session.rs lookup unchanged. This is not a live FFI handshake."
+  },
+  "native_library_summary": {
+    "actual_entry_count": 18,
+    "ABIs": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "all_actual_ELF64_machine_and_PT_LOAD_16KiB": true,
+    "all_actual_native_entries_ZIP_STORED_16KiB": true,
+    "AOT_both_ABIs_no_kernel": true
+  },
+  "Whisper_reused_source_bound_components": [
+    {
+      "abi": "arm64-v8a",
+      "bytes": 1794864,
+      "sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "build_run_id": "20261018T171411Z-6fa2141b23a0",
+      "adapter_source_count": 7,
+      "default_overlay": null
+    },
+    {
+      "abi": "x86_64",
+      "bytes": 2087064,
+      "sha256": "2682e9183c9f53126d8794f7acf4ec81cf0a3663fa76246a3ecf24662e44f1c5",
+      "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+      "build_run_id": "20261018T171411Z-6fa2141b23a0",
+      "adapter_source_count": 7,
+      "default_overlay": null
+    }
+  ],
+  "ORT_exact_official_packaged_members": [
+    {
+      "abi": "arm64-v8a",
+      "entry": "lib/arm64-v8a/libonnxruntime.so",
+      "bytes": 18214224,
+      "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e"
+    },
+    {
+      "abi": "arm64-v8a",
+      "entry": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+      "bytes": 100600,
+      "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758"
+    },
+    {
+      "abi": "x86_64",
+      "entry": "lib/x86_64/libonnxruntime.so",
+      "bytes": 21880016,
+      "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+    },
+    {
+      "abi": "x86_64",
+      "entry": "lib/x86_64/libonnxruntime4j_jni.so",
+      "bytes": 90728,
+      "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324"
+    }
+  ],
+  "ORT_notices": [
+    {
+      "entry": "assets/onnxruntime-1.22.0/LICENSE.txt",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\LICENSE.txt"
+    },
+    {
+      "entry": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+      "bytes": 326866,
+      "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-speech-source-01\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\ThirdPartyNotices.txt"
+    }
+  ],
+  "android_signing": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "notice_bundle": {
+    "source_file_count": 26,
+    "catalog": {
+      "bytes": 23607,
+      "sha256": "753dc5718f38d3a663ab056dd2642eff3caa632762d0b84eced2b52e10725eab"
+    },
+    "actual_android_runtime_binding_checked": true,
+    "source_correspondence_confirmed": false,
+    "unresolved": [
+      {
+        "platform": "windows",
+        "id": "producer-recipe",
+        "details": "Authenticated release producer recipe/run inputs and actual flags are not available; rejected historical GPL/nonfree recipe is not substituted."
+      },
+      {
+        "platform": "windows",
+        "id": "static-dependencies-and-dirty",
+        "details": "Actual static dependency checkout/configuration/link map and full dirty patches are unknown."
+      },
+      {
+        "platform": "windows",
+        "id": "corresponding-source",
+        "details": "Exact corresponding source, build and relinking materials have not been delivered or verified."
+      },
+      {
+        "platform": "android",
+        "id": "actual-checkout-and-dirty",
+        "details": "Declared baseline and three known patches do not establish actual checkouts or complete dirty differences."
+      },
+      {
+        "platform": "android",
+        "id": "toolchain-and-link-map",
+        "details": "Actual compiler, generated flags/configuration and static object/link map remain unknown."
+      },
+      {
+        "platform": "android",
+        "id": "corresponding-source",
+        "details": "Upstream source URLs and known patch texts are not a complete corresponding-source/relinking delivery."
+      },
+      {
+        "platform": "windows",
+        "id": "angle-transitive-notice-mapping",
+        "details": "Exact ANGLE/graphics and other Windows transitive dependency notice/source mapping is incomplete."
+      },
+      {
+        "platform": "all",
+        "id": "complete-notice-and-license-choice",
+        "details": "Internal per-file exceptions, static transitive notices and a complete distribution license route are not confirmed."
+      }
+    ]
+  },
+  "evidence_refs": [
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/build-start.json",
+      "bytes": 1113,
+      "sha256": "282bd3883083752af0916124a29c4fb3162f760ada3d9b33ae0d1be5e9ab0b2c"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/build-exit.json",
+      "bytes": 214,
+      "sha256": "585aad53b14a34098640e82a8194a585486f1675b81152cf7e681e80a1bd7673"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/build-result.json",
+      "bytes": 2782,
+      "sha256": "b0ddbc018f24aad17149bbccdf950a6cdada973b766d62a4abe24643e9921116"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/build.log",
+      "bytes": 26436,
+      "sha256": "e84f105f3817af6cc5051451b1b1778ffab095ed6e650ce0c7618c025da9ffc5"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/inputs-before.json",
+      "bytes": 151898,
+      "sha256": "82f6bedd460ac8d006a6963336035fc3cd63c4f9ca0dc8f0ab86841e19fbfd96"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/inputs-after.json",
+      "bytes": 151898,
+      "sha256": "82f6bedd460ac8d006a6963336035fc3cd63c4f9ca0dc8f0ab86841e19fbfd96"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/prior-artifacts.json",
+      "bytes": 2280,
+      "sha256": "c9f161bfb595dc580d5570107ea6fc095a353347ef98da5a094a23df53050ad2"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/post-build-static.json",
+      "bytes": 11583,
+      "sha256": "83a190ce70b84d9d0f9c13a390e9a7a9886e3db9cae23be4c783246c2ec2aed4"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/android-fd216875/api-version-source.json",
+      "bytes": 432,
+      "sha256": "1782b6386d9191a8da0c0c609045b6d013d5aa7c6233d36a56c48e451f61fb9d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/build-candidate.ps1",
+      "bytes": 5981,
+      "sha256": "d49e4b626338f8a6824a11fa1f704379d659c60083746f865792ce896fd0a21b"
+    }
+  ],
+  "device_updated": false,
+  "ADB_invoked": false,
+  "GUI_started": false,
+  "API_or_model_invoked": false,
+  "limitations": [
+    "本轮仅固定fd216候选的真实Android双ABI构建和主机静态字节检验，未安装或打断用户现包人工试听。",
+    "SkipChecks复用根已完成专项回归；本轮未重跑Rust/Flutter全量，也不将既有包的听感/运行结果挪给新包。",
+    "保存后联网检查/豆包修正等新源码已编入，但本轮未调用真实服务、录音或加载模型；不是新包联网/实机业务验收。",
+    "API_VERSION=3为固定源检查，默认loader为真实构建门结果；没有声称本轮新APK动态握手已运行。",
+    "Whisper为现有源码绑定SO复用，七项实际metadata源hash已重新匹配，不冒称本轮重编该组件。",
+    "开发证书已核9067但正式分发身份未确认；媒体通知来源对应false及八项未解决仍保留，不给法律结论。"
+  ]
+}
