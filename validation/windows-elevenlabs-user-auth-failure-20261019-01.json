@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T04:42:09.9688017Z",
+  "evidence_type": "direct_user_manual_feedback_plus_read_only_UI",
+  "last_delivered_candidate": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "windows": {
+    "provider": "ElevenLabs",
+    "feature": "realtime microphone dictation",
+    "result": "failed",
+    "ws_message_type": "auth_error",
+    "message": "You must be authenticated to use this endpoint.",
+    "user_confirmed_same_key_as_working_Android": true,
+    "user_confirmed_saved_before_recording": true,
+    "server_authentication_rejection_parsed": true,
+    "credential_root_cause_not_established": true
+  },
+  "UI_readback": {
+    "installed_window_id": 3607084,
+    "ready": true,
+    "model_card_1": "ElevenLabs Scribe v2 Realtime",
+    "model_card_2": "ElevenLabs Scribe v2 file",
+    "custom_endpoint_fields_empty": true,
+    "keys_remained_obscured": true,
+    "saved_success_notice_present": true,
+    "purpose_route_below_viewport_not_read": true,
+    "no_save_or_key_edit_or_recording": true,
+    "stopped_UI_input_on_user_input_detection": true
+  },
+  "local_chain_evidence": "validation/elevenlabs-live-credential-replacement-20261019-01.json",
+  "settings_file_caveat": "Previously known normal and MSIX redirected paths read through terminal still projected an older Doubao-only configuration; this cannot identify the current window settings or prove loss. No file/configuration recovery was performed.",
+  "image": {
+    "path": "C:/Users/1/AppData/Local/Temp/codex-clipboard-f1413011-c016-4985-a054-c6a339c2b835.png",
+    "bytes": 7702,
+    "sha256": "8babe97876fa23d8f22e77cb83e94045f2cc196035cc98d6b371a41ca39e03ee"
+  },
+  "limits": [
+    "Synthetic SettingsStore/FFI exact header test passed, but it does not verify the Windows secure plugin or the actual secret bytes.",
+    "No production change has been justified for this auth_error; no real API replay or key inspection was made.",
+    "The in-progress 2b5765f Windows patch fixes Doubao no-text parsing and a narrow layout issue; it is not claimed to fix ElevenLabs authentication."
+  ]
+}
