@@ -13,9 +13,32 @@
       "user_reply": "正常接着第2句播放，句末停住且尾词完整",
       "result": "passed_by_user",
       "claims": ["direct play resumes sentence 2 without sentence reselection", "sentence-end pause", "last word intact", "no next-sentence audio as asked"]
+    },
+    {
+      "name": "sentence_2_loop_and_pause_near_boundary",
+      "instruction": "Allow sentence 2 to loop once, pause near the end of the second cycle, wait 3 seconds, then disable looping.",
+      "user_reply": "全部正常，暂停后保持停止",
+      "result": "passed_by_user"
+    },
+    {
+      "name": "sentence_1_and_3_natural_end",
+      "instruction": "With looping disabled, select and play sentences 1 and 3 individually; check intact starts and ends, no adjacent sentence and no restart.",
+      "user_reply": "两句都正常",
+      "result": "passed_by_user"
     }
   ],
-  "loop_pause_step": "pending_user_feedback",
-  "five_material_listening_acceptance": "not_completed",
-  "limits": ["The real listening result covers this material and this action only.", "No new media was transferred or sent to a provider.", "This does not close all five materials, Windows playback, or Android microphone lifecycle."]
+  "loop_pause_step": "passed_by_user",
+  "this_material_listening_result": "passed_by_user",
+  "five_material_listening_acceptance": {"passed": 1, "required": 5, "remaining": 4},
+  "remaining_materials": ["01-math0908", "03-math0908-course-update", "04-math0910-twist", "05-synthetic-control"],
+  "approved_followup_transfer": {
+    "user_reply": "允许复制这8个文件，继续准备试听",
+    "destination": "/sdcard/Download/OMP-listening-20261019",
+    "files": 8,
+    "actual_exit": 0,
+    "all_device_sha256_match": true,
+    "receipt": "target/listening-transfer-20261019-01/result.json",
+    "import_is_separate": true
+  },
+  "limits": ["The first material is the existing three-sentence course, not a new claim of exact identity with file 02-math0910.", "The first material listening actions did not send a provider request; later file transfer is separately approved and verified.", "This does not close all five materials, Windows playback, or Android microphone lifecycle."]
 }
