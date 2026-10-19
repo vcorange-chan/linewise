@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **Android视频专项用户签收，53/65=81.5%。** 设备重新连接后，已装APK仍8d/D109…504df。视频/VTT各传一次SHA同；SAF首次空目录经两文件MediaScanner刷新恢复，正常选择媒体+字幕→任务21完成→打开两句结果/媒体就绪/学习白板画面。用户确认两句画面声音正常，以及第2句Mode往返直接播放全部正常；最后只读UI在第1句逐句暂停，照实记录，不伪称自动证明第2句终态。结合Windows既有实际视频+clean轨90分钟证据关闭两端视频项，正式`validation/android-video-device-20261020-01.json`。没有新APK、ASR或设置修改；字幕既有文字流程调用未独立计数，四条历史待确认请求未动。6f57dc9豆包源码补漏仍未进已装包。
+
 - 用户确认新主仓库路径；接续前HEAD为9d19046且干净，旧C:/Users/1/Documents/OMP仍保外层资料/发布包。Rust/Flutter/Android环境分别在D:/Rustlang、D:/flutter、D:/Android/sdk；全局Cargo target为D:/Rustlang/rust-target。不要再从旧zhuju-step运行，不改历史证据里的旧路径。
 - 豆包无文字结果补漏已定向验证，尚未打包/真实厂商复测。官方协议text可选；中途仅有元数据继续等待，终态仍无text报asr.no_transcript保留草稿，保存检查显示Unverified；格式错误仍拒绝。先红4通过/3失败（含一个新错误文案断言），后两个协议集18+8通过、相关Clippy0，4输入前后同、无真实API/新包，正式`validation/doubao-no-transcript-20261020-01.json`。不能只凭旧截图宣称真实原因已唯一定位或现场已通过；已装8d测试版仍不变，总52/65。
 - Android视频验证已准备9.3秒640x360真实课程片段和两句原字幕，偏移仅-9500ms/未造词戳，文件与probe记录`validation/android-video-fixture-20261020-01.json`。当前adb无设备，尚未传输/导入/试听；下次连接从此夹具继续，不重复五份WAV验收。

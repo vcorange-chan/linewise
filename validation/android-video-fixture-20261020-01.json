@@ -1,6 +1,7 @@
 {
   "date": "2026-10-20",
-  "status": "fixture_prepared_device_not_connected",
+  "status": "fixture_prepared_and_subsequently_accepted_on_device",
+  "device_followup": "validation/android-video-device-20261020-01.json",
   "root": "target/android-video-fixture-20261020-01",
   "source": "C:/Users/1/Downloads/0908[MATH2302_S2_2026_ST-s1-low.mp4",
   "subtitle_source": "C:/Users/1/Downloads/0908[MATH2302_S2_2026_ST-transcript.vtt",
@@ -12,7 +13,7 @@
     {"name": "omp-video-two-sentences.mp4", "bytes": 116091, "sha256": "c30cc46665a06aa7cb6aa56deacbb6d54bf1a82df53cc52a7a6f92ff3161b300"},
     {"name": "omp-video-two-sentences.vtt", "bytes": 245, "sha256": "8f3796fdfdf6cb7108f883c5e84ee7aa2abffe955bb51a69ac05736f901b427a"}
   ],
-  "remaining": "Reconnect tablet, import media plus subtitle through existing shared flow, then verify picture/processed audio/second sentence seek/mode switching. No hearing or device pass inferred from file preparation.",
+  "remaining": "Preparation alone was not acceptance; subsequent actual import and user video/hearing feedback are recorded separately in device_followup.",
   "third_party_requests": 0,
   "device_transfers": 0
 }

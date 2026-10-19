@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-20",
+  "status": "passed_user_functional_video_audio_acceptance",
+  "scope": "Actual installed Android video course, public import/study UI and direct user picture/hearing feedback. No millisecond or native audio-property measurement.",
+  "installed": {
+    "source_commit": "8d2201428aa5281b3573b6aeae9e53f0cd685876",
+    "apk_sha256": "d1097f43012dea71442de655463cbb037453e4367e410ff9f2323d8b931504df",
+    "model": "SM-X520",
+    "launch": "Normal MainActivity COLD, Status ok",
+    "latest_provider_source_patch_installed": false
+  },
+  "fixture": {
+    "receipt": "validation/android-video-fixture-20261020-01.json",
+    "device_directory": "/sdcard/Download/OMP-video-20261020",
+    "both_transferred_hashes_match": true,
+    "duration_seconds": 9.3,
+    "sentences": 2,
+    "SAF_refresh": "After ADB push the Downloads provider initially showed an empty folder. MediaScanner broadcast for the two explicit files and reopening the directory exposed both; no app change or permission change."
+  },
+  "actual_UI": {
+    "submission_count": 1,
+    "task_sequence": 21,
+    "title": "omp-video-two-sentences.mp4",
+    "operation": "subtitle import",
+    "task_completed": true,
+    "queue_depth_observed": 0,
+    "opened_task_result": true,
+    "original_and_learning_text_observed": ["All right, uh, good morning everybody.", "Thank you for coming at this ungodly hour, um."],
+    "media_ready_recheck_button": "重新准备音频",
+    "video_picture_observed": "Original lecture whiteboard rendered inside study page",
+    "pre_hearing_state": "intensive, sentence1, Play enabled, paused",
+    "final_readonly_state": "intensive, sentence1, Play enabled, paused; do not relabel this final snapshot as sentence2 or infer why cursor was subsequently at sentence1",
+    "ASR_calls": 0,
+    "text_provider_calls": "Not independently counted. Existing configured subtitle grouping flow used; no settings changed, no retry or duplicate submission.",
+    "old_pending_requests_touched": false
+  },
+  "user_acceptance": [
+    {
+      "question_id": "call_d2ebc929afc849749306a049f6af6c1f",
+      "prompt": "逐句播放第1句，再用右箭头播放第2句；都有视频画面和声音，声音与当前句对应，句首尾完整、不串句，停后不自行重播？",
+      "reply": "两句画面和声音都正常"
+    },
+    {
+      "question_id": "call_a1fb22c1951040d88c1ea8e26ccb3017",
+      "prompt": "第2句连续播放→中途暂停→逐句精听→直接播放，接着第2句并自然停住，画面声音无跳回，也不需要换句解锁？",
+      "reply": "全部正常",
+      "evidence_kind": "Direct user report of performed sequence; not an automated cursor or timing trace"
+    }
+  ],
+  "combined_checkpoint": {
+    "name": "两端实际播放器加载原视频和处理音轨",
+    "Windows_evidence": "validation/windows-2c5e7a2e-native-range-soak-20261019-01.json",
+    "Windows_scope": "Actual video and external clean track, native open1/audio-track1, 90min run; playback execution unchanged through installed8d per existing functional signoff.",
+    "Android_scope": "Installed8d normal shared processed-stream path, actual video picture and user hearing/roundtrip acceptance. No independent native aid query or claim that optional filler removal occurred.",
+    "accepted": true,
+    "new_total": "53/65=81.5%"
+  },
+  "proof_root": "target/android-video-device-20261020-01",
+  "proof_files": ["installed-apk.sha256", "transferred.sha256", "13-find-video-task-after.xml", "14-open-video-course-after.xml", "15-video-study.png", "17-intensive-ready-after.xml", "18-user-final-before.xml"],
+  "excluded": ["All Android devices", "Speaker stop precision", "TXT forced alignment", "Cloud-ASR full-chain acceptance", "Independent native selected-audio-id inspection", "New Doubao source fix vendor/device acceptance"]
+}
