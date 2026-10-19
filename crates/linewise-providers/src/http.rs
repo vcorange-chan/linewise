@@ -178,7 +178,7 @@ impl Drop for Permit {
     }
 }
 
-fn send_blocking(
+pub(crate) fn send_blocking(
     endpoint: &str,
     timeout_ms: u64,
     secret: Secret,

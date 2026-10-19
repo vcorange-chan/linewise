@@ -511,12 +511,7 @@ impl RawProvider for CloudAsrProvider {
         std::thread::Builder::new()
             .name("linewise-cloud-asr".into())
             .spawn(move || {
-                let result = match config.provider {
-                    CloudAsrKind::DoubaoStreamingFile => {
-                        doubao::send_file(&config, secret, &input, &task)
-                    }
-                    _ => send_file(config, secret, input, &task),
-                };
+                let result = send_audio_blocking(config, secret, input, &task);
                 let _ = tx.send(result);
             })
             .map_err(|_| before_send("asr.worker_unavailable"))?;
@@ -543,6 +538,30 @@ impl RawProvider for CloudAsrProvider {
     }
     fn decode_response(&self, _: &[u8]) -> Result<Vec<u8>, String> {
         Err("asr.request_required".into())
+    }
+}
+
+/// Explicit settings availability check only. Reuses the same input parser,
+/// transport, vendor error extraction and timeout; never called by construction.
+pub(crate) fn send_check_blocking(
+    config: CloudAsrConfig,
+    secret: Secret,
+    request: &[u8],
+    task: &str,
+) -> Result<Vec<u8>, ProviderFailure> {
+    let input = audio_request(request).map_err(|code| invalid(&code))?;
+    send_audio_blocking(config, secret, input, task)
+}
+
+fn send_audio_blocking(
+    config: CloudAsrConfig,
+    secret: Secret,
+    input: AudioRequest,
+    task: &str,
+) -> Result<Vec<u8>, ProviderFailure> {
+    match config.provider {
+        CloudAsrKind::DoubaoStreamingFile => doubao::send_file(&config, secret, &input, task),
+        _ => send_file(config, secret, input, task),
     }
 }
 fn before_send(detail: &str) -> ProviderError {

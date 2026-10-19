@@ -1,0 +1,119 @@
+{
+  "validation_id": "service-availability-providers-20261019-01",
+  "status": "passed_host_synthetic_protocol_scope",
+  "created_utc": "2026-10-19T04:56:08.3675222Z",
+  "source_snapshot": "d42128e79524947adc2524cfd2bb5422c6c79510",
+  "change": "Explicit providers::availability::check only: typed Chat/FileSpeech/RealtimeSpeech targets and available/failed/unverified outcome, static scope plus redacted vendor diagnostics. No constructors or normal business paths invoke checks.",
+  "implementation": [
+    "Chat posts the actual configured model and JSON response protocol through the existing HTTP transport; no models-list proxy for availability.",
+    "File ASR uses only its own half-second PCM16 silence WAV through the existing adapter; empty recognition is unverified.",
+    "Realtime sends only its own half-second PCM16 silence; actual Completed required for available; WS101 alone stays unverified.",
+    "All owned check and realtime threads are joined; dropping an in-flight check also joins its bounded worker. One attempt, no redirect/retry.",
+    "HTTP/file check budget capped at8s; realtime result wait8s then cancel/join, with existing connect/DNS behavior and15s connection budget. This is not a hard8s wall-clock promise."
+  ],
+  "tests": {
+    "original_owner": 63047,
+    "actual_exit": 0,
+    "availability": 7,
+    "cloud_asr": 14,
+    "http": 10,
+    "realtime_asr": 17,
+    "total_passed": 48,
+    "failed": 0,
+    "ignored": 0,
+    "strict_clippy_actual_exit": 0,
+    "strict_scope": "cargo clippy -p linewise-providers --all-targets --features http --offline -- -D warnings",
+    "input_count": 88,
+    "inputs_unchanged": true,
+    "input_scope": "core/providers plus workspace Cargo files",
+    "jobs": 1,
+    "offline": true,
+    "host": true
+  },
+  "covered": [
+    "Configured model/JSON success; malformed successful response rejected.",
+    "Bad key401 and bad model404 preserve provider code/message/request_id with secret redaction.",
+    "HTTP timeout returns unverified, no retry; explicit worker joined.",
+    "Own-file PCM multipart and empty transcription unverified.",
+    "Realtime final response versus auth_error;101 without final never available, actor canceled and joined.",
+    "Original normal HTTP/file/realtime contracts remain passing after narrow transport reuse."
+  ],
+  "limits": [
+    "No real vendor request, account check, user recording/file, actual microphone or UI acceptance.",
+    "No speech-quality or course/pipeline correctness claim.",
+    "Synthetic silence may leave a healthy speech service unverified; a separate owned synthesized speech asset enhancement is proposed, not included in this snapshot.",
+    "This layer alone does not prove save-action wiring, per-profile report UI, persistence or absence of probes at every caller; composition/client tests remain separate."
+  ],
+  "artifacts": [
+    {
+      "path": "crates/linewise-providers/src/availability.rs",
+      "bytes": 14613,
+      "sha256": "9416907901bdf8634ae9027b69a896cc5455d8b28fee58ef483e11ddd79b1029"
+    },
+    {
+      "path": "crates/linewise-providers/src/http.rs",
+      "bytes": 15725,
+      "sha256": "5f4ddc80980f3f946a1d639da095a3e7b5a3cb8f1a79a6e50e899f0d7d7f37d4"
+    },
+    {
+      "path": "crates/linewise-providers/src/cloud_asr.rs",
+      "bytes": 40943,
+      "sha256": "813081b19e30ad195b1e0a840c3a0f68d475dfc6bdbdbde90ed32c203ed4d283"
+    },
+    {
+      "path": "crates/linewise-providers/src/lib.rs",
+      "bytes": 4537,
+      "sha256": "06ba847fb1969fc51e240331891b8845b1b99bb41371576744bdf28e7f0901f0"
+    },
+    {
+      "path": "crates/linewise-providers/tests/availability_contract.rs",
+      "bytes": 9781,
+      "sha256": "807d194844dded6ab8926ff525e85a21da059ede32a6d86a141a8e0571e5e9ef"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/availability-01.log",
+      "bytes": 971,
+      "sha256": "cc4a3b397ee43b3915bfc695a1f8b29071db977bbed0f9c0f878c74e7b1357ad"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/test-exit-01.json",
+      "bytes": 68,
+      "sha256": "45365a1bc3e2867e78af6f6b9c278110e4d31a0e6e1d4a02a80f2506a0d27751"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/contracts-02.log",
+      "bytes": 5097,
+      "sha256": "1355319b05085b12fb52bba8f4aa55d45ba06a10e14a986700ec44ec4ecbff81"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/test-exit-02.json",
+      "bytes": 68,
+      "sha256": "c8d07c3b1a7996f6e2fc94bfc928ea309814c23a3e11265bf27ed0431da02e88"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/clippy-02.log",
+      "bytes": 233,
+      "sha256": "75f926d0afde469bbd7398f255b111f151d6126b810435d78a3fe1834a5b1f17"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/clippy-exit-02.json",
+      "bytes": 68,
+      "sha256": "9dfeed4a0a2eda29e2d39feedfdfd95abaa52c3a19d4fd50f67e599be4e7b6e0"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/inputs-before.json",
+      "bytes": 16299,
+      "sha256": "b2ca51ebf6211fd6e4da4b7d10df35ef88354e2c8b1c32d0201dbd3b4143e8d8"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/inputs-after.json",
+      "bytes": 16299,
+      "sha256": "415482f2eb501f0b54ffe5c587350ccd899bb5509b070cd9387fabdeb627645f"
+    },
+    {
+      "path": "target/service-availability-providers-20261019-01/result-02.json",
+      "bytes": 166,
+      "sha256": "b793cab158fabdf785ba7cba631c7e784369b3e682869c45f51d47932a491482"
+    }
+  ]
+}

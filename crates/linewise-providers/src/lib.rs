@@ -10,6 +10,8 @@
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "http")]
+pub mod availability;
+#[cfg(feature = "http")]
 pub mod catalog;
 #[cfg(feature = "http")]
 pub mod cloud_asr;
