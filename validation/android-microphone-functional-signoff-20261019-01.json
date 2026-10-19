@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-19",
+  "status": "passed_functional_combined_user_and_component_evidence",
+  "platform": "Android tablet",
+  "service_used_for_real_dictation": "ElevenLabs",
+  "source_at_latest_user_check": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "earlier_user_accepted": ["waveform", "realtime text", "60-second automatic stop", "editable text"],
+  "earlier_receipt": "validation/user-realtime-dictation-feedback-20261019-01.json",
+  "lifecycle_prompt": "补验 Android 录音后台行为：在听写输入框点麦克风，说一句话，等实时文字出现后回到桌面，等3秒再返回 OMP。录音是否已经停止、文字仍保留且可编辑，也没有自行重启录音？",
+  "lifecycle_user_reply": "停止正常，文字保留且可编辑",
+  "question_id": "call_50b484a34fe14854b662067c3eef3610",
+  "implementation": "VoiceAnswerInput cancels the same dictation epoch on paused/detached; retained transcript and the editable answer stay in the existing widget/controller. Rust/shared module own routing and transcript events.",
+  "permissions": {
+    "granted_device_recording": "Real dictation succeeded as confirmed by the user; system permission UI handled by the user.",
+    "refusal_component_test": "voice_answer_input_test.dart: permission refusal never opens service; service failure preserves answer",
+    "component_receipts": ["validation/compact-keyboard-layout-20261019-01.json", "validation/flutter-client-default-regression-20261019-01.json"],
+    "actual_system_permission_revocation_tested_in_this_step": false
+  },
+  "scope": "Functional Android recording UI, 60-second limit, editing, shared service wiring and background-return behavior. No separate provider-by-provider rerun.",
+  "limits": ["Direct user observation, not a newly captured recording/traffic trace.", "No claim about all OEM permission policies, kill during dictation or all providers.", "Separate small-screen/performance and whole-App recovery checkpoints remain open."],
+  "agent_actions": "Source/report reads only; no microphone, provider request, permission setting or device input by agent."
+}

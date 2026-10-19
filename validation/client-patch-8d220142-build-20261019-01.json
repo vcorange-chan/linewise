@@ -1,0 +1,85 @@
+{
+  "date": "2026-10-19",
+  "source_commit": "8d2201428aa5281b3573b6aeae9e53f0cd685876",
+  "scope": "Completed cached Windows/Android patch builds and independent package checks; no install or runtime claim",
+  "windows": {
+    "zip_files": 57,
+    "prior_artifacts_unchanged": 20,
+    "driver_actual_exit": 0,
+    "proof": "target/geek-final-integration-20261019-01/windows-8d220142",
+    "input_count": 1194,
+    "inputs_unchanged": true,
+    "all_match_build": true,
+    "pe_actual_exit": 0
+  },
+  "android": {
+    "AOT": true,
+    "native_entries": 18,
+    "signature_actual_exit": 0,
+    "inputs_unchanged": true,
+    "signing": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "input_count": 1194,
+    "driver_actual_exit": 0,
+    "proof": "target/geek-final-integration-20261019-01/android-8d220142",
+    "prior_artifacts_unchanged": 20
+  },
+  "owner_recovery": "Agent turns stopped on usage limit; root verified original OS process trees and read their final persisted driver actual_exit=0. No second build started.",
+  "delta_validation": [
+    "validation/terminal-provider-details-replay-20261019-01.json",
+    "validation/queue-cancel-ack-copy-20261019-01.json"
+  ],
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-8d220142.zip",
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261019-8d220142\\OMP-geek-windows-x64-8d220142.zip",
+      "bytes": 135942967,
+      "sha256": "0398246ce97b34ab14130fc503b32610eaaf497d785590ca1273b85b02a7c117",
+      "matches_source": true,
+      "hardlink": true
+    },
+    {
+      "name": "OMP-geek-windows-x64-8d220142-setup.exe",
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261019-8d220142\\OMP-geek-windows-x64-8d220142-setup.exe",
+      "bytes": 115796064,
+      "sha256": "3eb8b8490f374602848b3043fcf5b7991f111b838a7cbcbeb6ee28bd66475d38",
+      "matches_source": true,
+      "hardlink": true
+    },
+    {
+      "name": "OMP-geek-android-8d220142.apk",
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261019-8d220142\\OMP-geek-android-8d220142.apk",
+      "bytes": 134059780,
+      "sha256": "d1097f43012dea71442de655463cbb037453e4367e410ff9f2323d8b931504df",
+      "matches_source": true,
+      "hardlink": true
+    },
+    {
+      "name": "manifest-8d220142-Windows.json",
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261019-8d220142\\manifest-8d220142-Windows.json",
+      "bytes": 18689,
+      "sha256": "8b80b1bb7cc80a74a28d53994a13dcebaa9cabd20c080643908efbd944e74059",
+      "matches_source": true,
+      "hardlink": true
+    },
+    {
+      "name": "manifest-8d220142-Android.json",
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261019-8d220142\\manifest-8d220142-Android.json",
+      "bytes": 22780,
+      "sha256": "7c639c5479d1b0e86c9b9b3841c26a4255029550a84079fd1f777936b22b607e",
+      "matches_source": true,
+      "hardlink": true
+    }
+  ],
+  "installed": false,
+  "API_requests": 0,
+  "model_runs": 0,
+  "current_checkpoint": "51/65",
+  "manual_listening": "5/5 on prior installed b114; playback sources unchanged in this patch"
+}
