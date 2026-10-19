@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "validation_id": "windows-2c5e7a2e-display-entry-contract-20261019-01",
+  "status": "passed_with_preserved_driver_failure",
+  "fixed_native_source_commit": "2c5e7a2e2107ba0d66e9e7f900e141bc794c1b46",
+  "scope": "One actual NativeWorkspaceApi versus independent JSON-RPC SQLite display-metadata sequence; not complete GUI, Android or all-entry acceptance",
+  "attempts": [
+    {
+      "directory": "target/queue-display-entry-2c5-20261019-01",
+      "original_exec": 86927,
+      "actual_exit": 1,
+      "analyze_exit": 0,
+      "test_cli_exit": 64,
+      "test_started": false,
+      "reason": "Driver incorrectly supplied --reporter machine. Only corrected to supported --machine in new attempt; no production/test assertion repair."
+    },
+    {
+      "directory": "target/queue-display-entry-2c5-20261019-02",
+      "original_exec": 44777,
+      "actual_exit": 0,
+      "analyze_exit": 0,
+      "test_exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "machine_done_success": true,
+      "machine_duration_ms": 5413
+    }
+  ],
+  "source_identity": {
+    "inputs_count": 8,
+    "before_after_unchanged": true,
+    "purpose": "New test, platform/queue/session transport Dart, pubspec files and actual fixed native pair",
+    "actual_inputs": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\test\\native_queue_display_entry_contract_test.dart",
+        "bytes": 13683,
+        "sha256": "e1b45c2e17d741538b71fd2ffcd3c3f59189b08911b6bad3c6e98f738f2a05cd"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\platform.dart",
+        "bytes": 45864,
+        "sha256": "eb41500211ecfb2957e7d9d12a47ebc37bb243578977467b498630d09914bdff"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\queue_transport.dart",
+        "bytes": 2583,
+        "sha256": "023b318462d6a287745a01c8fc8b2d951891e80b10aa6d34d15e40a5a2b18dae"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\lib\\src\\workspace\\session_lifetime.dart",
+        "bytes": 1329,
+        "sha256": "64dc4f9092cd4585f5a673919e1bc4899e498ae64e288d5a370bf511da91e501"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\pubspec.yaml",
+        "bytes": 4452,
+        "sha256": "c50f5d63e80a368d85ba53e8d4892d253e8c1d5b38d4f051b9cedef61417ed44"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\apps\\linewise_app\\pubspec.lock",
+        "bytes": 31584,
+        "sha256": "dadc6cdf08e387e7da0b75f05bcd4689435b8ac9c1643474f5006fd7fff9e2b2"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\windows-2c5e7a2e\\unpacked\\linewise_ffi.dll",
+        "bytes": 12592128,
+        "sha256": "02cd930a7f67765295e21977984fbe2a05fd05985a43c9b158ad5721aa028741"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\headless-2c5e7a2e\\linewise-headless.exe",
+        "bytes": 11848192,
+        "sha256": "a93b0da15176cab39469b58f1ee041ef979486a4631825def6e5b0facc689f39"
+      }
+    ]
+  },
+  "coverage": {
+    "real_ffi_route": "NativeWorkspaceApi.open/configure/write(PendingWrite queue_import)/query/closeSession",
+    "real_rpc_route": "Independent headless --config/--db; workspace_command queue_submit and direct common DTO reads",
+    "private_databases": "Separate ffi.sqlite and rpc.sqlite, each closed before its own cold reopen. Never concurrent ownership of same DB.",
+    "same_request_id": "019a0000-0000-7000-8000-000000009101",
+    "commands": [
+      "queue_submit",
+      "queue_get",
+      "queue_rename",
+      "rename_course",
+      "queue_delete",
+      "queue_snapshot",
+      "course",
+      "export"
+    ],
+    "original_job_name": "原始素材.srt",
+    "normalized_queue_rename": "已完成·课程 α",
+    "normalized_course_rename": "学习课程·中文 α",
+    "linked_job_course_name_agrees": true,
+    "hidden_job_remains_queryable_and_replayable": true,
+    "hidden_job_removed_from_overview": true,
+    "job_revision_before_and_after": 4,
+    "terminal_state": "completed",
+    "course_and_export_equal": true,
+    "only_display_name_changes_in_course": true,
+    "raw_receipts_and_material_json_unchanged": true,
+    "retained_database_counts": {
+      "raw_responses": 1,
+      "materials": 1,
+      "sentences": 1,
+      "tasks": 1,
+      "task_dispatch": 1,
+      "dispatch_attempt_audit": 2,
+      "processing_commands": 1
+    },
+    "retained_raw_receipts": [
+      {
+        "task_id": "9d6367986b62b02b65e4256cd797f42df9e1b08b1df539f79608b3f1a5969dae",
+        "hash": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+        "actual_hash": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+        "bytes": 81
+      }
+    ],
+    "calls_per_entry": 1,
+    "total_loopback_http_calls": 2,
+    "no_calls_on_rename_hide_reopen_or_replay": true,
+    "source_file_bytes_unchanged": true,
+    "exact_full_outcomes_equal": true
+  },
+  "evidence": [
+    {
+      "path": "apps/linewise_app/test/native_queue_display_entry_contract_test.dart",
+      "bytes": 13683,
+      "sha256": "e1b45c2e17d741538b71fd2ffcd3c3f59189b08911b6bad3c6e98f738f2a05cd"
+    },
+    {
+      "path": "apps/linewise_app/build/native-queue-display-entry-contract/actual-f000edd0/evidence.json",
+      "bytes": 13952,
+      "sha256": "0c2ce82e8200b65c9dcc89ca5d7cea556e08ed08843e9d54d1207268df35f451"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-02/result.json",
+      "bytes": 195,
+      "sha256": "6a33b7edca78894f191dd104adc44a4fc2a85d11f67181a3d2af8d5c56471a70"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-02/test-machine.jsonl",
+      "bytes": 1615,
+      "sha256": "da3394d72f1c1f03717d1348f30010c7d20e69184e080797489b80ee75db0d9c"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-02/analyze.log",
+      "bytes": 98,
+      "sha256": "83a9534535b920eb0d2b550757712743c154e8311c692e1290b3952ea727e10a"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-02/inputs-before.json",
+      "bytes": 1876,
+      "sha256": "c53bec768d86cec50fe8261182807aaa3f9075b742ff224d430a137d161ad802"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-02/inputs-after.json",
+      "bytes": 1876,
+      "sha256": "c53bec768d86cec50fe8261182807aaa3f9075b742ff224d430a137d161ad802"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-01/result.json",
+      "bytes": 196,
+      "sha256": "d8117af8b663fb03a6dcc6ecd22212b0c3a67d4e288d5a4ccf8fe292d567984c"
+    },
+    {
+      "path": "target/queue-display-entry-2c5-20261019-01/test-machine.jsonl",
+      "bytes": 152,
+      "sha256": "9b73cca6021b02d925171a16e81842c243173702a1088290ced0be1322fb35d7"
+    }
+  ],
+  "limitations": [
+    "Only one newly added cross-entry case, not a rerun or replacement of old independent-entry/4+6/full workspace suites.",
+    "Does not sign all 65 checkpoints, installed GUI cancellation/recovery, Android bridge, media playback or human listening.",
+    "Numeric localhost fixtures with synthetic credential only; zero real supplier calls, microphone, model inference or user database access.",
+    "Python is development-only read-only SQLite evidence auditing; it is not invoked by the production client.",
+    "runtime_paths was intentionally not compared: it resolves relative to the different hosting executables."
+  ]
+}
