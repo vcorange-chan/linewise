@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **用户确认Windows真实录音四项通过，当前49/65=75.4%，人工试听仍0/5。** ElevenLabs Key更正后用户明确答复“波形、实时文字、60秒自动停止、编辑四项都通过”。正式报告已追加成功复测，Windows麦克风检查点由未完成改已完成，阶段4为9/11；不代签豆包、五素材听感或Android录音期间生命周期。Android所列四项也已用户通过，完整权限/后台收口仍未勾。首版交付索引同步为16项未整签，旧48/65历史快照保留。2b5765f Windows豆包/布局补丁构建继续，不重复ElevenLabs实测。
+
 - **ElevenLabs现场原因用户已确认：Windows填错Key，停止客户端鉴权追查。** 用户直接纠正此前“同一个Key”的说法：“破案了，我填错了elvenlab key。”已追加到`validation/windows-elevenlabs-user-auth-failure-20261019-01.json`，旧截图/断言保留为历史，不宣称由它证明Windows鉴权缺陷。没有针对ElevenLabs修改生产逻辑；ded2f10本地凭据链通过证据保留。正确Key后的Windows录音成功尚待用户明确反馈，不自动勾选。豆包空结果解析仍是独立已复现缺陷，2b5765f Windows补丁继续构建，用户填写期间不做UI输入。
 
 - **Windows ElevenLabs另有真实auth_error，不能和豆包空结果混成同一修复。** 用户截图为WS `auth_error: You must be authenticated to use this endpoint.`，确认两端同一个Key且Windows保存后再录音；Android这四项通过仍有效。只读UI确认当前两个ElevenLabs卡片（实时/file）、默认地址、保存提示、遮罩凭据，未改Key/保存/录音，检测到用户输入即停UI。已知标准/重定向路径的终端读取仍是旧豆包配置，不认作活动窗口真相、不恢复/覆盖文件。ded2f10合成真实SettingsStore→FFI头链2/0、分析0、48输入同，四次头严格old/old/new/new，包含失败回滚与session重开；没有据此修改生产。Windows真实安全插件/运行时凭据仍待核，正式`validation/windows-elevenlabs-user-auth-failure-20261019-01.json`。新Windows补丁固定2b5765f（含276721c与f61ce51）正在缓存构建，只宣称已证豆包解析和小屏文字换行修复，不签ElevenLabs认证已解决。

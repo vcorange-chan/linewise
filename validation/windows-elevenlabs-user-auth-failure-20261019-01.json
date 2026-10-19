@@ -46,6 +46,17 @@
     "earlier_same_key_assertion_superseded": true,
     "client_authentication_defect_not_established": true,
     "no_ElevenLabs_production_fix_required_by_this_report": true,
-    "successful_Windows_recording_retest_not_yet_explicitly_reported": true
+    "successful_Windows_recording_retest_not_yet_explicitly_reported": false
+  },
+  "user_successful_retest": {
+    "recorded_utc": "2026-10-19T04:43:50.7998946Z",
+    "provider": "ElevenLabs",
+    "source": "direct user reply: 四项都通过",
+    "waveform": true,
+    "realtime_text": true,
+    "automatic_stop_at_60_seconds": true,
+    "editable_text": true,
+    "scope": "Windows real client microphone UI and configured shared service connection; other providers and listening acceptance remain separate",
+    "current_fixed_checklist_item": "Windows麦克风听写"
   }
 }
