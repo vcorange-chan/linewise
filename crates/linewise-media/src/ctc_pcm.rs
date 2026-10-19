@@ -53,14 +53,20 @@ fn ceil_div(a: u64, b: u64) -> u64 {
 
 impl Pcm16kReader {
     pub fn open(path: &Path) -> Result<Self> {
-        let info = wav::inspect(path)?;
+        Self::from_file(File::open(path)?)
+    }
+
+    /// Consume an existing verified read handle, without reopening a mutable
+    /// filesystem path between the caller's hash check and sample reads.
+    pub fn from_file(mut file: File) -> Result<Self> {
+        file.seek(SeekFrom::Start(0))?;
+        let info = wav::inspect_file(&mut file)?;
         if !(1..=2).contains(&info.channels)
             || !(8_000..=192_000).contains(&info.sample_rate_hz)
             || info.frames == 0
         {
             return Err(MediaError::Invalid("unsupported CTC PCM format"));
         }
-        let file = File::open(path)?;
         if file.metadata()?.len() < info.data_offset + info.data_bytes {
             return Err(MediaError::Invalid("truncated CTC PCM source"));
         }

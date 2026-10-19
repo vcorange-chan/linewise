@@ -7,11 +7,12 @@ description = "linewise L2 能力适配层：AsrProvider / LlmProvider / MtProvi
 
 [features]
 default = []
-http = ["dep:reqwest", "dep:futures-channel", "dep:httpdate", "dep:sha2", "realtime", "dep:flate2", "dep:uuid"]
+http = ["dep:reqwest", "dep:futures-channel", "dep:httpdate", "dep:sha2", "realtime", "dep:flate2", "dep:uuid", "dep:linewise-media"]
 realtime = ["dep:tungstenite", "dep:rustls", "dep:base64", "dep:webpki-roots", "dep:flate2", "dep:uuid"]
 
 [dependencies]
 linewise-core = { workspace = true }
+linewise-media = { path = "../linewise-media", optional = true, default-features = false }
 
 async-trait = { workspace = true }
 serde = { workspace = true }

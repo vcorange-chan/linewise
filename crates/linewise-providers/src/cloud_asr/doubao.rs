@@ -4,6 +4,7 @@
 //! later, after the executor's raw-response transaction.
 use super::*;
 use crate::doubao_wire::{frame, payload, response};
+use linewise_media::{ctc_pcm::Pcm16kReader, process::ProcessControl};
 use std::{
     io,
     net::{TcpStream, ToSocketAddrs},
@@ -20,6 +21,13 @@ use tungstenite::{
 
 const RESOURCE: &str = "volc.seedasr.sauc.duration";
 const PACKET_MS: u64 = 200;
+
+pub(super) fn file_audio_recipe() -> String {
+    format!(
+        "native16k-preserve-or-mono16k:{}:round-clamp-i16le-v1",
+        linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID
+    )
+}
 
 pub(super) fn validate_endpoint(endpoint: &str) -> Result<(), String> {
     let mapped = endpoint
@@ -38,16 +46,28 @@ struct Wave {
     offset: u64,
     bytes: u64,
     channels: u16,
+    rate: u32,
+}
+impl Wave {
+    fn output_frames(&self) -> u64 {
+        (self.bytes / (u64::from(self.channels) * 2) * 16_000).div_ceil(u64::from(self.rate))
+    }
+    fn output_channels(&self) -> u16 {
+        if self.rate == 16_000 {
+            self.channels
+        } else {
+            1
+        }
+    }
 }
 fn file_deadline_budget(wave: &Wave, response_timeout_ms: u64) -> Duration {
     // Local files are sent at real-time pace. The ordinary request timeout is
     // additional response/connection budget, not a one-hour audio-length cap.
-    let frames = wave.bytes / (u64::from(wave.channels) * 2);
-    Duration::from_millis(frames.div_ceil(16))
+    Duration::from_millis(wave.output_frames().div_ceil(16))
         .saturating_add(Duration::from_millis(response_timeout_ms))
 }
 fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
-    let bad = || invalid("asr.requires_16khz_pcm16_wav");
+    let bad = || invalid("asr.requires_pcm16_wav_supported_rate");
     let mut header = [0; 12];
     file.read_exact(&mut header).map_err(|_| bad())?;
     let file_len = file.metadata().map_err(|_| bad())?.len();
@@ -61,6 +81,7 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
         return Err(bad());
     }
     let mut channels = None;
+    let mut sample_rate = None;
     let mut data = None;
     while file.stream_position().map_err(|_| bad())?.saturating_add(8) <= file_len {
         let mut chunk = [0; 8];
@@ -87,7 +108,7 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
             let bits = u16::from_le_bytes([fmt[14], fmt[15]]);
             if encoding != 1
                 || !matches!(channel, 1 | 2)
-                || rate != 16000
+                || !(8_000..=192_000).contains(&rate)
                 || bits != 16
                 || block != channel * 2
                 || byte_rate != rate * u32::from(block)
@@ -95,6 +116,7 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
                 return Err(bad());
             }
             channels = Some(channel);
+            sample_rate = Some(rate);
         } else if &chunk[..4] == b"data" && data.replace((offset, size)).is_some() {
             return Err(bad());
         }
@@ -102,10 +124,11 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
             .map_err(|_| bad())?;
     }
     let channels = channels.ok_or_else(bad)?;
+    let rate = sample_rate.ok_or_else(bad)?;
     let (offset, bytes) = data.ok_or_else(bad)?;
     if bytes == 0
         || bytes % (u64::from(channels) * 2) != 0
-        || bytes / (u64::from(channels) * 2) > 16000 * 14400
+        || bytes / (u64::from(channels) * 2) > u64::from(rate) * 14400
     {
         return Err(bad());
     }
@@ -113,6 +136,7 @@ fn inspect_wave(file: &mut File) -> Result<Wave, ProviderError> {
         offset,
         bytes,
         channels,
+        rate,
     })
 }
 
@@ -152,6 +176,17 @@ fn send_file_using_connector(
     }
     file.seek(SeekFrom::Start(wave.offset))
         .map_err(|_| invalid("asr.audio_unavailable"))?;
+    // Consume the same verified file handle. Only non-native rates need the
+    // existing bounded reader; source bytes/path/hash are never rewritten.
+    let mut native_file = None;
+    let mut resampled = None;
+    if wave.rate == 16_000 {
+        native_file = Some(file);
+    } else {
+        resampled = Some(
+            Pcm16kReader::from_file(file).map_err(|_| invalid("asr.audio_preparation_failed"))?,
+        );
+    }
     let mut request = config
         .endpoint
         .as_str()
@@ -217,7 +252,8 @@ fn send_file_using_connector(
     transport
         .set_read_timeout(Some(Duration::from_millis(10)))
         .map_err(|_| before_send("asr.connection_failed"))?;
-    let payload = serde_json::json!({"user":{"uid":"omp-client"},"audio":{"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":wave.channels},"request":{"model_name":config.model,"show_utterances":true,"result_type":"full","enable_itn":true,"enable_punc":true}});
+    let output_channels = wave.output_channels();
+    let payload = serde_json::json!({"user":{"uid":"omp-client"},"audio":{"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":output_channels},"request":{"model_name":config.model,"show_utterances":true,"result_type":"full","enable_itn":true,"enable_punc":true}});
     socket
         .send(Message::Binary(
             frame(
@@ -229,9 +265,11 @@ fn send_file_using_connector(
             .into(),
         ))
         .map_err(|_| ambiguous(task))?;
-    let packet_bytes = (16000 * PACKET_MS / 1000 * u64::from(wave.channels) * 2) as usize;
+    let packet_bytes = (16000 * PACKET_MS / 1000 * u64::from(output_channels) * 2) as usize;
     let mut packet = vec![0; packet_bytes];
-    let mut left = wave.bytes;
+    let mut left = wave.output_frames() * u64::from(output_channels) * 2;
+    let mut output_cursor = 0;
+    let read_control = ProcessControl::default();
     let mut next_send = Instant::now();
     loop {
         if Instant::now() >= deadline {
@@ -239,8 +277,22 @@ fn send_file_using_connector(
         }
         if left > 0 && Instant::now() >= next_send {
             let n = packet_bytes.min(left as usize);
-            file.read_exact(&mut packet[..n])
-                .map_err(|_| ambiguous(task))?;
+            if let Some(file) = native_file.as_mut() {
+                file.read_exact(&mut packet[..n])
+                    .map_err(|_| ambiguous(task))?;
+            } else {
+                let end = output_cursor + n as u64 / 2;
+                let samples = resampled
+                    .as_mut()
+                    .ok_or_else(|| ambiguous(task))?
+                    .read_window(output_cursor, end, &read_control)
+                    .map_err(|_| ambiguous(task))?;
+                for (sample, bytes) in samples.into_iter().zip(packet[..n].chunks_exact_mut(2)) {
+                    let value = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+                    bytes.copy_from_slice(&value.to_le_bytes());
+                }
+                output_cursor = end;
+            }
             left -= n as u64;
             socket
                 .send(Message::Binary(
@@ -408,6 +460,7 @@ mod deadline_tests {
                 offset: 44,
                 bytes: 16_000 * 14_400 * u64::from(channels) * 2,
                 channels,
+                rate: 16_000,
             };
             assert_eq!(
                 file_deadline_budget(&wave, 3_600_000),
@@ -418,6 +471,7 @@ mod deadline_tests {
             offset: 44,
             bytes: 32_000,
             channels: 1,
+            rate: 16_000,
         };
         assert_eq!(file_deadline_budget(&short, 2_000), Duration::from_secs(3));
     }

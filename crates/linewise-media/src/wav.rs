@@ -24,7 +24,7 @@ pub fn inspect(path: &Path) -> Result<WavInfo> {
     inspect_file(&mut File::open(path)?)
 }
 
-fn inspect_file(file: &mut File) -> Result<WavInfo> {
+pub(crate) fn inspect_file(file: &mut File) -> Result<WavInfo> {
     let file_len = file.metadata()?.len();
     let mut header = [0; 12];
     file.read_exact(&mut header)?;

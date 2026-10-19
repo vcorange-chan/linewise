@@ -1,0 +1,168 @@
+{
+  "validation_id": "doubao-file-resampling-20261019-01",
+  "status": "passed_host_bounded_adapter_scope",
+  "created_utc": "2026-10-19T05:25:22.8843797Z",
+  "source_snapshot": "6da08d4aefd2d37386ba3f573b670a6b17342b09",
+  "confirmed_defect": "Legal PCM16 WAV22.05k mono and48k stereo were rejected by Doubao adapter before any connection with NotSent/InvalidInput asr.requires_16khz_pcm16_wav. Root source preparation preserves legal original rates. This proves a capability mismatch, not the unique cause of Android task18 or the fifth manual sample being silent.",
+  "before": {
+    "owner": 22220,
+    "actual_exit": 101,
+    "failed_cases": 1,
+    "tested_rates": [
+      22050,
+      48000
+    ],
+    "connections_received": 0,
+    "duration_seconds": 4.05,
+    "original_hashes_unchanged": true
+  },
+  "change": [
+    "Doubao only: non16k PCM16 at8k..192k,1/2channels uses existing media::ctc_pcm::Pcm16kReader on global16k lattice, downmixed mono and rounded/clamped signed16 PCM in200ms packets. No full-course allocation or new workflow.",
+    "Native16k path keeps original bytes and channel count; other vendors unchanged. No source file rewriting or false sample-rate label.",
+    "Reader consumes same source File already verified by SHA; new from_file resets cursor and reuses existing parser/kernel. No algorithm/model/ONNX/Python added.",
+    "providers/http gains optional media dependency with default-features=false; lockfile adds only existing internal crate dependency."
+  ],
+  "identity": "All new Doubao file factory identities upgrade to cloud-file-asr-v2 with fixed resampler and PCM quantization recipe, including native16k inputs because factory/admission does not inspect files. Identity never depends on temporary paths. Other vendor identities stayv1. Existing raw responses decode without source or credential; this does not authorize auto-resending old UUID/unknown tasks.",
+  "verification": {
+    "green_owner": 17642,
+    "green_actual_exit": 0,
+    "cloud_passed": 16,
+    "cloud_failed": 0,
+    "cloud_duration_seconds": 1.39,
+    "strict_actual_exit": 0,
+    "strict_scope": "providers/media all-targets + providers/http",
+    "strict_duration_seconds": 4.11,
+    "input_count": 327,
+    "inputs_unchanged": true,
+    "media_contract_owner": 40585,
+    "media_contract_passed": 7,
+    "media_contract_failed": 0,
+    "media_production_unchanged_after_that_run": true,
+    "host": true,
+    "jobs": 1,
+    "offline": true
+  },
+  "covered": [
+    "Actual loopback22.05k mono and48k stereo wire header says16k mono and received sample count equals ceil(source_frames*16000/source_rate).",
+    "Concatenated packets exactly equal one-window output from common reader on global lattice, including fractional tail; packets are bounded and nonzero.",
+    "Native16k stereo control keeps original two-channel PCM bytes and correct header.",
+    "Original file hashes unchanged in every case.",
+    "Doubao recipe/version identity changes; other vendor identity unchanged; saved gzip raw readable with missing source and missing key.",
+    "Original ctc_pcm contracts plus nonzero incoming File cursor case preserve waveform/time/adjacent-window properties."
+  ],
+  "preserved_failure": "Original40585 returned1: cloud15/1 because new Windows fixture inherited nonblocking listener socket and failed10035; media7/0; strict101 only test let-else style. Only fixture blocking reset and? style changed before final17642; production not adjusted to satisfy failed fixture.",
+  "limits": [
+    "Controlled local files and127.0.0.1 only; no actual vendor/account request, model, GPU, user key or UI.",
+    "No Android installed package, manual listening or unique task18 cause claim.",
+    "Supported resampling input remains PCM16 RIFF/WAVE8k..192k,1–2channels and existing4hour duration bound; not every possible WAVE codec/container.",
+    "No full workspace/client rerun; fixed two-end packages still require rebuild and device/GUI validation.",
+    "Old queued requests bound to earlier provider identity must follow existing conflict/recovery policy; no automatic retry/replay of unknown external calls."
+  ],
+  "artifacts": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 62212,
+      "sha256": "323b4c10c7238032c7446c416e6134345ffd61565d2d5541a8714374f08f552c"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_pcm.rs",
+      "bytes": 9235,
+      "sha256": "8b9b21ba0c5e36b15c353cc2bece9718cfe1f06304f6e062ebd2dee3fecc62f9"
+    },
+    {
+      "path": "crates/linewise-media/src/wav.rs",
+      "bytes": 10614,
+      "sha256": "0a5bcae6b25dba173d1d03d3af45b1519e7635453429554dceef60d257ee4301"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_pcm_contract.rs",
+      "bytes": 9216,
+      "sha256": "3f02cfa43abfd08514f9d22c98486880778fab5e4b07df44f81547171d540a2d"
+    },
+    {
+      "path": "crates/linewise-providers/Cargo.toml",
+      "bytes": 1577,
+      "sha256": "1f58ef11f077aae03d75c8dee8a055dcf842a2a9bd6f13eedd0c3edf1ad56527"
+    },
+    {
+      "path": "crates/linewise-providers/src/cloud_asr.rs",
+      "bytes": 41263,
+      "sha256": "d144c34a366d7a6e0f50c9d78dbefe68aa52cf67f2153122cbce0ed9dc0b4bb2"
+    },
+    {
+      "path": "crates/linewise-providers/src/cloud_asr/doubao.rs",
+      "bytes": 17982,
+      "sha256": "254a4a51c4656f1b88c391af1b5853ee9504e620bacba738358f4ab7e8d24da6"
+    },
+    {
+      "path": "crates/linewise-providers/tests/cloud_asr_contract.rs",
+      "bytes": 41832,
+      "sha256": "0907bb949e5d23c625a8d393a138ac29a70c2375010655e3099fde9191bc169d"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/before.log",
+      "bytes": 1141,
+      "sha256": "16f97081310a5000cca03c12cbd8187ec756c8c8e5582a74d8aab37c553c9e7a"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/before-exit.json",
+      "bytes": 70,
+      "sha256": "7506e77400e38028613294f37d6419fe0e50cc06510b2104f3824c7ee705de6d"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/after-cloud.log",
+      "bytes": 2741,
+      "sha256": "a876091408ce0811acb49efb2396942487e3f96e309d68da9abd67357d511268"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/after-pcm.log",
+      "bytes": 1165,
+      "sha256": "3211085f0ec41895925e149be55095bfdb64a69a5c60c7056a3ed14e0924be4f"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/after-clippy.log",
+      "bytes": 1139,
+      "sha256": "9527e23102019179447a5a2b495603ecd3d1422a9a86a676a11fc15a728c84de"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-01/result.json",
+      "bytes": 190,
+      "sha256": "ae0c7ea69c80d5043d27ae82488b7fe971a8e1051e993f1044b38c6a7d95c985"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/cloud.log",
+      "bytes": 1761,
+      "sha256": "fcf4b19ebb948ee7531536c9b74ff929390b4b994c58c4e283e1dc2af2280027"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/cloud-exit.json",
+      "bytes": 68,
+      "sha256": "ddce9487cdc126bc98782985e8b0852078618ebd73bc5885b27f52d4902d9ebc"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/clippy.log",
+      "bytes": 273,
+      "sha256": "ac67c73988df29375729c5bfdaa8f8130acf420a0e7f272701a4da6423af7dcd"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/clippy-exit.json",
+      "bytes": 68,
+      "sha256": "ebeeefe3f58e6b650def2f2322ca8da2e6de2a85b5af78afddc109c7794b586d"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/inputs-before.json",
+      "bytes": 66905,
+      "sha256": "7f1ee676096fd075a051bedfb192637843f84e93186f20fa0c95fc3cb8b20fd2"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/inputs-after.json",
+      "bytes": 66905,
+      "sha256": "806428501bed5be54e8433ca2808306c464fea6b254318007f0bac3fa0500213"
+    },
+    {
+      "path": "target/doubao-file-resampling-20261019-02/result.json",
+      "bytes": 168,
+      "sha256": "91225c642174c6d72539abd653472ddae701ce2479278d1ef048089d94662731"
+    }
+  ]
+}

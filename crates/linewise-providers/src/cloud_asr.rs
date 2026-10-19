@@ -441,11 +441,20 @@ pub fn cloud_asr_provider(
         CloudAsrKind::DoubaoStreamingFile => "doubao",
     };
     Ok(Arc::new(CloudAsrProvider {
-        identity: format!(
-            "cloud-file-asr-v1:{provider_id}:{}:{}",
-            config.model,
-            content_hash(&bytes)
-        ),
+        identity: if config.provider == CloudAsrKind::DoubaoStreamingFile {
+            format!(
+                "cloud-file-asr-v2:{provider_id}:{}:{}:{}",
+                config.model,
+                content_hash(&bytes),
+                doubao::file_audio_recipe()
+            )
+        } else {
+            format!(
+                "cloud-file-asr-v1:{provider_id}:{}:{}",
+                config.model,
+                content_hash(&bytes)
+            )
+        },
         config,
         secrets,
     }))

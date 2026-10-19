@@ -528,6 +528,172 @@ fn pcm_wave_packets(audio: &mut Audio, packets: usize) {
 }
 
 #[test]
+fn doubao_non_16k_valid_pcm_is_resampled_before_actual_wire_send() {
+    let mut failures = Vec::new();
+    for (rate, channels) in [(22_050_u32, 1_u16), (48_000, 2), (16_000, 2)] {
+        let mut audio = Audio::new();
+        let input_frames = u64::from(rate / 2 + 7);
+        let mut pcm = Vec::new();
+        for frame in 0..input_frames {
+            let sample = ((frame % 100) as i16 - 50) * 400;
+            pcm.extend_from_slice(&sample.to_le_bytes());
+            if channels == 2 {
+                pcm.extend_from_slice(&(sample / 2).to_le_bytes());
+            }
+        }
+        let mut wave = b"RIFF".to_vec();
+        wave.extend_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
+        wave.extend_from_slice(b"WAVEfmt ");
+        wave.extend_from_slice(&16_u32.to_le_bytes());
+        wave.extend_from_slice(&1_u16.to_le_bytes());
+        wave.extend_from_slice(&channels.to_le_bytes());
+        wave.extend_from_slice(&rate.to_le_bytes());
+        wave.extend_from_slice(&(rate * u32::from(channels) * 2).to_le_bytes());
+        wave.extend_from_slice(&(channels * 2).to_le_bytes());
+        wave.extend_from_slice(&16_u16.to_le_bytes());
+        wave.extend_from_slice(b"data");
+        wave.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+        wave.extend_from_slice(&pcm);
+        fs::write(&audio.path, &wave).unwrap();
+        audio.bytes = wave;
+        let original_hash = content_hash(&audio.bytes);
+        let mut reference = linewise_media::ctc_pcm::Pcm16kReader::open(&audio.path).unwrap();
+        let reference_frames = reference.frames();
+        let mut expected_pcm = reference
+            .read_window(
+                0,
+                reference_frames,
+                &linewise_media::process::ProcessControl::default(),
+            )
+            .unwrap()
+            .into_iter()
+            .flat_map(|sample| {
+                ((sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16).to_le_bytes()
+            })
+            .collect::<Vec<_>>();
+        if rate == 16_000 {
+            expected_pcm = audio.bytes[44..].to_vec();
+        }
+        let output_channels = if rate == 16_000 { channels } else { 1 };
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!("ws://{}/stream", listener.local_addr().unwrap());
+        listener.set_nonblocking(true).unwrap();
+        let server = std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + Duration::from_secs(2);
+            let stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break Some(stream),
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        if std::time::Instant::now() >= deadline {
+                            break None;
+                        }
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(error) => panic!("fixture accept: {error}"),
+                }
+            };
+            let stream = stream?;
+            stream.set_nonblocking(false).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            let mut socket = tungstenite::accept(stream).unwrap();
+            let config = socket.read().unwrap().into_data();
+            let config: serde_json::Value = serde_json::from_slice(&config[8..]).unwrap();
+            assert_eq!(config["audio"]["rate"], 16000);
+            assert_eq!(config["audio"]["channel"], output_channels);
+            let mut received = Vec::new();
+            let mut sizes = Vec::new();
+            loop {
+                let frame = socket.read().unwrap().into_data();
+                assert_eq!(frame[1] >> 4, 2);
+                let size = u32::from_be_bytes(frame[4..8].try_into().unwrap()) as usize;
+                assert_eq!(size, frame.len() - 8);
+                sizes.push(size);
+                received.extend_from_slice(&frame[8..]);
+                if frame[1] & 2 != 0 {
+                    break;
+                }
+            }
+            socket
+                .send(tungstenite::Message::Binary(doubao_reply().into()))
+                .unwrap();
+            Some((received, sizes))
+        });
+        let asr = provider(config(CloudAsrKind::DoubaoStreamingFile, endpoint));
+        let result = block_on(asr.send("non-16k-source", &audio.request()));
+        let observed = server.join().unwrap();
+        assert_eq!(content_hash(&fs::read(&audio.path).unwrap()), original_hash);
+        if let (Ok(raw), Some((pcm, sizes))) = (&result, observed) {
+            assert_eq!(*raw, doubao_reply());
+            let frames = (input_frames * 16_000).div_ceil(u64::from(rate));
+            assert_eq!(pcm.len() as u64, frames * u64::from(output_channels) * 2);
+            assert_eq!(
+                pcm, expected_pcm,
+                "Global sample phase must survive packet boundaries"
+            );
+            assert!(
+                sizes
+                    .iter()
+                    .all(|size| *size <= 6400 * usize::from(output_channels) && size % 2 == 0)
+            );
+            assert!(pcm.iter().any(|byte| *byte != 0));
+        } else {
+            failures.push(format!(
+                "rate={rate}/channels={channels}: {result:?}; no successful wire"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn doubao_identity_versions_resampling_without_breaking_saved_raw_decoding() {
+    let spec = config(
+        CloudAsrKind::DoubaoStreamingFile,
+        "ws://127.0.0.1:1/stream".into(),
+    );
+    let old_identity = format!(
+        "cloud-file-asr-v1:doubao:{}:{}",
+        spec.model,
+        content_hash(&serde_json::to_vec(&spec).unwrap())
+    );
+    let reader = cloud_asr_provider(spec, Arc::new(MemorySecrets::default())).unwrap();
+    assert_ne!(reader.identity(), old_identity);
+    assert!(
+        reader
+            .identity()
+            .starts_with("cloud-file-asr-v2:doubao:bigmodel:")
+    );
+    assert!(
+        reader
+            .identity()
+            .contains(linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID)
+    );
+    assert!(reader.identity().contains("round-clamp-i16le-v1"));
+    let missing_source = json!({"operation":"transcribe_audio",
+        "audio_path":"unavailable-old-source.wav","source_hash":"0".repeat(64),
+        "language":"en-US"})
+    .to_string()
+    .into_bytes();
+    let decoded = reader
+        .decode_response_for(&missing_source, &doubao_reply())
+        .unwrap();
+    let subtitle: Subtitle = serde_json::from_slice(&decoded).unwrap();
+    assert_eq!(subtitle.cues[0].text, "Hello.");
+    let other = config(
+        CloudAsrKind::ElevenLabs,
+        "https://example.invalid/transcribe".into(),
+    );
+    let expected = format!(
+        "cloud-file-asr-v1:elevenlabs:{}:{}",
+        other.model,
+        content_hash(&serde_json::to_vec(&other).unwrap())
+    );
+    assert_eq!(provider(other).identity(), expected);
+}
+
+#[test]
 fn doubao_file_upload_continues_without_per_packet_server_responses() {
     let mut audio = Audio::new();
     pcm_wave_packets(&mut audio, 4);

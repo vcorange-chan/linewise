@@ -57,6 +57,26 @@ impl Drop for Wave {
 }
 
 #[test]
+fn verified_file_handle_is_consumed_without_assuming_its_current_cursor() {
+    use std::io::{Seek, SeekFrom};
+    let wave = Wave::new(22050, 1, &vec![1234; 2205]);
+    let mut file = File::open(&wave.path).unwrap();
+    file.seek(SeekFrom::Start(61)).unwrap();
+    let mut retained = Pcm16kReader::from_file(file).unwrap();
+    let mut by_path = Pcm16kReader::open(&wave.path).unwrap();
+    assert_eq!(retained.frames(), by_path.frames());
+    let frames = retained.frames();
+    assert_eq!(
+        retained
+            .read_window(0, frames, &ProcessControl::default())
+            .unwrap(),
+        by_path
+            .read_window(0, frames, &ProcessControl::default())
+            .unwrap()
+    );
+}
+
+#[test]
 fn native_rate_channel_mean_and_signed_pcm_scale_are_exact() {
     let wave = Wave::new(16000, 2, &[-32768, 32767, -16384, -16384, 123, 321]);
     let mut reader = Pcm16kReader::open(&wave.path).unwrap();
