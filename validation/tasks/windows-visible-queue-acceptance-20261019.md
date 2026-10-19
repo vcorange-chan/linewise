@@ -1,6 +1,10 @@
 # Windows 可见完整壳队列验收
 
-状态：验收入口及私有壳准备脚本已就绪；本任务尚未构建或操作可见窗口。不以入口就绪代签“进度页真实事件、取消与恢复”。
+状态：固定b114私有壳已构建并实际操作可见窗口。取消握手/FIFO、打开课程结果、正常重开保留、未知结果继续及冷重开不重发均已实测；HTTP400首次详情展示正确，但继续原任务后详情消失，尚不签完整失败恢复检查点。实际证据见 `validation/windows-visible-queue-b114cdd-20261019-01.json`，构建根因及成功见 `validation/windows-private-queue-shell-build-20261019-01.json`。下文准备步骤与旧未执行描述为实施前记录，不覆盖本段最新结论。
+
+本轮实际结束：4个合成请求、2个成功响应原件、1份课程、4个任务（已停止/已完成/已停止/结果未知需处理），两次正常重开未新增HTTP，未知继续不重发；测试App最后正常关闭，4个本地peer会话均实际退出0，已装正式App不操作。SQLite八张业务表在未知继续后/冷重开后/最终关闭后三次快照完全一致。固定b114开发helper有2行并发辅助JSONL损坏，原件保留，不独立依赖该日志；40条有效投影、真实UI、本地服务严格计数和只读SQLite共同取证。该开发日志问题不属于用户运行时业务存储。
+
+后续源码：取消全局提示的中性ACK已提交27021c1，避免已停止后仍“请等待”，不改变Rust状态；400拒绝详情沿原审计收条保存/重放的共享Rust修正8d22014通过14项定向和相关严格检查，见 `validation/terminal-provider-details-replay-20261019-01.json`。两者都不冒充已在固定b114窗口通过，下一合包再验证。
 
 更新：已准备 `scripts/prepare-visible-queue-shell.ps1`，固定从 `b114cdd52e13d59549f02359253509fbe4e1d8ee` 的 Git 对象提取 app-only 快照。默认只准备；不启动 SDK、peer 或 GUI。新私有树默认 `OMP/working/queue-gui-b114cdd`，旧 `queue-gui-acceptance-01` 及其私有 CMake 原样保留。传入最终已验 DLL 路径和 SHA256 后，私有 CMake 仅 bundle 该 DLL，构建时再次核 SHA，不调用 Cargo。生产 tool、CMake、main 均未修改。
 
@@ -18,7 +22,10 @@ New-Item -ItemType Directory -Path $fixture -ErrorAction Stop
 准备后，正常 host 单独执行壳构建（不绕 SDK 启动锁）：
 
 ```powershell
-$app = 'C:/Users/1/Documents/OMP/working/queue-gui-b114cdd/apps/linewise_app'
+# Windows先核对短盘符指向本次私有快照根，而非App根；不要覆盖其它任务映射。
+# 已核对的本次Q: -> C:/Users/1/Documents/OMP/working/queue-gui-b114cdd。
+# 避免长路径，也避免PROJECT_DIR=Q:\尾部分隔符粘连CMake环境变量。
+$app = 'Q:/apps/linewise_app'
 Push-Location $app
 & C:/Users/1/flutter-sdk/bin/flutter.bat pub get --offline
 # 上一步实际 exit 0 后继续。

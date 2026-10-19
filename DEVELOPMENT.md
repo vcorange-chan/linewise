@@ -2,6 +2,10 @@
 
 ## 当前接续快照（2026-10-19）
 
+- **拒绝详情重放修复8d22014已验证，下一补丁两端构建中。** 共享永久拒绝审计增加可选公开错误详情，终态继续只复用同任务收条，不重发；旧code-only拒绝不补造详情、不做schema迁移。真实loopback400→关闭重开→同UUID两次继续/请求数仍1，以及旧JSON兼容/旧大字幕旁路/HTTP重试合计14/0、相关严格检查0、224输入同，正式`validation/terminal-provider-details-replay-20261019-01.json`。该固定源含27021c1中性ACK，复用既有Windows W:/Android原C:缓存各构建一次；不在Android制课中途安装。实际b114窗口发现的问题及原失败证据保留，下面“另修”是发现阶段记录。
+
+- **Windows可见进度验收已实际执行，发现一处拒绝详情重放缺口。** 固定b114私有完整壳+同包DLL+真实SQLite，Computer Use实际操作：取消先显示正在停止/后项仍排队，底层响应结束后首项已停止/后项完成，可打开课程；正常重开不新增请求。HTTP400首次显示完整状态/业务码/原因，继续同UUID不重发但详情消失，已交共享Rust修复，未代签完整失败恢复。完整收包后断线的Unknown继续和冷重开均不重发；4HTTP、2成功原件、1课程、八张业务表快照不变，4peer实际退出0/私有GUI正常关闭。正式`validation/windows-visible-queue-b114cdd-20261019-01.json`。全局取消ACK源码27021c1已改中性文案并定向1/0、分析0，未入已装b114；材料证据合同用已有真实ASR成果补1/0，d5fa583，无模型/新云请求。仍49/65、试听4/5；用户已批准停止Android旧18并准备第5份WAV+VTT，android代理独占设备执行，四条旧待确认不动。
+
 - **b114两端整合包已交付并实际更新；新导入已显示。** 最新交付目录 `C:/Users/1/Documents/OMP/releases/geek-20261019-b114cdd5/`，固定生产源b114cdd，五份包/manifest与源产物SHA一致。Android保数据install-r/默认COLD启动各0、已装APK一致、Ready、新导入首屏及禁用确认按钮已见，正式`validation/android-b114-data-preserving-upgrade-20261019-01.json`。Windows安装日志成功、独立EXE/FFI/AOT核对0，普通Explorer启动Ready、原有两句课程与已观察文字配置保留，新三步导入可见，正式`validation/windows-b114-install-and-import-ui-20261019-01.json`。Windows原wrapper因核对DLL误名退出1，保留原件未重装；直接工具启动的空资料环境不用于保留证明。当前仍49/65、试听4/5，真实完整制课/取消恢复与第五份听感另验。以下旧“构建中/尚未安装”均为对应批次历史快照。
 
 - **最终Rust回归完成：801/0/18，严格检查0。** 原71886正常host实际退出0，workspace/all-features测试及all-targets Clippy通过，508输入前后相同，主生产源码b114cdd（后续只增开发工具/测试/证据）。正式`validation/final-client-rust-b114cdd-20261019-01.json`。Windows b114最终构建已实际0并正核验，Android b114最终包仍在原2981构建；已结束的5e两端中间包保留、不安装。完整Flutter原31482是251通过/36环境skip/1旧文案断言失败，生产不改，定向修旧test及分析另证，不冒称全套重新全绿。当前仍49/65、试听4/5。

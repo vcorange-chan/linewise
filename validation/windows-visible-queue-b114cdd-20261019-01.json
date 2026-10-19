@@ -1,0 +1,202 @@
+{
+  "recorded_utc": "2026-10-19T06:20:20.161405+00:00",
+  "source_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "scope": "Actual Windows complete-shell mouse/file-picker operations with real controller/FFI/SQLite and synthetic loopback HTTP; private source and data; not the installed production executable or real-vendor acceptance.",
+  "status": "cancel_fifo_result_open_and_unknown_reopen_passed; permanent_rejection_detail_replay_bug_found",
+  "runtime": {
+    "exe_sha256": "ffa5c3b08649dc293689ab90b267cf5207d5b531d0040d705c83fedb16c54c0b",
+    "ffi_sha256": "c76d7c10ccfff4d9c6c27492337d4fa376144aff3388a17b7fc874871ea223e0",
+    "gui_pids": [
+      8988,
+      24044,
+      41092
+    ],
+    "normal_closes_observed": 3,
+    "private_window_absent_at_end": true,
+    "installed_app_not_operated": true,
+    "peer_sessions": [
+      {
+        "owner": 44494,
+        "mode": "hold-first",
+        "actual_exit": 0
+      },
+      {
+        "owner": 59617,
+        "mode": "reject-400",
+        "actual_exit": 0
+      },
+      {
+        "owner": 90405,
+        "mode": "success",
+        "actual_exit": 0
+      },
+      {
+        "owner": 4224,
+        "mode": "drop-after-body",
+        "actual_exit": 0
+      }
+    ]
+  },
+  "cases": {
+    "cancel_fifo": {
+      "passed": true,
+      "cancelling_and_second_queued_at": "2026-10-19T06:07:04.591085Z",
+      "cancelled_projection_before_second_dispatch_at": "2026-10-19T06:07:28.774937Z",
+      "second_dispatch_at": "2026-10-19T06:07:28.783938Z",
+      "actual_ui": [
+        "First processing and second queued",
+        "First stopping and second still queued",
+        "First stopped and second completed",
+        "Open Result displays Second durable queue fixture."
+      ],
+      "cancelled_success_response_retained": true,
+      "reopen_request_count": 2
+    },
+    "explicit_error": {
+      "initial_display_passed": true,
+      "http_status": 400,
+      "vendor_code": "fixture_invalid_input",
+      "reason": "Synthetic loopback fixture rejected this request intentionally.",
+      "same_uuid_resume_did_not_resend": true,
+      "detail_replay_passed": false,
+      "first_failure": {
+        "code": "processing_requires_review",
+        "details": {
+          "http_status": 400,
+          "message": "Synthetic loopback fixture rejected this request intentionally.",
+          "request_id": null,
+          "vendor_code": "fixture_invalid_input"
+        },
+        "kind": "manual",
+        "task_id": null
+      },
+      "replayed_failure": {
+        "code": "processing_requires_review",
+        "kind": "manual",
+        "task_id": null
+      },
+      "explanation": "HTTP rejection evidence is a dispatch-audit receipt, not a successful raw_response. The b114 receipt keeps the numeric code but loses structured detail on replay."
+    },
+    "unknown": {
+      "passed": true,
+      "request_id": "01a152cd-bd1e-7859-81dd-6361e5978e9c",
+      "user_resume_revision": 6,
+      "generation": 2,
+      "after_resume_state": "needs_manual",
+      "failure_kind": "ambiguous",
+      "request_received_once": true,
+      "normal_cold_reopen_keeps_state_and_no_resend": true,
+      "actual_ui": "结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。"
+    }
+  },
+  "database": {
+    "counts": {
+      "processing_jobs": 4,
+      "processing_commands": 4,
+      "processing_worker": 1,
+      "tasks": 4,
+      "task_dispatch": 4,
+      "dispatch_attempt_audit": 8,
+      "checkpoints": 10,
+      "raw_responses": 2,
+      "materials": 1
+    },
+    "unchanged_across_unknown_reopen_tables": [
+      "processing_jobs",
+      "processing_commands",
+      "tasks",
+      "task_dispatch",
+      "dispatch_attempt_audit",
+      "checkpoints",
+      "raw_responses",
+      "materials"
+    ],
+    "peer_request_count": 4,
+    "raw_success_responses": 2,
+    "materials": 1
+  },
+  "known_followups": [
+    "Global cancellation ACK stays as a waiting message after terminal state in b114; source-only wording fix committed 27021c1, not in this fixed GUI.",
+    "Permanent HTTP rejection details disappear after resume in b114; shared Rust correction under separate review/test, do not sign the failure-retry checkpoint complete."
+  ],
+  "evidence_limits": {
+    "gui_auxiliary_jsonl_valid_rows": 40,
+    "gui_auxiliary_jsonl_malformed_rows": [
+      {
+        "line": 7,
+        "bytes": 199,
+        "sha256": "428d52e4478c90fb357871d246d9fd5fd3e7a9db7d7c77ff139292088ea29530"
+      },
+      {
+        "line": 40,
+        "bytes": 987,
+        "sha256": "86a868e70430bdae2a19092507c7321f29944965c49045f8df83a50a0903af92"
+      }
+    ],
+    "gui_log_policy": "Archived b114 development helper is known not to serialize all append writers; malformed original rows retained. Auxiliary log is not the sole proof; actual Computer Use observations, strict serialized peer and independent read-only SQLite snapshots are used together.",
+    "peer_jsonl_strictly_parsed": true,
+    "not_proven": [
+      "Microphone or human hearing",
+      "Actual third-party API behavior",
+      "Kill during active inference",
+      "Android lifecycle",
+      "Successful recovery from 400 without correcting its original input/configuration"
+    ]
+  },
+  "diagnostics": [
+    "First read-only SQLite snapshot writer exited1 on BLOB JSON serialization; corrected metadata serialization and independent snapshots exited0; no task replay or App mutation for the correction.",
+    "First metadata-only formal writer exited1 because an active job has null failure; corrected null handling without rerunning any GUI/provider task."
+  ],
+  "artifacts": [
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\peer-receipts.jsonl",
+      "bytes": 2605,
+      "sha256": "1327f2a40b2be53affc390c99030b823b5176daa287f20c7bd3dcff0ea82c672"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\gui-receipts.jsonl",
+      "bytes": 39812,
+      "sha256": "ed1814d0297de3293a7b517a7c61b31e6de39069fe8bb9083851b4d31047377c"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\snapshot.py",
+      "bytes": 2675,
+      "sha256": "49cc8c1f4113bea1e067deac7f4bb95d8175525387fdb30520c12f8b9c5a44e4"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\snapshot-after-unknown-resume.json",
+      "bytes": 8805,
+      "sha256": "6ec187b04a07472d78972c5042dd61ac004ef6ba212d6c529a7343ad31c58ef7"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\snapshot-after-unknown-reopen.json",
+      "bytes": 8805,
+      "sha256": "a761bb304e62b80a28e6dbc192da2f9c349223edfb13a0314774988d6ffbc740"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\snapshot-final-closed.json",
+      "bytes": 8797,
+      "sha256": "27e7a473b72cffbfeeb2cf288bb28bdad069188798d043212ca389222533969f"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\cancel-first.srt",
+      "bytes": 67,
+      "sha256": "f613d9315969d8b0fe3050421a471bb703709007a2edd315ff8b111ca0e083b2"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\complete-next.srt",
+      "bytes": 64,
+      "sha256": "495517362d665dee56635913138c87d60c665e4a883c317afccf3b809d71680f"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\reject-third.srt",
+      "bytes": 72,
+      "sha256": "c93dc33fb9fb8941e54676de4c9e5bcd0137411916a2ec7f1b91c215f445f91e"
+    },
+    {
+      "path": "target\\windows-visible-queue-b114cdd-01\\unknown-fourth.srt",
+      "bytes": 66,
+      "sha256": "c97d7de38ab46f0ec8e11d4dcc57869cacff47bb5db27371a15b882fe0a873d0"
+    }
+  ]
+}
