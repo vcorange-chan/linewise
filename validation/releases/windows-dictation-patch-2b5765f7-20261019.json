@@ -1,0 +1,201 @@
+{
+  "source_commit": "2b5765f76c5526a2f9414d8a063b2154a31a37b8",
+  "delivered_utc": "2026-10-19T04:49:38.9975664Z",
+  "platform": "Windows x64",
+  "delivery_directory": "C:/Users/1/Documents/OMP/releases/geek-windows-patch-20261019-2b5765f7",
+  "scope": [
+    "Doubao non-final empty recognition messages remain in progress",
+    "Narrow settings layout text wrapping"
+  ],
+  "excluded": [
+    "New save-time online service validation",
+    "ElevenLabs auth-error code fix",
+    "Android rebuild",
+    "User acceptance and microphone recording"
+  ],
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-2b5765f7.zip",
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-windows-x64-2b5765f7.zip",
+      "delivery": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-windows-patch-20261019-2b5765f7\\OMP-geek-windows-x64-2b5765f7.zip",
+      "bytes": 135787710,
+      "sha256": "f36d49810c44c5713319c61aeaafe43ee5fded67294dfcadda1774da1828658f",
+      "delivery_matches_source": true,
+      "hardlink_created_or_existing_matching": true
+    },
+    {
+      "name": "OMP-geek-windows-x64-2b5765f7-setup.exe",
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\OMP-geek-windows-x64-2b5765f7-setup.exe",
+      "delivery": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-windows-patch-20261019-2b5765f7\\OMP-geek-windows-x64-2b5765f7-setup.exe",
+      "bytes": 115669282,
+      "sha256": "7a1694a6934f35c2628b0790ad11abb3a54f08a9ece3ab2ac94b6ba2bb586414",
+      "delivery_matches_source": true,
+      "hardlink_created_or_existing_matching": true
+    },
+    {
+      "name": "manifest-2b5765f7-Windows.json",
+      "source": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-client-source-01\\target\\geek-release\\manifest-2b5765f7-Windows.json",
+      "delivery": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-windows-patch-20261019-2b5765f7\\manifest-2b5765f7-Windows.json",
+      "bytes": 18689,
+      "sha256": "faa2470208268b8dad2a424ff42ce9896180e25bb4982b1dc3a9684b443f827b",
+      "delivery_matches_source": true,
+      "hardlink_created_or_existing_matching": true
+    }
+  ],
+  "original_build": {
+    "session_id": 24726,
+    "actual_exit": 0,
+    "started_utc": "2026-10-19T04:37:10.6874084Z",
+    "ended_utc": "2026-10-19T04:44:57.8979247Z",
+    "input_count": 1150,
+    "source_inventory_unchanged": true,
+    "source_inputs_unchanged": true,
+    "source_clean": true,
+    "prior_artifacts": [
+      {
+        "name": "manifest-2c5e7a2e-Windows.json",
+        "sha256": "d0eb5a8f99df5c542e3993317685d521fee7a66927438e3817909255f1f11de1",
+        "unchanged": true
+      },
+      {
+        "name": "manifest-5948f218-Windows.json",
+        "sha256": "dcb393d033915d1282175636b4667623eab31ef1d983ee55322825a6c7991325",
+        "unchanged": true
+      },
+      {
+        "name": "manifest-7720dcbc-Windows.json",
+        "sha256": "9ec1e6808c7038f3d2bf93f8f7b7b5ec63feb6a3464fc18e664f2713646bba2a",
+        "unchanged": true
+      },
+      {
+        "name": "manifest-8509ec3b-Windows.json",
+        "sha256": "9cd8c1b0276923651ca2b0def73ef0129a672b5f4aba2cf258262d760cd28141",
+        "unchanged": true
+      },
+      {
+        "name": "manifest-a1ef6130-Android.json",
+        "sha256": "57e6f6e4adb7943c10381d4b29b6e23d9045f7f218be8bda9416d2106dbad0b7",
+        "unchanged": true
+      },
+      {
+        "name": "manifest-a1ef6130-Windows.json",
+        "sha256": "0a361a451b81db24bb52f626e72d87b5e5b12adb628d1e0e2191b19769b8e1c2",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-android-a1ef6130.apk",
+        "sha256": "ac040af531fc2b9b883e0b7d3eb0bfc7d2ebe79a869dd8703a917b04b3697f5e",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-2c5e7a2e.zip",
+        "sha256": "ba1b21e5c0a0512ab91e82523d16663ce35b81786e517238e333b37d2393b424",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-5948f218.zip",
+        "sha256": "f94af4fbcab701b21316bfd9afbb6a1f2230c2e266f7f023a31eed091c6d8fa7",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-7720dcbc.zip",
+        "sha256": "f4d54bccdd9257f2fe8076f13dfc31c3b354d84ad331d5ebf09701e0123001aa",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-8509ec3b.zip",
+        "sha256": "9f462d3875dd4fd1c141a6121b4e51561706ffa448af9372bc0901c51b578c0f",
+        "unchanged": true
+      },
+      {
+        "name": "OMP-geek-windows-x64-a1ef6130.zip",
+        "sha256": "1a0c8a15ffb2975282ab431a6e4a2722cdeced52df30f798545a9a16c48b91c0",
+        "unchanged": true
+      }
+    ]
+  },
+  "verification": {
+    "actual_exit": 0,
+    "unpacked_file_count": 57,
+    "release_file_count": 57,
+    "all_files_match": true,
+    "file_inventory_matches": true,
+    "pe_actual_exit": 0,
+    "pe_image_count": 16,
+    "debug_crt_count": 0,
+    "old_setup_unchanged": true,
+    "old_setup_sha256": "2a95440636abfe6990229d76521668aaeef541231eae48eba9b4479d87df5919",
+    "packaged_DLL_sha256": "5e06a0121d2d90f56f07693f84e485c305a140937ed1a4a14762803d11266b4b"
+  },
+  "reused_validation": {
+    "full_suite_skipped": true,
+    "reason": "Previously completed 17 realtime tests and strict Clippy plus 27 layout tests and analyze; packaging gates were retained",
+    "evidence": [
+      {
+        "path": "validation/doubao-live-empty-response-20261019-01.json",
+        "sha256": "dbb5dcdab21eceb8e9f4e4045ecc46a550e6af98d445a83eb985ca69e031700d",
+        "bytes": 6742
+      },
+      {
+        "path": "validation/compact-keyboard-layout-20261019-01.json",
+        "sha256": "542a2bc2754c7d6f026a161e06393694368f45687453ed523e602af13587bf9d",
+        "bytes": 8174
+      }
+    ]
+  },
+  "source_evidence": [
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/build-start.json",
+      "bytes": 1085,
+      "sha256": "b23a36d45842074964fd28b51a6a6cd799641bead9769fd9b4f1aa2e27a19895"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/build-exit.json",
+      "bytes": 214,
+      "sha256": "450b140d048043ab8de8b9984a797084037c4fa1d89c1f0edfa1714b046bd18d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/build-result.json",
+      "bytes": 2455,
+      "sha256": "98945fda9d3dcf8f66d6d2193b7109747167190aa60224be8c6871cd17fd85ce"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/inputs-before.json",
+      "bytes": 149651,
+      "sha256": "05063bcfefac5cd1c98a4af03121e898f78d74d3a4998e605733493eee87975d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/inputs-after.json",
+      "bytes": 149651,
+      "sha256": "05063bcfefac5cd1c98a4af03121e898f78d74d3a4998e605733493eee87975d"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/prior-artifacts.json",
+      "bytes": 1972,
+      "sha256": "44fdc66a33aae7f1eaea8b77b30d55a5cf21f29fef8025443a2c66b13b1449de"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/extraction.json",
+      "bytes": 13750,
+      "sha256": "51da069c852852f80534684a0926a0ea951345c9e4b6d37eb3ae23fe2f6e47af"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/unpacked-pe-proof.json",
+      "bytes": 13814,
+      "sha256": "a34ad9798444c33bdece9f148d7b7ff1ccbe43e699dda164ee7cf5124c036daa"
+    },
+    {
+      "path": "target/geek-final-integration-20261019-01/windows-2b5765f7/handoff-summary.json",
+      "bytes": 596,
+      "sha256": "906db293591da632cca87889e320397f2a965ec4e126cc18a4425fd62da4b7fe"
+    }
+  ],
+  "installed": false,
+  "GUI_started": false,
+  "API_requests": 0,
+  "keys_read": false,
+  "models_executed": false,
+  "local_model_runtime_included": false,
+  "first_release_preserved": true,
+  "limit": "Build and package verification only; no installed GUI or live microphone claim"
+}
