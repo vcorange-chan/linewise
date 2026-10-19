@@ -41,6 +41,14 @@ pub enum ProcessingCommand {
     Subtitle {
         request: ProcessSubtitleRequest,
     },
+    SubtitleMedia {
+        request: ProcessSubtitleRequest,
+        config: crate::subtitle_media::SubtitleMediaConfig,
+    },
+    NativeSubtitleMedia {
+        request: ProcessSubtitleRequest,
+        config: crate::subtitle_media::SubtitleMediaConfig,
+    },
     Text {
         request: linewise_app::text_import::ProcessTextRequest,
     },
@@ -86,7 +94,9 @@ enum FileSpeechBinding {
 impl ProcessingCommand {
     pub fn request_id(&self) -> &str {
         match self {
-            Self::Subtitle { request } => &request.idempotency_key,
+            Self::Subtitle { request }
+            | Self::SubtitleMedia { request, .. }
+            | Self::NativeSubtitleMedia { request, .. } => &request.idempotency_key,
             Self::Text { request } => &request.idempotency_key,
             Self::TextFile { request, .. } | Self::NativeTextFile { request, .. } => {
                 &request.idempotency_key
@@ -100,7 +110,9 @@ impl ProcessingCommand {
     }
     pub fn operation(&self) -> ProcessingOperation {
         match self {
-            Self::Subtitle { .. } => ProcessingOperation::Subtitle,
+            Self::Subtitle { .. }
+            | Self::SubtitleMedia { .. }
+            | Self::NativeSubtitleMedia { .. } => ProcessingOperation::Subtitle,
             Self::Text { .. } => ProcessingOperation::TextMemory,
             Self::TextFile { .. } | Self::NativeTextFile { .. } => ProcessingOperation::TextFile,
             Self::AudioSource { .. } | Self::NativeAudioSource { .. } => {
@@ -338,6 +350,20 @@ impl QueueIngress {
         let identity = ProcessingServiceScope::for_operation(command.operation())
             .identity(&self.text_service_identity, &self.service_identity);
         let value = match command {
+            ProcessingCommand::SubtitleMedia { request, config }
+            | ProcessingCommand::NativeSubtitleMedia { request, config } => accept_with_reader(
+                reader,
+                identity,
+                key,
+                if matches!(command, ProcessingCommand::NativeSubtitleMedia { .. }) {
+                    "process_native_subtitle_media"
+                } else {
+                    "process_subtitle_media"
+                },
+                request,
+                config,
+                now,
+            )?,
             ProcessingCommand::NativeTextFile { request, config } => accept_with_reader(
                 reader,
                 identity,
@@ -414,6 +440,12 @@ fn capture_files(
     control: &ProcessControl,
 ) -> Result<(), String> {
     match command {
+        ProcessingCommand::SubtitleMedia { config, .. }
+        | ProcessingCommand::NativeSubtitleMedia { config, .. } => {
+            files
+                .capture("source", Some(&config.source_path), None, control)?
+                .ok_or("subtitle media source missing")?;
+        }
         ProcessingCommand::TextFile { request, .. }
         | ProcessingCommand::NativeTextFile { request, .. } => {
             files
@@ -837,6 +869,16 @@ async fn execute_command(
                 .map_err(app_failure)?,
             )
         }
+        ProcessingCommand::SubtitleMedia { request, config } => serde_json::to_vec(
+            &crate::subtitle_media::import(app, request, config, job, native_platform, false, now)
+                .await
+                .map_err(app_failure)?,
+        ),
+        ProcessingCommand::NativeSubtitleMedia { request, config } => serde_json::to_vec(
+            &crate::subtitle_media::import(app, request, config, job, native_platform, true, now)
+                .await
+                .map_err(app_failure)?,
+        ),
         ProcessingCommand::Subtitle { request } => serde_json::to_vec(
             &app.process_subtitle(request, now)
                 .await

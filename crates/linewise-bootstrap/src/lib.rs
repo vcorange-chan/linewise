@@ -38,6 +38,8 @@ pub mod speech;
 pub mod speech_services;
 #[cfg(all(feature = "factory-http", feature = "factory-media"))]
 mod speech_sessions;
+#[cfg(feature = "factory-media")]
+pub mod subtitle_media;
 #[cfg(all(windows, feature = "factory-media"))]
 pub mod windows_chunk_factory;
 #[cfg(all(windows, feature = "factory-media"))]

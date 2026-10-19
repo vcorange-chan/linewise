@@ -39,7 +39,8 @@ impl NewProcessingJob {
                     && v["command"].as_object().is_some_and(|c| {
                         c.len() == 1
                             && (c.contains_key("native_audio_source")
-                                || c.contains_key("native_text_file"))
+                                || c.contains_key("native_text_file")
+                                || c.contains_key("native_subtitle_media"))
                     })
             })
     }

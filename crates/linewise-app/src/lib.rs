@@ -156,6 +156,21 @@ impl App {
         request: ProcessSubtitleRequest,
         now_ms: i64,
     ) -> Result<CommandResult, AppError> {
+        self.process_subtitle_with_completion(request, now_ms, |_, _| Ok(()))
+            .await
+    }
+
+    /// The shared file/queue entry may finish local media before publishing its
+    /// completion receipt. A replay repairs that local tail without new models.
+    pub async fn process_subtitle_with_completion<F>(
+        &mut self,
+        request: ProcessSubtitleRequest,
+        now_ms: i64,
+        mut complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnMut(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         if request.format == SubtitleFormat::Txt {
             return self
@@ -224,6 +239,7 @@ impl App {
             result => result?,
         };
         if let Some(result) = begun {
+            complete(self, &result)?;
             return Ok(result);
         }
         let (text, _) = decode_bytes(&request.source);
@@ -246,6 +262,7 @@ impl App {
         let result = self
             .group_and_store(&source_hash, &fingerprint, raw, derived)
             .await?;
+        complete(self, &result)?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)
     }

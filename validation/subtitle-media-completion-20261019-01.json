@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-19T05:23:29.6955677Z",
+  "scope": "Shared queued timed-subtitle plus selected-media completion; no separate Dart workflow, model or queue.",
+  "source_files": [
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "bytes": 15700,
+      "sha256": "68df9f9fd811faf7dca3a5c68bf826e894cf7dfb4e86a671cd6fbd20e23840af"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "bytes": 2590,
+      "sha256": "5ab9973d038d6b844934dfa9920c5b71e7d4c7b47eba5c0a7f655b36d6d48459"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "bytes": 43752,
+      "sha256": "ec44189d22a2f4d3e59d791ba28636690f4ac7da2a241b3876a698b772c88bd5"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/subtitle_media.rs",
+      "bytes": 13997,
+      "sha256": "c53aa3f793b6f14db3165b87c9bdc8001ceaea5c231e9f047868693e3b8fe820"
+    },
+    {
+      "path": "crates/linewise-core/src/processing_queue.rs",
+      "bytes": 18911,
+      "sha256": "7584d3f7d5e4dd860f49b499d570f5bdd713f185d91616f4be9a39ca5162b8f1"
+    }
+  ],
+  "implementation": [
+    "New subtitle_media/native_subtitle_media commands reuse existing queue admission, owned-file capture, text service identity and native decoder stage. Plain subtitle and TXT command contracts remain unchanged.",
+    "Existing app subtitle processing accepts a completion callback; selected raw/clean/source media is completed before the new command receipt. Failure preserves grouped subtitle evidence for local-tail resume.",
+    "Valid PCM16 including 22050Hz bypasses ASR and decoder. Compressed input uses existing platform decoder. LRC final boundary uses actual decoded PCM duration when omitted."
+  ],
+  "validation": {
+    "subtitle_tests": {
+      "owner_session": 59321,
+      "actual_exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "log": {
+        "path": "target/subtitle-media-20261019-01/test06.log",
+        "bytes": 704,
+        "sha256": "850d6130caf095496a1247de8b51cfde7f024926b8ee2f3197d9506ed25b50cf"
+      },
+      "exit_receipt": {
+        "path": "target/subtitle-media-20261019-01/test06-exit.json",
+        "bytes": 165,
+        "sha256": "28eca9aebaa4ef35ea1ca5939664e3b6c6a7e5f33284a6507e4f10f1b74d463f"
+      }
+    },
+    "existing_queue_tests": {
+      "owner_session": 1466,
+      "actual_exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "log": {
+        "path": "target/subtitle-media-20261019-01/queue03.log",
+        "bytes": 821,
+        "sha256": "32b7a92647660d1b8223efcf25aac4aa084768f603382f268f29866cee4a6787"
+      }
+    },
+    "strict": {
+      "owner_session": 84678,
+      "actual_exit": 0,
+      "packages": [
+        "linewise-app",
+        "linewise-bootstrap",
+        "linewise_ffi",
+        "linewise-headless"
+      ],
+      "all_targets": true,
+      "offline": true,
+      "deny_warnings": true,
+      "owned_inputs_unchanged": true,
+      "log": {
+        "path": "target/subtitle-media-20261019-01/clippy07.log",
+        "bytes": 664,
+        "sha256": "6465dcdbc43a63ad69c3f995bb57298aa7012f162f3a1f73a53df4a525951ba4"
+      },
+      "exit_receipt": {
+        "path": "target/subtitle-media-20261019-01/clippy07-exit.json",
+        "bytes": 112,
+        "sha256": "ba41b4959a4882048f68d036fd9475c60cc5f758e58cad919663dd99fa0cf55f"
+      }
+    }
+  },
+  "covered": [
+    "Host 16k and native-command 22.05k PCM each finish with owned media after the original input is removed; cold reopen plus same UUID replays without another grouping request.",
+    "Controlled media destination obstruction leaves NeedsManual without command result; remove only owned obstruction, resume and finish local media with grouping request count unchanged.",
+    "LRC with no declared duration derives the last sentence end from the actual one-second PCM."
+  ],
+  "previous_attempts": [
+    {
+      "owner_session": 23003,
+      "actual_exit": 1,
+      "reason": "New test used nonexistent Done enum; product tests did not run. Corrected test to Completed.",
+      "receipt": {
+        "path": "target/subtitle-media-20261019-01/attempt01.json",
+        "bytes": 307,
+        "sha256": "836eca264985d31ec77e8f809c8fef4df2041f1f3d4aa54c93ae7a0be7ad5447"
+      }
+    },
+    {
+      "owner_session": 22799,
+      "actual_exit": 1,
+      "reason": "Test incorrectly unwrapped run_next after resume synchronously completed. Inspected resume result instead; no product relaxation.",
+      "receipt": {
+        "path": "target/subtitle-media-20261019-01/attempt02-diagnosis.json",
+        "bytes": 417,
+        "sha256": "789ce489b908eb3ed53f839866c736caf359adb2a298eca5bb30f8d8496712cb"
+      }
+    },
+    {
+      "owner_session": 1466,
+      "actual_exit": 1,
+      "tests": "2 new plus 6 existing passed",
+      "reason": "Strict check found two redundant borrows in new test code. Corrected and strict04 passed; later final LRC strict07 passed."
+    }
+  ],
+  "limits": [
+    "Controlled SQLite/PCM/provider fixture, not installed GUI or manual listening.",
+    "Native-command PCM fast path is exercised; compressed Android JNI decode and paired import installed GUI still need targeted acceptance.",
+    "No real provider call, model load, user settings mutation, old queue retry or original user media change.",
+    "fd216875 packages do not contain this later change; final unified package is separate."
+  ],
+  "artifacts": [
+    {
+      "path": "target/subtitle-media-20261019-01/inputs07-before.json",
+      "bytes": 761,
+      "sha256": "ce56769959778f9b4177d9b8ef7eeeafecb13ddb81ece0b266e2f784a874ddd6"
+    },
+    {
+      "path": "target/subtitle-media-20261019-01/inputs07-after.json",
+      "bytes": 761,
+      "sha256": "ce56769959778f9b4177d9b8ef7eeeafecb13ddb81ece0b266e2f784a874ddd6"
+    },
+    {
+      "path": "target/subtitle-media-20261019-01/test05.log",
+      "bytes": 614,
+      "sha256": "003c5cc9520941cd91a0e50eee9819a456d7817a33c3c38b6b471303d97d0e8b"
+    },
+    {
+      "path": "target/subtitle-media-20261019-01/clippy04-exit.json",
+      "bytes": 206,
+      "sha256": "efd6bedda489b9d2efa2839b3ec5e160008401a674774335338371334d62047b"
+    }
+  ]
+}
