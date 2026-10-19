@@ -546,6 +546,21 @@ strong{color:#fff}
 <td>用户明确选择“先做本地模型导入（推荐）”（2026-10-18）</td>
 </tr>
 <tr>
+<td>79</td>
+<td>ADR-CODEX-07：<strong>云 ASR 为主力，本地 Whisper 仅作临时回退</strong>（断网或第三方服务不可用时暂时替代，恢复后回到云 API），极客版与商业版一致，避免用户设备性能限制影响体验。云供应商：极客版 BYOK 用户自选 ★OpenAI Whisper API / ★豆包录音文件识别 / ★ElevenLabs Speech-to-Text 三家；<strong>商业版不提供服务商选择</strong>，官方打包统一 API 集。<strong>Azure Speech 从 ASR 候选弃用</strong>（用户实测「不好用」）。翻译（MT）仍 Azure/Google+NLLB 不变；商业版服务端 faster-whisper GPU 集群保留；韩语专项对照路由保留。三家 adapter 须过 AsrProvider contract test + 按 07 矩阵 WER 门槛实测后进 GA。注：极客版首发窗口内本地链先落地（ADR-CODEX-06），云 adapter 首批已随后落地（见实现注记）。<strong>细化（同日四条）</strong>：①回退交互=弹窗确认「云服务不可用，是否用<strong>离线引擎</strong>临时处理？」，确认才切，UI 文案用「离线引擎」不提 Whisper；②回退期间本地完成的任务<strong>网络恢复后不重跑</strong>，本地结果即本轮结果，恢复只影响下一任务；③排期双轨：极客版首发仍以本地为主（云 adapter 已排期），<strong>商业版发布前云主力必须就绪</strong>；④B 类听写同改云主（流式低延迟，豆包流式 ASR 为候选；OpenAI 非流式不适配 B 类），本地 sherpa/whisper.cpp 降为回退。<strong>实现注记（2026-10-18）</strong>：首批云 ASR adapter 已落地（cloud_asr 模块，含豆包）；豆包当前适配走官方<strong>流式接口</strong>而非需公网文件地址的录音文件 HTTP 模式，供应商能力以设置目录为准</td>
+<td>用户明确裁定（2026-10-18，两次修正+四条细化定稿）</td>
+</tr>
+<tr>
+<td>80</td>
+<td>ADR-CODEX-08：<strong>翻译（MT）主力改为文本 LLM</strong>——复用既有四家多供应商 LLM 网关与异构校验（极客版 BYOK 用户自选 LLM，商业版打包统一 API）；<strong>Azure/Google 专用 MT API 弃用</strong>（与 CODEX-07 同源问题：系 AI 调研未经用户拍板写入冻结文档，且用户明确不偏好）。NLLB-200 自托管<strong>保留</strong>为 T3/冷门语种成本兜底（零边际成本，与厂商偏好无关）。译文内容寻址缓存五元组机制不变；LLM 翻译输出同样过语义校验/回退既有管线。<strong>术语提取</strong>：用户指出文本 LLM 亦可承担课程术语/生词提取——记为 LLM 新能力待产品化设计（用途候选：生词本/术语表/听写范围），不阻塞当前批次</td>
+<td>用户明确指示「翻译文本模型也能做，还能做术语提取」（2026-10-18）</td>
+</tr>
+<tr>
+<td>81</td>
+<td>ADR-CODEX-09（CODEX-07/08 实施方法论）：<strong>同槽位多服务商共享一次管道验收</strong>——云 ASR 三家（豆包/ElevenLabs/OpenAI）走同一 AsrProvider 槽位，管道正确性（HTTP 路由/原件先落盘/幂等/取消结算/解析入库）验一次即覆盖同槽位全部服务商；contract test 一套共享（fake 注入，三家跑同一套），<strong>不做逐家全量重复验收</strong>。不可互推项仅一类：WER 质量门槛按家抽样短测（模型能力各异）。客户端改动面收敛为：装配层解绑本地硬绑（注册云 adapter）+ 设置页服务商/Key 配置；各家协议差异全部收敛在单一 adapter 模块内（响应归一化为 words+confidence+时间戳），服务商变更只改该模块。B 类流式为独立 adapter 槽位，不与录音文件 API 混装。词级时间戳字段支持为选型核对项（查文档），非运行验收</td>
+<td>用户明确裁定（2026-10-18）</td>
+</tr>
+<tr>
 <td>82</td>
 <td>ADR-CODEX-10：<strong>逐句精听与连续播放共用同一播放流，唯一模式差别为句末自动暂停</strong>；两者统一使用处理版音频与清洗文本。切Mode保留当前位置、当前句、音轨以及playing/paused；播放中切逐句到当前句末停，切连续自然前进；暂停切Mode不自动播放。不再按模式切Raw/Clean或排队到句边界换轨。原始资料永久保留供独立核对；本批不增加原声选择UI、单句WAV或课程偏移。Rust统一决定模式与范围，薄客户端只转发意图、执行投影；旧pending_mode书签按新规则兼容，不恢复旧换轨动作。文档裁定不等于实现/新包验收通过；功能验收仍遵循ADR-CODEX-05。详见<a href="ADR-CODEX-10-统一播放流与模式切换.md">专门ADR</a></td>
 <td>用户明确裁定（2026-10-19）</td>

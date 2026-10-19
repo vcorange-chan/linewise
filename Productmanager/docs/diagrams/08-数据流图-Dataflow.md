@@ -32,7 +32,7 @@ flowchart TB
     I --> J{"需要静音的<br/>Delete/Substitute span"}
     J --> K["mute_spans 计算（core 纯函数，🔒锁1）<br/>词戳齐→精确（30–60ms 保护间隙、连续段合并）<br/>越界→钳制句内；对不齐→只删文本<br/>silence_degraded=true（canonical 事件）"]
     K --> L["media 渲染（只执行归零 volume=0 + 20–50ms fade）<br/>独立新文件 ProcessedAudio{mute_spans,file_path,checksum}<br/>硬不变量：不删时双断言（输出与输入解码域 PCM 样本数相等＋静音段样本全零；不以帧计，容差 ≤1 编码帧归 spike#3）<br/>原始音频永不覆盖；4h 桌面 ≤8min 🔒本地"]
-    L --> M["翻译：以清洗版为源<br/>键=(规范化算法版本, 源语言, 目标语言, 句规范化哈希, context:Option——公共域恒 None)<br/>② MtProvider：Azure/Google · NLLB 兜底 · 韩语路由<br/>命中缓存 &lt;50ms；公共缓存万人复用"]
+    L --> M["翻译：以清洗版为源<br/>键=(规范化算法版本, 源语言, 目标语言, 句规范化哈希, context:Option——公共域恒 None)<br/>② MtProvider：文本 LLM（ADR-CODEX-08）· NLLB 兜底 · 韩语路由<br/>命中缓存 &lt;50ms；公共缓存万人复用"]
     M --> N["入库 SQLite（双文本/脚本/双音频路径/词戳/时间轴）<br/>③ 迁移链；任务每块落盘"]
     N --> O["统一播放流（ADR-CODEX-10；Rust决定暂停策略）<br/>continuous/intensive=处理版音频+清洗文本<br/>仅句末暂停开关不同；保留位置/当前句/音轨/playing或paused"]
     O --> P["学习/判分：score（core）<br/>免责词表（delete 词）+ 每语种归一化插件<br/>compositionend 后判分（IME 组词期不判）<br/>→ FSRS 调度输入 → srs_queue"]

@@ -145,9 +145,9 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <div class="branch-label">└─ 无字幕</div>
     <div class="node c-asr">
       <span class="tag">A 类 ASR（整片转写·批处理·可恢复）</span>
-      本地：<span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 仅短素材）<br>
-      云端：<span class="star">★OpenAI Whisper API</span> · <span class="star">★Azure Speech</span><br>
-      商业版：<span class="star">★faster-whisper GPU 集群</span><br>
+      云端主力（ADR-CODEX-07）：<span class="star">★OpenAI Whisper API</span> · <span class="star">★豆包录音文件识别</span> · <span class="star">★ElevenLabs Speech-to-Text</span>（极客版用户自选）<br>
+      临时回退：本地 <span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 仅短素材）——仅断网或三方不可用时暂时替代<br>
+      商业版：官方打包统一 API 集 + <span class="star">★faster-whisper GPU 集群</span>（不提供服务商选择）<br>
       → 带词级时间戳碎片（<span class="star">★WhisperX forced alignment</span>）
     </div>
   </div>
@@ -202,7 +202,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <div class="node c-translate">
     <span class="tag">翻译</span>
     以清洗版为源 → 内容寻址缓存五元组（norm_version,src_lang,tgt_lang,norm_hash,context；ADR-U0-07）命中即跳过<br>
-    <span class="star">★Azure / Google Translate</span>（T1/T2）<br>
+    <span class="star">★文本 LLM 翻译</span>（ADR-CODEX-08，T3/冷门 NLLB 兜底）<br>
     <span class="star">★自托管 NLLB-200</span>（T3/冷门兜底）<br>
     韩语：L2 语种专用路由 <span class="star">★韩国本土大模型 API</span>（实现期 PoC 选型）
   </div>
@@ -328,11 +328,11 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <div class="provider-grid">
   <div class="provider-col os-col">
     <h4>开源版（=极客版）<br><span style="font-size:.75rem">免费 · 无账号 · 不云同步</span></h4>
-    <div class="feature"><b>本地推理：</b></div>
-    <div class="feature" style="padding-left:12px"><span class="star">★whisper.cpp</span>（桌面）</div>
-    <div class="feature" style="padding-left:12px"><span class="star">★sherpa-onnx</span>（Android 短句）</div>
+    <div class="feature"><b>云 ASR 主力（用户自选，ADR-CODEX-07）：</b></div>
+    <div class="feature" style="padding-left:12px"><span class="star">★OpenAI Whisper·豆包·ElevenLabs API</span> + ★LLM OpenAI 兼容端点</div>
+    <div class="feature"><b>本地临时回退（断网/三方不可用）：</b></div>
+    <div class="feature" style="padding-left:12px"><span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 短句）</div>
     <div class="feature"><b>BYOK：</b>用户自购</div>
-    <div class="feature" style="padding-left:12px"><span class="star">★OpenAI/Azure 兼容端点</span></div>
     <div class="feature" style="padding-left:12px">key 存 Keystore/Credential Manager</div>
     <div class="feature" style="padding-left:12px">加密、不上传、不打日志</div>
     <div class="feature"><b>进度：</b>仅本地 SQLite</div>
@@ -342,9 +342,9 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <h4>商业版（订阅制）<br><span style="font-size:.75rem">OAuth 登录 · 额度计费 · 云同步</span></h4>
     <div class="gateway-box">
       <b>L5 闭源网关（axum）</b>
-      <div class="gw-item">├ ASR：<span class="star">★faster-whisper GPU</span> / <span class="star">★Azure·OpenAI</span> 兜底</div>
+      <div class="gw-item">├ ASR：<span class="star">★faster-whisper GPU</span> / <span class="star">★豆包·ElevenLabs·OpenAI</span> 兜底（ADR-CODEX-07）</div>
       <div class="gw-item">├ LLM：四家多供应商网关 + 异构模型交叉校验</div>
-      <div class="gw-item">├ MT：<span class="star">★Azure/Google</span> + <span class="star">★NLLB 自托管兜底</span></div>
+      <div class="gw-item">├ MT：<span class="star">★文本 LLM（ADR-CODEX-08）</span> + <span class="star">★NLLB 自托管兜底</span></div>
       <div class="gw-item">├ 韩语路由：<span class="star">★韩国大模型API</span></div>
       <div class="gw-item">└ 译文内容寻址缓存（PostgreSQL+S3）</div>
       <div class="gw-item" style="color:#c0392b;font-weight:bold">音频：处理完即删，72h 硬TTL</div>
@@ -368,7 +368,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
       <h4 style="font-size:.85rem">开源版实现</h4>
       <ul class="trait-list">
         <li>本地 adapter（whisper.cpp / sherpa-onnx）</li>
-        <li>BYOK adapter（OpenAI 兼容协议、Azure 等 2–3 家）</li>
+        <li>BYOK adapter（OpenAI Whisper/豆包/ElevenLabs ASR、LLM OpenAI 兼容协议）</li>
         <li>无 AccountProvider</li>
         <li>ProgressStore = 本地 SQLite</li>
       </ul>

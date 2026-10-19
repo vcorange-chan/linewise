@@ -158,7 +158,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">WER/CER 目标 ≤12%</span></td>
     <td><span class="ga-badge">GA</span></td>
     <td><span class="ga-badge">GA</span></td>
-    <td><span class="star">★Azure/Google</span></td>
+    <td><span class="star">★文本 LLM</span>（ADR-CODEX-08）</td>
     <td class="left">首发全链路</td>
   </tr>
   <tr class="t2-row">
@@ -167,7 +167,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">WER ≤20%</span></td>
     <td><span class="ga-badge">GA</span><br><span style="font-size:.7rem">实测门槛后开放</span></td>
     <td><span class="ga-badge">GA</span><br><span style="font-size:.68rem">日韩句末语气词白名单<br>ね/よ/か、죠/요 默认保留不删不静音</span></td>
-    <td><span class="star">★Azure/Google</span></td>
+    <td><span class="star">★文本 LLM</span>（ADR-CODEX-08）</td>
     <td class="left">紧随首发</td>
   </tr>
   <tr class="t3-row">
@@ -176,14 +176,14 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <td><span class="beta-badge">Beta</span><br><span style="font-size:.68rem">Whisper 实测，不达标仅支持自带字幕路径</span></td>
     <td><span class="beta-badge">Beta</span><br><span style="font-size:.68rem">"可编辑再判分"为可用前提</span></td>
     <td><span class="ga-badge">GA</span> + 母语者审校</td>
-    <td><span class="star">★Azure/Google</span> 全含<br><span class="star">★NLLB</span> 兜底</td>
+    <td><span class="star">★文本 LLM</span> + <span class="star">★NLLB</span> 兜底（ADR-CODEX-08）</td>
     <td class="left">自带字幕链路（切句+翻译+打字听写）GA；ASR/语音听写明示 Beta</td>
   </tr>
 </table>
 
 <h3>韩语专项</h3>
 <ul class="method-list">
-  <li>主力仍 Whisper/Azure；<b>L2 设语种专用路由，接入韩国本土大模型/ASR API 作对照供应</b>（候选 <span class="star">★Naver HyperCLOVA / LG Exaone / SKT 系</span>，实现期按实测 WER、价格、合规 PoC，不锁死单一厂商）。</li>
+  <li>云 ASR 为主力（ADR-CODEX-07）：<span class="star">★豆包录音文件识别</span> / <span class="star">★ElevenLabs Speech-to-Text</span> / <span class="star">★OpenAI Whisper API</span>（原 Azure Speech 弃用）；本地 Whisper 仅断网/三方不可用时临时替代；<b>L2 设语种专用路由，接入韩国本土大模型/ASR API 作对照供应</b>（候选 <span class="star">★Naver HyperCLOVA / LG Exaone / SKT 系</span>，实现期按实测 WER、价格、合规 PoC，不锁死单一厂商）。</li>
   <li>韩语 B 类偏置识别可注入韩国模型；韩国模型可兼做翻译/重写交叉校验。</li>
   <li>敬语/句末语气词保护规则需韩语母语夹具；实测 WER 优于 Whisper 则切为韩语默认 provider。</li>
 </ul>
@@ -206,7 +206,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
   <div class="sg-row-label sg-t2">T2 日/韩/法/西/意/葡/俄</div>
   <div class="sg-cell sg-ga">GA</div>
-  <div class="sg-cell sg-ga">GA<br><span style="font-size:.6rem">(Azure/Google)</span></div>
+  <div class="sg-cell sg-ga">GA<br><span style="font-size:.6rem">(文本LLM,NLLB兜底)</span></div>
   <div class="sg-cell sg-ga">GA ≤20%</div>
   <div class="sg-cell sg-t2">实测后GA<br><span style="font-size:.6rem">(日韩需母语语气词夹具)</span></div>
   <div class="sg-cell sg-ga">GA</div>

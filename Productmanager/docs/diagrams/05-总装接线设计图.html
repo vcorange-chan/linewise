@@ -69,7 +69,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
     <div class="rh">C · L5 worker main（闭源独立仓库）</div>
     <div class="step"><div class="n">1</div><div class="c"><b>读环境/角色配置</b><br><small>axum 网关角色 vs GPU worker 角色（见质疑 Q10）</small></div></div>
     <div class="step"><div class="n">2</div><div class="c"><b>基础设施</b><br><small>PG pool（sqlx 编译期校验）；Redis Streams（JobQueue trait 实现，A2=B）；S3 client（72h TTL）</small></div></div>
-    <div class="step"><div class="n">3</div><div class="c"><b>云侧 provider 集</b><br><small>Asr=faster-whisper GPU+API 兜底；Llm=多供应商 Registry（强档异构 verify）；Mt=Azure/Google+NLLB+韩语路由</small></div></div>
+    <div class="step"><div class="n">3</div><div class="c"><b>云侧 provider 集</b><br><small>Asr=faster-whisper GPU+API 兜底；Llm=多供应商 Registry（强档异构 verify）；Mt=文本LLM（ADR-CODEX-08）+NLLB+韩语路由</small></div></div>
     <div class="step"><div class="n">4</div><div class="c"><b>CloudDriver::new(core::pipeline_spec, …)</b><br><small>消费组 ack/重投编排；<b>不依赖 app</b>；产出工序步 trace</small></div></div>
     <div class="step"><div class="n">5</div><div class="c"><b>axum 暴露 OpenAPI /v1</b><br><small>X-Request-Id 贯穿网关→队列→worker；蓝绿无状态</small></div></div>
     <div class="target"><b>链接：</b><b>linewise-core（版本化依赖）</b>——算法/spec/trace checker 与端侧同一份；不链接 app/sync/media/ffi</div>
@@ -81,7 +81,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:5px;padding:1px
 <tr><th>注入物</th><th>A · ffi main</th><th>B · headless main</th><th>C · L5 worker main</th></tr>
 <tr><td>AsrProvider</td><td>WhisperAdapter（feature 可裁）/ 商业 GatewayAdapter</td><td>FakeAsr（L1）/ 真实可切</td><td>faster-whisper GPU + API 兜底</td></tr>
 <tr><td>LlmProvider ×3 方法</td><td>Byok 多供应商 + Registry 成本路由</td><td>FakeLlm 脚本化</td><td>云端 Registry + 强档异构 verify</td></tr>
-<tr><td>MtProvider</td><td>Byok（Azure/Google）</td><td>FakeMt</td><td>Azure/Google + NLLB-200 + 韩语路由</td></tr>
+<tr><td>MtProvider</td><td>Byok（文本 LLM，ADR-CODEX-08）</td><td>FakeMt</td><td>文本 LLM + NLLB-200 + 韩语路由</td></tr>
 <tr><td>AccountProvider</td><td>NullAccount ｜ OAuthAdapter</td><td>NullAccount</td><td>网关侧 OAuth 校验（服务端形态）</td></tr>
 <tr><td>ProgressStore</td><td>装配层 newtype(SqliteStore)</td><td>newtype(SqliteStore)</td><td>PG 实现（LWW upsert returning）</td></tr>
 <tr><td>Player/Demuxer/MuteRenderer</td><td>MpvMedia(libmpv)</td><td>Null/录制型</td><td>不装配（无播放）</td></tr>
