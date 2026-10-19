@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-19",
+  "purpose": "Existing native FFI/headless independent-entry contracts against final packaged b114 DLL and already-built b114 headless",
+  "production_commit": "b114cdd52e13d59549f02359253509fbe4e1d8ee",
+  "production_changes": false,
+  "new_binary_builds": 0,
+  "fixed_binaries": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\geek-final-integration-20261019-01\\windows-b114cdd5\\unpacked\\linewise_ffi.dll",
+      "bytes": 12859904,
+      "modified_utc": "2026-10-19T05:38:34Z",
+      "sha256": "c76d7c10ccfff4d9c6c27492337d4fa376144aff3388a17b7fc874871ea223e0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step\\target\\debug\\linewise-headless.exe",
+      "bytes": 22522880,
+      "modified_utc": "2026-10-19T05:35:35.735031Z",
+      "sha256": "2f9ad93b87dbb59f0243beb92086e183172b7da46766d7069f90a8f060c744fa"
+    }
+  ],
+  "dll_matches_verified_release": true,
+  "first_run": {
+    "owner_session": 83074,
+    "actual_exit": 1,
+    "passed": 16,
+    "failed": 1,
+    "skipped": 1,
+    "input_count": 75,
+    "inventory_unchanged": true,
+    "inputs_unchanged": true,
+    "binaries_unchanged": true,
+    "failure": "Existing playback contract still expected raw track and deferred mode. User approved immediate mode change on the same clean track; original failure and evidence retained.",
+    "skipped_reason": "Material evidence contract needs an explicitly completed real ASR source database; none supplied, no user source accessed."
+  },
+  "targeted_contract_update": {
+    "path": "apps/linewise_app/test/native_playback_contract_test.dart",
+    "scope": "Synchronize obsolete raw/deferred-mode/legacy-bookmark assertions with approved shared playback definition. Assert mode switches preserve source, position, selected sentence, playing or paused state and do not seek. Retain current/stale/duplicate EOF, wrong limits, AB, gap, replay, reopen, physical WAV/SQLite oracle and independent entry result comparisons.",
+    "actual_exec_chunk": "27a14e",
+    "actual_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "input_count": 68,
+    "inventory_unchanged": true,
+    "inputs_unchanged": true,
+    "binaries_unchanged": true,
+    "single_file_analyze": {
+      "owner_session": 19761,
+      "actual_exit": 0,
+      "inputs_unchanged": true,
+      "output": "No issues found (26.0s)"
+    }
+  },
+  "composed_current_coverage": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 1,
+    "note": "16 unchanged cases reuse their first-run passes; only the obsolete playback case reran. Not a claim that the original combined invocation exited zero.",
+    "observed_entry_workspace_commands": [
+      "course",
+      "dictation",
+      "events_since",
+      "export",
+      "learning_settings",
+      "library",
+      "playback",
+      "queue_cancel",
+      "queue_get",
+      "queue_resume",
+      "queue_snapshot",
+      "queue_submit",
+      "rate",
+      "review",
+      "review_queue",
+      "review_queue_summary",
+      "save_playback",
+      "set_learning_settings",
+      "set_study_limits",
+      "unknown_contract_command"
+    ],
+    "comparisons": [
+      "Unicode and numeric bridge identity; completed replay makes no duplicate HTTP dispatch.",
+      "Independent FFI/RPC import, UUID conflicts, persisted course/export, dictation and four ratings; settings/review/bookmark/reading-draft errors and NotSent resume.",
+      "Actual transport handshake/original errors, typed aliases, legacy cancellation fencing, native queue rename/hide and cold replay.",
+      "VTT/ASS/LRC exact visible Unicode text/time, replay and original business error parity.",
+      "Shared playback clean stream, immediate mode, bounded EOF/AB/stale events, gap, legacy bookmark migration; independently generated WAV bytes and SQLite rows.",
+      "Actual controller cancel/resume buttons with fixed Rust FFI and SQLite; cancellation FIFO ownership, session reopen and unknown-result no-redelivery."
+    ]
+  },
+  "proof_root": "target/native-contract-b114cdd-20261019-01",
+  "proof": [
+    "start.json",
+    "exit.json",
+    "result.json",
+    "cases.json",
+    "test.jsonl",
+    "binaries-before.json",
+    "binaries-after.json",
+    "inputs-before.json",
+    "inputs-after.json",
+    "preflight-correction.json",
+    "evidence-index.json",
+    "playback-current-contract/start.json",
+    "playback-current-contract/exit.json",
+    "playback-current-contract/result.json",
+    "playback-current-contract/cases.json",
+    "playback-current-contract/test.jsonl",
+    "playback-current-contract/analyze.log",
+    "playback-current-contract/analyze-exit.json"
+  ],
+  "evidence_files": [
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/business-b41ff3f6/evidence.json",
+      "bytes": 21813,
+      "sha256": "7067f5ac0ed2210ad77c5d60cb98bb77316d8b8680813e436395d98032375a8d"
+    },
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/queue-a7662364/evidence.json",
+      "bytes": 13941,
+      "sha256": "002ac0ea5a84bd3b425b615d40bb6f522d3b111bfbcfce0e1ee260581883d668"
+    },
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/preferences-review-381b4437/evidence.json",
+      "bytes": 34865,
+      "sha256": "6b645a2d71aa92378306c8f5504892a24ae4075a36e03ee053eadf1e52302783"
+    },
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/bookmark-playback-6d8eb842/evidence.json",
+      "bytes": 35539,
+      "sha256": "3048fa94dcd7e0e67aa7d511e5aaba94cdfadd4484be9df57a9421f9ee797d19"
+    },
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/reading-errors-6551a8d1/evidence.json",
+      "bytes": 12995,
+      "sha256": "68278adf64c9ee0ebfd58914cbca711b9eb1c94ad9d76ef5ba6ca89eb98383c4"
+    },
+    {
+      "path": "apps/linewise_app/build/native-entry-contract/resume-not-sent-1151ef12/evidence.json",
+      "bytes": 9419,
+      "sha256": "9a6a596430099746b0ac7f704f4b11a6df702559edf84dfd0f60084041ece8b5"
+    },
+    {
+      "path": "apps/linewise_app/build/native-transport-contract/actual-f9a4e0f6/evidence.json",
+      "bytes": 35342,
+      "sha256": "8e4e9e9d854298fcf97ce2d840ee3090a0bbf5676eb3cb74c14be98668487e94"
+    },
+    {
+      "path": "apps/linewise_app/build/native-subtitle-format-contract/actual-f32a3608/evidence.json",
+      "bytes": 80009,
+      "sha256": "7568d4c4b9001f2b7eb9ff9eb57108658b9f1ca7aff2cb8a5866a546abae3898"
+    },
+    {
+      "path": "apps/linewise_app/build/native-queue-display-entry-contract/actual-f9cbe06a/evidence.json",
+      "bytes": 13904,
+      "sha256": "fee27ce6d19b11ab3ec96d51d6f56c7456bf3ef7e85a8e0980e6a88dd4ca8cbf"
+    },
+    {
+      "path": "apps/linewise_app/build/native-playback-contract/actual-b2466fb4/evidence.json",
+      "bytes": 8225,
+      "sha256": "06acc767c933c12650704c26439c62bc3ea86fddc5747e21a31dad69e2dbf51e"
+    },
+    {
+      "path": "target/native-contract-b114cdd-20261019-01/queue-widget/summary.json",
+      "bytes": 27561,
+      "sha256": "a8b41eb257be4bb11d9f35c9166f5ec1005bf6c7536da95a5cf832caa8fd1fbe"
+    },
+    {
+      "path": "apps/linewise_app/build/native-playback-contract/actual-24c9595f/evidence.json",
+      "bytes": 105772,
+      "sha256": "c727ef6c3b2541a754068851c4536419fa457057af499c330cdaff8e57c7de81"
+    }
+  ],
+  "limits": [
+    "Synthetic loopback HTTP only; no real model/API, GUI, microphone, playback hardware, manual listening, device installation or user settings.",
+    "Clock/Ended are explicit contract inputs, not observed platform audio clocks or physical EOF precision.",
+    "Widget close/reopen proves actual Rust session recreation; not an OS GUI kill/lifecycle claim.",
+    "The real saved-ASR material-evidence test remains skipped and is not included in pass count.",
+    "Development Python is used by existing independent SQLite/WAV audit oracles; no new client runtime dependency.",
+    "Production binaries remain fixed b114; changing the obsolete test does not require a new package build."
+  ]
+}

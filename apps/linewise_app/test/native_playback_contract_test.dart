@@ -353,7 +353,7 @@ void main() {
             };
             final snapshot = await view('attached-snapshot', {'snapshot': {}});
             expect(snapshot['playing'], isFalse);
-            expect(snapshot['audio_track'], 'raw');
+            expect(snapshot['audio_track'], 'clean');
             final play = await view('continuous-play-success', {'play': {}});
             expect(play['playing'], isTrue);
             expect(play['play_until_ms'], 2000);
@@ -366,30 +366,36 @@ void main() {
             });
             expect(clock['position_ms'], 100);
             expect(clock['generation'], play['generation']);
-            final pending = await view('defer-intensive-until-first-end', {
+            final intensive = await view('immediate-intensive-keeps-stream', {
               'mode': {'mode': 'intensive'},
             });
-            expect(pending['pending_mode'], 'intensive');
-            expect(pending['audio_track'], 'raw');
-            expect(pending['play_until_ms'], 1000);
+            expect(intensive['mode'], 'intensive');
+            expect(intensive['pending_mode'], isNull);
+            expect(intensive['audio_track'], 'clean');
+            expect(intensive['audio_path'], clock['audio_path']);
+            expect(intensive['position_ms'], clock['position_ms']);
+            expect(intensive['sentence_index'], clock['sentence_index']);
+            expect(intensive['playing'], isTrue);
+            expect(intensive['seek_ms'], isNull);
+            expect(intensive['play_until_ms'], 1000);
             expect(
-              pending['generation'],
+              intensive['generation'],
               greaterThan(play['generation'] as int),
             );
             final stale = await view('old-ended-ignored', ended(play));
             expect(stale['position_ms'], 100);
-            expect(stale['generation'], pending['generation']);
+            expect(stale['generation'], intensive['generation']);
             final wrong = await view('current-generation-wrong-end-ignored', {
               'ended': {
-                'generation': pending['generation'],
+                'generation': intensive['generation'],
                 'play_until_ms': 2000,
               },
             });
             expect(wrong['playing'], isTrue);
-            expect(wrong['generation'], pending['generation']);
+            expect(wrong['generation'], intensive['generation']);
             final paused = await view(
-              'current-ended-commits-intensive',
-              ended(pending),
+              'current-ended-pauses-intensive',
+              ended(intensive),
             );
             expect(paused['playing'], isFalse);
             expect(paused['position_ms'], 1000);
@@ -399,10 +405,25 @@ void main() {
             expect(paused['progress_dirty'], isTrue);
             final duplicate = await view(
               'duplicate-ended-no-second-transition',
-              ended(pending),
+              ended(intensive),
             );
             expect(duplicate['generation'], paused['generation']);
             expect(duplicate['progress_dirty'], isFalse);
+            final pausedContinuous = await view('paused-mode-keeps-position', {
+              'mode': {'mode': 'continuous'},
+            });
+            final pausedIntensive = await view('paused-mode-roundtrip', {
+              'mode': {'mode': 'intensive'},
+            });
+            for (final v in [pausedContinuous, pausedIntensive]) {
+              expect(v['position_ms'], paused['position_ms']);
+              expect(v['sentence_index'], paused['sentence_index']);
+              expect(v['audio_track'], 'clean');
+              expect(v['audio_path'], paused['audio_path']);
+              expect(v['playing'], isFalse);
+              expect(v['pending_mode'], isNull);
+              expect(v['seek_ms'], isNull);
+            }
             final replay = await view('replay-rewinds-to-real-sentence-start', {
               'play': {},
             });
@@ -454,23 +475,38 @@ void main() {
               'loop': {'start_ms': null, 'end_ms': null},
             });
             expect(clear['play_until_ms'], 1000);
-            final continuous = await view(
-              'pending-continuous-at-internal-clock',
-              {
-                'mode': {'mode': 'continuous'},
-              },
-            );
-            expect(continuous['pending_mode'], 'continuous');
+            final continuous = await view('immediate-continuous-keeps-stream', {
+              'mode': {'mode': 'continuous'},
+            });
+            expect(continuous['mode'], 'continuous');
+            expect(continuous['pending_mode'], isNull);
             expect(continuous['audio_track'], 'clean');
-            final gap = await view(
-              'valid-ended-preserves-original-gap',
-              ended(continuous),
-            );
+            expect(continuous['audio_path'], clear['audio_path']);
+            expect(continuous['position_ms'], clear['position_ms']);
+            expect(continuous['sentence_index'], clear['sentence_index']);
+            expect(continuous['playing'], isTrue);
+            expect(continuous['seek_ms'], isNull);
+            expect(continuous['play_until_ms'], 2000);
+            final oldSentenceEnd = await view('old-intensive-limit-ignored', {
+              'ended': {
+                'generation': continuous['generation'],
+                'play_until_ms': 1000,
+              },
+            });
+            expect(oldSentenceEnd['generation'], continuous['generation']);
+            expect(oldSentenceEnd['position_ms'], continuous['position_ms']);
+            expect(oldSentenceEnd['playing'], isTrue);
+            final gap = await view('continuous-clock-preserves-original-gap', {
+              'clock': {
+                'generation': continuous['generation'],
+                'position_ms': 1000,
+              },
+            });
             expect(gap['mode'], 'continuous');
-            expect(gap['audio_track'], 'raw');
+            expect(gap['audio_track'], 'clean');
             expect(gap['sentence_index'], 1);
             expect(gap['position_ms'], 1000);
-            expect(gap['seek_ms'], 1000);
+            expect(gap['seek_ms'], isNull);
             expect(gap['start_ms'], 1500);
             expect(gap['playing'], isTrue);
             expect(gap['play_until_ms'], 2000);
@@ -532,8 +568,8 @@ void main() {
             ];
             expect(restored['playing'], isFalse);
             expect(restored['position_ms'], 1650);
-            expect(restored['mode'], 'intensive');
-            expect(restored['pending_mode'], 'continuous');
+            expect(restored['mode'], 'continuous');
+            expect(restored['pending_mode'], isNull);
             expect(restored['audio_track'], 'clean');
             expect(restored['rate'], 1.25);
             expect(restored['seek_ms'], isNull);
