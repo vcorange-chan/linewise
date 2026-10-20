@@ -1,0 +1,96 @@
+{
+  "date": "2026-10-20",
+  "status": "actual_isolated_gui_cloud_course_and_cold_reopen_passed_with_cleaning_fallback",
+  "product_library_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "gui_tool_source_commit": "335f04d",
+  "evidence_root": "D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-d98-20261020-01",
+  "input": {
+    "file": "OMP-course-short.wav",
+    "seconds": 20.16,
+    "bytes": 645198,
+    "sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "user_approved_audio_and_destinations": true
+  },
+  "actual_gui": {
+    "full_existing_shell": true,
+    "real_import_confirm_once": true,
+    "asr_job": 1,
+    "asr_request_id": "01a158f9-bd79-7065-8211-f6f83861df01",
+    "prepare_job": 2,
+    "prepare_request_id": "01a158fb-1fd5-728e-9314-fa0a1ff12d91",
+    "completed_jobs": 2,
+    "sentences": 2,
+    "chinese_translations": 2,
+    "automatic_audio_ready_without_prepare_media_action": true,
+    "play_control_and_natural_end_observed": true,
+    "cold_reopen_course_translation_selected_sentence2_retained": true,
+    "cold_reopen_direct_play_without_media_rebuild": true
+  },
+  "responses": {
+    "raw_response_count": 6,
+    "all_raw_hashes_verified": true,
+    "doubao": 1,
+    "deepseek": 5,
+    "ark": 0,
+    "cleaning": "Both invalid edit candidates rejected; original text/audio retained. No independent check of a rejected modification; do not claim cleaning/verification passed.",
+    "word_spans": 0,
+    "timing_scope": "Two cue ranges; do not fabricate word timing."
+  },
+  "close": {
+    "actual_exit": 0,
+    "pid": 29572,
+    "normal_close_observed": true,
+    "finished_utc": "2026-10-20T11:10:51.3749554Z"
+  },
+  "reopen": {
+    "changed_business_tables": [],
+    "new_model_or_provider_dispatch": false
+  },
+  "interop": {
+    "test": "apps/linewise_app/test/native_completed_cloud_course_test.dart",
+    "result": "1 passed; installed typed FFI material/course/export equals independent current headless RPC on two copies of this actual completed GUI course; missing material null",
+    "evidence": "interop/actual-ca4045bd/proof.json",
+    "audit": {
+      "ffi": {
+        "changed_business_tables": [],
+        "raw_response_rows": 6,
+        "task_dispatch_rows": 6
+      },
+      "rpc": {
+        "changed_business_tables": [],
+        "raw_response_rows": 6,
+        "task_dispatch_rows": 6
+      }
+    },
+    "not_claimed": "No full process/cancel/retry business matrix through every entry."
+  },
+  "memory": {
+    "samples": 222,
+    "private_bytes_min": 326004736,
+    "private_bytes_max": 449286144,
+    "working_set_bytes_min": 338354176,
+    "working_set_bytes_max": 469147648,
+    "all_responding": true,
+    "one_birth_token": true,
+    "from_utc": "2026-10-20T11:02:39.6278789Z",
+    "to_utc": "2026-10-20T11:10:06.4122545Z",
+    "scope": "Full isolated Windows GUI; actual short file ASR/translation then playback; no successful overlapping-work interval or long-task/leak conclusion."
+  },
+  "limits": [
+    "No confirmed new keyboard typing/score submission; automated typing did not appear and no score was submitted.",
+    "No human listening signature in this batch.",
+    "No verified simultaneous inference/playback, long-task memory plateau, or cancellation memory release.",
+    "Formal installed user database was not read by shell; this batch uses a separate owned workspace."
+  ],
+  "tool_recoveries": [
+    "sky.launch_app first resolved installed basename; duplicate formal window closed without task actions.",
+    "Hidden private GUI had no targetable window; only that owned empty process stopped, then visible explicit launch used.",
+    "Transient stale UI indexes and missing observed text retained; no invented keyboard success."
+  ],
+  "progress": {
+    "completed": 55,
+    "total": 65,
+    "percent": 84.6,
+    "increment": 0
+  }
+}
