@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **当前云版#60/#61签收，总59/65=90.8%，人工5/5。** 当前配对304项再补两条成功语音FFI/RPC：文件PCM两库首次Completed、完整课程/原件/派发行同、原UUID热冷重放不增请求；实时partial/final/finish/cancel及wire/session映射同。合306不同case通过/2本机延期；新夹具漏spacing的初败/原件保留，仅补夹具后2/0，format/analyze0，无产品改动不重包。结合既有当前GUI/实DLL/Android04/afb退出按影响签收本轮云范围；本机/TXT仍在#19/#20/#21/#33/#62/#63，旧正式卡死仅确认worker fatal，无现场具体错误/栈，不能认定根因。见validation/cloud-speech-multi-entry-20261021-01.json、validation/cloud-client-current-scope-signoff-20261021-01.json及validation/releases/remaining-current.md。
+
 - **当前原生配对客户端回归304通过，两项本机检查延期。** 固定cc2bfc0主线：复用fe/afb包FFI1ea5de34，headless增量构建0/冻结4d29c970且私库schema19。整批303通过/1输出目录缺失/2延期，补父目录后仅该例1通过，原实际exit1保留，不写成一次全绿；644源码输入前后同、全项目analyze0。两项真实本机首推/原件配套缺口按裁定不跑，未新包/安装/厂商请求，57/65不加。见validation/current-client-regression-20261021-01.json。
 
 - **独立下一版只同步已验Windows窗口壳修复，保持隔离。** integration由3b347021推进到476ac0a28420b6593e265470ebaf64aa55297fde，提交仅main.cpp四行及交接2行；Git blob与主线已验afb runner逐字节同，diff-check及两工作区clean。仅复用已有退出证据，不称integration包本轮实测；无SDK/模型/安装，schema20与自然Whisper/CTC/升级回退缺口不变，未反合主线schema19。见validation/native-integration-runner-sync-20261021-01.json；云包仍Windows afb/Android fe，57/65不加。
