@@ -1,0 +1,309 @@
+{
+  "date": "2026-10-21",
+  "status": "private_programmatic_exit_fix_passed_not_installed",
+  "parent_source": "294de06a0f755f624590928cfb577aabebab4285",
+  "probe_entry_sha256": "a1c425c865c8341982be12710da8c7ad8d6fbfd7cd0681f52e3b991461bd9100",
+  "change": {
+    "path": "apps/linewise_app/windows/runner/main.cpp",
+    "line": 43,
+    "sha256": "8095b45db091408a18951bfee1cdd239858c108b341da1f5e16c867a63533b98",
+    "description": "Call existing public window.Destroy() after the message loop and before CoUninitialize(); sole production change in this batch"
+  },
+  "before": {
+    "old_runner_four_modes": [
+      {
+        "mode": "none",
+        "pid": 22796,
+        "actual_exit": -1073740771,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "audio",
+        "pid": 34000,
+        "actual_exit": -1073740771,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "video",
+        "pid": 32492,
+        "actual_exit": -1073740771,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "video_detach",
+        "pid": 28148,
+        "actual_exit": -1073740771,
+        "exit_observed": true,
+        "force_stopped": false
+      }
+    ],
+    "same_binary_control_source": "294de06a0f755f624590928cfb577aabebab4285",
+    "title_bar_x": {
+      "exit_observed": true,
+      "identity": {
+        "pid": 13820,
+        "started_utc": "2026-10-20T14:45:42.8961953Z",
+        "executable": "D:\\Projects\\Linewise\\target\\windows-shutdown-20261021-05\\client\\linewise_app.exe"
+      },
+      "actual_exit": 0,
+      "force_stopped": false
+    },
+    "programmatic_application_exit": {
+      "force_stopped": false,
+      "identity": {
+        "executable": "D:\\Projects\\Linewise\\target\\windows-shutdown-20261021-05\\client\\linewise_app.exe",
+        "started_utc": "2026-10-20T14:46:40.8168855Z",
+        "pid": 23276
+      },
+      "exit_observed": true,
+      "actual_exit": -1073740771
+    },
+    "distinction": "none constructs no Player or VideoController, does not initialize MediaKit or Rust; native plugins remain registered by runner"
+  },
+  "patched": {
+    "build_actual_exit": 0,
+    "build_elapsed_seconds": 16.486321,
+    "four_modes": [
+      {
+        "mode": "none",
+        "pid": 31084,
+        "actual_exit": 0,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "audio",
+        "pid": 32660,
+        "actual_exit": 0,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "video",
+        "pid": 39576,
+        "actual_exit": 0,
+        "exit_observed": true,
+        "force_stopped": false
+      },
+      {
+        "mode": "video_detach",
+        "pid": 17096,
+        "actual_exit": 0,
+        "exit_observed": true,
+        "force_stopped": false
+      }
+    ],
+    "title_bar_x_after_video_dispose": {
+      "force_stopped": false,
+      "identity": {
+        "started_utc": "2026-10-20T14:51:53.9440274Z",
+        "pid": 29052,
+        "executable": "D:\\Projects\\Linewise\\target\\windows-shutdown-20261021-06\\client\\linewise_app.exe"
+      },
+      "actual_exit": 0,
+      "exit_observed": true
+    },
+    "receipt_directory": "target/windows-shutdown-20261021-06",
+    "scope": "Existing Dart probe unchanged; CMake incremental runner build; actual OS exit authoritative, cancel platform response diagnostic only"
+  },
+  "complete_cloud_shell": {
+    "pid": 31708,
+    "passed": true,
+    "actual_files_compared": 58,
+    "unchanged_files": 57,
+    "actual_differences": [
+      {
+        "path": "linewise_app.exe",
+        "before": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+        "after": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb"
+      }
+    ],
+    "retained_dart_sha256": "5206e306873f074a079b8beed9867145d87fec478b48e0651984bbe0bcb97358",
+    "original_asr_uuid": "01a159a8-6e53-7a07-99ad-1e55da76bf95",
+    "original_state": "cancelled",
+    "follower_uuid": "01a159a8-7815-77cf-a4b3-b6a2ebbfb6ca",
+    "follower_state": "completed",
+    "file_asr_requests_total": 1,
+    "new_file_asr_requests": 0,
+    "playback": {
+      "native": {
+        "path": "\\\\?\\D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-memory-20261021-02\\declared-playback\\media\\2f4202c17a380d791fa4e4133730cdeae76d3703515eb4222bd59bba210580b0-1792505568186033300\\source.mp4",
+        "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise/target/windows-visible-queue-cloud-memory-20261021-02/declared-playback/media/2f4202c17a380d791fa4e4133730cdeae76d3703515eb4222bd59bba210580b0-1792505568147178600/clean.wav",
+        "vid": "1",
+        "video-codec": "h264 ((null))",
+        "audio-pts": "2.167151",
+        "time-pos": "2.042643",
+        "pause": "yes",
+        "speed": "1.250000",
+        "volume": "0.000000",
+        "mute": "no"
+      },
+      "expected_clean_audio_path": "D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-memory-20261021-02/declared-playback/media\\2f4202c17a380d791fa4e4133730cdeae76d3703515eb4222bd59bba210580b0-1792505568147178600\\clean.wav",
+      "scope": "Repeated color frames; PCM is a separate declared track"
+    },
+    "native_close_ms": 63.65800000000001,
+    "os_exit_code": 0,
+    "os_exit_observed": true,
+    "os_observed_elapsed_seconds": 8.1924852,
+    "new_file_asr_requests_evidence": {
+      "primary": "Six closed-private-DB request evidence tables retain exact row counts and per-row SHA summaries",
+      "tables": {
+        "tasks": {
+          "rows": 19,
+          "row_sha256": "58f6a0a3dfa4b4c251a9cce6968a9b79be00f3bc17fc6fe991b59969b5a6089e"
+        },
+        "task_dispatch": {
+          "rows": 19,
+          "row_sha256": "58f6a0a3dfa4b4c251a9cce6968a9b79be00f3bc17fc6fe991b59969b5a6089e"
+        },
+        "dispatch_attempt_audit": {
+          "rows": 38,
+          "row_sha256": "09912c9a286dd26e0dd08e5cf2c56c7ec88042af0550a1e3105acb7c3df743cd"
+        },
+        "raw_responses": {
+          "rows": 19,
+          "row_sha256": "7732d70e81903e7d2d0a218bf08ca6eaec144e543d9db43069c05673efc234a2"
+        },
+        "processing_commands": {
+          "rows": 4,
+          "row_sha256": "e261a40191cd13bbefc9023b93dead2cb528a9315278fddbb25515e524ea40bc"
+        },
+        "processing_jobs": {
+          "rows": 4,
+          "row_sha256": "78d4318cf761585b3f3614a4fec28f55360767e110d7c0e0f7f09d47e7483b04"
+        }
+      },
+      "evidence": "target/windows-full-shell-shutdown-20261021-07/request-evidence-after-reopen.json",
+      "live_peer_running": false,
+      "retained_peer_count_scope": "Existing persisted peer count 1 read by tool; not a live independent request observation during this reopen"
+    }
+  },
+  "failure_distinction": {
+    "prior_full_shell_pid": 7664,
+    "prior_rust_close_ms": 60.198,
+    "first_exception_utc": "2026-10-20T14:24:30.9119938Z",
+    "module": "flutter_windows.dll",
+    "offset": "0x1e220",
+    "first_exception": "0xc0000005",
+    "later_os_exit": "0xc000041d",
+    "note": "Successful Rust closeSession did not prove OS exit; first exception occurred about 1.85 seconds after native close, WER delay is not disposal duration"
+  },
+  "static_explanation": {
+    "engine_version": "deb287481e3ce9468f3434937ced4240a70539ca",
+    "application_route": "D:/flutter/engine/src/flutter/shell/platform/windows/windows_lifecycle_manager.cc:21-30 posts WM_QUIT for no-HWND application exit; ordinary window close routes WM_CLOSE",
+    "ownership_route": "apps/linewise_app/windows/runner/flutter_window.cpp:42-47 clears controller via OnDestroy; engine flutter_windows_view_controller.cc:26-27 resets view before engine; retaining an uncleared wrapper during engine teardown permits reentrant window handling against destroyed view",
+    "fix_scope": "Explicit Destroy runs derived OnDestroy while the window object and COM are alive. Control outcomes support this lifecycle repair; no captured native stack proves every internal step."
+  },
+  "limits": [
+    "Formal installed clients and formal user data unchanged; this is a private diagnostic runtime, not an installer delivery.",
+    "No real vendor/model request or repeated 460.8MB upload; complete private shell reopened existing fixture.",
+    "Not a diagnosis or fix claim for the earlier formal whole-window freeze.",
+    "Native video plugin static ownership risks are not declared fully fixed. No vendor/global pubcache changes, forced exit or fixed sleep were used.",
+    "First report-generation attempt used invalid PowerShell boolean tokens and produced invalid JSON; replaced before validation/freeze."
+  ],
+  "evidence": [
+    {
+      "path": "target/cloud-client-memory-20261021-04/windows-build.json",
+      "bytes": 396,
+      "sha256": "19bdb3db45286929ea40f1ac62a12749381f498362eea7ee979be0a02310d08c"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/shutdown-matrix.json",
+      "bytes": 7763,
+      "sha256": "9b82b80c9295dd5e3b9244acd535ac2811667bbb14d2133397170cd03b02427d"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-05/build.json",
+      "bytes": 320,
+      "sha256": "b1fb09cd0573e8d0605e3a074f741355717f93fa4093d0bdc24b2be023764182"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-05/window-close-os.json",
+      "bytes": 281,
+      "sha256": "3cd9dee389fcaa076781551d1b8282452bcf68e3ea2b0842b6bcaee9e29b70ee"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-05/application-exit-os.json",
+      "bytes": 291,
+      "sha256": "6b32db768fd47a2d3120f612a3e6456fa923188a1d9ab5edc6cf08a6508b2396"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/build.json",
+      "bytes": 424,
+      "sha256": "9c68bd30044d404f7f9ebbce078ba7234671f21abe4b159df0450564bfd19879"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/build.log",
+      "bytes": 7217,
+      "sha256": "0c0b3c02d88de620d760d00d2425d3a509e302d6545911a4eca6b04daa7e2638"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/shutdown-matrix.json",
+      "bytes": 7570,
+      "sha256": "2d2b4710baf29e808ba967609914a945576239ba8c8593e6e9aaae52648880b5"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/window-close-os.json",
+      "bytes": 281,
+      "sha256": "73e5e562cea4744167e5dbf2673315f005e41ee2755a5e68451b1040cfa55984"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/window-close-video/shutdown-receipts.jsonl",
+      "bytes": 3639,
+      "sha256": "2ab61f0edd5656ebcf9b1e2dcdfa0d3cfbe4b965a727070bd755bc382847cc4b"
+    },
+    {
+      "path": "target/windows-full-shell-shutdown-20261021-07/component-proof.json",
+      "bytes": 649,
+      "sha256": "d73b812da9240d26a46892d66f03c5c0048894a3f5f38434c65a68e614aca7fb"
+    },
+    {
+      "path": "target/windows-full-shell-shutdown-20261021-07/reopen-verified.json",
+      "bytes": 230,
+      "sha256": "34128ec0140bcc70e768b266eefe4eec000f27776855ee3c831fdac9ce5f7269"
+    },
+    {
+      "path": "target/windows-full-shell-shutdown-20261021-07/os-memory-summary.json",
+      "bytes": 605,
+      "sha256": "65ac6eca333517dc9848f589921fb5df3afc828677b8e4f67b22ed551b52ad21"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-03/windows-crash-events.json",
+      "bytes": 3421,
+      "sha256": "1b853a36013083438cf0edc80324dc9749702b494f1426ff9bc9544c225c3699"
+    },
+    {
+      "path": "target/windows-visible-queue-cloud-memory-20261021-02/gui-receipts.jsonl",
+      "bytes": 151166,
+      "sha256": "e0cc5873b531900f0c651404fefac9251847319b366447d4b71df22868cd7fd4"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/shutdown-none/shutdown-receipts.jsonl",
+      "bytes": 1355,
+      "sha256": "8de63548231c8e1584ceed66ce4b1eb71cd2beaa9b39556e421b464c12425092"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/shutdown-audio/shutdown-receipts.jsonl",
+      "bytes": 3718,
+      "sha256": "d000d8ec6169865d420223d3f5a86bdb1ca5dccc1891dd193e2748ff0b0471ad"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/shutdown-video/shutdown-receipts.jsonl",
+      "bytes": 3886,
+      "sha256": "e167eab5919c2d9618fa225c2ce8f22c658357033b70c2a7f6ca6e8d8683ac7b"
+    },
+    {
+      "path": "target/windows-shutdown-20261021-06/shutdown-video_detach/shutdown-receipts.jsonl",
+      "bytes": 4328,
+      "sha256": "df132756b4f0cf032ac76f420e81aa6ac0d4000159338aa128254eace5c19b14"
+    },
+    {
+      "path": "target/windows-full-shell-shutdown-20261021-07/request-evidence-after-reopen.json",
+      "bytes": 2131,
+      "sha256": "da34f3de14b50239f66188512f2e6601764261c311fc2066637e15522f780799"
+    }
+  ]
+}
