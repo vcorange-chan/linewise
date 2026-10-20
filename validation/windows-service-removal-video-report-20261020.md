@@ -7,3 +7,10 @@
 - FFmpeg/ffprobe exist, and the installed omp-runtime.json references the existing executables. This excludes missing files only, not successful decoding or invocation.
 - Regression run: flutter test --no-pub test/speech_settings_test.dart --plain-name "removing a selected": 2 passed, actual exit 0. An earlier driver used an incorrect relative path and later ran no matching tests (exit 1); no passing result is attributed to that attempt.
 - User pressed physical Escape during the following read-only window observation. Computer Use stopped immediately; no further UI input in this turn. Both reported defects remain open.
+## User clarification: full-window unresponsiveness
+
+- User clarified the trash icon was not an isolated removal defect: the entire Windows App stopped responding, including the title-bar Close button. The user terminated it in Task Manager.
+- User then confirmed a normal restart restored page navigation, service removal and title-bar Close. This is a transient application responsiveness defect; do not report service deletion as independently broken or fixed by the new widget tests.
+- Root cause remains unconfirmed; no original hang dump/stack was captured. The historical task-1 provider timeout still cannot be attributed to queued task 6.
+- Static follow-up: ShellPage._closeForExit cancels OS exit on WorkspaceController.close failure. close seals input admission and sets ready=false before asynchronous cleanup; on cleanup failure it retains the window and reports a retry-close notice. This path can explain an inert retained window AFTER a close attempt, but does not establish the cause of the user's initial hang BEFORE clicking Close. Do not silently relax shutdown ownership/data guarantees based on this hypothesis.
+- No new real-service requests, model runs, package replacement, service deletion or task cancellation were performed for this clarification. Existing regression results remain 2 passed; the installed-hang issue is open pending reproduction evidence.

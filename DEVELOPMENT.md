@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **Windows用户纠正：垃圾桶无反应为整窗临时无响应，非已证删除按钮故障。** 用户当时连标题栏关闭也无效，任务管理器结束后重开确认导航、删除和关闭均恢复。cf5ab16两条删除回归通过但未复现卡死，根因未明；静态发现关闭失败会保留已停用输入的窗口，仅作为关闭后现象线索，不解释最初卡死。任务6仍排队、旧WS超时属任务1；未新增API/安装/改配置。详见validation/windows-service-removal-video-report-20261020.md。
+
 - **Android视频专项用户签收，53/65=81.5%。** 设备重新连接后，已装APK仍8d/D109…504df。视频/VTT各传一次SHA同；SAF首次空目录经两文件MediaScanner刷新恢复，正常选择媒体+字幕→任务21完成→打开两句结果/媒体就绪/学习白板画面。用户确认两句画面声音正常，以及第2句Mode往返直接播放全部正常；最后只读UI在第1句逐句暂停，照实记录，不伪称自动证明第2句终态。结合Windows既有实际视频+clean轨90分钟证据关闭两端视频项，正式`validation/android-video-device-20261020-01.json`。没有新APK、ASR或设置修改；字幕既有文字流程调用未独立计数，四条历史待确认请求未动。6f57dc9豆包源码补漏仍未进已装包。
 
 - 用户确认新主仓库路径；接续前HEAD为9d19046且干净，旧C:/Users/1/Documents/OMP仍保外层资料/发布包。Rust/Flutter/Android环境分别在D:/Rustlang、D:/flutter、D:/Android/sdk；全局Cargo target为D:/Rustlang/rust-target。不要再从旧zhuju-step运行，不改历史证据里的旧路径。
