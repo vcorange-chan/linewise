@@ -2,7 +2,11 @@
 
 ## 当前接续快照（2026-10-21）
 
-- **Windows程序主动退出崩溃已定向修复，待正式包。** 同一空窗口二进制：右上角X退出0，cancelable exit返回0xc000041d；四种无播放器/音频/视频/解绑视频旧路径均失败。消息循环退出后显式window.Destroy()再CoUninitialize，一处Windows runner改动，CMake增量16.5秒/0，四模式和普通X实际OS均0。完整既有云GUI仅换EXE（58组件中57同），真实媒体冷重开/播放暂停/clean选轨及取消任务终态保留，31708退出0；六张请求原件/派发/队列表摘要不变。peer已停止，旧请求数1只作持久计数，不冒称本轮监听证据。无vendor补丁/强制退出/固定等待；这不是旧正式会话整窗卡死根因结论。见validation/windows-programmatic-exit-20261021-01.json；总57/65不变。
+- **等待云HTTP期间正常关窗的实际组合已补齐。** 固定afb完整独立GUI，先停Queued后项，再停活跃任务至Cancelling，正常X显示正在关闭且进程仍活；受控HTTP返回200后raw原件81B完整保留、两任务Cancelled、OS退出0。原EXE冷重开，独立peer持续监听请求总1，六表行数/逐行SHA不变，再次正常X退出0，peer正常stop0。仅一次814B合成文本回环，无厂商/模型；不称此前正式整窗卡死根因已定。见validation/windows-close-pending-http-20261021-01.json，诊断构建结束已恢复58正式文件，总57/65不增加。
+
+- **Windows afb09ebf正式入口补丁已构建核验交付，已装版本保留。** 标准Windows构建0/源前后干净，Flutter50.5秒、helper增量3.38秒、安装器33.2秒；58文件ZIP逐一同Release，较fe仅EXE/AOT变，FFI1ea5de34与fe同、EXE与已验退出矩阵同。交付C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf，Android沿用fe未新建。后续短HTTP关闭等待组合使用独立诊断，结束后58正式文件及原生成入口配置均恢复；正式d98 EXE/FFI/APK摘要未改，测试lab约3.5GiB数据已清理，PC证据保留。见validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json；57/65不增加。
+
+- **Windows程序主动退出崩溃已定向修复并交付补丁，未安装。** 同一空窗口二进制：右上角X退出0，cancelable exit返回0xc000041d；四种无播放器/音频/视频/解绑视频旧路径均失败。消息循环退出后显式window.Destroy()再CoUninitialize，一处Windows runner改动，CMake增量16.5秒/0，四模式和普通X实际OS均0。完整既有云GUI仅换EXE（58组件中57同），真实媒体冷重开/播放暂停/clean选轨及取消任务终态保留，31708退出0；六张请求原件/派发/队列表摘要不变。peer已停止，旧请求数1只作持久计数，不冒称本轮监听证据。无vendor补丁/强制退出/固定等待；这不是旧正式会话整窗卡死根因结论。见validation/windows-programmatic-exit-20261021-01.json；总57/65不变。
 
 - **Android目标平板布局及云资源项签收，总57/65=87.7%，人工5/5。** 固定ddd85ce独立Profile包59f6be8f，真实SM-X520八阶段同PID；4h合成PCM实际解码/上传460800044B，视频/处理WAV播放并行，取消需等响应退出后原任务Cancelled、后继Completed，raw和一次派发/解码退出证据完整。FGS在upload/wait/cancel，idle0/10/30自动消失；PSS活动最高采样435059KiB，idle30为351656，session_closed317988；关闭会话/worker及生产schema19闭库审计通过，host实际0。仅Profile采样/合成IO负载，不称4h自然识别或Release峰值，400MB不阻塞；正式d98及已交付fe包未改，前三轮工具失败保留。见validation/android-cloud-resource-device-20261021-01.json。
 

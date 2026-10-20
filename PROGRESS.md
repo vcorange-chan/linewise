@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-21 Windows afb09ebf退出补丁已独立交付未安装：标准Windows入口构建0，50.5秒；原生setup helper复用3.38秒，安装器33.2秒。ZIP58文件同产物，仅EXE/AOT较fe变化；Rust DLL摘要与fe相同，EXE与四模式/完整壳退出测试版本相同。包在C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf；Android沿用已交付fe包，不重复构建。旧已装d98和历史包保留，57/65不加。见validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json。
+
 > 2026-10-21 Android目标平板资源补验已通过：同PID八阶段，实际4h合成PCM解码/460.8MB上传与视频播放并行，取消原任务后后继完成、原件保留、前台服务退出，空闲30秒PSS351656KiB（活动观测最大435059KiB），closeSession/worker退出及闭库审计通过。结合既有360/320dp布局，关闭阶段5最后一项，总57/65=87.7%。这是Profile/合成字节负载，非4h自然识别或Release峰值；400MB仍优化目标。见validation/android-cloud-resource-device-20261021-01.json。
 
 > 2026-10-20 fe097aa4两端补丁已构建/核验/独立交付，未安装。新Windows DLL4/0，ZIP58文件全同；Android双FFI更新、其他组件复用、双ABI/16KiB/同开发签名通过；源41项与相关strict保留。见validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json。已装d98、总56/65不变，不代签新真机或下一版本机能力。
