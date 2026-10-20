@@ -248,3 +248,54 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
     drop(held);
     runtime.shutdown().unwrap();
 }
+
+#[test]
+fn snapshot_names_blocking_original_job_without_dispatching_queued_follower() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let empty = invoke(json!({"queue_snapshot": {}}));
+    assert_eq!(empty.get("blocked_by"), Some(&Value::Null));
+    let head = "019a0000-0000-7000-8000-000000000911";
+    let follower = "019a0000-0000-7000-8000-000000000912";
+    let submit = |key: &str, name: &str| {
+        invoke(json!({"queue_submit": {
+            "command": {"subtitle": {"request": {
+                "idempotency_key": key,
+                "source": b"1\n00:00:00,000 --> 00:00:01,000\nUnconfigured fixture.\n".to_vec(),
+                "format": "srt", "language": "en", "media_duration_ms": null
+            }}},
+            "now_ms": 100, "display_name": name
+        }}))
+    };
+    submit(head, "旧任务.mp4");
+    let paused = futures::executor::block_on(handle.wait(head)).unwrap();
+    submit(follower, "新视频.mp4");
+    let snapshot = invoke(json!({"queue_snapshot": {}}));
+    assert_eq!(snapshot["queue_depth"], 1);
+    assert_eq!(
+        snapshot["blocked_by"],
+        json!({
+            "request_id": head, "enqueue_seq": paused.enqueue_seq,
+            "display_name": "旧任务.mp4", "state": paused.state
+        })
+    );
+    let queued = handle.get(follower).unwrap().unwrap();
+    assert_eq!(queued.state, linewise_core::TaskLifecycle::Queued);
+    assert_eq!(queued.stage, None);
+    invoke(json!({"queue_cancel": {
+        "request_id": follower, "expected_revision": queued.revision
+    }}));
+    let snapshot = invoke(json!({"queue_snapshot": {}}));
+    assert_eq!(snapshot["queue_depth"], 0);
+    assert_eq!(snapshot.get("blocked_by"), Some(&Value::Null));
+    assert_eq!(handle.get(head).unwrap().unwrap().revision, paused.revision);
+    runtime.shutdown().unwrap();
+}

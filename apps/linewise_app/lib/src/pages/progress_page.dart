@@ -26,38 +26,6 @@ class ProgressPage extends StatelessWidget {
       children: [
         if (workspace?.queueProcessing == true)
           ProcessingJobsPanel(workspace: workspace!, nav: nav),
-        if (workspace?.queueProcessing == true)
-          for (final job in workspace!.processingJobs)
-            if (job['failure'] case {'details': final Map details})
-              Card(
-                key: ValueKey('provider-failure-${job['request_id']}'),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('任务 ${job['enqueue_seq']} · 服务返回'),
-                      Text(
-                        [
-                          if (details['http_status'] case final int status
-                              when status > 0)
-                            'HTTP $status',
-                          if (details['ws_message_type'] case final String type
-                              when type.isNotEmpty)
-                            'WS 消息：$type',
-                          if (details['vendor_code'] case final String code
-                              when code.isNotEmpty)
-                            code,
-                        ].join(' · '),
-                      ),
-                      SelectableText(details['message'] as String? ?? ''),
-                      if (details['request_id'] case final String requestId
-                          when requestId.isNotEmpty)
-                        SelectableText('服务请求编号：$requestId'),
-                    ],
-                  ),
-                ),
-              ),
         if (workspace?.queueProcessing != true) ...[
           const Text('工序阶段', style: TextStyle(fontSize: 17)),
           if (workspace?.queueProcessing != true &&

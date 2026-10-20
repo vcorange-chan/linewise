@@ -251,6 +251,26 @@ pub struct QueueOverview {
     pub jobs: Vec<ProcessingJobSummary>,
     pub queue_depth: u64,
 }
+impl QueueOverview {
+    /// Explains the existing FIFO wait. This grants no action or exit proof.
+    pub fn blocked_by(&self) -> Option<&ProcessingJobSummary> {
+        if self.queue_depth == 0 {
+            return None;
+        }
+        self.jobs
+            .iter()
+            .filter(|job| !job.state.is_terminal())
+            .min_by_key(|job| job.enqueue_seq)
+            .filter(|job| {
+                matches!(
+                    job.state,
+                    TaskLifecycle::NeedsManual
+                        | TaskLifecycle::AwaitingRetry
+                        | TaskLifecycle::Interrupted
+                )
+            })
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueTransition {
@@ -305,6 +325,72 @@ pub const fn stage_rank(stage: Stage) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn queue_summary(seq: u64, state: TaskLifecycle) -> ProcessingJobSummary {
+        ProcessingJobSummary {
+            display_name: format!("course-{seq}.mp4"),
+            requires_native_runtime: false,
+            request_id: format!("job-{seq}"),
+            operation: ProcessingOperation::Subtitle,
+            enqueue_seq: seq,
+            state,
+            stage: None,
+            revision: 1,
+            generation: 0,
+            cancel_requested: false,
+            created_at_ms: 0,
+            failure: None,
+            allowed_actions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn fifo_blocker_skips_terminal_history_and_uses_enqueue_order() {
+        for state in [
+            TaskLifecycle::NeedsManual,
+            TaskLifecycle::AwaitingRetry,
+            TaskLifecycle::Interrupted,
+        ] {
+            let overview = QueueOverview {
+                jobs: vec![
+                    queue_summary(6, TaskLifecycle::Queued),
+                    queue_summary(1, TaskLifecycle::Cancelled),
+                    queue_summary(5, state),
+                    queue_summary(2, TaskLifecycle::Completed),
+                ],
+                queue_depth: 1,
+            };
+            assert_eq!(overview.blocked_by().unwrap().request_id, "job-5");
+            assert_eq!(overview.blocked_by().unwrap().state, state);
+        }
+    }
+
+    #[test]
+    fn fifo_blocker_does_not_label_normal_progress_or_later_attention_as_blocking() {
+        for state in [
+            TaskLifecycle::Queued,
+            TaskLifecycle::Active,
+            TaskLifecycle::Restoring,
+            TaskLifecycle::Cancelling,
+        ] {
+            let overview = QueueOverview {
+                jobs: vec![
+                    queue_summary(6, TaskLifecycle::NeedsManual),
+                    queue_summary(5, state),
+                    queue_summary(7, TaskLifecycle::Queued),
+                ],
+                queue_depth: 1,
+            };
+            assert!(overview.blocked_by().is_none());
+        }
+        let mut overview = QueueOverview {
+            jobs: vec![queue_summary(5, TaskLifecycle::NeedsManual)],
+            queue_depth: 0,
+        };
+        assert!(overview.blocked_by().is_none());
+        overview.jobs.clear();
+        assert!(overview.blocked_by().is_none());
+    }
+
     #[test]
     fn names_are_unicode_display_metadata_and_terminal_delete_requires_own_exit() {
         assert_eq!(
