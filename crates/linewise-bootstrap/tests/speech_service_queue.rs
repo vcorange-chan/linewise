@@ -532,3 +532,321 @@ mod decode_admission {
         std::fs::remove_dir_all(root).unwrap();
     }
 }
+
+mod doubao_recipe_recovery {
+    use super::*;
+    use linewise_bootstrap::processing_queue::{ProcessingWorker, QueueIngress};
+    use linewise_core::dispatch_audit::{DispatchAuditEntry, DispatchAuditEvent};
+    use linewise_core::ports::CheckpointRepo;
+    use linewise_core::{cachekey::content_hash, execution::Checkpoint, DispatchStep, Subtitle};
+    use linewise_providers::cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind};
+    use serde_json::json;
+    use std::path::{Path, PathBuf};
+
+    struct NoSend(Arc<dyn RawProvider>, Arc<AtomicUsize>);
+    #[async_trait]
+    impl RawProvider for NoSend {
+        fn identity(&self) -> &str {
+            self.0.identity()
+        }
+        fn historical_response_versions(&self) -> Vec<Arc<dyn RawProvider>> {
+            self.0
+                .historical_response_versions()
+                .into_iter()
+                .map(|p| Arc::new(NoSend(p, self.1.clone())) as Arc<dyn RawProvider>)
+                .collect()
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.1.fetch_add(1, Ordering::SeqCst);
+            panic!("saved or unknown response must not dispatch")
+        }
+        fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+            self.0.decode_response_for(request, raw)
+        }
+    }
+    struct TextNoSend(Arc<AtomicUsize>);
+    #[async_trait]
+    impl RawProvider for TextNoSend {
+        fn identity(&self) -> &str {
+            "doubao-recipe-group-fixture"
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            panic!("historical semantic request must not be replaced")
+        }
+    }
+    fn cloud(endpoint: &str, reference: &str) -> Arc<dyn RawProvider> {
+        cloud_asr_provider(
+            CloudAsrConfig {
+                provider: CloudAsrKind::DoubaoStreamingFile,
+                endpoint: endpoint.into(),
+                model: "bigmodel".into(),
+                credential_ref: reference.into(),
+                timeout_ms: 1000,
+            },
+            Arc::new(MemorySecrets::default()),
+        )
+        .unwrap()
+    }
+    fn raw() -> Vec<u8> {
+        let payload = json!({"result":{"utterances":[{"definite":true,"text":"Hello world.",
+            "start_time":0,"end_time":900,"words":[
+            {"text":"Hello","start_time":0,"end_time":300},
+            {"text":" ","start_time":-1,"end_time":-1},
+            {"text":"world.","start_time":400,"end_time":900}]}]}})
+        .to_string();
+        let mut bytes = vec![0x11, 0x93, 0x10, 0];
+        bytes.extend_from_slice(&(-1i32).to_be_bytes());
+        bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(payload.as_bytes());
+        bytes
+    }
+    fn wave(path: &Path) -> Vec<u8> {
+        let mut bytes = b"RIFF".to_vec();
+        bytes.extend_from_slice(&32036u32.to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&16000u32.to_le_bytes());
+        bytes.extend_from_slice(&32000u32.to_le_bytes());
+        bytes.extend_from_slice(&2u16.to_le_bytes());
+        bytes.extend_from_slice(&16u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&32000u32.to_le_bytes());
+        bytes.resize(32044, 0);
+        std::fs::write(path, &bytes).unwrap();
+        bytes
+    }
+    fn root() -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "doubao-recipe-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&path).unwrap();
+        path
+    }
+    fn command(root: &Path, n: u32) -> ProcessingCommand {
+        ProcessingCommand::AudioPcm {
+            request: AudioFileRequest {
+                idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
+                pcm_path: root.join("source.wav"),
+                language: "en".into(),
+            },
+            config: WhisperConfig {
+                runtime: None,
+                executable: "".into(),
+                ffmpeg: "".into(),
+                ffprobe_path: None,
+                model_dir: "".into(),
+                model: "".into(),
+                job_root: root.join("jobs"),
+            },
+        }
+    }
+    fn seed(
+        repo: &dyn CheckpointRepo,
+        provider: &str,
+        bytes: &[u8],
+        response: Option<&[u8]>,
+    ) -> String {
+        let request_hash = content_hash(bytes);
+        let task = content_hash(format!("{provider}:{request_hash}").as_bytes());
+        let mut cp = Checkpoint {
+            task_id: task.clone(),
+            request_hash: request_hash.clone(),
+            step: DispatchStep::Dispatched,
+            response_hash: None,
+        };
+        repo.save(&cp).unwrap();
+        cp.step = DispatchStep::Sent;
+        repo.save(&cp).unwrap();
+        repo.append_dispatch_audit(&DispatchAuditEntry {
+            task_id: task.clone(),
+            request_hash,
+            attempt: 1,
+            event: DispatchAuditEvent::Intent,
+        })
+        .unwrap();
+        if let Some(raw) = response {
+            cp.step = DispatchStep::ResponsePersisted;
+            cp.response_hash = Some(content_hash(raw));
+            repo.save_response(&cp, raw).unwrap();
+        }
+        task
+    }
+    #[test]
+    fn old_raw_and_semantic_replay_keep_original_recipe_and_unknown_never_resends() {
+        for unknown in [false, true] {
+            let root = root();
+            let wave = wave(&root.join("source.wav"));
+            let db = root.join("state.sqlite");
+            let text_calls = Arc::new(AtomicUsize::new(0));
+            let speech_calls = Arc::new(AtomicUsize::new(0));
+            let text = Arc::new(TextNoSend(text_calls.clone()));
+            let current = cloud("ws://127.0.0.1:1/stream", "immutable-key-reference");
+            let old = current.historical_response_versions().pop().unwrap();
+            let old_identity = old.identity().to_owned();
+            let stores = linewise_storage::SqliteStores::open(&db).unwrap();
+            let checkpoints = stores.checkpoints.clone();
+            let mut app = linewise_app::App::new(stores, text.clone());
+            app.replace_services(
+                text.clone(),
+                Some(Arc::new(NoSend(old.clone(), speech_calls.clone()))),
+            );
+            let cmd = command(&root, 9301);
+            let old_ingress = QueueIngress::from_app(&app);
+            let admitted = old_ingress
+                .enqueue(cmd.clone(), 100, &ProcessControl::default())
+                .unwrap();
+            // Exact historical logical ASR request and original empty-word cue
+            // JSON. The response and Sent evidence predate the software upgrade.
+            let request=json!({"operation":"transcribe_audio","audio_path":format!("linewise-local-v1:sha256:{}",content_hash(&wave)),
+                "source_hash":content_hash(&wave),"language":"en"}).to_string().into_bytes();
+            let wire = raw();
+            let asr_task = seed(&*checkpoints, &old_identity, &request, Some(&wire));
+            let subtitle: Subtitle =
+                serde_json::from_slice(&old.decode_response_for(&request, &wire).unwrap()).unwrap();
+            assert!(subtitle.cues[0].words.is_empty());
+            let group=format!(r#"{{"operation":"group_fragments","processing_version":1,"language":"en","cues":{}}}"#,
+                serde_json::to_string(&subtitle.cues).unwrap()).into_bytes();
+            let semantic = seed(
+                &*checkpoints,
+                text.identity(),
+                &group,
+                if unknown {
+                    None
+                } else {
+                    Some(br#"{"groups":[[0]]}"#)
+                },
+            );
+            // In the unknown branch, the original version also began its
+            // business receipt before interruption. Upgrade must retain that
+            // provider binding, not just the file acceptance envelope.
+            let prior_revision = if unknown {
+                let mut old_worker =
+                    ProcessingWorker::open(&old_ingress, "recipe-old-worker".into()).unwrap();
+                let original = old_worker.run_next(&mut app).unwrap().unwrap();
+                assert_eq!(original.state, TaskLifecycle::NeedsManual);
+                Some(original.revision)
+            } else {
+                None
+            };
+            app.replace_services(
+                text.clone(),
+                Some(Arc::new(NoSend(current.clone(), speech_calls.clone()))),
+            );
+            let current_identity = app.processing_provider_identity().to_owned();
+            let ingress = QueueIngress::from_app(&app);
+            let repeated = ingress
+                .enqueue(cmd.clone(), 200, &ProcessControl::default())
+                .unwrap();
+            assert_eq!(repeated.command, admitted.command);
+            let mut worker =
+                ProcessingWorker::open(&ingress, "recipe-upgraded-worker".into()).unwrap();
+            let result = if let Some(revision) = prior_revision {
+                worker.resume(&mut app, cmd.request_id(), revision).unwrap()
+            } else {
+                worker.run_next(&mut app).unwrap().unwrap()
+            };
+            assert_eq!(app.processing_provider_identity(), current_identity);
+            assert_eq!(
+                app.configured_file_speech().unwrap().identity(),
+                current.identity()
+            );
+            if unknown {
+                assert_eq!(
+                    result.state,
+                    TaskLifecycle::NeedsManual,
+                    "{:?}",
+                    result.failure
+                );
+                assert_eq!(
+                    result.failure.as_ref().unwrap().kind,
+                    linewise_core::processing_queue::FailureKind::Ambiguous
+                );
+                let retried = worker
+                    .resume(&mut app, cmd.request_id(), result.revision)
+                    .unwrap();
+                assert_eq!(retried.state, TaskLifecycle::NeedsManual);
+                assert_eq!(
+                    checkpoints.latest(&semantic).unwrap().unwrap().step,
+                    DispatchStep::Sent
+                );
+                assert!(checkpoints.raw_response(&semantic).unwrap().is_none());
+            } else {
+                assert_eq!(
+                    result.state,
+                    TaskLifecycle::Completed,
+                    "{:?}",
+                    result.failure
+                );
+                let receipt: serde_json::Value =
+                    serde_json::from_slice(result.result.as_ref().unwrap()).unwrap();
+                let material = app
+                    .material(receipt["material_id"].as_str().unwrap())
+                    .unwrap()
+                    .unwrap();
+                assert!(material.raw.cues[0].words.is_empty());
+                assert_eq!(material.raw.cues[0].text, "Hello world.");
+                assert_eq!(
+                    ingress
+                        .enqueue(cmd.clone(), 300, &ProcessControl::default())
+                        .unwrap()
+                        .command,
+                    admitted.command
+                );
+            }
+            assert_eq!(checkpoints.raw_response(&asr_task).unwrap(), Some(wire));
+            assert_eq!(speech_calls.load(Ordering::SeqCst), 0);
+            assert_eq!(text_calls.load(Ordering::SeqCst), 0);
+            // New UUID chooses v3, never the historical recipe.
+            let new = ingress
+                .enqueue(command(&root, 9302), 300, &ProcessControl::default())
+                .unwrap();
+            let payload: serde_json::Value = serde_json::from_slice(&new.command.payload).unwrap();
+            assert_eq!(payload["file_speech"]["identity"], current.identity());
+            assert!(new
+                .command
+                .service_identity
+                .contains("cloud-file-asr-v3:doubao"));
+            drop(worker);
+            drop(ingress);
+            drop(app);
+            // Normal cold reopen retains both original receipt/envelope and
+            // current route. Re-enqueue remains byte-identical with no source IO.
+            let mut reopened = assemble(defaults::sqlite(&db, text.clone()).unwrap());
+            reopened.replace_services(
+                text.clone(),
+                Some(Arc::new(NoSend(current, speech_calls.clone()))),
+            );
+            assert_eq!(
+                QueueIngress::from_app(&reopened)
+                    .enqueue(cmd.clone(), 400, &ProcessControl::default())
+                    .unwrap()
+                    .command,
+                admitted.command
+            );
+            // Changing endpoint or credential reference is not recipe compatibility.
+            for (endpoint, reference) in [
+                ("ws://127.0.0.1:2/stream", "immutable-key-reference"),
+                ("ws://127.0.0.1:1/stream", "new-key-reference"),
+            ] {
+                reopened.replace_services(text.clone(), Some(cloud(endpoint, reference)));
+                assert!(QueueIngress::from_app(&reopened)
+                    .enqueue(cmd.clone(), 500, &ProcessControl::default())
+                    .is_err());
+            }
+            assert_eq!(speech_calls.load(Ordering::SeqCst), 0);
+            assert_eq!(text_calls.load(Ordering::SeqCst), 0);
+            drop(reopened);
+            drop(checkpoints);
+            drop(old_ingress);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+}

@@ -49,6 +49,13 @@ impl RawProvider for CancellationGuardProvider {
     fn identity(&self) -> &str {
         self.provider.identity()
     }
+    fn historical_response_versions(&self) -> Vec<Arc<dyn RawProvider>> {
+        self.provider
+            .historical_response_versions()
+            .into_iter()
+            .map(|provider| guard_provider(provider, self.token.clone()))
+            .collect()
+    }
     fn capability(&self) -> DispatchCapability {
         self.provider.capability()
     }

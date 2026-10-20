@@ -59,6 +59,7 @@ pub struct App {
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
     file_speech: Option<Arc<dyn RawProvider>>,
+    file_speech_versions: std::collections::BTreeMap<String, Arc<dyn RawProvider>>,
     service_identity: String,
     events: Arc<contract::EventLog>,
     cancellation: cancellation::CancellationToken,
@@ -77,6 +78,7 @@ impl App {
             stores,
             provider,
             file_speech: None,
+            file_speech_versions: Default::default(),
             service_identity,
             events: Arc::default(),
             cancellation,
@@ -107,6 +109,19 @@ impl App {
             None => provider.identity().to_owned(),
         };
         self.provider = cancellation::guard_provider(provider, self.cancellation.clone());
+        self.file_speech_versions.clear();
+        if let Some(speech) = &file_speech {
+            for version in speech.historical_response_versions() {
+                self.file_speech_versions.insert(
+                    version.identity().to_owned(),
+                    cancellation::guard_provider(version, self.cancellation.clone()),
+                );
+            }
+            self.file_speech_versions.insert(
+                speech.identity().to_owned(),
+                cancellation::guard_provider(speech.clone(), self.cancellation.clone()),
+            );
+        }
         self.file_speech = file_speech
             .map(|speech| cancellation::guard_provider(speech, self.cancellation.clone()));
     }
@@ -115,10 +130,47 @@ impl App {
     }
     /// Execution looks up the admitted identity; it never selects a new route.
     pub fn file_speech_by_identity(&self, identity: &str) -> Option<Arc<dyn RawProvider>> {
-        self.file_speech
-            .as_ref()
-            .filter(|provider| provider.identity() == identity)
-            .cloned()
+        self.file_speech_versions.get(identity).cloned()
+    }
+    /// Only adapter-declared versions of the current configuration appear here.
+    /// Admission snapshots this table; public commands cannot add identities.
+    pub fn file_speech_service_versions(&self) -> std::collections::BTreeMap<String, String> {
+        self.file_speech_versions
+            .keys()
+            .map(|identity| (identity.clone(), self.speech_service_identity(identity)))
+            .collect()
+    }
+    fn speech_service_identity(&self, speech: &str) -> String {
+        let mut identity = self.provider.identity().as_bytes().to_vec();
+        identity.push(0);
+        identity.extend_from_slice(speech.as_bytes());
+        format!("services-v1:{speech}:{}", content_hash(&identity))
+    }
+    /// A claimed historical cloud job uses the original response recipe through
+    /// the entire file envelope / business receipt chain. All business state is
+    /// shared with this App; current route selection is never mutated.
+    pub fn file_speech_execution_context(&self, speech: &str) -> Option<Self> {
+        let file_speech = self.file_speech_by_identity(speech)?;
+        Some(Self {
+            processing_progress: self.processing_progress.clone(),
+            file_context: self.file_context.clone(),
+            stores: StoreBundle {
+                checkpoints: self.stores.checkpoints.clone(),
+                materials: self.stores.materials.clone(),
+                idempotency: self.stores.idempotency.clone(),
+                learning: self.stores.learning.clone(),
+                queue: self.stores.queue.clone(),
+                native_stages: self.stores.native_stages.clone(),
+                asr_chunks: self.stores.asr_chunks.clone(),
+            },
+            provider: self.provider.clone(),
+            file_speech: Some(file_speech),
+            file_speech_versions: self.file_speech_versions.clone(),
+            service_identity: self.speech_service_identity(speech),
+            events: self.events.clone(),
+            cancellation: self.cancellation.clone(),
+            playback: self.playback.clone(),
+        })
     }
     /// Independent admission/status access; never waits for a processing App lock.
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {
@@ -418,5 +470,98 @@ impl App {
             material_id: result.material_id.clone(),
         })?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod speech_recipe_context_tests {
+    use super::*;
+    use linewise_providers::{
+        cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind},
+        config::MemorySecrets,
+        transport::UnconfiguredProvider,
+    };
+    #[test]
+    fn historical_speech_context_shares_every_store_and_runtime_scope_without_changing_route() {
+        let text = Arc::new(UnconfiguredProvider);
+        let mut app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            text.clone(),
+        );
+        let speech = cloud_asr_provider(
+            CloudAsrConfig {
+                provider: CloudAsrKind::DoubaoStreamingFile,
+                endpoint: "ws://127.0.0.1:1/stream".into(),
+                model: "bigmodel".into(),
+                credential_ref: "same-reference".into(),
+                timeout_ms: 1000,
+            },
+            Arc::new(MemorySecrets::default()),
+        )
+        .unwrap();
+        let current = speech.identity().to_owned();
+        let old = speech.historical_response_versions()[0]
+            .identity()
+            .to_owned();
+        app.replace_services(text, Some(speech));
+        let identity = app.processing_provider_identity().to_owned();
+        let context = app.file_speech_execution_context(&old).unwrap();
+        assert_eq!(context.configured_file_speech().unwrap().identity(), old);
+        assert_ne!(context.processing_provider_identity(), identity);
+        assert_eq!(app.configured_file_speech().unwrap().identity(), current);
+        assert_eq!(app.processing_provider_identity(), identity);
+        assert!(Arc::ptr_eq(
+            &app.processing_progress,
+            &context.processing_progress
+        ));
+        assert!(Arc::ptr_eq(&app.file_context, &context.file_context));
+        assert!(Arc::ptr_eq(&app.events, &context.events));
+        assert!(Arc::ptr_eq(&app.playback, &context.playback));
+        assert!(Arc::ptr_eq(
+            &app.stores.checkpoints,
+            &context.stores.checkpoints
+        ));
+        assert!(Arc::ptr_eq(
+            &app.stores.materials,
+            &context.stores.materials
+        ));
+        assert!(Arc::ptr_eq(
+            &app.stores.idempotency,
+            &context.stores.idempotency
+        ));
+        assert!(Arc::ptr_eq(&app.stores.learning, &context.stores.learning));
+        assert!(Arc::ptr_eq(&app.stores.queue, &context.stores.queue));
+        assert!(Arc::ptr_eq(
+            &app.stores.native_stages,
+            &context.stores.native_stages
+        ));
+        assert!(Arc::ptr_eq(
+            &app.stores.asr_chunks,
+            &context.stores.asr_chunks
+        ));
+        context.cancellation_token().cancel();
+        assert!(matches!(app.check_cancelled(), Err(AppError::Cancelled)));
+        app.cancellation_token().reset();
+        assert!(context.check_cancelled().is_ok());
+        let guard = app
+            .enter_file_command("019a0000-0000-7000-8000-000000009001", &"0".repeat(64))
+            .unwrap();
+        assert!(context
+            .enter_file_command("019a0000-0000-7000-8000-000000009002", &"1".repeat(64))
+            .is_err());
+        drop(guard);
+        assert_eq!(
+            app.configured_file_speech()
+                .unwrap()
+                .historical_response_versions()
+                .len(),
+            1
+        );
+        assert!(app
+            .file_speech_execution_context("untrusted-identity")
+            .is_none());
+        drop(context);
+        assert_eq!(app.processing_provider_identity(), identity);
+        assert_eq!(app.configured_file_speech().unwrap().identity(), current);
     }
 }

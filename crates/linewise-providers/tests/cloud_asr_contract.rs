@@ -660,16 +660,12 @@ fn doubao_identity_versions_resampling_without_breaking_saved_raw_decoding() {
     );
     let reader = cloud_asr_provider(spec, Arc::new(MemorySecrets::default())).unwrap();
     assert_ne!(reader.identity(), old_identity);
-    assert!(
-        reader
-            .identity()
-            .starts_with("cloud-file-asr-v2:doubao:bigmodel:")
-    );
-    assert!(
-        reader
-            .identity()
-            .contains(linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID)
-    );
+    assert!(reader
+        .identity()
+        .starts_with("cloud-file-asr-v3:doubao:bigmodel:"));
+    assert!(reader
+        .identity()
+        .contains(linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID));
     assert!(reader.identity().contains("round-clamp-i16le-v1"));
     let missing_source = json!({"operation":"transcribe_audio",
         "audio_path":"unavailable-old-source.wav","source_hash":"0".repeat(64),
@@ -1012,4 +1008,122 @@ fn doubao_partial_then_error_returns_exact_terminal_wire_without_restarting() {
     // App/executor maps this typed post-save decode failure to Ambiguous. This
     // test does not claim the intermediate partial frame was durably saved.
     server.join().unwrap();
+}
+
+#[test]
+fn doubao_spacing_recipe_keeps_acoustic_words_and_legacy_recipe_bytes() {
+    let reader = provider(config(
+        CloudAsrKind::DoubaoStreamingFile,
+        "ws://127.0.0.1:1/stream".into(),
+    ));
+    let legacy = reader.historical_response_versions().pop().unwrap();
+    assert!(legacy
+        .identity()
+        .starts_with("cloud-file-asr-v2:doubao:bigmodel:"));
+    assert!(legacy.historical_response_versions().is_empty());
+    let input = json!({"operation":"transcribe_audio", "audio_path":"missing.wav",
+        "source_hash":"0".repeat(64), "language":"en"})
+    .to_string()
+    .into_bytes();
+    let decode = |middle: serde_json::Value, provider: &dyn RawProvider| {
+        let payload = json!({"result":{"utterances":[{"definite":true,"text":"Hello world.",
+            "start_time":0,"end_time":900,"words":[
+                {"text":"Hello","start_time":0,"end_time":300}, middle,
+                {"text":"world.","start_time":400,"end_time":900}]}]}})
+        .to_string();
+        let mut frame = vec![0x11, 0x93, 0x10, 0];
+        frame.extend_from_slice(&(-1i32).to_be_bytes());
+        frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        frame.extend_from_slice(payload.as_bytes());
+        let subtitle: Subtitle =
+            serde_json::from_slice(&provider.decode_response_for(&input, &frame).unwrap()).unwrap();
+        assert_eq!(subtitle.cues[0].text, "Hello world.");
+        subtitle
+    };
+    for whitespace in [" ", "\t", "\u{2003}"] {
+        let item = json!({"text":whitespace,"start_time":-1,"end_time":-1});
+        let current = decode(item.clone(), &*reader);
+        assert_eq!(current.cues[0].words.len(), 2);
+        assert_eq!(current.cues[0].words[1].start_ms, 400);
+        assert!(decode(item, &*legacy).cues[0].words.is_empty());
+    }
+    for bad in [
+        json!({"text":"missing","start_time":-1,"end_time":-1}),
+        json!({"text":"","start_time":-1,"end_time":-1}),
+        json!({"text":null,"start_time":-1,"end_time":-1}),
+        json!({"text":" ","start_time":-1,"end_time":0}),
+        json!({"text":" ","start_time":-2,"end_time":-2}),
+        json!({"text":"bad","start_time":200,"end_time":500}),
+    ] {
+        assert!(decode(bad, &*reader).cues[0].words.is_empty());
+    }
+    for kind in [CloudAsrKind::OpenAiWhisper, CloudAsrKind::ElevenLabs] {
+        assert!(
+            provider(config(kind, "https://example.invalid/transcribe".into()))
+                .historical_response_versions()
+                .is_empty()
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires explicitly supplied private saved wire; no network or inference"]
+fn doubao_saved_private_spacing_wire_keeps_words_and_preserves_shared_coverage_fallback() {
+    let path = std::env::var_os("LINEWISE_DOUBAO_SAVED_WIRE").expect("saved wire path required");
+    let bytes = std::fs::read(&path).unwrap();
+    let digest = content_hash(&bytes);
+    let reader = provider(config(
+        CloudAsrKind::DoubaoStreamingFile,
+        "ws://127.0.0.1:1/stream".into(),
+    ));
+    let legacy = reader.historical_response_versions().pop().unwrap();
+    let request = json!({"operation":"transcribe_audio","audio_path":"unavailable.wav",
+        "source_hash":"0".repeat(64),"language":"en"})
+    .to_string()
+    .into_bytes();
+    let current: Subtitle =
+        serde_json::from_slice(&reader.decode_response_for(&request, &bytes).unwrap()).unwrap();
+    let old: Subtitle =
+        serde_json::from_slice(&legacy.decode_response_for(&request, &bytes).unwrap()).unwrap();
+    assert_eq!(current.cues.len(), 2);
+    assert_eq!(
+        current.cues.iter().map(|c| c.words.len()).sum::<usize>(),
+        49
+    );
+    assert_eq!(old.cues.iter().map(|c| c.words.len()).sum::<usize>(), 0);
+    for (new, old) in current.cues.iter().zip(&old.cues) {
+        assert_eq!(
+            (&new.text, new.start_ms, new.end_ms),
+            (&old.text, old.start_ms, old.end_ms)
+        );
+    }
+    let groups: Vec<Vec<usize>> = (0..current.cues.len()).map(|i| vec![i]).collect();
+    let grouped = linewise_core::segment_cues(&current.cues, &groups).unwrap();
+    let sentences = linewise_core::resegment(&current.cues, &grouped).unwrap();
+    let retained = sentences.iter().map(|s| s.words.len()).sum::<usize>();
+    // This real source has one apostrophe contraction split into two timed
+    // words. The existing exact lexical coverage check deliberately declines
+    // that cue; spacing normalization must not weaken this separate gate.
+    assert_eq!(retained, 17);
+    assert!(sentences
+        .iter()
+        .any(|sentence| sentence.raw_text == current.cues[0].text && sentence.words.is_empty()));
+    assert_eq!(
+        sentences
+            .iter()
+            .filter(|sentence| sentence.words.is_empty())
+            .count(),
+        1
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    let report = json!({"wire_sha256":digest,"wire_bytes":bytes.len(),"cues":current.cues.len(),
+        "legacy_words":0,"current_words":49,"shared_sentences":sentences.len(),
+        "shared_words":retained,"shared_degraded_cues":1,
+        "separate_mismatch_category":"apostrophe_contraction_split_into_two_words",
+        "cue_text_and_times_unchanged":true,
+        "wire_unchanged":true,"provider_requests":0,"model_inference":0});
+    if let Some(output) = std::env::var_os("LINEWISE_DOUBAO_SAVED_PROOF") {
+        std::fs::write(output, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+    }
+    println!("{}", report);
 }
