@@ -1,0 +1,307 @@
+{
+  "date": "2026-10-21",
+  "status": "passed_isolated_profile_long_cloud_transport_playback_cancel_and_resource_observation",
+  "scope": "Actual SM-X520 complete Profile App with real Flutter shell/controller/Rust/Android decoder/MediaKit and real ElevenLabs file adapter targeting same-process loopback. Four-hour repeated-tone bytes test IO/resources; not natural-speech recognition quality.",
+  "fixed_build": {
+    "source": "ddd85ce85045fb220ed196b3daa97a7eb12062be",
+    "source_head_unchanged_after_build": true,
+    "build_actual_exit": 0,
+    "build_mode": "profile",
+    "application_id": "dev.linewise.linewise_app.cloudmemory",
+    "dart_entrypoint": {
+      "sha256": "c709a9e2361ac27c43129668af183fd9f5cbd5065cb68021d304c7f5bb922843",
+      "path": "tool/android_cloud_memory.dart"
+    },
+    "apk_sha256": "59f6be8ff61a59f1887f37736f633d4d0c427f3e738dfab45f06412d730a86c4",
+    "build_proof": {
+      "path": "target/cloud-client-memory-20261021-04/android-build.json",
+      "bytes": 604,
+      "sha256": "016734f82889b5f22cbb0fcd55acc05fb4f2472cea1c2b49c3a2dbb02fe2b439"
+    },
+    "actual_activity": "dev.linewise.linewise_app.MainActivity",
+    "actual_service": "dev.linewise.linewise_app.NativeMediaService"
+  },
+  "isolation": {
+    "formal_installed_release": "d98d7b57",
+    "formal_app_replaced": false,
+    "formal_user_database_read_or_written": false,
+    "independent_package": "dev.linewise.linewise_app.cloudmemory",
+    "previous_run_verified_terminal_session_closed_worker_exited": true,
+    "only_closed_lab_package_force_stopped_before_install": true,
+    "install_r_reported_success": true,
+    "old_run_directories_preserved": true,
+    "fresh_run_id": "cloud-20261021-04",
+    "known_device_staging_source": "/data/local/tmp/omp-cloud-memory-20261020-01/",
+    "no_source_edits_or_sdk_build_in_device_run": true
+  },
+  "inputs": {
+    "pcm": {
+      "path": "target/cloud-client-memory-20261020-01/four-hours-tone-pcm16.wav",
+      "kind": "Physically written repeated 880 Hz tone, not natural speech or sparse file",
+      "bytes": 460800044,
+      "frames": 230400000,
+      "sample_rate_hz": 16000,
+      "channels": 1,
+      "sample_width_bits": 16,
+      "duration_ms": 14400000,
+      "sha256": "30c3adb61636da11cb317b7f4708f4212f6b40b6e5d522ca65c03ff59d3f8a19"
+    },
+    "video": {
+      "path": "target/cloud-client-memory-20261020-01/video-clock-h264-repeated-61s.mp4",
+      "bytes": 1658770,
+      "duration_seconds": 61.00887,
+      "codec": "H264 160x90/AAC repeated frames",
+      "sha256": "ecc98b08b940ddb78832c332e29f600d868f051495560a5af84bd4ed3757eb19",
+      "aac_and_declared_pcm_same_sample_source_claimed": false
+    }
+  },
+  "device": {
+    "model": "SM-X520",
+    "api": "36"
+  },
+  "same_process": {
+    "pid": "7616",
+    "linux_start_token": "108271126",
+    "all_eight_before_after_identities_match": true,
+    "sampling_unknown_reasons": []
+  },
+  "execution": {
+    "host_actual_exit": 0,
+    "host_finished_utc": "2026-10-20T14:45:09.192316+00:00",
+    "all_eight_phases_captured": true,
+    "actual_study_controls": "Play/pause/rate; native audio clock advanced, native pause confirmed, speed 1.25 and real video track present",
+    "player_volume_zero": true,
+    "device_system_volume_changed": false,
+    "actual_progress_stop_button": true,
+    "cancel_ack_did_not_release_slot": true,
+    "provider_response_held_until_cancelling_observed": true,
+    "original_cancelled": true,
+    "follower_completed": true,
+    "follower_zero_http_is_legal": "Complete simple TXT finished in the shared deterministic Rust path; no model request required",
+    "post_cancel_playback_verified": true,
+    "rust_session_closed": true,
+    "worker_exit_authority": "Successful actual Rust closeSession receipt, not cancellation/FGS/host ACK",
+    "worker_exit_confirmed": true,
+    "native_player_async_destructor_exit_claimed": false,
+    "lab_flutter_process_os_exit_claimed": false,
+    "app_errors": [],
+    "player_errors": []
+  },
+  "transport": {
+    "asr_requests": 1,
+    "follower_requests": 0,
+    "multipart_bytes": 460801083,
+    "maximum_stream_chunk_bytes": 20585595,
+    "multipart_sha256": "05ada9216f613cbcb071595c5bef5a5baebf56a2af7edb585fe5e24216770c72",
+    "upload_complete": true,
+    "response_released": true,
+    "response_returned": true,
+    "errors": []
+  },
+  "closed_database_audit": {
+    "task_count": 4,
+    "original_cancelled": true,
+    "follower_completed": true,
+    "returned_raw_sha256": "fbc8978cc81908e726241d05445eb935e9b7c9ae3ae0066df3f051fdf1ac42ce",
+    "cloud_dispatches": 1,
+    "cloud_attempts": [
+      1
+    ],
+    "native_stages": [
+      {
+        "record_sha256": "5a751d187d1fa82ec569b7de2af8c3fa9fb293bbc498c15d3d85fe4a664acf28",
+        "operation": "decode",
+        "stop_present": true,
+        "artifact": {
+          "path": "/data/data/dev.linewise.linewise_app.cloudmemory/files/android-cloud-memory/cloud-20261021-04/speech/native/7616-1792507434451922227-0/decoded.wav",
+          "sha256": "30c3adb61636da11cb317b7f4708f4212f6b40b6e5d522ca65c03ff59d3f8a19",
+          "byte_len": 460800044
+        }
+      }
+    ],
+    "local_asr_plans": 0,
+    "db_wal_sha256": {
+      "linewise.sqlite": "7091428eec23c6dfb268ec1d9c4390c3f8d4b275a1b339b717873a1b661c4b3c"
+    }
+  },
+  "phases": [
+    {
+      "phase": "baseline",
+      "pss_kib": 380474,
+      "rss_kib": 491768,
+      "native_foreground_service_present": false,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/001-baseline"
+    },
+    {
+      "phase": "upload_playing",
+      "pss_kib": 422139,
+      "rss_kib": 536532,
+      "native_foreground_service_present": true,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/002-upload_playing"
+    },
+    {
+      "phase": "waiting_playing",
+      "pss_kib": 431670,
+      "rss_kib": 531068,
+      "native_foreground_service_present": true,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/003-waiting_playing"
+    },
+    {
+      "phase": "cancelling",
+      "pss_kib": 435059,
+      "rss_kib": 534488,
+      "native_foreground_service_present": true,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/004-cancelling"
+    },
+    {
+      "phase": "idle_0",
+      "pss_kib": 349035,
+      "rss_kib": 446140,
+      "native_foreground_service_present": false,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/005-idle_0"
+    },
+    {
+      "phase": "idle_10",
+      "pss_kib": 350590,
+      "rss_kib": 447744,
+      "native_foreground_service_present": false,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/006-idle_10"
+    },
+    {
+      "phase": "idle_30",
+      "pss_kib": 351656,
+      "rss_kib": 448848,
+      "native_foreground_service_present": false,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/007-idle_30"
+    },
+    {
+      "phase": "session_closed",
+      "pss_kib": 317988,
+      "rss_kib": 417472,
+      "native_foreground_service_present": false,
+      "observation_unavailable_reasons": [],
+      "evidence_directory": "target/cloud-client-memory-20261021-04/android-run/008-session_closed"
+    }
+  ],
+  "resource_summary": {
+    "unit": "Android dumpsys kB (KiB)",
+    "pss_observed_min_kib": 317988,
+    "pss_observed_max_kib": 435059,
+    "rss_observed_min_kib": 417472,
+    "rss_observed_max_kib": 536532,
+    "baseline_pss_kib": 380474,
+    "largest_active_pss_kib": 435059,
+    "idle_30_pss_kib": 351656,
+    "active_to_idle_30_pss_drop_kib": 83403,
+    "idle_30_minus_baseline_pss_kib": -28818,
+    "closed_pss_kib": 317988,
+    "foreground_service_absent_at_idle_0_10_30_and_session_closed": true,
+    "foreground_service_present_during_upload_wait_and_cancellation": true,
+    "return_to_baseline_required": false,
+    "400_mb_is_optimization_target_not_release_blocker": true,
+    "default_release_memory_peak_measured": false,
+    "continuous_high_water_or_leak_freedom_claimed": false,
+    "raw_host_summary": {
+      "unit": "Android dumpsys kB",
+      "gates": "No 400 MB or return-to-baseline requirement",
+      "scope": "Profile milestone samples, not a process high-water measurement",
+      "total_pss": {
+        "baseline": 380474,
+        "largest_observed_active": 435059,
+        "idle_30": 351656,
+        "idle_30_minus_baseline": -28818,
+        "observed_drop_from_active": 83403
+      },
+      "total_rss": {
+        "baseline": 491768,
+        "largest_observed_active": 536532,
+        "idle_30": 448848,
+        "idle_30_minus_baseline": -42920,
+        "observed_drop_from_active": 87684
+      }
+    }
+  },
+  "retained_prior_failures_and_corrections": [
+    {
+      "run": "cloud-20261020-01",
+      "result": "Failed before ASR: stale disabled rate widget and absent report cat diagnostics parsed as JSON; session/worker successfully closed.",
+      "correction": "Wait for frame after play/rate actions; optional existence checks do not parse missing-file diagnostics.",
+      "evidence": "validation/cloud-client-memory-driver-fix-20261021-01.json"
+    },
+    {
+      "run": "cloud-20261021-02",
+      "result": "Baseline captured, but legacy adb exec-in returned 0 without creating ACK; app timed out and closed, ASR count0.",
+      "correction": "Joined adb shell -T run-as/sh command writes small JSON with noclobber; actual86-byte write/read/SHA roundtrip passed.",
+      "evidence": "validation/cloud-client-memory-host-exit-fix-20261021-01.json"
+    },
+    {
+      "run": "cloud-20261021-03",
+      "result": "Decode/full upload/play/pause/rate/cancelled slot/Cancelled+Completed passed; diagnostic wrongly required follower HTTP count1 and stopped before idle observations.",
+      "correction": "Allow follower0 or1; still require ASR1/returned response/no errors and exact job terminal states.",
+      "evidence": "target/cloud-client-memory-20261021-03/android-run/app-report.json"
+    },
+    {
+      "probe": "Third-run closed-DB preflight",
+      "result": "Real schema exposed wrong dispatch audit name; real binary copy exposed Windows shell newline conversion; lexical private-directory aliases and an attempted readlink-string equality also failed.",
+      "correction": "Use actual dispatch_attempt_audit; tests apply production migrations0001..0019; existence via shell but content via binary exec-out; only fixed lab /data/data and /data/user/0 alias accepted with actual same dev/inode and source/artifact SHA checks.",
+      "retained_failure_evidence": [
+        "target/cloud-client-memory-20261021-03/android-db-preflight/preflight.json",
+        "target/cloud-client-memory-20261021-03/android-db-preflight-02/preflight.json",
+        "target/cloud-client-memory-20261021-03/android-db-preflight-03.json"
+      ],
+      "actual_third_run_db_only_pass": "target/cloud-client-memory-20261021-03/android-db-preflight-04.json",
+      "host_tests_after_corrections": {
+        "passed": 11,
+        "actual_exit": 0,
+        "python_compile_actual_exit": 0,
+        "dart_entry_analysis_actual_exit": 0
+      }
+    }
+  ],
+  "acceptance_limits": {
+    "new_real_vendor_requests": 0,
+    "local_model_inferences": 0,
+    "real_four_hour_natural_recognition_quality_claimed": false,
+    "new_human_listening_claimed": false,
+    "not_all_android_devices_or_phones": true,
+    "no_industrial_millisecond_or_400_mb_gate": true,
+    "old_unrelated_windows_hang_root_cause_fixed_claimed": false,
+    "previous_failed_runs_rewritten_as_pass": false,
+    "checkpoint_recommendation": "Supports PROGRESS #54 current target SM-X520 layout+cloud-resource scope when combined with existing360/320dp actual layout evidence; root owns checklist update. Local/offline/TXT deferred portions remain open."
+  },
+  "evidence": [
+    {
+      "path": "target/cloud-client-memory-20261021-04/android-device-prepare.json",
+      "bytes": 1085,
+      "sha256": "b9c5bdc12462c1b87c899c2453488fc2586639c2d1ce0f42354517f848f6c609"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/android-host-exit.json",
+      "bytes": 203,
+      "sha256": "a692fdb995a846a5abaca5429b4f0f04fc8c1c8657fc0c9b0689d26c1569e6ef"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/android-host.log",
+      "bytes": 372,
+      "sha256": "3850b6b5923cfaa6a1f2720dab631a40368a01bf809473230f22c14ed2f3507a"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/android-run/host.json",
+      "bytes": 15144,
+      "sha256": "dcd11a125b82fc22bb9a030d519f72679f43313157332bf4a24da564374294be"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/android-run/app-report.json",
+      "bytes": 5447,
+      "sha256": "dd6fa560c93b838be5c19d8a9fee6f4c536c07dd2fa8ea20989c3a14cf78f4a8"
+    }
+  ],
+  "layout_evidence": "validation/android-compact-a709-20261020-01.json"
+}

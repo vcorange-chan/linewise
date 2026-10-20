@@ -1,5 +1,9 @@
 # OMP 开发交接记录
 
+## 当前接续快照（2026-10-21）
+
+- **Android目标平板布局及云资源项签收，总57/65=87.7%，人工5/5。** 固定ddd85ce独立Profile包59f6be8f，真实SM-X520八阶段同PID；4h合成PCM实际解码/上传460800044B，视频/处理WAV播放并行，取消需等响应退出后原任务Cancelled、后继Completed，raw和一次派发/解码退出证据完整。FGS在upload/wait/cancel，idle0/10/30自动消失；PSS活动最高采样435059KiB，idle30为351656，session_closed317988；关闭会话/worker及生产schema19闭库审计通过，host实际0。仅Profile采样/合成IO负载，不称4h自然识别或Release峰值，400MB不阻塞；正式d98及已交付fe包未改，前三轮工具失败保留。见validation/android-cloud-resource-device-20261021-01.json。
+
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
 - **云主链长输入/并行播放/取消资源工具已准备，尚未构建运行。** 两端新入口均独立资料，Android另用仅Profile的独立包ID，正式d98及已交付fe包不动；4h合成PCM460.8MB只测解码上传负载，不签识别质量。Android host7/0、Windows peer4/0及真实tiny handler冒烟0、平台回归23/0/1环境skip、两端分析0；锁定依赖版本/SHA未变，播放器新增默认false的单播放器静音参数。系统采样器独立短进程6样本/实际退出自检0。见validation/cloud-client-memory-preparation-20261020-01.json。400MB非阻塞，本机模型仍延期，56/65和人工5/5不加。
