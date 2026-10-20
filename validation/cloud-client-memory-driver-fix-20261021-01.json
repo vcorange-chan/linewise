@@ -1,0 +1,11 @@
+{
+ "status":"diagnostic_driver_fixed_pending_rerun",
+ "previous_source":"6dc3f7cf9f093515cb44f68ccb9379c80ceb6f82",
+ "first_build":{"windows_actual_exit":0,"windows_seconds":58.4,"android_actual_exit":0,"android_seconds":199.0,"profile_package":"dev.linewise.linewise_app.cloudmemory","apk_sha256":"90caa9acbf4141f806603920036276d15904d8783cce1b49811f181368fc5f71","signature":"90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c","source_clean_after":true},
+ "package_checks":{"actual_activity":"dev.linewise.linewise_app.MainActivity","actual_service":"dev.linewise.linewise_app.NativeMediaService","elf_libraries_16k":10,"zipalign_actual_exit":0,"media_and_ctc_checks_actual_exit":0,"rust_source_diff_vs_fe_release":"empty","ffi_bytes_equal_to_release":false,"profile_differences":"AOT, Flutter engine, Dart JNI, rebuilt FFI and extra VM-service library; not claimed byte-identical to Release"},
+ "retained_probe_failures":["Initial archive comparison assumed Profile has identical native members to Release and failed at extra VM service library","Second archive comparison also found rebuilt FFI and Profile Dart JNI differences; hashes retained, no product defect inferred"],
+ "first_device_run":{"host_actual_exit":1,"app_terminal":true,"scope_completed":false,"app_error":"Actual rate control missing","host_error":"Absent private report diagnostic parsed as JSON","asr_requests":0,"session_closed":true,"worker_exit_confirmed_by_close_session":true,"evidence":"target/cloud-client-memory-20261020-01/android-run","cleanup":"Only independent diagnostic process stopped after successful Rust close; formal app untouched"},
+ "fixes":["Optional private report/WAL reads return empty only for explicit not-created exit; real errors remain failures; unmodified binary bytes preserved","Both diagnostic tools wait for a rebuilt frame after actual playback and rate actions; richer failure context"],
+ "checks":{"host_tests_passed":9,"host_actual_exit":0,"python_compile_actual_exit":0,"both_tool_analysis_actual_exit":0},
+ "other_state":{"formal_windows_build_output_restored_from_fe_archive_files":58,"frozen_diagnostic_copy_preserved":true,"windows_peer_bound_to":"127.0.0.1:63841","real_vendor_requests":0,"model_inferences":0,"progress":"56/65 unchanged"}
+}

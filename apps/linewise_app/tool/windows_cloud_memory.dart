@@ -322,6 +322,7 @@ class _MemoryRun {
     await invokeActualButton(capture, const ValueKey('play-pause'));
     await waitIdle(c);
     await player.flushCommands();
+    await frame();
   }
 
   Future<void> verifyClock() async {
@@ -489,9 +490,12 @@ class _MemoryRun {
     visit(capture.currentContext! as Element);
     mediaCheck(
       rates.length == 1 && rates.single.onChanged != null,
-      'Actual study rate control missing',
+      'Actual study rate control missing: '
+      'count=${rates.length}, ready=${c.ready}, busy=${c.busy}, '
+      'enabled=${rates.length == 1 && rates.single.onChanged != null}',
     );
     rates.single.onChanged!(1.25);
+    await frame();
     await waitIdle(c);
     await player.flushCommands();
     mediaCheck(

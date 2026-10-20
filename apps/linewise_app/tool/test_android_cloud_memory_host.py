@@ -6,10 +6,39 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from android_cloud_memory_host import (
-    Captures, PHASES, PACKAGE, digest, memory_summary, verify_closed_db, verify_phase_facts,
+    Captures, Device, PHASES, PACKAGE, digest, memory_summary, verify_closed_db, verify_phase_facts,
 )
+
+
+class PrivateReadTests(unittest.TestCase):
+    def test_missing_optional_file_is_empty_and_existing_bytes_are_unchanged(self):
+        device = Device("unused-adb", "offline")
+        for path in ["files/fresh/milestone-request.json", "files/fresh/report.json", "files/fresh/linewise.sqlite-wal"]:
+            with self.subTest(path=path), patch.object(device, "call", return_value=b"") as call:
+                device.last_result = {"returncode": 44, "stderr": ""}
+                self.assertEqual(device.private(path, check=False), b"")
+                args = call.call_args.args
+                self.assertEqual(args[:2], ("shell", "-T"))
+                self.assertIn("exit 44", args[2])
+                self.assertIn(PACKAGE, args[2])
+        binary = b'\x00\xff\r\n{"phase":"baseline"}'
+        with patch.object(device, "call", return_value=binary):
+            device.last_result = {"returncode": 0, "stderr": ""}
+            self.assertEqual(device.private("files/fresh/report.json", check=False), binary)
+
+    def test_optional_read_does_not_suppress_adb_or_cat_failure(self):
+        device = Device("unused-adb", "offline")
+        for code, error in [(1, "device offline"), (45, "not a regular file"), (13, "Permission denied")]:
+            with self.subTest(code=code), patch.object(device, "call", return_value=b"cat: read failed"):
+                device.last_result = {"returncode": code, "stderr": error}
+                with self.assertRaisesRegex(RuntimeError, "Private file read failed"):
+                    device.private("files/fresh/report.json", check=False)
+        with patch.object(device, "call", side_effect=RuntimeError("Device operation failed")):
+            with self.assertRaisesRegex(RuntimeError, "Device operation failed"):
+                device.private("files/fresh/report.json")
 
 
 class CaptureTests(unittest.TestCase):

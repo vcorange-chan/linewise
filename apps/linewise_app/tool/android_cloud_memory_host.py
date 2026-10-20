@@ -45,7 +45,20 @@ def digest(data: bytes) -> str:
 class Device(MediaDevice):
     """The inherited runner is reused; private reads/writes target only this ID."""
     def private(self, path: str, check: bool = True) -> bytes:
-        return self.call("exec-out", shlex.join(["run-as", PACKAGE, "cat", path]), check=check)
+        if check:
+            return self.call("exec-out", shlex.join(["run-as", PACKAGE, "cat", path]))
+        # shell -T preserves bytes and the remote exit status. exec-out can put
+        # cat's missing-file diagnostic on stdout without a useful exit code.
+        quoted = shlex.quote(path)
+        command = (f"if [ -f {quoted} ]; then cat {quoted}; "
+                   f"elif [ ! -e {quoted} ]; then exit 44; else exit 45; fi")
+        data = self.call("shell", "-T", shlex.join(["run-as", PACKAGE, "sh", "-c", command]), check=False)
+        code = self.last_result["returncode"]
+        if code == 44:
+            return b""  # Expected not-yet-created milestone/report or absent WAL.
+        if code:
+            raise RuntimeError(f"Private file read failed ({code}): {self.last_result['stderr'][:400]}")
+        return data
 
     def publish(self, path: str, data: bytes) -> None:
         command = "set -C; cat > " + shlex.quote(path)

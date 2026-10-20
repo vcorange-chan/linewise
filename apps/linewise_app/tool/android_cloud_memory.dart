@@ -379,6 +379,7 @@ Future<void> main() async {
       await invokeActualButton(capture, const ValueKey('play-pause'));
       await waitIdle(c);
       await rawPlayer.flushCommands();
+      await frame();
     }
 
     Future<Map<String, dynamic>> exercisePlayback() async {
@@ -411,9 +412,12 @@ Future<void> main() async {
       findRate(capture.currentContext! as Element);
       mediaCheck(
         rates.length == 1 && rates.single.onChanged != null,
-        'Actual rate control missing',
+        'Actual rate control missing: count=${rates.length}, '
+        'ready=${c.ready}, busy=${c.busy}, '
+        'enabled=${rates.where((rate) => rate.onChanged != null).length}',
       );
       rates.single.onChanged!(1.25);
+      await frame();
       await waitIdle(c);
       await rawPlayer.flushCommands();
       final before = await rawPlayer.readAudioClockMs();
