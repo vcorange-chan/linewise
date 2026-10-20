@@ -2,12 +2,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show AppExitType, AppExitResponse;
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:linewise_app/src/rust/frb_generated.dart';
+import 'package:linewise_app/src/rust/api/session.dart' as native;
 import 'package:linewise_app/src/shell/nav_model.dart';
 import 'package:linewise_app/src/shell/shell_scaffold.dart';
 import 'package:linewise_app/src/theme.dart';
@@ -128,7 +129,21 @@ Future<void> main() async {
     ),
     onInvalidate: () => controller.invalidateDevicePlayback(),
   );
-  final api = NativeWorkspaceApi(platformIsAndroid: false);
+  final api = NativeWorkspaceApi(
+    platformIsAndroid: false,
+    closeNativeSession: () async {
+      await appendReceipt(receipts, {
+        'event': 'native_session_close_begin',
+        'pid': pid,
+      });
+      await native.closeSession();
+      await appendReceipt(receipts, {
+        'event': 'native_session_closed',
+        'pid': pid,
+        'authority': 'successful Rust closeSession receipt',
+      });
+    },
+  );
   controller = WorkspaceController(
     api: api,
     root: root,
@@ -190,10 +205,12 @@ Future<void> main() async {
       final response = await ServicesBinding.instance.exitApplication(
         AppExitType.cancelable,
       );
-      mediaCheck(
-        response == AppExitResponse.exit,
-        'Normal shell close was vetoed',
-      );
+      await appendReceipt(receipts, {
+        'event': 'exit_application_response',
+        'pid': pid,
+        'response': response.name,
+        'scope': 'Diagnostic platform response only; host confirms bound PID exit and exit code',
+      });
     } catch (error, stack) {
       await mediaAtomicJson(File('${root.path}/gui-error.json'), {
         'error': '$error',

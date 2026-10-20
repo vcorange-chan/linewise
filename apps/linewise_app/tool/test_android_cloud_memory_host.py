@@ -29,6 +29,22 @@ class PrivateReadTests(unittest.TestCase):
             device.last_result = {"returncode": 0, "stderr": ""}
             self.assertEqual(device.private("files/fresh/report.json", check=False), binary)
 
+    def test_publish_uses_one_quoted_remote_shell_and_preserves_noclobber(self):
+        device = Device("unused-adb", "offline")
+        payload = b'{"status":"captured","message":"small JSON"}'
+        with patch.object(device, "call", return_value=b"") as call:
+            device.publish("files/fresh/milestone-ack-1-test.json", payload)
+            self.assertEqual(call.call_args.args[:2], ("shell", "-T"))
+            command = call.call_args.args[2]
+            import shlex
+            parts = shlex.split(command)
+            self.assertEqual(parts[:4], ["run-as", PACKAGE, "sh", "-c"])
+            self.assertEqual(parts[4], "set -C; cat > files/fresh/milestone-ack-1-test.json")
+            self.assertEqual(call.call_args.kwargs, {"data": payload})
+        with patch.object(device, "call", side_effect=RuntimeError("File exists")):
+            with self.assertRaisesRegex(RuntimeError, "File exists"):
+                device.publish("files/fresh/milestone-ack-1-test.json", payload)
+
     def test_optional_read_does_not_suppress_adb_or_cat_failure(self):
         device = Device("unused-adb", "offline")
         for code, error in [(1, "device offline"), (45, "not a regular file"), (13, "Permission denied")]:

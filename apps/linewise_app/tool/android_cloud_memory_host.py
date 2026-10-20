@@ -62,7 +62,7 @@ class Device(MediaDevice):
 
     def publish(self, path: str, data: bytes) -> None:
         command = "set -C; cat > " + shlex.quote(path)
-        self.call("exec-in", "run-as", PACKAGE, "sh", "-c", shlex.quote(command), data=data)
+        self.call("shell", "-T", shlex.join(["run-as", PACKAGE, "sh", "-c", command]), data=data)
 
 
 class Captures:

@@ -51,7 +51,7 @@ try {
   $summary = @{ identity=$identity; samples=$count; elapsed_seconds=$watch.Elapsed.TotalSeconds;
     observed_private_max_bytes=$observedPrivateMax; observed_working_max_bytes=$observedWorkingMax;
     os_reported_peak_working_set_bytes=$reportedWorkingPeak; process_exit_observed=$exited;
-    observation_error=$failure; scope='One explicitly bound process; 1s samples do not establish a private-memory high-water mark' }
+    process_exit_code=$(if ($exited) { $process.ExitCode } else { $null }); observation_error=$failure; scope='One explicitly bound process; 1s samples do not establish a private-memory high-water mark' }
   $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'os-memory-summary.json') -Encoding utf8
   $process.Dispose()
 }
