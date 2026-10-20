@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-21 最小接续：同步主线 Windows 退出顺序修复，尚未构建本整合包。** 仅同步主线固定 `afb09ebfb78cf918c806ad4d3d0d52a42e6804af` 的 `windows/runner/main.cpp` 四行：消息循环结束后先 `window.Destroy()`，再 `CoUninitialize()`；未合入主线诊断工具或其他改动。Runner 与该主线已验证文件去 CR 后逐字节一致，diff-check 通过。复用主线 none/audio/video/video_detach 四模式、完整云 GUI 冷重开、挂起 HTTP 正常关闭及重开均实际 OS 退出0的证据，见主目录 `D:/Projects/Linewise/validation/windows-programmatic-exit-20261021-01.json` 与 `windows-close-pending-http-20261021-01.json`；这些是主线证据，不冒称本 schema20 整合包本轮已构建或实机通过。本机模型仍延期，Whisper 有效词戳不足、自然 CTC 阅读稿降级及 schema20 升级/回退缺口不变；未运行模型/SDK/单元测试、不反合 master、不改用户安装。
+
 > 独立整合目录：D:/Projects/Linewise-integration-20261020；分支codex/native-integration-20261020。本目录schema20原生能力尚未安装；当前发布及进度沿用master，不能打开正式schema19用户库。整合记录见validation/tasks/native-integration-20261020.md。
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）

@@ -38,6 +38,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
+  // Programmatic application exit can end the loop without WM_DESTROY.
+  // Release the derived window/controller while it and COM are still alive.
+  window.Destroy();
+
   ::CoUninitialize();
   return EXIT_SUCCESS;
 }
