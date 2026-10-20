@@ -99,8 +99,9 @@ Future<void> main() async {
   final root = await acceptanceDirectory(_root);
   final dll = await acceptanceLibrary(_dll, root);
   final provenance = File('${root.path}/prepared-inputs.json');
-  if (!await provenance.exists())
+  if (!await provenance.exists()) {
     throw StateError('Approved fixture receipt required');
+  }
   await RustLib.init(externalLibrary: ExternalLibrary.open(dll.path));
   final receipts = File('${root.path}/gui-receipts.jsonl');
   await appendReceipt(receipts, {
