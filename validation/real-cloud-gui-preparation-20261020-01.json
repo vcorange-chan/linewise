@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-20",
+  "status": "prepared_built_not_launched_or_dispatched",
+  "purpose": "Finish real-service GUI automatic media handoff on the exact previously approved 20.16-second file, isolated from old user tasks.",
+  "product_runtime": "d98d7b57 installed DLL byte copy",
+  "source": "335f04d2207e252bb095d23d6e17a83462d0279d",
+  "build": {
+    "scope": "Explicit complete isolated GUI; actual FFI loaded from installed d98 copy; not a release package",
+    "new_provider_requests": 0,
+    "source": "335f04d2207e252bb095d23d6e17a83462d0279d",
+    "exe_sha256": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+    "started_utc": "2026-10-20T10:56:09.5165439Z",
+    "arguments": [
+      "build",
+      "windows",
+      "--release",
+      "--no-pub",
+      "--target=tool/cloud_course_acceptance.dart",
+      "--dart-define=LINEWISE_CLOUD_ACCEPTANCE_ROOT=D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01",
+      "--dart-define=LINEWISE_CLOUD_ACCEPTANCE_DLL=D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01/lib/linewise_ffi.dll"
+    ],
+    "finished_utc": "2026-10-20T10:57:02.8212193Z",
+    "actual_exit": 0,
+    "installed_or_launched": false
+  },
+  "new_target_aot_sha256": "34790bd494e3d03755d778dcab914321de6b475adb8ed4bcc8b7473651f148d8",
+  "installed_product_aot_sha256": "c71e6d06fbf3889ae10111ecb1baee1074b52a7246520792702e6b7efccf7fdc",
+  "input": {
+    "audio_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "audio_bytes": 645198,
+    "duration_seconds": 20.16,
+    "dll_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca",
+    "authorization": "User explicitly approved this exact 20.16-second OMP-course-short.wav to Doubao, DeepSeek and Ark; continuing the unfinished GUI/media handoff acceptance.",
+    "existing_tasks_5_6_touched": false,
+    "real_request_dispatched": false
+  },
+  "providers": {
+    "file_asr": "Doubao bigmodel 2.0",
+    "main_text": "DeepSeek deepseek-flash",
+    "independent_if_changed": "Ark doubao-seed-2-1-pro-260915"
+  },
+  "expected_normal_requests": "one file ASR; grouping, limited rewrite, verification only if changed and translation for short course; no standalone availability probes",
+  "keys": "Only three named user-provided env references loaded transiently by the isolated process. No key file copy or key value logged.",
+  "real_requests_performed": 0,
+  "normal_installed_clients_changed": false,
+  "old_user_jobs_changed": false,
+  "progress": "55/65 unchanged; build is not business acceptance"
+}
