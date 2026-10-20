@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-21",
+  "status": "updated_existing_product_and_architecture_sources_to_user_cloud_release_scope",
+  "base_commit": "d23b92ac5ebb9dc133e8b56d8249214684e66c99",
+  "decision": "ADR-CODEX-11, row83",
+  "origin": "Existing direct human instructions, documented 2026-10-21; not a newly inferred product decision",
+  "changes": [
+    "Cloud client first; native local/Whisper/CTC/TXT isolated next version, no user Python/PyTorch prerequisite.",
+    "Historical row79 local-first schedule and row81 per-vendor quality gate explicitly superseded for this cloud test release, original text retained.",
+    "Current cloud words do not require an extra local alignment stage; insufficient word timing rejects automatic cleanup candidate and keeps source text/audio together.",
+    "Native future route reuses Rust CTC/ONNX and whisper.cpp; no parallel workflow or current-cloud server introduced.",
+    "Only protection padding may be clipped; malformed model edit ranges are rejected, never silently repaired."
+  ],
+  "semantic_checks": {
+    "production_source_diff_count": 0,
+    "adr83_unique_and_full_text_source_equal": true,
+    "actual_exit": 0,
+    "changed_clause_pairs": [
+      {
+        "stem": "06-技术架构",
+        "all_present_in_md_and_html": true,
+        "changed_clauses": [
+          "ADR-CODEX-11",
+          "原生本机与离线回退留到独立下一版",
+          "非法编辑范围直接拒绝",
+          "保留原句原声",
+          "用户运行不依赖Python"
+        ]
+      },
+      {
+        "stem": "05-工作流程",
+        "all_present_in_md_and_html": true,
+        "changed_clauses": [
+          "ADR-CODEX-11",
+          "不额外强制运行本机对齐",
+          "原生词级对齐留到下一版",
+          "拒绝候选，保留原句原声并记录原因",
+          "当前自动采纳仅开放可验证的停顿词删除"
+        ]
+      }
+    ]
+  },
+  "drift": {
+    "paired_documents": 23,
+    "actual_exit": 0,
+    "scope": "Headings/ADR markers/stale phrases/orphans; changed clauses above additionally compared, not full-document equivalence",
+    "log": "target/current-client-regression-20261021-01/release-scope-doc-final-drift.log"
+  },
+  "source_inspection": {
+    "finding": "Current code already rejects unsafe text-only automatic edits and persists original/fallback; this batch corrects documentation, not implementation.",
+    "automatic_cleanup": "crates/linewise-core/src/basic_cleanup.rs::check_candidate",
+    "optional_cleanup": "crates/linewise-app/src/preparation.rs::cleanup_candidate"
+  },
+  "first_attempt": {
+    "proof": "target/current-client-regression-20261021-01/release-scope-doc-first-attempt.json",
+    "actual_exit": 1,
+    "reason": "Residual WhisperX references found during initial six-document sync; owned partial Markdown edits completed before final semantic and paired checks"
+  },
+  "files": [
+    {
+      "path": "Productmanager/docs/02-用户决策记录.md",
+      "bytes": 28344,
+      "sha256": "5610543884eea50e88138e19f9eaaf5cdbdcf987aa4ab6e76c3db83366777050"
+    },
+    {
+      "path": "Productmanager/docs/02-用户决策记录.html",
+      "bytes": 35016,
+      "sha256": "f10ed70ffd26b9fff43d552a5bc67758ff96f028d4e57f1425cf3f697ba8ba85"
+    },
+    {
+      "path": "Productmanager/docs/03-PRD.md",
+      "bytes": 7697,
+      "sha256": "22e83925f7e1506de3bb345cc65d710c12207115f5cf5804baa97f5c64e28d60"
+    },
+    {
+      "path": "Productmanager/docs/04-业务逻辑.md",
+      "bytes": 8189,
+      "sha256": "6b160b18c98f5f8de02bdf127ef0e7bb7fbbefd7308cab46bf965ac06f928a02"
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.md",
+      "bytes": 12908,
+      "sha256": "b2595c7ceef74e5a566d1191996384bde1fa3da0a587b1b7e6e09064037f4ff0"
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.html",
+      "bytes": 21530,
+      "sha256": "76539699552b46905920ca3311b4340542e05555125fe7d55e14f1fd12dc98e9"
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.md",
+      "bytes": 38176,
+      "sha256": "835ff7554f1af82d09fefdb36f4d9a41f716408d61112a358f9e855443150e79"
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.html",
+      "bytes": 43912,
+      "sha256": "20c7f15b9808786fa0162b7ed51fdb03406f088a386940ea6d6178c7b813598f"
+    }
+  ],
+  "tests_or_packages_rebuilt": false,
+  "models_or_external_requests_run": false,
+  "installed_or_formal_user_data_changed": false,
+  "progress": "59/65 unchanged; document scope is not new functional acceptance",
+  "peer_review": {
+    "new_product_acceptance_claimed": false,
+    "scope": "Only changed current-release, alignment and cleanup clauses",
+    "status": "No remaining identified contradiction after targeted correction"
+  }
+}

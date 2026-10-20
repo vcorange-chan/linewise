@@ -27,6 +27,7 @@ strong{color:#fff}
 </style></head><body><div class="wrap">
 <div class="banner">本页由 <code>06-技术架构.md</code> 单源脚本生成（U0 改图任务，2026-10-17）；md 为唯一事实源，改 md 后重新生成。</div>
 <h1>06 · 技术架构（v2 定稿）</h1>
+<p><strong>当前交付范围（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
 <blockquote>契约驱动的可替换壳架构。本文取代 v1，为 5 轮架构评审收敛后的定稿版。</blockquote>
 <hr>
 <h2>1. 定稿说明</h2>
@@ -76,7 +77,7 @@ strong{color:#fff}
 <h3>2.5 能力分层与分发形态</h3>
 <ul>
 <li><strong>编译期决定"代码在不在"</strong>：开源主 workspace（NullAccount + BYOK/whisper adapter）独立 CI 全编译；商业 adapter 与 L5 在物理分离 workspace，商业 overlay 经 path/git 依赖；<code>cargo tree</code> 断言开源 feature 闭包零闭源 crate（物理隔离没有 CI 断言只是约定）；cfg(feature) 只管端内可选项（如本地 ASR 可裁）。</li>
-<li><strong>运行时决定"能力开不开"</strong>：<code>GetCapabilities{review_page, dictation_voice, cloud_sync, …}</code> 装配时注入，另宣告 quota 事件流有无（开源版无）。云 ASR 为主力、本地 Whisper 仅断网/三方不可用时经用户确认临时回退（ADR-CODEX-07）；模型 OTA 自动下载为后续设计，当前本地模型按 ADR-CODEX-06 手动导入。无可用云服务且用户拒绝离线回退时明确提示。审查页在无审查功能的核里连 ViewContract 条目都不生成。</li>
+<li><strong>运行时决定"能力开不开"</strong>：<code>GetCapabilities{review_page, dictation_voice, cloud_sync, …}</code> 装配时注入，另宣告 quota 事件流有无（开源版无）。当前云ASR为主力（ADR-CODEX-11）；原生本机与离线回退留到独立下一版，仅能力确实可用且用户确认后才执行，不静默回落。旧模型导入和历史结果继续保留，不代表当前新原生链已验收；模型OTA自动下载仍属后续设计。无可用服务时明确提示。审查页在无审查功能的核里连 ViewContract 条目都不生成。</li>
 </ul>
 <hr>
 <h2>3. 契约规范</h2>
@@ -109,10 +110,10 @@ struct EditOp {
 <p><strong>三级静音降级（判定全在 core 纯函数，穷尽夹具+proptest）</strong>：</p>
 <ol>
 <li>词级戳齐备→精确静音（30–60ms 保护间隙、连续段合并）；</li>
-<li>区间越界→保护间隙裁剪（钳制句内，行为进夹具）；</li>
-<li>对不齐→只删文本不静音，标 <code>silence_degraded: true</code>。</li>
+<li>仅保护带超出句边界→裁剪保护带；非法编辑范围直接拒绝，不修补模型指令；</li>
+<li>声音范围不可靠→拒绝该修改候选，保留原句原声，沿既有分析记录保存回退原因；历史<code>silence_degraded</code>记录保持可读。</li>
 </ol>
-<p><strong>硬不变量（不删时；D1 用户终审：静音只改音量、时长不变）＝双断言</strong>：①渲染前后同采样率<strong>解码域有效 PCM 样本数相等</strong>（时间轴 1:1）；②<strong>静音段样本全零</strong>（段边界 20–50ms fade 属保护带，带宽由 LLD1 夹具定义）。不变量<strong>无条件成立</strong>（不随三级降级条件化），定义在判定函数输出上而非数据质量假设上，任何输入下可满足、可机器验证（解码域 PCM 校验）。样本计数不以压缩帧计；编码容差 ≤1 编码帧（Opus 典型 ≈20ms，preskip/priming 元数据一致），实测校准归 spike#3。<strong>seek 附款</strong>：seek 落入静音段时按 mute_spans 一次性前跳到段尾，禁裁剪/变速/时间轴重映射。silence_degraded 进 canonical 事件/快照 schema，golden 对不齐夹具必须产出该事件，缺失即红。mute 计算（core 纯逻辑）与渲染（media 只执行归零+fade）分层，真机听辨只剩渲染一层。</p>
+<p><strong>硬不变量（不删时；D1 用户终审：静音只改音量、时长不变）＝双断言</strong>：①渲染前后同采样率<strong>解码域有效 PCM 样本数相等</strong>（时间轴 1:1）；②<strong>静音段样本全零</strong>（段边界 20–50ms fade 属保护带，带宽由 LLD1 夹具定义）。不变量<strong>无条件成立</strong>（不随三级降级条件化），定义在判定函数输出上而非数据质量假设上，任何输入下可满足、可机器验证（解码域 PCM 校验）。样本计数不以压缩帧计；编码容差 ≤1 编码帧（Opus 典型 ≈20ms，preskip/priming 元数据一致），实测校准归 spike#3。<strong>seek 附款</strong>：seek 落入静音段时按 mute_spans 一次性前跳到段尾，禁裁剪/变速/时间轴重映射。既有silence_degraded契约与回归保留，但当前候选被拒绝不能记为修改版已采用或静音成功；回退原因沿既有SentenceAnalysis保存。mute 计算（core 纯逻辑）与渲染（media 只执行归零+fade）分层，真机听辨只剩渲染一层。</p>
 <h3>3.6 Provider 契约</h3>
 <ul>
 <li><strong>ProviderError 六态（ADR-U0-06，重试路由按变体分路；<code>InFlightUnknown→Ambiguous</code> 同义映射）</strong>：<code>NotSent</code>（未发出，本地失败无副作用→可安全重试/改道）｜<code>RejectedPermanent</code>（明确拒绝 4xx，key 无效属此类→不重试，错误信息引导设置页，红线 1：唯一验证点＝填 key 当刻）｜<code>RateLimited</code>（限流→守 retry-after 退避）｜<code>Unavailable</code>（5xx/超时/服务忙→可重试退避）｜<code>Ambiguous</code>（已发送、结果未知→只沿原 task_id/幂等键查账 ledger，绝不自动重发）｜<code>Cancelled</code>（用户/系统取消→终态）。</li>
@@ -128,7 +129,7 @@ struct EditOp {
 <li>同意命令 <code>set_cloud_consent(granted, scope)</code> 进命令目录（信封幂等）。</li>
 <li>需上云的命令在未同意时返回 <code>LW-CORE-CONSENT-REQUIRED</code>，壳凭错误码与 ViewState 渲染同意提示，不自持逻辑。</li>
 <li>ViewState 增 <code>consent: ConsentState{granted, prompt_pending}</code>；事件目录增 <code>CloudConsentChanged{granted, scope}</code>（golden）。</li>
-<li>拒绝后的本地降级路径：路由回本地 ASR（GetCapabilities 宣告可用时）；本地不可用则 4h 处理阻塞并显式呈现原因——降级是产品决策不是静默失败。</li>
+<li>下一版的本地降级路径：能力宣告可用且用户确认后才路由到本地ASR；当前云版无可用服务时保存证据并显式呈现原因，不静默切本机、不自动重发结果未知请求。</li>
 <li>72h TTL 与数据去向的告知承载＝产品隐私文件文本＋商业版会员付费时一次性告知；功能触发时零告知零弹窗（红线 1 告知侧延伸）。scope 首版不设枚举（一揽子：云端处理授权）；内容进公共缓存的隐私分类枚举另属 §7-7/ADR-U0-07，两概念不混用。架构保证同意状态可审计（consent 记录入库、变更事件留痕）。</li>
 </ul>
 <hr>
@@ -156,7 +157,7 @@ struct EditOp {
 </ol>
 <hr>
 <h2>6. 选型决策记录</h2>
-<table><thead><tr><th>决策点</th><th>结论</th><th>为什么</th></tr></thead><tbody><tr><td>端侧 DB</td><td>SQLite（rusqlite+bundled）</td><td>单文件零运维、低并发读多写写少匹配；LMDB 无 SQL 复习查询变手写游标；嵌入式 PG 在 Android 不可行。端 rusqlite（同步+免 tokio）vs L5 sqlx（PG 编译期校验）分治</td></tr><tr><td>服务端 DB</td><td>PostgreSQL</td><td>哈希主键+高频 upsert（内容寻址缓存）+JSONB+GIN；LWW 事务 upsert returning；MySQL JSON 弱一档；Mongo 文档模型贴合但关系查询/多文档事务短板+第二套心智</td></tr><tr><td>消息队列</td><td><strong>Redis Streams（第一天即用）+ JobQueue trait 收敛访问</strong>（用户裁定 A2=B）</td><td>用户理由：为将来推荐系统/用户画像预置基础设施——Redis 同时服务任务队列、热点缓存与实时特征存储；trait 保留换库自由（量级再涨可评估 Kafka，业务代码零改动）；RabbitMQ 多组件无收益；Kafka 过度工程低两个量级；SQS 锁云厂</td></tr><tr><td>DDL 治理</td><td>领域类型+算法+夹具单源；DDL 分方言；同输入同输出对照 CI</td><td>单一 DDL 源会退化为 SQLite/PG 最弱公约数或自建代码生成器</td></tr><tr><td>FFI</td><td>flutter_rust_bridge 类型化 DTO + golden</td><td>生成强类型 Dart+原生 Stream；JSON 信封自废武功；uni_ffi Dart 弱；手写不可维护。Fallback：事件降级轮询（主通道+单调序号+增量拉取）</td></tr><tr><td>版本策略</td><td>旧版契约保留一个 minor 周期</td><td>"双端同时升级"在端侧是假命题（商店审核以天计）</td></tr><tr><td>播放内核</td><td>libmpv（media_kit）</td><td>Rust 单源决定句边界、模式与播放代次，libmpv 执行有界播放；按 ADR-CODEX-05 做功能验收，双端共用内核；just_audio 无视频；双原生=两套时序=双倍漂移。代价 +15–25MB/平台，接受</td></tr><tr><td>ASR</td><td>端 whisper.cpp/sherpa-onnx；云 faster-whisper GPU</td><td>whisper-rs 收敛三触发：①12 语种容差套件（±40ms）全过→Python worker 退役；②单季版本跟随差距 ≥2 次且双维护成本&gt;迁移成本；③商业吞吐证明 CPU 不满足 SLA→双轨永久化、容差边界冻结</td></tr><tr><td>LLM</td><td>多供应商；廉价档跑切句/重写、强档跑 verify（装配层路由）；异构交叉校验</td><td>多供应商防锁定；判定与执行分离</td></tr><tr><td>MT</td><td>文本 LLM（ADR-CODEX-08）+NLLB 兜底+韩语路由</td><td>韩语专用路由由 spike 验证</td></tr><tr><td>Web/存储</td><td>axum；S3 兼容，MinIO 起步可平迁</td><td>axum=tokio 正统、tower 组合适合网关限流计量</td></tr><tr><td>SRS</td><td>FSRS（ADR 定稿）</td><td>三票一致、开源实现成熟、三参数记忆模型可解释可个性化；SM-2 为三十年前启发式；自研无学习科学团队不支持</td></tr><tr><td>backlog</td><td>状态机表达（pipeline_spec 首版迁移表已随 ADR-U0-05 定名落地）、端侧日志轮换、OTA 分发通道</td><td>不阻塞，低优先</td></tr></tbody></table>
+<table><thead><tr><th>决策点</th><th>结论</th><th>为什么</th></tr></thead><tbody><tr><td>端侧 DB</td><td>SQLite（rusqlite+bundled）</td><td>单文件零运维、低并发读多写写少匹配；LMDB 无 SQL 复习查询变手写游标；嵌入式 PG 在 Android 不可行。端 rusqlite（同步+免 tokio）vs L5 sqlx（PG 编译期校验）分治</td></tr><tr><td>服务端 DB</td><td>PostgreSQL</td><td>哈希主键+高频 upsert（内容寻址缓存）+JSONB+GIN；LWW 事务 upsert returning；MySQL JSON 弱一档；Mongo 文档模型贴合但关系查询/多文档事务短板+第二套心智</td></tr><tr><td>消息队列</td><td><strong>Redis Streams（第一天即用）+ JobQueue trait 收敛访问</strong>（用户裁定 A2=B）</td><td>用户理由：为将来推荐系统/用户画像预置基础设施——Redis 同时服务任务队列、热点缓存与实时特征存储；trait 保留换库自由（量级再涨可评估 Kafka，业务代码零改动）；RabbitMQ 多组件无收益；Kafka 过度工程低两个量级；SQS 锁云厂</td></tr><tr><td>DDL 治理</td><td>领域类型+算法+夹具单源；DDL 分方言；同输入同输出对照 CI</td><td>单一 DDL 源会退化为 SQLite/PG 最弱公约数或自建代码生成器</td></tr><tr><td>FFI</td><td>flutter_rust_bridge 类型化 DTO + golden</td><td>生成强类型 Dart+原生 Stream；JSON 信封自废武功；uni_ffi Dart 弱；手写不可维护。Fallback：事件降级轮询（主通道+单调序号+增量拉取）</td></tr><tr><td>版本策略</td><td>旧版契约保留一个 minor 周期</td><td>"双端同时升级"在端侧是假命题（商店审核以天计）</td></tr><tr><td>播放内核</td><td>libmpv（media_kit）</td><td>Rust 单源决定句边界、模式与播放代次，libmpv 执行有界播放；按 ADR-CODEX-05 做功能验收，双端共用内核；just_audio 无视频；双原生=两套时序=双倍漂移。代价 +15–25MB/平台，接受</td></tr><tr><td>ASR</td><td>当前极客版：BYOK云ASR；下一版：原生whisper.cpp；商业版服务端另行装配</td><td>共用Rust制课业务与服务商适配；用户运行不依赖Python。原生Whisper、Rust CTC／ONNX与边界处理在独立下一版验收，沿用现有任务/原件/取消恢复，不建设第二条业务链。旧Python兼容和开发转换工具不作为当前用户安装前提</td></tr><tr><td>LLM</td><td>多供应商；廉价档跑切句/重写、强档跑 verify（装配层路由）；异构交叉校验</td><td>多供应商防锁定；判定与执行分离</td></tr><tr><td>MT</td><td>文本 LLM（ADR-CODEX-08）+NLLB 兜底+韩语路由</td><td>韩语专用路由由 spike 验证</td></tr><tr><td>Web/存储</td><td>axum；S3 兼容，MinIO 起步可平迁</td><td>axum=tokio 正统、tower 组合适合网关限流计量</td></tr><tr><td>SRS</td><td>FSRS（ADR 定稿）</td><td>三票一致、开源实现成熟、三参数记忆模型可解释可个性化；SM-2 为三十年前启发式；自研无学习科学团队不支持</td></tr><tr><td>backlog</td><td>状态机表达（pipeline_spec 首版迁移表已随 ADR-U0-05 定名落地）、端侧日志轮换、OTA 分发通道</td><td>不阻塞，低优先</td></tr></tbody></table>
 <hr>
 <h2>7. 规范八件套</h2>
 <ol>

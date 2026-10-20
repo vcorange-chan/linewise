@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **产品/架构现行范围补记ADR-CODEX-11，59/65不加。** 02第83条记录用户既有云优先/本机下一版/无用户Python依赖裁定，79/81保留历史并明确替代；03/04/05/06与配对HTML同步，删除当前流程隐含WhisperX/本机对齐前提。另对照basic_cleanup/preparation修正文档的“只删文本不改声”旧策略：无可靠词时间拒绝候选、保留原句原声，通用协议不等于自动采纳授权。23对漂移0，新增ADR正文/来源及改动段MD/HTML逐条同，定点复核0；仅文档不重包。旧整窗卡死审计仍无确定根因，worker fatal不等同UI死锁，界面吞固定site的诊断缺口保留，未加英语解析/强退/短超时；下一版旧Whisper原件不足亦不重跑模型。见validation/release-scope-doc-sync-20261021-01.json及validation/old-session-failure-audit-20261021-01.json。
+
 - **当前云版#60/#61签收，总59/65=90.8%，人工5/5。** 当前配对304项再补两条成功语音FFI/RPC：文件PCM两库首次Completed、完整课程/原件/派发行同、原UUID热冷重放不增请求；实时partial/final/finish/cancel及wire/session映射同。合306不同case通过/2本机延期；新夹具漏spacing的初败/原件保留，仅补夹具后2/0，format/analyze0，无产品改动不重包。结合既有当前GUI/实DLL/Android04/afb退出按影响签收本轮云范围；本机/TXT仍在#19/#20/#21/#33/#62/#63，旧正式卡死仅确认worker fatal，无现场具体错误/栈，不能认定根因。见validation/cloud-speech-multi-entry-20261021-01.json、validation/cloud-client-current-scope-signoff-20261021-01.json及validation/releases/remaining-current.md。
 
 - **当前原生配对客户端回归304通过，两项本机检查延期。** 固定cc2bfc0主线：复用fe/afb包FFI1ea5de34，headless增量构建0/冻结4d29c970且私库schema19。整批303通过/1输出目录缺失/2延期，补父目录后仅该例1通过，原实际exit1保留，不写成一次全绿；644源码输入前后同、全项目analyze0。两项真实本机首推/原件配套缺口按裁定不跑，未新包/安装/厂商请求，57/65不加。见validation/current-client-regression-20261021-01.json。
