@@ -38,5 +38,17 @@
   "whisper_source_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
   "actual_android_translation_unit_compiled": false,
   "installation_changed": false,
-  "source_dependency_restored": "Pinned whisper.cpp source only; no model weights downloaded."
+  "source_dependency_restored": "Pinned whisper.cpp source only; no model weights downloaded.",
+  "android_compile_followup": {
+    "source_commit": "dc4e8e7",
+    "actual_exit": 0,
+    "evidence": "target/failed-projection/20261020T124926Z-adc098ae3e21/summary.json",
+    "actual_arm64_translation_unit_compiled": true,
+    "host_cases": 16,
+    "sources_unchanged": true,
+    "models_run": 0,
+    "device_used": false,
+    "jni_library_published": false,
+    "note": "Follow-up completes actual Android adapter translation-unit compilation; earlier host-only run and its limits remain historical."
+  }
 }

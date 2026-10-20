@@ -560,3 +560,5 @@ bootstrap 同步 NativeStageDriver 已落：独占目录预留、原 job/worker/
 06j 的实际复查按钮与旧 SQLite 已保存结果现已独立只读核验，复查 diff/还原/采纳计入新检查点，总 37/60。新 NFR 裁定 ADR-CODEX-03 已提交 1fcd931，当前 engine_boundary_v2 为确认 pause 后即时 audio-pts 最大绝对偏差 ≤30ms、原生范围 N≥30 冷热分列，旧80ms报告保留原失败结论。一次环回分布只作诊断；当前未用旧8样本冒充新门通过。
 
 用户另新增 A 类 ASR 30 秒 chunk 持久检查点和 4h 流式内存趋势验收，计划见 NATIVE_STAGE_PLAN §8；此前 task 级恢复、C++ 前缀保全和新双 ABI .so 不等于 chunk 续推已实现。实体 SM-X520 已经 ADB 授权，只读识别 Android16/API36、arm64-v8a、4KiB 实际页、MemTotal 7,839,888kB；新库/新 APK/真机执行分别验证，模拟器结果不得移记实体。400MB 仍按用户决定仅作优化目标。
+
+2026-10-20 原生投影后续补检：固定dc4e8e7，完整Android ARM64适配编译及16项host均实际0，输入摘要未变；无模型/设备、未发布JNI或安装。正式记录native-token-word-projection-20261020-01.json的android_compile_followup；此前host-only边界仍属原批次。

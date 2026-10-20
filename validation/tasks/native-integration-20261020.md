@@ -60,3 +60,4 @@
 - Flutter：文件选择、处理队列、设置控制器定向51项通过；相关8文件analyze退出0，pub离线退出0，原件flutter-exit.json。不是旧预览234项验收的重复记账。
 - 已发布Windows DLL、Windows安装器和Android APK均只读核对，原摘要未变；本整合批次未构建或安装App、未触发第三方API或模型运行。
 - **后续主线已新增a709b0b退出与配置提示补丁，本整合源尚未合入。** 不能将本次0496943结果说成涵盖今天所有修复；正式预览打包前须合入主线修复并补受影响检查。本地模型仍有自然素材证据不足，保持下一版边界。
+2026-10-20 原生投影后续补检：固定dc4e8e7，完整Android ARM64适配编译及16项host均实际0，输入摘要未变；无模型/设备、未发布JNI或安装。正式记录native-token-word-projection-20261020-01.json的android_compile_followup；此前host-only边界仍属原批次。
