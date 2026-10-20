@@ -82,6 +82,7 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> processingJobs = [];
   int queueDepth = 0;
   String? queueNotice;
+  Map<String, dynamic>? queueBlocker;
   String? lastSubmittedJobId;
   final Set<String> queueActionsInFlight = {};
   int _queueEpoch = 0;
@@ -360,11 +361,15 @@ class WorkspaceController extends ChangeNotifier {
           await _query({'queue_snapshot': <String, dynamic>{}}) as Map;
       if (_disposed || epoch != _queueEpoch) return;
       final projection = jsonEncode(value);
-      if (projection == _queueProjection && queueNotice == null) return;
+      final runtimeNotice = value['runtime_notice'] as String?;
+      if (projection == _queueProjection && queueNotice == runtimeNotice) {
+        return;
+      }
       _queueProjection = projection;
       processingJobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
       queueDepth = (value['queue_depth'] as num).toInt();
-      queueNotice = null;
+      queueNotice = runtimeNotice;
+      queueBlocker = (value['blocked_by'] as Map?)?.cast<String, dynamic>();
     } catch (_) {
       if (_disposed || epoch != _queueEpoch) return;
       queueNotice = '处理进度暂时无法读取，原任务保留。请刷新查看。';

@@ -337,10 +337,13 @@ void main() {
         await controller!.saveSettings(config('old', 'editor-input'), {
           'editor-input': oldKey,
         }, {});
+        // Explicit save performs one connectivity check; feature use does not.
+        expect(requestsSeen, hasLength(1));
         final oldConfig = controller!.serviceConfig;
         final oldReference = keyReference(oldConfig);
         expect(secure[oldReference], oldKey);
         await transcribe();
+        expect(requestsSeen, hasLength(2));
         final settings = File('${root.path}/settings.json');
         final oldBody = await settings.readAsString();
         final failedStore = SettingsStore(
@@ -365,17 +368,21 @@ void main() {
         expect(await settings.readAsString(), oldBody);
         expect(secure[oldReference], oldKey);
         expect(secure.values, contains(newKey));
+        expect(requestsSeen, hasLength(2));
         // A newly persisted orphan key may exist after failed publication, but
         // the previous endpoint must still authenticate only with its old key.
         await transcribe();
+        expect(requestsSeen, hasLength(3));
         await controller!.saveSettings(config('new', oldReference), {
           oldReference: newKey,
         }, {});
+        expect(requestsSeen, hasLength(4));
         final newReference = keyReference(controller!.serviceConfig);
         expect(newReference, isNot(oldReference));
         expect(secure[oldReference], oldKey);
         expect(secure[newReference], newKey);
         await transcribe();
+        expect(requestsSeen, hasLength(5));
         final savedBody = await settings.readAsString();
         expect(savedBody, isNot(contains(oldKey)));
         expect(savedBody, isNot(contains(newKey)));
@@ -385,13 +392,17 @@ void main() {
         await open();
         expect(keyReference(controller!.serviceConfig), newReference);
         expect(await settings.readAsString(), savedBody);
+        // Cold reopen must not issue another availability request.
+        expect(requestsSeen, hasLength(5));
         await transcribe();
         expect(errors, isEmpty);
         expect(requestsSeen.map((request) => request['endpoint_label']), [
-          'old',
-          'old',
-          'new',
-          'new',
+          'old', // Save-time check.
+          'old', // First transcription.
+          'old', // Failed publication retained the old credential.
+          'new', // Save-time check after publishing the replacement.
+          'new', // Feature use does not add a second preflight.
+          'new', // Reopen followed by transcription, without a startup check.
         ]);
         trace.addAll({
           'passed': true,

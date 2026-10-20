@@ -65,6 +65,11 @@ class ProcessingJobsPanel extends StatelessWidget {
       ),
       const Text('新素材先保存到队列。完成后选择打开结果，不会切走当前课程。'),
       if (workspace.queueNotice case final message?) Text(message),
+      if (workspace.queueBlocker case final blocker?)
+        Text(
+          '任务 ${blocker['enqueue_seq']}「${blocker['display_name']}」${_states[blocker['state']] ?? '等待处理'}，后续任务尚未开始。请在该任务卡片选择可用操作。',
+          key: const ValueKey('queue-blocker'),
+        ),
       for (final job in workspace.processingJobs)
         Card(
           key: ValueKey('processing-${job['request_id']}'),
@@ -103,6 +108,31 @@ class ProcessingJobsPanel extends StatelessWidget {
                             : job['stage'] == 'asr'
                             ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
                             : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
+                  ),
+                if (job['failure'] case {'details': final Map details})
+                  Column(
+                    key: ValueKey('provider-failure-${job['request_id']}'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('任务 ${job['enqueue_seq']} · 服务返回'),
+                      Text(
+                        [
+                          if (details['http_status'] case final int status
+                              when status > 0)
+                            'HTTP $status',
+                          if (details['ws_message_type'] case final String type
+                              when type.isNotEmpty)
+                            'WS 消息：$type',
+                          if (details['vendor_code'] case final String code
+                              when code.isNotEmpty)
+                            code,
+                        ].join(' · '),
+                      ),
+                      SelectableText(details['message'] as String? ?? ''),
+                      if (details['request_id'] case final String requestId
+                          when requestId.isNotEmpty)
+                        SelectableText('服务请求编号：$requestId'),
+                    ],
                   ),
                 Wrap(
                   spacing: 10,

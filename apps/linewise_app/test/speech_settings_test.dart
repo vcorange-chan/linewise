@@ -159,6 +159,52 @@ List<String?> _routeItems(WidgetTester tester, String operation) {
 
 void main() {
   testWidgets(
+    'removing a selected text service detaches fields and saves cleared routes',
+    (tester) async {
+      final controller = _Controller(_CatalogApi());
+      await _show(tester, controller);
+      final card = _key('service-profile-chat');
+      await tester.ensureVisible(card);
+      await tester.tap(
+        find.descendant(of: card, matching: find.byTooltip('移除服务')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(card, findsNothing);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.saved!['profiles'], isEmpty);
+      expect(controller.saved!['routes']['group_fragments'], isNull);
+    },
+  );
+
+  testWidgets(
+    'removing a selected speech service detaches fields and clears its route',
+    (tester) async {
+      final controller = _Controller(_CatalogApi());
+      await _show(tester, controller);
+      final card = _key('speech-profile-file');
+      await tester.ensureVisible(card);
+      await tester.tap(
+        find.descendant(of: card, matching: find.byTooltip('移除语音服务')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(card, findsNothing);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      final speech = controller.saved!['speech'] as Map;
+      expect((speech['profiles'] as List).map((p) => p['id']), ['live']);
+      expect(speech['routes']['file_asr'], {'kind': 'local_whisper'});
+      expect(speech['routes']['dictation_asr'], {
+        'kind': 'cloud',
+        'profile_id': 'live',
+      });
+    },
+  );
+  testWidgets(
     'file-only selection explains the empty dictation route and marks live model choices',
     (tester) async {
       final api = _CatalogApi();

@@ -1,0 +1,83 @@
+{
+  "date": "2026-10-20",
+  "status": "formal_installed_cloud_video_completed_played_and_cold_reopened; old-session runtime fault remains unresolved",
+  "product_source_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "ui_scope": "Installed Windows client; actual actions through Computer Use. No shell access to formal user SQLite.",
+  "authorization": "User explicitly approved stopping queued6 then needs-manual5 retaining input/results, then 9.3s video to saved Doubao/DeepSeek/Ark routes.",
+  "old_queue": {
+    "stop_order": [
+      6,
+      5
+    ],
+    "task6": "Cancelled before task5 attempt; long course did not start",
+    "task5": "First old-session attempt unsuccessful; after restart repeated the approved cancellation and observed Cancelled",
+    "final_queue_depth": 0,
+    "inputs_or_results_deleted": false,
+    "unknown_old_requests_replayed": false,
+    "historical_error_remains_on_task1": "WS15/45000081"
+  },
+  "old_session_failure": {
+    "observation": "After stop5 attempt runtime_notice said engine stopped; first normal close showed retry-close, second close briefly OS unresponsive then eventually exited without kill.",
+    "root_cause": "Unknown; not enough evidence to attribute to cancel state transition. Fresh-session cancel5 succeeded.",
+    "read_only_audit": "NeedsManual->Cancelled legal; runtime notice requires worker internal error. Historic worker error can cause first close rejection; no stack captured for transient delayed exit.",
+    "product_fix_claimed": false
+  },
+  "launch_recovery": {
+    "cli_launch": "Shell Start-Process showed empty catalog; no tasks/settings changed. Closed that window. Do not claim real user data lost.",
+    "desktop_launch": "Opened existing installed executable from Explorer; original course and task1..6 retained.",
+    "tool_errors": [
+      "Initial Split-Path parameter-set error; no process launched.",
+      "One invalid get_window_state requesting neither screenshot nor text after Explorer launch; recovered by fresh window inventory."
+    ]
+  },
+  "video_input": {
+    "file": "D:/Projects/Linewise/target/android-video-fixture-20261020-01/omp-video-two-sentences.mp4",
+    "seconds": 9.3,
+    "bytes": 116091,
+    "sha256": "c30cc46665a06aa7cb6aa56deacbb6d54bf1a82df53cc52a7a6f92ff3161b300",
+    "subtitles_attached": false,
+    "confirm_action_count": 1
+  },
+  "actual_jobs": {
+    "7": "ASR completed at resegment; actual English transcript visible",
+    "8": "Prepare completed at translate; Chinese translation visible",
+    "asr_output_sentence_count": 1,
+    "sentence_count_scope": "File name two-sentences describes original VTT fixture; live ASR/grouping produced one course sentence. Do not invent a second sentence."
+  },
+  "routes": "Existing saved Doubao file ASR; DeepSeek main text and Ark independent configured. Formal provider request counts not measured; do not claim Ark called/passed.",
+  "course_result": {
+    "text": "Alright, good morning, everybody. Thank you for coming at these godly hour. Um.",
+    "translation": "好的，大家早上好。谢谢大家在这个神圣的时刻过来。嗯。",
+    "cleaning": "UI says original sentence retained; no successful modified-cleaning claim."
+  },
+  "media": {
+    "prepare_media_button_used": false,
+    "actual_whiteboard_frame_observed": true,
+    "direct_play_action_count": 1,
+    "pause_control_observed": true,
+    "later_play_control_observed_without_extra_pause": true,
+    "terminal_sentence": 1,
+    "terminal_mode": "逐句精听",
+    "human_sound_confirmation_this_batch": false,
+    "frame_scope": "Screenshot confirms video frame/control transitions; does not independently measure speaker output."
+  },
+  "progress": {
+    "completed": 55,
+    "total": 65,
+    "percent": 84.6,
+    "increment": 0
+  },
+  "cold_reopen": {
+    "normal_titlebar_close": true,
+    "closed_window_absent_from_actual_inventory": true,
+    "launched_through_desktop_explorer": true,
+    "ready": true,
+    "old_audio_course_retained": true,
+    "new_video_course_retained": true,
+    "translation_retained": true,
+    "video_frame_restored": true,
+    "prepare_media_or_process_actions_after_reopen": 0,
+    "final_window": 34279546,
+    "final_state": "Learning; new video course; sentence1; intensive; paused"
+  }
+}

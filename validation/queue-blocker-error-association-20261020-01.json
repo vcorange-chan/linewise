@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-20",
+  "base_commit": "42aa5cd",
+  "scope": "FIFO blocker explanation and provider failure association",
+  "live_diagnosis": {
+    "installed_runtime": "a709b0b1",
+    "task_1": "cancelled; historical WS 15 / 45000081 details",
+    "task_5": "0908[MATH2302.mp4; subtitle; needs_manual at segment",
+    "task_6": "ComputerArchitectureLecture1.mp4; queued; no stage",
+    "task_6_duration_seconds": 10114.472925,
+    "conclusion": "Task 6 has not started ASR. The old timeout does not prove a new upload failure."
+  },
+  "changes": [
+    "Rust core derives attention-blocked FIFO head from the same overview used by the shared queue snapshot.",
+    "FFI and headless share additive blocked_by presentation metadata; no queue scheduling, allowed_actions, identities or storage schema changes.",
+    "Dart renders the shared descriptor and places original provider status/code/reason/request ID inside the owning task card."
+  ],
+  "validation": {
+    "core_queue": {
+      "passed": 8,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "bootstrap_sqlite_processing_api": {
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "flutter_processing_queue_first": {
+      "passed": 31,
+      "failed": 1,
+      "exit_code": 1,
+      "failure": "Windows temporary test-directory teardown: errno 145 directory not empty; assertions in rename/delete test had completed."
+    },
+    "flutter_cleanup_failure_targeted_rerun": {
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "flutter_processing_queue_final": {
+      "passed": 32,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "dart_analyze_changed_files": {
+      "files": 4,
+      "issues": 0,
+      "exit_code": 0
+    },
+    "clippy_related_libraries_and_api_test": {
+      "exit_code": 0,
+      "warnings_as_errors": true
+    },
+    "coverage": [
+      "terminal history skipped",
+      "enqueue order independent of list ordering",
+      "manual/awaiting-retry/interrupted blocker",
+      "normal active/restoring/cancelling not labelled attention blocker",
+      "no waiting follower means no blocker",
+      "real SQLite queued follower stays unstarted",
+      "controller clears optional blocker without a write",
+      "320dp notice wraps",
+      "historical error is a descendant of its own task card"
+    ],
+    "tooling_attempts": [
+      "Initial Dart format ran from repository root with app-relative paths and found no files; corrected app working directory before successful tests."
+    ]
+  },
+  "delivery": {
+    "source_verified": true,
+    "new_packages_built": false,
+    "installed_runtime_still": "a709b0b1",
+    "real_vendor_requests_in_batch": 0,
+    "user_tasks_cancelled_in_batch": 0,
+    "settings_modified_in_batch": false,
+    "progress": "54/65; 83.1%"
+  },
+  "next_live_step": "Await the explicit choice already requested for tasks 5/6 and the new 9.3s MP4 upload. No timeout or blanket approval was treated as the answer.",
+  "personal_notebook": "User declined the prior build-delivery lesson; no personal notebook or memory update."
+}

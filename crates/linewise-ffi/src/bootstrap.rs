@@ -334,10 +334,13 @@ pub async fn close() -> anyhow::Result<()> {
         // Session prevents reopening/resetting this namespace beneath their Drop.
         wait_legacy_admissions();
         if let Err(error) = stopped {
-            // Keep the failed close visible to repeated close/open attempts.
-            // An empty session must not turn a previous shutdown error green.
-            state.close_error = Some(error.clone());
-            *session_guard = Some(state);
+            // Report the failure to this caller, but retain ownership only if
+            // exit remains unproven. A joined, drained worker's old error must
+            // not permanently veto every subsequent window-close request.
+            if !state.runtime.shutdown_completed() {
+                state.close_error = Some(error.clone());
+                *session_guard = Some(state);
+            }
             return Err(anyhow::anyhow!(error));
         }
     } else {
@@ -830,7 +833,7 @@ mod tests {
         assert!(legacy_admissions().lock().unwrap().is_empty());
         close().await.unwrap();
     }
-    async fn verify_shutdown_error_is_returned_and_repeated_close_cannot_hide_it(path: &str) {
+    async fn verify_shutdown_error_is_reported_but_proven_exit_allows_close_and_reopen(path: &str) {
         struct PanicProvider;
         #[async_trait::async_trait]
         impl linewise_providers::transport::RawProvider for PanicProvider {
@@ -851,6 +854,13 @@ mod tests {
             .replace_provider(Arc::new(PanicProvider))
             .await
             .unwrap();
+        let normal: serde_json::Value = serde_json::from_str(
+            &workspace_command(r#"{"queue_snapshot":{}}"#.into())
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(normal.get("runtime_notice"), Some(&serde_json::Value::Null));
         let request = ProcessSubtitleRequest {
             idempotency_key: "019a0000-0000-7000-8000-000000000953".into(),
             source: b"1\n00:00:00,000 --> 00:00:01,000\nControlled failure.\n".to_vec(),
@@ -859,6 +869,23 @@ mod tests {
             media_duration_ms: None,
         };
         assert!(process(request, 100).await.is_err());
+        let failed: serde_json::Value = serde_json::from_str(
+            &workspace_command(r#"{"queue_snapshot":{}}"#.into())
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            failed["runtime_notice"],
+            "处理引擎已停止，原任务保留；请关闭并重新打开应用。"
+        );
+        assert!(!session()
+            .lock()
+            .await
+            .as_ref()
+            .unwrap()
+            .runtime
+            .shutdown_completed());
         let (_, admission) = with_current_processing(|_| {
             LegacyAdmission::capture("019a0000-0000-7000-8000-000000000955")
         })
@@ -884,16 +911,15 @@ mod tests {
             .to_string();
         closing.join().unwrap();
         assert!(!first.is_empty());
-        assert_eq!(close().await.unwrap_err().to_string(), first);
-        assert!(open(format!("{path}.after-error"))
-            .await
-            .unwrap_err()
-            .to_string()
-            .contains("shutdown failed"));
         assert!(processing_handle().is_err());
-        // Test-only teardown of the latched failure; no public recovery API or
-        // migration silently clears it in the running product.
-        session().lock().await.take();
+        // The original close error remains observed above. Ownership has now
+        // really drained, so retrying window close succeeds and a new owner
+        // may reopen the same database without test-only state manipulation.
+        assert!(session().lock().await.is_none());
+        close().await.unwrap();
+        open(format!("{path}.close-error")).await.unwrap();
+        assert!(processing_handle().is_ok());
+        close().await.unwrap();
     }
     #[test]
     fn session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db() {
@@ -1022,7 +1048,7 @@ mod tests {
             std::fs::rename(&path, format!("{path}.closed")).unwrap();
             verify_captured_app_waiter_cannot_write_after_close_and_other_db_reopen(&path).await;
             verify_close_drains_legacy_capture_and_new_database_resets_cancel(&path).await;
-            verify_shutdown_error_is_returned_and_repeated_close_cannot_hide_it(&path).await;
+            verify_shutdown_error_is_reported_but_proven_exit_allows_close_and_reopen(&path).await;
         });
     }
 }

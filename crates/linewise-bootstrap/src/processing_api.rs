@@ -117,7 +117,22 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
             handle.hide(&request_id, expected_revision)?;
             Ok(serde_json::json!({"request_id":request_id,"hidden":true}))
         }
-        QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
+        QueueCommand::Snapshot {} => {
+            let overview = handle.overview()?;
+            let blocked_by = overview.blocked_by().map(|job| {
+                serde_json::json!({
+                    "request_id": job.request_id,
+                    "enqueue_seq": job.enqueue_seq,
+                    "display_name": job.display_name,
+                    "state": job.state,
+                })
+            });
+            serde_json::to_value(overview).map(|mut snapshot| {
+                snapshot["blocked_by"] = serde_json::json!(blocked_by);
+                snapshot["runtime_notice"] = serde_json::json!(handle.runtime_notice());
+                snapshot
+            })
+        }
         QueueCommand::Get { request_id } => serde_json::to_value(
             handle
                 .get(&request_id)?

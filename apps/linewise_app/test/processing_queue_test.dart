@@ -167,6 +167,30 @@ void main() {
   late _Api api;
   late WorkspaceController controller;
   var ids = 0;
+  test(
+    'stopped runtime notice is shown and clears without redispatch',
+    () async {
+      api.jobs = [job('blocked', state: 'needs_manual', actions: [])];
+      api.snapshot = () async => {
+        'jobs': api.jobs,
+        'queue_depth': 0,
+        'runtime_notice': '处理引擎已停止，原任务保留；请关闭并重新打开应用。',
+      };
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, '处理引擎已停止，原任务保留；请关闭并重新打开应用。');
+      expect(controller.processingJobs.single['allowed_actions'], isEmpty);
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, isNotNull);
+      api.snapshot = () async => {
+        'jobs': api.jobs,
+        'queue_depth': 0,
+        'runtime_notice': null,
+      };
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, isNull);
+      expect(api.writes, isEmpty);
+    },
+  );
   setUp(() async {
     root = await Directory('build/test-processing-ui').create(recursive: true);
     root = await root.createTemp('case-');
@@ -191,6 +215,101 @@ void main() {
     }
     await root.delete(recursive: true);
   });
+
+  test(
+    'queue blocker follows shared snapshot and clears without a write',
+    () async {
+      final blocker = <String, dynamic>{
+        'request_id': 'old',
+        'enqueue_seq': 5,
+        'display_name': '旧课程.mp4',
+        'state': 'needs_manual',
+      };
+      api.snapshot = () async => {
+        'jobs': <dynamic>[],
+        'queue_depth': 1,
+        'blocked_by': blocker,
+      };
+      await controller.refreshProcessing();
+      expect(controller.queueBlocker, blocker);
+      api.snapshot = () async => {'jobs': <dynamic>[], 'queue_depth': 0};
+      await controller.refreshProcessing();
+      expect(controller.queueBlocker, isNull);
+      expect(api.writes, isEmpty);
+      expect(
+        api.queries.every((value) => value.containsKey('queue_snapshot')),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'old provider failure belongs to its own card, not the queued video',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final bridge = BridgeController();
+      controller.processingJobs = [
+        {
+          ...job('old-error', state: 'cancelled', actions: []),
+          'enqueue_seq': 1,
+          'failure': {
+            'kind': 'manual',
+            'code': 'processing_requires_review',
+            'details': {
+              'ws_message_type': '15',
+              'vendor_code': '45000081',
+              'message': 'Old audio packet timeout',
+              'request_id': 'old-service-id',
+            },
+          },
+        },
+        {...job('old', state: 'needs_manual', actions: []), 'enqueue_seq': 5},
+        {...job('new-video', actions: []), 'enqueue_seq': 6},
+      ];
+      controller.queueBlocker = {
+        'request_id': 'old',
+        'enqueue_seq': 5,
+        'display_name': '一份名称很长但必须完整显示的旧课程.mp4',
+        'state': 'needs_manual',
+      };
+      controller.queueDepth = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkspaceScope(
+            notifier: controller,
+            child: ProgressPage(bridge: bridge),
+          ),
+        ),
+      );
+      expect(find.textContaining('后续任务尚未开始'), findsOneWidget);
+      final evidence = find.byKey(const ValueKey('provider-failure-old-error'));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('processing-old-error')),
+          matching: evidence,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('processing-new-video')),
+          matching: evidence,
+        ),
+        findsNothing,
+      );
+      expect(find.text('WS 消息：15 · 45000081'), findsOneWidget);
+      expect(find.text('Old audio packet timeout'), findsOneWidget);
+      expect(find.text('服务请求编号：old-service-id'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(api.writes, isEmpty);
+      expect(api.queries, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      bridge.dispose();
+    },
+  );
 
   testWidgets(
     'a retained course with failed local media does not suggest another service request',

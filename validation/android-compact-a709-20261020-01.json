@@ -1,0 +1,472 @@
+{
+  "date": "2026-10-20",
+  "source_commit": "7c78420",
+  "product_source": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c",
+  "status": "physical_tablet_compact_layout_passed_performance_partial",
+  "device": {
+    "font_scale": 1.15,
+    "physical_size": "1440x2304",
+    "density_dpi": 280,
+    "model": "SM-X520",
+    "task": 1166,
+    "original_bounds": [
+      0,
+      53,
+      2304,
+      1328
+    ],
+    "pid": "820",
+    "serial": "R5GL112SCMN"
+  },
+  "actual_windows": [
+    {
+      "reported_height_dp": 703,
+      "bounds": [
+        120,
+        80,
+        750,
+        1310
+      ],
+      "requested_and_reported_width_dp": 360,
+      "coverage": "Learning controls and real keyboard"
+    },
+    {
+      "reported_height_dp": 703,
+      "bounds": [
+        120,
+        80,
+        680,
+        1310
+      ],
+      "requested_and_reported_width_dp": 320,
+      "coverage": "All six pages, populated current course/progress/review and settings; real keyboard"
+    }
+  ],
+  "keyboard_checks": [
+    {
+      "width_dp": 360,
+      "bounds": [
+        251,
+        467,
+        719,
+        596
+      ],
+      "enabled": "true",
+      "focused": "true",
+      "label": "听到什么，写下来",
+      "within_visible_app": true
+    },
+    {
+      "width_dp": 360,
+      "bounds": [
+        635,
+        489,
+        719,
+        573
+      ],
+      "enabled": "true",
+      "focused": "false",
+      "label": "语音输入（最长60秒）",
+      "within_visible_app": true
+    },
+    {
+      "width_dp": 360,
+      "bounds": [
+        251,
+        614,
+        448,
+        684
+      ],
+      "enabled": "false",
+      "focused": "false",
+      "label": "核对并保存",
+      "within_visible_app": true
+    },
+    {
+      "width_dp": 320,
+      "bounds": [
+        251,
+        467,
+        649,
+        596
+      ],
+      "enabled": "true",
+      "focused": "true",
+      "label": "听到什么，写下来",
+      "within_visible_app": true
+    },
+    {
+      "width_dp": 320,
+      "bounds": [
+        565,
+        489,
+        649,
+        573
+      ],
+      "enabled": "true",
+      "focused": "false",
+      "label": "语音输入（最长60秒）",
+      "within_visible_app": true
+    },
+    {
+      "width_dp": 320,
+      "bounds": [
+        251,
+        614,
+        448,
+        684
+      ],
+      "enabled": "false",
+      "focused": "false",
+      "label": "核对并保存",
+      "within_visible_app": true
+    }
+  ],
+  "six_page_observations": [
+    "Learning: playback controls wrap; input/microphone/submit reached above real keyboard by vertical scroll at both widths. Submit correctly disabled because answer empty.",
+    "Import: three-step form/confirm button, optional subtitle entry and existing-course audio action reachable without selecting or submitting materials.",
+    "Progress: retained completed tasks visible; rename/hide/open-result actions wrap vertically; no task action invoked.",
+    "Review: original/study text stack vertically; language/rewrite/media actions and restore controls reachable; no business action invoked.",
+    "Revision: existing due queue retained; four rating buttons fully visible in two rows; no rating written.",
+    "Settings: all existing text/speech profile and routing sections scrolled; save button fully visible at[251,834,544,904]; no edit/delete/save/check requests."
+  ],
+  "visual_review": [
+    "learning-360-ime.png",
+    "learning-320-ime-bottom.png",
+    "import-320-bottom.png",
+    "progress-320.png",
+    "review-320.png",
+    "revision-320-actions.png",
+    "settings-320-save.png"
+  ],
+  "resources": {
+    "metric_note": "Separate PSS/RSS/Graphics in KiB; max is sampled maximum, not process peak",
+    "memory_target": "400MB remains nonblocking optimization target; no model changes, threshold tuning or inference performed",
+    "max_sampled_pss_kib": 484313.0,
+    "samples": [
+      {
+        "phase": "mem-import-320",
+        "recorded_utc": "2026-10-20T08:59:19.8886505Z",
+        "pss_kib": 347832,
+        "pss_mib": 339.68,
+        "rss_kib": 476732,
+        "graphics_kib": 140964,
+        "native_heap_kib": 98120
+      },
+      {
+        "phase": "mem-progress-320",
+        "recorded_utc": "2026-10-20T09:00:36.8312267Z",
+        "pss_kib": 338784,
+        "pss_mib": 330.84,
+        "rss_kib": 463640,
+        "graphics_kib": 140964,
+        "native_heap_kib": 98312
+      },
+      {
+        "phase": "mem-restored-learning",
+        "recorded_utc": "2026-10-20T09:07:10.0261099Z",
+        "pss_kib": 484313,
+        "pss_mib": 472.96,
+        "rss_kib": 613200,
+        "graphics_kib": 278740,
+        "native_heap_kib": 98924
+      },
+      {
+        "phase": "mem-restored-settled",
+        "recorded_utc": "2026-10-20T09:09:56.5609155Z",
+        "pss_kib": 478008,
+        "pss_mib": 466.8,
+        "rss_kib": 602612,
+        "graphics_kib": 278740,
+        "native_heap_kib": 99316
+      },
+      {
+        "phase": "mem-revision-320",
+        "recorded_utc": "2026-10-20T09:01:50.3802321Z",
+        "pss_kib": 345746,
+        "pss_mib": 337.64,
+        "rss_kib": 474840,
+        "graphics_kib": 141348,
+        "native_heap_kib": 98980
+      },
+      {
+        "phase": "mem-settings-320",
+        "recorded_utc": "2026-10-20T09:05:07.5629463Z",
+        "pss_kib": 366929,
+        "pss_mib": 358.33,
+        "rss_kib": 495896,
+        "graphics_kib": 161864,
+        "native_heap_kib": 98744
+      }
+    ],
+    "restored_window_delta": "Settings narrow PSS366929/Graphics161864 KiB -> large-window PSS484313/Graphics278740 KiB; increase predominantly Graphics. Settled PSS478008 KiB. No leak or long-task conclusion."
+  },
+  "restoration": {
+    "new_task_or_settings_write": false,
+    "initial_pid": "820",
+    "same_process": true,
+    "bounds_restored": true,
+    "answer_text_changed": false,
+    "final_pid": "820",
+    "finished_utc": "2026-10-20T09:07:10.168831Z",
+    "restore_actual_exit": 0
+  },
+  "display_size_density_unchanged": true,
+  "keyboard_finally_hidden": true,
+  "new_task_settings_or_answer_write": false,
+  "model_inferences": 0,
+  "error_scan": {
+    "scope": "Existing PID820 AndroidRuntime:E/flutter:E buffer filtered for fatal/OOM/layout/unhandled patterns",
+    "matching_lines": 0,
+    "limits": "Not global ANR history or exhaustive crash proof"
+  },
+  "retained_diagnostic_failure": "First duplicate-task uniqueness check aborted before any resize; first full task header then verified. No App defect or product-code change.",
+  "remaining": [
+    "Target-phone hardware performance not inferred from a tablet window.",
+    "Long active cloud task with playback, cancellation release and system-kill evidence remains open.",
+    "Stage5 composite small-screen+device-performance checkpoint remains unchecked; overall54/65 unchanged."
+  ],
+  "proof_root": "target/android-compact-a709-20261020-01",
+  "evidence": [
+    {
+      "file": "activity-320.txt",
+      "bytes": 9198,
+      "sha256": "6e64fbff6a741206775aff026a72de1179a811d7d2ab471e6b653dcf071bb47c"
+    },
+    {
+      "file": "activity-360.txt",
+      "bytes": 7836,
+      "sha256": "af49278738a9432921b2e3ef6cd2b02bc822e6c92d0c619394056cb87875f09f"
+    },
+    {
+      "file": "activity-before.txt",
+      "bytes": 9198,
+      "sha256": "e469cb7c7c889473273b258876a7e4259e8cde8b4f68c6263ce913c2633f6ecb"
+    },
+    {
+      "file": "activity-restored.txt",
+      "bytes": 9197,
+      "sha256": "b4accdf3658859f6c8b1eadff951eb77805248887f1cacbec706d15791eac78d"
+    },
+    {
+      "file": "display-density-after.txt",
+      "bytes": 23,
+      "sha256": "4e309992e0743befc6766ba7feb661a1cac84bbf6ff453c02cedc7184ced2454"
+    },
+    {
+      "file": "display-size-after.txt",
+      "bytes": 26,
+      "sha256": "2d9178702337dbe25b6442bcf41e5e29eb448151cb5f556f7a914958634a4bb9"
+    },
+    {
+      "file": "ime-320-current.txt",
+      "bytes": 24,
+      "sha256": "2e3dfe1a5ebcd18d88d2d777df21c2e702389604e12b6c3014d7d183bd32aa3f"
+    },
+    {
+      "file": "ime-360-current.txt",
+      "bytes": 298,
+      "sha256": "4f99b53d2fd7eaf442301b56c2ad981bc66cbdc8e1bad101849e1a8c9b9ec783"
+    },
+    {
+      "file": "ime-final.txt",
+      "bytes": 25,
+      "sha256": "c857d4fb4879c6b00121fba92dcc3d6c054b4b6f2ed4466754d0a5cbf9713c53"
+    },
+    {
+      "file": "import-320-bottom.json",
+      "bytes": 5616,
+      "sha256": "ced959560a73df8ee2b07794d5aed164469943c79cffa06abfd68162b9940f78"
+    },
+    {
+      "file": "import-320-bottom.png",
+      "bytes": 2322011,
+      "sha256": "33959054d7db1fef22c73f23946f5d36508b8203e7c91e0aa8fd33ee4f90f41d"
+    },
+    {
+      "file": "import-320-top.json",
+      "bytes": 4669,
+      "sha256": "e49104370f6119b0346b00b9e899dfa5054105b71aea245e9f2f4222a79fb8f7"
+    },
+    {
+      "file": "learning-320-bottom.json",
+      "bytes": 5024,
+      "sha256": "96b28ed48afbe1893c101b90319256f8b29612f34442ee1fe62c9f6da6900f9b"
+    },
+    {
+      "file": "learning-320-ime-bottom.json",
+      "bytes": 3133,
+      "sha256": "98069257f2f86a13033dfb1e7527d5c25c7acbf26cb07714c4848eaf74e4e597"
+    },
+    {
+      "file": "learning-320-ime-bottom.png",
+      "bytes": 1364113,
+      "sha256": "50d1dfde0a515a512159769cdbee74a7692f7377503b0966d9f12b321e84f162"
+    },
+    {
+      "file": "learning-320-ime-initial.json",
+      "bytes": 3129,
+      "sha256": "eb9351b3a49a4023f4ad85d78ff36be99f50f7740d8944e6e55e9ee1f0f68c73"
+    },
+    {
+      "file": "learning-360-bottom.json",
+      "bytes": 6236,
+      "sha256": "9975e62e7078da06f4ba5c42a83f38570e492ebc8a24f5625b9e2913b4797ef9"
+    },
+    {
+      "file": "learning-360-ime-bottom.json",
+      "bytes": 3133,
+      "sha256": "ddc883cc9d0284066625ac75b0de5b3e2531ff11651f8ad1bf5caed87e79adfd"
+    },
+    {
+      "file": "learning-360-ime.json",
+      "bytes": 3510,
+      "sha256": "8b42bf6cf4b64eccf3af24acff27f63940d2a36c3da56af1826d50ee1845fbb8"
+    },
+    {
+      "file": "learning-360-ime.png",
+      "bytes": 1331786,
+      "sha256": "d5a9f70332a83a0b815443ea1aa63a201669f3a42f4dddd2d80ed4558198ab57"
+    },
+    {
+      "file": "learning-360-top.json",
+      "bytes": 3888,
+      "sha256": "b2413788b06838d4e61a15710926cc88f5a6ae21289dcce824088a602cad52e3"
+    },
+    {
+      "file": "mem-import-320.txt",
+      "bytes": 3481,
+      "sha256": "c55c1c4d70dd083201b25138835c4b10c404f4105b2935e0e99ab6ca27d5078e"
+    },
+    {
+      "file": "mem-progress-320.txt",
+      "bytes": 3481,
+      "sha256": "b51beeb97f82109af4047dacca62731e1836b6694442ee2c6a86592cc206062a"
+    },
+    {
+      "file": "mem-restored-learning.txt",
+      "bytes": 3481,
+      "sha256": "9a61aa24050f044317fb7a6d48cea18be574239b6f4d823861bc2c42c5ead2a6"
+    },
+    {
+      "file": "mem-restored-settled.txt",
+      "bytes": 3481,
+      "sha256": "1eabc347a11a26b320e590fe09c8653a55d5d9a83b8c6b2a0de9e2e74d5192e7"
+    },
+    {
+      "file": "mem-revision-320.txt",
+      "bytes": 3481,
+      "sha256": "dfdc7dac5d413775351d7effc2a0de2eb4e57d57e8e6e3f327ce53ced954738a"
+    },
+    {
+      "file": "mem-settings-320.txt",
+      "bytes": 3481,
+      "sha256": "bdcc06f6407b405ca12b4eae7fcaf745081ee6ee685358f56f2b9fd3cf6e25bf"
+    },
+    {
+      "file": "progress-320.json",
+      "bytes": 4434,
+      "sha256": "14e2739279b08c2e1768f9c0f44cbdf2ef1bbead8f968f0274ca112953b407df"
+    },
+    {
+      "file": "progress-320.png",
+      "bytes": 2290374,
+      "sha256": "b8643f77ee343739d945e0524dc0e569f3c7b37d855ba5fafed3888b098ef67e"
+    },
+    {
+      "file": "resize-360-command.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "restore-command.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "restore-plan.json",
+      "bytes": 505,
+      "sha256": "a06169b5cc80af5236633fe5b9f27e35b5254442965ac48609048bb6b6f2293c"
+    },
+    {
+      "file": "restored-learning-ui.json",
+      "bytes": 547,
+      "sha256": "1126dc070e8e4b9712e19dbfd5468ca86bc8d367b7126db12551b3dd36521107"
+    },
+    {
+      "file": "restored.json",
+      "bytes": 259,
+      "sha256": "a6ce13198cd0a04cbdeb9c7c8e61a4adb92b997603637549247fa9e5c429c88a"
+    },
+    {
+      "file": "review-320-bottom.json",
+      "bytes": 5009,
+      "sha256": "c1dc58b5c9c893f65bd199d31d57cbffa24e55fa73c6ba4d437b51e2cdcb0364"
+    },
+    {
+      "file": "review-320-top.json",
+      "bytes": 4694,
+      "sha256": "70f22727ab470fde60b9bb6e437bdcf97ce88804a7762101d1f1d616e39d7397"
+    },
+    {
+      "file": "review-320.png",
+      "bytes": 2286652,
+      "sha256": "58531c58f4181264e67a727bb18467937a6170b1160aae08aa7109d05cd3233e"
+    },
+    {
+      "file": "revision-320-actions.json",
+      "bytes": 5363,
+      "sha256": "bfceda9a9575eca9731e1527ec076e4bee5e67166591d1736d73a7112f09e736"
+    },
+    {
+      "file": "revision-320-actions.png",
+      "bytes": 2296113,
+      "sha256": "aefec6c40fc3230cc4038876c04c94017ae94e28ce7ebce5ac0ad9e395c11eb4"
+    },
+    {
+      "file": "revision-320.json",
+      "bytes": 5363,
+      "sha256": "406f552d9a6ac226d7c424e58b9ad68174cc958c4529b35de8c4696da12d7c69"
+    },
+    {
+      "file": "settings-320-save.png",
+      "bytes": 2357679,
+      "sha256": "9b0e124d6b7191581df78518c729a673d8590d9cfb4807bd6bfd8fd4e328f7a2"
+    },
+    {
+      "file": "settings-320-scroll-00-redacted.json",
+      "bytes": 4797,
+      "sha256": "6ab32c391bd71fb7521fd353d6803f580277cec07756b8f30edd795fde1f650d"
+    },
+    {
+      "file": "settings-320-scroll-01-redacted.json",
+      "bytes": 4755,
+      "sha256": "34aa5424c3164075173d09a651068e39b6a42cb5eed6f52babb19c26d86cf5de"
+    },
+    {
+      "file": "settings-320-scroll-02-redacted.json",
+      "bytes": 5048,
+      "sha256": "9f00a23927f4668157da988759c154e4a7ae3c400c418df9f896633d00659b3b"
+    },
+    {
+      "file": "settings-320-scroll-03-redacted.json",
+      "bytes": 4956,
+      "sha256": "e69d3baa4e5170a458722595f5d52c301c71d8b81eba419d6a669d1db4465968"
+    },
+    {
+      "file": "settings-320-scroll-04-redacted.json",
+      "bytes": 4893,
+      "sha256": "73584fc8d78aa1f96d5686d397e73bcc20b3197ba14f6bd09c3f5b286e3711dd"
+    },
+    {
+      "file": "settings-320-summary.json",
+      "bytes": 2502,
+      "sha256": "9d672319cea46adbfcf0368e02556621937db89e87c49a00a30af9cd524d5458"
+    },
+    {
+      "file": "settings-320-top-redacted.json",
+      "bytes": 4797,
+      "sha256": "6ab32c391bd71fb7521fd353d6803f580277cec07756b8f30edd795fde1f650d"
+    }
+  ]
+}

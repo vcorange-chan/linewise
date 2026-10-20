@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-20",
+  "status": "passed_actual_completed_cloud_course_business_writes_match",
+  "product_source": "d98d7b57",
+  "test": "apps/linewise_app/test/native_completed_cloud_learning_test.dart",
+  "test_actual_exit": 0,
+  "test_passed": 1,
+  "test_failed": 0,
+  "analyze_actual_exit": 0,
+  "format_actual_exit": 0,
+  "evidence_root": "D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-d98-20261020-01\\interop\\learning-ccf8a403",
+  "ffi_library": {
+    "path": "C:/Users/1/AppData/Local/Programs/OMP-geek/linewise_ffi.dll",
+    "sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca"
+  },
+  "verified": [
+    "Real GUI-produced two-sentence cloud course with translations and cue-only timing.",
+    "Wrong-answer scoring and Good rating save atomically; same UUID repeats return original results.",
+    "Restore after learning forks one new course version, preserving original learning history and all media references.",
+    "Actual FFI close/reopen and two independent headless processes agree for all 23 full responses, including 3 changed-input UUID conflicts.",
+    "All business table rowsets agree between cloned FFI/RPC stores; original response, dispatch, processing, checkpoints and translation-cache rows unchanged."
+  ],
+  "persisted": {
+    "practice_events": 2,
+    "learning_results": 2,
+    "srs_records": 1,
+    "rating_reps": 1,
+    "course_revisions": 1,
+    "materials": 2,
+    "material_media": 2,
+    "study_daily_usage": 1,
+    "all_business_tables_equal": true,
+    "revision_media_identical_except_material_id": true,
+    "learning_history_stays_on_original_sentence": true
+  },
+  "external_requests": 0,
+  "source_backup_unchanged": true,
+  "formal_user_database_read_or_written": false,
+  "limits": [
+    "No new ASR/CTC inference; original real cloud results reused.",
+    "Not a complete microphone/device/human hearing or offline-model acceptance.",
+    "Complete business multi-entry item still includes deferred local/TXT success paths; no total progress increment."
+  ],
+  "progress": {
+    "completed": 55,
+    "total": 65,
+    "increment": 0
+  }
+}

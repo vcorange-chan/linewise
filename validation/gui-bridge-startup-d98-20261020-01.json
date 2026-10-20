@@ -1,0 +1,332 @@
+{
+  "date": "2026-10-20",
+  "status": "passed_gui_and_all_public_bridge_entrypoint_startup",
+  "product_runtime_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "diagnostic_commit": "4f077d3a59cd6a6f7862ce9bd2ff59ea0f285d02",
+  "closed_checkpoint": "Stage1: 最新完整 GUI 与所有桥接接口在两端启动",
+  "acceptance_scope": "Normal installed six-page GUI startup plus real registration, typed values/stream and original-error propagation for all 27 declared public FFI entrypoints. Expected rejection of invalid media/model input does not prove successful inference. This is not Stage6 complete business E2E.",
+  "public_ffi_entrypoints": [
+    "append_dictation_audio",
+    "attach_audio",
+    "begin_operation",
+    "cancel_current",
+    "cancel_dictation",
+    "close_session",
+    "configure_services",
+    "dictation_events",
+    "discover_service_models",
+    "echo_subtitle",
+    "finish_dictation",
+    "get_material",
+    "import_local_transcript",
+    "init",
+    "init_app",
+    "open_session",
+    "ping",
+    "prepare_course",
+    "process_audio",
+    "process_subtitle",
+    "process_text",
+    "service_presets",
+    "speech_service_presets",
+    "start_dictation",
+    "subscribe_events",
+    "subscribe_workspace_events",
+    "workspace_command"
+  ],
+  "shared_startup_observations": {
+    "init_app": "RustLib.init completed",
+    "init_mismatch": "expected_rejection: api_version mismatch: client=4 server=3",
+    "init": "api3",
+    "ping": "monotonic",
+    "subscribe_events": "real health stream, first receiver cancelled",
+    "echo_subtitle": "Unicode, u64 above signed max, f32, bool and nested vector",
+    "service_presets": "offline catalog",
+    "speech_service_presets": "offline catalog",
+    "discover_service_models": "one authenticated numeric-loopback GET",
+    "open_session": "owned SQLite only",
+    "configure_services": "explicit offline empty routes",
+    "begin_operation": "valid UUID v7",
+    "cancel_current": "empty owned session, no native work",
+    "start_dictation": "expected_rejection: speech.dictation_not_configured",
+    "append_dictation_audio": "expected_rejection: speech.session_closed",
+    "finish_dictation": "expected_rejection: speech.session_closed",
+    "dictation_events": "expected_rejection: speech.session_closed",
+    "cancel_dictation": "idempotent missing-session cancellation",
+    "prepare_course": "expected_rejection: invalid course preparation request",
+    "attach_audio": "expected_rejection: invalid media attachment request",
+    "process_audio": "expected_rejection: invalid audio import request",
+    "import_local_transcript": "expected_rejection: invalid local speech response import",
+    "process_text": "expected_rejection: invalid text import request",
+    "close_session": "owned session closed"
+  },
+  "windows": {
+    "default_installed_path": "C:/Users/1/AppData/Local/Programs/OMP-geek/linewise_app.exe",
+    "installed_dll_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca",
+    "default_gui_window": 40374282,
+    "normal_existing_process_used": true,
+    "pages": [
+      {
+        "page": "import",
+        "ready": true,
+        "original_course_catalog": true
+      },
+      {
+        "page": "progress",
+        "ready": true,
+        "queue_depth": 1,
+        "blocker_task": 5,
+        "old_ws_error_card": 1,
+        "task_actions_taken": false
+      },
+      {
+        "page": "review",
+        "ready": true,
+        "original_and_learning_text_loaded": true,
+        "translation_visible": true,
+        "edit_or_regeneration": false
+      },
+      {
+        "page": "learning",
+        "ready": true,
+        "original_sentence": 2,
+        "text_and_translation_visible": true,
+        "microphone_control_visible": true,
+        "play_or_record": false
+      },
+      {
+        "page": "revision",
+        "ready": true,
+        "four_ratings_visible": true,
+        "rating_selected": false
+      },
+      {
+        "page": "settings",
+        "ready": true,
+        "text_profiles_and_speech_section_loaded": true,
+        "keys_or_settings_changed": false
+      }
+    ],
+    "final_view": "Learning; sentence2; Play control; paused; no recording",
+    "native_checks": {
+      "startup_probe_cases_passed": 1,
+      "material_and_event_cases_passed": 3,
+      "failed": 0,
+      "all_public_entrypoints_covered_by_union": true,
+      "material_original_unchanged": true,
+      "stream_and_poll_original_sequence_match": true,
+      "event_receiver_cancel_and_session_reopen_isolation": true,
+      "model_inferences": 0,
+      "real_provider_calls": 0
+    },
+    "host_logs": [
+      {
+        "path": "apps/linewise_app/build/native-bridge-startup-current-03.log",
+        "bytes": 331,
+        "sha256": "d56cfbc33d2272be330de1e2cc165a0a91653f5418709e1641421e8d24cc6fe5"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/windows-material-events.log",
+        "bytes": 1356,
+        "sha256": "b5535847f8756da3dacbc1e0caa240e674abd4f2f6d099a916159b4c0a5ae67c"
+      }
+    ],
+    "private_evidence": [
+      {
+        "path": "apps/linewise_app/build/native-bridge-startup/actual-efc01763/proof.json",
+        "bytes": 1625,
+        "sha256": "5c324746f835e112e66c7981fa9b5783f6daf1694e7e2a29a8c1f3fcee6ecacb"
+      },
+      {
+        "path": "apps/linewise_app/build/native-material-evidence-contract/actual-d8ff35fa/evidence.json",
+        "bytes": 248027,
+        "sha256": "f3ff0838c41ffd79960e10a4f927ea7f0c58d9b058880fdde6988a20142c7729"
+      },
+      {
+        "path": "apps/linewise_app/build/native-workspace-events/actual-f5310c54/evidence.json",
+        "bytes": 18512,
+        "sha256": "53f93471b89a201d2a5acf62586203287ee301878f0b147b4b07663f192fca1e"
+      }
+    ],
+    "tool_failures_retained": [
+      "Two UI automation element-index clicks became stale while Flutter rebuilt semantics; fresh screenshot coordinates and the documented digit4 navigation shortcut completed the checks. No task action was attempted.",
+      "The new host probe initially failed compilation due to await on void dispose, fixed before execution; see bridge-entrypoint-startup-host-20261020-01.json."
+    ],
+    "teardown_diagnostics": "Three Fail to post message to Dart lines retained in the two event cases; both tests confirmed old receiver cancellation/session closure and passed. No claim of a new GUI or business failure from these diagnostics."
+  },
+  "android": {
+    "device": "physical SM-X520 ARM64",
+    "diagnostic_profile_build": {
+      "default_product_entrypoint": false,
+      "apk_sha256": "95980be0f148fd2b4c4ad87b9e0a9c4b7d6d1d7bf24b87d03e9fa86f9347720b",
+      "diagnostic_source_sha256": "fbc94534eb99fcc99e78688cc171a0be78247d10f1fb261c136f9d46db18a1d3",
+      "installation_executed": false,
+      "source": "4f077d3a59cd6a6f7862ce9bd2ff59ea0f285d02",
+      "actual_exit": 0,
+      "finished_utc": "2026-10-20T10:43:04.4908951Z",
+      "started_utc": "2026-10-20T10:40:26.3434677Z",
+      "arguments": [
+        "build",
+        "apk",
+        "--profile",
+        "--no-pub",
+        "--target-platform",
+        "android-arm64",
+        "--target=tool/android_bridge_contract.dart",
+        "--dart-define=LINEWISE_BRIDGE_SOURCE_SHA=fbc94534eb99fcc99e78688cc171a0be78247d10f1fb261c136f9d46db18a1d3"
+      ],
+      "test_apk_built": false
+    },
+    "profile_signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "same_delivered_native_bytes": [
+      {
+        "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+        "profile_sha256": "808c19c3b763f317a3d631701fe66b0f8457a76070913199216e98f0382533b9",
+        "release_sha256": "808c19c3b763f317a3d631701fe66b0f8457a76070913199216e98f0382533b9"
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+        "profile_sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed",
+        "release_sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed"
+      }
+    ],
+    "explicit_profile_entrypoint": true,
+    "all_public_entrypoints_observed": true,
+    "getter_and_events": {
+      "status": "passed",
+      "run_id": "bridge-entrypoints-01",
+      "api_version": 3,
+      "all_declared_entrypoints_observed": true,
+      "entrypoint_scope": "Registered transports and expected errors; not successful inference or microphone acceptance.",
+      "proof_sha256": "c01f62c3b23f7dad823e896a68900dc3888e363219d69eb31aaf69c5352a6f94",
+      "fixture_sha256": "57a426c96399adfadefd4f7958a27a1eec175c1ad366d9d58e4c54364c7e14d7",
+      "raw_words": 34,
+      "confidence_occurrences_per_representation": 96,
+      "getter_business_evidence_unchanged": true,
+      "event_only_fixture_http_calls": 2,
+      "no_model_stage_rows_in_event_databases": true,
+      "default_release_gui_acceptance": false,
+      "limits": [
+        "Explicit profile diagnostic target, not default production Release.",
+        "Existing saved model evidence only; no inference or semantic quality acceptance.",
+        "Source/build/APK/SO/certificate and restored Release identity are separate device/build receipts."
+      ]
+    },
+    "startup_guard_sqlite_no_business_or_native_rows": true,
+    "metadata_loopback_calls": 1,
+    "event_loopback_calls": 2,
+    "real_provider_calls": 0,
+    "model_inferences": 0,
+    "restored_release_apk_sha256": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33",
+    "restore_actual_exit": 0,
+    "release_run_as_denied": true,
+    "normal_default_launch_exit": 0,
+    "normal_release_gui": {
+      "status": "passed",
+      "default_release_gui": true,
+      "pages": [
+        {
+          "page": "导入",
+          "ready": true
+        },
+        {
+          "page": "学习",
+          "ready": true
+        },
+        {
+          "page": "导入",
+          "ready": true
+        },
+        {
+          "page": "进度",
+          "ready": true
+        },
+        {
+          "page": "审查",
+          "ready": true
+        },
+        {
+          "page": "学习",
+          "ready": true
+        },
+        {
+          "page": "复习",
+          "ready": true
+        },
+        {
+          "page": "设置",
+          "ready": true,
+          "fields_or_keys_exported": false,
+          "save_invoked": false,
+          "known_model_name_visible_without_scrolling": false
+        },
+        {
+          "page": "学习",
+          "ready": true
+        }
+      ],
+      "final_course": "omp-video-two-sentences.mp4",
+      "final_sentence": 1,
+      "final_paused": true,
+      "pid": 18795,
+      "new_task_or_settings_save_or_recording_or_play": false,
+      "settings_tree_exported": false
+    },
+    "settings_scope": "Ready and navigation only; known model name was below the viewport. No config-loss inference, save or key export. Existing persistence evidence remains separate.",
+    "source_test_database_unchanged": true,
+    "proof_receipts": [
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/attempt-01/device-proof/android_bridge_contract.json",
+        "bytes": 54908,
+        "sha256": "c01f62c3b23f7dad823e896a68900dc3888e363219d69eb31aaf69c5352a6f94"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/attempt-01/host-check.json",
+        "bytes": 973,
+        "sha256": "5d1ae7f9b15d083134c6149048ee463e98af08fb0b2bfef0e35b6b79dd15d6e1"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/attempt-01/device-summary.json",
+        "bytes": 1683,
+        "sha256": "1d56f959e4e9ea3ca59febdafb8938d72d002886ff743d87046eece142604a69"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/default-gui/summary.json",
+        "bytes": 971,
+        "sha256": "5b0b9654607910f07c55e021ee88ba73be559a584de025d003c208d0b28233fe"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/shared-release-library-hashes.json",
+        "bytes": 493,
+        "sha256": "517aae0ef5c90a60fd072b0c5ecda7f10fffa2ed52eae8a5f1d0c33de9274793"
+      },
+      {
+        "path": "target/android-bridge-entrypoints-20261020-01/profile-elf-check.log",
+        "bytes": 290,
+        "sha256": "7dc2c8c02cd4d7940e13c048a3bf096886531d715378aa4514f09609fe228765"
+      }
+    ]
+  },
+  "limits": [
+    "27 entrypoint inventory covers startup/typed transport and exact expected errors. It does not close successful native model/TXT, every vendor, live microphone, complete cloud course, long inference or device performance.",
+    "Android transport probe is a temporary explicit Profile with byte-identical ARM64 product FFI; default GUI was verified only after the exact d98 Release was restored.",
+    "Human listening remains the previous actual 5/5, with no new listening result from this batch.",
+    "No user task cancelled, resumed or re-uploaded. No saved settings changed or API key printed. Existing Windows task5/6 remain for the pending user choice.",
+    "No new product package is required for test-tool-only changes."
+  ],
+  "progress": {
+    "before": "54/65",
+    "after": "55/65",
+    "percent": 84.6,
+    "stage1": "11/11",
+    "newly_closed": 1,
+    "whole_goal_complete": false
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-20",
+  "status": "installed_data_preserved_default_cold_start_and_existing_video_smoke_passed",
+  "install": {
+    "data_clear": false,
+    "install_actual_exit": 0,
+    "finished_utc": "2026-10-20T08:28:13.6980313Z",
+    "apk_sha256": "57d68898a8667d357b1545656fc94efdefb71dd2cdb5dee8f9a22897dd46e067",
+    "model": "SM-X520",
+    "serial": "R5GL112SCMN",
+    "source_commit": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c",
+    "launch_actual_exit": 0
+  },
+  "installed_apk_matches_delivery": true,
+  "launch_state": "COLD",
+  "launch_total_ms": 810,
+  "ready_observed": true,
+  "before_update": "Learning paused; progress page showed0 queued, visible tasks6/11/12 complete; no cancel or resume action",
+  "existing_courses_observed": [
+    "05-synthetic-control.wav:3 sentences",
+    "课程1:reading draft",
+    "omp-video-two-sentences.mp4:2 sentences",
+    "03-math0908-course-update.wav:3 sentences",
+    "01-math0908.wav:1 sentence",
+    "课程2:3 sentences",
+    "04-math0910-twist.wav visible in list"
+  ],
+  "text_routes": [
+    "group_fragments:DeepSeek/deepseek-flash",
+    "rewrite:DeepSeek/deepseek-flash",
+    "translate:DeepSeek/deepseek-flash",
+    "independent:Ark/doubao-seed-2-0-lite-260215"
+  ],
+  "speech_routes": [
+    "file_asr:Doubao/bigmodel",
+    "dictation_asr:ElevenLabs/scribe_v2_realtime"
+  ],
+  "credentials": "First text credential visibly nonempty/masked; no values printed or compared, no new auth claim",
+  "existing_video": {
+    "terminal_ui": "video-terminal-ui.json",
+    "raw_screenshot": "video-frame.png",
+    "initial_ui": "video-after-natural-boundary.json",
+    "play_action_count": 1,
+    "new_human_listening": false,
+    "terminal_sentence": 1,
+    "opened": true,
+    "actual_frame_visible": true,
+    "observed_playing_then_paused_without_additional_play_or_pause_command": true,
+    "terminal_mode": "逐句精听"
+  },
+  "resource_sample": {
+    "scope": "Single quiet settings/library sample; not peak, long-task performance, leak or400MB gate evidence",
+    "rss_kib": 481240,
+    "pss_kib": 365894
+  },
+  "no_settings_save_or_new_task_action": true,
+  "no_data_clear": true,
+  "proof_root": "target/android-a709-install-20261020-01",
+  "limits": [
+    "No new microphone/vendor or five-material hearing acceptance; old user evidence retained.",
+    "No complete Android cancel/recovery UI or small-phone performance signoff from this update.",
+    "Original transient Windows full-window hang remains unproven."
+  ]
+}

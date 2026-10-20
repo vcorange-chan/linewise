@@ -1,0 +1,100 @@
+{
+  "date": "2026-10-20",
+  "product_source_commit": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c",
+  "status": "windows_installed_data_preserved_android_packaged_not_installed",
+  "windows": {
+    "installer_exit": 0,
+    "installed_exe_ffi_aot_match_package": true,
+    "old_course": "OMP-course-short.wav (2 sentences)",
+    "old_course_opened": true,
+    "sentence_2_and_translation_present": true,
+    "text_profiles_retained": true,
+    "speech_profiles_and_independent_routes_retained": true,
+    "normal_close_verified": true,
+    "desktop_reopen_old_course_list_verified": true,
+    "desktop_reopen_text_profiles_verified": true,
+    "no_settings_saved": true,
+    "no_historical_task_retried": true,
+    "extra_tool_launched_window": "Empty tool-specific workspace; UI geometry unavailable twice; owned PID10512 cleaned after PID/birth/parent/path checks; formal user PID35368 preserved. Excluded from normal-close acceptance.",
+    "limitations": [
+      "original transient whole-window hang not reproduced or proven solved",
+      "no new real Doubao service request in this update check"
+    ],
+    "desktop_reopen_speech_profiles_and_routes_verified": true,
+    "formal_desktop_process_id": 35368,
+    "formal_desktop_window_id": 49745036
+  },
+  "android": {
+    "source_commit": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c",
+    "source_tree_clean_at_archive": true,
+    "final_gradle_actual_exit": 0,
+    "package_checks": [
+      "ABI and ELF 16KiB",
+      "Whisper JNI exact recipe",
+      "CTC ONNX exact bytes",
+      "media/runtime notices",
+      "default loader",
+      "SDK37 apksigner actual0 plus expected public certificate"
+    ],
+    "native_input_recipe_matches": true,
+    "apk_sha256": "57d68898a8667d357b1545656fc94efdefb71dd2cdb5dee8f9a22897dd46e067",
+    "apk_bytes": 134076164,
+    "android_installed": false,
+    "android_real_vendor_retest": false,
+    "retained_failures": [
+      "android-rejected-first-apk.json",
+      "android-offline-exit.json",
+      "legacy public_signature parser rejects SDK37 V2 Signer format"
+    ],
+    "build_environment": "FLUTTER_ROOT restored; --no-daemon; original Gradle release task",
+    "finished_utc": "2026-10-20T08:23:18.5715926Z",
+    "updated_signature_helper_actual_exit": 0,
+    "signature_parser_regressions_passed": 4
+  },
+  "windows_installed_hashes": [
+    {
+      "sha256": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+      "matches_release": true,
+      "file": "linewise_app.exe"
+    },
+    {
+      "sha256": "a495ef97170f4df1daf5eb77c344f60e6cf2e281b4fdf26fbf21b3e30bf2fa04",
+      "matches_release": true,
+      "file": "linewise_ffi.dll"
+    },
+    {
+      "sha256": "8ca19987940b05d1d41aba587dc5dae0fecea5f888ffb6964399ae19a8d3800d",
+      "matches_release": true,
+      "file": "data/app.so"
+    }
+  ],
+  "windows_build_and_pack": {
+    "App_installed": false,
+    "pack_actual_exit": 0,
+    "artifacts": [
+      {
+        "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-a709b0b1.zip",
+        "bytes": 159343939,
+        "sha256": "e33a32137c2add741858b0998b90b2cb40d0bd76b264e44def775f779100dc27"
+      },
+      {
+        "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-a709b0b1-setup.exe",
+        "bytes": 134470261,
+        "sha256": "1c0260422e385da16220c3febe23680fb8d26e4acbb2e8ee245b1f695982cdef"
+      }
+    ],
+    "finished_utc": "2026-10-20T07:42:10.180495Z",
+    "raw_build_actual_exit": 0,
+    "source": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c"
+  },
+  "proof_root": "target/windows-bugfix-20261020-01",
+  "delivery_directory": "C:/Users/1/Documents/OMP/releases/geek-20261020-a709b0b1",
+  "progress": "53/65",
+  "notes": [
+    "No product runtime source changed after a709b0b1 packaging; SDK37 signature checker compatibility and its tests are delivery tooling only.",
+    "Direct Gradle first built without Rust FFI due missing FLUTTER_ROOT; output rejected before delivery. Same source rebuilt with restored Flutter environment, 429/459 tasks up-to-date.",
+    "Initial SDK37 helper parser rejected V2 Signer output; direct public signature verified actual0 and same expected certificate, then helper fixed and real APK plus four controls passed.",
+    "Original transient whole-window hang was not reproduced or proven solved; no new real Doubao requests in this update acceptance.",
+    "Private tool-started empty-workspace window cleanup is excluded from normal user-close acceptance."
+  ]
+}

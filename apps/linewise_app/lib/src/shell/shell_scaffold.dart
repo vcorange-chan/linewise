@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show AppExitResponse;
+import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -52,6 +52,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   late final Future<WorkspaceController> _workspaceCreation;
   Future<AppExitResponse>? _exitFuture;
   bool _exitRequested = false;
+  bool _exitFailed = false;
 
   @override
   void initState() {
@@ -95,7 +96,14 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     if (defaultTargetPlatform != TargetPlatform.windows) {
       return super.didRequestAppExit();
     }
-    _exitRequested = true;
+    if (mounted) {
+      setState(() {
+        _exitRequested = true;
+        _exitFailed = false;
+      });
+    } else {
+      _exitRequested = true;
+    }
     return _exitFuture ??= _closeForExit();
   }
 
@@ -117,7 +125,25 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
       // WidgetsBinding catches observer exceptions and can then allow exit.
       // A cleanup failure must explicitly veto it here, not escape this method.
       _exitFuture = null;
+      if (mounted) setState(() => _exitFailed = true);
       return AppExitResponse.cancel;
+    }
+  }
+
+  Future<void> _retryExit() async {
+    if (!_exitFailed) return;
+    setState(() => _exitFailed = false);
+    try {
+      // Ask the platform to repeat its ordinary exit request. Every observer and
+      // the workspace cleanup must still allow it; this is never a forced exit.
+      final response = await ServicesBinding.instance.exitApplication(
+        AppExitType.cancelable,
+      );
+      if (response == AppExitResponse.cancel && mounted) {
+        setState(() => _exitFailed = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _exitFailed = true);
     }
   }
 
@@ -224,51 +250,119 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
         if (!didPop) _handleBack();
       },
       child: CallbackShortcuts(
-        bindings: bindings,
+        bindings: _exitRequested ? const {} : bindings,
         child: Focus(
           autofocus: true,
           child: Scaffold(
             body: SafeArea(
               child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      _Rail(
-                        nav: _nav,
-                        onPalette: () => setState(() => _paletteOpen = true),
-                      ),
-                      const VerticalDivider(
-                        width: 1,
-                        thickness: 1,
-                        color: ShellColors.line,
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _TopBar(
-                              bridge: _bridge,
-                              nav: _nav,
-                              onPalette: () =>
-                                  setState(() => _paletteOpen = true),
-                            ),
-                            if (_bridge.engine == EngineStatus.degraded)
-                              _DegradedBanner(notice: _bridge.degradeNotice),
-                            Expanded(
-                              child: WorkspaceScope(
-                                notifier: _workspace,
-                                child: _buildPage(),
-                              ),
-                            ),
-                            _StatusBar(nav: _nav),
-                          ],
+                  ExcludeFocus(
+                    excluding: _exitRequested,
+                    child: Row(
+                      children: [
+                        _Rail(
+                          nav: _nav,
+                          onPalette: () => setState(() => _paletteOpen = true),
                         ),
-                      ),
-                    ],
+                        const VerticalDivider(
+                          width: 1,
+                          thickness: 1,
+                          color: ShellColors.line,
+                        ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _TopBar(
+                                bridge: _bridge,
+                                nav: _nav,
+                                onPalette: () =>
+                                    setState(() => _paletteOpen = true),
+                              ),
+                              if (_bridge.engine == EngineStatus.degraded)
+                                _DegradedBanner(notice: _bridge.degradeNotice),
+                              Expanded(
+                                child: WorkspaceScope(
+                                  notifier: _workspace,
+                                  child: _buildPage(),
+                                ),
+                              ),
+                              _StatusBar(nav: _nav),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (_paletteOpen)
+                  if (_paletteOpen && !_exitRequested)
                     CommandPalette(
                       nav: _nav,
                       onClose: () => setState(() => _paletteOpen = false),
+                    ),
+                  if (_exitRequested)
+                    ListenableBuilder(
+                      listenable: _workspace ?? _nav,
+                      builder: (context, _) => Positioned.fill(
+                        child: Stack(
+                          children: [
+                            const ModalBarrier(
+                              dismissible: false,
+                              color: Color(0xB3000000),
+                            ),
+                            Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(24),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 440,
+                                  ),
+                                  child: Card(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24),
+                                      child: Column(
+                                        key: const ValueKey(
+                                          'workspace-close-status',
+                                        ),
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _exitFailed ? '关闭尚未完成' : '正在关闭',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge,
+                                          ),
+                                          const SizedBox(height: 16),
+                                          if (!_exitFailed) ...[
+                                            const LinearProgressIndicator(),
+                                            const SizedBox(height: 16),
+                                          ],
+                                          Text(
+                                            _workspace?.notice ??
+                                                '正在保存并关闭，请稍候。',
+                                          ),
+                                          if (_exitFailed) ...[
+                                            const SizedBox(height: 16),
+                                            FilledButton(
+                                              key: const ValueKey(
+                                                'retry-workspace-close',
+                                              ),
+                                              onPressed: () =>
+                                                  unawaited(_retryExit()),
+                                              child: const Text('重试关闭'),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                 ],
               ),

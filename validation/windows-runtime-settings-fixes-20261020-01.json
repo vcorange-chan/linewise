@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-20",
+  "base_commit": "801386f",
+  "status": "source_fixed_targeted_checks_passed_not_packaged",
+  "changes": [
+    "Confirmed worker exit is distinguished from a historical worker fault; first close reports fault, retry close/reopen can complete after real drain.",
+    "Windows close waits/failures display a global status and a normal cancelable retry; no force exit or timeout.",
+    "Queue snapshot carries a public Rust runtime notice; Dart renders it without changing task permissions or redispatching.",
+    "Explicit settings-save reports unconfigured text uses separately from provider connectivity; saving remains allowed and normal features do no preflight network checks.",
+    "Includes existing 6f57dc9 optional Doubao text parsing in the next patch; current installed 8d remains unchanged."
+  ],
+  "verification": {
+    "ffi_close": {
+      "passed": 1,
+      "failed": 0,
+      "actual_exit": 0,
+      "scope": "Includes real worker panic, admission drain, repeated close and same DB reopen in controlled private test"
+    },
+    "flutter_analyze_actual_exit": 0,
+    "proof_root": "target/windows-bugfix-20261020-01",
+    "flutter": {
+      "passed": 58,
+      "failed": 0,
+      "actual_exit": 0
+    },
+    "bootstrap": {
+      "passed": 36,
+      "failed": 0,
+      "actual_exit": 0,
+      "ignored": 1
+    },
+    "clippy_actual_exit": 0
+  },
+  "retained_failures": [
+    "Initial Flutter 57/1: test framework intercepted exitApplication; dedicated test binding fixed, production retry stayed normal cancelable.",
+    "Initial bootstrap 35/1/1: loopback accepted socket inherited nonblocking mode; made test socket blocking with existing read timeout.",
+    "Initial analyzer info: added required braces only after passing Flutter tests.",
+    "Unrelated formatter changes were reviewed and reverse-applied from preserved patch; approval initially refused broad restore."
+  ],
+  "limits": [
+    "Original user whole-window hang root cause remains unknown.",
+    "No user database/configuration changes, real vendor calls or installation performed.",
+    "Doubao vendor response not newly verified; no fabricated available status.",
+    "Overall checkpoints remain 53/65; native model integration remains separate."
+  ]
+}

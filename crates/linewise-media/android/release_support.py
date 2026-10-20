@@ -198,7 +198,7 @@ def public_signature(apk, sdk, java_home, expected_certificate=None):
     signer = tools[-1] / ("apksigner.bat" if os.name == "nt" else "apksigner")
     environment = dict(os.environ, JAVA_HOME=str(java_home.resolve()))
     result = subprocess.run([str(signer), "verify", "--verbose", "--print-certs", str(apk.resolve())], env=environment, capture_output=True, check=True)
-    certificate_digests = re.findall(rb"Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})", result.stdout)
+    certificate_digests = re.findall(rb"(?:Signer #\d+|V[1-4](?:\.\d+)? Signer):? certificate SHA-256 digest: ([a-fA-F0-9]{64})", result.stdout)
     if not certificate_digests:
         raise ValueError("APK signature verifier did not return a public certificate identity")
     certificates = [value.decode("ascii").lower() for value in certificate_digests]

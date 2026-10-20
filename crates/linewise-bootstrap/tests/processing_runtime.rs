@@ -274,6 +274,91 @@ fn ambiguous_is_manual_and_restart_resume_never_redispatches_the_unknown_task() 
 }
 
 #[test]
+fn cancel_queued_follower_then_manual_head_keeps_worker_live_without_redispatch() {
+    struct Unknown(AtomicUsize);
+    #[async_trait]
+    impl RawProvider for Unknown {
+        fn identity(&self) -> &str {
+            "cancel-manual-head-fixture"
+        }
+        async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            })
+        }
+    }
+    let path = root().join("state.sqlite");
+    let fixture = Arc::new(Unknown(AtomicUsize::new(0)));
+    let mut runtime = ProcessingRuntime::start(app(&path, fixture.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 961);
+    let paused = wait(&handle, &first.command.request_id);
+    assert_eq!(paused.state, TaskLifecycle::NeedsManual);
+    let failure = paused.failure.clone();
+    let follower = enqueue(&handle, 962);
+    assert_eq!(follower.state, TaskLifecycle::Queued);
+    assert_eq!(handle.overview().unwrap().queue_depth, 1);
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 1);
+
+    // Exact desktop sequence: stop the queued long task before unblocking its head.
+    assert_eq!(
+        handle
+            .cancel(&follower.command.request_id, follower.revision)
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    let cancelled = handle
+        .cancel(&paused.command.request_id, paused.revision)
+        .unwrap();
+    assert_eq!(cancelled.state, TaskLifecycle::Cancelled);
+    assert_eq!(cancelled.failure, failure);
+    assert_eq!(handle.overview().unwrap().queue_depth, 0);
+
+    // A third operation actually reaches the provider: the same worker survived
+    // both cancellations. The original unknown request must never be replayed.
+    let third = enqueue(&handle, 963);
+    assert_eq!(
+        wait(&handle, &third.command.request_id).state,
+        TaskLifecycle::NeedsManual
+    );
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 2);
+    assert!(handle.runtime_notice().is_none());
+    runtime.shutdown().unwrap();
+    assert!(runtime.shutdown_completed());
+
+    let mut reopened = ProcessingRuntime::start(app(&path, fixture.clone()), "two".into()).unwrap();
+    let handle = reopened.handle();
+    assert_eq!(
+        handle
+            .get(&first.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(
+        handle
+            .get(&follower.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(
+        handle
+            .get(&third.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::NeedsManual
+    );
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 2);
+    reopened.shutdown().unwrap();
+}
+
+#[test]
 fn provider_publication_refreshes_ingress_but_old_paused_identity_cannot_dispatch_to_new_service() {
     let path = root().join("state.sqlite");
     let old = Arc::new(Provider {
@@ -736,7 +821,17 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
     std::thread::spawn(move || {
         let _ = send.send(futures::executor::block_on(waiting.wait(&key)));
     });
-    assert!(read.recv_timeout(Duration::from_secs(10)).unwrap().is_err());
+    let failure = read
+        .recv_timeout(Duration::from_secs(10))
+        .unwrap()
+        .unwrap_err();
+    assert!(failure.contains("queue settlement could not be saved"));
+    assert!(!failure.contains("injected")); // No raw SQLite message.
+    assert!(!failure.contains(path.to_string_lossy().as_ref()));
+    assert_eq!(
+        handle.runtime_notice(),
+        Some("处理引擎已停止，原任务保留；请关闭并重新打开应用。")
+    );
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
     assert!(handle
         .overview()
@@ -753,11 +848,9 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
             .state,
         TaskLifecycle::Queued
     );
-    assert!(runtime.shutdown().is_err());
-    assert!(
-        runtime.shutdown().is_err(),
-        "a repeated close cannot erase the worker error"
-    );
+    assert_eq!(runtime.shutdown().unwrap_err(), failure);
+    assert_eq!(runtime.shutdown().unwrap_err(), failure);
+    assert!(runtime.shutdown_completed());
     sql.execute_batch("DROP TRIGGER fail_queue_ack").unwrap();
     let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
     let handle = next.handle();

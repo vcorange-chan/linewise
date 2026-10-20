@@ -27,12 +27,7 @@ Future<void> main() async {
   if (_port < 1024 || _port > 65535) {
     throw ArgumentError('Explicit unprivileged loopback port required');
   }
-  final dll = await File(_dll).resolveSymbolicLinks();
-  final dllNormalized = dll.replaceAll('\\', '/').toLowerCase();
-  if (!dllNormalized.contains('/zhuju-step/target/') ||
-      !dllNormalized.endsWith('/linewise_ffi.dll')) {
-    throw ArgumentError('Explicit fixed target/ linewise_ffi.dll required');
-  }
+  final dll = (await acceptanceLibrary(_dll, root)).path;
   final inputPaths = (jsonDecode(_inputsJson) as List).cast<String>();
   if (inputPaths.isEmpty) throw ArgumentError('Explicit SRT inputs required');
   final inputs = <File>[];
