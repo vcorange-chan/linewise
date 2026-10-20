@@ -78,8 +78,21 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
             if (piece.empty()) continue;
             if ((piece.front() == ' ' || piece.front() == '\n' || piece.front() == '\t') && !current.text.empty() && valid_utf8(current.text)) finish_word();
             current.text += piece;
-            if (current.start < 0) current.start = data.t0 * 10;
-            current.end = data.t1 * 10; current.probability += data.p; ++current.tokens;
+            // Zero-width sentence punctuation has text but no acoustic extent.
+            // Keep it verbatim without replacing valid lexical-token anchors;
+            // mixed/alphanumeric pieces never qualify for this exception.
+            const bool zero_width_punctuation = data.t0 >= 0 && data.t0 == data.t1
+                && piece.find_first_not_of(" \t\n.,!?;:\"'()[]{}") == std::string::npos;
+            if (!zero_width_punctuation) {
+                if (data.t0 < 0 || data.t1 <= data.t0) {
+                    evidence = false; ++diagnostic.invalid_intervals;
+                    diagnostic.reject("non_positive_interval", index);
+                } else {
+                    if (current.start < 0) current.start = data.t0 * 10;
+                    current.end = data.t1 * 10;
+                }
+            }
+            current.probability += data.p; ++current.tokens;
         }
         finish_word();
         std::string joined; int64_t previous = start;

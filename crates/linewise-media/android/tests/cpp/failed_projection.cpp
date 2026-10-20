@@ -44,8 +44,13 @@ std::vector<float> resample(std::vector<float> input, uint32_t, const std::atomi
 namespace fixture {
 int mode = 0, calls = 0, frees = 0;
 bool expected_independent = true;
+// Token intervals are controlled engine evidence, never inferred from text.
+struct Token { const char *text; int64_t start, end; };
+std::vector<Token> tokens;
+std::string token_text;
 std::shared_ptr<std::atomic_bool> cancelled;
 const char *text(int index) {
+    if (!tokens.empty()) return token_text.c_str();
     if (mode == 2 && index == 1) return "\xff\xc3";
     return index == 2 ? "after" : " hello";
 }
@@ -76,12 +81,15 @@ int64_t whisper_full_get_segment_t0(whisper_context *, int index) { return index
 int64_t whisper_full_get_segment_t1(whisper_context *, int index) {
     return index == 1 ? (fixture::mode == 2 ? 30 : 700) : (index == 2 ? 9000 : 10);
 }
-int whisper_full_n_tokens(whisper_context *, int) { return 1; }
-whisper_token_data whisper_full_get_token_data(whisper_context *, int, int) {
-    whisper_token_data value{}; value.id = 1; value.t0 = 0; value.t1 = 10; value.p = 0.9f; return value;
+int whisper_full_n_tokens(whisper_context *, int) { return fixture::tokens.empty() ? 1 : static_cast<int>(fixture::tokens.size()); }
+whisper_token_data whisper_full_get_token_data(whisper_context *, int, int index) {
+    whisper_token_data value{}; value.id = 1; value.p = 0.9f;
+    value.t0 = fixture::tokens.empty() ? 0 : fixture::tokens[index].start;
+    value.t1 = fixture::tokens.empty() ? 10 : fixture::tokens[index].end;
+    return value;
 }
 whisper_token whisper_token_eot(whisper_context *) { return 100; }
-const char *whisper_full_get_token_text(whisper_context *, int, int) { return " hello"; }
+const char *whisper_full_get_token_text(whisper_context *, int, int index) { return fixture::tokens.empty() ? " hello" : fixture::tokens[index].text; }
 }
 
 #include LINEWISE_SESSION_HEADER
@@ -138,6 +146,37 @@ int main(int argc, char **argv) {
         require(fixture::calls == 1); value->close(); require(fixture::frees == 1); ++cases;
     }
     require(cases == 7);
+    // A word may join subword tokens, but every meaningful subword must have
+    // positive original time evidence. Punctuation adds text, never a fabricated
+    // interval; zero-width punctuation cannot replace valid lexical anchors.
+    struct TokenCase { const char *name; std::vector<fixture::Token> tokens; bool publish; const char *text; };
+    const std::vector<TokenCase> token_cases = {
+        {"tokens-multitoken", {{" hel", 1, 3}, {"lo", 3, 5}}, true, " hello"},
+        {"tokens-punctuation-at-end", {{" hel", 1, 3}, {"lo", 3, 5}, {".", 5, 5}}, true, " hello."},
+        {"tokens-punctuation-zero-origin", {{" hel", 1, 3}, {"lo", 3, 5}, {".", 0, 0}}, true, " hello."},
+        {"tokens-first-negative", {{" hel", -1, -1}, {"lo", 3, 5}}, false, " hello"},
+        {"tokens-first-zero-width", {{" hel", 1, 1}, {"lo", 3, 5}}, false, " hello"},
+        {"tokens-last-negative", {{" hel", 1, 3}, {"lo", -1, -1}}, false, " hello"},
+        {"tokens-last-zero-width", {{" hel", 1, 3}, {"lo", 5, 5}}, false, " hello"},
+    };
+    int token_failures = 0;
+    for (const auto &test : token_cases) {
+        fixture::mode = 0; fixture::tokens = test.tokens; fixture::token_text = test.text;
+        auto value = session(); value->load_model("controlled");
+        const auto raw = value->next(0, 480000);
+        save(std::string(test.name) + ".json", raw);
+        const bool expected = test.publish
+            ? raw.find(std::string("\"word\":") + quote(test.text) + ",\"start\":0.01,\"end\":0.05") != std::string::npos
+                && raw.find("\"rejected_segments\":0") != std::string::npos
+            : raw.find("\"words\":[]") != std::string::npos
+                && raw.find("\"rejected_segments\":1") != std::string::npos;
+        if (!expected) { ++token_failures; std::cerr << "TOKEN_WORD_CASE_FAILED " << test.name << '\n'; }
+        require(raw.find(std::string("\"text\":") + quote(test.text)) != std::string::npos);
+        value->close(); require(fixture::frees == 1 && fixture::calls == 1); ++cases;
+    }
+    fixture::tokens.clear(); fixture::token_text.clear();
+    std::cout << "TOKEN_WORD_HOST_CASES cases=" << token_cases.size() << " failures=" << token_failures << " models_run=0\n";
+    if (token_failures != 0) return 1;
 #endif
     for (int mode : {0, 6}) {
         fixture::mode = mode; fixture::calls = 0; fixture::frees = 0;

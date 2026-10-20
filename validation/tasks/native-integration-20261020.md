@@ -1,5 +1,9 @@
 # 原生能力独立整合（2026-10-20）
 
+## 第四轮：原生词戳投影定向修复（未安装）
+
+受控测试先复现token聚合错误：7个新增案例有4项失败；修复后16项host案例全过，正常及legacy成功JSON与历史基线逐字节相同。仅有实义token的非法时间会拒绝该投影；非负零宽ASCII标点不覆盖已取得的有效词边界。未推理真实模型、未运行NDK/真机，不能把此次受控缺陷当作历史15词缺词戳样本的确定根因。源依赖whisper.cpp精确恢复至d1be6fde11ac6e0407606b4e42fe72d34add8037（不含模型）；以后打包须重建对应原生组件及源身份。主线、schema19和现成包未动，当前总56/65不增加。正式记录validation/native-token-word-projection-20261020-01.json。
+
 ## 第三轮：同步已签Windows云GUI（2026-10-20）
 
 固定master `d4710b2ed057b93cb307e26f7d6429846062974c` 文档/验收记录合入本独立树；三处冲突仅README/DEVELOPMENT/PROGRESS，采用主线最新56/65与云使用指引，同时保留本树schema20标识、原生TXT入口及本轮缺模型阅读稿真实入口证据。无Rust/Dart生产代码变化，不重复模型或整包检查。主目录构建固定d471期间未变更其源文件；本树未安装、未合回master。新TXT实际DLL/headless阅读稿与删除源文件后的重放/冲突1/0/0见validation/native-text-entry-reading-20261020-01.json，不能外推自然强制对齐成功。

@@ -4,6 +4,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **独立原生分支修复token聚合掩盖坏时间，未安装。** 修复前7个受控token案例中4项失败，修复后16个host案例全过（含7个token案例）；旧正常及legacy成功JSON逐字节不变。有实义的负时间/零宽token在聚合前拒绝；明确的零宽ASCII标点保留文字但不覆盖有效发音锚点。固定whisper.cpp源依赖已恢复，未下载模型；未跑神经推理、NDK或真机，不声称历史15词无词戳根因已证实。原生源身份变化，旧JNI/安装包不冒用新验证。见validation/native-token-word-projection-20261020-01.json；正式主线及已装d98均不变，总56/65。
+
 - **独立整合实际新TXT入口缺模型降级及重放已验，未安装。** 固定a3d811a实际构建原生FFI/headless（51.83秒/exit0），两份schema20私库以相同空服务配置：缺ONNX时完整Unicode原文/阅读提示/无假词戳；删除外部TXT/WAV后关闭重开重放一致，改模型同UUID均冲突。真实入口1/0/0、Dart分析0；SQL确认reading摘要/缺模型原因相同，native阶段/派发/raw/定时材料均0。首轮驱动漏configure初始化已保留并修正，不是产品修复。三份README撤销当前Python引导、补新入口并保留旧身份/阅读兼容，15链接/6JSON通过。见validation/native-text-entry-reading-20261020-01.json；不代表自然模型或最终包通过，55/65及正式d98均不变。
 
 - **独立整合合并后Rust组合补验26/0、相关strict Clippy0。** 固定37e7a0a上实际运行native_alignment 8项（声明式平台结果、真实队列/SQLite/媒体IO，无ORT/JNI）和processing_runtime18项；factory-http/media/sqlite，无模型、SDK或App打包。与62/0定向Flutter一起更新validation/native-integration-sync-20261020-02.json；不把这些检查算成自然对齐/离线或两端包成功，不改55/65。
