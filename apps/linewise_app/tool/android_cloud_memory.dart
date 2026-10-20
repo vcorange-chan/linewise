@@ -585,12 +585,14 @@ Future<void> main() async {
     }
     report['cancelled_job'] = await job(cloudId);
     report['completed_follower'] = await job(followerId);
+    // A complete simple TXT sentence can finish deterministically in Rust;
+    // the follower need not call the optional grouping model at all.
     mediaCheck(
       cloud.responseReturned &&
           cloud.asrRequests == 1 &&
-          cloud.followerRequests == 1 &&
+          (cloud.followerRequests == 0 || cloud.followerRequests == 1) &&
           cloud.errors.isEmpty,
-      'Fixture transport failed',
+      'Fixture transport failed: ${jsonEncode(cloud.facts)}',
     );
     await phase('idle_0', {
       'transport': cloud.facts,

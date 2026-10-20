@@ -25,9 +25,12 @@ class PrivateReadTests(unittest.TestCase):
                 self.assertIn("exit 44", args[2])
                 self.assertIn(PACKAGE, args[2])
         binary = b'\x00\xff\r\n{"phase":"baseline"}'
-        with patch.object(device, "call", return_value=binary):
+        with patch.object(device, "call", side_effect=[b"", binary]) as call:
             device.last_result = {"returncode": 0, "stderr": ""}
             self.assertEqual(device.private("files/fresh/report.json", check=False), binary)
+            self.assertEqual(call.call_args_list[0].args[:2], ("shell", "-T"))
+            self.assertNotIn("cat ", call.call_args_list[0].args[2])
+            self.assertEqual(call.call_args_list[1].args[0], "exec-out")
 
     def test_publish_uses_one_quoted_remote_shell_and_preserves_noclobber(self):
         device = Device("unused-adb", "offline")
@@ -127,14 +130,12 @@ class ClosedDatabaseTests(unittest.TestCase):
                        "seed_request_ids": {"local_transcript": "seed", "prepare": "prepare"},
                        "asr_response_sha256": digest(b"saved exact synthetic raw")}
         db = sqlite3.connect(self.path)
-        db.executescript("""
-            CREATE TABLE processing_jobs(request_id TEXT,operation TEXT,state TEXT,command BLOB,cancel_requested INTEGER);
-            CREATE TABLE raw_responses(task_id TEXT,hash TEXT,bytes BLOB);
-            CREATE TABLE task_dispatch(task_id TEXT);
-            CREATE TABLE task_dispatch_audit(task_id TEXT,attempt INTEGER);
-            CREATE TABLE native_stages(request_id TEXT,state TEXT,record BLOB,record_hash TEXT);
-            CREATE TABLE asr_plans(request_id TEXT);
-        """)
+        # Use the production schema, including its actual constraints and table
+        # names, so a made-up test table cannot hide an audit SQL mistake.
+        migrations = Path(__file__).resolve().parents[3] / "crates/linewise-storage/migrations"
+        for migration in sorted(migrations.glob("*.sql")):
+            db.executescript(migration.read_text(encoding="utf-8"))
+        db.execute("PRAGMA user_version=19")
         for key, operation, state, variant in [
             ("cloud", "audio_source", "cancelled", "native_audio_source"),
             ("follower", "text_file", "completed", "text_file"),
@@ -147,16 +148,19 @@ class ClosedDatabaseTests(unittest.TestCase):
                 payload["file_speech"] = {"kind": "cloud", "identity": "cloud-file-asr-v1:elevenlabs:scribe_v2:hash"}
             encoded = json.dumps(payload).encode()
             envelope = {"request_id": key, "operation": operation, "payload": list(encoded), "payload_hash": digest(encoded)}
-            db.execute("INSERT INTO processing_jobs VALUES(?,?,?,?,?)", (key,operation,state,json.dumps(envelope).encode(),int(key=="cloud")))
+            db.execute("INSERT INTO processing_jobs(request_id,operation,state,command,cancel_requested,result) VALUES(?,?,?,?,?,?)",
+                       (key,operation,state,json.dumps(envelope).encode(),int(key=="cloud"),b"{}" if state=="completed" else None))
         db.execute("INSERT INTO raw_responses VALUES(?,?,?)", ("asr",self.report["asr_response_sha256"],b"saved exact synthetic raw"))
-        db.execute("INSERT INTO task_dispatch VALUES('asr')")
-        db.execute("INSERT INTO task_dispatch_audit VALUES('asr',1)")
+        db.execute("INSERT INTO tasks VALUES('asr','request-hash')")
+        db.execute("INSERT INTO task_dispatch VALUES('asr','request-hash')")
+        db.execute("INSERT INTO dispatch_attempt_audit VALUES('asr',0,1,'request-hash','{}')")
         self.stage = {"key": {"request_id": "cloud", "stage_id": "decode"}, "state": "stopped",
                       "request": {"operation": {"kind": "decode"}},
                       "stop": {"key": {"request_id": "cloud", "stage_id": "decode"}},
                       "artifact": {"file": {"path": self.root + "/native/decoded.wav", "sha256": "a" * 64,"byte_len":460800044}}}
         encoded = json.dumps(self.stage).encode()
-        db.execute("INSERT INTO native_stages VALUES('cloud','stopped',?,?)",(encoded,digest(encoded)))
+        db.execute("INSERT INTO native_stages(request_id,stage_id,attempt,generation,owner_id,owner_term,state,revision,record,record_hash,output_path) "
+                   "VALUES('cloud','decode',1,1,'fixture-worker',1,'stopped',0,?,?,?)",(encoded,digest(encoded),self.stage["artifact"]["file"]["path"]))
         db.commit()
         db.close()
 
@@ -167,13 +171,27 @@ class ClosedDatabaseTests(unittest.TestCase):
         self.assertEqual(result["cloud_attempts"],[1])
         self.assertEqual(self.path.read_bytes(),before)
 
+    def test_actual_android_same_package_alias_is_allowed_but_other_package_is_not(self):
+        stage = copy.deepcopy(self.stage)
+        stage["artifact"]["file"]["path"] = self.root.replace("/data/user/0/", "/data/data/") + "/native/decoded.wav"
+        encoded = json.dumps(stage).encode()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE native_stages SET record=?,record_hash=?",(encoded,digest(encoded)))
+        self.assertEqual(verify_closed_db(self.path,self.report,self.root)["task_count"],4)
+        stage["artifact"]["file"]["path"] = stage["artifact"]["file"]["path"].replace(PACKAGE, "dev.unrelated.app")
+        encoded = json.dumps(stage).encode()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE native_stages SET record=?,record_hash=?",(encoded,digest(encoded)))
+        with self.assertRaisesRegex(ValueError,"escaped"):
+            verify_closed_db(self.path,self.report,self.root)
+
     def test_missing_raw_or_second_attempt_is_not_cancel_success(self):
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT INTO task_dispatch_audit VALUES('asr',2)")
+            db.execute("INSERT INTO dispatch_attempt_audit VALUES('asr',1,2,'request-hash','{}')")
         with self.assertRaisesRegex(ValueError,"redispatched"):
             verify_closed_db(self.path,self.report,self.root)
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("DELETE FROM task_dispatch_audit WHERE attempt=2")
+            db.execute("DELETE FROM dispatch_attempt_audit WHERE attempt=2")
             db.execute("DELETE FROM raw_responses")
         with self.assertRaisesRegex(ValueError,"raw"):
             verify_closed_db(self.path,self.report,self.root)

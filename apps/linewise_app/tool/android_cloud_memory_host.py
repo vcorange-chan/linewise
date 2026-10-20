@@ -47,18 +47,19 @@ class Device(MediaDevice):
     def private(self, path: str, check: bool = True) -> bytes:
         if check:
             return self.call("exec-out", shlex.join(["run-as", PACKAGE, "cat", path]))
-        # shell -T preserves bytes and the remote exit status. exec-out can put
-        # cat's missing-file diagnostic on stdout without a useful exit code.
+        # shell reports the existence check's exit status; exec-out is needed
+        # for actual bytes (Windows adb shell can translate LF even with -T).
+        # Missing-file diagnostics must never be mistaken for JSON/SQLite.
         quoted = shlex.quote(path)
-        command = (f"if [ -f {quoted} ]; then cat {quoted}; "
+        command = (f"if [ -f {quoted} ]; then exit 0; "
                    f"elif [ ! -e {quoted} ]; then exit 44; else exit 45; fi")
-        data = self.call("shell", "-T", shlex.join(["run-as", PACKAGE, "sh", "-c", command]), check=False)
+        self.call("shell", "-T", shlex.join(["run-as", PACKAGE, "sh", "-c", command]), check=False)
         code = self.last_result["returncode"]
         if code == 44:
             return b""  # Expected not-yet-created milestone/report or absent WAL.
         if code:
             raise RuntimeError(f"Private file read failed ({code}): {self.last_result['stderr'][:400]}")
-        return data
+        return self.call("exec-out", shlex.join(["run-as", PACKAGE, "cat", path]))
 
     def publish(self, path: str, data: bytes) -> None:
         command = "set -C; cat > " + shlex.quote(path)
@@ -226,7 +227,7 @@ def verify_closed_db(path: Path, report: dict, remote_root: str) -> dict:
             raise ValueError("Cancelled cloud task's exact returned raw was not preserved")
         task_id = matches[0][0]
         dispatches = db.execute("SELECT COUNT(*) FROM task_dispatch WHERE task_id=?", (task_id,)).fetchone()[0]
-        attempts = db.execute("SELECT DISTINCT attempt FROM task_dispatch_audit WHERE task_id=?", (task_id,)).fetchall()
+        attempts = db.execute("SELECT DISTINCT attempt FROM dispatch_attempt_audit WHERE task_id=?", (task_id,)).fetchall()
         if dispatches != 1 or attempts != [(1,)]:
             raise ValueError("Cloud request was redispatched")
         stages = []
@@ -237,7 +238,15 @@ def verify_closed_db(path: Path, report: dict, remote_root: str) -> dict:
                     or (record.get("stop") or {}).get("key") != record.get("key")):
                 raise ValueError("Actual native decode exit was not preserved, or a model stage ran")
             file = record["artifact"]["file"]
-            if ".." in PurePosixPath(file["path"]).parts or not PurePosixPath(file["path"]).is_relative_to(PurePosixPath(remote_root)):
+            def private_path(value: str) -> PurePosixPath:
+                path = PurePosixPath(value)
+                # Flutter and run-as may name the same fixed lab sandbox via
+                # /data/data and /data/user/0. No other package is aliased.
+                alias = PurePosixPath(f"/data/data/{PACKAGE}")
+                if path.is_relative_to(alias):
+                    path = PurePosixPath(f"/data/user/0/{PACKAGE}") / path.relative_to(alias)
+                return path
+            if ".." in PurePosixPath(file["path"]).parts or not private_path(file["path"]).is_relative_to(private_path(remote_root)):
                 raise ValueError("Decode artifact escaped this private diagnostic")
             stages.append({"record_sha256": hash_value, "operation": "decode", "stop_present": True, "artifact": file})
         if len(stages) != 1 or db.execute("SELECT COUNT(*) FROM asr_plans").fetchone()[0] != 0:
