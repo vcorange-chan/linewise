@@ -12,6 +12,10 @@
 
 - **独立原生整合已同步固定主线060f41d，尚非安装版。** 本树合并提交b1c5eb3仅PROGRESS顶部冲突，保留主线55/65与历史；settings/controller/队列测试自动合并。package_config实际解析本integration目录，四个host文件定向62/0/0、相关8项Dart分析0、11输入前后同，原会话5275实际0。正式validation/native-integration-sync-20261020-02.json。未构建App/SDK、未跑模型/外部服务、未读取正式用户库或改主目录；两端已装仍d98，schema20仅独立下一版，进度不加。自然CTC失败阅读稿及Whisper零有效词戳的历史边界保留，不能以源码合并代签模型成功。
 
+- **豆包文件词戳空白占位修复及旧任务兼容已审，尚未打包/安装。** 新任务v3仅跳过纯空白且双-1占位，旧v2按相同完整配置继续旧解析；旧UUID、文件envelope、业务收条、已存语义请求均保持原身份，Unknown不重发，真正换服务仍冲突。41项定向通过及相关strict均0，独立静态审查未发现具体缺陷。私有真实原件旧0→adapter49词；共享仅保留17，首cue缩合词拆分不匹配仍安全降级，原误预期49的探索失败保留。未改正文/共享覆盖校验、schema或Flutter，不自动重处理已完成课；见validation/doubao-spacing-recipe-20261020-01.json。当前56/65、已装d98保留。
+
+- **同源d4710b2e诊断补丁两端已构建/核验/独立交付，未覆盖安装。** 标准Both原会话16561实际0；Windows ZIP58文件逐个同Release，新DLL4/0/0（取消/FIFO重开、Unknown不重发、默认loader、实际19拒20后正常19会话与冷重开），新测试分析0。Android双ABI/16KiB/JNI/CTC/许可/默认loader/同开发签名通过；两FFI确已更新，Whisper与两AOT字节复用。仅060f41d内部失败阶段诊断，13固定Err来源独立复核无正文/响应/密钥/完整路径；不称旧卡死根因修复。交付C:/Users/1/Documents/OMP/releases/geek-20261020-d4710b2e，已装两端仍d98、Windows旧DLL摘要核同；无模型/新厂商/真机新包验收。见validation/diagnostic-patch-d4710b2e-delivery-20261020-01.json；56/65不加。
+
 - **Windows云主链完整GUI签收，当前56/65=86.2%，试听5/5。** 隔离完整壳prod lib对d98 diff空/同已装DLL，实际按键test→核对保存→错句→良好→正常关闭重开/新句数1，SQLite2事件/2结果/1卡reps1/1日用量；原6原件/6派发/两制课任务不变。与已签设置/进度取消恢复/麦克风及正式短视频制课自动媒体重开合并关闭阶段4最后项。见validation/windows-cloud-full-gui-signoff-20261020-01.json。整段type_text工具未输入及审计文件名/BLOB初错保留；不代签本机/TXT、长任务或旧会话卡死根因。另修根README旧Python当前安装引导，云用户无此前提，下一版独立schema20未装。
 
 - **已装测试版与独立下一版继续隔离。** 当前产品仍d98，正式Windows保留新视频课第1句逐句暂停（window34279546）；已完成测试的独立GUI28920正常退出，窗口实际已消失。主线固定060f41d已合进独立整合分支b1c5eb3，后续62项host与26项Rust/相关strict均0，整合记录提交a3d811a（D:/Projects/Linewise-integration-20261020），不反合master、不碰正式schema19或安装包；该分支schema20自然模型仍有明确降级缺口。主线文档23对标题/ADR漂移检查0，不声称全文同。用户已休息，人工听感/键盘新反馈待醒后，不能代签。

@@ -443,7 +443,7 @@ pub fn cloud_asr_provider(
     Ok(Arc::new(CloudAsrProvider {
         identity: if config.provider == CloudAsrKind::DoubaoStreamingFile {
             format!(
-                "cloud-file-asr-v2:{provider_id}:{}:{}:{}",
+                "cloud-file-asr-v3:{provider_id}:{}:{}:{}:spacing-sentinel-v1",
                 config.model,
                 content_hash(&bytes),
                 doubao::file_audio_recipe()
@@ -457,6 +457,7 @@ pub fn cloud_asr_provider(
         },
         config,
         secrets,
+        legacy_doubao_words: false,
     }))
 }
 
@@ -464,6 +465,7 @@ struct CloudAsrProvider {
     config: CloudAsrConfig,
     secrets: Arc<dyn SecretResolver>,
     identity: String,
+    legacy_doubao_words: bool,
 }
 
 // Same shape as App's LocalAsrRequest, without depending on the App crate.
@@ -500,6 +502,25 @@ fn audio_request(bytes: &[u8]) -> Result<AudioRequest, String> {
 impl RawProvider for CloudAsrProvider {
     fn identity(&self) -> &str {
         &self.identity
+    }
+    fn historical_response_versions(&self) -> Vec<Arc<dyn RawProvider>> {
+        if self.config.provider != CloudAsrKind::DoubaoStreamingFile || self.legacy_doubao_words {
+            return Vec::new();
+        }
+        // The exact same config hash binds endpoint, model, credential reference
+        // and timeout. A changed service cannot impersonate a historical recipe.
+        let bytes = serde_json::to_vec(&self.config).expect("serializable ASR config");
+        vec![Arc::new(Self {
+            identity: format!(
+                "cloud-file-asr-v2:doubao:{}:{}:{}",
+                self.config.model,
+                content_hash(&bytes),
+                doubao::file_audio_recipe()
+            ),
+            config: self.config.clone(),
+            secrets: self.secrets.clone(),
+            legacy_doubao_words: true,
+        })]
     }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
         self.send_detailed(task_id, request)
@@ -539,7 +560,7 @@ impl RawProvider for CloudAsrProvider {
                     .as_ref()
                     .map(|s| vec![s.expose()])
                     .unwrap_or_default();
-                doubao::decode(raw, &input.language, &known)?
+                doubao::decode(raw, &input.language, &known, self.legacy_doubao_words)?
             }
         };
         linewise_core::validate::validate_subtitle(&subtitle).map_err(|_| "asr.invalid_timing")?;

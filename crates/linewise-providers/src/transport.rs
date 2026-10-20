@@ -33,6 +33,12 @@ pub enum DispatchCapability {
 pub trait RawProvider: Send + Sync {
     /// 稳定非机密模型/协议标识，绑定恢复身份；禁止含 Key。
     fn identity(&self) -> &str;
+    /// Trusted adapter-declared response recipes for the identical current
+    /// configuration. Only already admitted jobs may select these identities;
+    /// new jobs always use identity(). No account or runtime probing here.
+    fn historical_response_versions(&self) -> Vec<std::sync::Arc<dyn RawProvider>> {
+        Vec::new()
+    }
     fn capability(&self) -> DispatchCapability {
         DispatchCapability::External
     }

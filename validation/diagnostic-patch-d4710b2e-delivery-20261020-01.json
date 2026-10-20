@@ -1,0 +1,102 @@
+{
+  "date": "2026-10-20",
+  "status": "both_diagnostic_patch_candidates_built_checked_and_delivered_not_installed",
+  "source_commit": "d4710b2ed057b93cb307e26f7d6429846062974c",
+  "delivery_directory": "C:/Users/1/Documents/OMP/releases/geek-20261020-d4710b2e",
+  "build": {
+    "installation_executed": false,
+    "standard_entry": "scripts/build-geek-release.ps1 -Target Both",
+    "source": "d4710b2ed057b93cb307e26f7d6429846062974c",
+    "flutter_root": "D:/flutter",
+    "started_utc": "2026-10-20T12:19:01.9943691Z",
+    "actual_exit": 0,
+    "finished_utc": "2026-10-20T12:33:41.8952855Z",
+    "local_models_included": false,
+    "checks_reused": "Runtime18+FFI1+strictClippy0; current client299passed/2deferred; no full-suite rerun during packaging"
+  },
+  "reported_platform_timings": [
+    "Building Windows application...                                   160.4s",
+    "Running Gradle task 'assembleRelease'...                          577.4s"
+  ],
+  "production_delta_vs_d98": "crates/linewise-bootstrap/src/processing_runtime.rs only; retains fixed internal failure stage in wait/close. UI/JNI production source unchanged. Not a root-cause fix for prior old-session hang.",
+  "independent_error_propagation_review": "13 run_ready error sources are fixed stage strings; no input text, provider response, key, complete user path or original SQLite injected message flows into the new interpolation. Existing open/file-lock OS error path is separate and unchanged.",
+  "windows": {
+    "all_archive_files_match_release": 58,
+    "changed_vs_d98": [
+      "linewise_ffi.dll",
+      "native-runtime.json",
+      "omp-setup.exe"
+    ],
+    "new_ffi_sha256": "a4e7b101711cccc0be5dd7a06c11fb725f82e93a273c91466aa1d3c3b310dc87",
+    "new_actual_dll_tests": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "actual_exit": 0,
+      "analyze_exit": 0,
+      "cases": [
+        "cancel button + actual FIFO exit/reopen",
+        "unknown-result resume no redispatch",
+        "default production loader and private startup",
+        "actual packaged schema19 DLL refuses a real owned schema20 database then opens/closes/reopens valid schema19; future source/copy unchanged"
+      ],
+      "log": "D:/Projects/Linewise/target/diagnostic-patch-d4710b2-20261020-01/new-dll-tests.log",
+      "schema_proof": "D:/Projects/Linewise/target/diagnostic-patch-d4710b2-20261020-01/schema-5a6a6db4/proof.json"
+    },
+    "installed_d98_ffi_unchanged_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca"
+  },
+  "android": {
+    "both_ffi_new": true,
+    "both_aot_reused": true,
+    "both_whisper_reused": true,
+    "changed_native_components": [
+      "lib/arm64-v8a/liblinewise_ffi.so",
+      "lib/x86_64/liblinewise_ffi.so"
+    ],
+    "standard_checks": [
+      "dual ABI",
+      "16 KiB alignment",
+      "JNI recipe",
+      "CTC bytes",
+      "runtime notices",
+      "default loader",
+      "Windows PE/imports",
+      "same development certificate"
+    ],
+    "signing": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "actual_device_install_or_runtime_test_this_batch": false
+  },
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-d4710b2e.zip",
+      "bytes": 159363287,
+      "sha256": "a9fd759e0d8c2f57a12c009493a5684ac2802b45d022673d021eff0c66596830"
+    },
+    {
+      "name": "OMP-geek-windows-x64-d4710b2e-setup.exe",
+      "bytes": 134485254,
+      "sha256": "e3706fbdee2f9276e9c8156602edb890fd9eb31bbf76c5d18e92fda91e5fda18"
+    },
+    {
+      "name": "OMP-geek-android-d4710b2e.apk",
+      "bytes": 134076164,
+      "sha256": "7b3e8df1eadedc5931dda5291e581192ef6086ad0a9cffd6f38d46004f71dfc6"
+    }
+  ],
+  "reused_source_checks": "Runtime18 + FFIclose/retry1 + affected strictClippy; current d98 client299passed/0failed/2local-model-related deferred. Full suites not rerun just for packaging.",
+  "limits": [
+    "No installed app replaced, no formal user database accessed",
+    "No new provider request, model inference, hearing signature or long-task/performance evidence",
+    "Build used cached dependencies but ordinary flutter pub get, not claimed fully offline",
+    "Independent schema20 native work remains separate and not installed",
+    "Old-session worker/close hang root cause remains open"
+  ],
+  "progress": "56/65=86.2%; listening5/5; no increment for package generation"
+}

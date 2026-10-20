@@ -147,6 +147,7 @@ pub struct QueueIngress {
     service_identity: String,
     text_service_identity: String,
     file_speech_identity: Option<String>,
+    file_speech_versions: std::collections::BTreeMap<String, String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
 pub(crate) struct PreparedAdmission(NewProcessingJob);
@@ -168,6 +169,7 @@ impl QueueIngress {
             file_speech_identity: app
                 .configured_file_speech()
                 .map(|provider| provider.identity().to_owned()),
+            file_speech_versions: app.file_speech_service_versions(),
             native_platform: None,
         }
     }
@@ -219,8 +221,30 @@ impl QueueIngress {
             return Err("request UUID v7 required".into());
         }
         let existing = self.get(command.request_id())?;
-        let service_identity = ProcessingServiceScope::for_operation(command.operation())
-            .identity(&self.text_service_identity, &self.service_identity);
+        let previous_payload = existing
+            .as_ref()
+            .and_then(|job| ProcessingCommand::decode(job).ok());
+        let previous_cloud = previous_payload.as_ref().and_then(|payload| {
+            match (
+                &payload.file_speech,
+                ProcessingServiceScope::for_operation(command.operation()),
+            ) {
+                (
+                    Some(FileSpeechBinding::Cloud { identity }),
+                    ProcessingServiceScope::FileSpeech,
+                ) => Some(identity),
+                _ => None,
+            }
+        });
+        let service_identity = if let Some(identity) = previous_cloud {
+            self.file_speech_versions
+                .get(identity)
+                .ok_or("queue request UUID conflicts with its original command or service")?
+                .as_str()
+        } else {
+            ProcessingServiceScope::for_operation(command.operation())
+                .identity(&self.text_service_identity, &self.service_identity)
+        };
         if existing
             .as_ref()
             .is_some_and(|old| old.command.service_identity != service_identity)
@@ -235,6 +259,10 @@ impl QueueIngress {
         });
         let file_speech = if legacy {
             None
+        } else if previous_cloud.is_some() {
+            previous_payload
+                .as_ref()
+                .and_then(|payload| payload.file_speech.clone())
         } else {
             self.resolve_file_speech(&command)?
         };
@@ -683,6 +711,20 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
+        let mut historical_context = match (
+            &payload.file_speech,
+            ProcessingServiceScope::for_operation(payload.command.operation()),
+        ) {
+            (Some(FileSpeechBinding::Cloud { identity }), ProcessingServiceScope::FileSpeech)
+                if app
+                    .configured_file_speech()
+                    .is_some_and(|provider| provider.identity() != identity) =>
+            {
+                app.file_speech_execution_context(identity)
+            }
+            _ => None,
+        };
+        let app = historical_context.as_mut().unwrap_or(app);
         let expected_identity = app.processing_identity_for(payload.command.operation());
         if expected_identity != job.command.service_identity {
             return self.manual(&job, "service_context_changed");

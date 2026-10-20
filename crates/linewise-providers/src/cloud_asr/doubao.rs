@@ -335,6 +335,7 @@ pub(super) fn decode(
     raw: &[u8],
     requested: &str,
     sensitive_values: &[&str],
+    legacy_words: bool,
 ) -> Result<Subtitle, String> {
     let frame = response(raw, MAX_RESPONSE_BYTES as usize)?;
     if !frame.terminal {
@@ -383,6 +384,18 @@ pub(super) fn decode(
         let mut words = Vec::new();
         let mut previous = start_ms;
         for word in utterance["words"].as_array().into_iter().flatten() {
+            // Observed spacing placeholders carry no acoustic interval. Keep
+            // the original cue text; do not invent timing or move the cursor.
+            // All other invalid evidence still degrades the complete word list.
+            if !legacy_words
+                && word["text"]
+                    .as_str()
+                    .is_some_and(|text| !text.is_empty() && text.chars().all(char::is_whitespace))
+                && word["start_time"].as_i64() == Some(-1)
+                && word["end_time"].as_i64() == Some(-1)
+            {
+                continue;
+            }
             let valid = word["start_time"]
                 .as_u64()
                 .zip(word["end_time"].as_u64())

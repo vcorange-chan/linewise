@@ -1,0 +1,218 @@
+{
+  "recorded_utc": "2026-10-20T23:01:09.286023+10:00",
+  "base_commit": "d24a70e61c2f24cc341e4bcf6e72241bd3f5f08e",
+  "scope": "Doubao file-ASR spacing sentinel normalization with exact prior-v2 recipe replay",
+  "status": "source and 41 targeted offline regressions reviewed; packaging and installed acceptance separate",
+  "production_changes": [
+    "New Doubao v3 identity includes spacing-sentinel-v1; old v2 identity and decoder constructed from identical config only",
+    "Only nonempty pure Unicode whitespace with integer start_time=end_time=-1 is excluded from acoustic words; original cue text unchanged",
+    "Trusted provider history is propagated through cancellation wrapper and selected current-config catalog",
+    "Existing cloud admissions retain original payload/composite identity; None/Local paths remain unchanged",
+    "Historical worker execution shares all seven stores, file/progress scope, events, cancellation and playback without changing current App route",
+    "Original file envelope, business receipt, raw/semantic task identities remain authoritative; unknown dispatch does not resend"
+  ],
+  "commands": [
+    {
+      "command": "cargo check -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test cloud_asr_contract",
+      "exit_code": 0,
+      "passed": 17,
+      "ignored": 1
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test cloud_asr_contract doubao_saved_private_spacing_wire -- --ignored --nocapture",
+      "exit_code": 0,
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-app --lib speech_recipe_context_tests",
+      "exit_code": 0,
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite --test speech_service_queue --test processing_queue",
+      "exit_code": 0,
+      "passed": 12
+    },
+    {
+      "command": "cargo test -p linewise-app --test audio_import --test local_provider",
+      "exit_code": 0,
+      "passed": 10
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite --test speech_service_queue --test processing_queue -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --test cloud_asr_contract -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-app --lib --tests -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "distinct_passed": 41,
+  "final_failed": 0,
+  "exploratory_failure": {
+    "exit_code": 101,
+    "log": "saved-wire-first-exploration-failed.log",
+    "initial_expectation": "shared words 49",
+    "actual": "shared words 17; adapter49, legacy0 and cue original unchanged passed before this assertion",
+    "disposition": "First cue has one apostrophe contraction split into two timed words; preserve existing exact lexical coverage gate and record one coarse cue rather than weaken validation"
+  },
+  "saved_wire": {
+    "cue_text_and_times_unchanged": true,
+    "cues": 2,
+    "current_words": 49,
+    "legacy_words": 0,
+    "model_inference": 0,
+    "provider_requests": 0,
+    "separate_mismatch_category": "apostrophe_contraction_split_into_two_words",
+    "shared_degraded_cues": 1,
+    "shared_sentences": 2,
+    "shared_words": 17,
+    "wire_bytes": 5433,
+    "wire_sha256": "04885b207b1cf158733bbcf6f6503912f5ccaa304af82dc699411a263bc3ab71",
+    "wire_unchanged": true
+  },
+  "raw_source": "already-authorized private test SQLite only; no formal user database accessed",
+  "coverage_replay": {
+    "stored_asr_and_semantic_zero_send": true,
+    "pre_upgrade_business_receipt_unknown_zero_send": true,
+    "cold_reopen_original_command_and_envelope_identical": true,
+    "new_uuid_v3": true,
+    "endpoint_or_credential_reference_change_conflicts": true,
+    "other_provider_model_switch_conflict_existing_regression": true,
+    "configured_app_identity_unchanged": true
+  },
+  "format": "Only changed regions formatted; no pre-existing unrelated formatting sweep",
+  "edited_inputs": [
+    {
+      "file": "crates/linewise-providers/src/transport.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "01662a94155e101a462920e35543f5b9b5e321f4fe130e197df805c3881e5c78"
+    },
+    {
+      "file": "crates/linewise-providers/src/cloud_asr.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "347c6b83e38a52874cefe390743dbadb77c430f30638f74033bb4c12d7acf46e"
+    },
+    {
+      "file": "crates/linewise-providers/src/cloud_asr/doubao.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "64d652c2924876966236554a93f8295b4588c0a71b73294080f76012fc78dfd2"
+    },
+    {
+      "file": "crates/linewise-providers/tests/cloud_asr_contract.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "a5d12c18cd465ea5b9dce19782ac624378f17bc470a281cf69bd33b31666461a"
+    },
+    {
+      "file": "crates/linewise-app/src/lib.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "ffb59426535932eb4590cc956231b4d7f7b77cc6676d40f679bad97395e377e7"
+    },
+    {
+      "file": "crates/linewise-app/src/cancellation.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "c332541bec7b4c1fccd727355e53d45d688caa38db34387b1e61b85109052554"
+    },
+    {
+      "file": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "0bf9f6d197c6e46af179da8638f28e9a2f5555f70410aac584341aa68adc4ad6"
+    },
+    {
+      "file": "crates/linewise-bootstrap/tests/speech_service_queue.rs",
+      "changed_region_formatter_differences": 0,
+      "sha256": "b8ba5b6d54ce18df37437685399fedbcafbeb70be80bb05f4db3ce440655b79d"
+    }
+  ],
+  "logs": {
+    "providers.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\providers.log",
+      "sha256": "81cdcd0c95f3b909e7815ef2051d3f66bfd5493eea78ba464af5d0c07e850a76",
+      "results": [
+        "test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.36s"
+      ]
+    },
+    "saved-wire-first-exploration-failed.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\saved-wire-first-exploration-failed.log",
+      "sha256": "8974340cc877a26cfb1e856e199f7895f4eac769a461eb292c0f29cd7fa291d0",
+      "results": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.03s"
+      ]
+    },
+    "saved-wire.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\saved-wire.log",
+      "sha256": "e6f6d63591f435fd1d488ec5d69b81a124132561e70a623dd33e22a360e0eadb",
+      "results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s"
+      ]
+    },
+    "shared-scope.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\shared-scope.log",
+      "sha256": "46328b643da306329d738a3515a424a6c5457b0edb64423a99291a968c8d2dde",
+      "results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.01s"
+      ]
+    },
+    "queue-final.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\queue-final.log",
+      "sha256": "d35f9351eba08a32e1935c7d1a08412216bb0bab782a91d95a1df89e0a39d2d6",
+      "results": [
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s"
+      ]
+    },
+    "app-audio.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\app-audio.log",
+      "sha256": "bd853e1f9f63d7e9fa40b13d551872e660f23c38637102bbdc701bff4c9c2727",
+      "results": [
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+      ]
+    },
+    "clippy-bootstrap-final.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\clippy-bootstrap-final.log",
+      "sha256": "58992a1af39397a7d0919b9a2eca16f67f8611ebd86a635958918a935685803f",
+      "results": []
+    },
+    "clippy-provider.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\clippy-provider.log",
+      "sha256": "be10c31031f69b022c95c52a4eec07031395f46d2a616dfcdc095afab7a96d0a",
+      "results": []
+    },
+    "clippy-app-tests.log": {
+      "path": "D:\\Projects\\Linewise\\target\\doubao-spacing-recipe-20261020-01\\clippy-app-tests.log",
+      "sha256": "faab2894c8473ccd62469a550ac3070dc89f92d943d6bc64f8a079727954bc66",
+      "results": []
+    }
+  },
+  "provider_requests": 0,
+  "model_inference": 0,
+  "client_builds": 0,
+  "sdk_operations": 0,
+  "formal_user_store_access": false,
+  "limits": [
+    "Existing completed courses are not automatically reprocessed",
+    "Original-v2 unfinished tasks retain old parsing by design",
+    "Contraction word/cue normalization remains a separate quality limitation",
+    "No real API call, release package or installed-device acceptance claimed"
+  ],
+  "root_review": {
+    "tested_input_hashes_match": true,
+    "independent_static_review": "No concrete production defect found; checked original command/envelope/receipt identity, Sent/Unknown gate, current config preservation and shared cancellation/progress.",
+    "no_storage_schema_or_flutter_changes": true,
+    "installed_version_preserved": "d98d7b57",
+    "overall_progress": "56/65=86.2%; listening5/5"
+  }
+}

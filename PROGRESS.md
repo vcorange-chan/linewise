@@ -2,10 +2,14 @@
 
 > 2026-10-20 独立下一版：原生token→word投影缺陷已受控复现并修复，16项host通过，正常/legacy成功输出字节不变；后续完整Android ARM64适配编译亦通过；无真实模型/设备运行，未安装、不修改当前发布包或替历史15词样本确定根因。见validation/native-token-word-projection-20261020-01.json，总56/65不变。
 
+> 2026-10-20 豆包占位空格修复：新v3解析、旧v2请求/收条兼容及Unknown不重发，41项离线定向通过/strict0；真实原件adapter49词、共享17词，首cue缩合词不匹配仍安全降级。未构建/安装、不自动改旧课，总56/65不变，见validation/doubao-spacing-recipe-20261020-01.json。
+
 当前固定检查点：**56/65 = 86.2%，人工试听5/5。** 下表按已验收检查点统计，条形仅作近似显示；它不是耗时或代码量估计。延期工作保留未勾，不通过删目标抬高百分比。
 
 
 > 2026-10-20 独立整合补验：实际native-ctc DLL与headless的新TXT缺模型阅读稿、删除外部输入后冷重开重放、同UUID改模型冲突1/0/0；两schema20私库原文摘要/缺模型原因一致且零native阶段/服务派发，Dart分析0。三份README修正旧Python当前指引；正式d98/schema19未动，不代签自然TXT/离线链，仍55/65。见validation/native-text-entry-reading-20261020-01.json。
+
+2026-10-20 d4710b2e诊断补丁：两端标准构建实际0、组件与开发签名核验通过；Windows新DLL取消/恢复/默认启动及19拒20隔离4/0，Android双FFI更新、AOT/Whisper字节复用。包独立交付未安装，当前d98与用户资料未动；仅补固定内部失败阶段记录，不称旧卡死已修，不增加56/65。见[交付记录](validation/diagnostic-patch-d4710b2e-delivery-20261020-01.json)。
 
 2026-10-20 Windows云主链完整GUI签收：真实云短课在普通键盘输入test→核对保存→错句复习→良好→正常关闭重开后今日新句仍1，SQLite2学习事件/2结果/1卡reps1/1日用量，原6派发/6原件与两任务不变。结合已签导入/设置/取消/麦克风及正式d98视频实测关闭阶段4最后一项；总56/65，试听5/5。整段自动填字工具限制保留，不修改产品绕过；本机/TXT/长任务及旧会话根因仍待验，见[本轮完整GUI签收](validation/windows-cloud-full-gui-signoff-20261020-01.json)。
 2026-10-20真实云课补验：完整独立GUI的20.16秒音频及正式安装版9.3秒视频分别完成识别、翻译、自动媒体加载和关闭重开；视频旧任务先停6再停5，旧会话异常后重开可取消，根因仍未确定。真实两句云课新增FFI/RPC学习写入与审查分版：23响应及所有业务表一致、旧UUID重放不重复、原始派发未增加。见[真实云课GUI](validation/real-cloud-gui-course-20261020-01.json)、[正式视频实测](validation/windows-formal-cloud-video-20261020-01.json)、[学习写入多入口](validation/real-cloud-learning-multi-entry-20261020-01.json)。清洗候选拒绝后回原句，不冒称修改核对通过；未据此勾选包含下一版本机/TXT的复合项，总数仍55/65。
