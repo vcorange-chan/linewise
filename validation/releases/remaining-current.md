@@ -8,7 +8,7 @@
 | #20 取消恢复闭环 | 用户已验错误继续/重开、取消/FIFO；两端长字节上传取消保存原件；Windows等待HTTP时关闭及重开不重发 | 下一版本机30秒chunk的完整真实模型链 |
 | #21 TXT对齐与阅读稿 | 现有阅读稿、原文完整性及无据不造时间规则 | 原生CTC真实成功对齐与交付 |
 | #33 TXT对齐播放 | 共享时间映射及播放链已在已有证据课程验收 | 依赖上一项真实对齐成品，延期 |
-| #62 长媒体真实推理/性能 | 历史Windows4h记录；本轮两端4h合成PCM解码/上传/并行播放/取消资源实测 | 合成音调不证明自然语音质量；新本机长推理延期 |
+| #62 长媒体真实推理/性能 | 历史Windows4h记录；本轮Android实际解码、Windows标准PCM直传，均为4h合成字节负载，含播放/取消；Windows关闭及冷重开均实际退出0 | 合成音调不证明自然语音质量；新本机长推理延期 |
 | #63 完整App取消/异常/重启 | 程序主动退出崩溃已修；挂起HTTP正常关窗/保存raw/冷重开不重发；Android服务及worker退出 | 旧正式整窗卡死根因仍未定；下一版本机离线部分延期 |
 
 #60/#61本批按用户已裁定的当前云版范围签收：304项当前原生配对回归，加两项文件ASR/实时语音公共入口对照，共306个不同用例通过，两项本机检查仍延期。这是首轮加定向修正的组合证据，不是一次全量全绿；本机/TXT能力继续由上表原项记录，未用夹具代签。
@@ -19,4 +19,4 @@ Android沿用：`C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/`。
 
 下一版：`D:/Projects/Linewise-integration-20261020`，保持schema20与当前schema19隔离。400MB只作优化目标；播放按ADR-CODEX-05功能和人工听感验收。
 
-依据：`validation/cloud-client-current-scope-signoff-20261021-01.json`、`validation/cloud-speech-multi-entry-20261021-01.json`、`validation/current-client-regression-20261021-01.json`。此前八项快照保留在`remaining-eight-20261021.md`。
+依据：`validation/cloud-client-current-scope-signoff-20261021-01.json`、`validation/cloud-speech-multi-entry-20261021-01.json`、`validation/current-client-regression-20261021-01.json`、`validation/windows-cloud-resource-client-20261021-01.json`。此前八项快照保留在`remaining-eight-20261021.md`。

@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-21 修复后的Windows云资源补验通过，59/65不增加。独立完整Release实际上传460800044B/6554块，同时执行视频＋clean音轨播放、暂停与1.25倍速；取消等待原件后FIFO结算，首次129秒与冷重开实际OS均0，19份raw及七张请求证据表无变化。Private采样最高430186496B、working410378240B；短空闲未证回基线，400MB非发布门槛。仅合成字节负载，不称4h自然识别；见validation/windows-cloud-resource-client-20261021-01.json。
+
 > 2026-10-21 当前云版多入口与最新回归签收，总59/65=90.8%。当前原生配对304项，加文件ASR首次成功/热冷重放及实时听写两项，共306个不同用例通过；两项本机检查明确延期。首轮缺输出目录及新夹具漏空格的失败均保留，分别定向补正，不称一次整批全绿。结合既有真实云GUI/两端桥接、最新退出修复与Android资源实测关闭#60/#61；不重建未改产品，已装d98不变。下一版本机/TXT及旧整窗卡死根因仍开放，见validation/cloud-client-current-scope-signoff-20261021-01.json与validation/releases/remaining-current.md。
 
 > 2026-10-21 Windows afb09ebf退出补丁已独立交付未安装：标准Windows入口构建0，50.5秒；原生setup helper复用3.38秒，安装器33.2秒。ZIP58文件同产物，仅EXE/AOT较fe变化；Rust DLL摘要与fe相同，EXE与四模式/完整壳退出测试版本相同。包在C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf；Android沿用已交付fe包，不重复构建。旧已装d98和历史包保留，57/65不加。见validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json。

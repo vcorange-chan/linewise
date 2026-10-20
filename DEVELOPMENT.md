@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **修复后Windows长字节云资源/取消/冷重开补验已过，59/65不加。** 独立完整Release入口固定8b8ca36构建0/53.9秒；EXE e5e38dc9及FFI1ea与afb交付同。460800044B合成WAV经6554块到本机peer，实际视频/clean轨时钟、暂停与1.25倍速并行；取消须等233B原件落盘后原任务Cancelled/后继Completed。首轮38516实际OS0/129秒，冷重开34692实际0，19份raw及七张请求/失败/checkpoint表逐行同、派发仍1次。Private采样最大430186496B、working410378240B；取消后5秒空闲未证回基线，不称无泄漏/4h自然推理。唯一合成peer因exec stdin已闭而精确核身后强制清理-1，两客户端退出均0，不混称服务正常退出；58正式Release文件/入口已恢复，未安装/模型/厂商。见validation/windows-cloud-resource-client-20261021-01.json。
+
 - **产品/架构现行范围补记ADR-CODEX-11，59/65不加。** 02第83条记录用户既有云优先/本机下一版/无用户Python依赖裁定，79/81保留历史并明确替代；03/04/05/06与配对HTML同步，删除当前流程隐含WhisperX/本机对齐前提。另对照basic_cleanup/preparation修正文档的“只删文本不改声”旧策略：无可靠词时间拒绝候选、保留原句原声，通用协议不等于自动采纳授权。23对漂移0，新增ADR正文/来源及改动段MD/HTML逐条同，定点复核0；仅文档不重包。旧整窗卡死审计仍无确定根因，worker fatal不等同UI死锁，界面吞固定site的诊断缺口保留，未加英语解析/强退/短超时；下一版旧Whisper原件不足亦不重跑模型。见validation/release-scope-doc-sync-20261021-01.json及validation/old-session-failure-audit-20261021-01.json。
 
 - **当前云版#60/#61签收，总59/65=90.8%，人工5/5。** 当前配对304项再补两条成功语音FFI/RPC：文件PCM两库首次Completed、完整课程/原件/派发行同、原UUID热冷重放不增请求；实时partial/final/finish/cancel及wire/session映射同。合306不同case通过/2本机延期；新夹具漏spacing的初败/原件保留，仅补夹具后2/0，format/analyze0，无产品改动不重包。结合既有当前GUI/实DLL/Android04/afb退出按影响签收本轮云范围；本机/TXT仍在#19/#20/#21/#33/#62/#63，旧正式卡死仅确认worker fatal，无现场具体错误/栈，不能认定根因。见validation/cloud-speech-multi-entry-20261021-01.json、validation/cloud-client-current-scope-signoff-20261021-01.json及validation/releases/remaining-current.md。
