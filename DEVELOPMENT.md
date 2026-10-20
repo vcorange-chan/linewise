@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **独立下一版只同步已验Windows窗口壳修复，保持隔离。** integration由3b347021推进到476ac0a28420b6593e265470ebaf64aa55297fde，提交仅main.cpp四行及交接2行；Git blob与主线已验afb runner逐字节同，diff-check及两工作区clean。仅复用已有退出证据，不称integration包本轮实测；无SDK/模型/安装，schema20与自然Whisper/CTC/升级回退缺口不变，未反合主线schema19。见validation/native-integration-runner-sync-20261021-01.json；云包仍Windows afb/Android fe，57/65不加。
+
 - **等待云HTTP期间正常关窗的实际组合已补齐。** 固定afb完整独立GUI，先停Queued后项，再停活跃任务至Cancelling，正常X显示正在关闭且进程仍活；受控HTTP返回200后raw原件81B完整保留、两任务Cancelled、OS退出0。原EXE冷重开，独立peer持续监听请求总1，六表行数/逐行SHA不变，再次正常X退出0，peer正常stop0。仅一次814B合成文本回环，无厂商/模型；不称此前正式整窗卡死根因已定。见validation/windows-close-pending-http-20261021-01.json，诊断构建结束已恢复58正式文件，总57/65不增加。
 
 - **Windows afb09ebf正式入口补丁已构建核验交付，已装版本保留。** 标准Windows构建0/源前后干净，Flutter50.5秒、helper增量3.38秒、安装器33.2秒；58文件ZIP逐一同Release，较fe仅EXE/AOT变，FFI1ea5de34与fe同、EXE与已验退出矩阵同。交付C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf，Android沿用fe未新建。后续短HTTP关闭等待组合使用独立诊断，结束后58正式文件及原生成入口配置均恢复；正式d98 EXE/FFI/APK摘要未改，测试lab约3.5GiB数据已清理，PC证据保留。见validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json；57/65不增加。

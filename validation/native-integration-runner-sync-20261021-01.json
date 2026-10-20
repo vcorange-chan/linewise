@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-21",
+  "status": "narrow_runner_sync_committed_no_integration_runtime_claim",
+  "branch": "codex/native-integration-20261020",
+  "repository": "D:\\Projects\\Linewise-integration-20261020",
+  "previous_head": "3b347021ef8949305b1189b20d05c10399539946",
+  "new_head": "476ac0a28420b6593e265470ebaf64aa55297fde",
+  "working_tree_clean": true,
+  "changed_files": [
+    "apps/linewise_app/windows/runner/main.cpp",
+    "DEVELOPMENT.md"
+  ],
+  "runner_git_blob_sha256": "f831cd21bd15076a2a75f816c4c4cb1fed926b89056c847f7c5ee5a62e9ba73f",
+  "runner_matches_verified_main_source": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+  "shared_validation_references": [
+    "validation/windows-programmatic-exit-20261021-01.json",
+    "validation/windows-close-pending-http-20261021-01.json"
+  ],
+  "integration_schema": 20,
+  "main_schema": 19,
+  "merged_back_to_main": false,
+  "integration_models_or_sdk_run": false,
+  "integration_new_package_or_installation": false,
+  "natural_whisper_ctc_and_upgrade_rollback_gaps_unchanged": true,
+  "main_fixed_progress": "57/65; listening5/5"
+}
