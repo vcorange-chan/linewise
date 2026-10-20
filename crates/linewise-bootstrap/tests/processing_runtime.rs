@@ -274,6 +274,91 @@ fn ambiguous_is_manual_and_restart_resume_never_redispatches_the_unknown_task() 
 }
 
 #[test]
+fn cancel_queued_follower_then_manual_head_keeps_worker_live_without_redispatch() {
+    struct Unknown(AtomicUsize);
+    #[async_trait]
+    impl RawProvider for Unknown {
+        fn identity(&self) -> &str {
+            "cancel-manual-head-fixture"
+        }
+        async fn send(&self, task: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            })
+        }
+    }
+    let path = root().join("state.sqlite");
+    let fixture = Arc::new(Unknown(AtomicUsize::new(0)));
+    let mut runtime = ProcessingRuntime::start(app(&path, fixture.clone()), "one".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 961);
+    let paused = wait(&handle, &first.command.request_id);
+    assert_eq!(paused.state, TaskLifecycle::NeedsManual);
+    let failure = paused.failure.clone();
+    let follower = enqueue(&handle, 962);
+    assert_eq!(follower.state, TaskLifecycle::Queued);
+    assert_eq!(handle.overview().unwrap().queue_depth, 1);
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 1);
+
+    // Exact desktop sequence: stop the queued long task before unblocking its head.
+    assert_eq!(
+        handle
+            .cancel(&follower.command.request_id, follower.revision)
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    let cancelled = handle
+        .cancel(&paused.command.request_id, paused.revision)
+        .unwrap();
+    assert_eq!(cancelled.state, TaskLifecycle::Cancelled);
+    assert_eq!(cancelled.failure, failure);
+    assert_eq!(handle.overview().unwrap().queue_depth, 0);
+
+    // A third operation actually reaches the provider: the same worker survived
+    // both cancellations. The original unknown request must never be replayed.
+    let third = enqueue(&handle, 963);
+    assert_eq!(
+        wait(&handle, &third.command.request_id).state,
+        TaskLifecycle::NeedsManual
+    );
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 2);
+    assert!(handle.runtime_notice().is_none());
+    runtime.shutdown().unwrap();
+    assert!(runtime.shutdown_completed());
+
+    let mut reopened = ProcessingRuntime::start(app(&path, fixture.clone()), "two".into()).unwrap();
+    let handle = reopened.handle();
+    assert_eq!(
+        handle
+            .get(&first.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(
+        handle
+            .get(&follower.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::Cancelled
+    );
+    assert_eq!(
+        handle
+            .get(&third.command.request_id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TaskLifecycle::NeedsManual
+    );
+    assert_eq!(fixture.0.load(Ordering::SeqCst), 2);
+    reopened.shutdown().unwrap();
+}
+
+#[test]
 fn provider_publication_refreshes_ingress_but_old_paused_identity_cannot_dispatch_to_new_service() {
     let path = root().join("state.sqlite");
     let old = Arc::new(Provider {

@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-20",
+  "status": "exact_cancel_sequence_passed_old_session_failure_still_unresolved",
+  "trigger": "Formal d98 old session showed engine failure while cancelling NeedsManual head after queued follower. Restart then cancellation succeeded.",
+  "test": "crates/linewise-bootstrap/tests/processing_runtime.rs::cancel_queued_follower_then_manual_head_keeps_worker_live_without_redispatch",
+  "verified": [
+    "Independent real SQLite store and actual processing runtime thread.",
+    "An unknown response pauses the original head as NeedsManual; follower stays Queued.",
+    "Cancel queued follower before manual head; both become Cancelled; failure evidence retained; queue depth zero.",
+    "A third task reaches the controlled provider in the same session; runtime notice absent; exactly two calls total (old unknown plus new task).",
+    "Normal shutdown proves exit; new worker sees both cancelled and third NeedsManual; old unknown not resent."
+  ],
+  "runs": [
+    {
+      "features": "factory-media,factory-sqlite",
+      "actual_exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "run_seconds": 0.1,
+      "log": "target/cancel-manual-head-20261020.log"
+    },
+    {
+      "features": "factory-http,factory-media,factory-sqlite",
+      "actual_exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "run_seconds": 0.15,
+      "log": "target/cancel-manual-head-http-20261020.log"
+    }
+  ],
+  "limits": [
+    "This controlled reproduction did not reproduce the old-session failure; no root-cause fix claimed.",
+    "No installed product change, user database read, external request or new package."
+  ],
+  "development_tool_note": "Initial workspace fmt check reported unrelated existing style differences; formatting churn outside new regression removed. New test only retained.",
+  "progress": {
+    "completed": 55,
+    "total": 65,
+    "increment": 0
+  }
+}
