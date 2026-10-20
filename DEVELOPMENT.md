@@ -4,6 +4,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **独立整合合并后Rust组合补验26/0、相关strict Clippy0。** 固定37e7a0a上实际运行native_alignment 8项（声明式平台结果、真实队列/SQLite/媒体IO，无ORT/JNI）和processing_runtime18项；factory-http/media/sqlite，无模型、SDK或App打包。与62/0定向Flutter一起更新validation/native-integration-sync-20261020-02.json；不把这些检查算成自然对齐/离线或两端包成功，不改55/65。
+
 - **独立原生整合已同步固定主线060f41d，尚非安装版。** 本树合并提交b1c5eb3仅PROGRESS顶部冲突，保留主线55/65与历史；settings/controller/队列测试自动合并。package_config实际解析本integration目录，四个host文件定向62/0/0、相关8项Dart分析0、11输入前后同，原会话5275实际0。正式validation/native-integration-sync-20261020-02.json。未构建App/SDK、未跑模型/外部服务、未读取正式用户库或改主目录；两端已装仍d98，schema20仅独立下一版，进度不加。自然CTC失败阅读稿及Whisper零有效词戳的历史边界保留，不能以源码合并代签模型成功。
 
 - **d98客户端299通过/0失败/2项本机相关延期；后台诊断小修另验待打包。** Flutter整批294/0/7，补已有素材后真实mpv四模式（静音sink、不代签听感）及已存34词API3读取5/0，Dart全项目analyze0；真实云课写入和首次/重开23响应在此批也实际通过。剩真实模型首推及缺原始模型配套路径的历史raw导入两项未强行补假。正式validation/current-client-regression-20261020-01.json。另修worker把固定内部失败位置丢掉的问题，保留wait/close中不含正文/密钥/路径的阶段信息、用户runtime_notice原文不变；18真实队列回归、strict Clippy0、FFI退出/重开1/0，见validation/runtime-failure-site-20261020-01.json。仅源码小修，已装仍d98，不称旧会话根因已解决，55/65不变。

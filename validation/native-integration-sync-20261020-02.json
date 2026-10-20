@@ -1,6 +1,6 @@
 {
   "date": "2026-10-20",
-  "status": "fixed_main_merged_into_isolated_native_branch_and_targeted_dart_checks_passed",
+  "status": "fixed_main_merged_isolated_and_targeted_dart_and_rust_checks_passed",
   "worktree": "D:\\Projects\\Linewise-integration-20261020",
   "branch": "codex/native-integration-20261020",
   "previous_integration_head": "67c45e9",
@@ -77,6 +77,26 @@
       "path": "target/integration-sync-20261020-02/run.ps1",
       "bytes": 1528,
       "sha256": "bfced67b17727fbe091345a3d0789457c922a842464bdc951b87fecbc9221ab2"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment.log",
+      "bytes": 3706,
+      "sha256": "7017ed9177d66085c9da689c734dee6548ed35a0d274a0f746e0e132a81b0840"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-exit.json",
+      "bytes": 163,
+      "sha256": "26ba6ddbf9f4c13effcc36120a5b3813c63c4fb636bae1882c5b291da6cb6585"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy.log",
+      "bytes": 822,
+      "sha256": "0d9f7ae710132944d3eef7bf61b6f21fb690a0b4ac3368441f48fc7dfbc05cb9"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy-exit.json",
+      "bytes": 77,
+      "sha256": "19552e88491ce25e4b6ced2e5f71e375b087e9d4f0ba8c574a7c82912f83eaa6"
     }
   ],
   "native_model_evidence_carried": {
@@ -104,5 +124,27 @@
     "Integration uses schema20; do not open or upgrade the formal user database or modify its user_version for rollback.",
     "The current fixed main runtime-failure diagnostic is merged, but this batch does not prove the earlier real-session worker failure root cause.",
     "Latest combined Rust/native entry tests and a new same-source preview package/device run remain separate follow-up work."
-  ]
+  ],
+  "rust_followup": {
+    "source_commit": "37e7a0aaf6aa5d585128b84e85d911550cf269cb",
+    "test_actual_exit": 0,
+    "native_alignment": {
+      "passed": 8,
+      "failed": 0,
+      "scope": "Declared alignment outcomes through controlled NativeAudioPlatform, actual queue/SQLite/media IO; no ORT/JNI/model inference."
+    },
+    "processing_runtime": {
+      "passed": 18,
+      "failed": 0
+    },
+    "strict_clippy_actual_exit": 0,
+    "features": "factory-http,factory-media,factory-sqlite",
+    "tests": [
+      "native_alignment",
+      "processing_runtime"
+    ],
+    "log": "target/integration-sync-20261020-02/rust-runtime-alignment.log",
+    "clippy_log": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy.log",
+    "new_app_package_or_device_acceptance": false
+  }
 }
