@@ -24,7 +24,7 @@
   "production_change": "Only native_session.hpp token-to-word projection: reject nonpositive/negative meaningful-token intervals before word aggregation; retain zero-width ASCII sentence punctuation text without replacing valid lexical anchors. Existing word/segment/probability gates remain.",
   "limits": [
     "Controlled Whisper ABI and real shared production header with fake Wave/RSS; zero neural models or external services.",
-    "No NDK/Cargo/Android SDK or device execution.",
+    "Initial host-only run used no NDK; follow-up actual Android ARM64 adapter compilation passed. Neither run executed Android/JNI runtime or a device.",
     "No proof that the historical 15-word/zero-word-timing sample had the same token defect; original per-token timings were not retained.",
     "Only isolated next-version integration changed; current installed/cloud packages and main worktree are unaffected.",
     "Native source identity changes require a later corresponding native rebuild; existing JNI metadata/package evidence is not relabeled."
@@ -36,7 +36,7 @@
   ],
   "date": "2026-10-20",
   "whisper_source_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
-  "actual_android_translation_unit_compiled": false,
+  "actual_android_translation_unit_compiled": true,
   "installation_changed": false,
   "source_dependency_restored": "Pinned whisper.cpp source only; no model weights downloaded.",
   "android_compile_followup": {
