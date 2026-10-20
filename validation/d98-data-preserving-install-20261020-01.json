@@ -1,0 +1,137 @@
+{
+  "date": "2026-10-20",
+  "status": "both_installed_data_preserved_startup_and_affected_gui_smoke_passed",
+  "product_source_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "windows": {
+    "install_actual_exit": 0,
+    "normal_close_of_previous_version": true,
+    "actual_installed_components": [
+      {
+        "file": "linewise_app.exe",
+        "sha256": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+        "matches_new_release": true
+      },
+      {
+        "file": "linewise_ffi.dll",
+        "sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca",
+        "matches_new_release": true
+      },
+      {
+        "file": "data/app.so",
+        "sha256": "c71e6d06fbf3889ae10111ecb1baee1074b52a7246520792702e6b7efccf7fdc",
+        "matches_new_release": true
+      }
+    ],
+    "startup": "Explorer normal user desktop launch, not a tool-specific empty workspace",
+    "ready_observed": true,
+    "original_course_catalog_retained": true,
+    "old_course_opened": "OMP-course-short.wav;2 sentences; selected sentence2; text and translation visible",
+    "media": "one Play action; actual Pause control observed; later Play control with sentence2 unchanged and no extra Pause action",
+    "text_routes": {
+      "group_fragments": "DeepSeek/deepseek-flash",
+      "rewrite": "DeepSeek/deepseek-flash",
+      "translate": "DeepSeek/deepseek-flash",
+      "independent": "Ark/doubao-seed-2-1-pro-260915"
+    },
+    "speech_routes": {
+      "file_asr": "Doubao/model2.0",
+      "dictation_asr": "Doubao/model2.0"
+    },
+    "credential_observation": "Existing fields visibly nonempty and masked; no values printed or compared; no new availability claim",
+    "installed_queue_fix": {
+      "blocker_text": "任务 5「0908[MATH2302.mp4」需要处理，后续任务尚未开始。请在该任务卡片选择可用操作。",
+      "historical_error_owning_card": 1,
+      "historical_error_status": "WS15/45000081",
+      "retained_states": {
+        "1": "cancelled",
+        "2": "completed",
+        "3": "completed",
+        "4": "completed",
+        "5": "needs_manual at segment",
+        "6": "queued; no stage"
+      },
+      "queue_depth": 1,
+      "old_requests_resumed_or_cancelled": false
+    },
+    "updated_version_normal_close_verified": true,
+    "updated_version_desktop_reopen_ready_and_old_course_catalog_verified": true,
+    "final_window_id": 40374282,
+    "final_pid": 28940,
+    "final_page": "Import; Ready; original course in catalog"
+  },
+  "android": {
+    "install_actual_exit": 0,
+    "data_clear": false,
+    "launch_actual_exit": 0,
+    "launch_state": "COLD",
+    "launch_total_ms": 778,
+    "actual_installed_apk_sha256": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33",
+    "installed_apk_matches_delivery": true,
+    "ready_observed": true,
+    "model": "SM-X520",
+    "final_pid": 12594,
+    "original_courses_observed": [
+      "05-synthetic-control.wav:3 sentences",
+      "课程1:reading draft",
+      "omp-video-two-sentences.mp4:2 sentences",
+      "03-math0908-course-update.wav:3 sentences",
+      "01-math0908.wav:1 sentence",
+      "课程2:3 sentences",
+      "04-math0910-twist.wav"
+    ],
+    "text_routes": {
+      "group_fragments": "DeepSeek/deepseek-flash",
+      "rewrite": "DeepSeek/deepseek-flash",
+      "translate": "DeepSeek/deepseek-flash",
+      "independent": "Ark/doubao-seed-2-0-lite-260215"
+    },
+    "speech_routes": {
+      "file_asr": "Doubao/model2.0",
+      "dictation_asr": "ElevenLabs/Scribe v2 Realtime"
+    },
+    "existing_video": {
+      "course": "omp-video-two-sentences.mp4",
+      "actual_whiteboard_frame_viewed": true,
+      "frame": "android-video-frame.png",
+      "play_action_count": 1,
+      "playing_control_observed": true,
+      "natural_pause_without_extra_pause_action": true,
+      "terminal_sentence": 1,
+      "terminal_mode": "逐句精听",
+      "new_human_listening": false
+    },
+    "final_page": "Learning; sentence1; paused; no keyboard",
+    "resource_sample": {
+      "pss_kib": 453837,
+      "scope": "one quiet sample after video/settings; not peak, leak, long-task or400MB acceptance"
+    },
+    "error_capture": {
+      "scope": "PID12594 only; AndroidRuntime:E/flutter:E",
+      "captured_characters": 0,
+      "matched_fatal_or_unhandled_count": 0,
+      "not_device_wide_ANR_proof": true
+    }
+  },
+  "actions_not_taken": [
+    "No service settings saved or availability checks triggered.",
+    "No new import, microphone session, task retry or cancellation.",
+    "No user database queried through shell or test instrumentation.",
+    "No model inference or new human hearing acceptance."
+  ],
+  "network_scope": "No new provider workflow submitted; no independent network capture or new provider availability proof.",
+  "retained_tooling_failures": [
+    "Two Windows indexed clicks could not obtain geometry; fresh bounded screenshots and coordinate actions succeeded. This was not treated as App hang.",
+    "One screenshot metadata dump included the image URL and was too large; subsequent metadata used explicit non-image fields only.",
+    "Initial empty logcat stream did not create a Set-Content file; corrected capture writes the actual empty stream before analysis."
+  ],
+  "proof_root": "target/d98-installed-client-20261020-01",
+  "progress": "54/65=83.1%; human listening5/5",
+  "remaining": [
+    "Real cloud short-course full flow awaits the pending specific task5/6 and upload choice.",
+    "Android complete bridge combination evidence remains separate from this installed UI smoke.",
+    "Long-task/playback concurrency/cancel memory release still not signed.",
+    "Original transient whole-window hang root cause remains unproven.",
+    "Native local-model and TXT alignment delivery remains deferred by user decision."
+  ],
+  "personal_notebook_updated": false
+}

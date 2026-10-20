@@ -1,6 +1,6 @@
 # OMP 极客版：安装与首次制课
 
-当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。最新包及实际验收见 [进度](PROGRESS.md) 和 [Windows 更新记录](validation/patch-a709-data-preserving-update-20261020-01.json)、[Android 更新记录](validation/android-a709-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
+当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。最新d98补丁已在两端保留资料更新，见 [进度](PROGRESS.md) 和 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
 
 ## 安装与更新
 
