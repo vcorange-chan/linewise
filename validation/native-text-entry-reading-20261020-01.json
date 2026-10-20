@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-20",
+  "source": "a3d811a112dfac8f7b490e172397155a13b125f7",
+  "branch": "codex/native-integration-20261020",
+  "installed_windows_android_unchanged": "d98d7b57; schema19 formal stores untouched",
+  "total_progress": "55/65; listening 5/5; no increment from fallback evidence",
+  "build": {
+    "source": "a3d811a112dfac8f7b490e172397155a13b125f7",
+    "actual_exit": 0,
+    "started_utc": "2026-10-20T12:02:20.4234796Z",
+    "finished_utc": "2026-10-20T12:03:12.4319370Z",
+    "features": "linewise_ffi/native-ctc",
+    "model_inference": false
+  },
+  "binaries": {
+    "linewise-headless.exe": {
+      "path": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/bin/linewise-headless.exe",
+      "bytes": 23121920,
+      "sha256": "d0ae44138e29cc6b0e73c467a45c4bcd62f4fcc611b513836f6581509ad2516c"
+    },
+    "linewise_ffi.dll": {
+      "path": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/bin/linewise_ffi.dll",
+      "bytes": 24690176,
+      "sha256": "e6e126bb3379ca0f9f9d94bab853b6b0dc9d868ec5d860224428b1e567afe93b"
+    }
+  },
+  "actual_ffi_and_headless_test": {
+    "actual_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "log": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/flutter-test.log",
+    "proof": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/reading-20e65e44/proof.json",
+    "persistence_audit": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/reading-20e65e44/persistence-audit.json",
+    "checks": [
+      "actual FFI queue_submit.native_text_file and independent headless process_native_text_file",
+      "absent ONNX model preserves exact Unicode text including newline and combining accent",
+      "reading_only=true, explicit notice, null sentence times, empty timed spans, typed timed material absent",
+      "actual close/reopen after deleting external TXT/audio replays existing completed result",
+      "same UUID with different model path conflicts in both entries",
+      "both schema20 private databases have identical reading row digest and unavailable model reason",
+      "zero native stages, native execution bindings, task dispatches, raw responses or timed materials"
+    ]
+  },
+  "initial_failure": {
+    "log": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/flutter-test-initial-failure.log",
+    "actual_exit": 1,
+    "cause": "New test driver omitted required configureServices initialization after openSession. Corrected test to initialize the same empty profiles/routes config in FFI and --config in headless. No production change."
+  },
+  "static_check": "dart analyze native_text_reading_interop_test.dart: actual exit0, no issues after removing unnecessary import",
+  "documentation": {
+    "files": [
+      "README.md",
+      "crates/linewise-headless/README.md",
+      "crates/linewise-media/README.md"
+    ],
+    "relative_links_checked": 15,
+    "json_examples_parsed": 6,
+    "old_python_evidence": "retained as historical; not current user setup or test command",
+    "compatibility": "old TextFile/processText identities remain intact, config=null reading import remains legal; no silent migration to native UUID identity"
+  },
+  "scope_exclusions": [
+    "No model inference, Python user runtime, external provider requests or GUI/device interaction",
+    "Not proof of natural forced alignment, word playback, local offline course or final install package",
+    "Only separate integration branch; not merged back to master and not installed"
+  ]
+}

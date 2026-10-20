@@ -4,11 +4,14 @@
 
 服务配置可用 `--config <配置JSON>`；其中仅存凭据引用，凭据由进程环境解析。开发测试可显式用 `--replay <响应数组JSON>`，与真实配置互斥；离线响应不计为真实服务验收。
 
+当前已发布客户端以云制课为主；本 schema20 独立整合树尚未安装，本机原生能力仍属下一版独立验收，见 [整合记录](../../validation/tasks/native-integration-20261020.md)。用户运行不需要 Python；下列原生入口存在不等于自然模型或最终安装包已通过。
+
 | method | params | 共用实现 |
 |---|---|---|
 | `process_subtitle` | `ProcessSubtitleRequest` | app 字幕解析、分组与持久化 |
 | `process_text` | `ProcessTextRequest`，字节正文 | 队列 `text_memory`；保持原字节和音频身份，无对齐器时保存真实阅读稿 |
-| `process_text_file` | `{request: TextFileRequest, config: CtcAlignmentConfig或null}` | bootstrap 本地文件/音频准备和 CTC 注入 |
+| `process_native_text_file` | `{request: TextFileRequest, config: NativeCtcConfig}` | 新原生 TXT 对齐；共用队列、Rust CTC／ONNX、原件保存及有证据的降级 |
+| `process_text_file` | `{request: TextFileRequest, config: CtcAlignmentConfig或null}` | 兼容旧身份／原件重放及阅读稿导入；旧 Python 配置不再执行推理 |
 | `process_audio` | `{request: AudioFileRequest, config: WhisperConfig}` | bootstrap 抽轨、本地 ASR、原件录制及分组 |
 | `import_local_transcript` | `LocalTranscriptRequest` | bootstrap 验证已落盘原件、音频和模型身份后导入 |
 | `attach_audio` | `AttachAudioRequest` | bootstrap 自持媒体复制、静音渲染和校验 |
@@ -17,7 +20,7 @@
 | `events_since` | `{seq}` | 独立事件读取端；无须等待活跃任务释放 App |
 | `workspace_command` | 类型化 WorkspaceCommand 或下列 `queue_*` JSON | 课程/学习/复习/进度/播放及后台队列共享命令 |
 
-原有 `process_subtitle`、`process_text`、`process_text_file`、`process_audio`、`import_local_transcript`、`prepare_course` 均先进入同一持久队列，再等待结果；成功时仍直接返回原业务 JSON，现有脚本无需改成任务状态解析。内存 `process_text` 保留原请求的字节正文、音频路径/哈希/时长身份；旧入口没有对齐器时仍保存阅读稿，不读取音频或制造词戳，不转换为文件导入。
+上述处理方法（含 `process_native_text_file` 与兼容方法）均先进入同一持久队列，再等待结果；成功时仍直接返回原业务 JSON，现有脚本无需改成任务状态解析。内存 `process_text` 保留原请求的字节正文、音频路径/哈希/时长身份；旧入口没有对齐器时仍保存阅读稿，不读取音频或制造词戳，不转换为文件导入。
 
 交互调用可用 `workspace_command` 的队列命令：
 
@@ -39,7 +42,21 @@
 
 `queue_submit` 在所需文件已复制、校验并封存后才确认接收；回执不表示业务已经完成。标准输入关闭会停止并加入 worker，未开始的队列仍保存在数据库中，不承诺自动排空；重启后中断任务须显式恢复。要按顺序等待全部完成的批处理继续使用原有方法。队列命令的未知字段和未知 `queue_*` 名称会报错，不回落到另一套 App 实现。设置服务变更和旧 UUID 的派发权限仍由共用身份及执行审计约束。
 
-文件 TXT 示例（不提供音频时降级阅读稿，不生成时间戳）：
+新原生 TXT 对齐示例（已有原文、PCM WAV 和显式导入的 OMP ONNX 模型；文字分句仍使用所配置的文字服务）：
+
+```json
+{"jsonrpc":"2.0","id":20,"method":"process_native_text_file","params":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000000071","source_path":"course.txt","language":"en","audio_path":"course.wav"},"config":{"model_path":"models/ctc.onnx","job_root":"alignment-jobs"}}}
+```
+
+需要立即取得排队回执时，Flutter／FFI 与 headless 共用以下命令；它与上例是两种调用方式，勿为同一次任务重复提交或更换命令类型：
+
+```json
+{"jsonrpc":"2.0","id":21,"method":"workspace_command","params":{"queue_submit":{"command":{"native_text_file":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000000072","source_path":"course.txt","language":"en","audio_path":"course.wav"},"config":{"model_path":"models/ctc.onnx","job_root":"alignment-jobs"}}},"now_ms":1792500000000}}}
+```
+
+`NativeCtcConfig` 可选 `acoustic`（`model_path` 指向 Silero ONNX）及 `decode`。缺模型或无可靠时间证据时按实际原因保存阅读稿，不造词戳；未知执行结果仍保留为待处理，不能当作成功降级。新原生任务不接受 `python_executable`，也不继承旧模型身份。
+
+旧 `process_text_file`／FFI `processText` 保持原命令、配置及 UUID 身份用于历史兼容，不自动转成 `native_text_file`。旧对齐 provider 只解码已保存原件，新推理返回 `NotSent`，不会启动 Python；兼容读取仍须通过原始输入与身份核验。`config=null` 的纯文本阅读稿导入仍合法，例如：
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"process_text_file","params":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000000070","source_path":"course.txt","language":"en","audio_path":null},"config":null}}

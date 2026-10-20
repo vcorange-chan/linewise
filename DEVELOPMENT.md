@@ -4,6 +4,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **独立整合实际新TXT入口缺模型降级及重放已验，未安装。** 固定a3d811a实际构建原生FFI/headless（51.83秒/exit0），两份schema20私库以相同空服务配置：缺ONNX时完整Unicode原文/阅读提示/无假词戳；删除外部TXT/WAV后关闭重开重放一致，改模型同UUID均冲突。真实入口1/0/0、Dart分析0；SQL确认reading摘要/缺模型原因相同，native阶段/派发/raw/定时材料均0。首轮驱动漏configure初始化已保留并修正，不是产品修复。三份README撤销当前Python引导、补新入口并保留旧身份/阅读兼容，15链接/6JSON通过。见validation/native-text-entry-reading-20261020-01.json；不代表自然模型或最终包通过，55/65及正式d98均不变。
+
 - **独立整合合并后Rust组合补验26/0、相关strict Clippy0。** 固定37e7a0a上实际运行native_alignment 8项（声明式平台结果、真实队列/SQLite/媒体IO，无ORT/JNI）和processing_runtime18项；factory-http/media/sqlite，无模型、SDK或App打包。与62/0定向Flutter一起更新validation/native-integration-sync-20261020-02.json；不把这些检查算成自然对齐/离线或两端包成功，不改55/65。
 
 - **独立原生整合已同步固定主线060f41d，尚非安装版。** 本树合并提交b1c5eb3仅PROGRESS顶部冲突，保留主线55/65与历史；settings/controller/队列测试自动合并。package_config实际解析本integration目录，四个host文件定向62/0/0、相关8项Dart分析0、11输入前后同，原会话5275实际0。正式validation/native-integration-sync-20261020-02.json。未构建App/SDK、未跑模型/外部服务、未读取正式用户库或改主目录；两端已装仍d98，schema20仅独立下一版，进度不加。自然CTC失败阅读稿及Whisper零有效词戳的历史边界保留，不能以源码合并代签模型成功。
