@@ -1217,7 +1217,9 @@ class _SettingsPageState extends State<SettingsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${result['domain'] == 'chat' ? '文字服务' : '语音服务'} · ${result['profile_id']} · ${result['model']}',
+                  result['domain'] == 'configuration'
+                      ? '用途配置'
+                      : '${result['domain'] == 'chat' ? '文字服务' : '语音服务'} · ${result['profile_id']} · ${result['model']}',
                 ),
                 Text(
                   '用途：${(result['uses'] as List? ?? []).map((use) => _operations[use] ?? switch (use) {

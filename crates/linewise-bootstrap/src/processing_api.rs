@@ -117,7 +117,12 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
             handle.hide(&request_id, expected_revision)?;
             Ok(serde_json::json!({"request_id":request_id,"hidden":true}))
         }
-        QueueCommand::Snapshot {} => serde_json::to_value(handle.overview()?),
+        QueueCommand::Snapshot {} => {
+            serde_json::to_value(handle.overview()?).map(|mut snapshot| {
+                snapshot["runtime_notice"] = serde_json::json!(handle.runtime_notice());
+                snapshot
+            })
+        }
         QueueCommand::Get { request_id } => serde_json::to_value(
             handle
                 .get(&request_id)?

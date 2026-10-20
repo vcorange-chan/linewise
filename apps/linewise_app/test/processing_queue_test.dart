@@ -167,6 +167,30 @@ void main() {
   late _Api api;
   late WorkspaceController controller;
   var ids = 0;
+  test(
+    'stopped runtime notice is shown and clears without redispatch',
+    () async {
+      api.jobs = [job('blocked', state: 'needs_manual', actions: [])];
+      api.snapshot = () async => {
+        'jobs': api.jobs,
+        'queue_depth': 0,
+        'runtime_notice': '处理引擎已停止，原任务保留；请关闭并重新打开应用。',
+      };
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, '处理引擎已停止，原任务保留；请关闭并重新打开应用。');
+      expect(controller.processingJobs.single['allowed_actions'], isEmpty);
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, isNotNull);
+      api.snapshot = () async => {
+        'jobs': api.jobs,
+        'queue_depth': 0,
+        'runtime_notice': null,
+      };
+      await controller.refreshProcessing();
+      expect(controller.queueNotice, isNull);
+      expect(api.writes, isEmpty);
+    },
+  );
   setUp(() async {
     root = await Directory('build/test-processing-ui').create(recursive: true);
     root = await root.createTemp('case-');

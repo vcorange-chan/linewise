@@ -55,8 +55,19 @@ struct CheckResult {
     outcome: ServiceCheckOutcome,
 }
 
-fn plan(config: Value) -> Result<(Vec<PlannedCheck>, BTreeSet<String>), String> {
+type CheckPlan = (Vec<PlannedCheck>, BTreeSet<String>, Vec<&'static str>);
+
+fn plan(config: Value) -> Result<CheckPlan, String> {
     let (chat, speech) = speech_services::split_runtime_config(config)?;
+    let missing_routes = [
+        (Operation::GroupFragments, "group_fragments"),
+        (Operation::RewriteSentence, "rewrite_sentence"),
+        (Operation::VerifyEquivalence, "verify_equivalence"),
+        (Operation::Translate, "translate"),
+    ]
+    .into_iter()
+    .filter_map(|(operation, name)| chat.routes.profile_id(operation).is_none().then_some(name))
+    .collect();
     let mut planned = Vec::new();
     let mut references = BTreeSet::new();
     for profile in chat.profiles {
@@ -112,7 +123,7 @@ fn plan(config: Value) -> Result<(Vec<PlannedCheck>, BTreeSet<String>), String> 
             });
         }
     }
-    Ok((planned, references))
+    Ok((planned, references, missing_routes))
 }
 
 /// Both native workspace_command and JSON-RPC dispatch call this handler before
@@ -123,7 +134,7 @@ pub async fn command(value: &Value) -> Result<Option<String>, String> {
     }
     let input: CheckEnvelope = serde_json::from_value(value.clone())
         .map_err(|_| "settings.invalid_configuration".to_owned())?;
-    let (planned, references) = plan(input.check_services.config)?;
+    let (planned, references, missing_routes) = plan(input.check_services.config)?;
     let secrets: Arc<dyn SecretResolver> = match input.check_services.secrets {
         Some(mut supplied) => Arc::new(SuppliedSecrets(
             references
@@ -153,10 +164,23 @@ pub async fn command(value: &Value) -> Result<Option<String>, String> {
     .collect::<Vec<_>>()
     .await;
     completed.sort_by_key(|(index, _)| *index);
-    let results = completed
+    let mut results = completed
         .into_iter()
-        .map(|(_, result)| result)
-        .collect::<Vec<_>>();
+        .map(|(_, result)| serde_json::to_value(result))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| "settings.check_unavailable".to_owned())?;
+    if !missing_routes.is_empty() {
+        // Configuration completeness is distinct from endpoint availability.
+        // Report only during the explicit save check, without another request
+        // or refusing to save incomplete/temporarily unused settings.
+        results.push(serde_json::json!({
+            "domain": "configuration",
+            "uses": missing_routes,
+            "status": "unverified",
+            "code": "settings.operation_not_configured",
+            "message": "以下文字用途尚未选择服务；使用这些用途前请完成选择。设置仍已保存。"
+        }));
+    }
     serde_json::to_string(&serde_json::json!({"results": results}))
         .map(Some)
         .map_err(|_| "settings.check_unavailable".to_owned())
@@ -169,7 +193,7 @@ mod tests {
 
     #[test]
     fn four_chat_routes_use_one_check_and_no_secret_is_resolved_while_planning() {
-        let (checks, references) = plan(json!({
+        let (checks, references, missing_routes) = plan(json!({
             "profiles": [{"id":"one","endpoint":"http://127.0.0.1:1/chat/completions",
                 "model":"test-model","credential_ref":"one-version","timeout_ms":1000}],
             "routes": {"group_fragments":"one","translate":"one"}
@@ -177,12 +201,30 @@ mod tests {
         .unwrap();
         assert_eq!(checks.len(), 1);
         assert_eq!(checks[0].uses, ["group_fragments", "translate"]);
+        assert_eq!(missing_routes, ["rewrite_sentence", "verify_equivalence"]);
         assert_eq!(references.into_iter().collect::<Vec<_>>(), ["one-version"]);
     }
 
     #[test]
+    fn missing_grouping_is_reported_separately_from_available_text_profiles() {
+        let (checks, _, missing) = plan(json!({
+            "profiles": [
+                {"id":"primary","endpoint":"http://127.0.0.1:1/chat/completions",
+                 "model":"primary","credential_ref":"primary-key","timeout_ms":1000},
+                {"id":"verify","endpoint":"http://127.0.0.1:1/chat/completions",
+                 "model":"verify","credential_ref":"verify-key","timeout_ms":1000}
+            ],
+            "routes":{"rewrite_sentence":"primary","translate":"primary",
+                      "verify_equivalence":"verify"}
+        }))
+        .unwrap();
+        assert_eq!(checks.len(), 2);
+        assert_eq!(missing, ["group_fragments"]);
+        assert_eq!(checks[0].uses, ["rewrite_sentence", "translate"]);
+    }
+    #[test]
     fn one_dual_capability_profile_gets_one_live_check_when_used_for_dictation() {
-        let (checks, _) = plan(json!({"profiles":[],"routes":{},"speech":{
+        let (checks, _, _) = plan(json!({"profiles":[],"routes":{},"speech":{
             "schema_version":1,
             "profiles":[{"id":"one","provider_id":"doubao","model":"bigmodel",
                 "credential_refs":{"api_key":"version"},"options":{}}],
@@ -210,7 +252,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             serde_json::from_str::<Value>(&result).unwrap(),
-            json!({"results":[]})
+            json!({"results":[{"domain":"configuration","uses":["group_fragments","rewrite_sentence","verify_equivalence","translate"],"status":"unverified","code":"settings.operation_not_configured","message":"以下文字用途尚未选择服务；使用这些用途前请完成选择。设置仍已保存。"}]})
         );
     }
 
@@ -237,6 +279,7 @@ mod tests {
                     }
                     Err(error) => panic!("loopback accept failed: {}", error.kind()),
                 };
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(3)))
                     .unwrap();
@@ -296,7 +339,9 @@ mod tests {
         assert_eq!(peer.join().unwrap(), 2);
         let parsed: Value = serde_json::from_str(&result).unwrap();
         let rows = parsed["results"].as_array().unwrap();
-        assert_eq!(rows.len(), 2);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[2]["uses"], json!(["verify_equivalence"]));
+        assert_eq!(rows[2]["code"], "settings.operation_not_configured");
         assert_eq!(rows[0]["profile_id"], "first");
         assert_eq!(
             rows[0]["uses"],

@@ -203,6 +203,12 @@ impl ProcessingRuntime {
     pub fn handle(&self) -> ProcessingHandle {
         self.handle.clone()
     }
+    /// True only after shutdown joined the worker, drained all admitted calls,
+    /// and released its exclusive ownership. A historical worker failure may
+    /// still be returned by shutdown; it does not revoke this exit proof.
+    pub fn shutdown_completed(&self) -> bool {
+        self.thread.is_none() && self.worker_lock.is_none()
+    }
     /// Do not call while retaining an App guard. Queued work stays queued; a
     /// running operation settles from actual business facts before lock release.
     pub fn shutdown(&mut self) -> Result<(), String> {
@@ -458,6 +464,21 @@ impl ProcessingHandle {
     }
     pub fn playback_reader(&self) -> PlaybackReader {
         self.shared.playback.clone()
+    }
+    /// Public status only; internal storage errors and request data stay local.
+    pub fn runtime_notice(&self) -> Option<&'static str> {
+        let control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if control.error.is_some() {
+            Some("处理引擎已停止，原任务保留；请关闭并重新打开应用。")
+        } else if control.stopping {
+            Some("处理引擎正在关闭，原任务保留。")
+        } else {
+            None
+        }
     }
     pub fn snapshot(&self) -> Result<QueueSnapshot, String> {
         self.shared

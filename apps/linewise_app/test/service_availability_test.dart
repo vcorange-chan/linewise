@@ -77,6 +77,13 @@ class _ViewWorkspace extends WorkspaceController {
         'code': 'service.unverified',
         'message': '仅确认连接，识别效果未验证',
       },
+      {
+        'domain': 'configuration',
+        'uses': ['group_fragments'],
+        'status': 'unverified',
+        'code': 'settings.operation_not_configured',
+        'message': '以下文字用途尚未选择服务；使用这些用途前请完成选择。设置仍已保存。',
+      },
     ];
     notifyListeners();
   }
@@ -196,6 +203,14 @@ void main() {
       );
       expect(find.text('用途：文件制课识别'), findsOneWidget);
       expect(find.text('尚未验证：仅确认连接，识别效果未验证'), findsOneWidget);
+      await _showControl(
+        tester,
+        find.byKey(const ValueKey('settings-service-check-3')),
+      );
+      expect(find.text('用途配置'), findsOneWidget);
+      expect(find.text('用途：整理句子'), findsOneWidget);
+      expect(find.textContaining('以下文字用途尚未选择服务'), findsOneWidget);
+      expect(find.text('settings.operation_not_configured'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       expect(workspace.serviceAvailabilityResults, isEmpty);

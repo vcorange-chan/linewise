@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,18 @@ import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 import 'package:linewise_app/src/workspace/session_lifetime.dart';
+
+class _ExitTestBinding extends AutomatedTestWidgetsFlutterBinding {
+  Future<AppExitResponse> Function(AppExitType type, int exitCode)? requestExit;
+
+  @override
+  Future<AppExitResponse> exitApplication(
+    AppExitType type, [
+    int exitCode = 0,
+  ]) =>
+      requestExit?.call(type, exitCode) ??
+      super.exitApplication(type, exitCode);
+}
 
 class _Api implements WorkspaceApi, WorkspaceSessionOwner {
   int closes = 0;
@@ -223,6 +236,7 @@ void _androidTest(String name, WidgetTesterCallback callback) => testWidgets(
 );
 
 void main() {
+  final binding = _ExitTestBinding();
   test(
     'dispatch seal joins accepted calls without replacing successful results',
     () async {
@@ -670,6 +684,20 @@ void main() {
     await _advanceExit(tester);
     expect(api.closes, 1);
     expect(a.done, false);
+    final closePanel = find.byKey(const ValueKey('workspace-close-status'));
+    expect(closePanel, findsOneWidget);
+    expect(
+      find.descendant(of: closePanel, matching: find.text('正在关闭')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: closePanel,
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('retry-workspace-close')), findsNothing);
     await tester.runAsync(() async {
       stop.complete();
     });
@@ -687,38 +715,82 @@ void main() {
     await tester.runAsync(() => root.delete(recursive: true));
   });
 
-  _windowsTest('exit failure explicitly replies cancel, next X retries close', (
-    tester,
-  ) async {
-    final root = (await tester.runAsync(_directory))!;
-    final api = _Api()
-      ..closeBody = () async => throw StateError('synthetic cleanup failure');
-    final controller = _controller(root, api);
-    await tester.runAsync(() async {
-      await controller.start();
-      await controller.refresh();
-    });
-    final bridge = BridgeController(
-      handshake: () async => throw StateError('synthetic offline'),
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ShellPage(workspace: controller, bridge: bridge),
-      ),
-    );
-    expect(await _receiveExit(tester, await _beginExit(tester)), {
-      'response': 'cancel',
-    });
-    api.closeBody = () async {};
-    expect(await _receiveExit(tester, await _beginExit(tester)), {
-      'response': 'exit',
-    });
-    expect(api.closes, 2);
-    await tester.pumpWidget(const SizedBox());
-    controller.dispose();
-    bridge.dispose();
-    await tester.runAsync(() => root.delete(recursive: true));
-  });
+  _windowsTest(
+    'exit failure shows global notice and retries through normal platform exit',
+    (tester) async {
+      final root = (await tester.runAsync(_directory))!;
+      final api = _Api()
+        ..closeBody = () async => throw StateError('synthetic cleanup failure');
+      final controller = _controller(root, api);
+      await tester.runAsync(() async {
+        await controller.start();
+        await controller.refresh();
+      });
+      final bridge = BridgeController(
+        handshake: () async => throw StateError('synthetic offline'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ShellPage(workspace: controller, bridge: bridge),
+        ),
+      );
+      expect(await _receiveExit(tester, await _beginExit(tester)), {
+        'response': 'cancel',
+      });
+      await tester.pump();
+      final closePanel = find.byKey(const ValueKey('workspace-close-status'));
+      expect(closePanel, findsOneWidget);
+      expect(
+        find.descendant(of: closePanel, matching: find.text('关闭尚未完成')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: closePanel,
+          matching: find.text(controller.notice!),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: closePanel,
+          matching: find.byType(LinearProgressIndicator),
+        ),
+        findsNothing,
+      );
+      _ExitReply? retry;
+      var exitRequests = 0;
+      // Flutter's test binding otherwise returns cancel before sending any
+      // platform message. Record the real button's exit request, then emulate
+      // the engine's response through the actual incoming platform channel so
+      // every normal exit observer still runs.
+      binding.requestExit = (type, exitCode) {
+        exitRequests++;
+        expect(type, AppExitType.cancelable);
+        expect(exitCode, 0);
+        final response = _requestExit(tester);
+        retry = _ExitReply(response);
+        return response.then(
+          (value) => value['response'] == 'exit'
+              ? AppExitResponse.exit
+              : AppExitResponse.cancel,
+        );
+      };
+      addTearDown(() => binding.requestExit = null);
+      api.closeBody = () async {};
+      await tester.tap(find.byKey(const ValueKey('retry-workspace-close')));
+      await _advanceExit(tester);
+      expect(exitRequests, 1);
+      expect(retry, isNotNull);
+      expect(await _receiveExit(tester, retry!), {'response': 'exit'});
+      expect(api.closes, 2);
+      expect(api.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      bridge.dispose();
+      await tester.runAsync(() => root.delete(recursive: true));
+    },
+  );
 
   test('startup configure never delays sending native close', () async {
     final root = await _directory();
