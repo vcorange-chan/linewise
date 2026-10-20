@@ -175,7 +175,26 @@ def check(fixture_dir: Path, proof_dir: Path) -> dict:
             for expected_hash, raw in db.execute("SELECT hash,bytes FROM raw_responses"):
                 if hashlib.sha256(raw).hexdigest() != expected_hash:
                     raise ValueError("Event raw checksum mismatch")
+    startup = report.get("startup_channels")
+    all_entrypoints = False
+    if startup is not None:
+        if startup.get("status") != "passed" or startup.get("metadata_loopback_calls") != 1:
+            raise ValueError("Startup channels did not pass")
+        api_dir = Path(__file__).resolve().parents[3] / "crates/linewise-ffi/src/api"
+        declared = set()
+        for source in api_dir.glob("*.rs"):
+            declared.update(re.findall(r"pub (?:async )?fn (\w+)\(", source.read_text(encoding="utf-8")))
+        observed = report.get("ffi_entrypoints_seen", [])
+        if len(observed) != len(set(observed)) or set(observed) != declared or len(declared) != 27:
+            raise ValueError("Declared/observed bridge entrypoints mismatch")
+        with closing(sqlite3.connect((proof_dir / "startup.sqlite").resolve().as_uri()+"?mode=ro", uri=True)) as db:
+            for table in ("processing_jobs", "native_stages", "asr_plans", "native_execution_processes", "raw_responses"):
+                if db.execute("SELECT count(*) FROM " + table).fetchone()[0] != 0:
+                    raise ValueError("Startup transport guards unexpectedly admitted business/model work")
+        all_entrypoints = True
     return {"status": "passed", "run_id": manifest["run_id"], "api_version": 3,
+            "all_declared_entrypoints_observed": all_entrypoints,
+            "entrypoint_scope": "Registered transports and expected errors; not successful inference or microphone acceptance.",
             "proof_sha256": digest(report_file), "fixture_sha256": digest(manifest_file),
             "raw_words": manifest["raw_word_count"], "confidence_occurrences_per_representation": len(values),
             "getter_business_evidence_unchanged": True, "event_only_fixture_http_calls": 2,

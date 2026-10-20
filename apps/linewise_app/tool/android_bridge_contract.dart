@@ -9,11 +9,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
-    show PlatformInt64Util;
+    show AnyhowException, PlatformInt64Util;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:linewise_app/src/rust/api/echo.dart' as echo;
+import 'package:linewise_app/src/rust/api/events.dart' as health;
 import 'package:linewise_app/src/rust/api/handshake.dart' as handshake;
 import 'package:linewise_app/src/rust/api/session.dart' as native;
 import 'package:linewise_app/src/rust/api/workspace_events.dart' as typed;
@@ -222,6 +223,217 @@ Future<List<dynamic>> _poll(int seq) async => jsonDecode(
   ),
 ) as List;
 
+/// Shared host/device transport startup probe. Deliberately invalid media
+/// inputs test registered entrypoints and original errors, not model execution.
+/// Caller owns RustLib initialization and provides an unused private DB path.
+Future<Map<String, dynamic>> probeBridgeEntrypoints(String dbPath) async {
+  final seen = <String, String>{'init_app': 'RustLib.init completed'};
+  Future<void> rejection(
+    String name,
+    String expected,
+    Future<dynamic> Function() action,
+  ) async {
+    try {
+      await action().timeout(const Duration(seconds: 8));
+    } on AnyhowException catch (error) {
+      final message = error.message.split('\n\nStack backtrace:\n').first;
+      _require(message == expected, 'Unexpected original error for $name');
+      seen[name] = 'expected_rejection: $message';
+      return;
+    }
+    throw StateError('$name did not return the expected original error');
+  }
+
+  await rejection(
+    'init_mismatch',
+    'api_version mismatch: client=4 server=3',
+    () => handshake.init(req: const handshake.InitRequest(apiVersion: 4)),
+  );
+  final init = await handshake.init(
+    req: const handshake.InitRequest(apiVersion: 3),
+  );
+  _require(init.apiVersion == 3, 'Startup API mismatch');
+  seen['init'] = 'api3';
+  final before = await handshake.ping();
+  final beat = await health.subscribeEvents().first.timeout(
+    const Duration(seconds: 4),
+  );
+  final after = await handshake.ping();
+  _require(
+    beat is health.AppEvent_Echo &&
+        beat.payload == 'echo' &&
+        before.seq < beat.seq &&
+        beat.seq < after.seq,
+    'Health sequence/stream mismatch',
+  );
+  seen['ping'] = 'monotonic';
+  seen['subscribe_events'] = 'real health stream, first receiver cancelled';
+  final wide = (BigInt.one << 63) + BigInt.from(17);
+  const text = '中文 أهلاً कि 👩‍💻 e\u0301';
+  final echoed = await echo.echoSubtitle(
+    req: echo.EchoSubtitleRequest(
+      subtitle: echo.Subtitle(
+        lang: 'und',
+        cues: [
+          echo.SubtitleCue(
+            id: wide,
+            startMs: BigInt.zero,
+            endMs: BigInt.from(1000),
+            endEstimated: true,
+            text: text,
+            words: [
+              echo.WordSpan(
+                startMs: BigInt.zero,
+                endMs: BigInt.from(1000),
+                text: text,
+                confidence: .75,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  final cue = echoed.cues.single;
+  _require(
+    cue.id == wide &&
+        cue.text == text &&
+        cue.endEstimated &&
+        cue.words.single.confidence == .75,
+    'Unicode/u64/optional echo mismatch',
+  );
+  seen['echo_subtitle'] =
+      'Unicode, u64 above signed max, f32, bool and nested vector';
+  final presets = jsonDecode(await native.servicePresets()) as List;
+  _require(presets.isNotEmpty, 'Text catalog missing');
+  seen['service_presets'] = 'offline catalog';
+  final speech = jsonDecode(await native.speechServicePresets()) as List;
+  _require(
+    speech.any((p) => p['id'] == 'elevenlabs'),
+    'Speech catalog missing',
+  );
+  seen['speech_service_presets'] = 'offline catalog';
+  final metadata = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  var metadataCalls = 0;
+  final handled = metadata.first.then((request) async {
+    metadataCalls++;
+    _require(
+      request.method == 'GET' &&
+          request.uri.path == '/v1/models' &&
+          request.headers.value('authorization') ==
+              'Bearer startup-loopback-only',
+      'Unexpected metadata request',
+    );
+    request.response.headers.contentType = ContentType.json;
+    request.response.write('{"data":[{"id":"startup-fixture-model"}]}');
+    await request.response.close();
+  });
+  try {
+    final models = _map(
+      jsonDecode(
+        await native.discoverServiceModels(
+          chatEndpoint: 'http://127.0.0.1:${metadata.port}/v1/chat/completions',
+          apiKey: 'startup-loopback-only',
+        ),
+      ),
+    );
+    await handled;
+    _require(
+      (models['models'] as List).single['id'] == 'startup-fixture-model' &&
+          metadataCalls == 1,
+      'Metadata model/call count mismatch',
+    );
+    seen['discover_service_models'] = 'one authenticated numeric-loopback GET';
+  } finally {
+    await metadata.close(force: true);
+  }
+  await native.openSession(dbPath: dbPath);
+  seen['open_session'] = 'owned SQLite only';
+  try {
+    await native.configureServices(
+      configJson: '{"profiles":[],"routes":{}}',
+      secretsJson: '{}',
+    );
+    seen['configure_services'] = 'explicit offline empty routes';
+    final key = const Uuid().v7();
+    await native.beginOperation(requestId: key);
+    seen['begin_operation'] = 'valid UUID v7';
+    await native.cancelCurrent();
+    seen['cancel_current'] = 'empty owned session, no native work';
+    await native.beginOperation(requestId: const Uuid().v7());
+    await rejection(
+      'start_dictation',
+      'speech.dictation_not_configured',
+      () => native.startDictation(),
+    );
+    await rejection(
+      'append_dictation_audio',
+      'speech.session_closed',
+      () => native.appendDictationAudio(
+        sessionId: 'startup-missing-session',
+        pcm: Uint8List.fromList([1, 0, 26, 0]),
+      ),
+    );
+    await rejection(
+      'finish_dictation',
+      'speech.session_closed',
+      () => native.finishDictation(sessionId: 'startup-missing-session'),
+    );
+    await rejection(
+      'dictation_events',
+      'speech.session_closed',
+      () => native.dictationEvents(sessionId: 'startup-missing-session'),
+    );
+    await native.cancelDictation(sessionId: 'startup-missing-session');
+    seen['cancel_dictation'] = 'idempotent missing-session cancellation';
+    final now = PlatformInt64Util.from(1700000000000);
+    await rejection(
+      'prepare_course',
+      'invalid course preparation request',
+      () => native.prepareCourse(requestJson: '{}', nowMs: now),
+    );
+    await rejection(
+      'attach_audio',
+      'invalid media attachment request',
+      () => native.attachAudio(requestJson: '{}', nowMs: now),
+    );
+    await rejection(
+      'process_audio',
+      'invalid audio import request',
+      () => native.processAudio(
+        requestJson: '{}',
+        whisperConfigJson: '{}',
+        nowMs: now,
+      ),
+    );
+    await rejection(
+      'import_local_transcript',
+      'invalid local speech response import',
+      () => native.importLocalTranscript(requestJson: '{}', nowMs: now),
+    );
+    await rejection(
+      'process_text',
+      'invalid text import request',
+      () => native.processText(
+        requestJson: '{}',
+        alignmentConfigJson: null,
+        nowMs: now,
+      ),
+    );
+  } finally {
+    await native.closeSession();
+    seen['close_session'] = 'owned session closed';
+  }
+  return {
+    'status': 'passed',
+    'entrypoints': seen,
+    'metadata_loopback_calls': metadataCalls,
+    'native_model_execution': false,
+    'microphone_or_real_provider': false,
+    'limits': 'Media/model and dictation errors prove transport registration and original error propagation, not successful inference or microphone behavior.',
+  };
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final route = Uri.tryParse(
@@ -318,6 +530,11 @@ Future<void> main() async {
     _require(version.apiVersion == 3, 'Actual API 3 handshake failed');
     report['actual_api_version'] = version.apiVersion;
     report['server_version'] = version.serverVersion;
+    report['phase'] = 'startup_channels';
+    await save();
+    report['startup_channels'] = await probeBridgeEntrypoints(
+      '${root.path}/startup.sqlite',
+    );
     // Pure getter of a completed owned copy: never configure a provider here.
     report['phase'] = 'getter';
     await save();
@@ -517,6 +734,19 @@ Future<void> main() async {
       'backlog_exact_original_seq': true,
       'close_reopen_isolated': true,
     };
+    final startup = _map(report['startup_channels']);
+    report['ffi_entrypoints_seen'] = [
+      ..._map(startup['entrypoints']).keys
+          .where((name) => name != 'init_mismatch'),
+      'get_material',
+      'process_subtitle',
+      'subscribe_workspace_events',
+      'workspace_command',
+    ]..sort();
+    _require(
+      (report['ffi_entrypoints_seen'] as List).toSet().length == 27,
+      'Startup entrypoint coverage mismatch',
+    );
     report['status'] = 'passed';
     report['phase'] = 'complete';
   } catch (error, stack) {

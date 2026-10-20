@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-20",
+  "status": "host_passed_android_not_yet_run",
+  "runtime": "Installed d98 Windows FFI",
+  "installed_dll_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca",
+  "production_runtime_changed": false,
+  "startup_probe": "apps/linewise_app/tool/android_bridge_contract.dart::probeBridgeEntrypoints",
+  "scope": "23 public entrypoints plus API mismatch; four actual material/command/event entrypoints are covered by the surrounding device diagnostic. Registration and error transport are distinct from successful model, microphone or vendor acceptance.",
+  "host_test": {
+    "passed": 1,
+    "failed": 0,
+    "proof": {
+      "path": "apps/linewise_app/build/native-bridge-startup/actual-efc01763/proof.json",
+      "bytes": 1625,
+      "sha256": "5c324746f835e112e66c7981fa9b5783f6daf1694e7e2a29a8c1f3fcee6ecacb"
+    },
+    "log": {
+      "path": "apps/linewise_app/build/native-bridge-startup-current-03.log",
+      "bytes": 331,
+      "sha256": "d56cfbc33d2272be330de1e2cc165a0a91653f5418709e1641421e8d24cc6fe5"
+    }
+  },
+  "static_analyze_exit": 0,
+  "input_control_tests_passed": 4,
+  "failed_attempt_retained": {
+    "stage": "new test compilation",
+    "cause": "await on void RustLib.dispose; no test executed",
+    "fixed": "Remove invalid await, then exact host test passed.",
+    "log": {
+      "path": "apps/linewise_app/build/native-bridge-startup-current.log",
+      "bytes": 1049,
+      "sha256": "5b9d2a7ae107d775e912ccbcf75b0fbf9b3e06db1a491f18487faa76ca647480"
+    }
+  },
+  "android_execution": false,
+  "new_progress_credit": 0
+}
