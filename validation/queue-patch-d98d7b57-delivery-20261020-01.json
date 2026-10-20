@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-20",
+  "status": "both_candidate_packages_verified_not_installed",
+  "product_source_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "windows": {
+    "standard_build_exit": 0,
+    "flutter_build_seconds": 232.1,
+    "archive_files_match_release": 58,
+    "actual_new_dll_cancel_and_unknown_resume_tests": {
+      "passed": 2,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "actual_default_loader_private_sqlite_startup": {
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "ffi_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca",
+    "artifacts": [
+      {
+        "name": "OMP-geek-windows-x64-d98d7b57.zip",
+        "bytes": 159363052,
+        "sha256": "2ab97652735f323b2d8bb70aa1f8e0e2e0644868f9f82f3639c5b6097d6bd6ed"
+      },
+      {
+        "name": "OMP-geek-windows-x64-d98d7b57-setup.exe",
+        "bytes": 134485474,
+        "sha256": "fa56497fbaa23f87b6e82d27ba86f6f303790e44b142552e95121a6bd8da1b72"
+      }
+    ],
+    "local_models_requested": false
+  },
+  "android": {
+    "standard_build_exit": 0,
+    "gradle_build_seconds": 649.2,
+    "checks": [
+      "arm64-v8a and x86_64 ELF/16KiB",
+      "exact JNI recipe",
+      "CTC runtime bytes",
+      "notices",
+      "default loader",
+      "same expected development certificate"
+    ],
+    "both_ffi_and_both_aot_are_new": true,
+    "unchanged_whisper_bytes_reused": true,
+    "signing": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "artifacts": [
+      {
+        "name": "OMP-geek-android-d98d7b57.apk",
+        "bytes": 134076164,
+        "sha256": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33"
+      }
+    ]
+  },
+  "source_validation_reused": "validation/queue-blocker-error-association-20261020-01.json: core8/bootstrap6/Flutter32 and related static checks; not rerun wholesale",
+  "full_suites_skipped_in_packaging": true,
+  "proof_root": "target/queue-patch-d98d7b5-20261020-01",
+  "delivery_directory": "C:/Users/1/Documents/OMP/releases/geek-20261020-d98d7b57",
+  "installed_runtime_still": "a709b0b1 on both devices; no new installation or user task change this batch",
+  "real_vendor_calls": 0,
+  "new_human_listening": false,
+  "progress": "54/65=83.1%; human listening5/5",
+  "limits": [
+    "No new Windows or Android installed GUI acceptance from package creation.",
+    "No new cloud course request; user choice for tasks5/6 and the9.3s MP4 is still pending.",
+    "Full-window transient hang root cause remains unproven.",
+    "Local native models and TXT alignment remain deferred by user decision."
+  ],
+  "build_observations": [
+    "Standard Flutter and packaging entry used with FLUTTER_ROOT explicitly restored; original source clean at start and end.",
+    "Android Gradle cache/JAR loading verified via process CPU and one thread snapshot; original build was not restarted.",
+    "Cargokit Changed1dependency was path D:/ versus d:/; tracked product source/lock files unchanged during packaging."
+  ],
+  "personal_notebook_updated": false,
+  "development_tool_path_fix": {
+    "scope": "private visible Windows queue acceptance tool only; not imported by lib/",
+    "change": "Replace fixed zhuju-step directory-name guard with existing repository markers and a canonical same-repository target boundary for the fixed DLL.",
+    "tests_passed": 5,
+    "tests_failed": 0,
+    "test_exit_code": 0,
+    "analyzed_files": 3,
+    "analysis_issues": 0,
+    "analysis_driver_exit_note": "Dart analyze passed and git diff --check continued. Combined inspection ended1 only because rg found no production imports, which is expected.",
+    "actual_new_visible_gui_launch": false,
+    "new_product_rebuild_needed": false
+  }
+}

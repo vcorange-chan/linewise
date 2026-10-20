@@ -15,12 +15,39 @@ Future<Directory> acceptanceDirectory(String path) async {
     );
   }
   final directory = Directory(await Directory(path).resolveSymbolicLinks());
-  final normalized = directory.path.replaceAll('\\', '/').toLowerCase();
-  if (!normalized.contains('/zhuju-step/target/') ||
-      !normalized.split('/').last.startsWith('windows-visible-queue-')) {
+  final target = directory.parent;
+  final repo = target.parent;
+  if (_normalizedPath(target.path).split('/').last != 'target' ||
+      !_normalizedPath(directory.path)
+          .split('/')
+          .last
+          .startsWith('windows-visible-queue-') ||
+      !await File('${repo.path}/Cargo.toml').exists() ||
+      !await File('${repo.path}/apps/linewise_app/pubspec.yaml').exists() ||
+      !await File('${repo.path}/crates/linewise-ffi/Cargo.toml').exists()) {
     throw ArgumentError('Directory must be target/windows-visible-queue-*');
   }
   return directory;
+}
+
+String _normalizedPath(String value) {
+  final slashes = value.replaceAll('\\', '/');
+  return Platform.isWindows ? slashes.toLowerCase() : slashes;
+}
+
+/// The explicit fixed DLL must be inside the same repository target/ as the
+/// fixture, after resolving links. A renamed checkout is still the same layout.
+Future<File> acceptanceLibrary(String path, Directory fixture) async {
+  final file = File(await File(path).resolveSymbolicLinks());
+  final target = _normalizedPath(await fixture.parent.resolveSymbolicLinks());
+  final resolved = _normalizedPath(file.path);
+  if (!resolved.startsWith('$target/') ||
+      resolved.split('/').last != 'linewise_ffi.dll') {
+    throw ArgumentError(
+      'Fixed linewise_ffi.dll must be inside the fixture repository target/',
+    );
+  }
+  return file;
 }
 
 final _receiptWrites = <String, Future<void>>{};
