@@ -1,0 +1,522 @@
+{
+  "date": "2026-10-20",
+  "status": "targeted_combination_tests_and_strict_clippy_passed_after_controlled_core_rebuild",
+  "worktree": "D:/Projects/Linewise-integration-20261020",
+  "branch": "codex/native-integration-20261020",
+  "validated_merge_commit": "e8881184018090ef1e799818a8ec9789ae354134",
+  "initial_attempt": {
+    "date": "2026-10-20",
+    "status": "blocked_at_dependency_compilation_root_cause_unconfirmed",
+    "worktree": "D:/Projects/Linewise-integration-20261020",
+    "branch": "codex/native-integration-20261020",
+    "validated_merge_commit": "e8881184018090ef1e799818a8ec9789ae354134",
+    "started_utc": "2026-10-20T13:05:11.7638549Z",
+    "finished_utc": "2026-10-20T13:06:23.3865634Z",
+    "environment": {
+      "CARGO_TARGET_DIR": "D:/Rustlang/rust-target",
+      "CARGO_NET_OFFLINE": "true",
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_HOME": "D:/Rustlang/cargo",
+      "RUSTUP_HOME": "D:/Rustlang/rustup"
+    },
+    "checks": [
+      {
+        "name": "bootstrap-tests",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "test",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-http,factory-media,factory-sqlite",
+          "--test",
+          "native_alignment",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "speech_service_queue",
+          "--test",
+          "processing_queue"
+        ],
+        "started_utc": "2026-10-20T13:05:43.964063Z",
+        "finished_utc": "2026-10-20T13:05:59.5216304Z",
+        "actual_exit": 101,
+        "log": "target/integration-sync-20261020-03/bootstrap-tests.log",
+        "test_results": [],
+        "sha256": "b77420f63ba4c4f5d3c50143be23f91a91d90e2ea718f3c2e6257c644a603462"
+      },
+      {
+        "name": "app-context-tests",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "test",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "speech_recipe_context_tests"
+        ],
+        "started_utc": "2026-10-20T13:05:59.5518241Z",
+        "finished_utc": "2026-10-20T13:06:14.5660476Z",
+        "actual_exit": 101,
+        "log": "target/integration-sync-20261020-03/app-context-tests.log",
+        "test_results": [],
+        "sha256": "471f30de611bebab0525b0b98cb41dc09cbdde3ee7456e5a1c381e99dc60d64f"
+      },
+      {
+        "name": "bootstrap-clippy",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "clippy",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-http,factory-media,factory-sqlite",
+          "--test",
+          "native_alignment",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "speech_service_queue",
+          "--test",
+          "processing_queue",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-20T13:06:14.5791183Z",
+        "finished_utc": "2026-10-20T13:06:19.4763059Z",
+        "actual_exit": 101,
+        "log": "target/integration-sync-20261020-03/bootstrap-clippy.log",
+        "test_results": [],
+        "sha256": "d75c8877520e408288209221ac370284bc042a2b863a9fd25677e31108a6d067"
+      },
+      {
+        "name": "app-clippy",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "clippy",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-20T13:06:19.4968915Z",
+        "finished_utc": "2026-10-20T13:06:22.9091716Z",
+        "actual_exit": 101,
+        "log": "target/integration-sync-20261020-03/app-clippy.log",
+        "test_results": [],
+        "sha256": "d75c8877520e408288209221ac370284bc042a2b863a9fd25677e31108a6d067"
+      }
+    ],
+    "protected_input_count": 1282,
+    "changed_inputs": [],
+    "evidence_root": "target/integration-sync-20261020-03",
+    "scope": "Host-only targeted Rust integration tests using controlled adapters and owned temporary SQLite/files. No native model, SDK, vendor request, installed package or formal user database.",
+    "release_boundary": "Independent schema20 integration remains uninstalled. Main-tree Both build, published cloud client and progress are unchanged.",
+    "diagnosis": {
+      "command": "D:/Rustlang/cargo/bin/cargo.exe metadata --no-deps --format-version 1 --offline --locked",
+      "actual_exit": 0,
+      "packages": [
+        {
+          "name": "linewise-core",
+          "manifest_path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-core\\Cargo.toml",
+          "id": "path+file:///D:/Projects/Linewise-integration-20261020/crates/linewise-core#0.1.0",
+          "workspace_dependencies": []
+        },
+        {
+          "name": "linewise-app",
+          "manifest_path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-app\\Cargo.toml",
+          "id": "path+file:///D:/Projects/Linewise-integration-20261020/crates/linewise-app#0.1.0",
+          "workspace_dependencies": [
+            {
+              "name": "linewise-core",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-core"
+            },
+            {
+              "name": "linewise-providers",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-providers"
+            },
+            {
+              "name": "linewise-providers",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-providers"
+            },
+            {
+              "name": "linewise-storage",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-storage"
+            }
+          ]
+        },
+        {
+          "name": "linewise-bootstrap",
+          "manifest_path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-bootstrap\\Cargo.toml",
+          "id": "path+file:///D:/Projects/Linewise-integration-20261020/crates/linewise-bootstrap#0.1.0",
+          "workspace_dependencies": [
+            {
+              "name": "linewise-app",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-app"
+            },
+            {
+              "name": "linewise-core",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-core"
+            },
+            {
+              "name": "linewise-media",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-media"
+            },
+            {
+              "name": "linewise-providers",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-providers"
+            },
+            {
+              "name": "linewise-storage",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-storage"
+            },
+            {
+              "name": "linewise-storage",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-storage"
+            },
+            {
+              "name": "linewise-windows-process",
+              "path": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-windows-process"
+            }
+          ]
+        }
+      ],
+      "target_directory": "D:/Rustlang/rust-target",
+      "source_evidence": [
+        {
+          "path": "crates/linewise-core/src/lib.rs",
+          "sha256": "629802b28d326acc388442cc688444a456868cb91cfbb39da784705987f759bf",
+          "relevant_lines": [
+            {
+              "line": 20,
+              "text": "pub mod acoustic_boundary;"
+            }
+          ]
+        },
+        {
+          "path": "crates/linewise-core/src/execution.rs",
+          "sha256": "1691532dfacc26e9bfdd8784ffa1f0b97ac8aca7a18f555144d0b67c65cfd833",
+          "relevant_lines": [
+            {
+              "line": 97,
+              "text": "    pub acoustic_media_identity: Option<AcousticMediaIdentity>,"
+            },
+            {
+              "line": 99,
+              "text": "    pub acoustic_boundaries: Option<crate::acoustic_boundary::AcousticBoundaries>,"
+            }
+          ]
+        },
+        {
+          "path": "crates/linewise-core/src/ports.rs",
+          "sha256": "e9fafe63495e0bc12adc159a46b68345813d47086f081bba54372021b7a1dd42",
+          "relevant_lines": [
+            {
+              "line": 190,
+              "text": "pub struct StoreBundle {"
+            }
+          ]
+        },
+        {
+          "path": "crates/linewise-app/src/lib.rs",
+          "sha256": "ffb59426535932eb4590cc956231b4d7f7b77cc6676d40f679bad97395e377e7",
+          "relevant_lines": [
+            {
+              "line": 26,
+              "text": "    ports::{IdemBegin, StorageError, StoreBundle},"
+            }
+          ]
+        }
+      ],
+      "observed_newest_core_depfiles": [
+        {
+          "path": "D:\\Rustlang\\rust-target\\debug\\deps\\linewise_core-ef52baec209acfc9.d",
+          "written_utc": "2026-10-20T12:57:59.116546Z",
+          "contains_acoustic_boundary": false
+        },
+        {
+          "path": "D:\\Rustlang\\rust-target\\debug\\deps\\linewise_core-12eaaf58fea12b51.d",
+          "written_utc": "2026-10-20T12:57:50.3897942Z",
+          "contains_acoustic_boundary": false
+        },
+        {
+          "path": "D:\\Rustlang\\rust-target\\debug\\deps\\linewise_core-d4bc34f087d82fc2.d",
+          "written_utc": "2026-10-20T12:57:35.2578233Z",
+          "contains_acoustic_boundary": false
+        }
+      ],
+      "conclusion": "Cargo metadata resolves core/app/bootstrap to this integration tree. Source declarations exist and StoreBundle is linewise_core::ports::StoreBundle. All four planned commands exited 101 during dependency compilation; no test ran. Shared debug cache mismatch is a candidate only, not proven. No cache cleaning, new target directory, production change or retry performed."
+    },
+    "stopped": "Original session 71058 exited 1; all command exit codes retained. No further compilation or Clippy after parent stop instruction. Await controlled integration-only core rebuild after main Both build."
+  },
+  "controlled_intervention": {
+    "actual_exit": 0,
+    "target": "D:\\Rustlang\\rust-target",
+    "profile": "dev",
+    "package": "linewise-core",
+    "both_release_build_already_finished": true,
+    "dry_run": "4544 generated files, 1.5GiB; no files deleted during dry-run",
+    "source_files_modified": false,
+    "release_artifacts_deleted": false
+  },
+  "controlled_rerun": {
+    "date": "2026-10-20",
+    "status": "targeted_combination_tests_and_strict_clippy_passed",
+    "worktree": "D:/Projects/Linewise-integration-20261020",
+    "branch": "codex/native-integration-20261020",
+    "validated_merge_commit": "e8881184018090ef1e799818a8ec9789ae354134",
+    "started_utc": "2026-10-20T13:18:05.8699645Z",
+    "finished_utc": "2026-10-20T13:21:28.1030238Z",
+    "environment": {
+      "CARGO_TARGET_DIR": "D:/Rustlang/rust-target",
+      "CARGO_NET_OFFLINE": "true",
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_HOME": "D:/Rustlang/cargo",
+      "RUSTUP_HOME": "D:/Rustlang/rustup"
+    },
+    "checks": [
+      {
+        "name": "bootstrap-tests",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "test",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-http,factory-media,factory-sqlite",
+          "--test",
+          "native_alignment",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "speech_service_queue",
+          "--test",
+          "processing_queue"
+        ],
+        "started_utc": "2026-10-20T13:18:07.2525636Z",
+        "finished_utc": "2026-10-20T13:19:58.9125416Z",
+        "actual_exit": 0,
+        "log": "target/integration-sync-20261020-03/controlled-core-rebuild/bootstrap-tests.log",
+        "test_results": [
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s",
+          "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s"
+        ],
+        "sha256": "d6d44b3dee3c0cc77fe1b89048e19189c8de9613a8e7043c71411ae452d1b5fa"
+      },
+      {
+        "name": "app-context-tests",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "test",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "speech_recipe_context_tests"
+        ],
+        "started_utc": "2026-10-20T13:19:58.9737732Z",
+        "finished_utc": "2026-10-20T13:20:59.8394183Z",
+        "actual_exit": 0,
+        "log": "target/integration-sync-20261020-03/controlled-core-rebuild/app-context-tests.log",
+        "test_results": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.01s"
+        ],
+        "sha256": "df579a0b4ccbde2d49e024648e7e92560f3b87604c748cb3934911a5b114ae95"
+      },
+      {
+        "name": "bootstrap-clippy",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "clippy",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-http,factory-media,factory-sqlite",
+          "--test",
+          "native_alignment",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "speech_service_queue",
+          "--test",
+          "processing_queue",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-20T13:20:59.8732068Z",
+        "finished_utc": "2026-10-20T13:21:19.3737945Z",
+        "actual_exit": 0,
+        "log": "target/integration-sync-20261020-03/controlled-core-rebuild/bootstrap-clippy.log",
+        "test_results": [],
+        "sha256": "b7ef960de6c292b687816427c850adc67938b0497ad541099c6a4637654cd630"
+      },
+      {
+        "name": "app-clippy",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "arguments": [
+          "clippy",
+          "--locked",
+          "--offline",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-20T13:21:19.4001501Z",
+        "finished_utc": "2026-10-20T13:21:27.2637789Z",
+        "actual_exit": 0,
+        "log": "target/integration-sync-20261020-03/controlled-core-rebuild/app-clippy.log",
+        "test_results": [],
+        "sha256": "745eac59dc1bd2bc0fa623225fee8c210e442d446b701597fb47f3da41a29020"
+      }
+    ],
+    "protected_input_count": 1282,
+    "changed_inputs": [],
+    "evidence_root": "target/integration-sync-20261020-03/controlled-core-rebuild",
+    "scope": "Host-only targeted Rust integration tests using controlled adapters and owned temporary SQLite/files. No native model, SDK, vendor request, installed package or formal user database.",
+    "release_boundary": "Independent schema20 integration remains uninstalled. Main-tree Both build, published cloud client and progress are unchanged."
+  },
+  "counts": {
+    "native_alignment": 8,
+    "processing_runtime": 18,
+    "speech_service_queue": 6,
+    "processing_queue": 6,
+    "app_speech_recipe_context": 1,
+    "passed": 39,
+    "failed": 0,
+    "strict_clippy_commands": 2,
+    "strict_clippy_failed": 0
+  },
+  "original_session": 71058,
+  "original_session_actual_exit": 1,
+  "rerun_session": 72105,
+  "rerun_session_actual_exit": 0,
+  "protected_input_count": 1282,
+  "changed_inputs": [],
+  "conclusion": "The original four commands all exited 101 at dependency compilation; zero tests ran. Cargo metadata resolved to integration and source declarations existed. After the parent limited cleanup to linewise-core dev artifacts, this rerun actually compiled integration core and all 39 requested tests plus both strict Clippy commands passed. This records the controlled difference for this tree/cache only; it does not establish a general Cargo root cause.",
+  "scope": "Host-only targeted Rust integration tests using controlled adapters and owned temporary SQLite/files. No native model, SDK, vendor request, installed package or formal user database.",
+  "release_boundary": "Independent schema20 integration remains uninstalled. Main-tree Both build, published cloud client and progress are unchanged.",
+  "evidence": [
+    {
+      "path": "target/integration-sync-20261020-03/actual-exits.json",
+      "bytes": 2775,
+      "sha256": "17cfad584f32eda7c0294a48ad089f8732fd56abd199474da17958034d8fdc76"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/app-clippy.log",
+      "bytes": 2320,
+      "sha256": "d75c8877520e408288209221ac370284bc042a2b863a9fd25677e31108a6d067"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/app-context-tests.log",
+      "bytes": 3104,
+      "sha256": "471f30de611bebab0525b0b98cb41dc09cbdde3ee7456e5a1c381e99dc60d64f"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/bootstrap-clippy.log",
+      "bytes": 2320,
+      "sha256": "d75c8877520e408288209221ac370284bc042a2b863a9fd25677e31108a6d067"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/bootstrap-tests.log",
+      "bytes": 2268,
+      "sha256": "b77420f63ba4c4f5d3c50143be23f91a91d90e2ea718f3c2e6257c644a603462"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/actual-exits.json",
+      "bytes": 3395,
+      "sha256": "8f3e03ddfd316e7e921b582546bd46eb772ab39af3c21e54b04fa42a1e2603c6"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/app-clippy.log",
+      "bytes": 381,
+      "sha256": "745eac59dc1bd2bc0fa623225fee8c210e442d446b701597fb47f3da41a29020"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/app-context-tests.log",
+      "bytes": 1065,
+      "sha256": "df579a0b4ccbde2d49e024648e7e92560f3b87604c748cb3934911a5b114ae95"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/bootstrap-clippy.log",
+      "bytes": 822,
+      "sha256": "b7ef960de6c292b687816427c850adc67938b0497ad541099c6a4637654cd630"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/bootstrap-tests.log",
+      "bytes": 5184,
+      "sha256": "d6d44b3dee3c0cc77fe1b89048e19189c8de9613a8e7043c71411ae452d1b5fa"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/inputs-after.json",
+      "bytes": 211584,
+      "sha256": "9473cacb84cb789f56e1e72cc62633987ea623dba1feb3adc6c2be393297d0be"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/inputs-before.json",
+      "bytes": 211584,
+      "sha256": "9473cacb84cb789f56e1e72cc62633987ea623dba1feb3adc6c2be393297d0be"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/rerun-summary.json",
+      "bytes": 4716,
+      "sha256": "b9e494ccbdb7c3f27d1ae1d451812cdfcba0a5b7e2cf2b5376de2b36b6949117"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/controlled-core-rebuild/run.ps1",
+      "bytes": 4661,
+      "sha256": "c525ac06fbf5a9e1c99753a4ba76d4d40087bc0aa8e2bd9dc118593c0e939eb3"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/core-cache-clean.json",
+      "bytes": 321,
+      "sha256": "be5067febb0e4954075ca85de667ad7f63a2e98977df22290239cfc7a9b6162a"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/core-cache-clean.log",
+      "bytes": 39,
+      "sha256": "f2254d18c714c4d29ab2c6f5572da25b879f8f23df920b779f2398d0af7ddfce"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/dependency-diagnosis.json",
+      "bytes": 5182,
+      "sha256": "cd0e859d4b82e6228ad0cd25b262bc3593ce24c2d652cc77a2ef8f4721ddfd27"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/inputs-after.json",
+      "bytes": 211584,
+      "sha256": "9473cacb84cb789f56e1e72cc62633987ea623dba1feb3adc6c2be393297d0be"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/inputs-before.json",
+      "bytes": 211584,
+      "sha256": "9473cacb84cb789f56e1e72cc62633987ea623dba1feb3adc6c2be393297d0be"
+    },
+    {
+      "path": "target/integration-sync-20261020-03/run.ps1",
+      "bytes": 4507,
+      "sha256": "feb3745a31d3b64fa8bd0166044e8e0bf8db9c9ace99528814e8881156270ad8"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-20 独立整合e888118：云v2/v3兼容与本机能力合并后的39项组合回归/相关strict均通过；首轮依赖编译失败与限定core开发缓存重编记录均保留，1282输入未变。未安装、无模型/真机验收，不增加56/65。见validation/native-integration-sync-20261020-03.json。
+
 > 2026-10-20 独立下一版：原生token→word投影缺陷已受控复现并修复，16项host通过，正常/legacy成功输出字节不变；后续完整Android ARM64适配编译亦通过；无真实模型/设备运行，未安装、不修改当前发布包或替历史15词样本确定根因。见validation/native-token-word-projection-20261020-01.json，总56/65不变。
 
 > 2026-10-20 豆包占位空格修复：新v3解析、旧v2请求/收条兼容及Unknown不重发，41项离线定向通过/strict0；真实原件adapter49词、共享17词，首cue缩合词不匹配仍安全降级。未构建/安装、不自动改旧课，总56/65不变，见validation/doubao-spacing-recipe-20261020-01.json。
