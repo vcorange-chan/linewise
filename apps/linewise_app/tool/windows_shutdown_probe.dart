@@ -1,6 +1,7 @@
 // Standalone Windows ownership probe. No Rust, database, settings, or services.
 // One binary: --mode=none|audio|video|video_detach --root=<fresh absolute path>
 // Audio additionally needs --wav=<absolute path>; video needs --mp4=<path>.
+// Optional --exit=window waits for an ordinary title-bar close; default application.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -21,7 +22,7 @@ Future<void> main(List<String> arguments) async {
       throw ArgumentError('Expected --name=value: $argument');
     }
     final name = argument.substring(2, separator);
-    if (!{'mode', 'root', 'wav', 'mp4'}.contains(name) ||
+    if (!{'mode', 'root', 'wav', 'mp4', 'exit'}.contains(name) ||
         options.containsKey(name)) {
       throw ArgumentError('Unknown or repeated argument: $name');
     }
@@ -32,6 +33,10 @@ Future<void> main(List<String> arguments) async {
     throw ArgumentError(
       'Explicit --mode=none|audio|video|video_detach required',
     );
+  }
+  final exitMode = options['exit'] ?? 'application';
+  if (!{'window', 'application'}.contains(exitMode)) {
+    throw ArgumentError('--exit must be window or application');
   }
   final rootPath = options['root'];
   if (rootPath == null || !_absolute(rootPath)) {
@@ -62,7 +67,12 @@ Future<void> main(List<String> arguments) async {
       title: 'OMP Windows shutdown probe - $mode',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      home: _Probe(mode: mode, input: input, journal: journal),
+      home: _Probe(
+        mode: mode,
+        input: input,
+        journal: journal,
+        exitMode: exitMode,
+      ),
     ),
   );
 }
@@ -101,8 +111,10 @@ class _Probe extends StatefulWidget {
     required this.mode,
     required this.input,
     required this.journal,
+    required this.exitMode,
   });
   final String mode;
+  final String exitMode;
   final String? input;
   final _Journal journal;
 
@@ -209,6 +221,11 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
         await widget.journal.add('player_pause_complete', await _properties());
       }
       await _close();
+      if (widget.exitMode == 'window') {
+        await widget.journal.add('waiting_for_window_close');
+        _display('Player released. Waiting for ordinary title-bar X close.');
+        return;
+      }
       await widget.journal.add('normal_exit_requested', {
         'type': 'cancelable',
         'authority': 'Host must inspect actual bound PID and OS exit code',
