@@ -1,0 +1,177 @@
+{
+  "date": "2026-10-20",
+  "product_runtime_source": "a709b0b1f1d397eca4f885e30a9f2a4357bfaa3c",
+  "host_source_commit": "d4874d57c2a176dfdb7597ca4ea6e055badb41f7",
+  "runtime_source_diff": "d487 only changes SDK37 delivery checker, its tests and records; product code unchanged from a709",
+  "binaries": [
+    {
+      "sha256": "a495ef97170f4df1daf5eb77c344f60e6cf2e281b4fdf26fbf21b3e30bf2fa04",
+      "path": "C:\\Users\\1\\AppData\\Local\\Programs\\OMP-geek\\linewise_ffi.dll",
+      "bytes": 12895232
+    },
+    {
+      "sha256": "1438e76b4c664d964c18e370b948f7114b95933bd11986327f562c3b76ea1a1c",
+      "path": "D:\\Rustlang\\rust-target\\debug\\linewise-headless.exe",
+      "bytes": 22377984
+    }
+  ],
+  "headless_build": {
+    "finished_utc": "2026-10-20T08:29:24.1280046Z",
+    "actual_exit": 0,
+    "product_runtime_source": "a709b0b1",
+    "source": "d4874d57c2a176dfdb7597ca4ea6e055badb41f7"
+  },
+  "contracts": {
+    "finished_utc": "2026-10-20T08:32:04.9349115Z",
+    "inputs_unchanged": true,
+    "real_vendor_requests": 0,
+    "test_files": [
+      "test/native_bridge_test.dart",
+      "test/native_default_startup_test.dart",
+      "test/native_entry_contract_test.dart",
+      "test/native_transport_contract_test.dart",
+      "test/native_subtitle_format_contract_test.dart",
+      "test/native_playback_contract_test.dart",
+      "test/native_queue_display_entry_contract_test.dart",
+      "test/native_queue_widget_contract_test.dart",
+      "test/native_workspace_events_test.dart",
+      "test/native_material_evidence_contract_test.dart"
+    ],
+    "source": "d4874d57c2a176dfdb7597ca4ea6e055badb41f7",
+    "actual_exit": 0,
+    "model_inferences": 0
+  },
+  "cases": [
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "native DLL: Unicode/precision roundtrip and persisted command replay"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "production launch loads the packaged library with its default name"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: import replay conflict export dictation and four ratings"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: blocked active queue, queued cancel and persistent completion"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: settings limits review choices and original errors"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: bookmark and no-media playback projection contracts"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: real missing-audio reading draft and forbidden operations"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent FFI/RPC: same-context NotSent original UUID resume"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "real FFI handshake mismatch, ping sequence and closed-session original errors"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "independent actual get_material and events_since RPC aliases match workspace polling"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "actual legacy begin/cancel does not reset an active cancellation or cancel the next UUID"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "vtt: actual FFI/RPC import, exact visible text/time, replay and error parity"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "ass: actual FFI/RPC import, exact visible text/time, replay and error parity"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "lrc: actual FFI/RPC import, exact visible text/time, replay and error parity"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "actual media: independent FFI/RPC playback, current EOF, AB, mode and reopen"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "NativeWorkspaceApi/RPC display rename hide and cold replay agree"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "actual cancel button releases FIFO and retained cancellation survives session reopen"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "actual unknown-result resume button never dispatches the request again"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "typed live/backlog events retain canonical sequence across FFI and both RPC aliases"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "cancelled receiver is isolated and real session close ends old stream before new workspace events"
+    },
+    {
+      "result": "success",
+      "skipped": false,
+      "name": "saved real word evidence survives typed FFI/JSON RPC at exact f32 bits without any dispatch"
+    }
+  ],
+  "supplemental_speech": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "actual_exit": 0,
+    "direct_api_partial_and_final": true,
+    "key_rotation_old_endpoint_never_gets_new_key": true,
+    "failed_publication_rolls_back": true,
+    "save_time_checks": 2,
+    "feature_transcriptions": 4,
+    "total_exact_websocket_connections": 6,
+    "cold_start_extra_checks": 0,
+    "feature_extra_checks": 0,
+    "first_run": "1 passed, 1 failed: obsolete expected count4 omitted two explicit-save checks; retained speech-transport.jsonl",
+    "correction": "test-only phase counts 1,2,2,3,4,5,5 and final endpoint labels old/old/old/new/new/new",
+    "proof": "speech-transport-phase-counters.jsonl",
+    "analyze_actual_exit": 0
+  },
+  "acceptance": "Close stage1 latest-version multi-entry CONTRACT checkpoint only",
+  "scope": [
+    "Actual installed Windows release DLL and newly built same-runtime-source headless, real private SQLite and loopback protocol peers.",
+    "Unicode/precision/material DTO, aliases and original errors, import and replay, configuration/review/learning settings, playback modes/EOF, queue rename/hide/cancel/FIFO, event stream, saved real word evidence, default library name startup.",
+    "No new real vendor call, microphone acceptance, model inference, long-media performance or full GUI creation acceptance.",
+    "Stage6 complete business multi-entry and latest full end-to-end items remain separate; no ARM method-by-method acceptance inferred from host tests."
+  ],
+  "proof_root": "target/native-contract-a709-20261020-01"
+}
