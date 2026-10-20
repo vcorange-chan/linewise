@@ -1,6 +1,18 @@
 # OMP 极客版：安装与首次制课
 
-当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。最新d98补丁已在两端保留资料更新，见 [进度](PROGRESS.md) 和 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
+当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。已安装的d98版本曾在两端保留资料更新；下面列出本机后续已准备、尚未覆盖安装的补丁。实际进度见 [进度](PROGRESS.md)，既有安装证据见 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
+
+## 本机最新补丁（2026-10-21）
+
+| 用途 | 已准备的文件 |
+|---|---|
+| Windows 推荐安装包 | [afb09ebf 安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf-setup.exe) |
+| Android 更新包 | [fe097aa4 APK](C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk) |
+| Windows 便携包 | [afb09ebf ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf.zip) |
+
+Windows 包加入了程序主动退出崩溃修复；两端补丁包含豆包文件词时间的空白占位兼容。当前已安装版与这些现成补丁分别记录，不能把包已生成当作已经升级。先正常关闭 OMP，再沿原目录覆盖安装；Android 不要清除应用数据。
+
+Windows 完整客户端的合成大音频上传、播放并行、取消及冷重开已补验；这不是四小时自然语音识别质量验收。详情见 [Windows 补丁交付](validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json)、[Android 沿用补丁](validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json) 和 [当前剩余工作](validation/releases/remaining-current.md)。
 
 ## 安装与更新
 

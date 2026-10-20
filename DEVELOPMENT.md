@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **独立下一版同步现行文档，安装入口已集中，59/65不加。** integration476ac0a→1014a52，仅应用主线8b的8份产品/架构文档增量和本树交接，原始/最终Git blob分别核同，23对漂移/ADR83与改动段正文对照0；运行源码/迁移/schema20及旧模型失败证据不改，不反合主线，不跑模型/SDK。主线使用说明新增本机现成Windows afb/Android fe链接，外层releases/先看这里-当前测试版.txt可直接定位；三个交付文件SHA及已装Windows d98二进制重新核同，仅说明未覆盖安装，不读用户库。见validation/native-integration-doc-sync-20261021-01.json和validation/current-local-delivery-entry-20261021-01.json。 两个本地源码标签geek-windows-20261021-afb09ebf、geek-android-20261020-fe097aa4均精确指向入包固定提交，未推送、不代表新安装。
+
 - **修复后Windows长字节云资源/取消/冷重开补验已过，59/65不加。** 独立完整Release入口固定8b8ca36构建0/53.9秒；EXE e5e38dc9及FFI1ea与afb交付同。460800044B合成WAV经6554块到本机peer，实际视频/clean轨时钟、暂停与1.25倍速并行；取消须等233B原件落盘后原任务Cancelled/后继Completed。首轮38516实际OS0/129秒，冷重开34692实际0，19份raw及七张请求/失败/checkpoint表逐行同、派发仍1次。Private采样最大430186496B、working410378240B；取消后5秒空闲未证回基线，不称无泄漏/4h自然推理。唯一合成peer因exec stdin已闭而精确核身后强制清理-1，两客户端退出均0，不混称服务正常退出；58正式Release文件/入口已恢复，未安装/模型/厂商。见validation/windows-cloud-resource-client-20261021-01.json。
 
 - **产品/架构现行范围补记ADR-CODEX-11，59/65不加。** 02第83条记录用户既有云优先/本机下一版/无用户Python依赖裁定，79/81保留历史并明确替代；03/04/05/06与配对HTML同步，删除当前流程隐含WhisperX/本机对齐前提。另对照basic_cleanup/preparation修正文档的“只删文本不改声”旧策略：无可靠词时间拒绝候选、保留原句原声，通用协议不等于自动采纳授权。23对漂移0，新增ADR正文/来源及改动段MD/HTML逐条同，定点复核0；仅文档不重包。旧整窗卡死审计仍无确定根因，worker fatal不等同UI死锁，界面吞固定site的诊断缺口保留，未加英语解析/强退/短超时；下一版旧Whisper原件不足亦不重跑模型。见validation/release-scope-doc-sync-20261021-01.json及validation/old-session-failure-audit-20261021-01.json。
