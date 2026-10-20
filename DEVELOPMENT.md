@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-21 自然CTC失败只读归因完成，不新增模型尝试。** 历史8a40f999与本树1014a52的ctc/ctc_onnx/windows_ctc_platform三文件Git内容一致。首轮夹具丢句间空格已修；第二轮真实模型仅留75B统一ctc_evidence_below_threshold，非正区间、非有限或范围外置信度共用此码，不能据此归因模型质量或放宽阈值。未发现可由已有输入证明的新接线缺陷；缺失败词/帧/置信度/实际拒绝条件，离线复现还缺原窗口概率。见validation/native-ctc-evidence-triage-20261021-01.json。仅记录，不改源码/旧原件、不跑模型或SDK、不合master；当前云包及59/65不变。
+
 - **2026-10-21 产品范围文档最小同步（仅8份共享产品文档）。** 本树8份原始Git内容均与主线固定 `8b8ca36` 父提交逐字节一致，故只应用该提交的8文件增量，不合入主线DEV/validation、源码或诊断工具。ADR-CODEX-11明确当前已发布云测试版与下一版原生Whisper／Rust CTC/ONNX、无据清洗保原句原声的边界；这些范围说明不撤销本独立分支的下一版实现，也不表示本树schema20已交付、安装或完成自然模型验收。正式schema19资料仍不可在本树打开，原生有效词戳不足／自然CTC阅读稿降级及升级回退缺口保留；未运行SDK/模型、不改用户安装、不反合master。文档23对漂移与本次改动段MD/HTML核验通过。
 
 - **2026-10-21 最小接续：同步主线 Windows 退出顺序修复，尚未构建本整合包。** 仅同步主线固定 `afb09ebfb78cf918c806ad4d3d0d52a42e6804af` 的 `windows/runner/main.cpp` 四行：消息循环结束后先 `window.Destroy()`，再 `CoUninitialize()`；未合入主线诊断工具或其他改动。Runner 与该主线已验证文件去 CR 后逐字节一致，diff-check 通过。复用主线 none/audio/video/video_detach 四模式、完整云 GUI 冷重开、挂起 HTTP 正常关闭及重开均实际 OS 退出0的证据，见主目录 `D:/Projects/Linewise/validation/windows-programmatic-exit-20261021-01.json` 与 `windows-close-pending-http-20261021-01.json`；这些是主线证据，不冒称本 schema20 整合包本轮已构建或实机通过。本机模型仍延期，Whisper 有效词戳不足、自然 CTC 阅读稿降级及 schema20 升级/回退缺口不变；未运行模型/SDK/单元测试、不反合 master、不改用户安装。
