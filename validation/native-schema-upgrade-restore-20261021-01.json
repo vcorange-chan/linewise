@@ -1,0 +1,259 @@
+{
+  "id": "native-schema-upgrade-restore-20261021-01",
+  "status": "passed",
+  "recorded_utc": "2026-10-20T16:19:54.9126043Z",
+  "scope": "Closed private learned real-cloud fixture only; schema migration/backup-restore boundary, not native model acceptance",
+  "main_source": "2697aabd0b3efb084dfba3c5e0e89986ef18bb29",
+  "test": {
+    "path": "apps/linewise_app/test/native_schema_upgrade_restore_test.dart",
+    "sha256": "4a9313453222b9687aafab5236329fdd9e593ca12060dfc59aa693028bbc06df",
+    "command": "flutter test --no-pub test/native_schema_upgrade_restore_test.dart --reporter json",
+    "actual_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exit_receipt": "target/native-schema-upgrade-restore-20261021-01/test-01-exit.json",
+    "log": "target/native-schema-upgrade-restore-20261021-01/test-01.jsonl",
+    "format_actual_exit": 0,
+    "analyze_actual_exit": 0,
+    "checks": "target/native-schema-upgrade-restore-20261021-01/source-checks.json"
+  },
+  "binaries": {
+    "schema19": {
+      "path": "D:/Projects/Linewise/target/current-client-regression-20261021-01/frozen/linewise-headless.exe",
+      "sha256": "4d29c9701206fee8ce8f8e2d4e6ea56f3f4b15121d720846527be2ed0a328703"
+    },
+    "schema20": {
+      "path": "D:/Projects/Linewise-integration-20261020/target/native-entry-a3d811a-20261020-01/bin/linewise-headless.exe",
+      "sha256": "d0ae44138e29cc6b0e73c467a45c4bcd62f4fcc611b513836f6581509ad2516c"
+    },
+    "schema20_source": "a3d811a112dfac8f7b490e172397155a13b125f7",
+    "schema20_not_latest_integration_package": true,
+    "same_migration_source": "Integration migration20/sqlite migration implementation unchanged from frozen a3d811a through 1014a52; subsequent1e615cf evidence-only, no current native package acceptance claimed"
+  },
+  "source": {
+    "path": "D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01/interop/learning-ccf8a403/ffi.sqlite",
+    "closed_wal_empty_checked": true,
+    "source_sha256_before_after": "18d5ec8e2e11a903eedd6909ae26d1d239c12a19a84100cbd410863b80f8d2fe",
+    "backup": "D:/Projects/Linewise/target/native-schema-upgrade-restore-20261021-01\\schema-1f76978e/backup19.sqlite",
+    "backup_sha256_before_after": "18d5ec8e2e11a903eedd6909ae26d1d239c12a19a84100cbd410863b80f8d2fe",
+    "formal_user_database_accessed": false
+  },
+  "public_entries": {
+    "methods": [
+      "get_material",
+      "workspace_command.course",
+      "workspace_command.export",
+      "workspace_command.review_queue_summary",
+      "workspace_command.queue_snapshot"
+    ],
+    "requests_per_successful_run": 8,
+    "baseline19_exit": 0,
+    "upgrade20_exit": 0,
+    "restored19_exit": 0,
+    "full_results_identical": true,
+    "old19_refuses20_exit": 1,
+    "refusal_stderr": "Error: Corrupt(\"database version newer than supported\")",
+    "refusal_stdout_empty": true,
+    "refused_database_bytes_unchanged": true,
+    "restore_strategy": "Copy original pre-upgrade schema19 backup; no in-place downgrade or manual PRAGMA"
+  },
+  "persistence": {
+    "schemas": [
+      19,
+      20,
+      19
+    ],
+    "business_tables_unchanged": [
+      {
+        "name": "asr_chunks",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "asr_plans",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "checkpoints",
+        "rows": 18,
+        "sha256": "878d8e3ad11cf5d9ac37f60ca7bfc78a59cd52861c09dca6f1c6a3d7047f3c66"
+      },
+      {
+        "name": "course_metadata",
+        "rows": 2,
+        "sha256": "175d5dda62ce24fdb251e6daabbec1f9210030c9ae25b8d67cc52c1b9912d569"
+      },
+      {
+        "name": "course_revisions",
+        "rows": 1,
+        "sha256": "cf0dbd01c45c17a6eb2a1f9cc651c3844b187eae1f4a6a4511340bddd09b3a65"
+      },
+      {
+        "name": "dispatch_attempt_audit",
+        "rows": 12,
+        "sha256": "34c971ee1343d5f88ea316adaa6d7ef0a88af5877905491a9019eb6a93a4be1d"
+      },
+      {
+        "name": "file_commands",
+        "rows": 1,
+        "sha256": "e0f0f1acbccec3cbbc2726ec2349cb7456f460893edb994636cd901d77942372"
+      },
+      {
+        "name": "idempotency_keys",
+        "rows": 11,
+        "sha256": "754369bb447afc8ed90aef5cd222ce34ef27fe71e3a40029bcdd539297fc1d18"
+      },
+      {
+        "name": "learning_results",
+        "rows": 2,
+        "sha256": "6ea001d0fb4eecdf03f3503fcfba23150389b9232fd5164c485829c347f42a9e"
+      },
+      {
+        "name": "learning_settings",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "ledger",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "material_media",
+        "rows": 2,
+        "sha256": "b5ef0e095745383d96fbc895a7ad3097b7cf14c6b6856e360f58cdb09f625b7c"
+      },
+      {
+        "name": "materials",
+        "rows": 2,
+        "sha256": "c7643b031dc7b05f9242f1e86a9bfa23e0350b7fb9e4478a8a716dc9130698d9"
+      },
+      {
+        "name": "native_alignment_models",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "native_execution_processes",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "native_process_deaths",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "native_stages",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "playback_bookmarks",
+        "rows": 1,
+        "sha256": "6f307f868b4b98bccfc6ec5f418cc23a265552149adda5e51f7f1304a6f746d8"
+      },
+      {
+        "name": "practice_events",
+        "rows": 2,
+        "sha256": "141c7e156fc497a22cb9dc01c04c0b3e5b60fa0b7a497edf0e02adae1031b980"
+      },
+      {
+        "name": "processing_commands",
+        "rows": 2,
+        "sha256": "c366448ca9ab6b0e2996a2aa2f7b3ed32f51313c78f401b51da4e9f80d5084ef"
+      },
+      {
+        "name": "processing_job_metadata",
+        "rows": 2,
+        "sha256": "9f7a0d7cf4c24af9e24b05ccbbeb00b223e3378d38b66937267ea17fcef3e317"
+      },
+      {
+        "name": "processing_jobs",
+        "rows": 2,
+        "sha256": "7bb7be2f083d99405534f37a79930528e6c35ddc7a4a5d2af4879a5b2a96b291"
+      },
+      {
+        "name": "raw_responses",
+        "rows": 6,
+        "sha256": "61efa6e3cbcc0fcf7cd3faae539bbb815b7e93460297417e76fc748d9659596f"
+      },
+      {
+        "name": "reading_drafts",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "sentence_analysis",
+        "rows": 4,
+        "sha256": "3b07e8caeb41e135d6a3b087fcaafec7072f3cc6fd2a5e6d2e48808a033b6026"
+      },
+      {
+        "name": "sentence_choices",
+        "rows": 2,
+        "sha256": "367e8839f5b372de14aaa2242e528a59a707ac839b479ad08063b82443952c05"
+      },
+      {
+        "name": "sentences",
+        "rows": 4,
+        "sha256": "defa4013a2b7da2b409e2f9ea4de5e9bbbcb15dd35445e0885aa89e1df119369"
+      },
+      {
+        "name": "srs_records",
+        "rows": 1,
+        "sha256": "265862f37516a6ccb1f7fe726161b8bf918519c26ddf262b4d18fccb9c1f73bb"
+      },
+      {
+        "name": "study_daily_usage",
+        "rows": 1,
+        "sha256": "f6c82121f542c397cc75ddb7f93ff84320887af60676b09e13939a8dc97e2427"
+      },
+      {
+        "name": "task_dispatch",
+        "rows": 6,
+        "sha256": "5f501b9a94036fcacbcec0181bf3a3125c108c4a0ceb81c38cf04000035587cb"
+      },
+      {
+        "name": "tasks",
+        "rows": 6,
+        "sha256": "5f501b9a94036fcacbcec0181bf3a3125c108c4a0ceb81c38cf04000035587cb"
+      },
+      {
+        "name": "translation_cache_local",
+        "rows": 2,
+        "sha256": "c75b48558c0c59480937a76db6d0ad2c0e825738f244aa9fd06b8a05b87c7d1d"
+      },
+      {
+        "name": "wrong_words",
+        "rows": 25,
+        "sha256": "75a52b7fc59a01cc5199aba5a5fe0ed1e7191ea61f1771c7ebb140d84a9f8c52"
+      }
+    ],
+    "excluded_runtime_tables": [
+      "processing_worker",
+      "sqlite_sequence"
+    ],
+    "comparison": "Columns, row counts, sorted full-row digests and each row SHA identical before/after upgrade, refusal and restore",
+    "completed_processing_jobs": 2,
+    "raw_responses_valid_and_unchanged": 6,
+    "media_references_valid_and_unchanged": 4,
+    "unique_media_files": 2,
+    "media_scope": "Read-only SHA of real private raw.wav/clean.wav; no media write",
+    "no_redispatch": true,
+    "basis": "tasks, task_dispatch, dispatch_attempt_audit, raw_responses, processing_commands, processing_jobs and idempotency_keys all unchanged; both existing jobs already Completed",
+    "no_provider_configuration": true
+  },
+  "proof": {
+    "path": "target/native-schema-upgrade-restore-20261021-01/schema-1f76978e/proof.json",
+    "sha256": "c8b886cfa6f82be76f13791214a7cb40ecfb0529e1bc73726fb5b650ec2c48ad",
+    "contains": "Exact commands, all public responses, actual process stdout/stderr/exits, per-row business audit and raw/media SHA"
+  },
+  "limits": [
+    "No product changes, installed-app changes, SDK build, model run or real provider call",
+    "Python used only by test for immutable read-only SQLite audit, not client runtime",
+    "This closes only the same-migration schema19->20 upgrade and backup restoration evidence gap; native Whisper/CTC/TXT and original formal-session hang remain separate",
+    "No progress checklist item is independently closed by this record"
+  ]
+}
