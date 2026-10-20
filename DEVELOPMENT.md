@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **d98客户端299通过/0失败/2项本机相关延期；后台诊断小修另验待打包。** Flutter整批294/0/7，补已有素材后真实mpv四模式（静音sink、不代签听感）及已存34词API3读取5/0，Dart全项目analyze0；真实云课写入和首次/重开23响应在此批也实际通过。剩真实模型首推及缺原始模型配套路径的历史raw导入两项未强行补假。正式validation/current-client-regression-20261020-01.json。另修worker把固定内部失败位置丢掉的问题，保留wait/close中不含正文/密钥/路径的阶段信息、用户runtime_notice原文不变；18真实队列回归、strict Clippy0、FFI退出/重开1/0，见validation/runtime-failure-site-20261020-01.json。仅源码小修，已装仍d98，不称旧会话根因已解决，55/65不变。
+
 - **真实云课学习写入/审查分版/冷重开跨入口已通过，55/65不变。** 已装d98 typed FFI与独立当前headless在两份私库运行真实两句云课：错词判分、Good、已学句Restore分版、23响应含重放及3类UUID改输入冲突全相同。逐表业务行摘要一致；2学习事件/2收条、1卡且reps1、1修订/2课/2媒体引用，旧学习归属不迁移，新版媒体除material_id外逐字段同。6识别语义原件和派发、处理命令/任务、checkpoint/翻译缓存均未新增或改变。新增1原生测试实际0，format/analyze0；无厂商或正式用户库操作。见validation/real-cloud-learning-multi-entry-20261020-01.json；尚不签下一版本机/TXT成功路径或人工GUI输入。
 
 - **现场取消顺序已补独立SQLite/真实worker回归，两种装配各1/0，旧会话根因仍未定。** NeedsManual头+Queued后项，先停后项再头，两者Cancelled、原失败证据保留、0排队；同会话第三任务实际到达受控provider、runtime_notice空，正常退出/重开不重发旧Unknown。分别factory-media/sqlite及加factory-http通过，无正式用户库/外部请求或产品代码改动。初始fmt全仓检查只报告历史排版差异，去掉本轮新增段之外的格式变化。见validation/cancel-manual-head-runtime-20261020-01.json；55/65不变，不以未复现宣称真实故障已修。

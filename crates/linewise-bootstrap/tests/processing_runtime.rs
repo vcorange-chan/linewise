@@ -821,7 +821,17 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
     std::thread::spawn(move || {
         let _ = send.send(futures::executor::block_on(waiting.wait(&key)));
     });
-    assert!(read.recv_timeout(Duration::from_secs(10)).unwrap().is_err());
+    let failure = read
+        .recv_timeout(Duration::from_secs(10))
+        .unwrap()
+        .unwrap_err();
+    assert!(failure.contains("queue settlement could not be saved"));
+    assert!(!failure.contains("injected")); // No raw SQLite message.
+    assert!(!failure.contains(path.to_string_lossy().as_ref()));
+    assert_eq!(
+        handle.runtime_notice(),
+        Some("处理引擎已停止，原任务保留；请关闭并重新打开应用。")
+    );
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
     assert!(handle
         .overview()
@@ -838,11 +848,9 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
             .state,
         TaskLifecycle::Queued
     );
-    assert!(runtime.shutdown().is_err());
-    assert!(
-        runtime.shutdown().is_err(),
-        "a repeated close cannot erase the worker error"
-    );
+    assert_eq!(runtime.shutdown().unwrap_err(), failure);
+    assert_eq!(runtime.shutdown().unwrap_err(), failure);
+    assert!(runtime.shutdown_completed());
     sql.execute_batch("DROP TRIGGER fail_queue_ack").unwrap();
     let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
     let handle = next.handle();

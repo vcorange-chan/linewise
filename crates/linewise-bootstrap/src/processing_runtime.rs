@@ -305,11 +305,16 @@ fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
                     control = shared.wake.wait(control).unwrap_or_else(|p| p.into_inner());
                 }
             }
-            Err(_) => {
+            Err(error) => {
                 drop(control);
+                // run_ready returns fixed internal stage messages, never provider
+                // payloads or credentials. Keep that site for close/wait diagnostics;
+                // runtime_notice still presents the existing user-facing message.
                 stop(
                     &shared,
-                    Some("processing worker stopped after a storage or ownership failure".into()),
+                    Some(format!(
+                        "processing worker stopped after a storage or ownership failure: {error}"
+                    )),
                 );
                 break;
             }
