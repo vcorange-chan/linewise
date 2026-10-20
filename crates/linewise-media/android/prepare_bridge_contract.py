@@ -102,8 +102,13 @@ def prepare(source: Path, output: Path, run_id: str, tool_source: Path) -> dict:
     return {"status": "prepared_not_run", "run_id": run_id, "output": str(output),
             "fixture_sha256": digest(output / "fixture.json"),
             "diagnostic_source_sha256": manifest["diagnostic_source_sha256"],
-            "gradle_environment": {"ORG_GRADLE_PROJECT_dart-defines": base64.b64encode(
-                ("LINEWISE_BRIDGE_SOURCE_SHA=" + manifest["diagnostic_source_sha256"]).encode()).decode()},
+            # Flutter reads this via a project property, not the hyphenated
+            # ORG_GRADLE_PROJECT environment name used by the failed old run.
+            "flutter_arguments": ["--target=tool/android_bridge_contract.dart",
+                                  "--dart-define=LINEWISE_BRIDGE_SOURCE_SHA=" + manifest["diagnostic_source_sha256"]],
+            "gradle_arguments": ["-Ptarget=tool/android_bridge_contract.dart",
+                                 "-Pdart-defines=" + base64.b64encode(
+                                     ("LINEWISE_BRIDGE_SOURCE_SHA=" + manifest["diagnostic_source_sha256"]).encode()).decode()],
             "launch_route": f"/bridge-contract?run_id={run_id}&fixture_sha={digest(output / 'fixture.json')}",
             "private_input_relative_path": f"files/bridge-contract-inputs/{run_id}",
             "private_proof_relative_path": f"files/bridge-contract-proofs/{run_id}",

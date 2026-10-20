@@ -55,8 +55,13 @@ class FixturePreparationTests(unittest.TestCase):
         self.assertEqual(manifest["raw_word_count"], 34)
         self.assertNotIn("material_value", manifest)
         self.assertEqual(module.digest(self.root / "prepared/fixture.json"), report["fixture_sha256"])
-        self.assertIn("LINEWISE_BRIDGE_SOURCE_SHA=", base64.b64decode(
-            report["gradle_environment"]["ORG_GRADLE_PROJECT_dart-defines"]).decode())
+        expected_define = "LINEWISE_BRIDGE_SOURCE_SHA=" + manifest["diagnostic_source_sha256"]
+        self.assertNotIn("gradle_environment", report)
+        self.assertEqual(report["flutter_arguments"], [
+            "--target=tool/android_bridge_contract.dart", "--dart-define=" + expected_define])
+        self.assertEqual(report["gradle_arguments"][0], "-Ptarget=tool/android_bridge_contract.dart")
+        self.assertEqual(base64.b64decode(
+            report["gradle_arguments"][1].removeprefix("-Pdart-defines=")).decode(), expected_define)
 
     def test_unfinished_source_rejected_before_output_creation(self):
         with closing(sqlite3.connect(self.source)) as db:
