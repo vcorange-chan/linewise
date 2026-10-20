@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-20",
+  "status": "windows_current_cloud_gui_flow_signed_off",
+  "release": "d98d7b57708daf784ae58bbd8259bd81ea9485f7; both installed clients unchanged",
+  "scope": "Current geek cloud course and local study/review GUI; native offline/TXT next-version items remain open elsewhere",
+  "current_gui": {
+    "tool_source": "335f04d2207e252bb095d23d6e17a83462d0279d",
+    "production_flutter_lib_diff_against_d98": "empty, checked with actual git diff",
+    "library": "installed d98 identical copy, previously frozen and verified",
+    "private_workspace": "D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01",
+    "actual_keyboard_answer": "test",
+    "method": "ordinary press_key events, not a direct controller/FFI submit",
+    "visible_score_notice": "核对完成，记录已保存在本机。",
+    "wrong_sentence_appeared_in_review": true,
+    "good_button_visible_save": "复习记录已保存。",
+    "today_new_count_after_good": 1,
+    "normal_close_and_cold_reopen_retains_today_new_count": 1,
+    "reopened_due_list": "当前没有到期的复习。",
+    "fresh_provider_calls": 0,
+    "original_gui_asr_requests": 1,
+    "original_total_raw_and_dispatch": 6,
+    "normal_closes": [
+      20412,
+      14732
+    ]
+  },
+  "actual_persistence": {
+    "practice_events": 2,
+    "learning_results": 2,
+    "srs_records": [
+      {
+        "sentence_id": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1:1-1:0",
+        "stability": 3.1730000972747803,
+        "difficulty": 5.282434463500977,
+        "lapses": 0,
+        "reps": 1,
+        "last_review_at": 1792498433066,
+        "due_at": 1792757633066,
+        "updated_at": 1792498433066
+      }
+    ],
+    "study_daily_usage": [
+      {
+        "day_id": 20746,
+        "sentence_id": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1:1-1:0",
+        "kind": "new"
+      }
+    ],
+    "raw_responses": 6,
+    "task_dispatch": 6,
+    "processing_jobs": 2,
+    "new_processing_jobs_or_dispatches_after_local_gui": 0,
+    "audit": "D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01/keyboard-gui-20261020-01/after-close-persistence.json",
+    "reopen_audit": "D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01/keyboard-gui-20261020-01/cold-reopen-audit.json",
+    "review_audit": "D:/Projects/Linewise/target/windows-visible-queue-cloud-d98-20261020-01/keyboard-gui-20261020-01/review-persistence.json"
+  },
+  "acceptance_matrix": [
+    {
+      "scope": "Actual cloud import/recognition/translation/automatic media and reopen",
+      "evidence": "validation/real-cloud-gui-course-20261020-01.json; validation/windows-formal-cloud-video-20261020-01.json"
+    },
+    {
+      "scope": "Progress events, durable error details, cancel handshake/FIFO, unknown no-resend",
+      "evidence": "validation/windows-visible-queue-8d220142-user-session-20261019-01.json; validation/windows-visible-queue-b114cdd-20261019-01.json; current formal video record"
+    },
+    {
+      "scope": "Settings credentials/routes survive cold startup; functional pages do not repeat precheck",
+      "evidence": "validation/windows-settings-cold-start-20261019-01.json; validation/d98-data-preserving-install-20261020-01.json; validation/current-client-regression-20261020-01.json"
+    },
+    {
+      "scope": "Review diff/restore/adoption and persisted original/revision identity",
+      "evidence": "Existing signed stage4 review checkpoint plus validation/real-cloud-learning-multi-entry-20261020-01.json; not claimed newly clicked in this batch"
+    },
+    {
+      "scope": "Current real cloud course keyboard score, wrong queue, Good, persisted daily count, normal cold reopen",
+      "evidence": "This actual GUI batch and private SQLite audit"
+    },
+    {
+      "scope": "Microphone waveform, live text,60s stop, editing",
+      "evidence": "Existing Windows user confirmation in validation/windows-elevenlabs-user-auth-failure-20261019-01.json and elevenlabs-live-credential-replacement-20261019-01.json; no new recording in sleeping user batch"
+    }
+  ],
+  "limitations": [
+    "Computer Use type_text whole-string injection did not appear, despite correct editor focus; ordinary key events worked. Temporary Chinese IME composition was cancelled before committed English input. This does not establish a user keyboard defect or fix.",
+    "One stale accessibility index was rejected before action; refreshed screenshot coordinates used instead.",
+    "First audit used wrong state.sqlite filename and failed before opening app; corrected actual linewise.sqlite. First export could not serialize BLOB; corrected developer report only.",
+    "No new hearing signature, microphone test, vendor calls, long/performance test, forced alignment or native local model run in this batch.",
+    "Original old-session worker/close hang root cause remains open; diagnostic source060f41d is not installed. Fresh successful normal exits do not prove old issue fixed.",
+    "Formal user database was not read or changed; installed formal window retained."
+  ],
+  "progress": {
+    "closed_checkpoint": "4 Windows 完整流程人工/自动操作验收 (current geek cloud scope; linked actual GUI evidence)",
+    "completed": 56,
+    "total": 65,
+    "percent": 86.2,
+    "listening": "5/5",
+    "remaining_next_version_composites_not_deleted": true
+  }
+}

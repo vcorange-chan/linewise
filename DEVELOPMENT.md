@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **Windows云主链完整GUI签收，当前56/65=86.2%，试听5/5。** 隔离完整壳prod lib对d98 diff空/同已装DLL，实际按键test→核对保存→错句→良好→正常关闭重开/新句数1，SQLite2事件/2结果/1卡reps1/1日用量；原6原件/6派发/两制课任务不变。与已签设置/进度取消恢复/麦克风及正式短视频制课自动媒体重开合并关闭阶段4最后项。见validation/windows-cloud-full-gui-signoff-20261020-01.json。整段type_text工具未输入及审计文件名/BLOB初错保留；不代签本机/TXT、长任务或旧会话卡死根因。另修根README旧Python当前安装引导，云用户无此前提，下一版独立schema20未装。
+
 - **已装测试版与独立下一版继续隔离。** 当前产品仍d98，正式Windows保留新视频课第1句逐句暂停（window34279546）；已完成测试的独立GUI28920正常退出，窗口实际已消失。主线固定060f41d已合进独立整合分支b1c5eb3，后续62项host与26项Rust/相关strict均0，整合记录提交a3d811a（D:/Projects/Linewise-integration-20261020），不反合master、不碰正式schema19或安装包；该分支schema20自然模型仍有明确降级缺口。主线文档23对标题/ADR漂移检查0，不声称全文同。用户已休息，人工听感/键盘新反馈待醒后，不能代签。
 
 - **d98客户端299通过/0失败/2项本机相关延期；后台诊断小修另验待打包。** Flutter整批294/0/7，补已有素材后真实mpv四模式（静音sink、不代签听感）及已存34词API3读取5/0，Dart全项目analyze0；真实云课写入和首次/重开23响应在此批也实际通过。剩真实模型首推及缺原始模型配套路径的历史raw导入两项未强行补假。正式validation/current-client-regression-20261020-01.json。另修worker把固定内部失败位置丢掉的问题，保留wait/close中不含正文/密钥/路径的阶段信息、用户runtime_notice原文不变；18真实队列回归、strict Clippy0、FFI退出/重开1/0，见validation/runtime-failure-site-20261020-01.json。仅源码小修，已装仍d98，不称旧会话根因已解决，55/65不变。
