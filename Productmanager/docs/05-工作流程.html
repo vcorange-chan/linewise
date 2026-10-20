@@ -91,6 +91,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <body>
 <div class="container">
 <h1>05 · 工作流程</h1>
+<p><strong>当前交付范围（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
 <p class="subtitle">数据处理流 / 用户操作流 / 开源版·商业版 provider 数据流</p>
 <p class="note">★ = 上游服务或供应链组件</p>
 
@@ -138,7 +139,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
       <span class="star">★libass</span>（ASS 样式）/ 自写解析器<br>
       → <span class="star">★charset-normalizer</span> 编码探测（UTF-8/GBK/UTF-16）<br>
       → 脏字幕线性化（去重叠 cue、按时间重建序列）<br>
-      → TXT 无时间轴：<span class="star">★WhisperX</span> LLM 划句 + forced alignment 反填时间轴（失败降级阅读稿）
+      → TXT 无时间轴：LLM划句 + <span class="star">★Rust CTC／ONNX原生对齐</span>反填时间轴（下一版；失败保留阅读稿）
     </div>
   </div>
   <div class="fork-wrap">
@@ -146,9 +147,9 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <div class="node c-asr">
       <span class="tag">A 类 ASR（整片转写·批处理·可恢复）</span>
       云端主力（ADR-CODEX-07）：<span class="star">★OpenAI Whisper API</span> · <span class="star">★豆包录音文件识别</span> · <span class="star">★ElevenLabs Speech-to-Text</span>（极客版用户自选）<br>
-      临时回退：本地 <span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 仅短素材）——仅断网或三方不可用时暂时替代<br>
+      下一版回退：本地 <span class="star">★whisper.cpp</span>；仅设备已具备可用能力且用户确认才执行，不在当前云版静默启用<br>
       商业版：官方打包统一 API 集 + <span class="star">★faster-whisper GPU 集群</span>（不提供服务商选择）<br>
-      → 带词级时间戳碎片（<span class="star">★WhisperX forced alignment</span>）
+      → 归一化碎片与供应商可靠词时间（不额外强制运行本机对齐）
     </div>
   </div>
 </div>
@@ -189,10 +190,10 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <div class="node c-silence">
     <span class="tag">[预处理] 音频静音预处理（本地·一次性·幂等可重建）</span>
     编辑脚本 delete 区间：<br>
-    ├─ 有词级时间戳（WhisperX / 词级 cue）→ 直接取 [start,end]，前后留 30–60ms 保护间隙<br>
-    ├─ 仅 cue 级时间戳 → <span class="star">★whisper.cpp</span> 轻量词级 forced alignment（仅对含 delete 的句子跑）<br>
-    └─ 对不齐的词 → 保守降级：只删文本，不静音<br>
-    substitute 默认不静音（仅 ASR 错字场景可选）<br>
+    ├─ 有可靠词级时间戳（供应商 / 原生对齐 / 词级 cue）→ 直接取 [start,end]，前后留 30–60ms 保护间隙<br>
+    ├─ 仅cue级时间戳 → 当前拒绝无据声音修改；原生词级对齐留到下一版<br>
+    └─ 对不齐的词 → 拒绝候选，保留原句原声并记录原因<br>
+    当前自动采纳仅开放可验证的停顿词删除；通用substitute协议继续保留，不代表自动采纳开放<br>
     → <span class="star">★FFmpeg</span>（libmpv 内置）幅度归零 volume=0 + 两端 20–50ms fade<br>
     → 连续静音段合并；静音不裁剪，时长与原始 1:1（硬不变量）<br>
     → 渲染「处理后音频.mka」；原始音频永不覆盖
@@ -260,7 +261,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <span class="tag">处理进度页</span>
     抽轨 →（A 类 ASR）→ 切句 → 二次切分 → 重写 →【静音预处理】→ 翻译<br>
     <span style="font-size:.75rem">分步进度；可后台/关应用；SQLite 任务状态机崩溃可恢复；完成系统通知</span><br>
-    <span style="font-size:.72rem;color:#888">自带字幕无词级时间戳时，进度页单列"音频对齐"轻量对齐步骤</span>
+    <span style="font-size:.72rem;color:#888">下一版：有原生对齐能力时才显示对应步骤；当前无可靠词时间则保留原句原声</span>
   </div>
   <div class="arrow"></div>
 
@@ -330,7 +331,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <h4>开源版（=极客版）<br><span style="font-size:.75rem">免费 · 无账号 · 不云同步</span></h4>
     <div class="feature"><b>云 ASR 主力（用户自选，ADR-CODEX-07）：</b></div>
     <div class="feature" style="padding-left:12px"><span class="star">★OpenAI Whisper·豆包·ElevenLabs API</span> + ★LLM OpenAI 兼容端点</div>
-    <div class="feature"><b>本地临时回退（断网/三方不可用）：</b></div>
+    <div class="feature"><b>下一版本地回退（需可用能力）：</b></div>
     <div class="feature" style="padding-left:12px"><span class="star">★whisper.cpp</span>（桌面）/ <span class="star">★sherpa-onnx</span>（Android 短句）</div>
     <div class="feature"><b>BYOK：</b>用户自购</div>
     <div class="feature" style="padding-left:12px">key 存 Keystore/Credential Manager</div>
@@ -367,7 +368,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
     <div class="provider-col os-col">
       <h4 style="font-size:.85rem">开源版实现</h4>
       <ul class="trait-list">
-        <li>本地 adapter（whisper.cpp / sherpa-onnx）</li>
+        <li>云ASR adapter（当前）；原生本地adapter（下一版）</li>
         <li>BYOK adapter（OpenAI Whisper/豆包/ElevenLabs ASR、LLM OpenAI 兼容协议）</li>
         <li>无 AccountProvider</li>
         <li>ProgressStore = 本地 SQLite</li>
@@ -390,7 +391,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <tr><td>音频</td><td>不出端（本地处理）/ BYOK 时用户自担上云</td><td>Opus ≈15MB/h 上云，处理完即删、72h TTL 兜底</td></tr>
   <tr><td>账号</td><td>无</td><td>OAuth</td></tr>
   <tr><td>学习记录</td><td>本地 SQLite</td><td>本地缓存 + 云同步（句级时间戳 LWW）</td></tr>
-  <tr><td>ASR</td><td>本地 / BYOK</td><td>自托管 GPU 为主，API 兜底</td></tr>
+  <tr><td>ASR</td><td>当前BYOK云API；原生本地下一版</td><td>自托管 GPU 为主，API 兜底</td></tr>
   <tr><td>译文缓存</td><td>本地</td><td>公共内容寻址缓存（同句万人复用只译一次）</td></tr>
 </table>
 </div>
