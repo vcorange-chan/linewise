@@ -1,0 +1,150 @@
+"""Cloud diagnostic offline controls; no ADB, SDK, build, model or provider."""
+import copy
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from android_cloud_memory_host import (
+    Captures, PHASES, PACKAGE, digest, memory_summary, verify_closed_db, verify_phase_facts,
+)
+
+
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        self.identities = {key: digest(key.encode()) for key in ["entry_sha256", "source_sha256", "video_sha256"]}
+        self.protocol = Captures("fresh-test", "a" * 32, self.identities)
+        self.request = {"schema_version": 1, "run_id": "fresh-test", "run_nonce": "a" * 32,
+                        "seq": 1, "nonce": "b" * 32, "phase": PHASES[0],
+                        "identities": self.identities, "facts": {}}
+
+    def test_receipt_binds_original_bytes_and_cannot_claim_native_exit(self):
+        raw = json.dumps(self.request).encode()
+        value, fresh = self.protocol.check(raw)
+        self.assertTrue(fresh)
+        ack = self.protocol.acknowledge(value, raw)
+        self.assertEqual(ack["request_sha256"], digest(raw))
+        self.assertEqual(ack["host_observation_id"], "001-baseline")
+        self.assertNotIn("worker_exit_confirmed", ack)
+        self.assertFalse(self.protocol.check(raw)[1])
+        changed = copy.deepcopy(value)
+        changed["facts"]["changed"] = True
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.protocol.check(json.dumps(changed).encode())
+
+    def test_stale_source_nonce_and_out_of_order_phase_rejected(self):
+        for field, new in [("run_nonce", "c" * 32), ("identities", {**self.identities, "source_sha256": "0" * 64}),
+                           ("seq", 2), ("phase", "asr_next_observed")]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.request)
+                changed[field] = new
+                with self.assertRaises(ValueError):
+                    self.protocol.check(json.dumps(changed).encode())
+
+    def test_phase_checks_reject_early_slot_release_and_non_muted_player(self):
+        value = {"phase": "cancelling", "facts": {"job": {"state": "cancelling"},
+            "follower": {"state": "queued"}, "actual_progress_stop": True,
+            "transport": {"follower_requests": 0, "response_released": False}}}
+        verify_phase_facts(value)
+        value["facts"]["follower"]["state"] = "active"
+        with self.assertRaisesRegex(ValueError, "slot"):
+            verify_phase_facts(value)
+        value = {"phase": "upload_playing", "facts": {
+            "job": {"state": "active", "stage": "asr"},
+            "playback": {"actual_buttons": True, "shared_playing": True, "native_volume": "0",
+                "native_clock_before_ms": 10, "native_clock_after_ms": 50, "native_video_track": "1"},
+            "transport": {"asr_requests": 1, "response_released": False, "upload_complete": False}}}
+        verify_phase_facts(value)
+        value["facts"]["playback"]["native_volume"] = "100"
+        with self.assertRaisesRegex(ValueError, "Muted"):
+            verify_phase_facts(value)
+
+    def test_memory_reports_actual_retention_and_does_not_invent_zero(self):
+        result = memory_summary([
+            {"phase": "baseline", "memory": {"total_pss": 100}},
+            {"phase": "upload_playing", "memory": {"total_pss": 180}},
+            {"phase": "idle_30", "memory": {"total_pss": 140}},
+        ])
+        self.assertEqual(result["total_pss"]["observed_drop_from_active"], 40)
+        self.assertEqual(result["total_pss"]["idle_30_minus_baseline"], 40)
+        self.assertIsNone(result["total_rss"]["observed_drop_from_active"])
+
+
+class ClosedDatabaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "linewise.sqlite"
+        self.root = f"/data/user/0/{PACKAGE}/files/android-cloud-memory/fresh-test"
+        self.report = {"cloud_request_id": "cloud", "follower_request_id": "follower",
+                       "seed_request_ids": {"local_transcript": "seed", "prepare": "prepare"},
+                       "asr_response_sha256": digest(b"saved exact synthetic raw")}
+        db = sqlite3.connect(self.path)
+        db.executescript("""
+            CREATE TABLE processing_jobs(request_id TEXT,operation TEXT,state TEXT,command BLOB,cancel_requested INTEGER);
+            CREATE TABLE raw_responses(task_id TEXT,hash TEXT,bytes BLOB);
+            CREATE TABLE task_dispatch(task_id TEXT);
+            CREATE TABLE task_dispatch_audit(task_id TEXT,attempt INTEGER);
+            CREATE TABLE native_stages(request_id TEXT,state TEXT,record BLOB,record_hash TEXT);
+            CREATE TABLE asr_plans(request_id TEXT);
+        """)
+        for key, operation, state, variant in [
+            ("cloud", "audio_source", "cancelled", "native_audio_source"),
+            ("follower", "text_file", "completed", "text_file"),
+            ("seed", "local_transcript", "completed", "local_transcript"),
+            ("prepare", "prepare", "completed", "prepare"),
+        ]:
+            typed_id = "request_id" if variant == "prepare" else "idempotency_key"
+            payload = {"version": 1, "command": {variant: {"request": {typed_id: key}}}}
+            if key == "cloud":
+                payload["file_speech"] = {"kind": "cloud", "identity": "cloud-file-asr-v1:elevenlabs:scribe_v2:hash"}
+            encoded = json.dumps(payload).encode()
+            envelope = {"request_id": key, "operation": operation, "payload": list(encoded), "payload_hash": digest(encoded)}
+            db.execute("INSERT INTO processing_jobs VALUES(?,?,?,?,?)", (key,operation,state,json.dumps(envelope).encode(),int(key=="cloud")))
+        db.execute("INSERT INTO raw_responses VALUES(?,?,?)", ("asr",self.report["asr_response_sha256"],b"saved exact synthetic raw"))
+        db.execute("INSERT INTO task_dispatch VALUES('asr')")
+        db.execute("INSERT INTO task_dispatch_audit VALUES('asr',1)")
+        self.stage = {"key": {"request_id": "cloud", "stage_id": "decode"}, "state": "stopped",
+                      "request": {"operation": {"kind": "decode"}},
+                      "stop": {"key": {"request_id": "cloud", "stage_id": "decode"}},
+                      "artifact": {"file": {"path": self.root + "/native/decoded.wav", "sha256": "a" * 64,"byte_len":460800044}}}
+        encoded = json.dumps(self.stage).encode()
+        db.execute("INSERT INTO native_stages VALUES('cloud','stopped',?,?)",(encoded,digest(encoded)))
+        db.commit()
+        db.close()
+
+    def test_closed_cancelled_raw_follower_and_decode_receipt_are_verified_without_mutation(self):
+        before = self.path.read_bytes()
+        result = verify_closed_db(self.path,self.report,self.root)
+        self.assertEqual(result["task_count"],4)
+        self.assertEqual(result["cloud_attempts"],[1])
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_missing_raw_or_second_attempt_is_not_cancel_success(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO task_dispatch_audit VALUES('asr',2)")
+        with self.assertRaisesRegex(ValueError,"redispatched"):
+            verify_closed_db(self.path,self.report,self.root)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM task_dispatch_audit WHERE attempt=2")
+            db.execute("DELETE FROM raw_responses")
+        with self.assertRaisesRegex(ValueError,"raw"):
+            verify_closed_db(self.path,self.report,self.root)
+
+    def test_model_stage_or_forged_exit_is_rejected(self):
+        for mode in ["model","wrong_stop","escaped_path"]:
+            stage = copy.deepcopy(self.stage)
+            if mode == "model": stage["request"]["operation"]["kind"] = "transcribe"
+            elif mode == "wrong_stop": stage["stop"]["key"]["request_id"] = "other"
+            else: stage["artifact"]["file"]["path"] = self.root + "/../other/decoded.wav"
+            encoded = json.dumps(stage).encode()
+            with closing(sqlite3.connect(self.path)) as db, db:
+                db.execute("UPDATE native_stages SET record=?,record_hash=?",(encoded,digest(encoded)))
+            with self.assertRaises(ValueError):
+                verify_closed_db(self.path,self.report,self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

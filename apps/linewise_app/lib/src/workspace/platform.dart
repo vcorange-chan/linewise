@@ -818,6 +818,7 @@ class MediaKitDevice implements PlaybackDevice {
     this.onError,
     this.onInvalidate,
     this.nativeRanges = true,
+    this.initialMuted = false,
     this.onTrace,
   });
 
@@ -833,7 +834,7 @@ class MediaKitDevice implements PlaybackDevice {
     this.nativeRanges = true,
     this.onTrace,
     bool observeCompleted = false,
-  }) {
+  }) : initialMuted = false {
     if (observeCompleted) {
       _completed = _player!.stream.completed.listen(_completedEvent);
     }
@@ -900,6 +901,9 @@ class MediaKitDevice implements PlaybackDevice {
   /// Native range/AB state paths have run on Windows and Android. Listening
   /// acceptance remains separate; the flag also permits historical diagnostics.
   final bool nativeRanges;
+
+  /// Per-player startup gain only; never changes the device's system volume.
+  final bool initialMuted;
   final FutureOr<void> Function(int? audioClockMs, Map<String, dynamic> view)?
   onPause;
   final void Function(String message)? onNativeLog;
@@ -1023,6 +1027,7 @@ class MediaKitDevice implements PlaybackDevice {
         MediaKit.ensureInitialized();
         _player = Player(
           configuration: PlayerConfiguration(
+            muted: initialMuted,
             logLevel: onNativeLog == null
                 ? MPVLogLevel.error
                 : MPVLogLevel.debug,

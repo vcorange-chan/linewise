@@ -51,6 +51,9 @@ dependencies:
   record: 7.1.2
 
 dev_dependencies:
+  # Diagnostic-only multipart parsing and streaming audio evidence.
+  mime: 2.1.0
+  crypto: 3.0.7
   flutter_test:
     sdk: flutter
 

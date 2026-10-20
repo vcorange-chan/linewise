@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **云主链长输入/并行播放/取消资源工具已准备，尚未构建运行。** 两端新入口均独立资料，Android另用仅Profile的独立包ID，正式d98及已交付fe包不动；4h合成PCM460.8MB只测解码上传负载，不签识别质量。Android host7/0、Windows peer4/0及真实tiny handler冒烟0、平台回归23/0/1环境skip、两端分析0；锁定依赖版本/SHA未变，播放器新增默认false的单播放器静音参数。系统采样器独立短进程6样本/实际退出自检0。见validation/cloud-client-memory-preparation-20261020-01.json。400MB非阻塞，本机模型仍延期，56/65和人工5/5不加。
+
 - **独立下一版交接更新到3b34702，当前云包不受影响。** D:/Projects/Linewise-integration-20261020已同步固定fe097aa并补39项组合/strict0；16项原生投影host及实际Android适配编译已验。首轮共享依赖编译失败和仅core开发缓存重编后的成功均保留，生产源码未为此改动。仍schema20、未反合master/未安装，自然Whisper词戳与CTC成功/最终包待验；主线云fe补丁仍独立已交付未安装。见validation/native-integration-3b34702-handoff-20261020-01.json；总56/65不变。
 
 - **fe097aa4两端同源云补丁已交付，未安装。** 标准Both实际0，源前后干净；Windows166.2秒、Android498.8秒。ZIP58文件与Release全同，实际新DLL4/0（启动、取消/FIFO重开、Unknown不重发、19拒20后正常19）；Android双ABI/16KiB/原生来源/许可/同开发签名复核0，双FFI更新、AOT/Whisper/Flutter/mpv/ORT复用。41项源码定向与strict结果保留，文档23对0；私有raw词戳49/共享17限制照实。包在C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4，见validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json。当前已装仍d98/总56/65，无新服务、模型、人工或长任务验收；下一版schema20仍隔离，旧卡死根因未称修复。
