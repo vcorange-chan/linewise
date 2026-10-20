@@ -2,18 +2,20 @@
 
 产品与架构位于 `Productmanager/docs`；当前进度、已确认边界和下一步见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
-Windows/Android 极客测试版已交付，当前以第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
+Windows/Android 极客测试版 d98 已保留资料更新，当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
 
-本目录为 schema20 原生能力独立整合树，尚未安装为客户端；已发布测试版与用户资料保留。本机 Whisper／CTC 属下一版独立验收，源码同步不代表自然模型、整包或设备验收通过，见 [整合记录](validation/tasks/native-integration-20261020.md)。
+本目录为 schema20 原生能力独立整合树，尚未安装为客户端；已发布测试版与用户资料保留。新入口的缺模型阅读稿及重放已验，自然模型成功、整包与设备验收仍有缺口，见[整合记录](validation/tasks/native-integration-20261020.md)。
 
 ## 极客版首次配置
 
-极客版由用户配置第三方服务，无账号。应用启动不下载模型、不加载推理模型、不发外部探测请求。
+极客版由客户端直接连接用户配置的第三方服务，无账号、无需 OMP 服务端。应用启动不下载模型、不加载推理模型、不发外部探测请求。
 
-- 在“设置”添加文字服务地址、模型和凭据，再为“整理句子 / 文稿整理 / 独立核对 / 翻译”选择服务；独立核对使用不同的实际模型。文件识别与听写答题语音输入分别选择服务，凭据由系统安全存储保存。
-- 保存设置后逐项显示服务检查结果；检查失败仍保存，功能页直接使用生效配置，不重复预检。
-- Windows 安装器发现可用 FFmpeg、FFprobe 就复用，否则准备缺少的工具；Android 使用系统解码。云制课无需安装 Python、PyTorch 或本机模型。具体操作见 [极客版使用说明](GEEK_QUICKSTART.md)。
-- 下一版本机路线为 whisper.cpp GGML `.bin`、Rust CTC／ONNX Runtime 与可选 Silero ONNX。模型需显式导入，不自动下载；当前自然素材证据仍有缺口，不作为本轮云制课前提。
+- 在“设置”添加文字服务地址、模型和凭据，为“整理句子 / 文稿整理 / 独立核对 / 翻译”选择服务；独立核对使用不同的实际模型。文件制课识别和听写答题语音输入分别配置，凭据由系统安全存储保存。
+- 点击“保存服务与模型设置”后，先保存配置，再逐项显示服务检查结果；检查失败仍保留配置，并显示错误原因。启动、打开设置和功能页不会重复发起可用性预检。
+- Windows 安装器发现可用 FFmpeg、FFprobe 就复用，否则从安装包准备缺少的工具，无需进入 App 后手填路径。Android 使用系统媒体解码，不需要查找这两个程序。
+- 当前云制课不要求安装 Python、PyTorch 或本机模型。安装、配置及首次制课步骤见 [极客版使用说明](GEEK_QUICKSTART.md)。
+
+本机 whisper.cpp、Rust CTC／ONNX 和原生 TXT 对齐属于下一版独立整合工作，尚未安装为当前客户端；独立树使用 schema20，不能据源码合并外推模型、整包或设备验收通过。历史 Windows Python Whisper／`.pt`、Android 本机识别及模型导入证据继续保留在进度与验证记录中，不作为当前云用户的安装前提，也不等于新原生路线已经通过。接续边界见 [开发记录](DEVELOPMENT.md)。
 
 新原生 TXT 对齐使用 headless `process_native_text_file`，或共用 `workspace_command → queue_submit.native_text_file`；Flutter 新对齐任务使用同一队列命令。旧 `process_text_file`／FFI `processText` 保留原身份、历史结果重放与阅读稿导入，`config=null` 合法；旧 Python 对齐配置不再启动 Python，也不偷偷改用新模型。协议及示例见 [headless说明](crates/linewise-headless/README.md)。
 

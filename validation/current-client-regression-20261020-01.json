@@ -48,5 +48,18 @@
     "completed": 55,
     "total": 65,
     "increment": 0
+  },
+  "documentation_drift": {
+    "actual_exit": 0,
+    "md_html_pairs": 23,
+    "scope": "Headings/ADR markers, listed stale phrases and orphan HTML; not full-text equivalence.",
+    "log": "target/check-drift-current-20261020.log",
+    "first_attempt": "Log redirection denied in sandbox; checker did not run. Reran with workspace write permission and captured actual exit."
+  },
+  "test_window_cleanup": {
+    "owned_gui_pid": 28920,
+    "normal_close": true,
+    "window_absent_after_close": true,
+    "formal_installed_window_preserved": 34279546
   }
 }
