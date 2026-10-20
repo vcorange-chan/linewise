@@ -348,7 +348,14 @@ class _MemoryRun {
 
   Future<void> verifyCleanTrack(Map<String, dynamic> assets) async {
     final native = await properties();
-    String normal(String value) => value.replaceAll('\\', '/').toLowerCase();
+    String normal(String value) {
+      final uri = Uri.tryParse(value);
+      final path = uri?.scheme == 'file'
+          ? uri!.toFilePath(windows: true)
+          : value;
+      return path.replaceAll('\\', '/').toLowerCase();
+    }
+
     final expected = normal(assets['clean_audio_path'] as String);
     final selected = [
       native['path'],
@@ -356,7 +363,10 @@ class _MemoryRun {
     ].whereType<String>().map(normal);
     mediaCheck(
       selected.contains(expected),
-      'Player did not actually select the declared clean audio',
+      'Player did not actually select the declared clean audio: '
+      'expected=${assets['clean_audio_path']}, '
+      'path=${native['path']}, '
+      'external=${native['current-tracks/audio/external-filename']}',
     );
     mediaCheck(
       native['vid'] != null &&
