@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **当前原生配对客户端回归304通过，两项本机检查延期。** 固定cc2bfc0主线：复用fe/afb包FFI1ea5de34，headless增量构建0/冻结4d29c970且私库schema19。整批303通过/1输出目录缺失/2延期，补父目录后仅该例1通过，原实际exit1保留，不写成一次全绿；644源码输入前后同、全项目analyze0。两项真实本机首推/原件配套缺口按裁定不跑，未新包/安装/厂商请求，57/65不加。见validation/current-client-regression-20261021-01.json。
+
 - **独立下一版只同步已验Windows窗口壳修复，保持隔离。** integration由3b347021推进到476ac0a28420b6593e265470ebaf64aa55297fde，提交仅main.cpp四行及交接2行；Git blob与主线已验afb runner逐字节同，diff-check及两工作区clean。仅复用已有退出证据，不称integration包本轮实测；无SDK/模型/安装，schema20与自然Whisper/CTC/升级回退缺口不变，未反合主线schema19。见validation/native-integration-runner-sync-20261021-01.json；云包仍Windows afb/Android fe，57/65不加。
 
 - **等待云HTTP期间正常关窗的实际组合已补齐。** 固定afb完整独立GUI，先停Queued后项，再停活跃任务至Cancelling，正常X显示正在关闭且进程仍活；受控HTTP返回200后raw原件81B完整保留、两任务Cancelled、OS退出0。原EXE冷重开，独立peer持续监听请求总1，六表行数/逐行SHA不变，再次正常X退出0，peer正常stop0。仅一次814B合成文本回环，无厂商/模型；不称此前正式整窗卡死根因已定。见validation/windows-close-pending-http-20261021-01.json，诊断构建结束已恢复58正式文件，总57/65不增加。
