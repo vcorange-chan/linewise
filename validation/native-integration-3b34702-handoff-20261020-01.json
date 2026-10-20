@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-20",
+  "path": "D:/Projects/Linewise-integration-20261020",
+  "branch": "codex/native-integration-20261020",
+  "head": "3b347021ef8949305b1189b20d05c10399539946",
+  "validated_source": "e8881184018090ef1e799818a8ec9789ae354134",
+  "production_delta_since_validation": [],
+  "latest_changes": [
+    "DEVELOPMENT.md",
+    "PROGRESS.md",
+    "validation/native-integration-sync-20261020-03.json",
+    "validation/tasks/native-integration-20261020.md"
+  ],
+  "tests_passed": 39,
+  "tests_failed": 0,
+  "strict_clippy_exit": 0,
+  "native_projection_host_cases": 16,
+  "actual_android_adapter_compiled": true,
+  "model_inference": false,
+  "installed": false,
+  "schema": 20,
+  "current_release_schema": 19,
+  "release_boundary": "Independent next version; not merged back to master, not installed, no formal user-store access",
+  "failed_attempt": "Initial four compile exits101/zero tests retained; after only core dev cache invalidation, source rebuilt and39passed. Not a general claim about Cargo root cause.",
+  "remaining": [
+    "Natural Whisper word-timing success",
+    "Natural CTC alignment success",
+    "Final native package and device acceptance"
+  ],
+  "progress": "56/65 unchanged",
+  "source_report": "D:/Projects/Linewise-integration-20261020/validation/native-integration-sync-20261020-03.json"
+}
