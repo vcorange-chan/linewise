@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **fe097aa4两端同源云补丁已交付，未安装。** 标准Both实际0，源前后干净；Windows166.2秒、Android498.8秒。ZIP58文件与Release全同，实际新DLL4/0（启动、取消/FIFO重开、Unknown不重发、19拒20后正常19）；Android双ABI/16KiB/原生来源/许可/同开发签名复核0，双FFI更新、AOT/Whisper/Flutter/mpv/ORT复用。41项源码定向与strict结果保留，文档23对0；私有raw词戳49/共享17限制照实。包在C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4，见validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json。当前已装仍d98/总56/65，无新服务、模型、人工或长任务验收；下一版schema20仍隔离，旧卡死根因未称修复。
+
 - **豆包文件词戳空白占位修复及旧任务兼容已审，尚未打包/安装。** 新任务v3仅跳过纯空白且双-1占位，旧v2按相同完整配置继续旧解析；旧UUID、文件envelope、业务收条、已存语义请求均保持原身份，Unknown不重发，真正换服务仍冲突。41项定向通过及相关strict均0，独立静态审查未发现具体缺陷。私有真实原件旧0→adapter49词；共享仅保留17，首cue缩合词拆分不匹配仍安全降级，原误预期49的探索失败保留。未改正文/共享覆盖校验、schema或Flutter，不自动重处理已完成课；见validation/doubao-spacing-recipe-20261020-01.json。当前56/65、已装d98保留。
 
 - **同源d4710b2e诊断补丁两端已构建/核验/独立交付，未覆盖安装。** 标准Both原会话16561实际0；Windows ZIP58文件逐个同Release，新DLL4/0/0（取消/FIFO重开、Unknown不重发、默认loader、实际19拒20后正常19会话与冷重开），新测试分析0。Android双ABI/16KiB/JNI/CTC/许可/默认loader/同开发签名通过；两FFI确已更新，Whisper与两AOT字节复用。仅060f41d内部失败阶段诊断，13固定Err来源独立复核无正文/响应/密钥/完整路径；不称旧卡死根因修复。交付C:/Users/1/Documents/OMP/releases/geek-20261020-d4710b2e，已装两端仍d98、Windows旧DLL摘要核同；无模型/新厂商/真机新包验收。见validation/diagnostic-patch-d4710b2e-delivery-20261020-01.json；56/65不加。
