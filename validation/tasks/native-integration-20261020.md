@@ -1,5 +1,15 @@
 # 原生能力独立整合（2026-10-20）
 
+## 第二轮：同步固定主线（已完成）
+
+固定主线`060f41df275a4a22a7cd433349f8d92eda763e85`合入本树，合并提交`b1c5eb341085310d998e80b655081278978c7216`。仅PROGRESS顶部文本冲突；保留master最新55/65和双方历史，DEVELOPMENT独立树说明保留，三个交叉Dart路径自动合并。当前两端已装仍d98d7b57，本schema20树没有打包、安装或打开正式用户库。
+
+定向四文件：processing_queue、settings_controller、settings_initialization、private_file_picker，62通过/0失败/0跳过；相关八文件分析0。package_config确认解析本integration目录，11个输入前后同，未需pub get，未运行真实模型、厂商请求、SDK或大型构建。正式记录`validation/native-integration-sync-20261020-02.json`；下列首轮的8d/53进度、固定源与验证保持原时点，不作为现在安装版说明。
+
+后续先补当前组合的原生入口/媒体恢复与关闭定向验证；自然模型成功、schema20升级/回退、新同源包和Android同包实机均独立待验。原自然CTC失败及Whisper零有效词戳不因同步而改判。
+
+## 首轮整合历史
+
 用户授权：合到独立整合分支，保留当前已发布测试版。
 
 - 分支：`codex/native-integration-20261020`
