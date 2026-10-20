@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **已装测试版与独立下一版继续隔离。** 当前产品仍d98，正式Windows保留新视频课第1句逐句暂停（window34279546）；已完成测试的独立GUI28920正常退出，窗口实际已消失。主线固定060f41d已合进独立整合分支b1c5eb3，后续62项host与26项Rust/相关strict均0，整合记录提交a3d811a（D:/Projects/Linewise-integration-20261020），不反合master、不碰正式schema19或安装包；该分支schema20自然模型仍有明确降级缺口。主线文档23对标题/ADR漂移检查0，不声称全文同。用户已休息，人工听感/键盘新反馈待醒后，不能代签。
+
 - **d98客户端299通过/0失败/2项本机相关延期；后台诊断小修另验待打包。** Flutter整批294/0/7，补已有素材后真实mpv四模式（静音sink、不代签听感）及已存34词API3读取5/0，Dart全项目analyze0；真实云课写入和首次/重开23响应在此批也实际通过。剩真实模型首推及缺原始模型配套路径的历史raw导入两项未强行补假。正式validation/current-client-regression-20261020-01.json。另修worker把固定内部失败位置丢掉的问题，保留wait/close中不含正文/密钥/路径的阶段信息、用户runtime_notice原文不变；18真实队列回归、strict Clippy0、FFI退出/重开1/0，见validation/runtime-failure-site-20261020-01.json。仅源码小修，已装仍d98，不称旧会话根因已解决，55/65不变。
 
 - **真实云课学习写入/审查分版/冷重开跨入口已通过，55/65不变。** 已装d98 typed FFI与独立当前headless在两份私库运行真实两句云课：错词判分、Good、已学句Restore分版、23响应含重放及3类UUID改输入冲突全相同。逐表业务行摘要一致；2学习事件/2收条、1卡且reps1、1修订/2课/2媒体引用，旧学习归属不迁移，新版媒体除material_id外逐字段同。6识别语义原件和派发、处理命令/任务、checkpoint/翻译缓存均未新增或改变。新增1原生测试实际0，format/analyze0；无厂商或正式用户库操作。见validation/real-cloud-learning-multi-entry-20261020-01.json；尚不签下一版本机/TXT成功路径或人工GUI输入。
