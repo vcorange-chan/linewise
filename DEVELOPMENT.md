@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-20，主仓库已迁至D:/Projects/Linewise）
 
+- **Android API3材料读取/事件实机缺口已补，正式d98恢复，仍54/65。** 实体SM-X520专用Profile用同d98 ARM64 FFI，完整材料字段及f32位置信度/缺失null、实时流与轮询/空批/回放/关闭重开隔离通过；回环2次，无新模型/厂商/正式库shell读取。源测试库及原件不变。早两轮stdin二进制复制失败保留（第二次344064B→929B，恰在首个Ctrl-Z），改ADB push同步+run-as cp，3输入大小/SHA同后实际跑通。恢复APK8f08…ea33/安装0、run-as拒绝/正常Ready/七课保留，原视频课程第1句暂停，PID17102。正式validation/android-api3-bridge-device-20261020-01.json；全部接口/GUI总项需逐项追溯，不以本诊断代签。开发夹具必须经ADB sync传二进制，不再经Windows adb文件stdin；不需重建产品。
+
 - **d98两端补丁已实际保数据安装，54/65不变。** Windows正常关闭旧版后安装器0，已装EXE/FFI/AOT摘要同包；普通Explorer启动原课程/第2句/正文译文保留，单次播放后自然暂停，四文字与两项豆包语音用途保留。实际进度页已显示任务5阻塞、旧WS15/45000081回到任务1卡；任务5仍需处理/6仍排队，未取消或继续。新版再正常关闭/桌面重开Ready、旧课程仍在，最终PID28940/window40374282导入页。Android install-r/COLD启动0/778ms，已装APK8f08…ea33同包；七份旧课程/四文字/豆包文件+ElevenLabs实时用途留存，旧视频白板实际画面、播放→自然暂停通过，最终PID12594/第1句逐句暂停。单样本PSS453837KiB及本PID空错误流不代签长课性能；无设置保存、服务检查、新任务、录音或人工试听。正式validation/d98-data-preserving-install-20261020-01.json；Windows两次坐标缺失/一条过大截图元数据输出及Android空日志收条问题保留为工具问题，不冒充产品故障。
 
 - **d98队列提示补丁两端包已生成并核验，尚未覆盖安装。** 固定产品源d98d7b57708daf784ae58bbd8259bd81ea9485f7，标准Windows/Android构建实际0；Windows主构建232.1s、Android649.2s，原会话未重启。Windows ZIP58文件与产物逐个SHA同，新DLL取消/Unknown继续2项及默认loader+私库启动1项通过；Android双ABI/16KiB/JNI配方/CTC/许可/同开发证书通过，双FFI与双AOT确已更新、Whisper字节复用。新目录C:/Users/1/Documents/OMP/releases/geek-20261020-d98d7b57保留旧a709发布包；已装两端仍a709，用户任务/设置未动、无真实厂商请求，不签完整GUI。正式validation/queue-patch-d98d7b57-delivery-20261020-01.json；54/65不变。构建后另修开发验收工具旧zhuju-step路径依赖，按同仓库target与项目标记验证，跨仓库/越界仍拒绝，5项真实文件路径回归及3文件analyze0；没有新可见GUI验收，不进入lib/main.dart，不要求重建产品。

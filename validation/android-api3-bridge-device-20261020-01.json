@@ -1,0 +1,243 @@
+{
+  "date": "2026-10-20",
+  "status": "actual_android_api3_getter_events_passed_release_restored",
+  "product_runtime_commit": "d98d7b57708daf784ae58bbd8259bd81ea9485f7",
+  "diagnostic_build_commit": "325f77c66b69dca548ad0b729b955915cd1ee0e0",
+  "scope": "Explicit profile diagnostic on physical SM-X520; same ARM64 FFI bytes as delivered d98; normal Release restoration checked separately.",
+  "build": {
+    "diagnostic_source_sha256": "6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59",
+    "apk_sha256": "804d657c8613c8a0bd09e018da903d312f538ea9d60633476f5c34683b6eda25",
+    "actual_exit": 0,
+    "test_apk_built": false,
+    "installation_executed": false,
+    "source": "325f77c66b69dca548ad0b729b955915cd1ee0e0",
+    "default_product_entrypoint": false,
+    "arguments": [
+      "build",
+      "apk",
+      "--profile",
+      "--no-pub",
+      "--target-platform",
+      "android-arm64",
+      "--target=tool/android_bridge_contract.dart",
+      "--dart-define=LINEWISE_BRIDGE_SOURCE_SHA=6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59"
+    ],
+    "finished_utc": "2026-10-20T10:23:41.4330836Z",
+    "started_utc": "2026-10-20T10:19:36.1731333Z"
+  },
+  "signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "shared_native_libraries": [
+    {
+      "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+      "profile_sha256": "808c19c3b763f317a3d631701fe66b0f8457a76070913199216e98f0382533b9",
+      "release_sha256": "808c19c3b763f317a3d631701fe66b0f8457a76070913199216e98f0382533b9"
+    },
+    {
+      "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+      "profile_sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed",
+      "release_sha256": "9070a56efa25d0cea52460ddd39d13b12cc959e6f83be3c049d0b4aeb6b262ed"
+    }
+  ],
+  "host_tool_fix": {
+    "commit": "325f77c",
+    "change": "Explicit Flutter --dart-define / Gradle -Pdart-defines; no ORG_GRADLE_PROJECT identity forwarding assumption.",
+    "targeted_tests_passed": 4,
+    "production_dart_or_rust_changed": false
+  },
+  "actual_device": {
+    "model": "SM-X520",
+    "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f",
+    "abi": "arm64-v8a",
+    "api_version": 3,
+    "server_version": "0.1.0",
+    "compiled_diagnostic_source_sha256": "6a1a9c7f0b0a1608626d0171f36dff5323dd3fcdb90b622a766a4283c82e0b59",
+    "fixture_sha256": "c2c13a6f66eea8e88b635324450174f7504393b82f4a2c1600730a88e307a539"
+  },
+  "getter": {
+    "source": "Owned completed saved-ASR contract DB backup; never formal user workspace.",
+    "raw_words": 34,
+    "all_material_fields_equal_at_declared_f32_bits": true,
+    "confidence_occurrences_per_representation": 96,
+    "stored_and_typed_observations": 192,
+    "missing_material_is_null": true,
+    "business_tables_and_raw_receipts_unchanged": true,
+    "source_database_before_after_sha256": "8e34e19b06e20b63f61c759af0a30ba1b753ba8d8f2dff47a99e728f02570bc9"
+  },
+  "events": {
+    "real_native_stream": true,
+    "original_event_count": 6,
+    "reopened_session_event_count": 6,
+    "live_before_response": true,
+    "empty_batches_preserve_seq": true,
+    "backlog_exact_original_seq": true,
+    "close_reopen_isolated": true,
+    "cancelled_receiver_no_late_batches": true,
+    "old_receivers_closed_without_new_session_events": true,
+    "loopback_fixture_calls": 2,
+    "fixture_errors": []
+  },
+  "host_check": {
+    "status": "passed",
+    "run_id": "bridge-current-01",
+    "api_version": 3,
+    "proof_sha256": "656fd33dc71367943458c731a21686a6ee5f398cd68dbedca81f225e4adb2646",
+    "fixture_sha256": "c2c13a6f66eea8e88b635324450174f7504393b82f4a2c1600730a88e307a539",
+    "raw_words": 34,
+    "confidence_occurrences_per_representation": 96,
+    "getter_business_evidence_unchanged": true,
+    "event_only_fixture_http_calls": 2,
+    "no_model_stage_rows_in_event_databases": true,
+    "default_release_gui_acceptance": false,
+    "limits": [
+      "Explicit profile diagnostic target, not default production Release.",
+      "Existing saved model evidence only; no inference or semantic quality acceptance.",
+      "Source/build/APK/SO/certificate and restored Release identity are separate device/build receipts."
+    ]
+  },
+  "failed_attempts_retained": [
+    {
+      "attempt": 1,
+      "stage": "fixture transfer before diagnostic launch",
+      "error": "Getter DB checksum mismatch; original attempt did not retain remote size. Later readback showed 12285 bytes.",
+      "diagnostic_business_calls": 0,
+      "release_restored": true,
+      "summary": {
+        "path": "target/android-bridge-current-20261020-01/device-summary.json",
+        "bytes": 656,
+        "sha256": "bfeb3397379db5f5474a3743037654b302dcf57a5918fbb1cb38eccb4eea5650"
+      }
+    },
+    {
+      "attempt": 2,
+      "stage": "fixture transfer before diagnostic launch",
+      "transport": "ADB shell -T tee with Windows file stdin",
+      "remote_bytes": 929,
+      "expected_bytes": 344064,
+      "first_ctrl_z_offset_in_source": 929,
+      "conclusion": "Truncation is consistent with the Windows adb stdin text path; no application parsing was entered.",
+      "diagnostic_business_calls": 0,
+      "release_restored": true,
+      "summary": {
+        "path": "target/android-bridge-current-20261020-01/attempt-02/device-summary.json",
+        "bytes": 873,
+        "sha256": "30299cb59042c3a2f7aef443b7fd77fba96182ea95fae9719714002efa8f1743"
+      },
+      "transfer": {
+        "path": "target/android-bridge-current-20261020-01/attempt-02/transferred-inputs.json",
+        "bytes": 539,
+        "sha256": "408fc95a337fc3757ffcdd19a3d0e4120b99bcb0beaf849b1cb46bcc72d89da0"
+      }
+    }
+  ],
+  "passing_transfer": {
+    "method": "ADB push sync to owned /data/local/tmp directory, then run-as cp to owned profile private fixtures; no stdin binary stream.",
+    "files": [
+      {
+        "file": "fixture.json",
+        "sha256": "c2c13a6f66eea8e88b635324450174f7504393b82f4a2c1600730a88e307a539",
+        "bytes": 5997,
+        "expected_sha256": "c2c13a6f66eea8e88b635324450174f7504393b82f4a2c1600730a88e307a539",
+        "expected_bytes": 5997
+      },
+      {
+        "file": "getter-input.sqlite",
+        "sha256": "a5ebae4bc0310fbc328172d2fe52ce1e30ad8e3783e238a721036e6acee3f096",
+        "bytes": 344064,
+        "expected_sha256": "a5ebae4bc0310fbc328172d2fe52ce1e30ad8e3783e238a721036e6acee3f096",
+        "expected_bytes": 344064
+      },
+      {
+        "file": "getter-expected.json",
+        "sha256": "7e38cc9dc33e5cb52dbcaae80e43d56090442d70f7bf58c4bfe50eb87c632ccc",
+        "bytes": 18409,
+        "expected_sha256": "7e38cc9dc33e5cb52dbcaae80e43d56090442d70f7bf58c4bfe50eb87c632ccc",
+        "expected_bytes": 18409
+      }
+    ],
+    "hash_and_size_required_before_launch": true,
+    "permissions_or_global_security_weakened": false
+  },
+  "restoration": {
+    "release_apk_sha256": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33",
+    "actual_install_exit": 0,
+    "release_run_as_denied": true,
+    "default_activity_launch_exit": 0,
+    "default_gui_ready": true,
+    "original_seven_course_catalog_visible": true,
+    "existing_video_course_reopened": "omp-video-two-sentences.mp4",
+    "final_view": "Learning; sentence1; paused; Play control visible",
+    "final_pid": 17102,
+    "fresh_playback_or_human_listening": false
+  },
+  "operations_not_performed": {
+    "real_provider_requests": 0,
+    "model_inferences": 0,
+    "native_fgs_prepare_calls": 0,
+    "formal_workspace_shell_reads": 0,
+    "user_settings_changes": 0,
+    "user_task_cancel_resume_or_upload": 0,
+    "app_data_cleared": false,
+    "new_test_apk_installed": false
+  },
+  "proofs": [
+    {
+      "path": "target/android-bridge-current-20261020-01/build-profile-exit.json",
+      "bytes": 768,
+      "sha256": "1de136937368389cfa762b2d2b80a0ecc0bc20d978704816d7f92e919076293b"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/profile-elf-check.log",
+      "bytes": 290,
+      "sha256": "7b5bc49c8fd33e14424a3182276672c3d7c64a9678bba12ec82a8602838c5f4a"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/shared-release-library-hashes.json",
+      "bytes": 493,
+      "sha256": "517aae0ef5c90a60fd072b0c5ecda7f10fffa2ed52eae8a5f1d0c33de9274793"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/device-summary.json",
+      "bytes": 1509,
+      "sha256": "88ea24ad9405fd14e9f3616d9124c36d3bac94806fcc924c20ac1adf7d71f189"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/device-proof/android_bridge_contract.json",
+      "bytes": 52372,
+      "sha256": "656fd33dc71367943458c731a21686a6ee5f398cd68dbedca81f225e4adb2646"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/host-check.json",
+      "bytes": 803,
+      "sha256": "efe1b5044c756967d564da9a4b8ed0f5c0acf53a5ad57836b1b5631b6f320689"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/restored-final.xml",
+      "bytes": 17346,
+      "sha256": "64a1c73037208d166dba1b362c761bd5b9bc795ac78da5c1700c94c9baf68753"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/restored-catalog.xml",
+      "bytes": 19264,
+      "sha256": "bcec5d763cc21b49eca7d9e8421a5f31bf1b4982311260b4a87b7e7102b4ec61"
+    },
+    {
+      "path": "target/android-bridge-current-20261020-01/attempt-03/restored-course.xml",
+      "bytes": 19229,
+      "sha256": "08077c8e48451d8b1de2d2be2a255dd974854590c786bf85c07831ef970386dd"
+    }
+  ],
+  "acceptance": {
+    "total_completed": 54,
+    "total": 65,
+    "human_listening": "5/5",
+    "new_checkpoints_closed": 0,
+    "remaining": "Complete GUI/all bridge combination still needs an interface-by-interface scope audit; this directly fills Android API3 Material getter and workspace event stream gaps only. No new cloud course, native model, dictation or long-task acceptance."
+  }
+}

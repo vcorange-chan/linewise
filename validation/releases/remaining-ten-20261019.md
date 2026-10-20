@@ -6,7 +6,7 @@
 |---|---|---|
 | 取消/恢复/失败重试实际界面闭环 | Windows取消等待退出/FIFO、打开结果、Unknown继续和冷重开不重发通过；8d私有完整壳用户确认400详情继续/重开保留及取消收尾通过 | 本机chunk路径按用户裁定后续收尾；不据局部GUI验收勾选复合总项 |
 | TXT强制对齐及阅读稿 | 阅读稿、原文完整保存和重开重放已验 | 原生本机强制对齐留下一版，不重启旧Python实验 |
-| 最新GUI与桥接两端启动 | d98两端已装Ready/旧课程和设置保留；Windows新DLL关键3项及旧a709多入口/语音证据分别保留；Android既有视频画面与自然暂停通过 | Android全部桥接组合及完整GUI范围继续核对，不由宿主测试外推 |
+| 最新GUI与桥接两端启动 | d98两端已装Ready/旧课程和设置保留；Windows新DLL关键3项及旧a709多入口/语音证据分别保留；Android既有视频画面与自然暂停通过 | Android API3完整Material及事件流已实体补验（同d98 ARM64 FFI，专用Profile，恢复Release）；全部接口组合及完整GUI范围仍待逐项追溯 |
 | 原视频与处理音轨 | **2026-10-20签收**：Windows实际视频+处理轨/原生长测，Android任务21真实视频课程、用户两句画面声音及Mode往返确认 | 已关闭；不外推所有设备或毫秒精度 |
 | TXT对齐后逐词/逐句播放 | 共享词时间/高亮和无据阅读降级已有控制回归 | 随原生TXT对齐后续补真实课程播放 |
 | 进度页真实事件/取消恢复 | **本次签收**：用户错误重放/正常重开/取消握手/FIFO实测，服务计数/SQLite交叉确认；与b114证据合并 | 已关闭；正式安装包升级另验 |
@@ -20,3 +20,5 @@
 本批证据：`native-contract-a709-20261020-01.json`、`android-a709-data-preserving-install-20261020-01.json`（均在validation/）。实际用户安装说明见仓库根GEEK_QUICKSTART.md；原生本机/TXT仍延期，不启动Python模型实验。
 
 最新补丁与两端实际更新：`queue-patch-d98d7b57-delivery-20261020-01.json`、`d98-data-preserving-install-20261020-01.json`。本批安装不增加检查点；真实云短课、Android完整桥接组合和长任务仍独立待验。
+
+2026-10-20 Android桥接补验：`validation/android-api3-bridge-device-20261020-01.json`；材料全字段/置信度、事件流/轮询及会话隔离实机通过，无真实厂商或模型，不新增检查点。
