@@ -325,6 +325,7 @@ fn cancel_queued_follower_then_manual_head_keeps_worker_live_without_redispatch(
     );
     assert_eq!(fixture.0.load(Ordering::SeqCst), 2);
     assert!(handle.runtime_notice().is_none());
+    assert!(handle.runtime_failure().is_none());
     runtime.shutdown().unwrap();
     assert!(runtime.shutdown_completed());
 
@@ -826,6 +827,22 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
         .unwrap()
         .unwrap_err();
     assert!(failure.contains("queue settlement could not be saved"));
+    let diagnostic = handle.runtime_failure().unwrap();
+    assert_eq!(diagnostic.code, "processing.queue_settlement_failed");
+    assert_eq!(
+        diagnostic.message,
+        "无法保存任务结算状态，原任务与已保存结果保留。"
+    );
+    let public = linewise_bootstrap::processing_api::command(&handle, r#"{"queue_snapshot":{}}"#)
+        .unwrap()
+        .unwrap();
+    let snapshot: serde_json::Value = serde_json::from_str(&public).unwrap();
+    assert_eq!(
+        snapshot["runtime_failure"],
+        serde_json::to_value(diagnostic).unwrap()
+    );
+    assert!(!public.contains("injected"));
+    assert!(!public.contains(path.to_string_lossy().as_ref()));
     assert!(!failure.contains("injected")); // No raw SQLite message.
     assert!(!failure.contains(path.to_string_lossy().as_ref()));
     assert_eq!(
@@ -851,6 +868,7 @@ fn storage_ack_failure_stops_consumption_and_reopen_replays_the_committed_busine
     assert_eq!(runtime.shutdown().unwrap_err(), failure);
     assert_eq!(runtime.shutdown().unwrap_err(), failure);
     assert!(runtime.shutdown_completed());
+    assert_eq!(handle.runtime_failure(), Some(diagnostic));
     sql.execute_batch("DROP TRIGGER fail_queue_ack").unwrap();
     let mut next = ProcessingRuntime::start(app(&path, provider.clone()), "two".into()).unwrap();
     let handle = next.handle();

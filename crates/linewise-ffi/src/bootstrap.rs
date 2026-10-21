@@ -861,6 +861,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(normal.get("runtime_notice"), Some(&serde_json::Value::Null));
+        assert_eq!(
+            normal.get("runtime_failure"),
+            Some(&serde_json::Value::Null)
+        );
         let request = ProcessSubtitleRequest {
             idempotency_key: "019a0000-0000-7000-8000-000000000953".into(),
             source: b"1\n00:00:00,000 --> 00:00:01,000\nControlled failure.\n".to_vec(),
@@ -879,6 +883,17 @@ mod tests {
             failed["runtime_notice"],
             "处理引擎已停止，原任务保留；请关闭并重新打开应用。"
         );
+        assert_eq!(
+            failed["runtime_failure"]["code"],
+            "processing.worker_exited"
+        );
+        assert_eq!(
+            failed["runtime_failure"]["message"],
+            "处理线程异常退出，原任务保留。"
+        );
+        assert!(!serde_json::to_string(&failed)
+            .unwrap()
+            .contains("controlled processing-worker failure"));
         assert!(!session()
             .lock()
             .await

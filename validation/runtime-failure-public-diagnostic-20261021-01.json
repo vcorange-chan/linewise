@@ -1,0 +1,256 @@
+{
+  "date": "2026-10-21",
+  "base_commit": "acb9075",
+  "status": "typed_runtime_failure_public_snapshot_and_thin_ui_scoped_regressions_passed_not_packaged",
+  "problem": "Fixed internal failure site was retained by Rust close/wait error but omitted from public queue status and replaced by generic UI close notice.",
+  "implementation": [
+    "13 typed internal queue stages plus worker unexpected/join exit; only static diagnostic code and message serialized.",
+    "Public run_next/resume and close/wait string compatibility retained; no string parsing or raw exception publishing.",
+    "One additive nullable runtime_failure field from shared processing_api for FFI/headless, no schema or generated bridge change.",
+    "UI forwards code/message; normal null or absent field clears it, snapshot read error and failed close/retry retain last observed diagnostic.",
+    "No new close query, IO, dispatch, timeout, forced exit, worker slot or queue state transition."
+  ],
+  "verification": {
+    "rust": [
+      {
+        "name": "bootstrap-runtime",
+        "arguments": [
+          "test",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--test",
+          "processing_runtime"
+        ],
+        "exit_code": 0,
+        "started_utc": "2026-10-21T04:22:51.3225705Z",
+        "ended_utc": "2026-10-21T04:23:42.6141611Z"
+      },
+      {
+        "name": "ffi-close-reopen",
+        "arguments": [
+          "test",
+          "-p",
+          "linewise_ffi",
+          "--lib",
+          "session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db"
+        ],
+        "exit_code": 0,
+        "started_utc": "2026-10-21T04:23:42.6476951Z",
+        "ended_utc": "2026-10-21T04:24:24.4542883Z"
+      },
+      {
+        "name": "strict-clippy",
+        "arguments": [
+          "clippy",
+          "-p",
+          "linewise-bootstrap",
+          "-p",
+          "linewise_ffi",
+          "--all-features",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "started_utc": "2026-10-21T04:24:24.493106Z",
+        "ended_utc": "2026-10-21T04:24:47.2319384Z"
+      },
+      {
+        "name": "queue-and-api",
+        "arguments": [
+          "test",
+          "-p",
+          "linewise-bootstrap",
+          "--all-features",
+          "--test",
+          "processing_queue",
+          "--test",
+          "processing_api"
+        ],
+        "exit_code": 0,
+        "started_utc": "2026-10-21T04:25:28.9623371Z",
+        "ended_utc": "2026-10-21T04:25:40.3067423Z"
+      }
+    ],
+    "rust_pass_counts": {
+      "bootstrap-runtime": 18,
+      "ffi-close-reopen": 1,
+      "queue-and-api": 12
+    },
+    "flutter": {
+      "actual_exit": 0,
+      "started_utc": "2026-10-21T04:23:52.4441699Z",
+      "finished_utc": "2026-10-21T04:24:06.8165604Z",
+      "test_actual_exit": 0,
+      "tests": {
+        "skipped": 0,
+        "failed": 0,
+        "passed": 54
+      },
+      "inputs_unchanged": true,
+      "inputs_after": [
+        {
+          "path": "lib/src/workspace/controller.dart",
+          "sha256": "8f7be797909588cde7da27ea50e636f528ea683753a400d459d84ebe67ff0a0c"
+        },
+        {
+          "path": "test/processing_queue_test.dart",
+          "sha256": "8f8dfc9f82c165461807de2ac2ecab3416b20c3dc3e3aa7f52b5785c3fdcaef0"
+        },
+        {
+          "path": "test/workspace_close_test.dart",
+          "sha256": "9e1b2f61edf5f7aff496ea054c3dc1ccaf05be81177765576ac75e6bb70122d5"
+        }
+      ]
+    },
+    "strict_clippy_actual_exit": 0,
+    "rustfmt_check_actual_exit": 0,
+    "diff_check_actual_exit": 0,
+    "distinct_scoped_tests_passed": 85
+  },
+  "evidence_scope": [
+    "Real private SQLite acknowledgement failure proves public settlement diagnostic, source-path and raw-SQL exclusion, retention after shutdown and existing no-redispatch recovery.",
+    "In-process FFI panic fixture proves normal null and fixed worker-exit diagnostic, panic payload exclusion and close/reopen contract.",
+    "Flutter widget/controller fixtures prove display, arbitrary future code forwarding and existing normal platform retry request; not a native OS launch or packaged-device test."
+  ],
+  "independent_review": "cancel_close_audit: no specific regression; original claim/settle/cancel/exit ordering and String boundary retained; no raw payload exposure, new IO or lock nesting.",
+  "first_attempts": [
+    {
+      "kind": "root_host_preflight",
+      "actual_exit": 1,
+      "tool_chunk": "a56e12",
+      "reason": "MSVC batch path quoting failed before Cargo; corrected driver only."
+    },
+    {
+      "kind": "intentional_UI_red",
+      "actual_exit": 1,
+      "tool_session": 85537,
+      "failed_tests": 3,
+      "reason": "New diagnostic assertions fail against old controller; no saved log path claimed."
+    },
+    {
+      "kind": "first_UI_analysis",
+      "actual_exit": 1,
+      "reason": "Four use_null_aware_elements style infos after tests already54/0; final SDK-style correction and recheck passed."
+    }
+  ],
+  "limitations": [
+    "Known diagnostic only while this UI has observed a successful snapshot; errors first arising inside close with no prior diagnostic still use generic notice.",
+    "No new diagnostic persistence or ability to recover historical lost failure sites.",
+    "Original formal-window hang root cause remains unproven. This batch is observability, not its root-cause fix.",
+    "No SDK package build/install, model, vendor request or formal user database access. Current installed Windows afb/Android fe unchanged.",
+    "After initial Rust checks only the existing ownership doc comment was moved back to its struct; executable code unchanged, then format and queue/API checks passed."
+  ],
+  "progress": {
+    "completed": 59,
+    "total": 65,
+    "human_listening": "5/5",
+    "new_checkpoints_closed": 0
+  },
+  "files": [
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "bytes": 49378,
+      "sha256": "9830fcc2bf24a7467e9c9815f68b976d50b41540e1a24c4784bc2fc9c64d7aa2"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "bytes": 32142,
+      "sha256": "016bbe6dca26b5c454cbccb785ef6b4ca54f4d1987d446133c89fcbff5ce7dc7"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "bytes": 6634,
+      "sha256": "d73b4264c50dc906df353dae51809da2f1f0bc38805a369a8b2c251d0bc140bd"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/processing_runtime.rs",
+      "bytes": 39867,
+      "sha256": "efd24e58cf1615e5d77d510b1f7dac0c0821bd769e9152879fb22d4630c37145"
+    },
+    {
+      "path": "crates/linewise-ffi/src/bootstrap.rs",
+      "bytes": 44380,
+      "sha256": "a432685b512b325b7383d1893f225afb7e7e5c4224bb3e886a09e1bbb6cf4637"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 46530,
+      "sha256": "8f7be797909588cde7da27ea50e636f528ea683753a400d459d84ebe67ff0a0c"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "bytes": 46983,
+      "sha256": "8f8dfc9f82c165461807de2ac2ecab3416b20c3dc3e3aa7f52b5785c3fdcaef0"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_close_test.dart",
+      "bytes": 31140,
+      "sha256": "9e1b2f61edf5f7aff496ea054c3dc1ccaf05be81177765576ac75e6bb70122d5"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "target/runtime-diagnostic-20261021-01/checks.json",
+      "bytes": 1418,
+      "sha256": "63c75a99161cc26e2a2077a358d3369448f44be8f2fb00f19a3b1d18a0336a7e"
+    },
+    {
+      "path": "target/runtime-diagnostic-20261021-01/bootstrap-runtime.log",
+      "bytes": 2622,
+      "sha256": "af6b79f1187b7cad374c740d53645f16b2026047c193af1769ba788a2ae6a91b"
+    },
+    {
+      "path": "target/runtime-diagnostic-20261021-01/queue-and-api.log",
+      "bytes": 1574,
+      "sha256": "a5d748ac089eb02f9d317eada8256566e3c8313ded0db1cb72424e5ebd1efc07"
+    },
+    {
+      "path": "target/runtime-diagnostic-20261021-01/ffi-close-reopen.log",
+      "bytes": 921,
+      "sha256": "6073ec0dde55d98c4735d8638305109a84367970022ea75dd850f73027d56414"
+    },
+    {
+      "path": "target/runtime-diagnostic-20261021-01/strict-clippy.log",
+      "bytes": 1124,
+      "sha256": "bbcb110eb3d41a39613948fb0c1365105290abcc2343c6fe4b6e5970d9e7ded5"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/final-checks.json",
+      "bytes": 731,
+      "sha256": "3eb564641da91bb7e1ad05a899604c2ddba96c32542ada92925923eaff1a84b8"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/tests-02.jsonl",
+      "bytes": 25655,
+      "sha256": "4740b76fad34abe67b92d341ff59bfc988cd9b2e0df09efb7968962076c22177"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/test-02-exit.json",
+      "bytes": 261,
+      "sha256": "1ff394397483728b62867251ffb5f472784f89e37e181c976a4a54f527f4fe5a"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/analyze-02.log",
+      "bytes": 99,
+      "sha256": "65169af7a6c802034ba890b2ddc8c7390eaca444a66d1b98e37af1d22315277f"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/analyze-exit.json",
+      "bytes": 550,
+      "sha256": "b993f7089b8051186168cf5112b891e4cf60ea5162478214506c7ed27ec892c4"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/analyze.log",
+      "bytes": 747,
+      "sha256": "9acff45696237be9a4ae71262acfdd2390f41075a51562c33b54100812456eea"
+    },
+    {
+      "path": "target/runtime-failure-ui-20261021-01/test-exit.json",
+      "bytes": 764,
+      "sha256": "7b4a2253888d0da3ed51627c72bb27b7d90b776bf5df2d3f34a6113b84ac14f7"
+    }
+  ]
+}

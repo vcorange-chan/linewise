@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **补齐固定故障阶段公开诊断，已验源码、未打包，59/65不加。** bootstrap内部WorkerFailure/RuntimeStopFailure类型化保留原String边界与错误Display；queue_snapshot新增可空runtime_failure{code,message}，仅固定无敏感值。薄壳原样展示，进度读失败与关闭/重试失败保留最近已观察诊断；不新增关闭查询/派发、数据库或超时，不推断业务权限。Rust运行时18/0、队列/API12/0、FFI关闭重开1/0，UI54/0/0、分析0及相关严格Clippy0；首次MSVC引号未入Cargo失败、UI先红3失败及分析4条风格info均保留，不称一次全绿。独立审查确认调度/结算/退出顺序不变。仅注释归属在首轮Rust检查后调整，随后格式及队列/API补检0。现成Windows afb/Android fe及用户资料未动；这不是旧正式整窗卡死根因修复，也不保证关闭前从未观察到的故障有诊断。见validation/runtime-failure-public-diagnostic-20261021-01.json。
+
 - **补齐剩余验收/NFR文档范围，59/65不加。** 依据既有ADR-CODEX-11及安全清洗裁定，同步07/09配对HTML、10/11：云版与下一版本机/TXT、未来12语种质量及商业服务目标分开，保留原阈值和历史估算；声音证据不足拒绝候选并保留原句原声，不再要求当前用户WhisperX/Python。本轮不改产品代码/模型/数据库/安装包，不跑SDK或厂商；两端实际安装和Windows用户三项确认前置到PROGRESS，SIX_PHASE按原65项更新。独立受控故障恢复已验，不据此宣布旧正式整窗卡死根因已定。文档对照与审查见validation/release-scope-nfr-acceptance-sync-20261021-01.json。
 
 - **受控worker故障完整Windows壳恢复已验，59/65不加。** 固定96616ee/当前EXE e5e及FFI1ea，仅私库完成确认触发器失败，实际native close错误定位queue settlement could not be saved；fatal后真实Settings/Progress组件仍可切，首次关闭显示失败并有重试按钮，重试实际OS0。去掉测试触发器，同EXE冷重开原Interrupted/后继Queued，点实际resume首项复用原业务/原件无新HTTP、后继完成，两个GUI+两peer均实际0、累计HTTP2且第二属于后继；九表旧行和原raw保留。两轮host原exit1照留：首次launcher/VM PID不同导致未进GUI；第二仅最终“整个完成收条表不变”误断言，独立离线补审证实新增second原UUID收条合法、first整行/result未变，不重跑窗口/SDK。见validation/windows-worker-fault-gui-recovery-20261021-01.json。非原正式整窗卡死复现/根因结论、不碰正式库或厂商模型，无强清/缩超时，四个进程全结束。

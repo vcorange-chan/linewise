@@ -1,6 +1,6 @@
 //! One owner joins its worker; cloneable handles never own that thread. Async
 //! result waits use notifications, not polling or blocking a bridge executor.
-use crate::processing_queue::{ProcessingCommand, ProcessingWorker, QueueIngress};
+use crate::processing_queue::{ProcessingCommand, ProcessingWorker, QueueIngress, WorkerFailure};
 use futures::{
     channel::oneshot,
     future::{Either, Shared},
@@ -27,10 +27,49 @@ use std::{
     time::Duration,
 };
 
+/// Stable public diagnostic, produced from typed internal failure sites only.
+#[derive(Clone, Copy, Debug, serde::Serialize, PartialEq, Eq)]
+pub struct RuntimeFailure {
+    pub code: &'static str,
+    pub message: &'static str,
+}
+#[derive(Clone, Copy, Debug)]
+enum RuntimeStopFailure {
+    RunReady(WorkerFailure),
+    UnexpectedExit,
+    ThreadFailed,
+}
+impl RuntimeStopFailure {
+    fn public(self) -> RuntimeFailure {
+        match self {
+            Self::RunReady(error) => {
+                let (_, code, message) = error.diagnostic();
+                RuntimeFailure { code, message }
+            }
+            Self::UnexpectedExit | Self::ThreadFailed => RuntimeFailure {
+                code: "processing.worker_exited",
+                message: "处理线程异常退出，原任务保留。",
+            },
+        }
+    }
+}
+impl std::fmt::Display for RuntimeStopFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RunReady(error) => write!(
+                f,
+                "processing worker stopped after a storage or ownership failure: {error}"
+            ),
+            Self::UnexpectedExit => f.write_str("processing worker exited unexpectedly"),
+            Self::ThreadFailed => f.write_str("processing worker thread failed"),
+        }
+    }
+}
+
 struct Control {
     stopping: bool,
     ready: bool,
-    error: Option<String>,
+    error: Option<RuntimeStopFailure>,
     epoch: u64,
     publication: u64,
     serial: u64,
@@ -64,7 +103,7 @@ struct SharedState {
 }
 fn running(control: &Control) -> Result<(), String> {
     if let Some(error) = &control.error {
-        return Err(error.clone());
+        return Err(error.to_string());
     }
     if control.stopping {
         return Err("processing runtime has stopped".into());
@@ -99,7 +138,7 @@ fn notify(shared: &SharedState, control: &mut Control) {
     }
     shared.wake.notify_all();
 }
-fn stop(shared: &SharedState, error: Option<String>) {
+fn stop(shared: &SharedState, error: Option<RuntimeStopFailure>) {
     #[cfg(feature = "factory-http")]
     shared.dictation.close();
     let mut control = shared.control.lock().unwrap_or_else(|p| p.into_inner());
@@ -215,10 +254,7 @@ impl ProcessingRuntime {
         stop(&self.handle.shared, None);
         if let Some(thread) = self.thread.take() {
             if thread.join().is_err() {
-                stop(
-                    &self.handle.shared,
-                    Some("processing worker thread failed".into()),
-                );
+                stop(&self.handle.shared, Some(RuntimeStopFailure::ThreadFailed));
             }
         }
         let mut control = self
@@ -236,7 +272,7 @@ impl ProcessingRuntime {
                 .unwrap_or_else(|p| p.into_inner());
         }
         let result = match &control.error {
-            Some(error) => Err(error.clone()),
+            Some(error) => Err(error.to_string()),
             None => Ok(()),
         };
         drop(control);
@@ -307,15 +343,9 @@ fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
             }
             Err(error) => {
                 drop(control);
-                // run_ready returns fixed internal stage messages, never provider
-                // payloads or credentials. Keep that site for close/wait diagnostics;
-                // runtime_notice still presents the existing user-facing message.
-                stop(
-                    &shared,
-                    Some(format!(
-                        "processing worker stopped after a storage or ownership failure: {error}"
-                    )),
-                );
+                // Typed fixed stages are shared by public diagnostics and the
+                // existing close/wait error; never expose underlying error text.
+                stop(&shared, Some(RuntimeStopFailure::RunReady(error)));
                 break;
             }
         }
@@ -329,10 +359,7 @@ struct WorkerExit {
 impl Drop for WorkerExit {
     fn drop(&mut self) {
         if !self.normal {
-            stop(
-                &self.shared,
-                Some("processing worker exited unexpectedly".into()),
-            );
+            stop(&self.shared, Some(RuntimeStopFailure::UnexpectedExit));
         }
     }
 }
@@ -484,6 +511,15 @@ impl ProcessingHandle {
         } else {
             None
         }
+    }
+    /// Available even after stopping; normal shutdown does not erase a failure.
+    pub fn runtime_failure(&self) -> Option<RuntimeFailure> {
+        self.shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .error
+            .map(RuntimeStopFailure::public)
     }
     pub fn snapshot(&self) -> Result<QueueSnapshot, String> {
         self.shared

@@ -725,7 +725,20 @@ void main() {
       await tester.runAsync(() async {
         await controller.start();
         await controller.refresh();
+        api.queryBody = (_) async => {
+          'jobs': <dynamic>[],
+          'queue_depth': 0,
+          'runtime_notice': '处理引擎已停止，原任务保留。',
+          'runtime_failure': {
+            'code': 'runtime.fixture_future_code',
+            'message': '保存队列结果失败。',
+          },
+        };
+        await controller.refreshProcessing();
+        api.queryBody = (_) async => throw StateError('private SQL/path/key');
+        await controller.refreshProcessing();
       });
+      final queriesBeforeClose = api.queries.length;
       final bridge = BridgeController(
         handshake: () async => throw StateError('synthetic offline'),
       );
@@ -751,6 +764,10 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(controller.notice, contains('保存队列结果失败。'));
+      expect(controller.notice, contains('诊断码：runtime.fixture_future_code'));
+      expect(controller.notice, isNot(contains('private SQL/path/key')));
+      expect(api.queries.length, queriesBeforeClose);
       expect(
         find.descendant(
           of: closePanel,
@@ -777,13 +794,30 @@ void main() {
         );
       };
       addTearDown(() => binding.requestExit = null);
-      api.closeBody = () async {};
+      final queriesBeforeRetry = api.queries.length;
       await tester.tap(find.byKey(const ValueKey('retry-workspace-close')));
       await _advanceExit(tester);
       expect(exitRequests, 1);
       expect(retry, isNotNull);
+      expect(await _receiveExit(tester, retry!), {'response': 'cancel'});
+      await tester.pump();
+      expect(controller.notice, contains('保存队列结果失败。'));
+      expect(controller.notice, contains('诊断码：runtime.fixture_future_code'));
+      expect(
+        find.descendant(
+          of: closePanel,
+          matching: find.text(controller.notice!),
+        ),
+        findsOneWidget,
+      );
+      expect(api.queries.length, queriesBeforeRetry);
+      api.closeBody = () async {};
+      await tester.tap(find.byKey(const ValueKey('retry-workspace-close')));
+      await _advanceExit(tester);
+      expect(exitRequests, 2);
       expect(await _receiveExit(tester, retry!), {'response': 'exit'});
-      expect(api.closes, 2);
+      expect(api.closes, 3);
+      expect(api.queries.length, queriesBeforeRetry);
       expect(api.writes, isEmpty);
       await tester.pumpWidget(const SizedBox());
       controller.dispose();

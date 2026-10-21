@@ -82,6 +82,7 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> processingJobs = [];
   int queueDepth = 0;
   String? queueNotice;
+  String? runtimeFailureNotice;
   Map<String, dynamic>? queueBlocker;
   String? lastSubmittedJobId;
   final Set<String> queueActionsInFlight = {};
@@ -360,17 +361,30 @@ class WorkspaceController extends ChangeNotifier {
       if (_disposed || epoch != _queueEpoch) return;
       final projection = jsonEncode(value);
       final runtimeNotice = value['runtime_notice'] as String?;
-      if (projection == _queueProjection && queueNotice == runtimeNotice) {
+      final failure = value['runtime_failure'] as Map?;
+      final failureNotice = failure == null
+          ? null
+          : '${failure['message'] as String}\n诊断码：${failure['code'] as String}';
+      final notices = [?runtimeNotice, ?failureNotice];
+      final projectedNotice = notices.isEmpty ? null : notices.join('\n');
+      final jobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
+      final depth = (value['queue_depth'] as num).toInt();
+      final blocker = (value['blocked_by'] as Map?)?.cast<String, dynamic>();
+      if (projection == _queueProjection && queueNotice == projectedNotice) {
         return;
       }
       _queueProjection = projection;
-      processingJobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
-      queueDepth = (value['queue_depth'] as num).toInt();
-      queueNotice = runtimeNotice;
-      queueBlocker = (value['blocked_by'] as Map?)?.cast<String, dynamic>();
+      processingJobs = jobs;
+      queueDepth = depth;
+      runtimeFailureNotice = failureNotice;
+      queueNotice = projectedNotice;
+      queueBlocker = blocker;
     } catch (_) {
       if (_disposed || epoch != _queueEpoch) return;
-      queueNotice = '处理进度暂时无法读取，原任务保留。请刷新查看。';
+      queueNotice = [
+        '处理进度暂时无法读取，原任务保留。请刷新查看。',
+        ?runtimeFailureNotice,
+      ].join('\n');
     } finally {
       _queueReadsInFlight--;
     }
@@ -1346,7 +1360,10 @@ class WorkspaceController extends ChangeNotifier {
       }
     } catch (_) {
       _closeFuture = null;
-      notice = '关闭尚未完成，窗口已保留；原任务不会重新派发，请稍后重试关闭。';
+      notice = [
+        '关闭尚未完成，窗口已保留；原任务不会重新派发，请稍后重试关闭。',
+        ?runtimeFailureNotice,
+      ].join('\n');
       _notify();
       rethrow;
     }
