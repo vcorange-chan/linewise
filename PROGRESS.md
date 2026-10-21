@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-21 日志与无语音提示补丁源码已验、尚未打包：两端共用本地有界JSONL、设置页主动查看/导出、厂商结构字段与本地UUID分开，日志异常不改变业务结果；asr.no_transcript普通提示且保留输入，默认极客详情保留，未来友好展示参数共用。相关定向回归与全app分析通过；不新增厂商请求/模型/正式库操作，不代表旧卡死根因已定。用户确认产品名Linewise及官方仓库，本地origin核同，GitHub当前私有，未改远端或可见性。当前59/65、人工5/5与现成3cfe6db0包不变；见validation/client-runtime-log-source-20261021-01.json。
+
 > 2026-10-21 固定3cfe6db0两端诊断补丁已构建核验并交付，尚未覆盖安装；复用85项相关回归，新包实际DLL桥接1项通过，Android双ABI/16KiB/同开发签名通过。新EXE仅两处时间戳变化，不称新完整GUI或真机验收。现有已验安装afb/fe保留，原6项未关，总59/65（90.8%）、人工5/5不变。运行日志与商业版友好提示为下一补丁；见validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json。
 
 > 2026-10-21 故障阶段公开诊断源码已补，尚未打包，59/65不加。Rust以固定类型输出runtime_failure码与说明，进度和关闭失败界面保留最近已观察诊断；运行时18、队列/API12、FFI1及界面54共85项相关回归通过，分析/严格Clippy0。现装Windows afb/Android fe不变；本轮不证明旧卡死根因或新增实机验收。见validation/runtime-failure-public-diagnostic-20261021-01.json。

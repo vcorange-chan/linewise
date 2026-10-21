@@ -143,6 +143,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _importingModel = false;
   bool _savingSettings = false;
   String? _saveNotice;
+  bool _runtimeLogBusy = false;
+  String? _runtimeLogNotice;
   WorkspaceController? _availabilityWorkspace;
   bool _presetsRequested = false;
   List<Map<String, dynamic>> _servicePresets = [];
@@ -310,6 +312,64 @@ class _SettingsPageState extends State<SettingsPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openRuntimeLog(
+    WorkspaceController workspace, {
+    required bool export,
+  }) async {
+    if (_runtimeLogBusy) return;
+    setState(() {
+      _runtimeLogBusy = true;
+      _runtimeLogNotice = null;
+    });
+    try {
+      final contents = await workspace.readRuntimeLog();
+      if (!mounted) return;
+      if (contents == null) {
+        setState(() => _runtimeLogNotice = '运行日志暂时无法读取，请稍后重试。');
+        return;
+      }
+      if (export) {
+        final destination = await saveRuntimeLogToUser(contents);
+        if (!mounted) return;
+        setState(
+          () => _runtimeLogNotice = destination == null
+              ? '已取消导出。'
+              : '运行日志已保存到所选位置。',
+        );
+      } else {
+        final lines = contents.trimRight().split('\n');
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('运行日志'),
+            content: SizedBox(
+              width: 640,
+              height: MediaQuery.sizeOf(context).height * 0.45,
+              child: contents.isEmpty
+                  ? const Text('暂时没有运行记录。')
+                  : ListView.builder(
+                      key: const ValueKey('runtime-log-contents'),
+                      itemCount: lines.length,
+                      itemBuilder: (context, index) =>
+                          SelectableText(lines[index]),
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('关闭'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _runtimeLogNotice = '运行日志未能导出，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _runtimeLogBusy = false);
+    }
   }
 
   Future<void> _loadServicePresets(ServiceModelDiscovery discovery) async {
@@ -1233,17 +1293,22 @@ class _SettingsPageState extends State<SettingsPage> {
                     'available' => '检查通过',
                     'failed' => '检查失败',
                     _ => '尚未验证',
-                  }}：${result['message'] ?? ''}',
+                  }}：${workspace?.technicalDetails == false ? switch (result['status']) {
+                          'available' => '配置服务已响应。',
+                          'failed' => '服务验证失败，请检查设置后重试。',
+                          _ => '服务尚未验证。',
+                        } : result['message'] ?? ''}',
                 ),
-                Text(
-                  [
-                    if (result['code'] case final String code) code,
-                    if (result['http_status'] case final num status)
-                      'HTTP $status',
-                    if (result['provider_code'] case final String code) code,
-                    if (result['request_id'] case final String id) '请求编号 $id',
-                  ].join(' · '),
-                ),
+                if (workspace?.technicalDetails != false)
+                  Text(
+                    [
+                      if (result['code'] case final String code) code,
+                      if (result['http_status'] case final num status)
+                        'HTTP $status',
+                      if (result['provider_code'] case final String code) code,
+                      if (result['request_id'] case final String id) '请求编号 $id',
+                    ].join(' · '),
+                  ),
               ],
             ),
           ),
@@ -1262,6 +1327,35 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),
         const Text('无账号、无云同步。导入文件、课程、听写和复习记录仅保存在这台设备。'),
+        const SizedBox(height: 12),
+        const Text('运行日志保存在本机，供排查问题；仅在你选择导出时保存到指定位置。'),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('view-runtime-log'),
+              onPressed:
+                  workspace?.runtimeLog.enabled == true && !_runtimeLogBusy
+                  ? () => _openRuntimeLog(workspace!, export: false)
+                  : null,
+              icon: const Icon(Icons.article_outlined),
+              label: const Text('查看运行日志'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('export-runtime-log'),
+              onPressed:
+                  workspace?.runtimeLog.enabled == true && !_runtimeLogBusy
+                  ? () => _openRuntimeLog(workspace!, export: true)
+                  : null,
+              icon: const Icon(Icons.download_outlined),
+              label: const Text('导出运行日志'),
+            ),
+          ],
+        ),
+        if (_runtimeLogBusy) const Text('正在读取运行日志…'),
+        if (_runtimeLogNotice case final message?)
+          Text(message, key: const ValueKey('runtime-log-notice')),
       ],
     );
   }

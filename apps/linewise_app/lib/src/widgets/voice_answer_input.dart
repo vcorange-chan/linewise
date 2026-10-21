@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../workspace/client_runtime_log.dart';
 import '../workspace/realtime_dictation.dart';
 
 class VoiceAnswerInput extends StatefulWidget {
@@ -14,12 +15,16 @@ class VoiceAnswerInput extends StatefulWidget {
     this.enabled = true,
     this.recorder,
     this.onActiveChanged,
+    this.runtimeLog = const NoopClientRuntimeLog(),
+    this.technicalDetails = true,
   });
   final TextEditingController controller;
   final RealtimeDictationApi? api;
   final bool enabled;
   final DictationRecorder? recorder;
   final ValueChanged<bool>? onActiveChanged;
+  final ClientRuntimeLog runtimeLog;
+  final bool technicalDetails;
 
   @override
   State<VoiceAnswerInput> createState() => _VoiceAnswerInputState();
@@ -49,6 +54,8 @@ class _VoiceAnswerInputState extends State<VoiceAnswerInput>
     _dictation = RealtimeDictation(
       api: api,
       recorder: widget.recorder ?? NativeDictationRecorder(),
+      runtimeLog: widget.runtimeLog,
+      technicalDetails: widget.technicalDetails,
     )..addListener(_updated);
   }
 
@@ -59,7 +66,10 @@ class _VoiceAnswerInputState extends State<VoiceAnswerInput>
       oldWidget.controller.removeListener(_edited);
       widget.controller.addListener(_edited);
     }
-    if (oldWidget.api != widget.api || oldWidget.recorder != widget.recorder) {
+    if (oldWidget.api != widget.api ||
+        oldWidget.recorder != widget.recorder ||
+        oldWidget.runtimeLog != widget.runtimeLog ||
+        oldWidget.technicalDetails != widget.technicalDetails) {
       _dictation?.removeListener(_updated);
       _dictation?.dispose();
       _dictation = null;
@@ -194,6 +204,13 @@ class _VoiceAnswerInputState extends State<VoiceAnswerInput>
               setState(() {});
             },
             child: const Text('采用识别文字'),
+          ),
+        ],
+        if (dictation?.feedback case final feedback?) ...[
+          const SizedBox(height: 6),
+          Semantics(
+            liveRegion: true,
+            child: Text(feedback, key: const ValueKey('dictation-feedback')),
           ),
         ],
         if (dictation?.error case final error?) ...[

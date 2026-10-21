@@ -30,6 +30,7 @@ import 'settings_store.dart';
 import 'realtime_dictation.dart';
 import 'media_configuration_failure.dart';
 import 'service_availability.dart';
+import 'client_runtime_log.dart';
 
 const _uuid = Uuid();
 const _secure = FlutterSecureStorage();
@@ -606,7 +607,9 @@ class NativeWorkspaceApi
   }
 }
 
-Future<WorkspaceController> createLocalWorkspace() async {
+Future<WorkspaceController> createLocalWorkspace({
+  bool technicalDetails = true,
+}) async {
   final support = await getApplicationSupportDirectory();
   final root = await Directory('${support.path}/workspace')
       .create(recursive: true);
@@ -621,6 +624,8 @@ Future<WorkspaceController> createLocalWorkspace() async {
     api: api,
     queueProcessing: Platform.isWindows || Platform.isAndroid,
     cancelCurrent: api.cancel,
+    runtimeLog: FileClientRuntimeLog(Directory('${root.path}/logs')),
+    technicalDetails: technicalDetails,
     root: root,
     device: output,
     outbox: RequestOutbox(Directory('${root.path}/outbox'), newId: _uuid.v7),
@@ -749,6 +754,14 @@ Future<Uri?> saveCourseToUser(WorkspaceController workspace) async {
     dialogTitle: '保存课程',
   );
 }
+
+/// The user explicitly chooses the destination; no log is uploaded.
+Future<Uri?> saveRuntimeLogToUser(String contents) => FilePicker.saveFile(
+  fileName: 'linewise-runtime-log.jsonl',
+  bytes: Uint8List.fromList(utf8.encode(contents)),
+  mimeType: 'text/plain',
+  dialogTitle: '导出运行日志',
+);
 
 const _playbackTraceEnabled = bool.fromEnvironment('OMP_PLAYBACK_TRACE');
 

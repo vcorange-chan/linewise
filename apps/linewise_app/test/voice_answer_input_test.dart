@@ -4,7 +4,78 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/widgets/voice_answer_input.dart';
+import 'package:linewise_app/src/workspace/client_runtime_log.dart';
 import 'package:linewise_app/src/workspace/realtime_dictation.dart';
+
+class _Log implements ClientRuntimeLog {
+  final events =
+      <
+        ({
+          ClientLogEvent event,
+          String? code,
+          String? requestId,
+          int? httpStatus,
+          String? vendorRequestId,
+          String? vendorCode,
+          int? wsCloseCode,
+          String? wsMessageType,
+        })
+      >[];
+
+  @override
+  bool get enabled => true;
+  @override
+  void record(
+    ClientLogEvent event, {
+    String? code,
+    String? requestId,
+    int? httpStatus,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    events.add((
+      event: event,
+      code: code,
+      requestId: requestId,
+      httpStatus: httpStatus,
+      vendorRequestId: vendorRequestId,
+      vendorCode: vendorCode,
+      wsCloseCode: wsCloseCode,
+      wsMessageType: wsMessageType,
+    ));
+  }
+
+  @override
+  Future<String> read() async => '';
+}
+
+class _ThrowingLog extends _Log {
+  @override
+  void record(
+    ClientLogEvent event, {
+    String? code,
+    String? requestId,
+    int? httpStatus,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    super.record(
+      event,
+      code: code,
+      requestId: requestId,
+      httpStatus: httpStatus,
+      vendorRequestId: vendorRequestId,
+      vendorCode: vendorCode,
+      wsCloseCode: wsCloseCode,
+      wsMessageType: wsMessageType,
+    );
+    throw StateError('private log sink failure');
+  }
+}
 
 class _Recorder implements DictationRecorder {
   // A native recording stream has an asynchronous cancellation receipt. Model
@@ -50,6 +121,7 @@ class _Api implements RealtimeDictationApi {
   int audioAtFinish = -1;
   Completer<List<Map<String, dynamic>>>? pendingEvents;
   Object? startFailure;
+  Object? finishFailure;
 
   @override
   Future<String> startDictation() async {
@@ -67,6 +139,7 @@ class _Api implements RealtimeDictationApi {
   Future<void> finishDictation(String id) async {
     finishes++;
     audioAtFinish = audio.length;
+    if (finishFailure case final Object failure) throw failure;
   }
 
   @override
@@ -88,11 +161,19 @@ Future<void> _show(
   WidgetTester tester,
   TextEditingController input,
   _Api api,
-  _Recorder recorder,
-) => tester.pumpWidget(
+  _Recorder recorder, {
+  ClientRuntimeLog runtimeLog = const NoopClientRuntimeLog(),
+  bool technicalDetails = true,
+}) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
-      body: VoiceAnswerInput(controller: input, api: api, recorder: recorder),
+      body: VoiceAnswerInput(
+        controller: input,
+        api: api,
+        recorder: recorder,
+        runtimeLog: runtimeLog,
+        technicalDetails: technicalDetails,
+      ),
     ),
   ),
 );
@@ -142,6 +223,289 @@ Future<void> _deliverPcm(
 }
 
 void main() {
+  testWidgets('vendor request and WS fields are logged without a local UUID', (
+    tester,
+  ) async {
+    final input = TextEditingController(text: 'typed answer');
+    final api = _Api();
+    final recorder = _Recorder();
+    final log = _Log();
+    await _show(tester, input, api, recorder, runtimeLog: log);
+    await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+    await tester.pump();
+    api.events.add({
+      'seq': 1,
+      'kind': 'failed',
+      'code': '45000081',
+      'message': 'Public vendor reason',
+      'request_id': '20261020103723DF21CC25CDF2F89D06F7',
+      'ws_message_type': '15',
+      'ws_close_code': 1008,
+    });
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    final failure = log.events.singleWhere(
+      (entry) => entry.event == ClientLogEvent.recordingFailed,
+    );
+    expect(failure.requestId, isNull);
+    expect(failure.vendorRequestId, '20261020103723DF21CC25CDF2F89D06F7');
+    expect(failure.vendorCode, '45000081');
+    expect(failure.wsCloseCode, 1008);
+    expect(failure.wsMessageType, '15');
+    expect(failure.httpStatus, isNull);
+    expect(input.text, 'typed answer');
+    expect(api.cancels, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    input.dispose();
+  });
+
+  testWidgets(
+    'throwing log cannot interrupt recording, stop or failed cleanup',
+    (tester) async {
+      for (final scenario in [
+        (stopFirst: true, code: 'asr.no_transcript'),
+        (stopFirst: false, code: 'asr.no_transcript'),
+        (stopFirst: false, code: 'asr.unavailable'),
+      ]) {
+        final input = TextEditingController(text: 'typed answer');
+        final api = _Api();
+        final recorder = _Recorder();
+        final log = _ThrowingLog();
+        await _show(tester, input, api, recorder, runtimeLog: log);
+        await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+        await tester.pump();
+        expect(find.byIcon(Icons.stop), findsOneWidget);
+        expect(recorder.starts, 1);
+        if (scenario.stopFirst) {
+          await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+          await tester.pump();
+          expect(api.finishes, 1);
+          expect(find.text('录音已停止，正在接收文字…'), findsOneWidget);
+        }
+        api.events.add({
+          'seq': 1,
+          'kind': 'failed',
+          'code': scenario.code,
+          'message': 'Public service failure',
+        });
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump();
+        final noTranscript = scenario.code == 'asr.no_transcript';
+        expect(
+          find.byKey(const ValueKey('dictation-feedback')),
+          noTranscript ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('dictation-error')),
+          noTranscript ? findsNothing : findsOneWidget,
+        );
+        expect(find.textContaining('private log sink failure'), findsNothing);
+        expect(input.text, 'typed answer');
+        expect(api.cancels, 1);
+        expect(recorder.stopped, isTrue);
+        expect(find.byIcon(Icons.mic), findsOneWidget);
+        expect(log.events.length, 3);
+        expect(
+          log.events.where(
+            (entry) => entry.event == ClientLogEvent.recordingStopped,
+          ),
+          hasLength(1),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        expect(recorder.disposed, isTrue);
+        input.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'no transcript is ordinary feedback and preserves current input',
+    (tester) async {
+      final input = TextEditingController(text: 'typed answer');
+      final api = _Api();
+      final recorder = _Recorder();
+      final log = _Log();
+      await _show(tester, input, api, recorder, runtimeLog: log);
+      await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('dictation-input')),
+        'my current correction',
+      );
+      api.events.add({
+        'seq': 1,
+        'kind': 'failed',
+        'code': 'asr.no_transcript',
+        'message': 'Vendor detail must not be shown as an error',
+      });
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump();
+      final feedback = find.byKey(const ValueKey('dictation-feedback'));
+      expect(tester.widget<Text>(feedback).data, '未识别到语音，可重新录音；当前输入已保留。');
+      expect(tester.widget<Text>(feedback).style, isNull);
+      expect(
+        tester
+            .widget<Semantics>(
+              find
+                  .ancestor(of: feedback, matching: find.byType(Semantics))
+                  .first,
+            )
+            .properties
+            .liveRegion,
+        isTrue,
+      );
+      expect(find.byKey(const ValueKey('dictation-error')), findsNothing);
+      expect(find.textContaining('Vendor detail'), findsNothing);
+      expect(input.text, 'my current correction');
+      expect(api.cancels, 1);
+      expect(recorder.stopped, isTrue);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('dictation-microphone')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(log.events.map((entry) => entry.event), [
+        ClientLogEvent.recordingStarted,
+        ClientLogEvent.noTranscript,
+        ClientLogEvent.recordingStopped,
+      ]);
+      expect(log.events[1].code, 'asr.no_transcript');
+      expect(log.events.every((entry) => entry.requestId == null), isTrue);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(
+        log.events.length,
+        3,
+        reason: 'Teardown must not log a second stop',
+      );
+      input.dispose();
+    },
+  );
+
+  testWidgets('no transcript exception after stop preserves typed answer', (
+    tester,
+  ) async {
+    final input = TextEditingController(text: 'typed answer');
+    final api = _Api()
+      ..finishFailure = const RealtimeDictationFailure(
+        'asr.no_transcript',
+        'Provider raw exception detail',
+      );
+    final recorder = _Recorder();
+    final log = _Log();
+    await _show(tester, input, api, recorder, runtimeLog: log);
+    await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('dictation-feedback')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dictation-error')), findsNothing);
+    expect(find.textContaining('Provider raw'), findsNothing);
+    expect(input.text, 'typed answer');
+    expect(api.finishes, 1);
+    expect(api.cancels, 1);
+    expect(log.events.map((entry) => entry.event), [
+      ClientLogEvent.recordingStarted,
+      ClientLogEvent.recordingStopped,
+      ClientLogEvent.noTranscript,
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    input.dispose();
+  });
+
+  testWidgets(
+    'presentation without technical details hides provider failures',
+    (tester) async {
+      for (final startFailure in [false, true]) {
+        final input = TextEditingController(text: 'typed answer');
+        final api = _Api();
+        if (startFailure) {
+          api.startFailure = const RealtimeDictationFailure(
+            'asr.authentication',
+            'Provider raw detail',
+          );
+        }
+        final recorder = _Recorder();
+        final log = _Log();
+        await _show(
+          tester,
+          input,
+          api,
+          recorder,
+          runtimeLog: log,
+          technicalDetails: false,
+        );
+        await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+        await tester.pump();
+        if (!startFailure) {
+          api.events.add({
+            'seq': 1,
+            'kind': 'failed',
+            'code': 'asr.authentication',
+            'message': 'Provider raw detail',
+            'http_status': 401,
+            'request_id': 'fbe6e29c-571d-49da-a04e-658b342b4cce',
+          });
+          await tester.pump(const Duration(milliseconds: 150));
+          await tester.pump();
+        }
+        expect(find.text('录音或语音服务未完成，请检查麦克风及服务设置后重试。'), findsOneWidget);
+        expect(find.textContaining('Provider raw'), findsNothing);
+        expect(find.textContaining('asr.authentication'), findsNothing);
+        expect(find.textContaining('401'), findsNothing);
+        expect(find.textContaining('服务请求编号'), findsNothing);
+        expect(input.text, 'typed answer');
+        final failure = log.events.singleWhere(
+          (entry) => entry.event == ClientLogEvent.recordingFailed,
+        );
+        expect(failure.code, 'asr.authentication');
+        expect(failure.httpStatus, startFailure ? null : 401);
+        expect(failure.requestId, isNull);
+        expect(
+          failure.vendorRequestId,
+          startFailure ? null : 'fbe6e29c-571d-49da-a04e-658b342b4cce',
+        );
+        expect(failure.vendorCode, startFailure ? null : 'asr.authentication');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        input.dispose();
+      }
+    },
+  );
+
+  testWidgets('empty completed event retains existing completion semantics', (
+    tester,
+  ) async {
+    final input = TextEditingController(text: 'typed answer');
+    final api = _Api();
+    final recorder = _Recorder();
+    final log = _Log();
+    await _show(tester, input, api, recorder, runtimeLog: log);
+    await tester.tap(find.byKey(const ValueKey('dictation-microphone')));
+    await tester.pump();
+    api.events.add({'seq': 1, 'kind': 'completed', 'text': ''});
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    expect(input.text, 'typed answer');
+    expect(api.cancels, 1);
+    expect(find.byKey(const ValueKey('dictation-feedback')), findsNothing);
+    expect(find.byKey(const ValueKey('dictation-error')), findsNothing);
+    expect(log.events.map((entry) => entry.event), [
+      ClientLogEvent.recordingStarted,
+      ClientLogEvent.recordingStopped,
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    input.dispose();
+  });
+
   testWidgets(
     'waveform below the answer responds only to real PCM and hides on stop',
     (tester) async {
@@ -379,6 +743,12 @@ void main() {
           code: 'legacy_error',
           message: 'Original reason',
           expected: 'legacy_error: Original reason',
+        ),
+        (
+          fields: <String, dynamic>{},
+          code: 'asr.no_transcript_detail',
+          message: 'Original reason',
+          expected: 'asr.no_transcript_detail: Original reason',
         ),
       ];
       for (final scenario in cases) {

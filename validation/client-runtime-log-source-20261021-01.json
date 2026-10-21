@@ -1,0 +1,529 @@
+{
+  "status": "source_implemented_targeted_verified_not_packaged_or_installed",
+  "date": "2026-10-21",
+  "product": "Linewise",
+  "repository": "https://github.com/vcorange-chan/linewise",
+  "progress_unchanged": "59/65",
+  "human_listening_unchanged": "5/5",
+  "modules": {
+    "status": "passed",
+    "actual_exit": 0,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "test_count": 14,
+    "recorded_utc": "2026-10-21T05:13:56.2472340Z",
+    "source": {
+      "path": "D:/Projects/Linewise/apps/linewise_app/lib/src/workspace/client_runtime_log.dart",
+      "sha256": "ebb1acde559747ee260558046a062cef675b564d00b4c50c24c384f4b73e6925"
+    },
+    "test": {
+      "path": "D:/Projects/Linewise/apps/linewise_app/test/client_runtime_log_test.dart",
+      "sha256": "b8840303f809911e9e86c03816e71ae5d179e4fc5d72ef72cac4f0a22fe9c433"
+    },
+    "final_test_log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-05.jsonl",
+    "final_test_log_sha256": "cb8d08c26eace75ff8b4dd3b5d5b0e9ec7d31d2837377fe45a10fdab9380e4d3",
+    "analyze_actual_exit": 0,
+    "format_actual_exit": 0,
+    "final_source_checks": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\source-checks-05.json",
+    "rounds": [
+      {
+        "log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-01.jsonl",
+        "actual_exit": 0,
+        "passed": 10,
+        "failed": 0,
+        "round": "01",
+        "skipped": 0,
+        "log_sha256": "4871914be44c42b751bcf0bfef9a6d4db1aac196f968f4c222c66308068195cb",
+        "exit_receipt": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-01-exit.json",
+        "scope": "entire log single-file suite"
+      },
+      {
+        "log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-02.jsonl",
+        "actual_exit": 0,
+        "passed": 13,
+        "failed": 0,
+        "round": "02",
+        "skipped": 0,
+        "log_sha256": "7a467fc23f5685674a396e87a31a6225b3e397e888aec2ff7523c5d6a5855fa6",
+        "exit_receipt": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-02-exit.json",
+        "scope": "entire log single-file suite"
+      },
+      {
+        "log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-03.jsonl",
+        "actual_exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "round": "03",
+        "skipped": 0,
+        "log_sha256": "bc3a19c6c595274b20e5ac7fe5d261e8af05d86c0ae0f04e4d5f21459e90e2da",
+        "exit_receipt": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-03-exit.json",
+        "scope": "entire log single-file suite"
+      },
+      {
+        "log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-04.jsonl",
+        "actual_exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "round": "04",
+        "skipped": 0,
+        "log_sha256": "140dd3419b15ba15407b731ae68be1037fb2cd5f0ef7461f15234cc8115faa84",
+        "exit_receipt": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\source-checks-04.json",
+        "scope": "one modified metadata/event mapping case"
+      },
+      {
+        "log": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-05.jsonl",
+        "actual_exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "round": "05",
+        "skipped": 0,
+        "log_sha256": "cb8d08c26eace75ff8b4dd3b5d5b0e9ec7d31d2837377fe45a10fdab9380e4d3",
+        "exit_receipt": "D:\\Projects\\Linewise\\target\\client-runtime-log-20261021-01\\test-05-exit.json",
+        "scope": "entire log single-file suite"
+      }
+    ],
+    "final_contract": [
+      "17 fixed events including serviceCheckFailed/service_check_failed/error",
+      "code: bounded program namespace including service_check or explicit existing Rust queue codes",
+      "request_id UUID only; vendor_request_id UUID or16..64hex separate",
+      "vendor_code numeric1..12 or fixed known token; ws_message_type known token or0..15; ws_close_code1000..4999",
+      "No message/map/credential/content/path exception payload fields",
+      "record asynchronous serialized bounded best-effort; read serialized snapshot with fixed failure; no permanent open handles"
+    ],
+    "scope": "Only log module and its test changed by this agent; other UI/controller wiring validated separately by their owners",
+    "sdk_builds": 0,
+    "model_runs": 0,
+    "external_provider_calls": 0,
+    "user_store_accessed": false,
+    "git_committed": false
+  },
+  "wiring": {
+    "schema_version": 1,
+    "status": "final_targeted_checks_passed_sources_frozen",
+    "actual_exit": 0,
+    "source_files": [
+      {
+        "path": "apps\\linewise_app\\lib\\src\\workspace\\controller.dart",
+        "bytes": 53269,
+        "sha256": "a8b9079dcdfd9a7a573eeca91817b59c9b81e5f0496cdb2de543f8b859dc971d"
+      },
+      {
+        "path": "apps\\linewise_app\\lib\\src\\workspace\\platform.dart",
+        "bytes": 48505,
+        "sha256": "d27ffc6452ea61655f0084ce2cc1f0309fee1298b0caddfefd1a1c771ffffb3e"
+      },
+      {
+        "path": "apps\\linewise_app\\lib\\src\\workspace\\processing_jobs.dart",
+        "bytes": 10285,
+        "sha256": "0606c60bcdd72443f2a164385a8141b7cb606f848a710e1d92e9c49cc2fbe946"
+      },
+      {
+        "path": "apps\\linewise_app\\lib\\src\\pages\\settings_page.dart",
+        "bytes": 53881,
+        "sha256": "999c1a88f25e05b0aa0cb190d9b2239b862fe96d3c6c16eb77f38670cd57bd40"
+      },
+      {
+        "path": "apps\\linewise_app\\lib\\src\\pages\\study_page.dart",
+        "bytes": 12658,
+        "sha256": "03cda4418af659301b8d4053684ec723d653b6ba7e6823d01b579ff4a7909f8d"
+      },
+      {
+        "path": "apps\\linewise_app\\test\\client_runtime_log_wiring_test.dart",
+        "bytes": 11052,
+        "sha256": "8f415f1be931f6ded21d4660dcc14276aac4d10dc40c82a0e20b73f848f34685"
+      },
+      {
+        "path": "apps\\linewise_app\\test\\runtime_log_settings_test.dart",
+        "bytes": 10940,
+        "sha256": "acccfb9932ffeb29c461e903e360f985ab2726df7ce18081dc2ad465481b4384"
+      },
+      {
+        "path": "apps\\linewise_app\\test\\service_availability_test.dart",
+        "bytes": 12042,
+        "sha256": "fe1294384b10a3296bef0bf04e984d42705fcd46f5353772b7ed0f7daed7af00"
+      }
+    ],
+    "logger_module": {
+      "path": "apps\\linewise_app\\lib\\src\\workspace\\client_runtime_log.dart",
+      "bytes": 11301,
+      "sha256": "ebb1acde559747ee260558046a062cef675b564d00b4c50c24c384f4b73e6925"
+    },
+    "test_runs": [
+      {
+        "round": "first",
+        "actual_exit": 0,
+        "passed": 62,
+        "failed": 0,
+        "skipped": 0,
+        "suites": {
+          "client_runtime_log_wiring_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          },
+          "runtime_log_settings_test.dart": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0
+          },
+          "processing_queue_test.dart": {
+            "passed": 35,
+            "failed": 0,
+            "skipped": 0
+          },
+          "settings_controller_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          },
+          "settings_initialization_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests.jsonl",
+          "bytes": 31077,
+          "sha256": "c5c498989570ba53e843bdc90d3c7bbbd8c563bcf7000d836da87d6fd297f64d"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-exit.json",
+          "bytes": 134,
+          "sha256": "73ba3199a20b48e603f8f7ee1793c59777e119f5998248dac6879705002d21e8"
+        }
+      },
+      {
+        "round": "-02",
+        "actual_exit": 0,
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0,
+        "suites": {
+          "client_runtime_log_wiring_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          },
+          "runtime_log_settings_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          },
+          "processing_queue_test.dart": {
+            "passed": 35,
+            "failed": 0,
+            "skipped": 0
+          },
+          "service_availability_test.dart": {
+            "passed": 2,
+            "failed": 0,
+            "skipped": 0
+          },
+          "small_screen_layout_test.dart": {
+            "passed": 20,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-02.jsonl",
+          "bytes": 36092,
+          "sha256": "6b245d97693b5516c56b308b1a36327c4295988c53a443c6abc682eb9ac5ff8d"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-02-exit.json",
+          "bytes": 138,
+          "sha256": "a250f967ab44b2ea6cf10f17ba5f538f0f59eb38d4ccffa039a3e3cd6ebc39bc"
+        }
+      },
+      {
+        "round": "-03",
+        "actual_exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "suites": {
+          "runtime_log_settings_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-03.jsonl",
+          "bytes": 4249,
+          "sha256": "f7a1b9bfe76daff8780c4bb60890caf459b3ba54c8b57363a9904e121a2035ac"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-03-exit.json",
+          "bytes": 118,
+          "sha256": "6097325ab36f257f48831d978848c5f2605d8f3b62cb699f33d24f8eed267c75"
+        }
+      },
+      {
+        "round": "-04",
+        "actual_exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "suites": {
+          "runtime_log_settings_test.dart": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-04.jsonl",
+          "bytes": 4249,
+          "sha256": "ecbfa176e67f6ab3a2ec7491df2b960a18860437138e122fb02eab3b371651d0"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-04-exit.json",
+          "bytes": 123,
+          "sha256": "58e5c0ed520d1386110589995b43e404f536f1d8f09cead7793c7a8d0de16647"
+        }
+      },
+      {
+        "round": "-05",
+        "actual_exit": 0,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "suites": {
+          "service_availability_test.dart": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-05.jsonl",
+          "bytes": 2184,
+          "sha256": "60e33e2f5dc6fe2881f5032a87ba8813e477a31f3a2bc8aab727781ebec2e65a"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\tests-05-exit.json",
+          "bytes": 129,
+          "sha256": "63b151d055c5a6e14ed73803677d8826ce04dd533245cfdf81d995311dfb7c65"
+        }
+      }
+    ],
+    "analysis_runs": [
+      {
+        "round": "first",
+        "actual_exit": 1,
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze.log",
+          "bytes": 1764,
+          "sha256": "44b5885dc651cec0159d844c5a3f3da33cad9df2b1ebddb72678880e5c334e5f"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-exit.json",
+          "bytes": 26,
+          "sha256": "443fd77429ec50cceaf3840e22f1f5cfb06ede2904a627a7c9ddd432b14b810b"
+        }
+      },
+      {
+        "round": "-02",
+        "actual_exit": 0,
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-02.log",
+          "bytes": 191,
+          "sha256": "fba05cd2c1fad16b9dc3af6909b5179013d0b6b0065f7af2b81fd432744591a1"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-02-exit.json",
+          "bytes": 26,
+          "sha256": "ba5f8f291951262ce0edd2a824e89cdd8cdc8710f96d6d6f7ec49c5837932e0a"
+        }
+      },
+      {
+        "round": "-03",
+        "actual_exit": 0,
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-03.log",
+          "bytes": 63,
+          "sha256": "324d017b75755432320d0024af41c2f35103e1e723886f0976c41cc45edc2033"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-03-exit.json",
+          "bytes": 26,
+          "sha256": "ba5f8f291951262ce0edd2a824e89cdd8cdc8710f96d6d6f7ec49c5837932e0a"
+        }
+      },
+      {
+        "round": "-04",
+        "actual_exit": 0,
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-04.log",
+          "bytes": 63,
+          "sha256": "324d017b75755432320d0024af41c2f35103e1e723886f0976c41cc45edc2033"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-04-exit.json",
+          "bytes": 26,
+          "sha256": "ba5f8f291951262ce0edd2a824e89cdd8cdc8710f96d6d6f7ec49c5837932e0a"
+        }
+      },
+      {
+        "round": "-05",
+        "actual_exit": 0,
+        "log": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-05.log",
+          "bytes": 80,
+          "sha256": "920fa179b7782e849c3d33f176346fb34b98ad2d3ef547bb012fd41cb48770a1"
+        },
+        "exit_receipt": {
+          "path": "target\\client-runtime-log-wiring-20261021-01\\analyze-05-exit.json",
+          "bytes": 26,
+          "sha256": "ba5f8f291951262ce0edd2a824e89cdd8cdc8710f96d6d6f7ec49c5837932e0a"
+        }
+      }
+    ],
+    "initial_analysis_failure_preserved": "First analysis actual exit 1 reported eight info findings (imports/null-aware map entries/braces). Corrected; original log retained.",
+    "format_actual_exit": 0,
+    "format_log": {
+      "path": "target\\client-runtime-log-wiring-20261021-01\\format-final-02.log",
+      "bytes": 48,
+      "sha256": "eebbe5dcfd980dd2f67ce87cadb355ca8ea6bcbd184d6126a2be63433d84bb92"
+    },
+    "git_diff_check_actual_exit": 0,
+    "source_frozen": true,
+    "commit_created": false,
+    "implemented": [
+      "Single production FileClientRuntimeLog(root/logs); injectable Noop default for alternate/test controllers.",
+      "Fixed lifecycle/acceptance/runtime/task/settings/playback/close events; structured failure.code, local UUID, HTTP and separately named vendor/WS fields only.",
+      "Runtime/progress failures deduplicate polls; task dedup compares stable structured fields including new vendor request identity.",
+      "Settings saved-service check results failed/unavailable and overall exceptions record serviceCheckFailed without a new request or rollback. Availability provider_code is distinct from queue details.vendor_code.",
+      "Explicit local log view and shared save-picker byte export; no automatic upload.",
+      "One technicalDetails controller/production hook defaults true. Related Settings/Progress/Voice surfaces can show friendly messages; log view/export remains available."
+    ],
+    "limits": [
+      "Final source changes were checked only with the affected suites; root performs full-app analysis and packaging separately.",
+      "Repeated rounds are retained, not added as distinct test coverage.",
+      "Mock file/content destination URI tests do not establish actual Android or Windows picker/device acceptance.",
+      "Provider failure messages, transcripts, models, credentials and paths are not passed to the logger. No parsing of free-form messages.",
+      "Current Rust ServiceCheckOutcome has no WS fields; absent fields are not guessed.",
+      "No installed-client build, SDK build, real model, external vendor API or formal user data access.",
+      "No diagnostic flush/read was added to business startup, write or close.",
+      "This technicalDetails hook is limited to the touched surfaces, not a complete commercial-client implementation."
+    ]
+  },
+  "voice": {
+    "earlier_evidence": "target/voice-no-transcript-20261021-01/summary.json retains initial 31/0/0 combined voice/small-screen run before isolation correction; do not treat as final source run",
+    "sources": [
+      {
+        "size": 15057,
+        "sha256": "dbcf2a2a18c0bf230264ca027ef2c4ed6727b4554f8cf22f86869efc3b894a94",
+        "path": "apps/linewise_app/lib/src/workspace/realtime_dictation.dart"
+      },
+      {
+        "size": 8099,
+        "sha256": "1bd4763167b5d6d9b80381c4318c8bbae9d1de2a30ec2dc4c63bbb9d2a33f437",
+        "path": "apps/linewise_app/lib/src/widgets/voice_answer_input.dart"
+      },
+      {
+        "size": 26897,
+        "sha256": "a6d1474c21e00cd00d55d553b231a0aaf27871dd32b42a8f0388244042e11594",
+        "path": "apps/linewise_app/test/voice_answer_input_test.dart"
+      }
+    ],
+    "source_checks": {
+      "analyze_actual_exit": 0,
+      "format_actual_exit": 0,
+      "git_diff_check_exit": 0
+    },
+    "scope": "Best-effort recording log isolation and separated vendor metadata; no package build, API, user data or Git mutation",
+    "tests": {
+      "actual_exit": 0,
+      "command": "flutter test --no-pub test/voice_answer_input_test.dart --reporter expanded",
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "full_app_analysis": {
+    "actual_exit": 0,
+    "scope": "full Flutter analysis on final frozen log and service-check source",
+    "finished_utc": "2026-10-21T05:14:45.1212360Z"
+  },
+  "targeted_distinct_test_count": 99,
+  "final_case_counts": {
+    "logger": 14,
+    "voice": 13,
+    "wiring_and_affected_suites": 72
+  },
+  "doc_drift": {
+    "actual_exit": 0,
+    "output": "OK: 检查 23 对 md/html 的标题及 ADR 标记，无指定作废表述，无孤儿；未检查全文一致性",
+    "limitation": "Only headings, ADR markers and stale patterns; changed decision and scope clauses separately compared exactly"
+  },
+  "git_diff_check_actual_exit": 0,
+  "sources": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/client_runtime_log.dart",
+      "sha256": "ebb1acde559747ee260558046a062cef675b564d00b4c50c24c384f4b73e6925",
+      "bytes": 11301
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "a8b9079dcdfd9a7a573eeca91817b59c9b81e5f0496cdb2de543f8b859dc971d",
+      "bytes": 53269
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "d27ffc6452ea61655f0084ce2cc1f0309fee1298b0caddfefd1a1c771ffffb3e",
+      "bytes": 48505
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "sha256": "0606c60bcdd72443f2a164385a8141b7cb606f848a710e1d92e9c49cc2fbe946",
+      "bytes": 10285
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/realtime_dictation.dart",
+      "sha256": "dbcf2a2a18c0bf230264ca027ef2c4ed6727b4554f8cf22f86869efc3b894a94",
+      "bytes": 15057
+    },
+    {
+      "path": "apps/linewise_app/lib/src/widgets/voice_answer_input.dart",
+      "sha256": "1bd4763167b5d6d9b80381c4318c8bbae9d1de2a30ec2dc4c63bbb9d2a33f437",
+      "bytes": 8099
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+      "sha256": "999c1a88f25e05b0aa0cb190d9b2239b862fe96d3c6c16eb77f38670cd57bd40",
+      "bytes": 53881
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/study_page.dart",
+      "sha256": "03cda4418af659301b8d4053684ec723d653b6ba7e6823d01b579ff4a7909f8d",
+      "bytes": 12658
+    }
+  ],
+  "behavior": [
+    "One local JSONL writer shared by Windows/Android production assembly; default noop for independent callers",
+    "Fixed lifecycle events, Rust diagnostic code, local request UUID and restricted vendor HTTP/WS identifiers are distinct",
+    "Default max file 1MiB / retained files 3 / pending entries 128; best-effort without holding business or close for flush",
+    "No provider message, exception, secret, config, full path, PCM, transcript, course text or answer content is serialized",
+    "Settings user action views or exports locally; no upload, startup probe or per-use network validation added",
+    "Exact asr.no_transcript produces normal feedback preserving text; Rust final state and empty-completed semantics unchanged",
+    "Default geek technical details preserved; single injected presentation flag for related voice/settings/progress surfaces",
+    "Settings availability failures observed after existing checks; logging never changes saved configuration or starts another request"
+  ],
+  "limits": [
+    "Not packaged/installed by this source batch; available fixed 3cfe6db0 packages remain unchanged",
+    "No promise of every last record surviving process kill; bounded best-effort client events are not all Rust tracing or headless journals",
+    "No real vendor, model, formal user database, device, GUI, crash-dump or original whole-window-hang acceptance in this batch",
+    "Commercial shell and automatic reporting remain future work; repository currently private, no visibility or remote state changed"
+  ],
+  "early_runs": [
+    "Initial logger10 / expanded13 / final fixed-code14 are separate runs, never summed",
+    "Initial wiring62 passed but analysis1 with8 info; corrected runs and final-source receipts retained",
+    "Voice initial combined31 predates log isolation; final voice13 is authoritative for corrected recording code",
+    "Reviewer corrected mistaken reading of JSON newline escaping; no actual production newline bug was established"
+  ]
+}
