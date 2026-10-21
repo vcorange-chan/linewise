@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
+import 'client_runtime_log.dart';
+
 /// Optional transport capability; provider selection and protocol stay in Rust.
 abstract interface class RealtimeDictationApi {
   Future<String> startDictation();
@@ -66,11 +68,19 @@ enum DictationPhase { idle, starting, recording, finishing }
 /// UI lifecycle only: Rust owns transcript aggregation, service selection and
 /// session termination. An epoch discards replies from a disposed input.
 class RealtimeDictation extends ChangeNotifier {
-  RealtimeDictation({required this.api, required this.recorder});
+  RealtimeDictation({
+    required this.api,
+    required this.recorder,
+    this.runtimeLog = const NoopClientRuntimeLog(),
+    this.technicalDetails = true,
+  });
   final RealtimeDictationApi api;
   final DictationRecorder recorder;
+  final ClientRuntimeLog runtimeLog;
+  final bool technicalDetails;
   DictationPhase phase = DictationPhase.idle;
   String? error;
+  String? feedback;
   String transcript = '';
   int revision = 0;
   int elapsedSeconds = 0;
@@ -88,6 +98,7 @@ class RealtimeDictation extends ChangeNotifier {
   bool _polling = false;
   bool _closed = false;
   bool _acceptAudio = false;
+  bool _recordingLogged = false;
   StreamSubscription<Uint8List>? _audioSubscription;
   Completer<void>? _audioDone;
   Future<void> _audioSending = Future<void>.value();
@@ -108,6 +119,7 @@ class RealtimeDictation extends ChangeNotifier {
     final epoch = ++_epoch;
     phase = DictationPhase.starting;
     error = null;
+    feedback = null;
     transcript = '';
     elapsedSeconds = 0;
     levels.clear();
@@ -131,6 +143,8 @@ class RealtimeDictation extends ChangeNotifier {
         _acceptAudio = true;
         _audioPump = _consumeAudio(stream, id, epoch);
         phase = DictationPhase.recording;
+        _recordingLogged = true;
+        _record(ClientLogEvent.recordingStarted);
         _poll = Timer.periodic(const Duration(milliseconds: 150), (_) {
           unawaited(_readEvents(id, epoch));
         });
@@ -251,6 +265,7 @@ class RealtimeDictation extends ChangeNotifier {
       try {
         // stop closes the PCM stream; send its final real bytes before commit.
         await recorder.stop();
+        _recordStopped();
         await _audioPump;
         if (!_current(epoch)) return;
         _acceptAudio = false;
@@ -285,8 +300,15 @@ class RealtimeDictation extends ChangeNotifier {
               return;
             }
           case 'failed':
-            error = _serviceFailureMessage(event);
-            _changed();
+            _presentFailure(
+              code: event['code'] as String?,
+              detailedMessage: _serviceFailureMessage(event),
+              vendorRequestId: event['request_id'] as String?,
+              vendorCode: event['code'] as String?,
+              httpStatus: event['http_status'] as int?,
+              wsCloseCode: event['ws_close_code'] as int?,
+              wsMessageType: event['ws_message_type'] as String?,
+            );
             unawaited(cancel(keepError: true));
             return;
         }
@@ -302,23 +324,88 @@ class RealtimeDictation extends ChangeNotifier {
   }
 
   void _setError(Object failure) {
-    error = switch (failure) {
+    final message = switch (failure) {
       RealtimeDictationFailure(
         code: 'speech.dictation_not_configured' || 'speech.not_configured',
       ) =>
         '尚未选择实时听写服务。请到设置的“听写答题语音输入”中选择实时听写模型并保存。',
       RealtimeDictationFailure(:final code, :final message) =>
         '$code: $message',
-      _ => '录音或语音服务未完成，请检查麦克风及服务设置后重试。',
+      _ => _retryMessage,
     };
+    _presentFailure(
+      code: failure is RealtimeDictationFailure ? failure.code : null,
+      detailedMessage: message,
+    );
+  }
+
+  void _presentFailure({
+    required String? code,
+    required String detailedMessage,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? httpStatus,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    final noTranscript = code == 'asr.no_transcript';
+    feedback = noTranscript ? _noTranscriptMessage : null;
+    error = noTranscript
+        ? null
+        : (technicalDetails ? detailedMessage : _retryMessage);
+    _record(
+      noTranscript
+          ? ClientLogEvent.noTranscript
+          : ClientLogEvent.recordingFailed,
+      code: code,
+      vendorRequestId: vendorRequestId,
+      vendorCode: vendorCode,
+      httpStatus: httpStatus,
+      wsCloseCode: wsCloseCode,
+      wsMessageType: wsMessageType,
+    );
     _changed();
+  }
+
+  void _recordStopped() {
+    if (!_recordingLogged) return;
+    _recordingLogged = false;
+    _record(ClientLogEvent.recordingStopped);
+  }
+
+  void _record(
+    ClientLogEvent event, {
+    String? code,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? httpStatus,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    try {
+      runtimeLog.record(
+        event,
+        code: code,
+        vendorRequestId: vendorRequestId,
+        vendorCode: vendorCode,
+        httpStatus: httpStatus,
+        wsCloseCode: wsCloseCode,
+        wsMessageType: wsMessageType,
+      );
+    } catch (_) {
+      // Diagnostics cannot interrupt recording or teardown. Do not stringify
+      // sink failures: they may contain filesystem paths or other private data.
+    }
   }
 
   Future<void> cancel({bool keepError = false}) {
     ++_epoch;
     _acceptAudio = false;
     _cancelTimers();
-    if (!keepError) error = null;
+    if (!keepError) {
+      error = null;
+      feedback = null;
+    }
     return _queue(() async {
       await _release();
       phase = DictationPhase.idle;
@@ -339,6 +426,7 @@ class RealtimeDictation extends ChangeNotifier {
     _id = null;
     try {
       await recorder.stop();
+      _recordStopped();
     } catch (failure) {
       if (!_closed && error == null) _setError(failure);
     }
@@ -384,6 +472,9 @@ class RealtimeDictation extends ChangeNotifier {
     super.dispose();
   }
 }
+
+const _retryMessage = '录音或语音服务未完成，请检查麦克风及服务设置后重试。';
+const _noTranscriptMessage = '未识别到语音，可重新录音；当前输入已保留。';
 
 /// Presentation only. Status, business code and request ID are extracted and
 /// redacted by shared Rust; unknown status is omitted rather than guessed.

@@ -1,7 +1,11 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uuid/uuid.dart';
+import 'package:linewise_app/src/workspace/client_runtime_log.dart';
+import 'package:linewise_app/src/workspace/service_availability.dart';
 import 'package:linewise_app/src/pages/settings_page.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
@@ -21,6 +25,37 @@ class _UnusedApi implements WorkspaceApi {
       throw StateError('No query');
   @override
   Future<dynamic> write(PendingWrite _) async => throw StateError('No write');
+}
+
+class _CheckingApi extends _UnusedApi implements ServiceAvailabilityCheck {
+  int checks = 0;
+  bool failCheck = false;
+  @override
+  Future<void> configure(
+    Map<String, dynamic> _,
+    Map<String, String> keys,
+  ) async {}
+  @override
+  Future<List<Map<String, dynamic>>> checkServices(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) async {
+    checks++;
+    if (failCheck) throw StateError('synthetic-private-check-exception');
+    return [
+      for (final status in ['failed', 'unavailable'])
+        {
+          'status': status,
+          'code': 'service_check.provider_rejected',
+          'http_status': 401,
+          'provider_code': '45000081',
+          'request_id': '20261019122259BD4768E5D47463603BB2',
+          'message': 'synthetic-private-provider-body',
+          'model': 'synthetic-private-model',
+          'key': 'synthetic-private-key',
+        },
+    ];
+  }
 }
 
 class _ViewWorkspace extends WorkspaceController {
@@ -122,6 +157,87 @@ void _expectResultColor(
 }
 
 void main() {
+  test('failed saved-service checks log structured evidence without undoing the save', () async {
+    final parent = await Directory('build/test-service-check-log')
+        .create(recursive: true);
+    final root = await parent.createTemp('case-');
+    final logger = FileClientRuntimeLog(Directory('${root.path}/logs'));
+    final api = _CheckingApi();
+    final workspace = WorkspaceController(
+      api: api,
+      root: root,
+      runtimeLog: logger,
+      outbox: RequestOutbox(
+        Directory('${root.path}/outbox'),
+        newId: const Uuid().v7,
+      ),
+      loadSecrets: () async => {},
+      saveSecrets: (_) async {},
+    );
+    try {
+      final config = {'profiles': <dynamic>[], 'routes': <String, dynamic>{}};
+      await workspace.saveSettings(config, {}, {});
+      expect(workspace.serviceSettingsLoaded, isTrue);
+      expect(await File('${root.path}/settings.json').exists(), isTrue);
+      expect(workspace.notice, contains('已保存'));
+      expect(api.checks, 1);
+      var text = await logger.read();
+      var records = const LineSplitter()
+          .convert(text)
+          .map((s) => jsonDecode(s) as Map)
+          .toList();
+      final failed = records
+          .where((row) => row['event'] == 'service_check_failed')
+          .toList();
+      expect(failed, hasLength(2));
+      for (final row in failed) {
+        expect(row['code'], 'service_check.provider_rejected');
+        expect(row['http_status'], 401);
+        expect(row['vendor_code'], '45000081');
+        expect(row['vendor_request_id'], '20261019122259BD4768E5D47463603BB2');
+        expect(row.containsKey('request_id'), isFalse);
+      }
+      expect(
+        records.where((row) => row['event'] == 'settings_saved'),
+        hasLength(1),
+      );
+      expect(text, isNot(contains('synthetic-private')));
+      expect(text, isNot(contains(root.path)));
+      api.failCheck = true;
+      await workspace.saveSettings(config, {}, {});
+      expect(workspace.serviceSettingsLoaded, isTrue);
+      expect(workspace.notice, '设置已保存，联网检查未完成。');
+      expect(api.checks, 2);
+      text = await logger.read();
+      records = const LineSplitter()
+          .convert(text)
+          .map((s) => jsonDecode(s) as Map)
+          .toList();
+      expect(
+        records.where((row) => row['event'] == 'settings_saved'),
+        hasLength(2),
+      );
+      expect(
+        records.where((row) => row['event'] == 'service_check_failed'),
+        hasLength(3),
+      );
+      expect(
+        records.where((row) => row['event'] == 'settings_save_failed'),
+        isEmpty,
+      );
+      expect(text, isNot(contains('synthetic-private')));
+    } finally {
+      await workspace.close();
+      workspace.dispose();
+      await logger.read();
+      final actualRoot = await root.resolveSymbolicLinks();
+      final actualParent = await parent.resolveSymbolicLinks();
+      if (!actualRoot.startsWith('$actualParent${Platform.pathSeparator}')) {
+        throw StateError('Test cleanup escaped its own parent');
+      }
+      await root.delete(recursive: true);
+    }
+  });
   test('native capability directly forwards one shared check without writes or runtime startup', () async {
     final commands = <Map<String, dynamic>>[];
     var nativeStarts = 0;

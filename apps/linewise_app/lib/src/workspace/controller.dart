@@ -12,6 +12,7 @@ import 'queue_transport.dart';
 import 'session_lifetime.dart';
 import 'media_configuration_failure.dart';
 import 'service_availability.dart';
+import 'client_runtime_log.dart';
 
 export 'service_models.dart';
 export 'speech_settings.dart';
@@ -55,6 +56,8 @@ class WorkspaceController extends ChangeNotifier {
     this.saveSecrets,
     this.cancelCurrent,
     this.queueProcessing = false,
+    this.runtimeLog = const NoopClientRuntimeLog(),
+    this.technicalDetails = true,
   });
   final WorkspaceApi api;
   final Directory root;
@@ -65,6 +68,8 @@ class WorkspaceController extends ChangeNotifier {
   final Future<void> Function(Map<String, String>)? saveSecrets;
   final Future<void> Function()? cancelCurrent;
   final bool queueProcessing;
+  final ClientRuntimeLog runtimeLog;
+  final bool technicalDetails;
   bool ready = false;
   bool busy = false;
   bool _disposed = false;
@@ -89,6 +94,8 @@ class WorkspaceController extends ChangeNotifier {
   int _queueEpoch = 0;
   int _queueReadsInFlight = 0;
   String? _queueProjection;
+  String? _loggedRuntimeFailureCode;
+  bool _progressReadFailed = false;
   Map<String, dynamic>? course;
   Map<String, dynamic>? playback;
   Map<String, dynamic>? score;
@@ -177,6 +184,50 @@ class WorkspaceController extends ChangeNotifier {
     return sentences.firstOrNull;
   }
 
+  /// Log recording is a best-effort client side effect, never a business gate.
+  void _record(
+    ClientLogEvent event, {
+    String? code,
+    String? requestId,
+    int? httpStatus,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    try {
+      runtimeLog.record(
+        event,
+        code: code,
+        requestId: requestId,
+        httpStatus: httpStatus,
+        vendorRequestId: vendorRequestId,
+        vendorCode: vendorCode,
+        wsCloseCode: wsCloseCode,
+        wsMessageType: wsMessageType,
+      );
+    } catch (_) {
+      // A substituted diagnostic sink must not change a command's outcome.
+    }
+  }
+
+  static const _runtimeFailureCodes = {
+    'processing.queue_read_failed',
+    'processing.queue_claim_failed',
+    'processing.queue_identity_unavailable',
+    'processing.app_identity_unavailable',
+    'processing.database_mismatch',
+    'processing.cancel_settlement_failed',
+    'processing.cancel_monitor_failed',
+    'processing.queue_result_unavailable',
+    'processing.queue_job_missing',
+    'processing.queue_ownership_changed',
+    'processing.queue_settlement_unavailable',
+    'processing.queue_settlement_conflict',
+    'processing.queue_settlement_failed',
+    'processing.worker_exited',
+  };
+
   Future<void> start() {
     if (_disposed || closing) return Future.value();
     return _startFuture ??= _calls.run(_start);
@@ -208,7 +259,9 @@ class WorkspaceController extends ChangeNotifier {
         await refresh();
         _startEventPolling();
       }
+      _record(ClientLogEvent.sessionStarted);
     } catch (_) {
+      _record(ClientLogEvent.sessionStartFailed);
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
@@ -384,9 +437,21 @@ class WorkspaceController extends ChangeNotifier {
       final projection = jsonEncode(value);
       final runtimeNotice = value['runtime_notice'] as String?;
       final failure = value['runtime_failure'] as Map?;
+      final failureCode = failure == null
+          ? null
+          : _runtimeFailureCodes.contains(failure['code'])
+          ? failure['code'] as String
+          : 'client.runtime_failure';
+      if (failureCode != null && failureCode != _loggedRuntimeFailureCode) {
+        _record(ClientLogEvent.runtimeFailure, code: failureCode);
+      }
+      _loggedRuntimeFailureCode = failureCode;
+      _progressReadFailed = false;
       final failureNotice = failure == null
           ? null
-          : '${failure['message'] as String}\n诊断码：${failure['code'] as String}';
+          : technicalDetails
+          ? '${failure['message'] as String}\n诊断码：${failure['code'] as String}'
+          : failure['message'] as String;
       final notices = [?runtimeNotice, ?failureNotice];
       final projectedNotice = notices.isEmpty ? null : notices.join('\n');
       final jobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
@@ -396,6 +461,42 @@ class WorkspaceController extends ChangeNotifier {
         return;
       }
       _queueProjection = projection;
+      final previousFailures = {
+        for (final job in processingJobs) job['request_id']: job['failure'],
+      };
+      for (final job in jobs) {
+        final failure = job['failure'];
+        if (failure is! Map) continue;
+        final previous = previousFailures[job['request_id']];
+        final details = failure['details'] as Map?;
+        final previousDetails = previous is Map
+            ? previous['details'] as Map?
+            : null;
+        if (previous is Map &&
+            previous['code'] == failure['code'] &&
+            previous['kind'] == failure['kind'] &&
+            const [
+              'http_status',
+              'request_id',
+              'vendor_code',
+              'ws_close_code',
+              'ws_message_type',
+            ].every((field) => previousDetails?[field] == details?[field])) {
+          continue;
+        }
+        _record(
+          ClientLogEvent.taskFailed,
+          code: failure['code'] as String?,
+          requestId: job['request_id'] as String?,
+          httpStatus: details?['http_status'] is int
+              ? details!['http_status'] as int
+              : null,
+          vendorRequestId: details?['request_id'] as String?,
+          vendorCode: details?['vendor_code'] as String?,
+          wsCloseCode: details?['ws_close_code'] as int?,
+          wsMessageType: details?['ws_message_type'] as String?,
+        );
+      }
       processingJobs = jobs;
       queueDepth = depth;
       runtimeFailureNotice = failureNotice;
@@ -403,6 +504,8 @@ class WorkspaceController extends ChangeNotifier {
       queueBlocker = blocker;
     } catch (_) {
       if (_disposed || epoch != _queueEpoch) return;
+      if (!_progressReadFailed) _record(ClientLogEvent.progressReadFailed);
+      _progressReadFailed = true;
       queueNotice = [
         '处理进度暂时无法读取，原任务保留。请刷新查看。',
         ?runtimeFailureNotice,
@@ -415,6 +518,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _accepted(Map receipt) async {
     lastSubmittedJobId = receipt['request_id'] as String;
+    _record(ClientLogEvent.commandAccepted, requestId: lastSubmittedJobId);
     notice = '命令已保存在本机队列，完成后可在进度页打开结果。';
     try {
       pending = await outbox.pending();
@@ -861,10 +965,15 @@ class WorkspaceController extends ChangeNotifier {
           preferences: prefs,
         );
       } on SettingsPublicationFailure catch (error) {
+        _record(ClientLogEvent.settingsSaveFailed);
         _serviceConfigurationUncertain |=
             error.runtimeUncertain || error.publicationUncertain;
         rethrow;
+      } catch (_) {
+        _record(ClientLogEvent.settingsSaveFailed);
+        rethrow;
       }
+      _record(ClientLogEvent.settingsSaved);
       serviceConfig = saved.services;
       preferences = saved.preferences;
       serviceSettingsLoaded = true;
@@ -915,6 +1024,20 @@ class WorkspaceController extends ChangeNotifier {
         () =>
             (checker as ServiceAvailabilityCheck).checkServices(services, keys),
       );
+      for (final result in results) {
+        if (result['status'] != 'failed' && result['status'] != 'unavailable') {
+          continue;
+        }
+        _record(
+          ClientLogEvent.serviceCheckFailed,
+          code: result['code'] as String?,
+          httpStatus: result['http_status'] as int?,
+          vendorRequestId: result['request_id'] as String?,
+          vendorCode: result['provider_code'] as String?,
+          wsCloseCode: result['ws_close_code'] as int?,
+          wsMessageType: result['ws_message_type'] as String?,
+        );
+      }
       if (!_currentServiceCheck(epoch)) return;
       serviceAvailabilityResults = results;
       serviceAvailabilityNotice = results.isEmpty
@@ -922,6 +1045,7 @@ class WorkspaceController extends ChangeNotifier {
           : '服务检查已结束，逐项结果如下；设置已保存。';
       notice = '服务与模型设置已保存，服务检查结果见下方。';
     } catch (_) {
+      _record(ClientLogEvent.serviceCheckFailed);
       if (!_currentServiceCheck(epoch)) return;
       // A connectivity/reporting failure cannot undo a completed publication or
       // turn a usable saved configuration into uncertain runtime state.
@@ -1156,6 +1280,12 @@ class WorkspaceController extends ChangeNotifier {
 
   void playbackFailure(Object error) {
     if (_disposed) return;
+    _record(
+      ClientLogEvent.playbackFailed,
+      code: error is NativePauseUnconfirmed
+          ? 'client.playback_pause_unconfirmed'
+          : null,
+    );
     notice = error is NativePauseUnconfirmed
         ? nativePauseUnconfirmedNotice
         : '当前媒体无法完整播放，请检查文件编码或更换文件。';
@@ -1307,6 +1437,19 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  /// Explicit user action only; no native command or service request is made.
+  Future<String?> readRuntimeLog() async {
+    try {
+      return await runtimeLog.read();
+    } catch (_) {
+      if (!_disposed) {
+        notice = '运行日志暂时无法读取，请稍后重试。';
+        _notify();
+      }
+      return null;
+    }
+  }
+
   Future<File> exportCourse() => _calls.run(_exportCourse);
 
   Future<File> _exportCourse() async {
@@ -1349,6 +1492,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Successful accepted writes still finish their original local receipt.
   Future<void> close() {
     if (_closeFuture case final pendingClose?) return pendingClose;
+    _record(ClientLogEvent.closeRequested);
     final completion = Completer<void>();
     _closeFuture = completion.future;
     _calls.seal();
@@ -1393,7 +1537,9 @@ class WorkspaceController extends ChangeNotifier {
           _unsavedProgress.remove(entry.key);
         }
       }
+      _record(ClientLogEvent.sessionClosed);
     } catch (_) {
+      _record(ClientLogEvent.closeFailed, code: _loggedRuntimeFailureCode);
       _closeFuture = null;
       notice = [
         '关闭尚未完成，窗口已保留；原任务不会重新派发，请稍后重试关闭。',

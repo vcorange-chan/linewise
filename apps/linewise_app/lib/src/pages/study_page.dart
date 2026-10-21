@@ -281,6 +281,8 @@ class _StudyPageState extends State<StudyPage> {
             key: ValueKey('voice-${sentence['sentence_id']}'),
             controller: _input,
             enabled: available,
+            runtimeLog: workspace.runtimeLog,
+            technicalDetails: workspace.technicalDetails,
             api: switch (workspace.api) {
               RealtimeDictationApi api => api,
               _ => null,

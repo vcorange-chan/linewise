@@ -175,32 +175,33 @@ class ProcessingJobsPanel extends StatelessWidget {
                                   ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
                                   : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
                   ),
-                if (job['failure'] case {'details': final Map details}
-                    when job['failure']['code'] != 'storage.database_corrupt')
-                  Column(
-                    key: ValueKey('provider-failure-${job['request_id']}'),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('任务 ${job['enqueue_seq']} · 服务返回'),
-                      Text(
-                        [
-                          if (details['http_status'] case final int status
-                              when status > 0)
-                            'HTTP $status',
-                          if (details['ws_message_type'] case final String type
-                              when type.isNotEmpty)
-                            'WS 消息：$type',
-                          if (details['vendor_code'] case final String code
-                              when code.isNotEmpty)
-                            code,
-                        ].join(' · '),
-                      ),
-                      SelectableText(details['message'] as String? ?? ''),
-                      if (details['request_id'] case final String requestId
-                          when requestId.isNotEmpty)
-                        SelectableText('服务请求编号：$requestId'),
-                    ],
-                  ),
+                if (workspace.technicalDetails)
+                  if (job['failure'] case {'details': final Map details}
+                      when job['failure']['code'] != 'storage.database_corrupt')
+                    Column(
+                      key: ValueKey('provider-failure-${job['request_id']}'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('任务 ${job['enqueue_seq']} · 服务返回'),
+                        Text(
+                          [
+                            if (details['http_status'] case final int status
+                                when status > 0)
+                              'HTTP $status',
+                            if (details['ws_message_type']
+                                case final String type when type.isNotEmpty)
+                              'WS 消息：$type',
+                            if (details['vendor_code'] case final String code
+                                when code.isNotEmpty)
+                              code,
+                          ].join(' · '),
+                        ),
+                        SelectableText(details['message'] as String? ?? ''),
+                        if (details['request_id'] case final String requestId
+                            when requestId.isNotEmpty)
+                          SelectableText('服务请求编号：$requestId'),
+                      ],
+                    ),
                 Wrap(
                   spacing: 10,
                   runSpacing: 8,
