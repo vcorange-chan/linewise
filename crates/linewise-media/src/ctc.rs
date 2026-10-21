@@ -6,6 +6,7 @@
 //! Constants and confidence/anchor rules follow `ctc_alignment.py`. The Python
 //! runtime remains unchanged and is not wired to this module in this batch.
 use linewise_core::{timing::WordSpan, Subtitle, SubtitleCue};
+use serde::Serialize;
 use std::{collections::BTreeMap, fmt};
 
 pub const SAMPLE_RATE: u64 = 16_000;
@@ -65,6 +66,55 @@ impl fmt::Display for CtcError {
 }
 impl std::error::Error for CtcError {}
 pub type Result<T> = std::result::Result<T, CtcError>;
+
+/// Numeric/index-only failure evidence. No transcript, audio, path or model bytes.
+/// The public error code and acceptance policy remain unchanged.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceStage {
+    AlignSection,
+    AssembleSubtitle,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidencePredicate {
+    NonPositiveInterval,
+    NonFiniteConfidence,
+    BelowMinimumConfidence,
+    AboveMaximumConfidence,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct EvidenceRejection {
+    pub stage: EvidenceStage,
+    pub predicate: EvidencePredicate,
+    pub word_index: usize,
+    pub sentence_index: usize,
+    pub section_frame_start: u64,
+    pub section_frame_end: u64,
+    pub start_frame: u64,
+    pub end_frame: u64,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    /// Non-finite scores are represented by the explicit predicate plus null.
+    pub confidence: Option<f64>,
+    pub minimum_confidence: f64,
+}
+
+fn rejecting_predicate(start_ms: u64, end_ms: u64, confidence: f64) -> Option<EvidencePredicate> {
+    if start_ms >= end_ms {
+        Some(EvidencePredicate::NonPositiveInterval)
+    } else if !confidence.is_finite() {
+        Some(EvidencePredicate::NonFiniteConfidence)
+    } else if confidence < MIN_WORD_CONFIDENCE {
+        Some(EvidencePredicate::BelowMinimumConfidence)
+    } else if confidence > 1.0 {
+        Some(EvidencePredicate::AboveMaximumConfidence)
+    } else {
+        None
+    }
+}
 
 /// Explicit label order is part of the model identity. Index zero is blank;
 /// all other labels are the 26 uppercase ASCII letters, apostrophe and `|`.
@@ -504,6 +554,16 @@ pub fn align_section(
     section: Section,
     emissions: &Emissions<'_>,
 ) -> Result<SectionEvidence> {
+    align_section_observed(plan, section, emissions, &mut |_| {})
+}
+
+/// Same alignment and error contract, with the exact evidence rejection exposed.
+pub fn align_section_observed(
+    plan: &TextPlan,
+    section: Section,
+    emissions: &Emissions<'_>,
+    observe: &mut dyn FnMut(EvidenceRejection),
+) -> Result<SectionEvidence> {
     if plan.vocabulary != *emissions.vocabulary
         || section.word_start >= section.word_end
         || section.word_end > plan.words.len()
@@ -639,10 +699,21 @@ pub fn align_section(
         });
         let confidence = sum / count as f64;
         let (start_ms, end_ms) = (boundary_ms(first)?, boundary_ms(last)?);
-        if start_ms >= end_ms
-            || !confidence.is_finite()
-            || !(MIN_WORD_CONFIDENCE..=1.0).contains(&confidence)
-        {
+        if let Some(predicate) = rejecting_predicate(start_ms, end_ms, confidence) {
+            observe(EvidenceRejection {
+                stage: EvidenceStage::AlignSection,
+                predicate,
+                word_index: section.word_start + index,
+                sentence_index: word.sentence_index,
+                section_frame_start: section.frame_start,
+                section_frame_end: section.frame_end,
+                start_frame: first,
+                end_frame: last,
+                start_ms,
+                end_ms,
+                confidence: confidence.is_finite().then_some(confidence),
+                minimum_confidence: MIN_WORD_CONFIDENCE,
+            });
             return Err(CtcError::EvidenceBelowThreshold);
         }
         evidence.push(WordEvidence {
@@ -670,6 +741,17 @@ pub fn assemble_subtitle(
     sections: &[SectionEvidence],
     language: &str,
     audio_duration_ms: u64,
+) -> Result<Subtitle> {
+    assemble_subtitle_observed(plan, sections, language, audio_duration_ms, &mut |_| {})
+}
+
+/// Original assembly semantics; observes only the first rejected word.
+pub fn assemble_subtitle_observed(
+    plan: &TextPlan,
+    sections: &[SectionEvidence],
+    language: &str,
+    audio_duration_ms: u64,
+    observe: &mut dyn FnMut(EvidenceRejection),
 ) -> Result<Subtitle> {
     if !language
         .split('-')
@@ -709,9 +791,23 @@ pub fn assemble_subtitle(
             if word.end_ms > audio_duration_ms {
                 return Err(CtcError::EvidenceExceedsAudio);
             }
-            if !word.confidence.is_finite()
-                || !(MIN_WORD_CONFIDENCE..=1.0).contains(&word.confidence)
+            if let Some(predicate) =
+                rejecting_predicate(word.start_ms, word.end_ms, word.confidence)
             {
+                observe(EvidenceRejection {
+                    stage: EvidenceStage::AssembleSubtitle,
+                    predicate,
+                    word_index: word.word_index,
+                    sentence_index: word.sentence_index,
+                    section_frame_start: section.section.frame_start,
+                    section_frame_end: section.section.frame_end,
+                    start_frame: word.start_frame,
+                    end_frame: word.end_frame,
+                    start_ms: word.start_ms,
+                    end_ms: word.end_ms,
+                    confidence: word.confidence.is_finite().then_some(word.confidence),
+                    minimum_confidence: MIN_WORD_CONFIDENCE,
+                });
                 return Err(CtcError::EvidenceBelowThreshold);
             }
             if cues.len() == original.sentence_index {

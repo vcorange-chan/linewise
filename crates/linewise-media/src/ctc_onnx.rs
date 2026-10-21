@@ -80,6 +80,14 @@ impl From<ctc::CtcError> for OnnxCtcError {
     }
 }
 pub type Result<T> = std::result::Result<T, OnnxCtcError>;
+
+/// Business response stays byte-compatible; numeric failure evidence can be
+/// persisted separately by the existing native output owner.
+#[derive(Debug)]
+pub struct AlignmentAttempt {
+    pub raw: Vec<u8>,
+    pub evidence_rejection: Option<ctc::EvidenceRejection>,
+}
 fn invalid<T>(reason: &'static str) -> Result<T> {
     Err(OnnxCtcError::Invalid(reason))
 }
@@ -980,13 +988,27 @@ impl OnnxCtcRuntime {
     /// retained as a completed raw response; cancellation before completion is Err.
     /// There is no detached watcher; RunOptions registration ends after Run returns.
     pub fn align_segments_raw(
-        mut self,
+        self,
         audio: &Path,
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
     ) -> Result<Vec<u8>> {
-        let response = match self.align(audio, sentences, language, cancel) {
+        self.align_segments_raw_detailed(audio, sentences, language, cancel)
+            .map(|attempt| attempt.raw)
+    }
+
+    pub fn align_segments_raw_detailed(
+        mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<AlignmentAttempt> {
+        let mut evidence_rejection = None;
+        let response = match self.align(audio, sentences, language, cancel, &mut |failure| {
+            evidence_rejection = Some(failure);
+        }) {
             Ok(subtitle) => AlignmentResponse {
                 acoustic_boundaries: None,
                 status: AlignmentStatus::Aligned,
@@ -1020,7 +1042,10 @@ impl OnnxCtcRuntime {
         };
         let raw = serde_json::to_vec(&response)?;
         drop(self);
-        Ok(raw)
+        Ok(AlignmentAttempt {
+            raw,
+            evidence_rejection,
+        })
     }
     fn align(
         &mut self,
@@ -1028,6 +1053,7 @@ impl OnnxCtcRuntime {
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
+        observe: &mut dyn FnMut(ctc::EvidenceRejection),
     ) -> Result<Subtitle> {
         cancel.check()?;
         if !crate::alignment::CtcAlignmentRuntime::supports_language(language) {
@@ -1087,10 +1113,11 @@ impl OnnxCtcRuntime {
         )?;
         let mut evidence = Vec::with_capacity(sections.len());
         if short {
-            evidence.push(ctc::align_section(
+            evidence.push(ctc::align_section_observed(
                 &plan,
                 sections[0],
                 &ctc::Emissions::new(&short_values, &vocabulary, 0)?,
+                observe,
             )?);
         } else {
             // Second pass uses identical 20s+1s model context, not independent 60s
@@ -1119,10 +1146,11 @@ impl OnnxCtcRuntime {
                     pending.extend_from_slice(&retained[offset * 29..(offset + take) * 29]);
                     offset += take;
                     if base + offset as u64 == section.frame_end {
-                        evidence.push(ctc::align_section(
+                        evidence.push(ctc::align_section_observed(
                             &plan,
                             section,
                             &ctc::Emissions::new(&pending, &vocabulary, section.frame_start)?,
+                            observe,
                         )?);
                         pending.clear();
                         section_index += 1;
@@ -1136,11 +1164,12 @@ impl OnnxCtcRuntime {
         }
         // Do not discard a fully completed result because a late cancel arrived
         // between the final synchronous Run return and raw serialization.
-        Ok(ctc::assemble_subtitle(
+        Ok(ctc::assemble_subtitle_observed(
             &plan,
             &evidence,
             language,
             duration_ms(info.frames, info.sample_rate_hz),
+            observe,
         )?)
     }
 }

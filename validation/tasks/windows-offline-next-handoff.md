@@ -55,3 +55,13 @@ Prior narrow evidence pointers (read only when needed):
 - Main tree validation/native-schema-upgrade-restore-20261021-01.json
 
 Update this file after each verified batch: commit, exact commands/results, current files, model/input locations and hashes, next single action, quota. Keep it short; do not paste raw transcripts or long logs.
+
+## Latest verified source batch (2026-10-22)
+
+- CTC observer APIs now distinguish reject predicate/stage, word/sentence index, frames/ms and finite confidence. Legacy errors/threshold/raw fields unchanged. Production sidecar and developer emission capture remain next work.
+- Root CTC15 + ONNX12 passed; media strictClippy0. First test compile1(no PartialEq) retained, then corrected final subtitle byte-comparison passed.
+- Delegate core sentence spans13passed, strictClippy0; numeric-reference regression first failed then fixed. Prepared only, not used by production yet.40 different related cases combined.
+- Receipt: validation/windows-offline-source-controls-20261022-01.json. No real inference, GUI, installation or master merge.
+- Historical oldPython reference also failed same original natural WAV/TXT (validation/natural-text-fallback-20261018-01.json); root cause stillUNKNOWN. Original model/input caches absent; recovering exact source or explicitly new natural comparison required.
+- GPU source controls12passed and object compile0; CUDA link/probe not yet passed. Delegate owns single heavy build window now; do not run other heavy build/model simultaneously.
+- Quota last read48%used/52%remaining. Next: persist specific CTC numeric diagnostics and developer-replay emissions, restore assets, then one controlled diagnostic when resources allow. No production local segmentation until CTC attribution has evidence.

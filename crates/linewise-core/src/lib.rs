@@ -35,6 +35,7 @@ pub mod linearize;
 pub mod lww;
 pub mod mute;
 pub mod native_stage;
+pub mod offline_sentences;
 pub mod parse;
 pub mod playback;
 pub mod playback_text;
