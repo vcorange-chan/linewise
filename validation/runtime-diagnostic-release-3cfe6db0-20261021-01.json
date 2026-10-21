@@ -1,0 +1,308 @@
+{
+  "date": "2026-10-21",
+  "source_commit": "3cfe6db0b438067ef79d00d7ff11a068e13dd016",
+  "product_commit": "d97b96d",
+  "status": "both_audited_patch_packages_delivered_not_installed",
+  "delivery_directory": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0",
+  "packages": {
+    "windows": {
+      "source": "3cfe6db0b438067ef79d00d7ff11a068e13dd016",
+      "target": "Windows",
+      "status": "actual_package_audited_not_installed",
+      "build": {
+        "source": "3cfe6db0b438067ef79d00d7ff11a068e13dd016",
+        "actual_exit": 0,
+        "started_utc": "2026-10-21T04:32:34.2972232Z",
+        "finished_utc": "2026-10-21T04:38:15.3008029Z",
+        "source_head_unchanged": true,
+        "source_dirty_after": [],
+        "standard_entry": "scripts/build-geek-release.ps1 -Target Windows",
+        "local_models_included": false,
+        "installed": false,
+        "reused_checks": "85 affected Rust/FFI/UI tests and strict analysis, no repeated model/vendor or full suite"
+      },
+      "artifacts": [
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-3cfe6db0.zip",
+          "bytes": 159382143,
+          "sha256": "4f87e64af2247a35523cbf632f9afd254e1a761b2db70268c3f47130185647b7"
+        },
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-3cfe6db0-setup.exe",
+          "bytes": 134498790,
+          "sha256": "22ca3fa3f2a80ea3b0413a0df05adc1c8847fb60c73dbe723d83a5c54c359af4"
+        }
+      ],
+      "assembly": {
+        "all_archive_files_match_standard_output": true,
+        "file_count": 58,
+        "product_entry": "lib/main.dart",
+        "diagnostic_build_defines": false,
+        "runner_same_as_current_afb": false
+      },
+      "changed_vs_previous": [
+        {
+          "path": "data/app.so",
+          "before": {
+            "bytes": 7308168,
+            "sha256": "56d028a92991b1112164ee84e73dbb4c53230b064692f4073f5db8ac84c61524"
+          },
+          "after": {
+            "bytes": 7308168,
+            "sha256": "e76a87ee8004abd4da72ad0d19eb2a121b7225b9a513c6b875d28ff3bc2747bd"
+          }
+        },
+        {
+          "path": "linewise_app.exe",
+          "before": {
+            "bytes": 92160,
+            "sha256": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb"
+          },
+          "after": {
+            "bytes": 92160,
+            "sha256": "7923e26372a3c7dd234559d1032c469fe5620775fe0683f37c761322da293c27"
+          }
+        },
+        {
+          "path": "linewise_ffi.dll",
+          "before": {
+            "bytes": 12935168,
+            "sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95"
+          },
+          "after": {
+            "bytes": 12935168,
+            "sha256": "eee614e959c9a4bc4558b8c5e81e9a85fb025aee5d83abc831c00a8eaed8347e"
+          }
+        },
+        {
+          "path": "native-runtime.json",
+          "before": {
+            "bytes": 1183,
+            "sha256": "e301401eb86dd112893b76f642ddee06e514def7610ed89ac85655d92459321e"
+          },
+          "after": {
+            "bytes": 1183,
+            "sha256": "efe81c6adcaa4775f2419e8e6db6b030b73e1f076e4c026c38eb552671f8184c"
+          }
+        },
+        {
+          "path": "omp-setup.exe",
+          "before": {
+            "bytes": 480768,
+            "sha256": "de1851d2efb674145d7000f56d59d627fde17fd70a66f44203d9e8fcfec682f9"
+          },
+          "after": {
+            "bytes": 480768,
+            "sha256": "156add4d20f89b4e3fd188d3073e82cae88d1d0b5c8238a8832152e89c7c285a"
+          }
+        }
+      ],
+      "removed_entries": [],
+      "external_vendor_calls": 0,
+      "model_runs": 0,
+      "formal_user_store_access": false
+    },
+    "android": {
+      "source": "3cfe6db0b438067ef79d00d7ff11a068e13dd016",
+      "target": "Android",
+      "status": "actual_package_audited_not_installed",
+      "build": {
+        "source": "3cfe6db0b438067ef79d00d7ff11a068e13dd016",
+        "actual_exit": 0,
+        "started_utc": "2026-10-21T04:39:33.7718326Z",
+        "finished_utc": "2026-10-21T04:51:49.0119278Z",
+        "source_head_unchanged": true,
+        "source_dirty_after": [],
+        "standard_entry": "scripts/build-geek-release.ps1 -Target Android",
+        "local_models_included": false,
+        "installed": false,
+        "reused_checks": "85 affected Rust/FFI/UI tests and strict analysis, no repeated model/vendor or full suite"
+      },
+      "artifacts": [
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-android-3cfe6db0.apk",
+          "bytes": 134141700,
+          "sha256": "5e6afcdc9f748497bd8f28ffc0c360a79cb8b32936c21b23a3ec899a6c246c51"
+        }
+      ],
+      "assembly": {
+        "verified_abis": [
+          "arm64-v8a",
+          "x86_64"
+        ],
+        "ffi_and_aot_updated_for_both": true,
+        "whisper_and_ort_unchanged": true,
+        "signing": {
+          "signature_verified": true,
+          "certificate_sha256": [
+            "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+          ],
+          "debug_signing_certificate": true,
+          "distribution_identity_confirmed": false
+        },
+        "abi_alignment_and_ctc_gates": "Actual standard script exits0; see manifest and build log, not a new device claim"
+      },
+      "changed_vs_previous": [
+        {
+          "path": "lib/arm64-v8a/libapp.so",
+          "before": {
+            "bytes": 6226824,
+            "sha256": "4eb1ce190a8df4d9158549a530ad8a5caf71094ec06ff19807b7fac4c5615701"
+          },
+          "after": {
+            "bytes": 6226824,
+            "sha256": "dac9e5508733d88a829850c98d182afad5c5f350c39c33d38249ad3a226fdf74"
+          }
+        },
+        {
+          "path": "lib/arm64-v8a/liblinewise_ffi.so",
+          "before": {
+            "bytes": 10475672,
+            "sha256": "dc30f74a573e690f69d8be64566e7ba0d996efbc665031c8daf7520c09bd05cb"
+          },
+          "after": {
+            "bytes": 10476976,
+            "sha256": "631354b1f8acc5927acedf61d4e429bb0a678c4a77932abeb6d8d0375848b2c3"
+          }
+        },
+        {
+          "path": "lib/x86_64/libapp.so",
+          "before": {
+            "bytes": 6423432,
+            "sha256": "2b7e3c5ab20f5c08db019b452670454740f9c32862112236ff171cd874da8fc3"
+          },
+          "after": {
+            "bytes": 6423432,
+            "sha256": "a6e70861959214d6e95298e8fdbd6ceb7cb95a90788f328ca8593b980aa35256"
+          }
+        },
+        {
+          "path": "lib/x86_64/liblinewise_ffi.so",
+          "before": {
+            "bytes": 11734200,
+            "sha256": "240380ea78f2f21f903c2e7ffec122dc5be6c62d6cf461ed49f26c2fc9951ece"
+          },
+          "after": {
+            "bytes": 11740168,
+            "sha256": "25ee60dfe6d82b2289b7f4b591de83c29c14d0406a963ba75e0a679399110b97"
+          }
+        }
+      ],
+      "removed_entries": [],
+      "external_vendor_calls": 0,
+      "model_runs": 0,
+      "formal_user_store_access": false
+    }
+  },
+  "new_packaged_dll_check": {
+    "actual_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "dll_sha256": "eee614e959c9a4bc4558b8c5e81e9a85fb025aee5d83abc831c00a8eaed8347e",
+    "first_close_failed_then_second_succeeded": true,
+    "http_requests": 1,
+    "materials": 1,
+    "raw_responses": 1,
+    "scope": "Flutter controller/widget host with actual packaged DLL, private real SQLite and loopback; not installed GUI/device or new OS exit proof"
+  },
+  "checks_reused": "85 affected Rust/FFI/UI regressions and strict analysis from d97b96d; only test preparation changed before fixed 3cfe6db0 source",
+  "runner_comparison": {
+    "status": "static_binary_comparison_passed_metadata_only",
+    "changed_byte_count": 6,
+    "source_main_sha256": "8095b45db091408a18951bfee1cdd239858c108b341da1f5e16c867a63533b98",
+    "scope": "Static metadata comparison, not executed GUI"
+  },
+  "independent_review": "cloud_word_spacing independently rehashed ZIP/setup, compared ZIP/bridge DLL hashes, parsed single actual passing case and static runner normalization; no issue found.",
+  "integration_docs": {
+    "commit": "83b926095288c47e008922e0276d012c81e2e937",
+    "scope": "Six product docs and integration handoff only; source/schema20/PROGRESS unchanged, not merged to current release"
+  },
+  "user_new_request": "Client local logs and commercial friendly presentation recorded as next patch, not in this package; no-transcript not to be treated as a rude red error",
+  "limitations": [
+    "No package installation, real supplier/model call, new human listening or complete installed GUI acceptance in this batch.",
+    "Current original 65 checkpoints remain59 complete; native Whisper/CTC/TXT and old formal-window hang root cause remain open.",
+    "Android developer signing retained, not claimed as commercial distribution identity."
+  ],
+  "progress": {
+    "completed": 59,
+    "total": 65,
+    "percent": 90.8,
+    "human_listening": "5/5",
+    "new_checkpoints_closed": 0
+  },
+  "delivered_files": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\OMP-geek-windows-x64-3cfe6db0.zip",
+      "bytes": 159382143,
+      "sha256": "4f87e64af2247a35523cbf632f9afd254e1a761b2db70268c3f47130185647b7"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\OMP-geek-windows-x64-3cfe6db0-setup.exe",
+      "bytes": 134498790,
+      "sha256": "22ca3fa3f2a80ea3b0413a0df05adc1c8847fb60c73dbe723d83a5c54c359af4"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\OMP-geek-android-3cfe6db0.apk",
+      "bytes": 134141700,
+      "sha256": "5e6afcdc9f748497bd8f28ffc0c360a79cb8b32936c21b23a3ec899a6c246c51"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\manifest-3cfe6db0-Windows.json",
+      "bytes": 18515,
+      "sha256": "38c775b06373b44b78038c00c82556d0bec9985447573f0bd5f3c5382896cb54"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\manifest-3cfe6db0-Android.json",
+      "bytes": 22437,
+      "sha256": "03ac7422ce6ed99727dd447ca81d87d327f48dfc29f84fc091318b5e099f00e0"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-3cfe6db0\\OMP-geek-windows-x64-3cfe6db0-setup.json",
+      "bytes": 664,
+      "sha256": "4f7a06fdd3773db61375c5b4f49610b37957b2de106eac1c373f13c7421b78da"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/windows/build-exit.json",
+      "bytes": 489,
+      "sha256": "8998d4bbf166e4dbfcf2e59a3255e30bb52f851e739a8959cebfb5020dc02548"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/windows/package-check.json",
+      "bytes": 3152,
+      "sha256": "676286d23de7de0a7611215d76026a1d1d773b2c24a6a64fe06be4a8105f5f05"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/windows/runner-comparison.json",
+      "bytes": 8125,
+      "sha256": "2bc99d081f6cfce7e09ace97d23dbd221be589295a24aa2b1ab3b82695d391f8"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/android/build-exit.json",
+      "bytes": 489,
+      "sha256": "9748ffd5342d8f9304e3ad1a1d4fe6187729e02b46ac0f1fd7c1da0929fc3e9c"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/android/package-check.json",
+      "bytes": 2987,
+      "sha256": "f64d78c062d61c77cc00513d9e22f2c361f105a75ff8c35824b474afa99cd2a2"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/bridge/test-exit.json",
+      "bytes": 728,
+      "sha256": "1d01ecc1fe019c51d24965875e7ec94f9100610cbe5316b32236c4fab1f00955"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/bridge/test.jsonl",
+      "bytes": 2259,
+      "sha256": "bdbbbfbdcfeb064e9acf6febee23c66ca40d64eb3ef0db97a25ac4bf523df227"
+    },
+    {
+      "path": "target/runtime-diagnostic-release-20261021-01/bridge/private/summary.json",
+      "bytes": 5494,
+      "sha256": "37c16ed9df41acbfaf40180801a5ab2eba2607890a99fa360930858b06002d8f"
+    }
+  ]
+}

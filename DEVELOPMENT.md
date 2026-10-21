@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **固定3cfe6db0两端诊断补丁构建核验交付，未覆盖安装，59/65不加。** Windows标准入口实际0；58文件同ZIP，新FFI eee614e9及AOT更新，EXE较afb仅6字节/两时间字段变化，归零对应字段后全文同，不称新OS运行验收。实际包DLL跨桥新case1/0/0：私库触发结算失败、公开诊断到controller/控件、SQL/路径不泄露、首次关闭失败保留、第二次成功，HTTP1且业务材料/raw各1；此前85项复用。Android同源标准构建0，双FFI/AOT更新，Whisper/ORT字节复用，双ABI/16KiB/同开发签名检查通过。交付C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0，旧afb/fe和用户资料未动，不代签新真机或完整GUI。下一版分支另仅同步文档83b9260，不反合schema20或重跑模型。用户本轮新裁定本地运行日志、商业版友好提示记录为下一补丁，见validation/releases/client-runtime-log-next-patch.md。正式交付证据见validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json。
+
 - **补齐固定故障阶段公开诊断，已验源码、未打包，59/65不加。** bootstrap内部WorkerFailure/RuntimeStopFailure类型化保留原String边界与错误Display；queue_snapshot新增可空runtime_failure{code,message}，仅固定无敏感值。薄壳原样展示，进度读失败与关闭/重试失败保留最近已观察诊断；不新增关闭查询/派发、数据库或超时，不推断业务权限。Rust运行时18/0、队列/API12/0、FFI关闭重开1/0，UI54/0/0、分析0及相关严格Clippy0；首次MSVC引号未入Cargo失败、UI先红3失败及分析4条风格info均保留，不称一次全绿。独立审查确认调度/结算/退出顺序不变。仅注释归属在首轮Rust检查后调整，随后格式及队列/API补检0。现成Windows afb/Android fe及用户资料未动；这不是旧正式整窗卡死根因修复，也不保证关闭前从未观察到的故障有诊断。见validation/runtime-failure-public-diagnostic-20261021-01.json。
 
 - **补齐剩余验收/NFR文档范围，59/65不加。** 依据既有ADR-CODEX-11及安全清洗裁定，同步07/09配对HTML、10/11：云版与下一版本机/TXT、未来12语种质量及商业服务目标分开，保留原阈值和历史估算；声音证据不足拒绝候选并保留原句原声，不再要求当前用户WhisperX/Python。本轮不改产品代码/模型/数据库/安装包，不跑SDK或厂商；两端实际安装和Windows用户三项确认前置到PROGRESS，SIX_PHASE按原65项更新。独立受控故障恢复已验，不据此宣布旧正式整窗卡死根因已定。文档对照与审查见validation/release-scope-nfr-acceptance-sync-20261021-01.json。

@@ -2,7 +2,13 @@
 
 当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。已安装的d98版本曾在两端保留资料更新；下面列出本机当前已安装的补丁：Windows afb09ebf、Android fe097aa4。实际进度见 [进度](PROGRESS.md)，既有安装证据见 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
 
-## 本机当前补丁（2026-10-21，两端已更新）
+## 最新可用补丁（3cfe6db0，尚未覆盖安装）
+
+Windows：[安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-windows-x64-3cfe6db0-setup.exe)／[便携ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-windows-x64-3cfe6db0.zip)；Android：[APK](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-android-3cfe6db0.apk)。
+
+本补丁增加固定故障诊断码与关闭失败时的已观察诊断保留；85项相关回归和新包实际DLL桥接1项通过，两端包组件已核验。本批没有安装或新人工试听，也没有复现旧卡死根因；原已验安装状态列在下一节。详见[交付证据](validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json)。运行日志和商业版友好提示列入下一补丁，不阻塞本次极客测试版。
+
+## 本机已验安装补丁（2026-10-21，两端已更新）
 
 | 用途 | 当前补丁文件 |
 |---|---|

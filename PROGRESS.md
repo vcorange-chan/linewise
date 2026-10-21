@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-21 固定3cfe6db0两端诊断补丁已构建核验并交付，尚未覆盖安装；复用85项相关回归，新包实际DLL桥接1项通过，Android双ABI/16KiB/同开发签名通过。新EXE仅两处时间戳变化，不称新完整GUI或真机验收。现有已验安装afb/fe保留，原6项未关，总59/65（90.8%）、人工5/5不变。运行日志与商业版友好提示为下一补丁；见validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json。
+
 > 2026-10-21 故障阶段公开诊断源码已补，尚未打包，59/65不加。Rust以固定类型输出runtime_failure码与说明，进度和关闭失败界面保留最近已观察诊断；运行时18、队列/API12、FFI1及界面54共85项相关回归通过，分析/严格Clippy0。现装Windows afb/Android fe不变；本轮不证明旧卡死根因或新增实机验收。见validation/runtime-failure-public-diagnostic-20261021-01.json。
 
 > 当前安装与验收快照（2026-10-21）：总59/65（90.8%），人工试听5/5；Windows afb09ebf与Android fe097aa4均已保留资料更新。Windows安装器55个应用文件逐SHA核同、Android远端APK核同且标准冷启动0；用户确认新版Windows声音、句末自然暂停及听写文字保留三项正常。独立完整Windows壳另验受控存储故障后的切页、关闭失败/重试、原任务重开恢复且不重复派发；两GUI及两peer实际退出均0。测试驱动原两次exit1及修正后的只读审计分开记录，不称一次全绿，也不称原正式整窗卡死根因已定。见validation/windows-worker-fault-gui-recovery-20261021-01.json、两端data-preserving更新记录及validation/releases/remaining-current.md。下文各批“未安装/d98”均为当时状态，不覆盖本条。

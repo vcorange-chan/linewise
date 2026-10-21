@@ -17,7 +17,7 @@ Windows补丁：`C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/`。
 Android沿用：`C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/`。
 两端现已更新：Windows afb09ebf的55个安装器应用文件逐SHA核同；Android fe097aa4保数据安装及标准冷启动实际0、远端APK核同。旧课均由公开界面观察保留，未shell读取正式库。用户已确认新版Windows声音、句末暂停、听写文字保留三项正常，详见本轮两端更新记录；这不关闭上表延期项。测试/文档变化不需要再构建安装包。
 
-另补公开故障诊断的源码接线与85项定向回归，尚未打包；不会因本轮源码变化自动升级或重写用户资料，也不据此关闭#63旧卡死根因。见`validation/runtime-failure-public-diagnostic-20261021-01.json`。
+公开故障诊断补丁已固定3cfe6db0构建两端并核验交付，85项相关回归及新包实际DLL桥接1项通过；本批未安装，不据此关闭#63旧卡死根因。见`validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json`。用户新增的本地运行日志与商业版友好提示列入下一补丁，见`client-runtime-log-next-patch.md`，不冒称已实现。
 
 下一版：`D:/Projects/Linewise-integration-20261020`，保持schema20与当前schema19隔离。400MB只作优化目标；播放按ADR-CODEX-05功能和人工听感验收。
 
