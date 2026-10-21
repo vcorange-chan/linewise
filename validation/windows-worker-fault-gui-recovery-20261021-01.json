@@ -1,0 +1,198 @@
+{
+  "artifacts": [
+    {
+      "sha256": "c918b400f065d2d8a006269ec848b96a48312a5300007814d98bdbf48a9a0fad",
+      "bytes": 9929,
+      "path": "target/windows-worker-failure-run-20261021-02/offline-verification.json"
+    },
+    {
+      "sha256": "b11936576e5772040a632a61ab146c5033086fd449434f0bd8b95db95851c21a",
+      "bytes": 4705,
+      "path": "target/windows-worker-failure-run-20261021-02/host-result.json"
+    },
+    {
+      "sha256": "11725d1c73f611d607bb24bf1f419866943e63ddd4bfda62404a3b8d6f885469",
+      "bytes": 12058,
+      "path": "target/windows-worker-failure-run-20261021-02/host-events.jsonl"
+    },
+    {
+      "sha256": "be9e5a2b9ff212ee8bac66ceb084a558898a7d1b4cffe841c8b6fd625c9bc01f",
+      "bytes": 2583,
+      "path": "target/windows-worker-failure-run-20261021-02/closed-first-audit.stdout.json"
+    },
+    {
+      "sha256": "153ac119c1a88ecf94e745b28ec9ad6df22973480d2c0b960e7932b36eaa21c7",
+      "bytes": 3701,
+      "path": "target/windows-worker-failure-run-20261021-02/closed-reopen-audit.stdout.json"
+    },
+    {
+      "sha256": "2bba65bc2737472bbbedffa42897362436331f2d85748ee971b4c8bcdde8bca9",
+      "bytes": 222,
+      "path": "target/windows-worker-failure-run-20261021-02/peer-first-os-exit.json"
+    },
+    {
+      "sha256": "efcb7cde21af3f7a370ca7509e08f546bc75b41350f2b4a34542f73af79ceedd",
+      "bytes": 281,
+      "path": "target/windows-worker-failure-run-20261021-02/gui-first-os-exit.json"
+    },
+    {
+      "sha256": "fe03927606f1c443bfd947d0b11aefdbea669b960d17328ad6c63d7b5189bffb",
+      "bytes": 223,
+      "path": "target/windows-worker-failure-run-20261021-02/peer-reopen-os-exit.json"
+    },
+    {
+      "sha256": "0cb434d6b9fa572c5a3c6e8a3f5d8c53ed8813eb32f2510ad01629af3339c139",
+      "bytes": 282,
+      "path": "target/windows-worker-failure-run-20261021-02/gui-reopen-os-exit.json"
+    },
+    {
+      "sha256": "cfc242280e91a4076341300c611e3ea4e5d9d8856f09550a93d8f2ac672d2775",
+      "bytes": 2070,
+      "path": "target/windows-worker-failure-run-20261021-01/host-result.json"
+    },
+    {
+      "sha256": "b31e6976f9c50a118c4846068c86ba910304d55d86e6591975a31eb8299d75db",
+      "bytes": 24861,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/worker-gui-receipts.jsonl"
+    },
+    {
+      "sha256": "f26664fda6a137e2aea2da158f758f618630712f76f024b75879fb452b27e5dc",
+      "bytes": 1645,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/peer-receipts.jsonl"
+    },
+    {
+      "sha256": "448478b155a920626f57deb2eb53f6bb219949cbe8e318cd1fa5e29dbfa9c260",
+      "bytes": 873,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/worker-fatal-observed.json"
+    },
+    {
+      "sha256": "f72b9eb544864d87dd71a0d58743569d6774740683e46d1812ae94a427c72e2a",
+      "bytes": 190,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/first-close-failed-visible.json"
+    },
+    {
+      "sha256": "3ba95260bdd164c63a230da98ad5e95670eec442344edcf361104dd14a4b5cf0",
+      "bytes": 826,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/cold-reopen-preserved.json"
+    },
+    {
+      "sha256": "2a2ecc8f8456cc009882d843e6db429bbbcad552123c63df11cc5bd443fe6be3",
+      "bytes": 1179,
+      "path": "target/windows-visible-queue-worker-failure-20261021-01/recovery-passed.json"
+    }
+  ],
+  "entry_sha256": "dc3924e5ee0a91263836a314a47992d82bb679e3a42c20f7b111a092fbe14562",
+  "actual_process_exits": [
+    {
+      "phase": "peer-first",
+      "pid": 25016,
+      "has_exited": true,
+      "actual_exit": 0,
+      "receipt": {
+        "path": "D:\\Projects\\Linewise\\target\\windows-worker-failure-run-20261021-02\\peer-first-os-exit.json",
+        "bytes": 222,
+        "sha256": "2bba65bc2737472bbbedffa42897362436331f2d85748ee971b4c8bcdde8bca9"
+      }
+    },
+    {
+      "phase": "gui-first",
+      "pid": 5568,
+      "has_exited": true,
+      "actual_exit": 0,
+      "receipt": {
+        "path": "D:\\Projects\\Linewise\\target\\windows-worker-failure-run-20261021-02\\gui-first-os-exit.json",
+        "bytes": 281,
+        "sha256": "efcb7cde21af3f7a370ca7509e08f546bc75b41350f2b4a34542f73af79ceedd"
+      }
+    },
+    {
+      "phase": "peer-reopen",
+      "pid": 15800,
+      "has_exited": true,
+      "actual_exit": 0,
+      "receipt": {
+        "path": "D:\\Projects\\Linewise\\target\\windows-worker-failure-run-20261021-02\\peer-reopen-os-exit.json",
+        "bytes": 223,
+        "sha256": "fe03927606f1c443bfd947d0b11aefdbea669b960d17328ad6c63d7b5189bffb"
+      }
+    },
+    {
+      "phase": "gui-reopen",
+      "pid": 3664,
+      "has_exited": true,
+      "actual_exit": 0,
+      "receipt": {
+        "path": "D:\\Projects\\Linewise\\target\\windows-worker-failure-run-20261021-02\\gui-reopen-os-exit.json",
+        "bytes": 282,
+        "sha256": "0cb434d6b9fa572c5a3c6e8a3f5d8c53ed8813eb32f2510ad01629af3339c139"
+      }
+    }
+  ],
+  "private_root": "target/windows-visible-queue-worker-failure-20261021-01",
+  "request_ids": [
+    "01a15c9b-e406-7a8e-b1d9-f9348fcafa34",
+    "01a15c9b-e46d-7d82-be20-464e9e70d401"
+  ],
+  "limits": [
+    "Original host exits1 remain failures; this is combined actual runtime and independently corrected offline audit evidence, never one all-green command.",
+    "No claim that the old formal whole-window freeze root cause is known or reproduced.",
+    "Only explicit private fixture DB was modified/read; no formal user DB/settings accessed by shell.",
+    "No vendor/model requests, new SDK build, installation, forced exit or shortened product timeout during this runtime batch.",
+    "Python is developer-only host SQL injection/audit, absent from client runtime dependencies."
+  ],
+  "fixed_native_close_error": "processing worker stopped after a storage or ownership failure: queue settlement could not be saved",
+  "first_driver": {
+    "actual_exit": 1,
+    "normal_launcher_cleanup_exit": 0,
+    "original_exec_session": 54703,
+    "reason": "dart.exe launcher PID39256 differed from actual service PID37992; readiness check failed before GUI/database/admission",
+    "record_retained": true,
+    "requests": 0
+  },
+  "production_shell_diff_from_fixed_source_empty": true,
+  "status": "controlled_worker_fault_gui_recovery_passed_with_separate_offline_audit_correction",
+  "progress": "59/65 unchanged; original six remaining items not closed",
+  "peer_http_requests": 2,
+  "build_record": "validation/windows-worker-failure-build-20261021-01.json",
+  "date": "2026-10-21",
+  "run_script": {
+    "sha256": "8bdb66024162484b740577b6ee131221c981b686600c00cc8fb8698d219f00de",
+    "path": "C:/Users/1/Documents/OMP/working/worker-failure-20261021/run-v2.ps1"
+  },
+  "source": "96616eedb20d83957b100cc647ea6a75249802c6",
+  "no_original_request_redispatch": true,
+  "second_driver": {
+    "runtime_four_process_exits_all_zero": true,
+    "actual_exit": 1,
+    "original_receipt_retained": true,
+    "original_exec_session": 85915,
+    "correction": {
+      "incorrect_assumption": "The entire processing_commands table hash must remain equal after the second job completes.",
+      "actual_table_role": "Completed business receipts keyed by job.command.request_id; not admission records or resume-action records.",
+      "source_basis": [
+        "crates/linewise-storage/migrations/0013.sql",
+        "crates/linewise-storage/src/processing_queue.rs:178"
+      ],
+      "before_rows": 1,
+      "after_rows": 2,
+      "before_table_sha256": "460a64a146f1086a030b09d8ea47ac17a3dcca8af1ada10241731aa577b3f578",
+      "after_table_sha256": "ae117e263786bcc7ab06e6cc0b302ad3e6738567e4b6abb058033478f2a3bedd",
+      "first_receipt_full_row_unchanged": true,
+      "only_added_receipt_belongs_to_original_second_uuid": true,
+      "product_identity_rewrite_demonstrated": false,
+      "minimal_valid_audit": "Require all original full-row digests and first cached result/raw to remain; allow exactly the second original UUID completion receipt to be added. Keep completed job, raw hash, request attribution and OS-exit checks. No product repair is implied."
+    },
+    "reason": "Final audit wrongly required completed-business receipt table hash unchanged even after follower completed",
+    "offline_audit_corrected_without_relaunch": true
+  },
+  "second_http_belongs_to": "second original input",
+  "verified": [
+    "Real complete shell sees fatal notice, follower remains queued and queue actions disabled.",
+    "First process still renders SettingsPage and ProgressPage; navigation checked via actual widget tree, not a human mouse acceptance.",
+    "First ordinary cancelable exit shows real failed-close retry button; actual retry button closes native session and OS process exits0.",
+    "After owned trigger removal, same frozen EXE cold reopens: original task Interrupted, follower Queued, no new HTTP.",
+    "Actual resume button reuses first committed business result with original UUID, then follower completes.",
+    "Original full business rows/raw preserved; only follower adds its own completion receipt and one HTTP request."
+  ],
+  "fault": "Developer-only SQLite trigger aborts queue completion acknowledgement after business result and original HTTP response are already durable"
+}

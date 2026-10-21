@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **受控worker故障完整Windows壳恢复已验，59/65不加。** 固定96616ee/当前EXE e5e及FFI1ea，仅私库完成确认触发器失败，实际native close错误定位queue settlement could not be saved；fatal后真实Settings/Progress组件仍可切，首次关闭显示失败并有重试按钮，重试实际OS0。去掉测试触发器，同EXE冷重开原Interrupted/后继Queued，点实际resume首项复用原业务/原件无新HTTP、后继完成，两个GUI+两peer均实际0、累计HTTP2且第二属于后继；九表旧行和原raw保留。两轮host原exit1照留：首次launcher/VM PID不同导致未进GUI；第二仅最终“整个完成收条表不变”误断言，独立离线补审证实新增second原UUID收条合法、first整行/result未变，不重跑窗口/SDK。见validation/windows-worker-fault-gui-recovery-20261021-01.json。非原正式整窗卡死复现/根因结论、不碰正式库或厂商模型，无强清/缩超时，四个进程全结束。
+
 - **已装afb新版Windows真实听感/输入获用户确认，59/65不加。** 正式客户端正常Explorer重开原视频课第1句，逐句精听暂停；用户按引导播放到自然停、输入文字等约5秒但不提交后直接答“三项都正常”，确认声音/句末停住/文字保留。写入现有windows-afb09ebf-installed-reopen-20261021-01收条及现行指南/剩余表，不代签ASR新调用、整个用户库一致或旧整窗卡死根因。后台故障测试仍只构建并恢复完成，独立GUI运行另记。
 
 - **独立后台故障GUI已固定源构建0，尚未启动。** 96616ee/tool dc3924e5单次Flutter95.7秒，原exec91761实际0，58文件冻结在target/windows-visible-queue-worker-failure-20261021-01/client；EXE e5e38dc9/FFI1ea与现行云包同。构建后原标准Release58文件和generated_config逐SHA/完整清单均恢复，无安装/厂商/模型，不声称未变Rust绝无重编。见validation/windows-worker-failure-build-20261021-01.json。正式已更新视频课留用户试听/输入，独立窗口未启动，不代签故障恢复或原卡死根因，59/65不加。
