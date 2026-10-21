@@ -33,3 +33,7 @@ cargo run -p linewise-headless -- --db <database.sqlite> --script <operations.js
 headless 使用 JSON-RPC 2.0，每行一个请求，支持 `process_subtitle`、`get_material`、`events_since`；请求 DTO 在 `linewise-app/src/contract.rs`，可运行示例与独立预期在 `linewise-headless/tests/rpc.rs`。`--replay` 明确为离线夹具；未配置真实 provider 时，实际处理操作才报告缺配置，启动不联网预检。
 
 本地入口均经 `linewise-bootstrap::assemble`。默认 feature 不编 SQLite/媒体/模型，`factory-sqlite` 工厂只在需要时启用。SQLite 首迁移不可修改，后续仅追加迁移。
+
+## 许可
+
+Linewise 自有源码沿用 Cargo.toml 已声明的双许可：[Apache-2.0](LICENSE-APACHE) 或 [MIT](LICENSE-MIT)，任选其一。第三方代码、媒体运行库及模型继续适用各自许可；原始声明和已知来源边界见[媒体声明](crates/linewise-media/notices/omp-media/NOTICE.md)及[Android 运行库许可](crates/linewise-media/android/licenses)。

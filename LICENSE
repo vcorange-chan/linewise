@@ -1,0 +1,15 @@
+Linewise project source code is licensed under either of:
+
+  Apache License, Version 2.0 (LICENSE-APACHE)
+  MIT License (LICENSE-MIT)
+
+at your option, as already declared in Cargo.toml.
+
+This notice covers Linewise-owned source code. Vendored code, third-party
+libraries, media runtimes and models retain their own copyright and license
+terms. See their original license files and the documented runtime notices:
+crates/linewise-media/notices/omp-media/NOTICE.md
+crates/linewise-media/android/licenses/
+
+Including these project license texts does not resolve or replace the existing
+third-party source-correspondence and notice limitations documented there.
