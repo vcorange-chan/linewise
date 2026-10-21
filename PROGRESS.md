@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 2026-10-21 Windows已保数据更新78c4d861且真实日志验收通过：安装器实际0、55个应用payload逐SHA同固定ZIP；正常Explorer启动与冷重开均Ready、原两课程及两文字服务卡片可见，未保存配置或重发识别。真实日志预览和原生保存对话框导出668B/3条JSONL，字段白名单通过；新进程正常UI关窗实际OS0，冷重开7条可见日志跨2会话并保留原启动记录。首次UIA赋值未提交路径、预期路径审计exit1照留，键盘重试找到正确文件且两份字节同，不误报为客户端导出bug。Android仍沿用fe待本轮记录；原59/65、人工5/5不变，见validation/windows-78c4d861-log-install-20261021-01.json。
+
 > 2026-10-21 固定78c4d861日志补丁两端已构建核验并交付、未覆盖安装，99项相关回归及最终全app分析通过；Windows58文件全同ZIP且较3cfe仅AOT更新，Android双ABI AOT更新、原生Rust/Whisper/ORT字节不变、同开发签名/ABI/16KiB通过。包位于C:\Users\1\Documents\OMP\releases\geek-20261021-78c4d861。默认极客错误详情保留，新增本机日志查看/导出与无语音普通提示；无新厂商/模型/正式库操作，不代签新GUI/真机或旧卡死根因。官方仓库已核同用户所给Linewise地址，当前私有，未修改可见性或远端发布。原59/65、人工5/5及已验安装afb/fe不变，见validation/client-runtime-log-release-78c4d861-20261021-01.json。
 
 > 2026-10-21 日志与无语音提示补丁源码已验、尚未打包：两端共用本地有界JSONL、设置页主动查看/导出、厂商结构字段与本地UUID分开，日志异常不改变业务结果；asr.no_transcript普通提示且保留输入，默认极客详情保留，未来友好展示参数共用。相关定向回归与全app分析通过；不新增厂商请求/模型/正式库操作，不代表旧卡死根因已定。用户确认产品名Linewise及官方仓库，本地origin核同，GitHub当前私有，未改远端或可见性。当前59/65、人工5/5与现成3cfe6db0包不变；见validation/client-runtime-log-source-20261021-01.json。
