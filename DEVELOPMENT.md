@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 用户恢复独立Windows英文离线开发。** 范围为GPU Whisper、本地整句划分、必要CTC、无翻译且保原文原声；无GPU不静默CPU回退。先定位自然CTC失败，再接生产划句，subagent并行准备。主线/已发布78c4d861/正式用户库/brand不动；本周剩余25%停止，28%预留交接。后续AI只需先读validation/tasks/windows-offline-next-handoff.md。本条为用户裁定及工作计划，不代表模型、整包或GUI验收；原59/65、人工5/5不变。
+
 - **2026-10-21 共享验收/NFR范围文档续同步（仅6份产品文档）。** 本树旧Git内容与主线固定 `a8cbf90` 的6文件全部一致，仅应用 `a8cbf90→acb9075` 的07 MD/HTML、09 MD/HTML、10 MD、11 MD增量；未合主线代码、PROGRESS或诊断工具。当前云测试版与未来完整产品指标、第三方/自营隐私责任及无据清洗保原句原声的边界同步；本树下一版原生Whisper/CTC/VAD设计及schema20隔离保留，不表示本整合包已构建、安装或自然模型验收通过。既有模型失败与证据不足保持，不调阈值、不重跑模型/SDK、不打开正式用户库，也不反合master或改当前安装。
 
 - **2026-10-21 19→20真实云学习样本升级/备份恢复边界已补验，未构建本整合包。** 主线c617394新增定向测试及收条：D:/Projects/Linewise/validation/native-schema-upgrade-restore-20261021-01.json。只复制已闭私库，冻结a3d811a的20公开headless与冻结19入口完成19基线0→20升级0→19拒20为1且原库不变→复制原19备份再开0；三个成功run各8完整响应同，33业务表、6raw和4媒体引用SHA不变、无新派发。1/0/0及format/analyze0，独立复核同。本树storage/core/contract/workspace迁移实现与a3d逐Git内容同，故原升级/回退缺口仅就该样本/公开入口补齐；不代签本树最新GUI、自然Whisper/CTC、长模型或正式资料全量升级，仍schema20隔离、不反合master、不安装、不加59/65。
