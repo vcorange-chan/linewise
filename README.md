@@ -4,7 +4,7 @@ Linewise 是产品名称，OMP 为历史工程代号。项目仓库：[vcorange-
 
 产品与架构位于 `Productmanager/docs`；当前进度、已确认边界和下一步见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
-当前已验安装为 Windows 78c4d861、Android fe097aa4；78c4d861 两端日志补丁均已交付，Windows 已完成实际日志查看/导出及正常关闭重开，Android 待本轮更新验收。当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
+当前两端均已保留资料更新到 78c4d861。Windows 日志查看/导出、正常关闭重开通过；Android 冷启动、旧课程和日志查看通过，SAF 日志导出与返回流程本轮未签收。当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
 
 ## 极客版首次配置
 
@@ -33,3 +33,5 @@ headless 使用 JSON-RPC 2.0，每行一个请求，支持 `process_subtitle`、
 ## 许可
 
 Linewise 自有源码沿用 Cargo.toml 已声明的双许可：[Apache-2.0](LICENSE-APACHE) 或 [MIT](LICENSE-MIT)，任选其一。第三方代码、媒体运行库及模型继续适用各自许可；原始声明和已知来源边界见[媒体声明](crates/linewise-media/notices/omp-media/NOTICE.md)及[Android 运行库许可](crates/linewise-media/android/licenses)。
+
+本轮[GitHub 预发布说明](validation/releases/linewise-geek-78c4d861-prerelease.md)已整理；尚未创建远端 Release。用户要求完成说明后暂停，接续状态见 DEVELOPMENT.md。

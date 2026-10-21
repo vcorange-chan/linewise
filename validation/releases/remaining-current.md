@@ -13,8 +13,7 @@
 
 #60/#61本批按用户已裁定的当前云版范围签收：304项当前原生配对回归，加两项文件ASR/实时语音公共入口对照，共306个不同用例通过，两项本机检查仍延期。这是首轮加定向修正的组合证据，不是一次全量全绿；本机/TXT能力继续由上表原项记录，未用夹具代签。
 
-Windows补丁：`C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/`。
-Android沿用：`C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/`。
+当前两端安装均为78c4d861，包在`C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/`。Windows日志导出/退出/重开已验，Android日志查看已验，SAF导出及返回App未签收。下段afb/fe为此前安装历史。
 两端现已更新：Windows afb09ebf的55个安装器应用文件逐SHA核同；Android fe097aa4保数据安装及标准冷启动实际0、远端APK核同。旧课均由公开界面观察保留，未shell读取正式库。用户已确认新版Windows声音、句末暂停、听写文字保留三项正常，详见本轮两端更新记录；这不关闭上表延期项。测试/文档变化不需要再构建安装包。
 
 公开故障诊断补丁已固定3cfe6db0构建两端并核验交付，85项相关回归及新包实际DLL桥接1项通过；本批未安装，不据此关闭#63旧卡死根因。见`validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json`。本地运行日志与相关友好提示随后已在78c4d861实现并构建两端；该后续包尚未安装，见`client-runtime-log-next-patch.md`。完整商业壳仍为未来工作。
@@ -26,3 +25,5 @@ Android沿用：`C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/`。
 日志补丁78c4d861已固定构建两端并核验交付，99项相关回归和全app分析通过，未安装；原生组件均复用相同字节，不据此关闭六项或旧卡死根因。详见`validation/client-runtime-log-release-78c4d861-20261021-01.json`。
 
 Windows78c4d861随后已保数据安装，实际日志查看/导出/正常退出0和冷重开留存通过，原两课程仍可见；Android本轮另记，六项不加，见`validation/windows-78c4d861-log-install-20261021-01.json`。
+
+预发布说明已整理，按用户要求本批提交后暂停。Android78随后已保数据安装，初次COLD Ready/7旧课/日志查看通过；当前停DocumentsUI，导出与返回后重读待补验，见`validation/android-78c4d861-log-install-20261021-01.json`。不关闭原六项；说明见`linewise-geek-78c4d861-prerelease.md`。

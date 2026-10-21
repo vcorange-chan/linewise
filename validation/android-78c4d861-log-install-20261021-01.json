@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-21T05:55:44.565472+00:00",
+  "candidate_commit": "78c4d861",
+  "repository_head_at_start": "045459019fc28f7713ee84dce65edf494aee9007",
+  "status": "partial_install_startup_and_log_view_passed_SAF_export_and_return_not_signed_off",
+  "scope": "Actual Android data-preserving log-patch delivery, schema19 release. No model or business request. Final current surface is explicitly not the App.",
+  "package": "dev.linewise.linewise_app",
+  "device": {
+    "model": "SM-X520",
+    "serial_sha256": "d2285f8877ed7c2fb273753d278ca30e88bc6343936b9d93c35c576b8386f65f"
+  },
+  "apk": {
+    "path": "C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-android-78c4d861.apk",
+    "bytes": 134272904,
+    "sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904"
+  },
+  "candidate_release_proof": {
+    "path": "validation/client-runtime-log-release-78c4d861-20261021-01.json",
+    "bytes": 8169,
+    "sha256": "f0e8997068b94ec2d30502a6aa8e5a0539a640ebc63b09d4d8b5185c6583a0bc"
+  },
+  "preconditions": {
+    "actual_exit": 0,
+    "device_online_unlocked": true,
+    "foreground_target_only": true,
+    "no_edit_keyboard_recording_or_active_audio": true
+  },
+  "install_and_initial_start": {
+    "owner_session": 37386,
+    "owner_actual_exit": 0,
+    "arguments": [
+      "install",
+      "-r",
+      "-t",
+      "<verified APK>"
+    ],
+    "install_actual_exit": 0,
+    "install_stdout_success": true,
+    "resolve_actual_exit": 0,
+    "initial_normal_launch_actual_exit": 0,
+    "initial_launch_state": "COLD",
+    "ready_observed": true,
+    "installed_before_sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad",
+    "installed_after_sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+    "package_before": {
+      "versionCode": "1 minSdk=24 targetSdk=36",
+      "versionName": "1.0.0",
+      "firstInstallTime": "2026-10-17 23:19:02",
+      "lastUpdateTime": "2026-10-21 13:28:27"
+    },
+    "package_after": {
+      "versionCode": "1 minSdk=24 targetSdk=36",
+      "versionName": "1.0.0",
+      "firstInstallTime": "2026-10-17 23:19:02",
+      "lastUpdateTime": "2026-10-21 15:47:47"
+    },
+    "first_install_time_unchanged": true,
+    "same_development_signature_basis": "Build/static proof plus successful install-r-t over existing package; no new independent signer-tool execution.",
+    "distribution_identity_confirmed": false
+  },
+  "public_retention_observations": {
+    "course_cards": [
+      {
+        "title": "05-synthetic-control.wav",
+        "sentence_count_label": [
+          "en · 3 句"
+        ]
+      },
+      {
+        "title": "课程1",
+        "sentence_count_label": [
+          "en · 1 句 · 阅读稿"
+        ]
+      },
+      {
+        "title": "omp-video-two-sentences.mp4",
+        "sentence_count_label": [
+          "en · 2 句"
+        ]
+      },
+      {
+        "title": "03-math0908-course-update.wav",
+        "sentence_count_label": [
+          "en · 3 句"
+        ]
+      },
+      {
+        "title": "01-math0908.wav",
+        "sentence_count_label": [
+          "en · 1 句"
+        ]
+      },
+      {
+        "title": "课程2",
+        "sentence_count_label": [
+          "en · 3 句"
+        ]
+      },
+      {
+        "title": "04-math0910-twist.wav",
+        "sentence_count_label": [
+          "en · 2 句"
+        ]
+      }
+    ],
+    "saved_settings": {
+      "password_fields_observed": 2,
+      "masked_nonempty_fields_observed": 2,
+      "data_privacy_visible": true
+    },
+    "limits": "Public list and nonempty masked credential rendering only. No settings save, service check, key value or formal SQLite/settings/secure-storage file read; no byte-level database or full configuration retention claim."
+  },
+  "actual_log_view": {
+    "owner_session": 38479,
+    "owner_actual_exit": 0,
+    "path_in_UI": "Settings → 数据与隐私 → 查看运行日志",
+    "startup_record_observed": true,
+    "visible_records": [
+      {
+        "schema": 1,
+        "utc": "2026-10-21T05:47:51.378406Z",
+        "session_id": "028a6fb0-12ab-4412-b2e1-620145b15b2e",
+        "level": "info",
+        "event": "session_started",
+        "code": "client.session_started"
+      }
+    ],
+    "log_dialog_closed_after_view": true,
+    "log_body_scope": "Only allowlisted diagnostic metadata; no input text, media source path, raw errors or credential values retained."
+  },
+  "SAF_export": {
+    "owner_session": 94181,
+    "owner_actual_exit": 1,
+    "actual_failure": {
+      "type": "AssertionError",
+      "message": "System/security/other App surface; stop"
+    },
+    "requested_new_filename": "linewise-runtime-log-78c4d861-20261021-0550.jsonl",
+    "observed_destination": "Downloads",
+    "new_file_absence_checked_before_attempt": true,
+    "Save_tap_attempted_once": true,
+    "export_completed": false,
+    "physical_export_file_presence_or_SHA_verified": false,
+    "existing_user_file_overwrite": false,
+    "upload": false,
+    "interpretation": "After the one Save attempt, actual surface remained DocumentsUI. No security/permission/replace prompt was observed. Export is not signed off; no product root-cause claim and no retry."
+  },
+  "normal_return_and_safety_close": {
+    "cancel_owner_actual_exit": 1,
+    "cancel_failure": {
+      "type": "AssertionError",
+      "message": "System/security/other App surface; stop"
+    },
+    "normal_Back_actions": 2,
+    "final_am_start_actual_exit": 0,
+    "final_am_start_reported_activity": "com.google.android.documentsui/com.android.documentsui.picker.PickActivity",
+    "actual_return_to_App_passed": false,
+    "log_read_after_return_passed": false,
+    "cross_process_cold_reopen_retention_claim": false,
+    "final_surface": {
+      "utc": "2026-10-21T05:54:45.030192+00:00",
+      "foreground_packages": [
+        "com.google.android.documentsui"
+      ],
+      "client_pid": "10311",
+      "unlocked": true,
+      "ready_visible": false,
+      "recording_UI": false,
+      "focused_editable_count": 1,
+      "interpretation": "Idle SAF filename field remains focused; no further input after explicit root stop. OMP PID remains alive. Command exit0 does not prove foreground return."
+    }
+  },
+  "boundaries": {
+    "uninstall_or_clear_data": false,
+    "permission_security_USB_or_lock_dialog_accepted": false,
+    "force_stop_or_kill": false,
+    "ASR_text_service_check_model_or_API_request": false,
+    "configure_or_settings_save": false,
+    "private_database_settings_or_key_file_read": false,
+    "course_import_playback_recording_or_file_transfer": false,
+    "schema20_or_migration": false,
+    "SDK_build_or_regression": false,
+    "Git_commit": false,
+    "device_work_stopped": true,
+    "hearing_or_whole_lifecycle_signoff": false
+  },
+  "evidence": {
+    "cancel-export-normal-return-result.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/cancel-export-normal-return-result.json",
+      "bytes": 197,
+      "sha256": "68e36545edd1e05672542fc0ab9b698313616dd4a2845c93a850886e0ad13ddc"
+    },
+    "cancel-export-return-owner-exit.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/cancel-export-return-owner-exit.json",
+      "bytes": 74,
+      "sha256": "a273bd0bc892d8428be650032ffc14d8cfba1ac2f6c47bdca02d68f8d519d917"
+    },
+    "cancel-export-return-owner.log": {
+      "path": "target/android-78c4d861-log-install-20261021-01/cancel-export-return-owner.log",
+      "bytes": 221,
+      "sha256": "50aad440a1b089526d451f05f2777f8290e5ebd634c4967ce21ed88e50d57373"
+    },
+    "cancel_export_return.py": {
+      "path": "target/android-78c4d861-log-install-20261021-01/cancel_export_return.py",
+      "bytes": 2195,
+      "sha256": "5776dc0b7a2bec506c6bae28ae570b0a863eb6065503d61da822533964224e8f"
+    },
+    "command-exits.jsonl": {
+      "path": "target/android-78c4d861-log-install-20261021-01/command-exits.jsonl",
+      "bytes": 14431,
+      "sha256": "391522659f622664d5677358d835c2afdd62234c797c5d092988a9b2fb02caf6"
+    },
+    "device_ui.py": {
+      "path": "target/android-78c4d861-log-install-20261021-01/device_ui.py",
+      "bytes": 2660,
+      "sha256": "72da82fcf148a4e48f2f3e0422f1b327f647d08cc8a44ab9c9d89636d68cb9cd"
+    },
+    "export-and-return-result.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/export-and-return-result.json",
+      "bytes": 249,
+      "sha256": "4fd37209961a4b41d0ce251a22bd42f33a4fc2abe023a2c4fe8017617c4c7383"
+    },
+    "export-return-owner-exit.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/export-return-owner-exit.json",
+      "bytes": 74,
+      "sha256": "215f90c674205c1eb116857795d8b2528ddb1e4b6361c022963855701343bbdd"
+    },
+    "export-return-owner.log": {
+      "path": "target/android-78c4d861-log-install-20261021-01/export-return-owner.log",
+      "bytes": 263,
+      "sha256": "1f6c2c899a292f21a0cac9534543db56adf255f263541ae8d1a7568f20114cff"
+    },
+    "export_return.py": {
+      "path": "target/android-78c4d861-log-install-20261021-01/export_return.py",
+      "bytes": 3173,
+      "sha256": "33523ae1ea62b6cdbd763b280fe9bc7a3e8006ae45ec54c3cd47f817812ad409"
+    },
+    "final-normal-start.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/final-normal-start.json",
+      "bytes": 616,
+      "sha256": "bfab7b301e4fb02b3cdf892793ef52ec6120e0fe830b7de926b66c5461fb3655"
+    },
+    "final-surface-result.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/final-surface-result.json",
+      "bytes": 709,
+      "sha256": "b3b7a17ce15d7af1e87c6c187236f61478687e0bb0c5acf63d8f355bbc6ea664"
+    },
+    "install-owner-exit.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/install-owner-exit.json",
+      "bytes": 74,
+      "sha256": "9ce73bcde1201f182fb4f69d2881ae925f3c09f8005a136f2d1b08a25062f770"
+    },
+    "install-owner.log": {
+      "path": "target/android-78c4d861-log-install-20261021-01/install-owner.log",
+      "bytes": 1573,
+      "sha256": "925c34312998840362721cdcb6bab7057e12456a961b3d4f14769ac115a861c0"
+    },
+    "install-r-t.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/install-r-t.json",
+      "bytes": 360,
+      "sha256": "3608d5371aa8eafd1d82f3e670c2bfdab4bd2960896b13e81875817f58bd0d6d"
+    },
+    "install-start-result.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/install-start-result.json",
+      "bytes": 386,
+      "sha256": "4a2f0dfa2cafa8a1fd54f23940a10fba9afb33146d549eee6b5d83bcebbed74d"
+    },
+    "install_start.py": {
+      "path": "target/android-78c4d861-log-install-20261021-01/install_start.py",
+      "bytes": 2085,
+      "sha256": "739065ee53dbdfa165fe64ecc75dc09972f15d06c2dd0bd7968f31fade5bcc2d"
+    },
+    "launch-main.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/launch-main.json",
+      "bytes": 480,
+      "sha256": "da8e15479771aa934c67a285d45739c2ba7606886486eb7cceca5e2192b744ee"
+    },
+    "post-cancel-surface-readonly.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/post-cancel-surface-readonly.json",
+      "bytes": 318,
+      "sha256": "47ad8c97af8995462018ecfa546f78366e85d8eba2d22f64c7c6ea8144be5fb9"
+    },
+    "post-export-surface-readonly.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/post-export-surface-readonly.json",
+      "bytes": 264,
+      "sha256": "9ea41e0c1eb25e84b6be4d588c03df4d7c32adcfe21def1b2f43cfb740f49f27"
+    },
+    "preconditions.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/preconditions.json",
+      "bytes": 2547,
+      "sha256": "1fec3b4556c36344592f864726000ae995fa2ed7369b59a8fa4de70fdcd02be7"
+    },
+    "public-log-view-result.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/public-log-view-result.json",
+      "bytes": 1357,
+      "sha256": "c25c96878fff2cee05148c71250755bb649fd7ac7fc7a4adf8971326e5e4f9ae"
+    },
+    "resolve-main.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/resolve-main.json",
+      "bytes": 417,
+      "sha256": "c7e61bcec193952e2f743ba0f26db880ed40a1d920c755550e6005af7d2e6a6c"
+    },
+    "saf-export-entry.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/saf-export-entry.json",
+      "bytes": 1706,
+      "sha256": "f39b70325c8d730709c9db03b2638c60bfd80c4456f200f79ab037d6431df6ec"
+    },
+    "view-log-owner-exit.json": {
+      "path": "target/android-78c4d861-log-install-20261021-01/view-log-owner-exit.json",
+      "bytes": 74,
+      "sha256": "3cca0fdce9e450b8ca97ca781211c6f3118821962fab944a3eb5039f5394a299"
+    },
+    "view-log-owner.log": {
+      "path": "target/android-78c4d861-log-install-20261021-01/view-log-owner.log",
+      "bytes": 986,
+      "sha256": "2118737019a4e996a7a2bb361b348c7939ee95489896286ec67feba35fd9424a"
+    },
+    "view_log.py": {
+      "path": "target/android-78c4d861-log-install-20261021-01/view_log.py",
+      "bytes": 1933,
+      "sha256": "f5648b675a003dcfedb150e3f4ceef25e5b4253cfec74a8a0b53ad2af51b7f1d"
+    }
+  }
+}
