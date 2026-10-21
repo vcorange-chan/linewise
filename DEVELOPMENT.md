@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **已装afb新版Windows真实听感/输入获用户确认，59/65不加。** 正式客户端正常Explorer重开原视频课第1句，逐句精听暂停；用户按引导播放到自然停、输入文字等约5秒但不提交后直接答“三项都正常”，确认声音/句末停住/文字保留。写入现有windows-afb09ebf-installed-reopen-20261021-01收条及现行指南/剩余表，不代签ASR新调用、整个用户库一致或旧整窗卡死根因。后台故障测试仍只构建并恢复完成，独立GUI运行另记。
+
 - **独立后台故障GUI已固定源构建0，尚未启动。** 96616ee/tool dc3924e5单次Flutter95.7秒，原exec91761实际0，58文件冻结在target/windows-visible-queue-worker-failure-20261021-01/client；EXE e5e38dc9/FFI1ea与现行云包同。构建后原标准Release58文件和generated_config逐SHA/完整清单均恢复，无安装/厂商/模型，不声称未变Rust绝无重编。见validation/windows-worker-failure-build-20261021-01.json。正式已更新视频课留用户试听/输入，独立窗口未启动，不代签故障恢复或原卡死根因，59/65不加。
 
 - **后台存储故障后的完整Windows壳恢复工具已准备，未构建/运行。** tool/windows_worker_failure.dart显式新target私根/固定FFI1ea/既有独立回环peer，host仅对私库加既有fail_queue_ack触发器；计划验证fatal后真实设置/进度页、首次关闭失败及重试、实际OS退出、冷重开同UUID业务重放不增HTTP。工具不依赖Python，host开发SQL注入另行受控；format/analyze0，首个无诊断分析会话中断1原样保留。见validation/windows-worker-failure-preparation-20261021-01.json。当前正式视频课已经Explorer正常打开，用户试听输入期间不启动独立窗口；未改产品/正式库，不称原卡死已修，59/65不加。

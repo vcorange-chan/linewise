@@ -72,4 +72,4 @@ Android 使用 App 的系统媒体解码能力，不需要查找 FFmpeg、FFprob
 
 当前固定进度仍按 PROGRESS.md 的 65 项记录；补丁安装、受控本机协议测试、真实供应商调用和人工试听分别留证。本机离线、原生 TXT 对齐及部分长素材/完整流程项目仍未签收，不能用候选包生成或模拟成功代替。
 
-本轮更新证据：[Android 保留资料更新](validation/android-fe097aa4-data-preserving-update-20261021-01.json)、[Windows 已装组件及旧课重开](validation/windows-afb09ebf-installed-reopen-20261021-01.json)。Windows 经正常桌面入口打开能看到两份原课程；工具直接启动的空目录差异另记，不据此认定资料丢失。新一轮声音及输入确认仍等用户反馈。
+本轮更新证据：[Android 保留资料更新](validation/android-fe097aa4-data-preserving-update-20261021-01.json)、[Windows 已装组件及旧课重开](validation/windows-afb09ebf-installed-reopen-20261021-01.json)。Windows 经正常桌面入口打开能看到两份原课程；工具直接启动的空目录差异另记，不据此认定资料丢失。用户已确认新版声音正常、句末自然停住、听写输入文字保留。

@@ -1,4 +1,23 @@
 {
+  "human_confirmation": {
+  "does_not_claim": [
+    "New cloud ASR request or model quality acceptance",
+    "Original formal-session freeze root cause",
+    "Full formal-database equality",
+    "Independent speaker output latency measurement"
+  ],
+  "checks": {
+    "natural_sentence_end_stop": true,
+    "audible_playback": true,
+    "dictation_text_retained_after_wait_without_submit": true
+  },
+  "course": "omp-video-two-sentences.mp4",
+  "mode": "逐句精听",
+  "authority": "Direct human response to the current formal-client hearing and typing question",
+  "sentence": 1,
+  "date": "2026-10-21",
+  "user_reply": "三项都正常"
+},
   "first_verifier_failure": "Initial portable-ZIP-all-files assumption failed on absent tools/ffmpeg.exe; then checked installer source and corrected audit scope only. No product file changed.",
   "verified_application_file_count": 55,
   "zip_sha256": "cd20ab4dd621d748f59dcb31594c2b504f01cc0cf9eae3e2e975eaf06c7dc158",
@@ -16,7 +35,7 @@
       "Flutter text-element click indexes unavailable; refreshed screenshot-based local-course selection succeeded.",
       "Initial Explorer typing lacked actual address edit focus; explicit Ctrl+L and visible path then normal Enter succeeded."
     ],
-    "human_hearing_and_typing_confirmation": "pending",
+    "human_hearing_and_typing_confirmation": "passed_user_confirmation",
     "editable_dictation_field_visible": true,
     "transcript_and_translation_visible": true,
     "opened_sentence": 1,
