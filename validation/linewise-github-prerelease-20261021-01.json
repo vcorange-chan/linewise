@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-21T06:32:56.3012090+00:00",
+  "request": "推送，创建 GitHub Release",
+  "repository": "vcorange-chan/linewise",
+  "visibility_verified": "PRIVATE",
+  "release_id": 419226323,
+  "tag": "geek-preview-20261021-78c4d861",
+  "tag_commit": "def963a8a24c1753296cfcf05cf97fa003a03cac",
+  "tag_object": "261b2d83b9d36b914f8844add550c2f5d8cfa846",
+  "packaged_runtime_source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+  "source_difference": "Only documentation, validation records, license files and gitignore; no runtime code changes since packaged source",
+  "html_url": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861",
+  "draft": false,
+  "prerelease": true,
+  "published_at": "2026-10-21T06:31:14Z",
+  "pushed_master_before_publication": "def963a8a24c1753296cfcf05cf97fa003a03cac",
+  "pending_commits_pushed": 60,
+  "release_notes": "validation/releases/linewise-geek-78c4d861-prerelease.md",
+  "notes_match": "Compared local and server body with normalized line endings and trimmed outer whitespace",
+  "assets": [
+    {
+      "name": "OMP-geek-android-78c4d861.apk",
+      "bytes": 134272904,
+      "server_digest": "sha256:b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+      "local_sha256_matched": true,
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/OMP-geek-android-78c4d861.apk"
+    },
+    {
+      "name": "OMP-geek-windows-x64-78c4d861-setup.exe",
+      "bytes": 134518746,
+      "server_digest": "sha256:e52f9e590941e387c989c795fad15c1036fe8b1c51cc38cdd3c4881a349e30e0",
+      "local_sha256_matched": true,
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/OMP-geek-windows-x64-78c4d861-setup.exe"
+    },
+    {
+      "name": "OMP-geek-windows-x64-78c4d861.zip",
+      "bytes": 159405064,
+      "server_digest": "sha256:ffd8580ce637f21871c2d0b00b8c33d0d7b3a05f4d2381cf8a2244830596fadb",
+      "local_sha256_matched": true,
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/OMP-geek-windows-x64-78c4d861.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 305,
+      "server_digest": "sha256:2dede7014f169c61b008e5975aa2aaee330ac25bbb31b4c2dd4d3501c93a2bcf",
+      "local_sha256_matched": true,
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/SHA256SUMS.txt"
+    }
+  ],
+  "checksum_scope": "Three installation archives only; existing six-file local delivery checksum and internal manifests unchanged",
+  "remote_verification": [
+    "Published release read from tag endpoint: draft=false and prerelease=true",
+    "All four asset SHA-256 digests, byte lengths and uploaded states matched local files",
+    "Remote master and peeled annotated tag confirmed def963a8a24c1753296cfcf05cf97fa003a03cac before publication-proof commit",
+    "Repository visibility confirmed PRIVATE"
+  ],
+  "publication_steps": [
+    "Non-force master push",
+    "Annotated fixed tag push",
+    "Create draft prerelease using committed notes file",
+    "Upload three existing packages and release-specific checksum",
+    "Verify draft assets and notes",
+    "Publish prerelease and read back final state"
+  ],
+  "retained_nonblocking_read_error": "GET release by tag returned 404 while draft; authenticated releases list and release ID endpoint succeeded, published tag endpoint succeeded",
+  "rebuild": false,
+  "device_operations": false,
+  "model_or_vendor_requests": 0,
+  "progress": "59/65 (90.8%)",
+  "human_listening": "5/5",
+  "remaining_gaps": [
+    "Original six checkpoints retained",
+    "Android log SAF export and return readback not signed off",
+    "Historical Windows whole-window hang root cause unresolved",
+    "Native local/TXT route deferred to separate next version"
+  ],
+  "stop_boundary": "Publication only; development remains paused after recording and pushing this receipt"
+}

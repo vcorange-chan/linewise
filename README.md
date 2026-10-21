@@ -34,4 +34,4 @@ headless 使用 JSON-RPC 2.0，每行一个请求，支持 `process_subtitle`、
 
 Linewise 自有源码沿用 Cargo.toml 已声明的双许可：[Apache-2.0](LICENSE-APACHE) 或 [MIT](LICENSE-MIT)，任选其一。第三方代码、媒体运行库及模型继续适用各自许可；原始声明和已知来源边界见[媒体声明](crates/linewise-media/notices/omp-media/NOTICE.md)及[Android 运行库许可](crates/linewise-media/android/licenses)。
 
-本轮[GitHub 预发布说明](validation/releases/linewise-geek-78c4d861-prerelease.md)已整理；尚未创建远端 Release。用户要求完成说明后暂停，接续状态见 DEVELOPMENT.md。
+[Linewise 极客测试版 78c4d861 预发布](https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861)已发布，附 Windows 安装器、便携包、Android APK 和 SHA-256 校验清单。仓库当前为私有，需有仓库访问权限才能下载。[发布说明](validation/releases/linewise-geek-78c4d861-prerelease.md)保留已验证范围和已知问题；本批发布后继续暂停开发，接续状态见 DEVELOPMENT.md。

@@ -4,6 +4,8 @@
 
 ## 最新可用补丁（78c4d861：两端已保数据更新）
 
+GitHub下载：[预发布页面](https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861)（当前私有仓库，需有访问权限）；页面包含Windows安装器、便携ZIP、Android APK与SHA256SUMS.txt。下方本机链接保留供本机使用。
+
 Windows：[安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-windows-x64-78c4d861-setup.exe)／[便携ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-windows-x64-78c4d861.zip)；Android：[APK](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-android-78c4d861.apk)。
 
 本补丁新增本机运行日志，入口为「设置→数据与隐私→查看运行日志／导出运行日志」；无语音结束为普通提示且保留输入。99个不同相关用例、最终全app分析及两端包检查通过。Windows随后已保数据安装并实际通过日志查看、原生导出、正常OS退出0及冷重开日志留存；Android也已保数据更新、普通COLD启动及日志查看通过，SAF导出/返回App未签收；实际仍在系统保存窗口，待后续补验。详见[交付证据](validation/client-runtime-log-release-78c4d861-20261021-01.json)。旧3cfe包与下列已验安装保留。

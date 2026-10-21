@@ -27,3 +27,5 @@
 Windows78c4d861随后已保数据安装，实际日志查看/导出/正常退出0和冷重开留存通过，原两课程仍可见；Android本轮另记，六项不加，见`validation/windows-78c4d861-log-install-20261021-01.json`。
 
 预发布说明已整理，按用户要求本批提交后暂停。Android78随后已保数据安装，初次COLD Ready/7旧课/日志查看通过；当前停DocumentsUI，导出与返回后重读待补验，见`validation/android-78c4d861-log-install-20261021-01.json`。不关闭原六项；说明见`linewise-geek-78c4d861-prerelease.md`。
+
+2026-10-21后续发布记录：[geek-preview-20261021-78c4d861](https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861)已发布为预发布，三个包和校验清单的远端摘要均核同。仓库保持私有；本次发布不关闭上述六项或追加设备验收，完成后继续暂停。见../linewise-github-prerelease-20261021-01.json。

@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- 2026-10-21 用户要求推送并创建GitHub Release，已将master的60个待推送提交推至def963a8a24c1753296cfcf05cf97fa003a03cac，并创建固定标签geek-preview-20261021-78c4d861（标签提交def963a8a24c1753296cfcf05cf97fa003a03cac，安装包构建源码78c4d861046169eaeb47034823cb901d3cea40f2，二者之间无运行代码变化）。预发布已实际发布、draft=false/prerelease=true；Windows安装器、便携ZIP、Android APK及仅含这三包的SHA256SUMS.txt共4附件，服务器SHA-256/大小/上传状态逐项核同本地，说明正文核同已提交文件。仓库保持PRIVATE，仅获授权账号可访问。发布链接：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861 。未重建、未操作设备、未调用模型，原59/65与人工5/5不变；Android SAF导出及旧Windows卡死根因等既有开放项继续保留。用户前述暂停边界继续生效，本批仅发布及记录，随后停止开发。正式回执见validation/linewise-github-prerelease-20261021-01.json。
+
 - 按用户要求完成GitHub预发布说明并准备暂停：两端现均保数据更新78c4d861。Windows日志原生导出/OS退出0/冷重开跨会话留存已验；Android安装/普通COLD Ready/7旧课及日志查看通过，SAF导出尝试1与返回尝试1保留，最终仍DocumentsUI文件名框、PID10311；唯一普通am start命令0不等于返回成功，导出/返回后重读均未签收，已停设备操作。预发布说明列附件SHA、安装使用、可用能力与延期/已知问题，未推送、未创建GitHub Release或改仓库可见性。本轮无运行源码再改/SDK再构建/新模型或服务请求；仍59/65、人工5/5。下次明确恢复后先处理Android系统保存窗口与导出验收；本机/TXT继续按既有下一版裁定，不自动重启。见validation/releases/linewise-geek-78c4d861-prerelease.md及两端本轮收条。
 
 - Windows已保数据更新78c4d861且真实日志验收通过：安装器实际0、55个应用payload逐SHA同固定ZIP；正常Explorer启动与冷重开均Ready、原两课程及两文字服务卡片可见，未保存配置或重发识别。真实日志预览和原生保存对话框导出668B/3条JSONL，字段白名单通过；新进程正常UI关窗实际OS0，冷重开7条可见日志跨2会话并保留原启动记录。首次UIA赋值未提交路径、预期路径审计exit1照留，键盘重试找到正确文件且两份字节同，不误报为客户端导出bug。Android仍沿用fe待本轮记录；原59/65、人工5/5不变，见validation/windows-78c4d861-log-install-20261021-01.json。
