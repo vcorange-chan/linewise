@@ -1,5 +1,7 @@
 # 六阶段进度
 
+> 当前安装与验收快照（2026-10-21）：总59/65（90.8%），人工试听5/5；Windows afb09ebf与Android fe097aa4均已保留资料更新。Windows安装器55个应用文件逐SHA核同、Android远端APK核同且标准冷启动0；用户确认新版Windows声音、句末自然暂停及听写文字保留三项正常。独立完整Windows壳另验受控存储故障后的切页、关闭失败/重试、原任务重开恢复且不重复派发；两GUI及两peer实际退出均0。测试驱动原两次exit1及修正后的只读审计分开记录，不称一次全绿，也不称原正式整窗卡死根因已定。见validation/windows-worker-fault-gui-recovery-20261021-01.json、两端data-preserving更新记录及validation/releases/remaining-current.md。下文各批“未安装/d98”均为当时状态，不覆盖本条。
+
 > 2026-10-21 修复后的Windows云资源补验通过，59/65不增加。独立完整Release实际上传460800044B/6554块，同时执行视频＋clean音轨播放、暂停与1.25倍速；取消等待原件后FIFO结算，首次129秒与冷重开实际OS均0，19份raw及七张请求证据表无变化。Private采样最高430186496B、working410378240B；短空闲未证回基线，400MB非发布门槛。仅合成字节负载，不称4h自然识别；见validation/windows-cloud-resource-client-20261021-01.json。
 
 > 2026-10-21 当前云版多入口与最新回归签收，总59/65=90.8%。当前原生配对304项，加文件ASR首次成功/热冷重放及实时听写两项，共306个不同用例通过；两项本机检查明确延期。首轮缺输出目录及新夹具漏空格的失败均保留，分别定向补正，不称一次整批全绿。结合既有真实云GUI/两端桥接、最新退出修复与Android资源实测关闭#60/#61；不重建未改产品，已装d98不变。下一版本机/TXT及旧整窗卡死根因仍开放，见validation/cloud-client-current-scope-signoff-20261021-01.json与validation/releases/remaining-current.md。

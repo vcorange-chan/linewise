@@ -10,7 +10,7 @@
 | Android 更新包 | [fe097aa4 APK](C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk) |
 | Windows 便携包 | [afb09ebf ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf.zip) |
 
-Windows 包加入了程序主动退出崩溃修复；两端补丁包含豆包文件词时间的空白占位兼容。当前已安装版与这些现成补丁分别记录，不能把包已生成当作已经升级。先正常关闭 OMP，再沿原目录覆盖安装；Android 不要清除应用数据。
+Windows 包加入了程序主动退出崩溃修复；两端补丁包含豆包文件词时间的空白占位兼容。两端已按本轮更新记录安装到上述版本，无需因本轮文档补正再次安装。以后更新时先正常关闭OMP，再沿原目录覆盖安装；Android不要清除应用数据。包已生成与设备已更新仍分别记录。
 
 Windows 完整客户端的合成大音频上传、播放并行、取消及冷重开已补验；这不是四小时自然语音识别质量验收。详情见 [Windows 补丁交付](validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json)、[Android 沿用补丁](validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json) 和 [当前剩余工作](validation/releases/remaining-current.md)。
 

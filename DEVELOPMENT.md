@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **补齐剩余验收/NFR文档范围，59/65不加。** 依据既有ADR-CODEX-11及安全清洗裁定，同步07/09配对HTML、10/11：云版与下一版本机/TXT、未来12语种质量及商业服务目标分开，保留原阈值和历史估算；声音证据不足拒绝候选并保留原句原声，不再要求当前用户WhisperX/Python。本轮不改产品代码/模型/数据库/安装包，不跑SDK或厂商；两端实际安装和Windows用户三项确认前置到PROGRESS，SIX_PHASE按原65项更新。独立受控故障恢复已验，不据此宣布旧正式整窗卡死根因已定。文档对照与审查见validation/release-scope-nfr-acceptance-sync-20261021-01.json。
+
 - **受控worker故障完整Windows壳恢复已验，59/65不加。** 固定96616ee/当前EXE e5e及FFI1ea，仅私库完成确认触发器失败，实际native close错误定位queue settlement could not be saved；fatal后真实Settings/Progress组件仍可切，首次关闭显示失败并有重试按钮，重试实际OS0。去掉测试触发器，同EXE冷重开原Interrupted/后继Queued，点实际resume首项复用原业务/原件无新HTTP、后继完成，两个GUI+两peer均实际0、累计HTTP2且第二属于后继；九表旧行和原raw保留。两轮host原exit1照留：首次launcher/VM PID不同导致未进GUI；第二仅最终“整个完成收条表不变”误断言，独立离线补审证实新增second原UUID收条合法、first整行/result未变，不重跑窗口/SDK。见validation/windows-worker-fault-gui-recovery-20261021-01.json。非原正式整窗卡死复现/根因结论、不碰正式库或厂商模型，无强清/缩超时，四个进程全结束。
 
 - **已装afb新版Windows真实听感/输入获用户确认，59/65不加。** 正式客户端正常Explorer重开原视频课第1句，逐句精听暂停；用户按引导播放到自然停、输入文字等约5秒但不提交后直接答“三项都正常”，确认声音/句末停住/文字保留。写入现有windows-afb09ebf-installed-reopen-20261021-01收条及现行指南/剩余表，不代签ASR新调用、整个用户库一致或旧整窗卡死根因。后台故障测试仍只构建并恢复完成，独立GUI运行另记。
