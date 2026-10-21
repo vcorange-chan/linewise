@@ -4,7 +4,7 @@ Linewise 是产品名称，OMP 为历史工程代号。项目仓库：[vcorange-
 
 产品与架构位于 `Productmanager/docs`；当前进度、已确认边界和下一步见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
-当前已验安装为 Windows afb09ebf、Android fe097aa4；最新 3cfe6db0 诊断补丁已交付、尚未覆盖安装。当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
+当前已验安装为 Windows afb09ebf、Android fe097aa4；最新 78c4d861 本机日志补丁已交付、尚未覆盖安装。当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
 
 ## 极客版首次配置
 

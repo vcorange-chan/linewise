@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- 固定78c4d861日志补丁两端已构建核验并交付、未覆盖安装，99项相关回归及最终全app分析通过；Windows58文件全同ZIP且较3cfe仅AOT更新，Android双ABI AOT更新、原生Rust/Whisper/ORT字节不变、同开发签名/ABI/16KiB通过。包位于C:\Users\1\Documents\OMP\releases\geek-20261021-78c4d861。默认极客错误详情保留，新增本机日志查看/导出与无语音普通提示；无新厂商/模型/正式库操作，不代签新GUI/真机或旧卡死根因。官方仓库已核同用户所给Linewise地址，当前私有，未修改可见性或远端发布。原59/65、人工5/5及已验安装afb/fe不变，见validation/client-runtime-log-release-78c4d861-20261021-01.json。
+
 - **日志与无语音提示补丁源码已验、尚未打包：两端共用本地有界JSONL、设置页主动查看/导出、厂商结构字段与本地UUID分开，日志异常不改变业务结果；asr.no_transcript普通提示且保留输入，默认极客详情保留，未来友好展示参数共用。相关定向回归与全app分析通过；不新增厂商请求/模型/正式库操作，不代表旧卡死根因已定。用户确认产品名Linewise及官方仓库，本地origin核同，GitHub当前私有，未改远端或可见性。当前59/65、人工5/5与现成3cfe6db0包不变；见validation/client-runtime-log-source-20261021-01.json。**
 
 - **固定3cfe6db0两端诊断补丁构建核验交付，未覆盖安装，59/65不加。** Windows标准入口实际0；58文件同ZIP，新FFI eee614e9及AOT更新，EXE较afb仅6字节/两时间字段变化，归零对应字段后全文同，不称新OS运行验收。实际包DLL跨桥新case1/0/0：私库触发结算失败、公开诊断到controller/控件、SQL/路径不泄露、首次关闭失败保留、第二次成功，HTTP1且业务材料/raw各1；此前85项复用。Android同源标准构建0，双FFI/AOT更新，Whisper/ORT字节复用，双ABI/16KiB/同开发签名检查通过。交付C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0，旧afb/fe和用户资料未动，不代签新真机或完整GUI。下一版分支另仅同步文档83b9260，不反合schema20或重跑模型。用户本轮新裁定本地运行日志、商业版友好提示记录为下一补丁，见validation/releases/client-runtime-log-next-patch.md。正式交付证据见validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json。

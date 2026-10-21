@@ -22,3 +22,5 @@ Android沿用：`C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/`。
 下一版：`D:/Projects/Linewise-integration-20261020`，保持schema20与当前schema19隔离。400MB只作优化目标；播放按ADR-CODEX-05功能和人工听感验收。
 
 依据：`validation/cloud-client-current-scope-signoff-20261021-01.json`、`validation/cloud-speech-multi-entry-20261021-01.json`、`validation/current-client-regression-20261021-01.json`、`validation/windows-cloud-resource-client-20261021-01.json`。此前八项快照保留在`remaining-eight-20261021.md`。
+
+日志补丁78c4d861已固定构建两端并核验交付，99项相关回归和全app分析通过，未安装；原生组件均复用相同字节，不据此关闭六项或旧卡死根因。详见`validation/client-runtime-log-release-78c4d861-20261021-01.json`。
