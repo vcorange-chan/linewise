@@ -191,6 +191,73 @@ void main() {
       expect(api.writes, isEmpty);
     },
   );
+  testWidgets(
+    'runtime diagnostic is displayed unchanged and retained after a failed snapshot',
+    (tester) async {
+      const notice = '处理引擎已停止，原任务保留；请关闭并重新打开应用。';
+      const message = '保存队列结果失败。';
+      const code = 'runtime.fixture_future_code';
+      api.jobs = [
+        job('blocked', state: 'active', actions: ['cancel']),
+      ];
+      api.snapshot = () async => {
+        'jobs': api.jobs,
+        'queue_depth': 0,
+        'runtime_notice': notice,
+        'runtime_failure': {'code': code, 'message': message},
+      };
+      await tester.runAsync(controller.refreshProcessing);
+      final bridge = BridgeController();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkspaceScope(
+            notifier: controller,
+            child: ProgressPage(bridge: bridge),
+          ),
+        ),
+      );
+      expect(find.text('$notice\n$message\n诊断码：$code'), findsOneWidget);
+      expect(controller.runtimeFailureNotice, '$message\n诊断码：$code');
+      expect(controller.processingJobs.single['allowed_actions'], ['cancel']);
+      api.snapshot = () => Future.error(StateError('private SQL/path/key'));
+      await tester.runAsync(controller.refreshProcessing);
+      await tester.pump();
+      expect(controller.queueNotice, contains('$message\n诊断码：$code'));
+      expect(controller.runtimeFailureNotice, '$message\n诊断码：$code');
+      expect(controller.queueNotice, isNot(contains('private SQL/path/key')));
+      expect(api.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      bridge.dispose();
+    },
+  );
+  for (final includeNull in [true, false]) {
+    test(
+      'successful snapshot clears old runtime diagnostic with ${includeNull ? 'null' : 'missing'} field',
+      () async {
+        api.snapshot = () async => {
+          'jobs': <dynamic>[],
+          'queue_depth': 0,
+          'runtime_notice': '原任务保留。',
+          'runtime_failure': {
+            'code': 'runtime.fixture_future_code',
+            'message': '保存队列结果失败。',
+          },
+        };
+        await controller.refreshProcessing();
+        expect(controller.queueNotice, contains('runtime.fixture_future_code'));
+        api.snapshot = () async => {
+          'jobs': <dynamic>[],
+          'queue_depth': 0,
+          'runtime_notice': '原任务保留。',
+          if (includeNull) 'runtime_failure': null,
+        };
+        await controller.refreshProcessing();
+        expect(controller.queueNotice, '原任务保留。');
+        expect(controller.runtimeFailureNotice, isNull);
+        expect(api.writes, isEmpty);
+      },
+    );
+  }
   setUp(() async {
     root = await Directory('build/test-processing-ui').create(recursive: true);
     root = await root.createTemp('case-');

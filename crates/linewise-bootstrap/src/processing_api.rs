@@ -130,6 +130,7 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
             serde_json::to_value(overview).map(|mut snapshot| {
                 snapshot["blocked_by"] = serde_json::json!(blocked_by);
                 snapshot["runtime_notice"] = serde_json::json!(handle.runtime_notice());
+                snapshot["runtime_failure"] = serde_json::json!(handle.runtime_failure());
                 snapshot
             })
         }

@@ -555,6 +555,106 @@ fn capture_files(
     Ok(())
 }
 
+/// Only fixed internal stages cross the runtime diagnostic boundary.
+/// Provider payloads, SQL errors, paths and panic payloads are never included.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum WorkerFailure {
+    ReadyRead,
+    Claim,
+    QueueDatabase,
+    AppDatabase,
+    DatabaseMismatch,
+    CancelSettlement,
+    CancelMonitor,
+    ResultRead,
+    JobMissing,
+    OwnershipChanged,
+    SettlementRead,
+    SettlementConflict,
+    SettlementWrite,
+}
+impl WorkerFailure {
+    pub(crate) fn diagnostic(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::ReadyRead => (
+                "queue ready state unavailable",
+                "processing.queue_read_failed",
+                "无法读取待处理队列。",
+            ),
+            Self::Claim => (
+                "queue claim could not be saved",
+                "processing.queue_claim_failed",
+                "无法保存任务的执行归属。",
+            ),
+            Self::QueueDatabase => (
+                "queue database identity unavailable",
+                "processing.queue_identity_unavailable",
+                "无法确认队列数据库身份。",
+            ),
+            Self::AppDatabase => (
+                "App database identity unavailable",
+                "processing.app_identity_unavailable",
+                "无法确认业务数据库身份。",
+            ),
+            Self::DatabaseMismatch => (
+                "worker and App belong to different databases",
+                "processing.database_mismatch",
+                "任务队列与业务数据库不一致。",
+            ),
+            Self::CancelSettlement => (
+                "queue cancellation settlement failed",
+                "processing.cancel_settlement_failed",
+                "无法保存取消后的任务状态。",
+            ),
+            Self::CancelMonitor => (
+                "queue cancellation state could not be read; work stopped",
+                "processing.cancel_monitor_failed",
+                "无法读取取消状态，执行已停止。",
+            ),
+            Self::ResultRead => (
+                "queue result unavailable",
+                "processing.queue_result_unavailable",
+                "无法读取任务结算状态。",
+            ),
+            Self::JobMissing => (
+                "queue job disappeared",
+                "processing.queue_job_missing",
+                "结算时找不到原任务。",
+            ),
+            Self::OwnershipChanged => (
+                "queue execution ownership changed",
+                "processing.queue_ownership_changed",
+                "任务的执行归属已变化。",
+            ),
+            Self::SettlementRead => (
+                "queue settlement unavailable",
+                "processing.queue_settlement_unavailable",
+                "无法核对任务结算状态。",
+            ),
+            Self::SettlementConflict => (
+                "queue settlement conflicted",
+                "processing.queue_settlement_conflict",
+                "任务状态结算发生冲突。",
+            ),
+            Self::SettlementWrite => (
+                "queue settlement could not be saved",
+                "processing.queue_settlement_failed",
+                "无法保存任务结算状态，原任务与已保存结果保留。",
+            ),
+        }
+    }
+}
+impl std::fmt::Display for WorkerFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.diagnostic().0)
+    }
+}
+impl From<WorkerFailure> for String {
+    fn from(error: WorkerFailure) -> Self {
+        error.to_string()
+    }
+}
+
 /// Keep this object on the worker thread for its entire life. run_next/resume
 /// are synchronous so dropping an abandoned async future cannot release the OS
 /// lock while a spawned decoder still runs. No wall clock or TTL steals it.
@@ -577,7 +677,10 @@ impl ProcessingWorker {
     }
     /// Called only by the one owning runtime thread. A persisted resume receipt
     /// is already claimed: do not claim again or increment its generation.
-    pub(crate) fn run_ready(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
+    pub(crate) fn run_ready(
+        &mut self,
+        app: &mut App,
+    ) -> Result<Option<ProcessingJob>, WorkerFailure> {
         if self
             .shutdown
             .as_ref()
@@ -586,10 +689,7 @@ impl ProcessingWorker {
             return Ok(None);
         }
         self.check_database(app)?;
-        let first = self
-            .repo
-            .front()
-            .map_err(|_| "queue ready state unavailable")?;
+        let first = self.repo.front().map_err(|_| WorkerFailure::ReadyRead)?;
         match first {
             Some(job)
                 if job.worker.as_ref() == Some(&self.lease)
@@ -602,7 +702,7 @@ impl ProcessingWorker {
             {
                 self.execute(app, job).map(Some)
             }
-            _ => self.run_next(app),
+            _ => self.run_next_inner(app),
         }
     }
     pub fn open(ingress: &QueueIngress, owner_id: String) -> Result<Self, String> {
@@ -693,11 +793,14 @@ impl ProcessingWorker {
         Ok(())
     }
     pub fn run_next(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, String> {
+        self.run_next_inner(app).map_err(Into::into)
+    }
+    fn run_next_inner(&mut self, app: &mut App) -> Result<Option<ProcessingJob>, WorkerFailure> {
         self.check_database(app)?;
         let Some(job) = self
             .repo
             .claim_next(&self.lease)
-            .map_err(|_| "queue claim could not be saved")?
+            .map_err(|_| WorkerFailure::Claim)?
         else {
             return Ok(None);
         };
@@ -714,29 +817,33 @@ impl ProcessingWorker {
             .repo
             .resume(&self.lease, key, revision)
             .map_err(|_| "queue resume conflicted or could not be saved")?;
-        self.execute(app, job)
+        self.execute(app, job).map_err(Into::into)
     }
-    fn check_database(&self, app: &App) -> Result<(), String> {
+    fn check_database(&self, app: &App) -> Result<(), WorkerFailure> {
         let owned = self
             .repo
             .worker_lock_path()
-            .map_err(|_| "queue database identity unavailable")?;
+            .map_err(|_| WorkerFailure::QueueDatabase)?;
         let executing = app
             .processing_queue_repo()
             .worker_lock_path()
-            .map_err(|_| "App database identity unavailable")?;
+            .map_err(|_| WorkerFailure::AppDatabase)?;
         if owned != executing {
-            return Err("worker and App belong to different databases".into());
+            return Err(WorkerFailure::DatabaseMismatch);
         }
         Ok(())
     }
-    fn execute(&mut self, app: &mut App, job: ProcessingJob) -> Result<ProcessingJob, String> {
+    fn execute(
+        &mut self,
+        app: &mut App,
+        job: ProcessingJob,
+    ) -> Result<ProcessingJob, WorkerFailure> {
         let key = &job.command.request_id;
         if job.state == TaskLifecycle::Cancelling {
             return self
                 .repo
                 .settle_cancel(&self.lease, key, job.generation, job.revision)
-                .map_err(|_| "queue cancellation settlement failed".into());
+                .map_err(|_| WorkerFailure::CancelSettlement);
         }
         let payload = match ProcessingCommand::decode(&job) {
             Ok(c) => c,
@@ -810,10 +917,10 @@ impl ProcessingWorker {
             self.native_platform.clone(),
             job.command.created_at_ms,
         ));
-        watcher.finish()?;
+        watcher.finish().map_err(|_| WorkerFailure::CancelMonitor)?;
         self.settle(&job, result)
     }
-    fn manual(&self, job: &ProcessingJob, code: &str) -> Result<ProcessingJob, String> {
+    fn manual(&self, job: &ProcessingJob, code: &str) -> Result<ProcessingJob, WorkerFailure> {
         self.settle(
             job,
             Err(JobFailure {
@@ -828,17 +935,17 @@ impl ProcessingWorker {
         &self,
         job: &ProcessingJob,
         result: Result<Vec<u8>, JobFailure>,
-    ) -> Result<ProcessingJob, String> {
+    ) -> Result<ProcessingJob, WorkerFailure> {
         let key = &job.command.request_id;
         loop {
             let current = self
                 .repo
                 .get(key)
-                .map_err(|_| "queue result unavailable")?
-                .ok_or("queue job disappeared")?;
+                .map_err(|_| WorkerFailure::ResultRead)?
+                .ok_or(WorkerFailure::JobMissing)?;
             if current.generation != job.generation || current.worker.as_ref() != Some(&self.lease)
             {
-                return Err("queue execution ownership changed".into());
+                return Err(WorkerFailure::OwnershipChanged);
             }
             if current.state.is_terminal() {
                 return Ok(current);
@@ -871,17 +978,17 @@ impl ProcessingWorker {
                     let refreshed = self
                         .repo
                         .get(key)
-                        .map_err(|_| "queue settlement unavailable")?
-                        .ok_or("queue job disappeared")?;
+                        .map_err(|_| WorkerFailure::SettlementRead)?
+                        .ok_or(WorkerFailure::JobMissing)?;
                     if refreshed.revision != current.revision
                         && refreshed.generation == job.generation
                         && refreshed.worker.as_ref() == Some(&self.lease)
                     {
                         continue;
                     }
-                    return Err("queue settlement conflicted".into());
+                    return Err(WorkerFailure::SettlementConflict);
                 }
-                Err(_) => return Err("queue settlement could not be saved".into()),
+                Err(_) => return Err(WorkerFailure::SettlementWrite),
             }
         }
     }
