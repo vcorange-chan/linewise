@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **后台存储故障后的完整Windows壳恢复工具已准备，未构建/运行。** tool/windows_worker_failure.dart显式新target私根/固定FFI1ea/既有独立回环peer，host仅对私库加既有fail_queue_ack触发器；计划验证fatal后真实设置/进度页、首次关闭失败及重试、实际OS退出、冷重开同UUID业务重放不增HTTP。工具不依赖Python，host开发SQL注入另行受控；format/analyze0，首个无诊断分析会话中断1原样保留。见validation/windows-worker-failure-preparation-20261021-01.json。当前正式视频课已经Explorer正常打开，用户试听输入期间不启动独立窗口；未改产品/正式库，不称原卡死已修，59/65不加。
+
 - **两端现成补丁已更新，59/65不加。** Android fe同签名install-r-t实际0、标准COLD0/Ready，远端APK6b08c619与包同、首次安装时间不变，公开列表旧音频/视频课程保留；未制课/播放/改设置或shell读用户库。Windows用户已装afb，55个安装器应用payload逐SHA同固定ZIP（工具/安装helper按.iss排除，首次误核58便携文件的审计失败保留）；正常Explorer启动两份旧课仍在，新视频第1句逐句暂停、原文/译文/听写框可见。直接工具启动空目录的旧差异再次出现，未迁移数据，尚不能归因；根代理初次错选Claude被拦及UI索引/焦点修正也照实保留。听感与输入新确认仍待用户，不代签。见validation/{android-fe097aa4-data-preserving-update,windows-afb09ebf-installed-reopen}-20261021-01.json；现行指南/剩余表同步，不改历史已交付未安装的旧收条。
 
 - **真实云学习私库19→20升级及备份恢复已补验，59/65不加。** 仅克隆已闭learning-ccf8a403私库：冻结19/20公开headless各8个完整课程/导出/复习/队列响应同，基线19/升级20/恢复19实际退出均0；旧19拒同20为1且库字节不变。33业务表逐行摘要、6原件、4媒体引用SHA全同，源/19备份不变、无新增派发；恢复是复制原19备份，不改pragma。1/0/0及format/analyze0，见validation/native-schema-upgrade-restore-20261021-01.json。20仅固定a3d811a二进制，其迁移实现与独立1e615cf相同，不称当前整合GUI/模型通过。该独立提交另记录CTC失败归因不足，不调阈值、不重跑模型；主线产品/安装及原6个缺口不改。
