@@ -1,10 +1,10 @@
 # OMP 极客版：安装与首次制课
 
-当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。已安装的d98版本曾在两端保留资料更新；下面列出本机后续已准备、尚未覆盖安装的补丁。实际进度见 [进度](PROGRESS.md)，既有安装证据见 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
+当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。已安装的d98版本曾在两端保留资料更新；下面列出本机当前已安装的补丁：Windows afb09ebf、Android fe097aa4。实际进度见 [进度](PROGRESS.md)，既有安装证据见 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
 
-## 本机最新补丁（2026-10-21）
+## 本机当前补丁（2026-10-21，两端已更新）
 
-| 用途 | 已准备的文件 |
+| 用途 | 当前补丁文件 |
 |---|---|
 | Windows 推荐安装包 | [afb09ebf 安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf-setup.exe) |
 | Android 更新包 | [fe097aa4 APK](C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk) |
@@ -71,3 +71,5 @@ Android 使用 App 的系统媒体解码能力，不需要查找 FFmpeg、FFprob
 ## 当前验收边界
 
 当前固定进度仍按 PROGRESS.md 的 65 项记录；补丁安装、受控本机协议测试、真实供应商调用和人工试听分别留证。本机离线、原生 TXT 对齐及部分长素材/完整流程项目仍未签收，不能用候选包生成或模拟成功代替。
+
+本轮更新证据：[Android 保留资料更新](validation/android-fe097aa4-data-preserving-update-20261021-01.json)、[Windows 已装组件及旧课重开](validation/windows-afb09ebf-installed-reopen-20261021-01.json)。Windows 经正常桌面入口打开能看到两份原课程；工具直接启动的空目录差异另记，不据此认定资料丢失。新一轮声音及输入确认仍等用户反馈。

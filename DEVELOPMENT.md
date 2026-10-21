@@ -2,6 +2,8 @@
 
 ## 当前接续快照（2026-10-21）
 
+- **两端现成补丁已更新，59/65不加。** Android fe同签名install-r-t实际0、标准COLD0/Ready，远端APK6b08c619与包同、首次安装时间不变，公开列表旧音频/视频课程保留；未制课/播放/改设置或shell读用户库。Windows用户已装afb，55个安装器应用payload逐SHA同固定ZIP（工具/安装helper按.iss排除，首次误核58便携文件的审计失败保留）；正常Explorer启动两份旧课仍在，新视频第1句逐句暂停、原文/译文/听写框可见。直接工具启动空目录的旧差异再次出现，未迁移数据，尚不能归因；根代理初次错选Claude被拦及UI索引/焦点修正也照实保留。听感与输入新确认仍待用户，不代签。见validation/{android-fe097aa4-data-preserving-update,windows-afb09ebf-installed-reopen}-20261021-01.json；现行指南/剩余表同步，不改历史已交付未安装的旧收条。
+
 - **真实云学习私库19→20升级及备份恢复已补验，59/65不加。** 仅克隆已闭learning-ccf8a403私库：冻结19/20公开headless各8个完整课程/导出/复习/队列响应同，基线19/升级20/恢复19实际退出均0；旧19拒同20为1且库字节不变。33业务表逐行摘要、6原件、4媒体引用SHA全同，源/19备份不变、无新增派发；恢复是复制原19备份，不改pragma。1/0/0及format/analyze0，见validation/native-schema-upgrade-restore-20261021-01.json。20仅固定a3d811a二进制，其迁移实现与独立1e615cf相同，不称当前整合GUI/模型通过。该独立提交另记录CTC失败归因不足，不调阈值、不重跑模型；主线产品/安装及原6个缺口不改。
 
 - **独立下一版同步现行文档，安装入口已集中，59/65不加。** integration476ac0a→1014a52，仅应用主线8b的8份产品/架构文档增量和本树交接，原始/最终Git blob分别核同，23对漂移/ADR83与改动段正文对照0；运行源码/迁移/schema20及旧模型失败证据不改，不反合主线，不跑模型/SDK。主线使用说明新增本机现成Windows afb/Android fe链接，外层releases/先看这里-当前测试版.txt可直接定位；三个交付文件SHA及已装Windows d98二进制重新核同，仅说明未覆盖安装，不读用户库。见validation/native-integration-doc-sync-20261021-01.json和validation/current-local-delivery-entry-20261021-01.json。 两个本地源码标签geek-windows-20261021-afb09ebf、geek-android-20261020-fe097aa4均精确指向入包固定提交，未推送、不代表新安装。

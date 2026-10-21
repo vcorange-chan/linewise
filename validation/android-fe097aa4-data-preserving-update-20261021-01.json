@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-21",
+  "status": "installed_data_preserving_fe097aa4_and_standard_cold_start_ready_existing_courses_visible",
+  "source_commit": "fe097aa46008baf5a5a08e9bf9051ed4e54f588a",
+  "authorization": "Existing user authorization to update both clients; root assigned this agent exclusive Android device. No new authorization or security dialog required.",
+  "device": {
+    "adb": "D:/Android/sdk/platform-tools/adb.exe",
+    "model": "SM_X520",
+    "package": "dev.linewise.linewise_app",
+    "serial": "R5GL112SCMN"
+  },
+  "installed_before": {
+    "apk_path": "/data/app/~~WkQxBR_4_J7usInAYI9jXQ==/dev.linewise.linewise_app-mEtvIOIGCAqAf7rcBLSC0g==/base.apk",
+    "visible_state": "Existing learning page, intensive sentence1, Play enabled, English course text visible; no playback action taken",
+    "metadata": [
+      "versionCode=1 minSdk=24 targetSdk=36",
+      "versionName=1.0.0",
+      "lastUpdateTime=2026-10-20 20:45:51",
+      "firstInstallTime=2026-10-17 23:19:02"
+    ],
+    "apk_sha256": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33"
+  },
+  "patch": {
+    "path": "C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk",
+    "sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad",
+    "new_build_performed": false,
+    "reused_package_abi_16k_signing_evidence": "validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json"
+  },
+  "install": {
+    "clear_data": false,
+    "actual_exit": 0,
+    "output": "Performing Streamed Install\nSuccess",
+    "started_utc": "2026-10-21T03:27:53.5623636Z",
+    "command": "adb -s R5GL112SCMN install -r -t <fixed-fe097aa4.apk>",
+    "finished_utc": "2026-10-21T03:28:29.2446241Z",
+    "system_security_or_authorization_dialog_observed": false,
+    "uninstall": false
+  },
+  "installed_after": {
+    "metadata": [
+      "versionCode=1 minSdk=24 targetSdk=36",
+      "versionName=1.0.0",
+      "lastUpdateTime=2026-10-21 13:28:27",
+      "firstInstallTime=2026-10-17 23:19:02"
+    ],
+    "apk_sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad",
+    "apk_path": "/data/app/~~JPPR-L1jBlcrLn0n_q4ujw==/dev.linewise.linewise_app-hxeQ9M-W5m4myADdzdTjug==/base.apk",
+    "first_install_time_unchanged": true,
+    "first_install_time": "2026-10-17 23:19:02",
+    "matches_frozen_patch": true
+  },
+  "startup": {
+    "ready_observed": true,
+    "force_stop_used": false,
+    "launch_state": "COLD",
+    "actual_exit": 0,
+    "command": "adb -s R5GL112SCMN shell am start -W -n dev.linewise.linewise_app/.MainActivity",
+    "pid_after": [
+      "29460"
+    ],
+    "output": "Starting: Intent { cmp=dev.linewise.linewise_app/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.linewise.linewise_app/.MainActivity\nTotalTime: 687\nWaitTime: 712\nComplete",
+    "pidof_before_exit": 1,
+    "prior_pid": []
+  },
+  "public_ui": {
+    "settings_retention_independently_rechecked": false,
+    "credentials_output": false,
+    "settings_modified": false,
+    "existing_courses_observed": [
+      "05-synthetic-control.wav — 3 sentences",
+      "课程1 — 1 sentence reading draft",
+      "omp-video-two-sentences.mp4 — 2 sentences",
+      "03-math0908-course-update.wav — 3 sentences",
+      "01-math0908.wav — 1 sentence"
+    ],
+    "final_view": "Import page scrolled to local courses; Ready",
+    "normal_import_page": true,
+    "observation_method": "ADB UI hierarchy; only OMP package nodes retained, password and editable values masked before recording",
+    "view_only_scroll_count": 1
+  },
+  "operations": {
+    "recording_or_playback_actions": 0,
+    "windows_client_touched": false,
+    "new_course_imports": 0,
+    "formal_user_database_shell_access": false,
+    "models_run": 0,
+    "new_processing_requests": 0,
+    "settings_save_or_availability_checks": 0
+  },
+  "limitations": [
+    "Existing courses are confirmed by public visible UI, not a full database-level comparison.",
+    "No new playback/hearing, cloud service or full workflow acceptance is claimed by this update.",
+    "Previously verified package ABI/16 KiB/same-signing evidence reused; no redundant rebuild or supplier checks.",
+    "No formal settings or credentials were changed; settings retention was not separately retested in this batch."
+  ],
+  "artifacts": [
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/after-install-and-launch.json",
+      "bytes": 951,
+      "sha256": "7d561c1cd752b593b2d851ccbb5047d1571c269f2a85e5996597b1582faf7f5c"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/before.json",
+      "bytes": 805,
+      "sha256": "fe0d5030c326becf6f04ddbf0764f135d5d95b7ba1d542b41b7c08c98ae3ff78"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/install.json",
+      "bytes": 521,
+      "sha256": "89a03b92ecda897ccf021b809e3069ca4762406b7bb726dc49e07004e100539f"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/install.log",
+      "bytes": 38,
+      "sha256": "c4aa470acafcf8576c15b0f0b5ae7e852d1ec5413372d0e6a9272e788e1306d3"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/launch.log",
+      "bytes": 189,
+      "sha256": "ddfc9eabec4c6ce239dc8aace7ce2ed91d99fb59c91974fc4dc9982ffaccc4f2"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/ui-after-cold-start.json",
+      "bytes": 5399,
+      "sha256": "c765355b6dbb1fa88b6741afab44786c891f6009f18a5d643c22c5bca67e4d17"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/ui-before.json",
+      "bytes": 6054,
+      "sha256": "a90b66df85fd3750ec51830823e2f2feb623dbbcfbf3b4d8c4066eba318dc6db"
+    },
+    {
+      "path": "target/android-fe097aa4-update-20261021-01/ui-existing-courses-01.json",
+      "bytes": 6724,
+      "sha256": "81da5d7c3d6ab61fef11fc7af5c089ec6bdb0fc715365419cd8b993ab23779d4"
+    }
+  ],
+  "progress": {
+    "increment": 0,
+    "reason": "Data-preserving installed-patch identity and standard-start verification only; root maintains current checklist total."
+  }
+}
