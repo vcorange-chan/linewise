@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-21",
+  "product": "Linewise",
+  "status": "project_dual_license_texts_added_existing_declaration_unchanged",
+  "declared_license": "Apache-2.0 OR MIT",
+  "nine_crate_declarations_match": true,
+  "text_sources": {
+    "apache": {
+      "path": "D:\\Rustlang\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\async-trait-0.1.92\\LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "copy_bytes_equal": true
+    },
+    "mit": {
+      "path": "D:\\Rustlang\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\async-trait-0.1.92\\LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "permission_and_warranty_body_unchanged": true,
+      "project_notice_added": "Copyright (c) 2026 Linewise contributors"
+    }
+  },
+  "files": [
+    {
+      "path": "LICENSE-APACHE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "bytes": 1078,
+      "sha256": "58b01bdc04a4392d44e32362be3e9fba9ff4129306815f11acaccd65e3397d34"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 658,
+      "sha256": "4f8a3360375dc083ed44c1fc516b59cce3bcd644621a0d05f63ed4ee8f3db926"
+    }
+  ],
+  "runtime_source_changed": false,
+  "rebuild_required": false,
+  "new_vendor_or_network_calls": 0,
+  "repository_visibility_changed": false,
+  "remote_publication": false,
+  "scope_limit": "Project source license text only; existing third-party notice/source-correspondence limitations preserved; not a claim of full binary distribution compliance."
+}
