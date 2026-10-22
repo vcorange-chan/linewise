@@ -1,0 +1,271 @@
+# Linewise 极客版配置教程
+
+核对日期：2026-10-22。语音识别（ASR，把声音转成文字）与文字处理分别配置，可以选择不同服务。
+
+## 先选路线与版本
+
+| 路线 | 识别 | 文字处理 | 本轮状态 |
+| --- | --- | --- | --- |
+| 最简单的云配置 | 豆包、ElevenLabs 或 OpenAI | 云文字服务 | 已实现，有特定组合实际课程证据；不代表所有型号均验过 |
+| 英文原文原声 | Windows GPU Whisper | 本地英文划句规则 | 独立候选短课及包内 GUI 已验；GPU 仅 RTX 4060 Laptop 有本轮实证 |
+| 本地识别与本地文字 | Windows GPU Whisper | Ollama | 文字 HTTP 配置已有基础；新独立搭配接线、整包与实课待验证 |
+| 本地识别与云文字 | Windows GPU Whisper | 云文字服务 | 新搭配接线、整包与实课待验证 |
+| 云识别与本地文字 | 云 ASR | Ollama | 现有配置能表达；本机完整组合仍需实课验证 |
+
+正式发布云版 78c4d861 与独立 GPU 候选是不同版本。固定候选 0e27205e 尚未正式发布；能保存配置、列出模型或生成安装包，都不等于某组合已通过制课验收。
+
+## 1. 安装 Windows 包，检查程序
+
+从 [Linewise 正式发布页](https://github.com/vcorange-chan/linewise/releases) 获取安装包。2026-10-22 核对的正式预发布标签为 `geek-preview-20261021-78c4d861`，其资产已使用新名称：
+
+- Windows 安装版：`Linewise-geek-windows-x64-78c4d861-setup.exe`。
+- Windows 便携版：`Linewise-geek-windows-x64-78c4d861.zip`，必须完整解压。
+- Android：`Linewise-geek-android-78c4d861.apk`；本页本机 GPU 教程仅针对 Windows。
+
+这个正式云包不等于下一版 GPU 包。选择本机路线前，确认所取 Release 明确包含 GPU 能力；若还没有正式 GPU 包，先用云路线。独立候选不要覆盖正式资料目录。
+
+带本机能力的 Windows 包附带 `linewise-whisper-worker.exe`、相邻运行 DLL，以及 FFmpeg/FFprobe；安装器可复用已发现的可用 FFmpeg/FFprobe。普通云用户无需 Whisper 权重、Python、PyTorch 或开发工具。某些历史内部目录和清单仍含 OMP，不要求手动改名。
+
+### 查找安装目录
+
+以下 PowerShell 只查询安装信息，不读取凭据：
+
+```powershell
+Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+  Where-Object { $_.DisplayName -match 'Linewise|OMP' } |
+  Select-Object DisplayName, DisplayVersion, InstallLocation
+
+Get-Process -Name linewise_app -ErrorAction SilentlyContinue |
+  Select-Object Id, Path
+```
+
+便携版可能没有卸载登记，用主程序所在目录。输入自己实际的安装或完整解压目录：
+
+```powershell
+$linewiseInstall = Read-Host '输入 Linewise 实际安装或解压目录'
+@('linewise_app.exe', 'linewise-whisper-worker.exe',
+  'tools\ffmpeg.exe', 'tools\ffprobe.exe', 'omp-runtime.json') |
+  ForEach-Object {
+    $file = Join-Path $linewiseInstall $_
+    [pscustomobject]@{ File = $file; Exists = Test-Path -LiteralPath $file }
+  }
+
+$runtimeFile = Join-Path $linewiseInstall 'omp-runtime.json'
+if (Test-Path -LiteralPath $runtimeFile) {
+  Get-Content -LiteralPath $runtimeFile -Raw |
+    ConvertFrom-Json |
+    Select-Object ffmpeg_path, ffprobe_path
+}
+```
+
+工具可能在清单列出的复用路径，因此 `tools` 下没有文件不一定表示缺依赖。缺程序时取正式完整安装包，不只复制一个 EXE，也不靠安装 Python 补 worker。
+
+## 2. 设置页要填什么
+
+设置分为三个区域：
+
+1. **文字服务**：完整聊天接口地址、模型名称、凭据，以及四个文字用途。
+2. **语音服务**：“文件制课识别”负责导入音视频；“听写答题语音输入”单独选择，不能互相替代。
+3. **本地模型与运行组件**：导入 Whisper 权重及可选英文对齐模型；程序由安装包提供，权重另行准备。
+
+修改后点击 **“保存服务与模型设置”**，看到保存成功，再看逐项服务检查结果。保存动作会显式检查已配置服务；检查失败仍保留设置，按页面/任务日志中的错误码和原因处理。启动和打开设置不会自动下载或加载模型。
+
+### 文字地址填写完整 endpoint
+
+当前文字服务使用 Chat Completions，并要求结构化 JSON。设置框填完整 URL，不能只填网站首页或 SDK 示例里的 base URL：
+
+| 服务 | 完整 chat/completions 地址 |
+| --- | --- |
+| OpenAI | `https://api.openai.com/v1/chat/completions` |
+| DeepSeek | `https://api.deepseek.com/chat/completions` |
+| 火山方舟 | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` |
+| GLM 国内标准 API | `https://open.bigmodel.cn/api/paas/v4/chat/completions` |
+| Kimi 中国站 | `https://api.moonshot.cn/v1/chat/completions` |
+| Kimi 国际站 | `https://api.moonshot.ai/v1/chat/completions` |
+| Mistral | `https://api.mistral.ai/v1/chat/completions` |
+| Upstage Solar | `https://api.upstage.ai/v1/chat/completions` |
+| Ollama 本机 | `http://localhost:11434/v1/chat/completions` |
+
+云地址与当前 App 预设核对。模型名称填自己账号可用的实际 ID 或方舟接入点 ID；模型列表不等于该型号已通过 JSON 业务检查。远程服务使用 HTTPS，本机 Ollama 可用 localhost/127.0.0.1 的 HTTP。
+
+Claude 原生 `/v1/messages` 与 Chat Completions 不同，不能直接填到此框。官方虽有 [OpenAI SDK 兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)，但其 `response_format` 被忽略。当前客户端没有原生 Messages 适配，本页不把 Claude 标为“直填即可使用”。
+
+### 四个文字用途
+
+| 用途 | 作用 | 初次怎样选 |
+| --- | --- | --- |
+| 整理句子 | 把识别或文稿碎片整理成完整句子 | 选择一个能按要求输出 JSON 的文字模型 |
+| 文稿整理 | 可选受限清洗 | 可先留“未配置”，保留原句 |
+| 独立核对 | 对清洗候选做独立核对 | 不做清洗可留空；要用时选择与文稿整理不同的实际模型 |
+| 翻译 | 生成目标语言译文 | 需要译文时可与整理句子共用模型 |
+
+最简单只用一个文字模型，分配给“整理句子”“翻译”；另两项留空，可选清洗无法完成时保原句原声。需要清洗再准备第二个实际模型；仅重命名同一个服务不能构成独立核对。
+
+真实密钥只在 **App 凭据框**填写，由系统安全存储保存；不要发到聊天、放进命令或提交到仓库。后文 `ollama` 是本地占位值，不是云密钥。
+
+## 3. 云 ASR + 云文字：先制作第一课
+
+1. 使用下方官方控制台，取得自己的语音 API 凭据和文字 API 凭据。
+2. 在“文字服务”添加服务，选预设或填上表完整地址，填实际模型 ID 和密钥；先分配“整理句子”“翻译”。
+3. 在“语音服务”添加服务，为“文件制课识别”选文件型号。“语音服务地址”可留空，使用该服务的默认地址。
+4. 点击保存并看检查结果；正常关闭后重新打开设置，确认配置保留。
+5. “导入”中选语言和一份短音视频，核对素材后点“确认并开始制课”；从“进度”查看原任务，完成后打开课程。
+
+| 文件识别服务 | 当前 App 型号 | 注意 |
+| --- | --- | --- |
+| OpenAI | Whisper 1 / `whisper-1` | 不要把聊天模型 ID 填在语音型号 |
+| ElevenLabs | Scribe v2 / `scribe_v2` 或 Scribe v1 | 文件型号与 Scribe v2 Realtime 分开 |
+| 豆包语音 | 豆包流式语音识别模型 2.0 / `bigmodel` | 当前以 `bigmodel_async` WebSocket 处理本地文件，不是录音文件极速版 HTTP |
+
+语音与文字服务可以来自不同供应商。豆包语音与火山方舟文字是两项服务，凭据和权限按各自控制台及 App 字段填写；聊天网站登录密码不能替代 API 凭据。
+
+## 4. GPU Whisper + 本地规则：英文原文原声
+
+不使用文字模型、不翻译、不调用云清洗。需明确带 GPU 能力的 Windows 版本；本轮实证来自 RTX 4060 Laptop，不能外推所有 NVIDIA、AMD、Intel GPU。GPU 不可用时不会静默切到 CPU。
+
+### 程序与权重分开
+
+- 程序：随包 `linewise-whisper-worker.exe`，采用 Linewise 自有会话协议。
+- 权重：另行下载并导入的 GGML `.bin`，例如 `ggml-base-q5_1.bin`。
+- 普通 `whisper-cli.exe`、`pip install openai-whisper` 或旧 `.pt` 文件不能代替此 worker。
+
+找到随包 worker 后，可手动检查 GPU；该命令只初始化后端，不加载权重：
+
+```powershell
+$worker = Join-Path $linewiseInstall 'linewise-whisper-worker.exe'
+if (Test-Path -LiteralPath $worker) {
+  & $worker --probe-gpu
+  $LASTEXITCODE
+}
+```
+
+正常应报告 CUDA 后端可用并退出 0。缺 DLL、设备不可用或不认识参数时，查看错误并核对完整 GPU 包。
+
+### 检查并下载权重
+
+```powershell
+$modelPath = Join-Path $env:USERPROFILE 'Downloads\ggml-base-q5_1.bin'
+Test-Path -LiteralPath $modelPath
+if (Test-Path -LiteralPath $modelPath) {
+  Get-Item -LiteralPath $modelPath | Select-Object FullName, Length
+}
+```
+
+缺少时，从 [whisper.cpp 官方模型说明](https://github.com/ggml-org/whisper.cpp/tree/master/models) 或 [维护者 GGML 仓库](https://huggingface.co/ggerganov/whisper.cpp/tree/main) 下载。以下是供你手动执行的同型号示例，已有文件不会覆盖：
+
+```powershell
+if (-not (Test-Path -LiteralPath $modelPath)) {
+  Invoke-WebRequest -Uri 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin' -OutFile $modelPath
+}
+Get-FileHash -LiteralPath $modelPath -Algorithm SHA256
+```
+
+该型号有本轮短样本使用记录；文件存在或哈希可读不表示模型加载与素材质量都通过。
+
+1. 设置 →“本地模型与运行组件”，给“本地语音识别模型（GGML .bin）”点击导入并选择文件。
+2. 新版“文件制课识别”选“本地 GPU Whisper”，勾选“确认使用 Windows GPU Whisper”，文字处理选“原文原声”，保存后用英文短音频开始。固定0e候选的旧文案为“本地 GPU 英文离线／确认使用 GPU 英文离线制课”。
+3. 可靠 Whisper 句界可直接使用；需要句内切点时才使用所选英文对齐模型。任意 `.onnx` 不能替代 Linewise 兼容配方。
+4. 缺模型或证据不足会在原任务保留原因。自然 CTC 仍有低词失败；逐词 0.5 不改，句级人工方案目前只是评估。
+
+模型导入复制到应用私有版本路径，不需手填目录或覆盖旧权重。Ollama 文字模型的 GGUF 不能填进 Whisper 模型项。
+
+## 5. Whisper + Ollama：本地文字处理
+
+**待新接线、整包与真实课程验收。** 固定 0e27205e 的 GPU 确认项走原文原声规则路线，添加 Ollama 不会自动切换。下一版拟增加“本地识别后的文字处理”：
+
+- “原文原声（本地规则划句，不翻译）”。
+- “使用文字服务（本地 Ollama 或在线 API）”。
+
+这些选项尚待整合验证；旧版看不到它们时，不要把保存文字服务当成已启用混搭。
+
+### 检查 Ollama 是否已装、已有何种模型
+
+以下供用户手动检查，不下载模型：
+
+```powershell
+Get-Command ollama -ErrorAction SilentlyContinue
+$ollamaExe = (Get-Command ollama -ErrorAction SilentlyContinue).Source
+if (-not $ollamaExe) {
+  $candidate = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
+  if (Test-Path -LiteralPath $candidate) { $ollamaExe = $candidate }
+}
+if ($ollamaExe) {
+  & $ollamaExe --version
+  & $ollamaExe list
+  & $ollamaExe ps
+}
+```
+
+`--version` 看程序，`list` 看已安装模型，`ps` 看已加载模型；`ps` 为空不代表没下载模型。连接失败先启动 Ollama 应用。没有程序则使用 [Ollama 官方 Windows 下载](https://ollama.com/download/windows)，安装后重新开 PowerShell。参见官方 [Windows 说明](https://docs.ollama.com/windows)、[CLI](https://docs.ollama.com/cli)。
+
+本次开发机已留证的标签是 `deepseek-r1:8b`；其本机元数据为 Qwen3、8.2B、Q4_K_M，权重 5,225,373,760 字节，约 5.23GB。这只描述该开发机已有文件，不是用户默认安装，也不能仅凭标签推断官方模型组成。
+
+如缺合适模型，从 [官方模型库](https://ollama.com/library) 选择。下面仅为用户手动下载、试运行的示例，本教程整理过程没有执行：
+
+```powershell
+ollama pull qwen3:8b
+ollama run qwen3:8b
+```
+
+已有模型就用 `list` 的准确标签，不必为照抄示例重下。程序已装不代表模型已装；模型能聊天也不代表能满足 Linewise 的 JSON 业务契约。
+
+### 填入 Linewise
+
+| 字段 | 填写 |
+| --- | --- |
+| 完整地址 | `http://localhost:11434/v1/chat/completions` |
+| 模型名称 | `ollama list` 的准确标签，例如该开发机已有的 `deepseek-r1:8b` |
+| 凭据 | 本地默认 Ollama 可填 `ollama` 占位；当前 App 不接受空凭据 |
+| 整理句子、翻译 | 可共用这个本地文字服务 |
+| 文稿整理、独立核对 | 单模型先留空；做清洗时另配不同实际模型 |
+
+这是官方 [OpenAI 兼容接口](https://docs.ollama.com/api/openai-compatibility)，不要填 `/api/generate`、`/api/chat` 或仅主机地址。localhost 指运行 Linewise 的本机；手机的 localhost 不会连接到电脑。
+
+新版搭配就绪后，识别仍选 Whisper，文字处理选“使用文字服务”，再由四个用途指定 Ollama。保存检查和实际任务会报告模型名、连接或 JSON 错误，服务启动本身不算课程验收。
+
+## 6. 另外两种混搭
+
+**Whisper + 云文字**：按第 4 节准备 worker 与 GGML，按第 3 节配云文字；新版中选择“使用文字服务”。识别留在本机，整理/翻译的文稿交给云文字服务。新 GPU 文字搭配仍待实际模型、整包验证；旧固定候选不会因填写云文字就自动调用。
+
+**云 ASR + Ollama**：按第 3 节选云文件识别，按第 5 节配置本机 Ollama，并把“整理句子”“翻译”指向它。音频交给所选云 ASR，后续文字连接本机 Ollama；这不是全离线。配置已有基础，仍需实际短课验证该组合。
+
+## 7. 官方控制台与资料
+
+下表核对日期为 2026-10-22。控制台通常要登录；入口核对不等于账号权限或真实调用验证。
+
+| 服务 | 官方控制台/密钥入口 | 官方资料与当前限制 |
+| --- | --- | --- |
+| ASR：豆包语音 | [控制台](https://console.volcengine.com/speech) | [流式识别 WebSocket](https://docs.volcengine.com/docs/DoubaoVoice/bidirectional-streaming-automatic-speech-recognition-websocket?lang=zh)，对应当前流式 2.0 |
+| ASR：ElevenLabs | [API Keys](https://elevenlabs.io/app/api/api-keys) | [Speech to Text](https://elevenlabs.io/docs/eleven-api/guides/cookbooks/speech-to-text)，文件/实时型号分开 |
+| ASR：OpenAI | [API Keys](https://platform.openai.com/api-keys) | [文件转写](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create)，当前预设 whisper-1 |
+| 文字：OpenAI | [API Keys](https://platform.openai.com/api-keys) | [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| 文字：Claude | [Claude Console](https://platform.claude.com/) | [官方兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)；无当前原生 Messages 适配，不承诺直填可用 |
+| 文字：火山方舟 | [控制台](https://console.volcengine.com/ark) | [Chat API](https://docs.volcengine.com/docs/ark/chat-api?lang=zh&redirect=1)，填可用模型或自己的 ep-* |
+| 文字：DeepSeek | [API Keys](https://platform.deepseek.com/api_keys) | [首次调用](https://api-docs.deepseek.com/) |
+| 文字：GLM | [标准 API Key](https://bigmodel.cn/usercenter/proj-mgmt/apikeys) | [快速开始](https://docs.bigmodel.cn/cn/guide/start/quick-start)，标准 API 与 Coding 等产品 Key 不混用 |
+| 文字：Kimi 中国站 | [API Keys](https://platform.kimi.com/console/api-keys) | [快速开始](https://platform.kimi.com/docs/get-api-key)，当前 API 预设 api.moonshot.cn |
+| 文字：Kimi 国际站 | [API Keys](https://platform.kimi.ai/console/api-keys) | [快速开始](https://platform.kimi.ai/docs/overview)，对应站点 Key 与 api.moonshot.ai |
+| 文字：Mistral | [Console](https://console.mistral.ai/) | [创建 API Key](https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key) |
+| 文字：Upstage Solar | [API Keys](https://console.upstage.ai/api-keys?api=chat) | [Chat API](https://console.upstage.ai/api/chat)，参考型号不保证账号权限 |
+
+除已说明的 Claude 协议限制外，其余预设也没有“所有账号、型号、混搭均通过”的承诺。普通聊天网页不是 API 地址。
+
+## 8. 失败时看哪里
+
+| 现象 | 检查 |
+| --- | --- |
+| 文字服务连不上 | 完整地址、站点、服务是否启动；Ollama 本机是否运行 |
+| 密钥/权限错误 | App 内凭据是否属于对应服务、站点及 API 产品 |
+| 模型列表能看、任务失败 | 实际模型 ID、JSON 能力及该工序错误原因 |
+| 找不到 Whisper | 包是否明确带 GPU 能力、是否完整解压；不用普通 whisper-cli 替代 |
+| GPU 检查失败 | worker/相邻 DLL、驱动、设备可用性；不静默切 CPU |
+| 要求 CTC 或词证据不足 | 对齐模型兼容性、文件存在及任务质量原因；不改门槛 |
+| 改配置后旧任务仍失败 | 旧任务绑定受理时配置，先看原任务允许的恢复操作 |
+
+从“进度”读取原任务工序、错误码和原因。取消后等实际停止，再使用任务允许的操作；已存识别原件供恢复，结果未知的请求不会自动重发。
+
+### 核对范围
+
+本页只查公开官方入口、命令说明、协议和当前源码；未登录控制台、未代用户发真实识别/文字请求。Release 页本轮未完成下载核验，资产新名依据本次发布记录；Upstage 控制台抓取受限，火山部分资料为动态页，入口与官方索引及当前预设交叉核对，未冒称登录验证。
+
+客户端依据：[设置页](../apps/linewise_app/lib/src/pages/settings_page.dart)、[文字目录](../crates/linewise-providers/src/catalog.rs)、[文字 HTTP](../crates/linewise-providers/src/http.rs)、[文件识别目录](../crates/linewise-providers/src/cloud_asr.rs)、[Windows 随包准备](../scripts/prepare-windows-native.ps1)。交付和验收状态见 [开发记录](../DEVELOPMENT.md)。

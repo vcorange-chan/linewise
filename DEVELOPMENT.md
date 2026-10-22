@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 自由搭配教程与分块比较器已补齐。** 用户允许Ollama/本地文字并与ASR独立搭配；范围见validation/tasks/local-text-composition-20261022.md，README接入docs/geek-configuration-guide.md（7段PowerShell静态解析、本地链接全有效，官方控制台表）。GPU与文字服务独立选择的生产接线在途，尚无整包/实课签收；旧原文路径保留。恢复只读比较器23项过，真实开发GUI构建0后因可用3505623040B低于3.5GiB停在预检，0模型/0phase，比较器如实pending/3；见两个对应validation收条，60/65不增加。
+
 - **2026-10-22 发布安装附件统一Linewise命名。** 用户要求的现78c4d861预发布3个exe/zip/apk附件已原ID直接改名Linewise-geek，三个内容SHA和大小不变；Release说明与SHA256SUMS同步并API回读确认，无重编/安装。独立分支后续Windows/Android输出及安装器默认显示名改Linewise；升级AppId/目录与内部helper保留兼容，历史收条/固定候选名不批量改。见validation/linewise-release-asset-rename-20261022-01.json；未合主线未发布下一版，60/65不变。
 
 - **2026-10-22 GUI分块恢复开发工具完成定向验证，待真实GPU。** cancel-first/cancel-reopen与crash-first/crash-resume复用真实Settings/导入/原UUID按钮/FFI，仅测试target；原2项与新4项检查全过，format0、修单条花括号info后分析0。取消终态与Interrupted续推分开，崩溃保WAL、等外层精确进程树中断；ASR协议与课程质量分别记录，不把NeedsManual冒签完整课。见validation/windows-gpu-offline-recovery-tool-20261022-01.json；0e生产包/正式资料不动、60/65不加。

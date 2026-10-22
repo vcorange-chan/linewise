@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-22T12:08:08.7088925+00:00",
+  "scope": "User-facing setup tutorial and explicit composition scope, not a model acceptance",
+  "guide": "docs/geek-configuration-guide.md",
+  "guide_sha256": "eda1e9ff245b9c69077164b39964f5a89cf3e1d3399e21730b74d2b730f20d42",
+  "readme_entry": true,
+  "user_decisions": "validation/tasks/local-text-composition-20261022.md",
+  "verification": {
+    "powershell_examples": 7,
+    "parse_errors": 0,
+    "local_links": [
+      "../apps/linewise_app/lib/src/pages/settings_page.dart",
+      "../crates/linewise-providers/src/catalog.rs",
+      "../crates/linewise-providers/src/http.rs",
+      "../crates/linewise-providers/src/cloud_asr.rs",
+      "../scripts/prepare-windows-native.ps1",
+      "../DEVELOPMENT.md"
+    ],
+    "all_local_links_exist": true,
+    "published_release": "Three Linewise asset names read back through GitHub API, binary hashes unchanged"
+  },
+  "contents": [
+    "Cloud API first, then Whisper worker versus weights, Ollama program versus downloaded model",
+    "Five voice/text combinations and original-text fallback",
+    "Official service console table and full ChatCompletions endpoints",
+    "Single local model may group/translate; optional cleanup can stay unconfigured; independent verification requirement retained",
+    "Published cloud78c4d861 and private GPU0e27205e/new mixed runtime acceptance are explicitly separate"
+  ],
+  "limitations": [
+    "Examples statically parsed, not installed or executed for readers",
+    "No console login, paid API call or model inference",
+    "Mixed GPU/text runtime code and UI are in progress; guide does not claim packaged or actual course acceptance",
+    "Some console/dynamic pages were not fetchable; official source caveats are in guide"
+  ],
+  "progress": {
+    "cumulative": "60/65",
+    "closed_checkpoints": []
+  }
+}
