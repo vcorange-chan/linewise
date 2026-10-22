@@ -135,6 +135,22 @@ impl App {
         operation: ProcessingOperation,
         now: i64,
     ) -> Result<linewise_core::ports::IdemBegin, AppError> {
+        self.begin_import_command_with_service_identity(
+            key,
+            fingerprint,
+            self.processing_identity_for(operation),
+            now,
+        )
+    }
+    /// Offline execution supplies its admitted local recipe identity while
+    /// retaining the same envelope, replay and receipt protocol.
+    pub(crate) fn begin_import_command_with_service_identity(
+        &self,
+        key: &str,
+        fingerprint: &str,
+        service_identity: &str,
+        now: i64,
+    ) -> Result<linewise_core::ports::IdemBegin, AppError> {
         let context = self
             .file_context
             .lock()
@@ -144,7 +160,7 @@ impl App {
             Some(context) if context.key == key => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.processing_identity_for(operation),
+                service_identity,
                 Some(&context.envelope),
                 now,
             )?,
@@ -156,7 +172,7 @@ impl App {
             None => self.stores.idempotency.begin_processing(
                 key,
                 fingerprint,
-                self.processing_identity_for(operation),
+                service_identity,
                 None,
                 now,
             )?,

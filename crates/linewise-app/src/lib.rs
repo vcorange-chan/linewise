@@ -7,6 +7,7 @@ pub mod executor;
 pub mod file_commands;
 mod grouping;
 mod local_provider;
+pub mod offline_audio;
 pub mod playback;
 pub mod preparation;
 pub mod processing_progress;
@@ -336,8 +337,8 @@ impl App {
         if let IdemBegin::Replayed(bytes) =
             self.begin_import_command(key, fingerprint, operation, now_ms)?
         {
-            let result = serde_json::from_slice(&bytes)
-                .map_err(|e| AppError::Invalid(e.to_string()))?;
+            let result =
+                serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
             complete(self, &result)?;
             return Ok(Some(result));
         }
@@ -403,7 +404,16 @@ impl App {
         linear: Subtitle,
         grouping: SentenceGrouping,
     ) -> Result<CommandResult, AppError> {
-        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, true)
+        self.store_confirmed_grouping(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                report_segment: true,
+            },
+        )
     }
     /// TXT has already completed Segment and Refill. Its shared storage tail
     /// starts at Resegment, without reporting Segment backwards again.
@@ -415,7 +425,16 @@ impl App {
         linear: Subtitle,
         grouping: SentenceGrouping,
     ) -> Result<CommandResult, AppError> {
-        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, false)
+        self.store_confirmed_grouping(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                report_segment: false,
+            },
+        )
     }
     fn store_confirmed_grouping(
         &mut self,
@@ -424,13 +443,13 @@ impl App {
         raw: Subtitle,
         linear: Subtitle,
         grouping: SentenceGrouping,
-        report_segment: bool,
+        policy: offline_audio::SentenceStoragePolicy,
     ) -> Result<CommandResult, AppError> {
         linewise_core::validate::validate_subtitle(&linear)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
-        if report_segment {
+        if policy.report_segment() {
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Segment,
                 percent: 100,
@@ -440,8 +459,12 @@ impl App {
             stage: Stage::Resegment,
             percent: 0,
         })?;
-        let sentences =
-            resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let sentences = match policy {
+            offline_audio::SentenceStoragePolicy::LegacyResegment { .. } => {
+                resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
+            }
+            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 => sentences,
+        };
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,
             percent: 100,

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-22T19:25:10.2210878+10:00",
+  "scope": "Controlled App source verification only; explicit offline entry prepared without production queue/GUI activation in this batch.",
+  "worktree": "D:/Projects/Linewise-integration-20261020",
+  "branch": "codex/native-integration-20261020",
+  "implementation": [
+    "Explicit EnglishSentencesV1 offline App entry requires LocalReadOnly ASR capability.",
+    "ASR source response, material repository, media completion and finish share the existing audio chain.",
+    "Offline service identity excludes text/cloud configuration; legacy audio fingerprint bytes are preserved.",
+    "Core continuous sentence spans map to source cue/complete matching word timing only. Missing internal-boundary evidence requires CTC; no interpolated times.",
+    "Confirmed long sentences bypass legacy time/character resegmentation. Raw transcript, words and unknown confidence are retained; no cleanup or translation is dispatched."
+  ],
+  "source_files": [
+    {
+      "path": "crates/linewise-app/src/audio_import.rs",
+      "sha256": "2fd1994a856a6257dd32decf77d6f401594ece9021cead240b3bf4c12d3bfb85"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "sha256": "7397ee1703ae7a1e4e02f3f02ac1c6926e37ff98b227111392f26e4c1f9e37dc"
+    },
+    {
+      "path": "crates/linewise-app/src/file_commands.rs",
+      "sha256": "11da23ee017771f95d5ac31ba403f901a02f41c90ac9e9fc4a19b3161ab8cdd1"
+    },
+    {
+      "path": "crates/linewise-app/src/offline_audio.rs",
+      "sha256": "ea53598b719a722d2476600dbd3110d6a3dbff751c2a5ee21e15e54687f9ef16"
+    },
+    {
+      "path": "crates/linewise-app/tests/offline_audio.rs",
+      "sha256": "1faf805d7d0491dc9c12be64538494a9917e896539c6e72279f3abe73e4c5449"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-app --test offline_audio --test audio_import --test text_import --test replay_parse --test processing_context",
+      "exit_code": 0,
+      "duration_seconds": 117,
+      "suites": {
+        "offline_audio": 10,
+        "audio_import": 3,
+        "text_import": 4,
+        "replay_parse": 1,
+        "processing_context": 9
+      },
+      "passed": 27,
+      "failed": 0,
+      "note": "The first ten offline tests passed before the additional legacy fingerprint golden test was appended; no production source changes followed this test run."
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-app --test offline_audio legacy_audio_keeps_its_original_fingerprint_and_cannot_replay_as_offline",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "filtered": 10,
+      "note": "Additional fixed legacy fingerprint byte and cross-mode UUID conflict test."
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-app --all-targets -- -D warnings",
+      "exit_code": 0,
+      "duration_seconds": 26.46,
+      "note": "Strict check includes the final eleven-test offline_audio source."
+    },
+    {
+      "command": "git -c safe.directory=D:/Projects/Linewise-integration-20261020 diff --check -- crates/linewise-app/src/audio_import.rs crates/linewise-app/src/lib.rs crates/linewise-app/src/file_commands.rs",
+      "exit_code": 0,
+      "note": "Only a CRLF normalization advisory for file_commands.rs; no whitespace errors."
+    }
+  ],
+  "verified_offline_cases": [
+    "Cloud text spy remains at zero dispatches; external ASR is rejected before dispatch.",
+    "One sentence crosses ASR chunks, preserves fillers/numbers and source raw object.",
+    "A 90-second sentence over 180 characters remains one sentence.",
+    "Sentence cuts inside a cue reuse original word times and unknown confidence.",
+    "Missing, partial, mismatched, cross-sentence or non-finite-score word evidence cannot support an internal cut.",
+    "Timing rejection keeps saved ASR response and retry does not infer again.",
+    "Unpunctuated tail retains original bytes and explicit ending evidence.",
+    "Text service changes do not affect same-UUID offline replay; ASR identity changes conflict.",
+    "Failed media completion repairs from existing material before publishing the receipt.",
+    "Legacy audio fingerprint bytes and existing cloud/TXT/replay/context behavior remain compatible."
+  ],
+  "initial_failures": [],
+  "nonfailure_notes": [
+    "The first Cargo invocation briefly waited for a shared artifact lock. No model, SDK build or real inference was run in this App batch."
+  ],
+  "limitations": [
+    "No production queue caller activated in this receipt scope; queue integration is a later separate batch.",
+    "CTC execution is not automatically invoked by this App entry; missing evidence is rejected explicitly.",
+    "No real-model inference, GUI, installation, published package, formal database or master acceptance is claimed.",
+    "No files were committed by the delegated App worker."
+  ]
+}
