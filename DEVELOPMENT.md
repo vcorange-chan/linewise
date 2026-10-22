@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 用户要求的CTC句级验收评估已交付，未改生产门槛。** 方案建议复用严格失败/原件/队列，只为硬合法且强句界、内部低词保留评估并逐句试听确认；低词句禁词高亮及声音清洗，不把句级确认冒充逐词验收。Material/fidelity/清洗采纳不可混用，候选/确认/质量投影属于待开发；原75B失败不能补造候选。建议样本数非新增冻结NFR，#33不因此关闭。文档validation/tasks/offline-ctc-sentence-evaluation-20261022.md；当前0e27205e包、59/65与历史失败不动。
+
 - **2026-10-22 CTC前文受控对照改变归因，严格对齐仍失败。** 单次24.949s原生CTC/31.40s，保留旧后缀全部PCM；Anyways0.222→0.796、估计起音比旧裁点早67ms，但这不是独立听觉测量。原48词低分6→9，整59词低14，不能称整段修好；连续解码PCM不同已记录，使用真实前文+旧后缀开发拼接。0.5不改；用户选择先评估句级验收，GUI新建工具并行，不重跑Whisper/Torch模型，不增59/65。证据validation/ctc-context-attribution-20261022-01.json。
 
 - **2026-10-22 按需CTC新固定Windows候选与包内GUI通过。** 源0e27205e，标准构建0/458.52s，复用CUDAworker缓存；ZIP/setup与manifest在target/geek-release，旧369保留。实际新包DLL隔离打开原三句离线课、音频时钟推进、pause=yes、暂停模式往返保持第2句/位置、正常关闭0，原库不变且无新推理/请求。App35/Bootstrap38/Flutter37及严格检查已过；自然CTC低词证据仍未过，不以GUI重开代签。正式版/用户资料不动、不安装，59/65不加。证据validation/windows-gpu-offline-package-gui-20261022-02.json；下一AI先读精简handoff。

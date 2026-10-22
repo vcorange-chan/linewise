@@ -73,6 +73,10 @@ All receipts above are under `validation/`. Do not reread historical review snap
 - The default app entry was NOT launched; only explicit private developer shell. Build/GUI output now contains that developer target; immutable production ZIP/setup are the delivery artifacts. Do not package the current build/Release directory by hand.
 - Packaged runtime is native; no user Python/PyTorch. Weight files remain user-selected. sm89/RTX4060 proof only. Media corresponding-source/notice completeness remains unresolved as the standard manifest states; this is not distribution clearance.
 
+## Sentence-level acceptance evaluation
+
+- User requested evaluation only; no production policy/gate change approved. Read validation/tasks/offline-ctc-sentence-evaluation-20261022.md. Proposed reviewed strong boundaries with internal low words disable word highlighting/cleaning; this does not close word-level#33. Existing strict result, raw and identities remain authoritative.
+
 ## Next action
 
 1. Preserve fixed candidate0e27205e and prior369e11c4. No main merge, install or push unless requested.
