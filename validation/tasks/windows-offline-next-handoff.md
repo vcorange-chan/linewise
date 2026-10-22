@@ -1,5 +1,12 @@
 # Windows GPU offline handoff — 2026-10-22
 
+## Priority correction: actual user database healthy, GPU deferred
+
+- The earlier damaged79-page main/930-page WAL snapshot is a Codex-visible view, not proof of real user data loss. Explorer desktop FindWindowSW broker produced the actual Roaming database:5,091,328B/1243pages/schema19, SHA f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8. Stable snapshot integrity_check=ok/FK0;2materials/3sentences/11jobs/20raw responses remain. Do not clear it or restore the incomplete recover candidate.
+- Canonical physical path and file identity matter. Plain Shell.Application.ShellExecute and escalation still observed the MSIX view; actual desktop parent/process plus resolved path verified the real view. Read validation/windows-database-origin-correction-20261023-01.json (from repo root).
+- User requested database/course-failure priority. GPU75s script is prepared but NOT run. New production candidate3f5a8396 ZIP/setup built0 with SQLite3.51.3 and retained logging/settings/stages, not installed. Test only a copy of the actual backup first; do not migrate formal schema19 silently.
+- Real job11 uses Cloud ElevenLabs/scribe_v2. Investigate its saved dispatch/raw/parser evidence separately. No automatic request resend; preserved settings on reinstall are local user data, not bundled API configuration.
+
 ## Latest batch: source ready for a new package
 
 - Current integration includes published worker diagnostics, bounded local logs, friendly empty-recording feedback, and license texts. New SQLite3.51.3, real job stage display, model provider guidance, and independent GPU/text routing remain intact. See `../integration-published-capabilities-20261022-01.json` and the SQLite/settings receipts.

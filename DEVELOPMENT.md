@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 重要更正：真实用户数据库当前完整，旧缺页归因作废。** 经现有Explorer桌面FindWindowSW代理读取，实际Roaming主库5,091,328B/1243页/schema19，SHAf02b6487…011c8；稳定封存后副本integrity_check=ok/FK0，2课程/3句/11任务/20原件仍在。此前工具79页main解析到Codex MSIX LocalCache，不能当用户实际主库，旧WAL来源未证，勿清库/恢复残缺candidate/自动重发。普通ShellExecute与提权不足，必须核实际resolved路径和Explorer来源。源码范围未发现显式清/覆主库；安装包也不含用户设置。3f5a8396新Windows包已构建0但未安装；用户要求数据库优先，GPU测试后置。下一步新包DLL只对真实快照复制件验读写/重开，另查第11项云ASR已存证据。见windows-database-origin-correction-20261023-01.json。此前“正式库缺页/课程未恢复”段落作为当时错误归因记录保留，已被本条更正。
+
 - **2026-10-22 已发布日志/空听写提示/worker诊断同步独立树。** 定向移植569771b、b4b5597、91c238b，保留schema20、GPU与云身份、真实工序条、坏库专用提示及模型设置红字。日志仅补坏库及七CUDA精确码；Rust31与两包严格检查0。首轮Flutter154过/1测试目录清理竞态/2跳过，补该测试关闭等待后队列42过；全app分析及格式0，失败证据保留。未构建/安装、无模型/外部API或旧库修改，60/65不加。见validation/integration-published-capabilities-20261022-01.json。下一步从固定提交出Windows包，再跑新私库与75秒GPU取消/崩溃续推。
 
 - **2026-10-22 SQLite已升修复版，设置引导/红字与开发路径修复完成，仍未出新整包。** 精确rusqlite0.39/sys0.37/SQLite3.51.3，fallible_uint保留旧转换，144定向/三包strict过；另真实双连接checkpoint+私子进程中断/40原件核对及链接版本通过。Ark移除过期模型表、Claude兼容预设/分页、自由modelID、失败未验红字；provider13/UI24与strict/analyze过。75秒旧工具真受理后因slash字符串断言退出2，无推理/取消/恢复证明，修canonical后开发6项过，需新AOT/新根实跑；旧证据保留，#20/#63不勾。见本轮sqlite-runtime-upgrade、settings-provider-guidance、gpu-recovery-path-driver收条，60/65不加。
