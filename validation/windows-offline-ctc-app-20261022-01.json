@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "scope": "Shared App on-demand local CTC; original ASR identity and bytes preserved",
+  "implementation": [
+    "Structured Ready/NeedsAlignment uses the existing English sentence spans",
+    "Reliable Whisper cue/word boundaries do not preflight or dispatch configured CTC",
+    "Missing sentence timing uses the existing raw-first local alignment protocol",
+    "Aligned output is derived timing; original ASR response and text remain intact",
+    "CTC identity belongs to outer processing context; None keeps historical identity bytes",
+    "Media completion precedes success receipt; failed or incomplete CTC does not publish material"
+  ],
+  "checks": [
+    {
+      "exit_code": 0,
+      "test_binary_build_seconds": 31.05,
+      "passed": 35,
+      "command": "cargo test --offline --locked -j1 -p linewise-app --test offline_audio --test audio_import --test processing_context --test text_import --test replay_parse",
+      "failed": 0
+    },
+    {
+      "exit_code": 0,
+      "elapsed_seconds": 10.54,
+      "command": "cargo clippy --offline --locked -j1 -p linewise-app --all-targets -- -D warnings"
+    }
+  ],
+  "meaningful_coverage": [
+    "18 offline_audio cases including seven additions",
+    "Missing CTC preflight then real SQLite close/reopen resumes with zero new ASR sends",
+    "Saved failed CTC response cold replay performs zero new ASR/CTC sends",
+    "External alignment rejected before ASR dispatch",
+    "Rewritten, partial, overlapping or missing sentence evidence never publishes material",
+    "Media tail failure retries without repeated ASR/CTC and without early MaterialReady"
+  ],
+  "limitations": [
+    "Bootstrap and Flutter wiring is a separate pending batch at this commit",
+    "These are controlled App checks, not real neural model or GUI acceptance",
+    "Native CTC 0.5 quality gate unchanged",
+    "Published main, installed client, formal schema19 workspace and fixed 369e11c4 package untouched"
+  ]
+}

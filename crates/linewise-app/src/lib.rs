@@ -463,7 +463,7 @@ impl App {
             offline_audio::SentenceStoragePolicy::LegacyResegment { .. } => {
                 resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
             }
-            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 => sentences,
+            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 { .. } => sentences,
         };
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,

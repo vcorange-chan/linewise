@@ -2,7 +2,11 @@ use async_trait::async_trait;
 use linewise_app::{
     audio_import::ProcessAudioRequest,
     contract::{CommandResult, Event},
-    offline_audio::{plan_english_sentences, OfflineAudioMode},
+    offline_audio::{
+        offline_sentence_readiness, plan_english_sentences, OfflineAudioExecution,
+        OfflineAudioMode, OfflineSentenceReadiness,
+    },
+    text_import::{TextAlignmentResponse, TextAlignmentStatus},
     App, AppError,
 };
 use linewise_core::{
@@ -15,7 +19,7 @@ use linewise_providers::{
 };
 use linewise_storage::SqliteStores;
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
 };
 
@@ -417,4 +421,359 @@ fn legacy_audio_keeps_its_original_fingerprint_and_cannot_replay_as_offline() {
     );
     assert!(run(&mut app, asr.clone(), 101).is_err());
     assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+}
+
+struct LocalAlignment {
+    calls: AtomicUsize,
+    preflights: AtomicUsize,
+    missing: AtomicBool,
+    response: TextAlignmentResponse,
+    journal: Arc<dyn CheckpointRepo>,
+    task: Mutex<String>,
+    requests: Mutex<Vec<linewise_app::text_import::LocalAlignmentRequest>>,
+}
+impl LocalAlignment {
+    fn new(journal: Arc<dyn CheckpointRepo>, response: TextAlignmentResponse) -> Self {
+        Self {
+            calls: AtomicUsize::new(0),
+            preflights: AtomicUsize::new(0),
+            missing: AtomicBool::new(false),
+            response,
+            journal,
+            task: Mutex::new(String::new()),
+            requests: Mutex::new(Vec::new()),
+        }
+    }
+}
+#[async_trait]
+impl RawProvider for LocalAlignment {
+    fn identity(&self) -> &str {
+        "native-ctc:unchanged-config-path:quality-v1"
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn preflight_fresh_local(&self, _: &[u8]) -> Result<(), ProviderError> {
+        self.preflights.fetch_add(1, Ordering::SeqCst);
+        if self.missing.load(Ordering::SeqCst) {
+            return Err(ProviderError::NotSent {
+                cause: linewise_providers::NotSentCause::InvalidInput {
+                    detail: "ctc_model_missing".into(),
+                },
+            });
+        }
+        Ok(())
+    }
+    async fn send(&self, task: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        *self.task.lock().unwrap() = task.into();
+        let request: linewise_app::text_import::LocalAlignmentRequest =
+            serde_json::from_slice(request).unwrap();
+        assert_eq!(request.operation, "align_text");
+        assert_eq!(request.audio_path, "private-native.wav");
+        assert_eq!(request.source_hash, content_hash(b"native-pcm"));
+        assert_eq!(request.sentences, ["Hello world.", " Next we test."]);
+        self.requests.lock().unwrap().push(request);
+        Ok(serde_json::to_vec(&self.response).unwrap())
+    }
+    fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+        assert_eq!(
+            self.journal
+                .raw_response(&self.task.lock().unwrap())
+                .unwrap()
+                .as_deref(),
+            Some(raw)
+        );
+        Ok(raw.to_vec())
+    }
+}
+fn coarse_track() -> Subtitle {
+    track(vec![cue(7, 100, 2000, "Hello world. Next we test.")])
+}
+fn aligned_reply() -> TextAlignmentResponse {
+    let mut evidence = evidenced_cue();
+    for word in &mut evidence.words {
+        word.confidence = Some(0.9);
+    }
+    let mut first = cue(0, 100, 900, "Hello world.");
+    first.words = evidence.words[..2].to_vec();
+    let mut second = cue(1, 1100, 2000, " Next we test.");
+    second.words = evidence.words[2..].to_vec();
+    TextAlignmentResponse {
+        status: TextAlignmentStatus::Aligned,
+        subtitle: Some(track(vec![first, second])),
+        reason: None,
+        acoustic_boundaries: None,
+    }
+}
+fn alignment_context(alignment: Option<Arc<dyn RawProvider>>) -> OfflineAudioExecution {
+    OfflineAudioExecution {
+        mode: OfflineAudioMode::EnglishSentencesV1,
+        alignment,
+    }
+}
+fn run_alignment(
+    app: &mut App,
+    asr: Arc<LocalAsr>,
+    alignment: Option<Arc<dyn RawProvider>>,
+    now: i64,
+) -> Result<CommandResult, AppError> {
+    futures::executor::block_on(app.process_audio_offline_with_alignment(
+        request(),
+        asr,
+        alignment_context(alignment),
+        now,
+    ))
+}
+
+#[test]
+fn readiness_distinguishes_missing_timing_without_rewriting_sentence_candidates() {
+    let OfflineSentenceReadiness::NeedsAlignment(need) =
+        offline_sentence_readiness(&coarse_track()).unwrap()
+    else {
+        panic!("coarse internal cut must require alignment");
+    };
+    assert_eq!(need.cue_id, 7);
+    assert_eq!(need.sentences, ["Hello world.", " Next we test."]);
+    assert_eq!(
+        need.endings,
+        [
+            SentenceEnding::TerminalPunctuation,
+            SentenceEnding::TerminalPunctuation
+        ]
+    );
+    assert!(matches!(
+        offline_sentence_readiness(&track(vec![evidenced_cue()])).unwrap(),
+        OfflineSentenceReadiness::Ready(_)
+    ));
+}
+
+#[test]
+fn reliable_whisper_boundaries_do_not_preflight_or_dispatch_configured_ctc() {
+    let (mut app, text, asr) = fixture(track(vec![evidenced_cue()]));
+    let alignment = Arc::new(LocalAlignment::new(asr.journal.clone(), aligned_reply()));
+    alignment.missing.store(true, Ordering::SeqCst);
+    let result = run_alignment(&mut app, asr.clone(), Some(alignment.clone()), 100).unwrap();
+    assert_eq!(result.sentence_count, 2);
+    assert_eq!(alignment.preflights.load(Ordering::SeqCst), 0);
+    assert_eq!(alignment.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn added_ctc_context_reuses_original_asr_task_and_stores_only_derived_alignment() {
+    let original = coarse_track();
+    let (mut app, text, asr) = fixture(original.clone());
+    assert!(run(&mut app, asr.clone(), 100).is_err());
+    let asr_task = asr.task.lock().unwrap().clone();
+    let raw_wire = asr.journal.raw_response(&asr_task).unwrap();
+    let alignment = Arc::new(LocalAlignment::new(asr.journal.clone(), aligned_reply()));
+    let mut next = request();
+    next.idempotency_key = "019a0000-0000-7000-8000-000000000072".into();
+    let result = futures::executor::block_on(app.process_audio_offline_with_alignment(
+        next.clone(),
+        asr.clone(),
+        alignment_context(Some(alignment.clone())),
+        101,
+    ))
+    .unwrap();
+    let material = app.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(material.raw, original);
+    assert_eq!(material.linear, aligned_reply().subtitle.unwrap());
+    assert_eq!(material.sentences.len(), 2);
+    assert_eq!(asr.journal.raw_response(&asr_task).unwrap(), raw_wire);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(alignment.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        futures::executor::block_on(app.process_audio_offline_with_alignment(
+            next,
+            asr.clone(),
+            alignment_context(Some(alignment.clone())),
+            102,
+        ))
+        .unwrap(),
+        result
+    );
+    assert_eq!(alignment.calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn alignment_rejects_external_adapter_before_asr_dispatch() {
+    let (mut app, text, asr) = fixture(coarse_track());
+    let external = spy("external-alignment");
+    let error = run_alignment(&mut app, asr.clone(), Some(external.clone()), 100).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("trusted local alignment adapter"));
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(external.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn incomplete_rewritten_or_invalid_alignment_never_publishes_material() {
+    let original = aligned_reply();
+    let mut rewritten = original.clone();
+    rewritten.subtitle.as_mut().unwrap().cues[0].text = "Changed fact.".into();
+    let mut partial = original.clone();
+    partial.subtitle.as_mut().unwrap().cues[1].words.pop();
+    let mut overlap = original.clone();
+    overlap.subtitle.as_mut().unwrap().cues[1].start_ms = 800;
+    let mut missing_sentence = original;
+    missing_sentence.subtitle.as_mut().unwrap().cues.pop();
+    for response in [rewritten, partial, overlap, missing_sentence] {
+        let (mut app, text, asr) = fixture(coarse_track());
+        let alignment = Arc::new(LocalAlignment::new(asr.journal.clone(), response));
+        for now in [100, 101] {
+            assert!(run_alignment(&mut app, asr.clone(), Some(alignment.clone()), now).is_err());
+        }
+        assert!(app
+            .material(&request().origin_hash.unwrap())
+            .unwrap()
+            .is_none());
+        assert_eq!(alignment.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+    }
+}
+
+#[test]
+fn ctc_failure_cold_reopen_reuses_saved_asr_and_retains_failed_response() {
+    for saved_failure in [false, true] {
+        let root = std::env::temp_dir().join(format!(
+            "linewise-app-offline-ctc-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("private.sqlite");
+        let stores = SqliteStores::open(&db).unwrap();
+        let text = spy("no-cloud");
+        let asr = Arc::new(LocalAsr {
+            identity: "native-whisper-gpu:model-sha256:recipe-v1",
+            calls: AtomicUsize::new(0),
+            raw: coarse_track(),
+            journal: stores.checkpoints.clone(),
+            task: Mutex::new(String::new()),
+        });
+        let response = if saved_failure {
+            TextAlignmentResponse {
+                status: TextAlignmentStatus::Failed,
+                subtitle: None,
+                reason: Some("existing CTC quality rejection remains a failure".into()),
+                acoustic_boundaries: None,
+            }
+        } else {
+            aligned_reply()
+        };
+        let alignment = Arc::new(LocalAlignment::new(
+            stores.checkpoints.clone(),
+            response.clone(),
+        ));
+        alignment.missing.store(!saved_failure, Ordering::SeqCst);
+        let mut app = App::new(stores, text.clone());
+        assert!(run_alignment(&mut app, asr.clone(), Some(alignment.clone()), 100).is_err());
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+        let asr_task = asr.task.lock().unwrap().clone();
+        let ctc_task = alignment.task.lock().unwrap().clone();
+        let asr_wire = asr.journal.raw_response(&asr_task).unwrap();
+        let ctc_wire = if saved_failure {
+            alignment.journal.raw_response(&ctc_task).unwrap()
+        } else {
+            None
+        };
+        drop(app);
+        drop(asr);
+        drop(alignment);
+        let stores = SqliteStores::open(&db).unwrap();
+        let asr = Arc::new(LocalAsr {
+            identity: "native-whisper-gpu:model-sha256:recipe-v1",
+            calls: AtomicUsize::new(0),
+            raw: coarse_track(),
+            journal: stores.checkpoints.clone(),
+            task: Mutex::new(asr_task.clone()),
+        });
+        let alignment = Arc::new(LocalAlignment::new(stores.checkpoints.clone(), response));
+        *alignment.task.lock().unwrap() = ctc_task.clone();
+        let mut reopened = App::new(stores, text.clone());
+        let result = run_alignment(&mut reopened, asr.clone(), Some(alignment.clone()), 101);
+        if saved_failure {
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("offline CTC alignment failed"));
+            assert_eq!(alignment.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(alignment.journal.raw_response(&ctc_task).unwrap(), ctc_wire);
+            assert!(reopened
+                .material(&request().origin_hash.unwrap())
+                .unwrap()
+                .is_none());
+        } else {
+            assert_eq!(result.unwrap().sentence_count, 2);
+            assert_eq!(alignment.calls.load(Ordering::SeqCst), 1);
+        }
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(asr.journal.raw_response(&asr_task).unwrap(), asr_wire);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+        drop(reopened);
+        drop(asr);
+        drop(alignment);
+        drop(text);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn aligned_material_tail_failure_keeps_no_early_receipt_and_retries_without_models() {
+    let original = coarse_track();
+    let (mut app, text, asr) = fixture(original.clone());
+    let alignment = Arc::new(LocalAlignment::new(asr.journal.clone(), aligned_reply()));
+    let error =
+        futures::executor::block_on(app.process_audio_offline_with_alignment_and_completion(
+            request(),
+            asr.clone(),
+            alignment_context(Some(alignment.clone())),
+            100,
+            |app, result| {
+                assert_eq!(app.material(&result.material_id)?.unwrap().raw, original);
+                Err(AppError::Invalid("media completion not yet durable".into()))
+            },
+        ))
+        .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("media completion not yet durable"));
+    assert!(!app
+        .events_since(0)
+        .iter()
+        .any(|event| matches!(event.event, Event::MaterialReady { .. })));
+    let repaired = AtomicUsize::new(0);
+    let result =
+        futures::executor::block_on(app.process_audio_offline_with_alignment_and_completion(
+            request(),
+            asr.clone(),
+            alignment_context(Some(alignment.clone())),
+            101,
+            |app, result| {
+                assert_eq!(app.material(&result.material_id)?.unwrap().raw, original);
+                repaired.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        ))
+        .unwrap();
+    assert_eq!(result.sentence_count, 2);
+    assert_eq!(repaired.load(Ordering::SeqCst), 1);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(alignment.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+    let mode = OfflineAudioMode::EnglishSentencesV1;
+    assert_eq!(
+        mode.processing_identity_with_alignment(asr.identity(), None),
+        mode.processing_identity(asr.identity())
+    );
 }

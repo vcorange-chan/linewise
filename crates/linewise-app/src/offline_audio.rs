@@ -7,7 +7,18 @@ use linewise_core::{
     offline_sentences::{english_sentence_spans, SentenceEnding, ENGLISH_OFFLINE_SENTENCE_RECIPE},
     segment_cues, Stage, Subtitle, SubtitleCue, WordSpan,
 };
-use std::ops::Range;
+use linewise_providers::transport::RawProvider;
+use std::{ops::Range, sync::Arc};
+
+pub const OFFLINE_NATIVE_CTC_RECIPE: &str = "offline-audio-native-ctc-boundaries-v1";
+
+/// Trusted local adapters are supplied by the shared composition root. The CTC
+/// adapter is not called unless the sentence plan needs additional timing.
+#[derive(Clone)]
+pub struct OfflineAudioExecution {
+    pub mode: OfflineAudioMode,
+    pub alignment: Option<Arc<dyn RawProvider>>,
+}
 use unicode_segmentation::UnicodeSegmentation;
 
 /// The recipe is part of persisted processing identity. Future languages or
@@ -30,6 +41,28 @@ impl OfflineAudioMode {
         bytes.extend_from_slice(asr_identity.as_bytes());
         format!("offline-audio-v1:{}", content_hash(&bytes))
     }
+    /// CTC policy changes the outer processing identity only. None retains the
+    /// exact historical identity; the ASR adapter/request identity never changes.
+    pub fn processing_identity_with_alignment(
+        self,
+        asr_identity: &str,
+        alignment_identity: Option<&str>,
+    ) -> String {
+        let Some(alignment_identity) = alignment_identity else {
+            return self.processing_identity(asr_identity);
+        };
+        let bytes = [
+            OFFLINE_NATIVE_CTC_RECIPE,
+            self.recipe(),
+            asr_identity,
+            alignment_identity,
+        ]
+        .join("\0");
+        format!(
+            "{OFFLINE_NATIVE_CTC_RECIPE}:{}",
+            content_hash(bytes.as_bytes())
+        )
+    }
     pub(crate) fn validate_language(self, language: &str) -> Result<(), AppError> {
         if language.split('-').next() != Some("en") {
             return Err(AppError::Invalid(
@@ -42,13 +75,13 @@ impl OfflineAudioMode {
 
 pub(crate) enum SentenceStoragePolicy {
     LegacyResegment { report_segment: bool },
-    PreserveEnglishSentencesV1,
+    PreserveEnglishSentencesV1 { report_segment: bool },
 }
 impl SentenceStoragePolicy {
     pub(crate) fn report_segment(&self) -> bool {
         match self {
-            Self::LegacyResegment { report_segment } => *report_segment,
-            Self::PreserveEnglishSentencesV1 => true,
+            Self::LegacyResegment { report_segment }
+            | Self::PreserveEnglishSentencesV1 { report_segment } => *report_segment,
         }
     }
 }
@@ -60,6 +93,20 @@ impl SentenceStoragePolicy {
 pub struct OfflineSentencePlan {
     pub linear: Subtitle,
     pub endings: Vec<SentenceEnding>,
+}
+
+/// Sentence text is already determined by core. Only its missing audio
+/// evidence needs alignment; an unpunctuated tail stays explicitly labelled.
+#[derive(Debug)]
+pub struct OfflineAlignmentNeed {
+    pub cue_id: u64,
+    pub sentences: Vec<String>,
+    pub endings: Vec<SentenceEnding>,
+}
+#[derive(Debug)]
+pub enum OfflineSentenceReadiness {
+    Ready(OfflineSentencePlan),
+    NeedsAlignment(OfflineAlignmentNeed),
 }
 
 fn ctc_required(cue_id: u64) -> AppError {
@@ -104,19 +151,19 @@ struct TimedPart {
     end_ms: u64,
     words: Vec<WordSpan>,
 }
-fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, AppError> {
+fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, u64> {
     let at_start = cue.text[..range.start].trim().is_empty();
     let at_end = cue.text[range.end..].trim().is_empty();
     let evidence = word_ranges(cue);
     if (!at_start || !at_end || cue.end_estimated) && evidence.is_none() {
-        return Err(ctc_required(cue.id));
+        return Err(cue.id);
     }
     let mut words = Vec::new();
     if let Some(evidence) = evidence {
         for (source, word) in evidence {
             if source.start < range.end && source.end > range.start {
                 if source.start < range.start || source.end > range.end {
-                    return Err(ctc_required(cue.id));
+                    return Err(cue.id);
                 }
                 words.push(word.clone());
             }
@@ -125,12 +172,12 @@ fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, AppEr
     let start_ms = if at_start {
         cue.start_ms
     } else {
-        words.first().ok_or_else(|| ctc_required(cue.id))?.start_ms
+        words.first().ok_or(cue.id)?.start_ms
     };
     let end_ms = if at_end && !cue.end_estimated {
         cue.end_ms
     } else {
-        words.last().ok_or_else(|| ctc_required(cue.id))?.end_ms
+        words.last().ok_or(cue.id)?.end_ms
     };
     Ok(TimedPart {
         start_ms,
@@ -144,6 +191,15 @@ fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, AppEr
 /// A sentence cut inside a coarse cue requires complete matching word evidence;
 /// callers may perform CTC and retry, but this function never interpolates.
 pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, AppError> {
+    match offline_sentence_readiness(raw)? {
+        OfflineSentenceReadiness::Ready(plan) => Ok(plan),
+        OfflineSentenceReadiness::NeedsAlignment(need) => Err(ctc_required(need.cue_id)),
+    }
+}
+
+/// Structured counterpart to the historical error-returning wrapper. Core
+/// sentence candidates are computed once and passed unchanged to local CTC.
+pub fn offline_sentence_readiness(raw: &Subtitle) -> Result<OfflineSentenceReadiness, AppError> {
     OfflineAudioMode::EnglishSentencesV1.validate_language(&raw.lang)?;
     let source = linewise_core::linearize(raw)
         .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
@@ -178,7 +234,11 @@ pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, App
     }
     let spans = english_sentence_spans(text);
     let mut cues = Vec::with_capacity(spans.len());
-    let mut endings = Vec::with_capacity(spans.len());
+    let sentences: Vec<_> = spans
+        .iter()
+        .map(|span| text[span.start..span.end].to_owned())
+        .collect();
+    let endings: Vec<_> = spans.iter().map(|span| span.ending).collect();
     let mut first = 0;
     for span in spans {
         let candidate = &text[span.start..span.end];
@@ -199,7 +259,18 @@ pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, App
             if start >= end || cue.text[start..end].trim().is_empty() {
                 continue;
             }
-            let part = timed_part(cue, start..end)?;
+            let part = match timed_part(cue, start..end) {
+                Ok(part) => part,
+                Err(cue_id) => {
+                    return Ok(OfflineSentenceReadiness::NeedsAlignment(
+                        OfflineAlignmentNeed {
+                            cue_id,
+                            sentences,
+                            endings,
+                        },
+                    ))
+                }
+            };
             start_ms = start_ms.min(part.start_ms);
             end_ms = end_ms.max(part.end_ms);
             words.extend(part.words);
@@ -223,7 +294,6 @@ pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, App
             text: candidate.into(),
             words,
         });
-        endings.push(span.ending);
     }
     let linear = Subtitle {
         lang: raw.lang.clone(),
@@ -231,24 +301,106 @@ pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, App
     };
     linewise_core::validate::validate_subtitle(&linear)
         .map_err(|e| AppError::Invalid(format!("offline sentence validation: {e:?}")))?;
-    Ok(OfflineSentencePlan { linear, endings })
+    Ok(OfflineSentenceReadiness::Ready(OfflineSentencePlan {
+        linear,
+        endings,
+    }))
+}
+
+fn aligned_sentence_plan(
+    reply: crate::text_import::TextAlignmentResponse,
+    need: OfflineAlignmentNeed,
+    request: &crate::audio_import::ProcessAudioRequest,
+) -> Result<OfflineSentencePlan, AppError> {
+    if reply.status != crate::text_import::TextAlignmentStatus::Aligned {
+        return Err(AppError::Invalid(format!(
+            "offline CTC alignment failed: {:?}: {}",
+            reply.status,
+            reply
+                .reason
+                .as_deref()
+                .unwrap_or("no verified sentence timing"),
+        )));
+    }
+    let linear = reply
+        .subtitle
+        .ok_or_else(|| AppError::Invalid("offline CTC alignment omitted sentence timing".into()))?;
+    let valid = linear.lang == request.language
+        && linear.cues.len() == need.sentences.len()
+        && linear.cues.iter().zip(&need.sentences).all(|(cue, text)| {
+            cue.text == *text
+                && !cue.end_estimated
+                && cue.end_ms <= request.media_duration_ms
+                && cue.words.iter().all(|word| word.confidence.is_some())
+                && word_ranges(cue).is_some()
+        })
+        && linewise_core::validate_subtitle(&linear).is_ok();
+    if !valid {
+        return Err(AppError::Invalid(
+            "offline CTC alignment does not preserve full text and valid word timing".into(),
+        ));
+    }
+    // The native provider has already enforced its existing 0.5 CTC quality
+    // gate. App checks correspondence, without introducing another threshold.
+    Ok(OfflineSentencePlan {
+        linear,
+        endings: need.endings,
+    })
 }
 
 impl App {
-    pub(crate) fn store_offline_audio(
+    pub(crate) async fn store_offline_audio(
         &mut self,
         source_hash: &str,
         fingerprint: &str,
         raw: Subtitle,
-        mode: OfflineAudioMode,
+        request: &crate::audio_import::ProcessAudioRequest,
+        execution: OfflineAudioExecution,
     ) -> Result<crate::contract::CommandResult, AppError> {
         self.check_cancelled()?;
         self.emit(crate::contract::Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 0,
         })?;
-        let plan = match mode {
-            OfflineAudioMode::EnglishSentencesV1 => plan_english_sentences(&raw)?,
+        let (plan, report_segment) = match offline_sentence_readiness(&raw)? {
+            OfflineSentenceReadiness::Ready(plan) => (plan, true),
+            OfflineSentenceReadiness::NeedsAlignment(need) => {
+                let alignment = execution
+                    .alignment
+                    .ok_or_else(|| ctc_required(need.cue_id))?;
+                let alignment =
+                    crate::cancellation::guard_provider(alignment, self.cancellation_token());
+                self.emit(crate::contract::Event::TaskStageChanged {
+                    stage: Stage::Segment,
+                    percent: 100,
+                })?;
+                self.emit(crate::contract::Event::TaskStageChanged {
+                    stage: Stage::Refill,
+                    percent: 0,
+                })?;
+                let bytes = serde_json::to_vec(&crate::text_import::LocalAlignmentRequest {
+                    operation: "align_text".into(),
+                    audio_path: request.audio_path.clone(),
+                    source_hash: request.source_hash.clone(),
+                    language: request.language.clone(),
+                    sentences: need.sentences.clone(),
+                })
+                .map_err(|error| AppError::Invalid(error.to_string()))?;
+                self.check_cancelled()?;
+                let reply = crate::local_provider::execute_local(
+                    &*self.stores.checkpoints,
+                    &*alignment,
+                    &bytes,
+                )
+                .await?;
+                self.check_cancelled()?;
+                let plan = aligned_sentence_plan(reply, need, request)?;
+                self.emit(crate::contract::Event::TaskStageChanged {
+                    stage: Stage::Refill,
+                    percent: 100,
+                })?;
+                (plan, false)
+            }
         };
         let grouping = SentenceGrouping {
             groups: (0..plan.linear.cues.len())
@@ -261,7 +413,7 @@ impl App {
             raw,
             plan.linear,
             grouping,
-            SentenceStoragePolicy::PreserveEnglishSentencesV1,
+            SentenceStoragePolicy::PreserveEnglishSentencesV1 { report_segment },
         )
     }
 }

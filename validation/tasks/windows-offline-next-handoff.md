@@ -39,7 +39,7 @@ All receipts above are under `validation/`. Do not reread historical review snap
 - Native diagnostic captured1007frames/29labels in2windows. First rejection:Anyways, confidence0.2222486433947779<0.5, positive2–222ms interval.
 - Rust and original TorchAudio decoder on the SAME captured probabilities give exactly the same first score/time.48 target words,6 below threshold. This excludes a Rust decoder-port discrepancy for this input, not every possible acoustic/input cause.
 - Threshold remains0.5. Native diagnostic command succeeded while alignment quality failed. Keep those statuses separate.
-- Current route uses reliable Whisper cue/word evidence. Splits inside coarse cues without complete valid word evidence explicitly require CTC; no interpolation/fake precision. Automatic CTC fallback/config for these cases remains unfinished.
+- Current route uses reliable Whisper cue/word evidence. Splits inside coarse cues without complete valid word evidence explicitly require CTC; no interpolation/fake precision. App on-demand CTC is implemented and passed35 targeted checks/strict0; Bootstrap/Flutter wiring is the next batch, not yet packaged. See windows-offline-ctc-app-20261022-01.json.
 - Developer export/reference Python is allowed; client runtime invokes native Whisper/Rust/ORT and does not require Python/PyTorch.
 
 ## Reuse assets; do not rebuild CUDA from scratch

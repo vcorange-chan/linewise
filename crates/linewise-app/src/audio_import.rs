@@ -1,7 +1,7 @@
 //! 音频制课只增加ASR取证步骤；切句与材料存储复用字幕链。
 use crate::{
     contract::{CommandResult, Event},
-    offline_audio::OfflineAudioMode,
+    offline_audio::{OfflineAudioExecution, OfflineAudioMode},
     App, AppError,
 };
 use linewise_core::{
@@ -112,7 +112,49 @@ impl App {
             request,
             asr,
             linewise_core::processing_queue::ProcessingOperation::AudioPcm,
-            Some(mode),
+            Some(OfflineAudioExecution {
+                mode,
+                alignment: None,
+            }),
+            now_ms,
+            complete,
+        )
+        .await
+    }
+    /// Local CTC is available only for missing sentence timing. Its identity
+    /// belongs to this processing context, never to the original ASR adapter.
+    pub async fn process_audio_offline_with_alignment(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        execution: OfflineAudioExecution,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.process_audio_offline_with_alignment_and_completion(
+            request,
+            asr,
+            execution,
+            now_ms,
+            |_, _| Ok(()),
+        )
+        .await
+    }
+    pub async fn process_audio_offline_with_alignment_and_completion<F>(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        execution: OfflineAudioExecution,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
+        self.process_audio_for_operation(
+            request,
+            asr,
+            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            Some(execution),
             now_ms,
             complete,
         )
@@ -123,7 +165,7 @@ impl App {
         request: ProcessAudioRequest,
         asr: Arc<dyn RawProvider>,
         operation: linewise_core::processing_queue::ProcessingOperation,
-        offline: Option<OfflineAudioMode>,
+        offline: Option<OfflineAudioExecution>,
         now_ms: i64,
         complete: F,
     ) -> Result<CommandResult, AppError>
@@ -149,12 +191,20 @@ impl App {
                 "invalid local audio identity, language or duration".into(),
             ));
         }
-        if let Some(mode) = offline {
-            mode.validate_language(&request.language)?;
+        if let Some(execution) = &offline {
+            execution.mode.validate_language(&request.language)?;
             if asr.capability() != linewise_providers::transport::DispatchCapability::LocalReadOnly
             {
                 return Err(AppError::Invalid(
                     "offline audio requires a trusted local ASR adapter".into(),
+                ));
+            }
+            if execution.alignment.as_ref().is_some_and(|provider| {
+                provider.capability()
+                    != linewise_providers::transport::DispatchCapability::LocalReadOnly
+            }) {
+                return Err(AppError::Invalid(
+                    "offline audio requires a trusted local alignment adapter".into(),
                 ));
             }
         }
@@ -169,6 +219,8 @@ impl App {
             audio_hash: Option<&'a str>,
             #[serde(skip_serializing_if = "Option::is_none")]
             offline_sentence_recipe: Option<&'static str>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            offline_alignment_identity: Option<&'a str>,
         }
         let material_hash = request
             .origin_hash
@@ -184,15 +236,27 @@ impl App {
                 .origin_hash
                 .as_ref()
                 .map(|_| request.source_hash.as_str()),
-            offline_sentence_recipe: offline.map(OfflineAudioMode::recipe),
+            offline_sentence_recipe: offline.as_ref().map(|execution| execution.mode.recipe()),
+            offline_alignment_identity: offline.as_ref().and_then(|execution| {
+                execution
+                    .alignment
+                    .as_ref()
+                    .map(|provider| provider.identity())
+            }),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&identity);
-        let begin = match offline {
-            Some(mode) => self.begin_import_command_with_service_identity(
+        let begin = match &offline {
+            Some(execution) => self.begin_import_command_with_service_identity(
                 &request.idempotency_key,
                 &fingerprint,
-                &mode.processing_identity(asr.identity()),
+                &execution.mode.processing_identity_with_alignment(
+                    asr.identity(),
+                    execution
+                        .alignment
+                        .as_ref()
+                        .map(|provider| provider.identity()),
+                ),
                 now_ms,
             )?,
             None => self.begin_import_command(
@@ -226,7 +290,7 @@ impl App {
         })?;
         let bytes = serde_json::to_vec(&LocalAsrRequest {
             operation: "transcribe_audio".into(),
-            audio_path: request.audio_path,
+            audio_path: request.audio_path.clone(),
             source_hash: request.source_hash.clone(),
             language: request.language.clone(),
         })
@@ -251,13 +315,16 @@ impl App {
                 "speech response is empty or exceeds audio duration".into(),
             ));
         }
-        raw.lang = request.language;
+        raw.lang = request.language.clone();
         self.emit(Event::TaskStageChanged {
             stage: Stage::Asr,
             percent: 100,
         })?;
         let result = match offline {
-            Some(mode) => self.store_offline_audio(material_hash, &fingerprint, raw, mode)?,
+            Some(execution) => {
+                self.store_offline_audio(material_hash, &fingerprint, raw, &request, execution)
+                    .await?
+            }
             None => {
                 self.group_and_store(material_hash, &fingerprint, raw.clone(), raw)
                     .await?
