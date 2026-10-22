@@ -1111,6 +1111,9 @@ void main() {
     } finally {
       api.configureGate!.complete();
       await opening;
+      // start() intentionally returns before the local refresh finishes.
+      // Drain that real work before tearDown removes this test's files.
+      await controller.close();
     }
   });
 

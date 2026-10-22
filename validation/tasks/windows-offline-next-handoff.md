@@ -1,5 +1,14 @@
 # Windows GPU offline handoff — 2026-10-22
 
+## Latest batch: source ready for a new package
+
+- Current integration includes published worker diagnostics, bounded local logs, friendly empty-recording feedback, and license texts. New SQLite3.51.3, real job stage display, model provider guidance, and independent GPU/text routing remain intact. See `../integration-published-capabilities-20261022-01.json` and the SQLite/settings receipts.
+- Combined Rust31 checks/strict passed; UI first154 passed/one private-directory cleanup race/two skipped; affected queue42 followup and full app analysis passed. No new model or installed runtime evidence from these checks. Cumulative60/65 unchanged.
+- Formal Windows app was uninstalled at user request; settings/input/models preserved. Old DB missing pages is confirmed, cause unknown. Official recovery yielded2 tasks/no courses/8 missing-parent references; do not restore that candidate or auto-resend unknown requests. Original frozen data remains intact.
+- Old75s run failed in developer raw-path comparison before inference. Canonical-path fix has6 passing tests but requires fresh AOT and fresh20261022-02 case roots. Preserve both old failed run and fixed production0e27205e package; use a new committed candidate for the next actual run.
+- Do not run default integration GUI against formal schema19 or reinstall silently. Start with fresh private DB, real GPU course, ordinary close/cold reopen; actual new log/stage UI and package SQLite version must be checked.
+
+
 ## Read this first
 
 - Latest cumulative acceptance60/65 after actual new-GUI import/cold-reopen; only#19 closed. Published cloud remains59/65, no install. Start with validation/releases/native-offline-current-20261022.md; remaining#20/#21/#33/#62/#63. GUI proof:windows-gpu-offline-gui-import-20261022-01.json (fixed DLL0e27205e/tool6d6223d).

@@ -399,6 +399,88 @@ void main() {
     expect(valid.last['vendor_request_id'], 'B' * 64);
     expect(valid.last['vendor_code'], '9' * 12);
   });
+  test(
+    'exact public SQLite and seven CUDA diagnostics survive local logging',
+    () async {
+      final log = writer();
+      const codes = [
+        'storage.database_corrupt',
+        'native.cuda_probe_response_invalid',
+        'native.cuda_worker_unsupported',
+        'native.cuda_unavailable',
+        'native.cuda_probe_failed',
+        'native.cuda_probe_timeout',
+        'native.cuda_worker_unavailable',
+        'native.cuda_probe_io_failed',
+      ];
+      for (final code in codes) {
+        log.record(
+          ClientLogEvent.taskFailed,
+          code: code,
+          requestId: '019a0000-0000-7000-8000-000000000001',
+        );
+      }
+      final output = rows(await log.read());
+      expect(output.map((row) => row['code']).toList(), codes);
+      expect(output, hasLength(8));
+      for (final row in output) {
+        expect(row['event'], 'task_failed');
+        expect(row['level'], 'error');
+        expect(row['request_id'], '019a0000-0000-7000-8000-000000000001');
+      }
+      expect(log.writeFailures, 0);
+      expect(log.droppedEntries, 0);
+    },
+  );
+
+  test(
+    'local diagnostic namespaces do not admit unknown codes or raw error prose',
+    () async {
+      final log = writer();
+      const secret = 'sk-fixture-private-local-diagnostic';
+      const rejected = [
+        'storage.sqlite_corrupt',
+        'storage.database_future_code',
+        'storage.database_corrupt.detail',
+        'storage.database_corrupt: C:/private/user-course.sqlite',
+        'storage.database_corrupt\nAuthorization: Bearer $secret',
+        ' storage.database_corrupt',
+        'storage.database_corrupt ',
+        'storage.database_corrupt\u0000',
+        'native.cuda_future_code',
+        'native.cuda_unavailable.detail',
+        'native.cuda_unavailable: private model path',
+        'native.cuda_probe_timeout\nAuthorization: Bearer $secret',
+        'NATIVE.CUDA_UNAVAILABLE',
+        'native.cuda_probe_failed ',
+        'native.arbitrary_private_text',
+      ];
+      for (final code in rejected) {
+        log.record(ClientLogEvent.taskFailed, code: code);
+      }
+      final text = await log.read();
+      final output = rows(text);
+      expect(output, hasLength(rejected.length));
+      expect(
+        output.every((row) => row['code'] == 'processing.task_failed'),
+        isTrue,
+      );
+      for (final forbidden in [
+        secret,
+        'Authorization',
+        'C:/private',
+        'user-course.sqlite',
+        'storage.',
+        'native.',
+        'arbitrary_private_text',
+      ]) {
+        expect(text, isNot(contains(forbidden)));
+      }
+      expect(log.writeFailures, 0);
+      expect(log.droppedEntries, 0);
+    },
+  );
+
   test('fixed Rust queue failure code is retained while unknown text is not admitted', () async {
     final log = writer();
     log.record(

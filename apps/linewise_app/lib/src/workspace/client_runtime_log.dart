@@ -117,6 +117,16 @@ class FileClientRuntimeLog implements ClientRuntimeLog {
     'cancellation_monitor_unavailable',
     'local_processing_requires_review',
     'invalid_business_result',
+    // Exact public local-runtime codes from the shared Rust projection. Never
+    // allow arbitrary storage/native namespaces or internal SQLite error text.
+    'storage.database_corrupt',
+    'native.cuda_probe_response_invalid',
+    'native.cuda_worker_unsupported',
+    'native.cuda_unavailable',
+    'native.cuda_probe_failed',
+    'native.cuda_probe_timeout',
+    'native.cuda_worker_unavailable',
+    'native.cuda_probe_io_failed',
   };
   static final _vendorRequest = RegExp(r'^[0-9a-fA-F]{16,64}$');
   static final _vendorNumber = RegExp(r'^[0-9]{1,12}$');
