@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-22T12:08:08.7906459+00:00",
+  "scope": "Developer-only recovery evidence comparator; no product DB writes",
+  "source_base": "d8df6c2",
+  "files": [
+    "scripts/verify-asr-recovery.py",
+    "scripts/test_verify_asr_recovery.py"
+  ],
+  "checks": {
+    "actual_exit": 0,
+    "passed": 23,
+    "failed": 0,
+    "command": "python -B scripts/test_verify_asr_recovery.py",
+    "coverage": [
+      "Required four real phase receipts; absent data remains pending",
+      "Stable UUID/command/plan/PCM/model/recipe identities",
+      "Immutable accepted raw/receipt hashes, chain and retained files",
+      "Native Stopped and exact old binding/death reconciliation",
+      "New attempt published suffix only, without claiming hidden unrecorded inference",
+      "Does not sign course/CTC quality"
+    ]
+  },
+  "actual_developer_build": {
+    "execution": {
+      "schema_version": 1,
+      "started": "2026-10-22T21:45:37.9073125+10:00",
+      "ended": "2026-10-22T21:46:30.4967751+10:00",
+      "elapsed_seconds": 52.5914291,
+      "actual_exit": 1,
+      "error": "Model start held at default3.5GiB preflight; available=3505623040",
+      "build_exit": 0,
+      "tool_source_commit": "c5df329937580bb8c7f983f39bc1b16b071ab35d",
+      "production_source_commit": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+      "zip_sha256": "f163ca3ce68068702a4c168a6f081516b1202d84d38e378947506510dc832b1f",
+      "phases": [],
+      "process_domains": [],
+      "cancel_workspace": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-recovery-cancel-20261022-01",
+      "crash_workspace": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-recovery-crash-20261022-01",
+      "formal_workspace_opened": false,
+      "installer_executed": false,
+      "cloud_credentials_loaded": false,
+      "model_preflight_bytes": 3758096384.0,
+      "sample": "Natural English75s, source26.600-101.600s, three30s windows; default3.5GiB model-start gate",
+      "concurrent_builds_or_models": false
+    },
+    "pending_receipt": "target/windows-gpu-offline-recovery-run-20261022-01/verification-preflight-pending-01.json",
+    "observed_status": "pending",
+    "comparison_exit": 3,
+    "model_runs": 0,
+    "reason": "Default3.5GiB preflight held after build; no phase started"
+  },
+  "limits": [
+    "23 controlled comparison cases are not GPU recovery acceptance",
+    "Actual four phases still await sufficient resource; no model restarted or preflight weakened",
+    "Fixed candidate0e27205e, published install and user data unchanged"
+  ],
+  "progress": {
+    "cumulative": "60/65",
+    "closed_checkpoints": []
+  }
+}
