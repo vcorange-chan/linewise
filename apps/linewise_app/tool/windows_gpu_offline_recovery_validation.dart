@@ -310,6 +310,42 @@ Future<List<Map<String, dynamic>>> _publishedAsrManifests(
   return result;
 }
 
+/// Validate the real admission without treating Windows separator spelling as
+/// a different selected file. This never rewrites the retained request payload.
+Future<void> gpuOfflineRecoveryAdmission(
+  List<Map<String, dynamic>> admissions,
+  String requestId,
+  String selectedSourcePath,
+) async {
+  _check(
+    admissions.length == 1,
+    'Recovery requires one ordinary GUI admission',
+  );
+  final admission = admissions.single;
+  final payload = admission['payload'];
+  _check(
+    requestId.isNotEmpty &&
+        admission['id'] == requestId &&
+        admission['route'] == 'queue_audio' &&
+        payload is Map &&
+        payload['source_path'] is String &&
+        (payload['source_path'] as String).isNotEmpty &&
+        selectedSourcePath.isNotEmpty,
+    'Recovery must retain the original ordinary GUI admission',
+  );
+  final admitted = File((payload as Map)['source_path'] as String);
+  final selected = File(selectedSourcePath);
+  _check(
+    await admitted.exists() && await selected.exists(),
+    'Recovery admission must reference the selected existing source',
+  );
+  _check(
+    _path(await admitted.resolveSymbolicLinks()) ==
+        _path(await selected.resolveSymbolicLinks()),
+    'Recovery admission must reference the same selected source file',
+  );
+}
+
 Future<void> _runRecoveryScenario({
   required String phase,
   required Directory root,
@@ -331,11 +367,10 @@ Future<void> _runRecoveryScenario({
   nav.selectRoot(ShellPageId.progress);
   await frame();
   if (_isInitialRecoveryPhase(phase)) {
-    _check(
-      api.imports.length == 1 &&
-          (api.imports.single['payload'] as Map)['source_path'] ==
-              report['selected_source_path'],
-      'Recovery must use the ordinary GUI admission',
+    await gpuOfflineRecoveryAdmission(
+      api.imports,
+      id,
+      report['selected_source_path'] as String,
     );
     await _waitRecoveryControl(
       phase: phase,

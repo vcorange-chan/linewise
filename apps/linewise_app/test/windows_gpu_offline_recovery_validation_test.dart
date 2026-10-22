@@ -5,7 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../tool/windows_gpu_offline_import_validation.dart'
-    show gpuOfflineImportRoot, gpuOfflineRecoveryControl;
+    show
+        gpuOfflineImportRoot,
+        gpuOfflineRecoveryControl,
+        gpuOfflineRecoveryAdmission;
 
 void main() {
   late Directory checkout;
@@ -205,6 +208,66 @@ void main() {
       throwsStateError,
     );
     expect(await wal.readAsBytes(), [1, 2, 3, 4, 5]);
+  });
+
+  test('ordinary recovery admission compares canonical source paths without rewriting payload', () async {
+    final source = File('${root.path}/imports/audio.wav');
+    await source.parent.create();
+    await source.writeAsString('selected source fixture');
+    final admittedPath = Platform.isWindows
+        ? source.path.replaceAll('\\', '/')
+        : '${source.parent.path}/./audio.wav';
+    final selectedPath = Platform.isWindows
+        ? source.path.replaceAll('/', '\\')
+        : source.path;
+    final admission = <String, dynamic>{
+      'id': id,
+      'route': 'queue_audio',
+      'payload': {'source_path': admittedPath},
+    };
+    final admissions = [admission];
+    final original = jsonEncode(admissions);
+    await gpuOfflineRecoveryAdmission(admissions, id, selectedPath);
+    expect(jsonEncode(admissions), original);
+    await gpuOfflineRecoveryAdmission(
+      admissions,
+      id,
+      '${source.parent.path}/./audio.wav',
+    );
+    expect(await source.readAsString(), 'selected source fixture');
+  });
+
+  test('canonical admission still rejects another file, UUID, route or duplicate import', () async {
+    final source = File('${root.path}/imports/audio.wav');
+    await source.parent.create();
+    await source.writeAsString('same bytes');
+    final other = await File('${source.parent.path}/different.wav')
+        .writeAsString('same bytes');
+    Map<String, dynamic> admission({
+      String request = id,
+      String route = 'queue_audio',
+      String? path,
+    }) => {
+      'id': request,
+      'route': route,
+      'payload': {'source_path': path ?? source.path},
+    };
+    for (final admissions in [
+      <Map<String, dynamic>>[],
+      [admission(), admission()],
+      [admission(request: 'another-request')],
+      [admission(route: 'import_audio')],
+      [admission(path: other.path)],
+      [admission(path: '${source.parent.path}/missing.wav')],
+      [admission(path: '')],
+    ]) {
+      await expectLater(
+        gpuOfflineRecoveryAdmission(admissions, id, source.path),
+        throwsStateError,
+      );
+    }
+    expect(await source.readAsString(), 'same bytes');
+    expect(await other.readAsString(), 'same bytes');
   });
 
   test('control binds original request and action without altering readonly evidence', () {
