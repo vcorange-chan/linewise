@@ -140,6 +140,18 @@ class WorkspaceController extends ChangeNotifier {
   );
   String get localAcousticModelPath =>
       preferences['local_acoustic_model_path'] as String? ?? '';
+
+  /// Explicit UI consent only. Shared Rust validates language, assets and GPU.
+  bool get windowsGpuOfflineSelected {
+    if (!Platform.isWindows || preferences['windows_gpu_offline_v1'] != true) {
+      return false;
+    }
+    final speech = serviceConfig['speech'];
+    final routes = speech is Map ? speech['routes'] : null;
+    final route = routes is Map ? routes['file_asr'] : null;
+    return route is Map && route['kind'] == 'local_whisper';
+  }
+
   String _localModelPath(String key, String oldAndroidKey) {
     if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
     return Platform.isAndroid
@@ -688,7 +700,9 @@ class WorkspaceController extends ChangeNotifier {
         else ...{
           'android_model_path': localWhisperModelPath,
           'whisper_config': {
-            'runtime': 'whisper_cpp_v1',
+            'runtime': windowsGpuOfflineSelected
+                ? 'whisper_cpp_cuda_offline_v1'
+                : 'whisper_cpp_v1',
             'executable': runtimePaths['whisper_executable'] ?? '',
             'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
             'model_dir': localWhisperModelPath.isEmpty
@@ -714,7 +728,9 @@ class WorkspaceController extends ChangeNotifier {
       );
       await refresh();
       await playbackIntent({'snapshot': <String, dynamic>{}});
-      notice = '语音文稿已导入，可继续整理与翻译。';
+      notice = windowsGpuOfflineSelected
+          ? 'GPU 英文离线课程已保存，保留原文原声，不翻译。'
+          : '语音文稿已导入，可继续整理与翻译。';
     });
   }
 

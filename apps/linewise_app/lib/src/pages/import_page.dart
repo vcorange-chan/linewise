@@ -115,6 +115,28 @@ class _ImportPageState extends State<ImportPage> {
               : null,
         ),
         const SizedBox(height: 16),
+        if (Platform.isWindows && _subtitle == null) ...[
+          Text(
+            workspace?.windowsGpuOfflineSelected == true
+                ? 'GPU 英文离线 · 不翻译 · 保留原文原声'
+                : '语音识别使用已保存的文件制课设置。',
+            key: const ValueKey('audio-import-mode'),
+          ),
+          if (workspace?.windowsGpuOfflineSelected == true &&
+              workspace!.localWhisperModelPath.isEmpty)
+            const Text('尚未导入本地语音识别模型，请先到设置导入并保存。'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('audio-import-settings'),
+              onPressed: available
+                  ? () => widget.nav.push(ShellPageId.settings)
+                  : null,
+              child: const Text('选择识别方式或导入模型'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         const Text('1. 选择音频或视频', style: TextStyle(fontSize: 16)),
         Align(
           alignment: Alignment.centerLeft,

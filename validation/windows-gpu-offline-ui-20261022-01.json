@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "recorded_at": "2026-10-22T09:28:25.7743043Z",
+  "status": "explicit_windows_gpu_offline_ui_wiring_and_narrow_dart_checks_passed",
+  "branch": "codex/native-integration-20261020",
+  "source_identity": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 46802,
+      "sha256": "e955025d2675367f20d5dc99d176e9efe69ff087a11eb265d41d57580b29e214"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/settings_page.dart",
+      "bytes": 51258,
+      "sha256": "62b32472e98c891c656f741c1bd57a366df70b1443df7c75d72d53a49ae24dec"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "bytes": 14159,
+      "sha256": "b25361796e3a01362240751a398de1b540a6572c891e9a99d159ef6e21b49507"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart",
+      "bytes": 2947,
+      "sha256": "5601a7176b9522fada7fd9e5b6452ba5c1aa0b5055fae02ff5589d499790b5dc"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "bytes": 47414,
+      "sha256": "6dd0b487a937e2cb5883dfd1a69e2fdd79c4b8f3d9c06826b8075ecf61b0c365"
+    },
+    {
+      "path": "apps/linewise_app/test/speech_settings_test.dart",
+      "bytes": 16516,
+      "sha256": "b7c3a6da13e5c465f832ddc47adfb0633e45572069006fbe1b4ba07c1cb11a76"
+    },
+    {
+      "path": "apps/linewise_app/test/media_configuration_failure_test.dart",
+      "bytes": 3915,
+      "sha256": "e8a84b0648fcdeb9404bd290e9f4b4160d4de3077f66e5864eae63625ffeecaa"
+    }
+  ],
+  "consent_preference": "windows_gpu_offline_v1",
+  "confirmed_local_runtime": "whisper_cpp_cuda_offline_v1",
+  "cloud_android_unconfirmed_runtime": "Existing payload preserved; Windows cloud/unconfigured/legacy local stays whisper_cpp_v1, Android queued audio retains native_config.",
+  "boundary": "The preference records explicit UI consent. Shared Rust owns durable runtime routing, language/model/GPU validation, offline sentences and storage.",
+  "changes": [
+    "Windows file ASR local option explains GPU English offline. Separate checkbox confirms no translation and preserved original text/audio, then Save persists consent.",
+    "Changing file ASR to cloud or deleting the selected cloud profile clears GPU consent; implicit local defaults never upgrade to offline.",
+    "Controller sends the new runtime only for Windows plus explicit local file-ASR route plus saved consent. No Dart GPU probe or CPU fallback.",
+    "Import page displays the selected mode and an explicit settings link. Missing Whisper model prompts import/save; visiting settings never resumes course creation.",
+    "Seven exact public Rust native.cuda_* failure codes receive bounded actionable Chinese messages. Arbitrary native prose is not interpreted.",
+    "Completing/opening an import does not queue preparation or translation. No new CTC config fields were introduced."
+  ],
+  "checks": {
+    "flutter_test_command": "flutter test --no-pub --concurrency=1 --reporter expanded test/processing_queue_test.dart test/speech_settings_test.dart test/media_configuration_failure_test.dart",
+    "flutter_test": {
+      "started_utc": "2026-10-22T09:23:09.9998633Z",
+      "pub": false,
+      "actual_exit": 0,
+      "concurrency": 1,
+      "ended_utc": "2026-10-22T09:24:09.4125575Z",
+      "model_inference": false,
+      "files": [
+        "test/processing_queue_test.dart",
+        "test/speech_settings_test.dart",
+        "test/media_configuration_failure_test.dart"
+      ],
+      "full_gui_build": false
+    },
+    "flutter_test_passed": 51,
+    "flutter_test_failed": 0,
+    "analyze_command": "flutter analyze --no-pub lib/src/workspace/controller.dart lib/src/pages/settings_page.dart lib/src/pages/import_page.dart lib/src/workspace/media_configuration_failure.dart test/processing_queue_test.dart test/speech_settings_test.dart test/media_configuration_failure_test.dart",
+    "analyze": {
+      "model_inference": false,
+      "actual_exit": 0,
+      "pub": false,
+      "started_utc": "2026-10-22T09:24:43.230775Z",
+      "ended_utc": "2026-10-22T09:26:42.5937324Z",
+      "scope": "seven owned Dart UI and narrow test files",
+      "full_gui_build": false
+    },
+    "analyze_issues": 0,
+    "owned_diff_check_exit": 0
+  },
+  "coverage": [
+    "No route plus stale consent stays legacy runtime.",
+    "Legacy local without consent stays legacy runtime.",
+    "Confirmed explicit local sends CUDA offline runtime.",
+    "Cloud plus stale consent stays cloud-compatible legacy runtime.",
+    "Missing Whisper model produces one original request and settings guidance; no route mutation/CPU retry.",
+    "Opening queued results creates no queue_prepare.",
+    "Switching cloud clears consent; reselecting local requires confirmation.",
+    "Removing selected cloud service clears even stale saved consent.",
+    "Import settings navigation starts no work or GPU probe.",
+    "Only exact Rust capability failure codes map; paths/key-like arbitrary prose remains undisplayed."
+  ],
+  "raw_evidence": [
+    {
+      "path": "target/windows-offline-ui-20261022-01/flutter-test-01.log",
+      "bytes": 9563,
+      "sha256": "bf7ff3e9e86e7cdde14432a65fe4c6c1380d9b2759c0d50a0e57669f00bb80bf"
+    },
+    {
+      "path": "target/windows-offline-ui-20261022-01/flutter-test-01.exit.json",
+      "bytes": 366,
+      "sha256": "b5c1b92a3aef3317a10c3130f45d85e1608df6f082788808134756fcbf4b799b"
+    },
+    {
+      "path": "target/windows-offline-ui-20261022-01/analyze-01.log",
+      "bytes": 100,
+      "sha256": "9edea9e5543119b5bb5b51bb9d0b369374e432dc009e84a9eacadefe6f310226"
+    },
+    {
+      "path": "target/windows-offline-ui-20261022-01/analyze-01.exit.json",
+      "bytes": 253,
+      "sha256": "0956624837d214a4b08c8922953ff81b5e900f9eb3665720e033143ad0d1880b"
+    }
+  ],
+  "runtime_failure_projection_dependency": "Shared Rust processing_queue.rs now preserves exactly the seven native.cuda_* codes; owned and verified separately by root/queue agent.",
+  "limits": [
+    "Dart facade and widget checks are not native GUI, package, installation, Android device or end-to-end audio acceptance.",
+    "GPU/model availability comes from shared Rust and the real worker. This UI batch ran no model and does not claim GPU availability.",
+    "One short earlier real worker sample had a rejected word-timing segment; UI does not claim universal word-level playback or require CTC for every file."
+  ],
+  "sdk_or_full_gui_build": false,
+  "model_inference": false,
+  "provider_requests": 0,
+  "formal_config_or_database_modified": false,
+  "master_or_published_installation_modified": false,
+  "committed": false
+}

@@ -521,6 +521,91 @@ void main() {
     expect(controller.preferences['whisper_model'], 'old-small');
   }, skip: !Platform.isWindows);
 
+  for (final selection in [
+    (name: 'unconfigured', route: null, confirmed: true, offline: false),
+    (
+      name: 'legacy local',
+      route: 'local_whisper',
+      confirmed: false,
+      offline: false,
+    ),
+    (
+      name: 'confirmed local',
+      route: 'local_whisper',
+      confirmed: true,
+      offline: true,
+    ),
+    (name: 'cloud', route: 'cloud', confirmed: true, offline: false),
+  ]) {
+    test(
+      'Windows audio ${selection.name} keeps explicit runtime routing',
+      () async {
+        controller.preferences = {
+          'windows_gpu_offline_v1': selection.confirmed,
+          'local_whisper_model_path': 'installed/models/ggml-base.bin',
+        };
+        if (selection.route != null) {
+          controller.serviceConfig['speech'] = {
+            'routes': {
+              'file_asr': {
+                'kind': selection.route,
+                if (selection.route == 'cloud') 'profile_id': 'cloud-file',
+              },
+            },
+          };
+        }
+        await controller.importAudio('natural.wav', 'en');
+        expect(controller.windowsGpuOfflineSelected, selection.offline);
+        final intent = api.writes.single;
+        expect(
+          intent.payload['whisper_config']['runtime'],
+          selection.offline ? 'whisper_cpp_cuda_offline_v1' : 'whisper_cpp_v1',
+        );
+        final command = await processingCommand(intent);
+        expect(
+          command['audio_source']['config']['runtime'],
+          intent.payload['whisper_config']['runtime'],
+        );
+        expect(command['audio_source']['request']['language'], 'en');
+        expect(intent.payload.containsKey('native_alignment_config'), isFalse);
+        await controller.openProcessingResult(intent.id);
+        expect(api.writes, hasLength(1));
+        expect(
+          api.writes.where((write) => write.route == 'queue_prepare'),
+          isEmpty,
+          reason: 'Opening an offline result cannot request translation.',
+        );
+      },
+      skip: !Platform.isWindows,
+    );
+  }
+
+  test('missing offline model preserves explicit choice and directs settings without fallback', () async {
+    controller.preferences = {'windows_gpu_offline_v1': true};
+    controller.serviceConfig['speech'] = {
+      'routes': {
+        'file_asr': {'kind': 'local_whisper'},
+      },
+    };
+    api.admissionFailure = MediaConfigurationFailure.fromNativeMessage(
+      'speech.file_not_configured',
+    );
+    await controller.importAudio('natural.wav', 'en');
+    expect(api.writes, hasLength(1));
+    expect(
+      api.writes.single.payload['whisper_config']['runtime'],
+      'whisper_cpp_cuda_offline_v1',
+    );
+    expect(api.writes.single.payload['whisper_config']['model'], '');
+    expect(controller.notice, contains('设置'));
+    expect(controller.preferences['windows_gpu_offline_v1'], isTrue);
+    expect(controller.pending, hasLength(1));
+    expect(
+      api.writes.where((write) => write.route == 'queue_prepare'),
+      isEmpty,
+    );
+  }, skip: !Platform.isWindows);
+
   test('runtime defaults are read once after settings without overwriting explicit preferences', () async {
     await File('${root.path}/settings.json').writeAsString(
       jsonEncode({

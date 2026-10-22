@@ -35,6 +35,22 @@ class MediaConfigurationFailure implements Exception {
           'speech.file_not_configured',
           '请在设置中选择文件制课识别服务；使用离线引擎时需先配置本地工具和模型。',
         ),
+      'native.cuda_unavailable' => const MediaConfigurationFailure._(
+        'native.cuda_unavailable',
+        '处理引擎未检测到可用 GPU。原任务与素材保留；可在设置中选择云识别，再重新确认制课。',
+      ),
+      'native.cuda_worker_unsupported' ||
+      'native.cuda_worker_unavailable' => MediaConfigurationFailure._(
+        code,
+        'GPU 离线识别组件尚未准备好，请检查安装与设置；也可选择云识别后重新确认制课。',
+      ),
+      'native.cuda_probe_timeout' ||
+      'native.cuda_probe_failed' ||
+      'native.cuda_probe_io_failed' ||
+      'native.cuda_probe_response_invalid' => MediaConfigurationFailure._(
+        code,
+        '处理引擎未能确认 GPU 可用，原任务保留。请检查 GPU 驱动与离线组件，或在设置中选择云识别。',
+      ),
       _ => null,
     };
   }

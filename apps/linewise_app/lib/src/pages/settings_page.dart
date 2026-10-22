@@ -154,6 +154,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _speechProfiles = <_SpeechProfile>[];
   Map<String, dynamic>? _originalSpeech;
   bool _speechPresent = false;
+  bool _windowsGpuOfflineConfirmed = false;
   final _speechRoutes = <String, Map<String, dynamic>>{
     'file_asr': {'kind': 'local_whisper'},
     'dictation_asr': {'kind': 'disabled'},
@@ -185,6 +186,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _loadServices(WorkspaceController workspace) {
     _servicesInitialized = true;
+    _windowsGpuOfflineConfirmed =
+        workspace.preferences['windows_gpu_offline_v1'] == true;
     for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
       _profiles.add(
         _Profile(
@@ -301,6 +304,8 @@ class _SettingsPageState extends State<SettingsPage> {
       },
       {
         ...workspace.preferences,
+        if (Platform.isWindows)
+          'windows_gpu_offline_v1': _windowsGpuOfflineConfirmed,
         for (final path in _paths.entries) path.key: path.value.text.trim(),
       },
     );
@@ -473,7 +478,26 @@ class _SettingsPageState extends State<SettingsPage> {
       'dictation_asr': '听写答题语音输入',
     }.entries)
       _speechRouteField(operation.key, operation.value, available),
-    const Text('文件制课可明确选择本地 Whisper 作为临时回退，不会在云请求结果未知时自动重发。'),
+    if (Platform.isWindows &&
+        _speechRoutes['file_asr']?['kind'] == 'local_whisper') ...[
+      CheckboxListTile(
+        key: const ValueKey('windows-gpu-offline-confirm'),
+        contentPadding: EdgeInsets.zero,
+        title: const Text('确认使用 GPU 英文离线制课'),
+        subtitle: const Text('不翻译，保留原文原声；实际 GPU 可用性由处理引擎检查。'),
+        value: _windowsGpuOfflineConfirmed,
+        onChanged: !available
+            ? null
+            : (value) => setState(() {
+                _windowsGpuOfflineConfirmed = value ?? false;
+                _speechPresent = true;
+              }),
+      ),
+      if (!_windowsGpuOfflineConfirmed) const Text('请确认此模式并保存设置，再重新选择素材开始制课。'),
+      if (_paths['local_whisper_model_path']?.text.isEmpty ?? true)
+        const Text('尚未导入本地语音识别模型，请在下方“本地模型与运行组件”导入后保存。'),
+    ] else if (!Platform.isWindows)
+      const Text('文件制课可明确选择本地 Whisper 作为临时回退，不会在云请求结果未知时自动重发。'),
     const Text('本地实时识别尚未接入，当前不能选择；云端语音输入能力也不代表录音会话已经通过实机验证。'),
   ];
 
@@ -501,6 +525,9 @@ class _SettingsPageState extends State<SettingsPage> {
                           _speechProfiles.remove(profile);
                           for (final entry in _speechRoutes.entries) {
                             if (entry.value['profile_id'] == profile.id) {
+                              if (entry.key == 'file_asr') {
+                                _windowsGpuOfflineConfirmed = false;
+                              }
                               entry.value
                                 ..clear()
                                 ..addAll({
@@ -665,7 +692,13 @@ class _SettingsPageState extends State<SettingsPage> {
     final choices = [
       DropdownMenuItem(
         value: operation == 'file_asr' ? '__local__' : '__disabled__',
-        child: Text(operation == 'file_asr' ? '本地 Whisper（临时回退）' : '不启用语音输入'),
+        child: Text(
+          operation == 'file_asr'
+              ? Platform.isWindows
+                    ? '本地 GPU 英文离线'
+                    : '本地 Whisper（临时回退）'
+              : '不启用语音输入',
+        ),
       ),
       for (final profile in supported)
         DropdownMenuItem(
@@ -692,6 +725,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ? null
             : (value) => setState(() {
                 if (value == null || value == '__saved__') return;
+                if (operation == 'file_asr' && value != '__local__') {
+                  _windowsGpuOfflineConfirmed = false;
+                }
                 _speechRoutes[operation] = value == '__local__'
                     ? {'kind': 'local_whisper'}
                     : value == '__disabled__'
