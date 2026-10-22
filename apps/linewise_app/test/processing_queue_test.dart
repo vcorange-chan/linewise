@@ -1096,16 +1096,19 @@ void main() {
       expect(find.byKey(const ValueKey('delete-job-active')), findsNothing);
       expect(find.byKey(const ValueKey('rename-job-active')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('rename-job-stopped')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(
         find.byKey(const ValueKey('edit-display-name')),
         '改过的名称',
       );
       await tester.tap(find.text('保存名称'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('改过的名称'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('delete-job-stopped')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('改过的名称'), findsNothing);
       expect(find.text('仍在处理'), findsOneWidget);
@@ -1272,7 +1275,11 @@ void main() {
       expect(find.text('工序：整理文稿'), findsOneWidget);
       expect(find.text('尚无工序记录'), findsOneWidget);
       expect(find.text('翻译 · 99%'), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      final bars = tester.widgetList<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bars, hasLength(1));
+      expect(bars.every((bar) => bar.value == null), isTrue);
       await tester.pumpWidget(const SizedBox.shrink());
       bridge.dispose();
     },
@@ -1346,4 +1353,47 @@ void main() {
       bridge.dispose();
     },
   );
+
+  for (final local in [true, false]) {
+    test(
+      'Windows text service choice preserves independent ${local ? "local" : "cloud"} ASR admission',
+      () async {
+        controller.preferences = {
+          'windows_gpu_offline_v1': true,
+          'windows_local_text_services_v1': true,
+          'local_whisper_model_path': 'installed/models/ggml-base.bin',
+          'local_alignment_model_path': 'installed/models/english.onnx',
+        };
+        controller.serviceConfig['speech'] = {
+          'routes': {
+            'file_asr': local
+                ? {'kind': 'local_whisper'}
+                : {'kind': 'cloud', 'profile_id': 'cloud-file'},
+          },
+        };
+        await controller.importAudio('natural.wav', 'en');
+        final original = api.writes.single;
+        expect(controller.windowsGpuWhisperSelected, local);
+        expect(controller.windowsLocalTextServicesSelected, local);
+        expect(controller.windowsGpuOfflineSelected, isFalse);
+        final expected = local ? 'whisper_cpp_cuda_v1' : 'whisper_cpp_v1';
+        expect(original.payload['whisper_config']['runtime'], expected);
+        final command = await processingCommand(original);
+        expect(command['audio_source']['config']['runtime'], expected);
+        expect(
+          (command['audio_source']['config'] as Map).containsKey(
+            'offline_alignment',
+          ),
+          isFalse,
+        );
+        controller.preferences['windows_local_text_services_v1'] = false;
+        expect(
+          original.payload['whisper_config']['runtime'],
+          expected,
+          reason: 'A settings change cannot rewrite an admitted UUID payload.',
+        );
+      },
+      skip: !Platform.isWindows,
+    );
+  }
 }

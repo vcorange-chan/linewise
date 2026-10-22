@@ -117,12 +117,14 @@ class _ImportPageState extends State<ImportPage> {
         const SizedBox(height: 16),
         if (Platform.isWindows && _subtitle == null) ...[
           Text(
-            workspace?.windowsGpuOfflineSelected == true
+            workspace?.windowsLocalTextServicesSelected == true
+                ? '本地 GPU Whisper · 使用已配置的文字服务'
+                : workspace?.windowsGpuOfflineSelected == true
                 ? 'GPU 英文离线 · 不翻译 · 保留原文原声'
                 : '语音识别使用已保存的文件制课设置。',
             key: const ValueKey('audio-import-mode'),
           ),
-          if (workspace?.windowsGpuOfflineSelected == true &&
+          if (workspace?.windowsGpuWhisperSelected == true &&
               workspace!.localWhisperModelPath.isEmpty)
             const Text('尚未导入本地语音识别模型，请先到设置导入并保存。'),
           Align(

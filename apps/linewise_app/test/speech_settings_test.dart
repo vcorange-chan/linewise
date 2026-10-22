@@ -451,4 +451,70 @@ void main() {
     },
     skip: !Platform.isWindows,
   );
+
+  testWidgets('GPU ASR and text service policy save and reopen independently', (
+    tester,
+  ) async {
+    final controller = _Controller(_CatalogApi());
+    (controller.serviceConfig['speech'] as Map)['routes']['file_asr'] = {
+      'kind': 'local_whisper',
+    };
+    controller.preferences['windows_gpu_offline_v1'] = true;
+    await _show(tester, controller);
+    final field = find.descendant(
+      of: _key('windows-local-text-policy'),
+      matching: find.byType(DropdownButton<String>),
+    );
+    expect(tester.widget<DropdownButton<String>>(field).value, 'original');
+    tester.widget<DropdownButton<String>>(field).onChanged!('services');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<CheckboxListTile>(_key('windows-gpu-offline-confirm'))
+          .value,
+      isTrue,
+    );
+    await tester.ensureVisible(_key('save-settings'));
+    await tester.tap(_key('save-settings'));
+    await tester.pumpAndSettle();
+    expect(controller.savedPreferences!['windows_gpu_offline_v1'], isTrue);
+    expect(
+      controller.savedPreferences!['windows_local_text_services_v1'],
+      isTrue,
+    );
+    expect(controller.saved!['routes']['group_fragments'], 'chat');
+    expect(controller.saved!['speech']['routes']['file_asr'], {
+      'kind': 'local_whisper',
+    });
+    final restored = _Controller(_CatalogApi())
+      ..preferences = Map.from(controller.savedPreferences!)
+      ..serviceConfig = Map.from(controller.saved!);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _show(tester, restored);
+    final restoredField = find.descendant(
+      of: _key('windows-local-text-policy'),
+      matching: find.byType(DropdownButton<String>),
+    );
+    expect(
+      tester.widget<DropdownButton<String>>(restoredField).value,
+      'services',
+    );
+    expect(
+      tester
+          .widget<CheckboxListTile>(_key('windows-gpu-offline-confirm'))
+          .value,
+      isTrue,
+    );
+    expect((restored.api as _CatalogApi).configureCalls, 0);
+    tester.view.physicalSize = const Size(430, 900);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      _key('windows-local-text-policy'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 40,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  }, skip: !Platform.isWindows);
 }

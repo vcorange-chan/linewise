@@ -33,6 +33,25 @@ pub struct LocalAsrRequest {
     pub source_hash: String,
     pub language: String,
 }
+const CONFIGURED_TEXT_AUDIO_POLICY: &str = "audio-configured-text-services-v1";
+
+/// Only the outer business identity includes the selected text registry.
+/// The original local-ASR request and its provider identity stay independent.
+pub fn configured_text_audio_processing_identity(asr: &str, text: &str) -> String {
+    let mut identity = CONFIGURED_TEXT_AUDIO_POLICY.as_bytes().to_vec();
+    identity.push(0);
+    identity.extend_from_slice(asr.as_bytes());
+    identity.push(0);
+    identity.extend_from_slice(text.as_bytes());
+    format!("{CONFIGURED_TEXT_AUDIO_POLICY}:{}", content_hash(&identity))
+}
+
+enum AudioTextExecution {
+    Legacy,
+    Offline(OfflineAudioExecution),
+    ConfiguredTextServices,
+}
+
 impl App {
     pub async fn process_audio(
         &mut self,
@@ -59,7 +78,7 @@ impl App {
             request,
             asr,
             linewise_core::processing_queue::ProcessingOperation::AudioPcm,
-            None,
+            AudioTextExecution::Legacy,
             now_ms,
             complete,
         )
@@ -77,7 +96,7 @@ impl App {
             request,
             response,
             linewise_core::processing_queue::ProcessingOperation::LocalTranscript,
-            None,
+            AudioTextExecution::Legacy,
             now_ms,
             |_, _| Ok(()),
         )
@@ -112,7 +131,7 @@ impl App {
             request,
             asr,
             linewise_core::processing_queue::ProcessingOperation::AudioPcm,
-            Some(OfflineAudioExecution {
+            AudioTextExecution::Offline(OfflineAudioExecution {
                 mode,
                 alignment: None,
             }),
@@ -154,18 +173,56 @@ impl App {
             request,
             asr,
             linewise_core::processing_queue::ProcessingOperation::AudioPcm,
-            Some(execution),
+            AudioTextExecution::Offline(execution),
             now_ms,
             complete,
         )
         .await
     }
+    /// A trusted local ASR followed by the existing configured text pipeline.
+    /// No speech route is selected here, and no provider request is fabricated.
+    pub async fn process_audio_with_configured_text_services(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.process_audio_with_configured_text_services_and_completion(
+            request,
+            asr,
+            now_ms,
+            |_, _| Ok(()),
+        )
+        .await
+    }
+
+    pub async fn process_audio_with_configured_text_services_and_completion<F>(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
+        self.process_audio_for_operation(
+            request,
+            asr,
+            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            AudioTextExecution::ConfiguredTextServices,
+            now_ms,
+            complete,
+        )
+        .await
+    }
+
     async fn process_audio_for_operation<F>(
         &mut self,
         request: ProcessAudioRequest,
         asr: Arc<dyn RawProvider>,
         operation: linewise_core::processing_queue::ProcessingOperation,
-        offline: Option<OfflineAudioExecution>,
+        execution: AudioTextExecution,
         now_ms: i64,
         complete: F,
     ) -> Result<CommandResult, AppError>
@@ -191,6 +248,17 @@ impl App {
                 "invalid local audio identity, language or duration".into(),
             ));
         }
+        if matches!(&execution, AudioTextExecution::ConfiguredTextServices)
+            && asr.capability() != linewise_providers::transport::DispatchCapability::LocalReadOnly
+        {
+            return Err(AppError::Invalid(
+                "configured local audio requires a trusted local ASR adapter".into(),
+            ));
+        }
+        let offline = match &execution {
+            AudioTextExecution::Offline(offline) => Some(offline),
+            _ => None,
+        };
         if let Some(execution) = &offline {
             execution.mode.validate_language(&request.language)?;
             if asr.capability() != linewise_providers::transport::DispatchCapability::LocalReadOnly
@@ -221,6 +289,8 @@ impl App {
             offline_sentence_recipe: Option<&'static str>,
             #[serde(skip_serializing_if = "Option::is_none")]
             offline_alignment_identity: Option<&'a str>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            configured_text_services: Option<&'a str>,
         }
         let material_hash = request
             .origin_hash
@@ -243,23 +313,39 @@ impl App {
                     .as_ref()
                     .map(|provider| provider.identity())
             }),
+            configured_text_services: matches!(
+                &execution,
+                AudioTextExecution::ConfiguredTextServices
+            )
+            .then_some(self.provider.identity()),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         let fingerprint = content_hash(&identity);
-        let begin = match &offline {
-            Some(execution) => self.begin_import_command_with_service_identity(
-                &request.idempotency_key,
-                &fingerprint,
-                &execution.mode.processing_identity_with_alignment(
-                    asr.identity(),
-                    execution
-                        .alignment
-                        .as_ref()
-                        .map(|provider| provider.identity()),
-                ),
-                now_ms,
-            )?,
-            None => self.begin_import_command(
+        let begin = match &execution {
+            AudioTextExecution::Offline(execution) => self
+                .begin_import_command_with_service_identity(
+                    &request.idempotency_key,
+                    &fingerprint,
+                    &execution.mode.processing_identity_with_alignment(
+                        asr.identity(),
+                        execution
+                            .alignment
+                            .as_ref()
+                            .map(|provider| provider.identity()),
+                    ),
+                    now_ms,
+                )?,
+            AudioTextExecution::ConfiguredTextServices => self
+                .begin_import_command_with_service_identity(
+                    &request.idempotency_key,
+                    &fingerprint,
+                    &configured_text_audio_processing_identity(
+                        asr.identity(),
+                        self.provider.identity(),
+                    ),
+                    now_ms,
+                )?,
+            AudioTextExecution::Legacy => self.begin_import_command(
                 &request.idempotency_key,
                 &fingerprint,
                 operation,
@@ -320,12 +406,12 @@ impl App {
             stage: Stage::Asr,
             percent: 100,
         })?;
-        let result = match offline {
-            Some(execution) => {
+        let result = match execution {
+            AudioTextExecution::Offline(execution) => {
                 self.store_offline_audio(material_hash, &fingerprint, raw, &request, execution)
                     .await?
             }
-            None => {
+            AudioTextExecution::Legacy | AudioTextExecution::ConfiguredTextServices => {
                 self.group_and_store(material_hash, &fingerprint, raw.clone(), raw)
                     .await?
             }

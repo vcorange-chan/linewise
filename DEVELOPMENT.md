@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-22 安装版制课失败：已只读确认正式库缺页，尚未修复。** 用户日志的旧45000081不是新上传证明；今晚任务9未知结果后停止，任务10在stage为空时失败。原库schema19与稳定私副本均quick_check损坏，main79页/WAL宣称930页，必需旧页缺失；main-only几乎空不可作为恢复。保留main/WAL/SHM，不重发、不清库、不更新安装。SQLite3.46.0落在官方旧WAL-reset风险范围，但无本机因果证据，不归因；依赖评估和私副本恢复另行推进。见validation/windows-installed-failure-triage-20261022-01.md。此现场故障未因以往60/65而关闭。
+
+- **2026-10-22 GPU语音与文字服务独立搭配、真实任务工序显示已过定向检查。** 新whisper_cpp_cuda_v1复用共享App/身份与文字路由，旧原文路径保留；App31、Bootstrap13及两crate严格检查过。生产进度卡片按每任务stage显示正在识别/划句/清洗等与不定条，失败/中断保留最后工序，无全局百分比串台。Flutter组合69过/1动画等待旧测试失败，修等待后唯一定向1过，七文件分析0；新增21进度场景均过。缺工序完成/保存事实不猜测，未新构建/安装、无真实Ollama验收，60/65不加。见对应两份validation收条。
 - **2026-10-22 自由搭配教程与分块比较器已补齐。** 用户允许Ollama/本地文字并与ASR独立搭配；范围见validation/tasks/local-text-composition-20261022.md，README接入docs/geek-configuration-guide.md（7段PowerShell静态解析、本地链接全有效，官方控制台表）。GPU与文字服务独立选择的生产接线在途，尚无整包/实课签收；旧原文路径保留。恢复只读比较器23项过，真实开发GUI构建0后因可用3505623040B低于3.5GiB停在预检，0模型/0phase，比较器如实pending/3；见两个对应validation收条，60/65不增加。
 
 - **2026-10-22 发布安装附件统一Linewise命名。** 用户要求的现78c4d861预发布3个exe/zip/apk附件已原ID直接改名Linewise-geek，三个内容SHA和大小不变；Release说明与SHA256SUMS同步并API回读确认，无重编/安装。独立分支后续Windows/Android输出及安装器默认显示名改Linewise；升级AppId/目录与内部helper保留兼容，历史收条/固定候选名不批量改。见validation/linewise-release-asset-rename-20261022-01.json；未合主线未发布下一版，60/65不变。

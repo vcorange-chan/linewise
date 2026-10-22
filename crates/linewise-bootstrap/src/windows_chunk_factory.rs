@@ -127,7 +127,7 @@ fn require_cuda_worker(worker: &Path, control: &ProcessControl) -> Result<(), Pr
     probe_cuda_command(Command::new(worker).arg("--probe-gpu"), control)
 }
 fn require_cuda_runtime(runtime: Option<WhisperRuntime>) -> Result<(), ProviderError> {
-    if runtime != Some(WhisperRuntime::WhisperCppCudaOfflineV1) {
+    if !crate::speech::AudioTextPolicy::resolve(runtime).requires_local_asr() {
         return Err(invalid(
             "local offline ASR requires the CUDA runtime and a supported GPU; select the GPU offline engine or use a cloud service",
         ));
@@ -141,6 +141,23 @@ fn ambiguous(task: &str) -> ProviderError {
 }
 fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     value.lock().unwrap_or_else(|p| p.into_inner())
+}
+fn recipe_evidence(
+    runtime: Option<WhisperRuntime>,
+    recipe: &str,
+    worker_hash: &str,
+    model: &NativeFileRef,
+) -> serde_json::Value {
+    // The original offline selector keeps its exact existing receipt fields.
+    let mut evidence = serde_json::json!({"format":"windows-asr-recipe-v2","engine_recipe_hash":recipe,
+        "runtime":"whisper_cpp_cuda_offline_v1","worker_sha256":worker_hash,"model":model,"threads":1,
+        "device":"cuda","backend_policy":"cuda-required-v1",
+        "sentence_recipe":linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE});
+    if runtime == Some(WhisperRuntime::WhisperCppCudaV1) {
+        evidence["runtime"] = serde_json::json!("whisper_cpp_cuda_v1");
+        evidence.as_object_mut().unwrap().remove("sentence_recipe");
+    }
+    evidence
 }
 impl LazyProvider {
     fn initialize(&self) -> Result<Arc<ChunkedAsrProvider>, ProviderError> {
@@ -201,11 +218,13 @@ impl LazyProvider {
             .job_root
             .canonicalize()
             .map_err(|_| invalid("local ASR directory unavailable"))?;
-        let evidence = serde_json::to_vec(&serde_json::json!({"format":"windows-asr-recipe-v2","engine_recipe_hash":recipe,
-            "runtime":"whisper_cpp_cuda_offline_v1","worker_sha256":worker_hash,"model":model_ref,"threads":1,
-            "device":"cuda","backend_policy":"cuda-required-v1",
-            "sentence_recipe":linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE}))
-            .map_err(|_|invalid("cannot encode ASR recipe"))?;
+        let evidence = serde_json::to_vec(&recipe_evidence(
+            self.config.runtime,
+            &recipe,
+            &worker_hash,
+            &model_ref,
+        ))
+        .map_err(|_| invalid("cannot encode ASR recipe"))?;
         let receipt = root.join(format!("recipe-{}.json", content_hash(&evidence)));
         if publish_new(&receipt, &evidence).is_err()
             && std::fs::read(&receipt).ok().as_deref() != Some(evidence.as_slice())
@@ -369,6 +388,44 @@ impl RawProvider for LazyProvider {
 mod cuda_runtime_tests {
     use super::*;
 
+    #[test]
+    fn configured_text_receipt_keeps_cuda_backend_and_does_not_claim_local_sentence_policy() {
+        let model = NativeFileRef {
+            path: "models/small.bin".into(),
+            sha256: content_hash(b"model"),
+            byte_len: 5,
+        };
+        let old = recipe_evidence(
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+            "actual-cuda-backend-recipe",
+            "worker-hash",
+            &model,
+        );
+        let expected = serde_json::json!({
+            "format":"windows-asr-recipe-v2",
+            "engine_recipe_hash":"actual-cuda-backend-recipe",
+            "runtime":"whisper_cpp_cuda_offline_v1",
+            "worker_sha256":"worker-hash","model":model,"threads":1,
+            "device":"cuda","backend_policy":"cuda-required-v1",
+            "sentence_recipe":"english-offline-sentences-v1",
+        });
+        assert_eq!(
+            serde_json::to_vec(&old).unwrap(),
+            serde_json::to_vec(&expected).unwrap()
+        );
+        let new = recipe_evidence(
+            Some(WhisperRuntime::WhisperCppCudaV1),
+            "actual-cuda-backend-recipe",
+            "worker-hash",
+            &model,
+        );
+        assert_eq!(new["engine_recipe_hash"], old["engine_recipe_hash"]);
+        assert_eq!(new["device"], "cuda");
+        assert_eq!(new["backend_policy"], "cuda-required-v1");
+        assert_eq!(new["runtime"], "whisper_cpp_cuda_v1");
+        assert!(new.get("sentence_recipe").is_none());
+    }
+
     fn reason(error: ProviderError) -> String {
         match error {
             ProviderError::NotSent {
@@ -472,5 +529,6 @@ mod cuda_runtime_tests {
             ));
         }
         assert!(require_cuda_runtime(Some(WhisperRuntime::WhisperCppCudaOfflineV1)).is_ok());
+        assert!(require_cuda_runtime(Some(WhisperRuntime::WhisperCppCudaV1)).is_ok());
     }
 }

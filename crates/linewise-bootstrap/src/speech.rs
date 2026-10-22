@@ -65,14 +65,24 @@ pub(crate) async fn process_source_file_with_provider_typed(
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err(AppError::Invalid("request UUID v7 required".into()));
     }
-    let identity =
-        offline_processing_identity(&config, asr.identity()).map_err(AppError::Invalid)?;
-    let offline = (config.runtime == Some(WhisperRuntime::WhisperCppCudaOfflineV1)).then_some(
-        OfflineAudioExecution {
-            mode: OfflineAudioMode::EnglishSentencesV1,
-            alignment,
-        },
-    );
+    let identity = audio_processing_identity(
+        &config,
+        asr.identity(),
+        app.processing_identity_for(
+            linewise_core::processing_queue::ProcessingOperation::TextMemory,
+        ),
+    )
+    .map_err(AppError::Invalid)?;
+    let execution = match config.audio_text_policy() {
+        AudioTextPolicy::Legacy => AudioExecution::Legacy,
+        AudioTextPolicy::PreserveEnglishSentencesV1 => {
+            AudioExecution::Offline(OfflineAudioExecution {
+                mode: OfflineAudioMode::EnglishSentencesV1,
+                alignment,
+            })
+        }
+        AudioTextPolicy::ConfiguredTextServices => AudioExecution::ConfiguredTextServices,
+    };
     let mut accepted = crate::file_commands::accept_with_reader(
         app.file_command_reader(),
         identity.as_deref().unwrap_or_else(|| {
@@ -126,7 +136,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
             origin_hash: prepared.origin_hash,
             media_root,
             source_media: owned,
-            offline,
+            execution,
         },
     )
     .await
@@ -443,6 +453,55 @@ pub enum WhisperRuntime {
     WhisperCppV1,
     #[serde(rename = "whisper_cpp_cuda_offline_v1")]
     WhisperCppCudaOfflineV1,
+    #[serde(rename = "whisper_cpp_cuda_v1")]
+    WhisperCppCudaV1,
+}
+
+/// Compatibility selectors resolve once into separate speech/text decisions.
+/// Historical variants retain their original serialization and execution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AudioTextPolicy {
+    Legacy,
+    PreserveEnglishSentencesV1,
+    ConfiguredTextServices,
+}
+impl AudioTextPolicy {
+    pub(crate) fn resolve(runtime: Option<WhisperRuntime>) -> Self {
+        match runtime {
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1) => Self::PreserveEnglishSentencesV1,
+            Some(WhisperRuntime::WhisperCppCudaV1) => Self::ConfiguredTextServices,
+            None | Some(WhisperRuntime::WhisperCppV1) => Self::Legacy,
+        }
+    }
+    pub(crate) fn requires_local_asr(self) -> bool {
+        self != Self::Legacy
+    }
+}
+impl WhisperConfig {
+    pub(crate) fn audio_text_policy(&self) -> AudioTextPolicy {
+        AudioTextPolicy::resolve(self.runtime)
+    }
+}
+
+/// Shared by queue admission, immutable file envelopes and actual execution.
+/// Only the outer configured-text identity includes the current text registry.
+pub(crate) fn audio_processing_identity(
+    config: &WhisperConfig,
+    asr_identity: &str,
+    text_identity: &str,
+) -> Result<Option<String>, String> {
+    match config.audio_text_policy() {
+        AudioTextPolicy::Legacy => Ok(None),
+        AudioTextPolicy::PreserveEnglishSentencesV1 => {
+            offline_processing_identity(config, asr_identity)
+        }
+        AudioTextPolicy::ConfiguredTextServices => Ok(Some(
+            linewise_app::audio_import::configured_text_audio_processing_identity(
+                asr_identity,
+                text_identity,
+            ),
+        )),
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -500,6 +559,8 @@ pub fn whisper_provider_with_cancel(
         match config.runtime {
             None => "local-whisper-python-v1".to_owned(),
             Some(WhisperRuntime::WhisperCppV1) => "local-whisper-cpp-v1".to_owned(),
+            Some(WhisperRuntime::WhisperCppCudaV1) =>
+                "local-whisper-cpp:cuda-required-v1".to_owned(),
             Some(WhisperRuntime::WhisperCppCudaOfflineV1) => format!(
                 "local-whisper-cpp:cuda-required-v1:{}",
                 linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE
@@ -566,7 +627,7 @@ pub async fn process_audio_typed(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    process_pcm_audio_typed(app, request, asr, now_ms, None).await
+    process_pcm_audio_typed(app, request, asr, now_ms, AudioExecution::Legacy).await
 }
 /// Explicit cloud-free PCM route used by an admitted Windows GPU job.
 pub(crate) async fn process_audio_offline_typed(
@@ -576,25 +637,39 @@ pub(crate) async fn process_audio_offline_typed(
     execution: OfflineAudioExecution,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    process_pcm_audio_typed(app, request, asr, now_ms, Some(execution)).await
+    process_pcm_audio_typed(
+        app,
+        request,
+        asr,
+        now_ms,
+        AudioExecution::Offline(execution),
+    )
+    .await
+}
+pub(crate) async fn process_audio_configured_text_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    process_pcm_audio_typed(
+        app,
+        request,
+        asr,
+        now_ms,
+        AudioExecution::ConfiguredTextServices,
+    )
+    .await
 }
 async fn process_pcm_audio_typed(
     app: &mut App,
     request: AudioFileRequest,
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
-    offline: Option<OfflineAudioExecution>,
+    execution: AudioExecution,
 ) -> Result<CommandResult, AppError> {
     app.check_cancelled()?;
-    let identity = offline.as_ref().map(|execution| {
-        execution.mode.processing_identity_with_alignment(
-            asr.identity(),
-            execution
-                .alignment
-                .as_ref()
-                .map(|provider| provider.identity()),
-        )
-    });
+    let identity = execution.processing_identity(app, asr.identity());
     let mut accepted = crate::file_commands::accept_with_reader(
         app.file_command_reader(),
         identity.as_deref().unwrap_or_else(|| {
@@ -645,7 +720,7 @@ async fn process_pcm_audio_typed(
             origin_hash: None,
             media_root,
             source_media: owned,
-            offline,
+            execution,
         },
     )
     .await
@@ -668,16 +743,45 @@ pub(crate) async fn process_audio_with_origin_typed(
             origin_hash,
             media_root,
             source_media,
-            offline: None,
+            execution: AudioExecution::Legacy,
         },
     )
     .await
+}
+enum AudioExecution {
+    Legacy,
+    Offline(OfflineAudioExecution),
+    ConfiguredTextServices,
+}
+impl AudioExecution {
+    fn processing_identity(&self, app: &App, asr: &str) -> Option<String> {
+        match self {
+            Self::Legacy => None,
+            Self::Offline(execution) => Some(
+                execution.mode.processing_identity_with_alignment(
+                    asr,
+                    execution
+                        .alignment
+                        .as_ref()
+                        .map(|provider| provider.identity()),
+                ),
+            ),
+            Self::ConfiguredTextServices => Some(
+                linewise_app::audio_import::configured_text_audio_processing_identity(
+                    asr,
+                    app.processing_identity_for(
+                        linewise_core::processing_queue::ProcessingOperation::TextMemory,
+                    ),
+                ),
+            ),
+        }
+    }
 }
 struct AudioCompletion {
     origin_hash: Option<String>,
     media_root: PathBuf,
     source_media: PathBuf,
-    offline: Option<OfflineAudioExecution>,
+    execution: AudioExecution,
 }
 async fn process_audio_with_context(
     app: &mut App,
@@ -690,7 +794,7 @@ async fn process_audio_with_context(
         origin_hash,
         media_root,
         source_media,
-        offline,
+        execution,
     } = completion;
     app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
@@ -728,14 +832,23 @@ async fn process_audio_with_context(
     let complete = |app: &App, result: &CommandResult| {
         crate::media::complete_audio_media(app, result, &path, &source_media, &media_root)
     };
-    if let Some(execution) = offline {
-        app.process_audio_offline_with_alignment_and_completion(
-            request, asr, execution, now_ms, complete,
-        )
-        .await
-    } else {
-        app.process_audio_with_completion(request, asr, now_ms, complete)
+    match execution {
+        AudioExecution::Offline(execution) => {
+            app.process_audio_offline_with_alignment_and_completion(
+                request, asr, execution, now_ms, complete,
+            )
             .await
+        }
+        AudioExecution::ConfiguredTextServices => {
+            app.process_audio_with_configured_text_services_and_completion(
+                request, asr, now_ms, complete,
+            )
+            .await
+        }
+        AudioExecution::Legacy => {
+            app.process_audio_with_completion(request, asr, now_ms, complete)
+                .await
+        }
     }
 }
 
@@ -777,6 +890,10 @@ mod cuda_runtime_identity_tests {
         for (runtime, name) in [
             (None, None),
             (Some(WhisperRuntime::WhisperCppV1), Some("whisper_cpp_v1")),
+            (
+                Some(WhisperRuntime::WhisperCppCudaV1),
+                Some("whisper_cpp_cuda_v1"),
+            ),
             (
                 Some(WhisperRuntime::WhisperCppCudaOfflineV1),
                 Some("whisper_cpp_cuda_offline_v1"),
@@ -846,6 +963,48 @@ mod cuda_runtime_identity_tests {
             let provider = whisper_provider(config(runtime)).unwrap();
             assert_eq!(provider.decode_response(legacy_raw).unwrap(), expected);
             assert_eq!(provider.decode_response(cuda_raw).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn configured_cuda_text_context_changes_only_outer_processing_identity() {
+        let input = config(Some(WhisperRuntime::WhisperCppCudaV1));
+        let asr = whisper_provider(input.clone()).unwrap();
+        assert_eq!(asr.identity(),
+            "local-whisper-cpp:cuda-required-v1:14884695f0a4be2cb7f32b735436e5c1a775dd97e26b69b9cd5cc57e94350e98");
+        let first = audio_processing_identity(&input, asr.identity(), "text-registry-a")
+            .unwrap()
+            .unwrap();
+        let second = audio_processing_identity(&input, asr.identity(), "text-registry-b")
+            .unwrap()
+            .unwrap();
+        assert_ne!(first, second);
+        assert_eq!(
+            first,
+            linewise_app::audio_import::configured_text_audio_processing_identity(
+                asr.identity(),
+                "text-registry-a",
+            )
+        );
+        assert_eq!(
+            input.audio_text_policy(),
+            AudioTextPolicy::ConfiguredTextServices
+        );
+        let bytes = serde_json::to_vec(&input).unwrap();
+        let restored: WhisperConfig = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(restored.runtime, Some(WhisperRuntime::WhisperCppCudaV1));
+        assert_eq!(serde_json::to_vec(&restored).unwrap(), bytes);
+        for runtime in [
+            None,
+            Some(WhisperRuntime::WhisperCppV1),
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+        ] {
+            let old = config(runtime);
+            let old_asr = whisper_provider(old.clone()).unwrap();
+            assert_eq!(
+                audio_processing_identity(&old, old_asr.identity(), "text-registry-a").unwrap(),
+                audio_processing_identity(&old, old_asr.identity(), "text-registry-b").unwrap(),
+            );
         }
     }
 }

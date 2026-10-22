@@ -229,3 +229,174 @@ fn changing_whisper_configuration_conflicts_with_the_original_offline_uuid() {
         fixture.cleanup();
     }
 }
+
+fn configured_gpu_command(fixture: &Fixture, pcm: bool) -> ProcessingCommand {
+    let mut command = fixture.command(pcm);
+    match &mut command {
+        ProcessingCommand::AudioSource { config, .. }
+        | ProcessingCommand::AudioPcm { config, .. } => {
+            config.runtime = Some(WhisperRuntime::WhisperCppCudaV1)
+        }
+        _ => unreachable!(),
+    }
+    command
+}
+
+#[test]
+fn configured_gpu_admission_uses_local_asr_and_one_text_bound_file_identity() {
+    for pcm in [false, true] {
+        let fixture = Fixture::new();
+        let command = configured_gpu_command(&fixture, pcm);
+        let asr = whisper_provider(config(&command).clone()).unwrap();
+        let expected = linewise_app::audio_import::configured_text_audio_processing_identity(
+            asr.identity(),
+            fixture.text.identity(),
+        );
+        let queued = QueueIngress::from_app(&fixture.app)
+            .enqueue(command.clone(), 100, &ProcessControl::default())
+            .unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&queued.command.payload).unwrap();
+        assert_eq!(saved["file_speech"]["kind"], "local_whisper");
+        assert_eq!(saved["file_speech"]["identity"], asr.identity());
+        assert_eq!(queued.command.service_identity, expected);
+        let (request, envelope_config, operation) = match &command {
+            ProcessingCommand::AudioPcm { request, .. } => (
+                request,
+                serde_json::json!(asr.identity()),
+                "process_pcm_audio",
+            ),
+            ProcessingCommand::AudioSource { request, config } => {
+                (request, serde_json::json!(config), "process_source_file")
+            }
+            _ => unreachable!(),
+        };
+        let envelope = content_hash(
+            &serde_json::to_vec(&serde_json::json!({
+                "file_envelope_version":1, "operation":operation, "request":request,
+                "config":envelope_config, "semantic_provider":expected,
+            }))
+            .unwrap(),
+        );
+        assert_eq!(
+            queued.command.file_envelope.as_deref(),
+            Some(envelope.as_str())
+        );
+        assert_eq!(fixture.text.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.cloud.calls.load(Ordering::SeqCst), 0);
+        fixture.cleanup();
+    }
+}
+
+#[test]
+fn configured_gpu_same_uuid_replays_after_cloud_asr_change_without_original_file() {
+    for pcm in [false, true] {
+        let mut fixture = Fixture::new();
+        let command = configured_gpu_command(&fixture, pcm);
+        let before = QueueIngress::from_app(&fixture.app)
+            .enqueue(command.clone(), 100, &ProcessControl::default())
+            .unwrap();
+        let other_asr = provider("cloud-asr-changed-with-same-text");
+        fixture
+            .app
+            .replace_services(fixture.text.clone(), Some(other_asr.clone()));
+        std::fs::remove_file(fixture.root.join("source.wav")).unwrap();
+        let replay = QueueIngress::from_app(&fixture.app)
+            .enqueue(command, 200, &ProcessControl::default())
+            .unwrap();
+        assert_eq!(replay, before);
+        assert_eq!(other_asr.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.text.calls.load(Ordering::SeqCst), 0);
+        fixture.cleanup();
+    }
+}
+
+#[test]
+fn configured_gpu_changed_text_or_whisper_conflicts_without_dispatch() {
+    for pcm in [false, true] {
+        let mut fixture = Fixture::new();
+        let mut command = configured_gpu_command(&fixture, pcm);
+        let before = QueueIngress::from_app(&fixture.app)
+            .enqueue(command.clone(), 100, &ProcessControl::default())
+            .unwrap();
+        let asr_id = whisper_provider(config(&command).clone())
+            .unwrap()
+            .identity()
+            .to_owned();
+        let other_text = provider("configured-text-changed");
+        fixture
+            .app
+            .replace_services(other_text.clone(), Some(fixture.cloud.clone()));
+        assert!(QueueIngress::from_app(&fixture.app)
+            .enqueue(command.clone(), 200, &ProcessControl::default())
+            .unwrap_err()
+            .contains("conflicts"));
+        assert_eq!(
+            whisper_provider(config(&command).clone())
+                .unwrap()
+                .identity(),
+            asr_id
+        );
+        fixture
+            .app
+            .replace_services(fixture.text.clone(), Some(fixture.cloud.clone()));
+        match &mut command {
+            ProcessingCommand::AudioSource { config, .. }
+            | ProcessingCommand::AudioPcm { config, .. } => config.model = "other-model.bin".into(),
+            _ => unreachable!(),
+        }
+        let ingress = QueueIngress::from_app(&fixture.app);
+        assert!(ingress
+            .enqueue(command, 300, &ProcessControl::default())
+            .unwrap_err()
+            .contains("conflicts"));
+        assert_eq!(
+            ingress.get(&before.command.request_id).unwrap().unwrap(),
+            before
+        );
+        assert_eq!(other_text.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.text.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.cloud.calls.load(Ordering::SeqCst), 0);
+        drop(ingress);
+        fixture.cleanup();
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn configured_gpu_worker_source_and_pcm_reach_local_asr_with_the_admitted_file_identity() {
+    for pcm in [false, true] {
+        let mut fixture = Fixture::new();
+        let ingress = QueueIngress::from_app(&fixture.app);
+        ingress
+            .enqueue(
+                configured_gpu_command(&fixture, pcm),
+                100,
+                &ProcessControl::default(),
+            )
+            .unwrap();
+        let mut worker = linewise_bootstrap::processing_queue::ProcessingWorker::open(
+            &ingress,
+            "configured-gpu-controlled-worker".into(),
+        )
+        .unwrap();
+        // The configured worker/model paths deliberately do not exist. Reaching
+        // Asr proves the Source/PCM envelope and business identities agreed;
+        // the native adapter must stop at preflight without any model or HTTP.
+        let done = worker.run_next(&mut fixture.app).unwrap().unwrap();
+        // A preflight NotSent remains retryable under the existing queue policy.
+        assert_eq!(done.state, linewise_core::TaskLifecycle::AwaitingRetry);
+        assert_eq!(done.stage, Some(linewise_core::Stage::Asr));
+        let failure = done.failure.as_ref().unwrap();
+        assert_eq!(
+            failure.kind,
+            linewise_core::processing_queue::FailureKind::Retryable
+        );
+        assert_eq!(failure.code, "provider_not_sent");
+        assert_eq!(fixture.text.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.cloud.calls.load(Ordering::SeqCst), 0);
+        assert!(!fixture.root.join("jobs").exists());
+        drop(worker);
+        drop(ingress);
+        fixture.cleanup();
+    }
+}

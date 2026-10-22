@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Independent Windows GPU ASR and configured local/cloud text services",
+  "architecture": [
+    "New whisper_cpp_cuda_v1 uses shared App pipeline and configured text routes",
+    "Existing whisper_cpp_cuda_offline_v1 remains original English/audio with local sentence rules",
+    "Immutable admitted identity binds ASR recipe and text processing context; changed context conflicts instead of resending",
+    "Cloud ASR choice does not change an admitted explicit local GPU job"
+  ],
+  "validation": {
+    "app_tests": {
+      "log": "target/windows-local-text-composition-20261022-01/app.stdout.log",
+      "passed": 31,
+      "failed": 0,
+      "targets": [
+        "configured_audio",
+        "offline_audio",
+        "processing_context"
+      ]
+    },
+    "bootstrap_tests": {
+      "cuda_receipt": 1,
+      "passed": 13,
+      "queue": 7,
+      "execution": "target/windows-local-text-composition-20261022-03/execution.json",
+      "failed": 0,
+      "cuda_identity": 5
+    },
+    "strict_clippy": {
+      "bootstrap_all_targets_exit": 0,
+      "app_all_targets_exit": 0
+    },
+    "flutter": "See processing-job-stage-ui-20261022-01.json for combined queue/settings/progress checks",
+    "first_failures": [
+      "01: test used nonexistent QueueWorker type; corrected to ProcessingWorker",
+      "02: test expected NeedsManual for NotSent; existing contract is AwaitingRetry; assertion corrected and tightened, no production retry-policy change"
+    ]
+  },
+  "real_model_requests": 0,
+  "new_package_built": false,
+  "installed": false,
+  "published": false,
+  "limitations": [
+    "No new real Ollama/model inference or installed mixed-route cold-start acceptance",
+    "Current installed schema19 and published78c4d861 are preserved; development schema20 is isolated",
+    "CTC per-word threshold and shared semantic verification policy unchanged"
+  ],
+  "progress": "60/65 unchanged; this batch is source and directed regression evidence"
+}

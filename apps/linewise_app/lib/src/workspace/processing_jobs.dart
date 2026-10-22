@@ -14,7 +14,7 @@ const processingStageNames = {
   'rewrite': '整理文稿',
   'mute': '准备学习音频',
   'translate': '翻译',
-  'export': '导出课程',
+  'export': '导出学习数据',
 };
 
 const _names = {
@@ -37,6 +37,69 @@ const _states = {
   'completed': '已完成',
   'cancelled': '已停止',
 };
+
+/// Each card reads only its own durable projection. Session events have no job
+/// identity, so their percentages/completion messages cannot describe this job.
+class _JobProgress extends StatelessWidget {
+  const _JobProgress(this.job);
+  final Map<String, dynamic> job;
+
+  static const _running = {
+    'asr': '正在语音识别',
+    'segment': '正在划句',
+    'refill': '正在核对词语时间',
+    'resegment': '正在拆分长句',
+    'rewrite': '正在清洗文稿',
+    'mute': '正在准备学习音频',
+    'translate': '正在翻译',
+    'export': '正在导出学习数据',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = job['stage'] == null
+        ? '尚无工序记录'
+        : '最后记录工序：${processingStageNames[job['stage']] ?? '其他处理工序'}';
+    final message = switch (job['state']) {
+      'active' => _running[job['stage']] ?? '正在处理，等待工序记录',
+      'restoring' => '正在恢复任务 · $stage',
+      'cancelling' => '正在停止任务 · $stage',
+      'queued' => '等待开始处理',
+      'completed' => '处理完成，结果已保存',
+      'cancelled' => '任务已停止 · $stage',
+      'interrupted' => '任务已中断 · $stage',
+      'awaiting_retry' => '等待继续 · $stage',
+      'needs_manual' => '处理未完成 · $stage',
+      _ => '进度待确认',
+    };
+    final running = const [
+      'active',
+      'restoring',
+      'cancelling',
+    ].contains(job['state']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            key: ValueKey('job-progress-status-${job['request_id']}'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (running) ...[
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            key: ValueKey('job-progress-${job['request_id']}'),
+            semanticsLabel: message,
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
 
 /// Labels only. All task actions come from the Rust allowed_actions projection.
 class ProcessingJobsPanel extends StatelessWidget {
@@ -89,6 +152,7 @@ class ProcessingJobsPanel extends StatelessWidget {
                   '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
                 ),
                 Text(_states[job['state']] ?? '状态待确认'),
+                _JobProgress(job),
                 Text(
                   job['stage'] == null
                       ? '尚无工序记录'

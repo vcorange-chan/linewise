@@ -155,6 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Map<String, dynamic>? _originalSpeech;
   bool _speechPresent = false;
   bool _windowsGpuOfflineConfirmed = false;
+  bool _windowsLocalTextServices = false;
   final _speechRoutes = <String, Map<String, dynamic>>{
     'file_asr': {'kind': 'local_whisper'},
     'dictation_asr': {'kind': 'disabled'},
@@ -188,6 +189,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _servicesInitialized = true;
     _windowsGpuOfflineConfirmed =
         workspace.preferences['windows_gpu_offline_v1'] == true;
+    _windowsLocalTextServices =
+        workspace.preferences['windows_local_text_services_v1'] == true;
     for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
       _profiles.add(
         _Profile(
@@ -304,8 +307,10 @@ class _SettingsPageState extends State<SettingsPage> {
       },
       {
         ...workspace.preferences,
-        if (Platform.isWindows)
+        if (Platform.isWindows) ...{
           'windows_gpu_offline_v1': _windowsGpuOfflineConfirmed,
+          'windows_local_text_services_v1': _windowsLocalTextServices,
+        },
         for (final path in _paths.entries) path.key: path.value.text.trim(),
       },
     );
@@ -483,8 +488,12 @@ class _SettingsPageState extends State<SettingsPage> {
       CheckboxListTile(
         key: const ValueKey('windows-gpu-offline-confirm'),
         contentPadding: EdgeInsets.zero,
-        title: const Text('确认使用 GPU 英文离线制课'),
-        subtitle: const Text('不翻译，保留原文原声；句内时间不足时使用已选英文对齐模型。'),
+        title: const Text('确认使用 Windows GPU Whisper'),
+        subtitle: Text(
+          _windowsLocalTextServices
+              ? '识别后使用已配置的文字服务，可选择本机 Ollama 或在线 API。'
+              : '不翻译，保留原文原声；句内时间不足时使用已选英文对齐模型。',
+        ),
         value: _windowsGpuOfflineConfirmed,
         onChanged: !available
             ? null
@@ -493,7 +502,27 @@ class _SettingsPageState extends State<SettingsPage> {
                 _speechPresent = true;
               }),
       ),
+      DropdownButtonFormField<String>(
+        key: const ValueKey('windows-local-text-policy'),
+        initialValue: _windowsLocalTextServices ? 'services' : 'original',
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: '本地识别后的文字处理'),
+        items: const [
+          DropdownMenuItem(value: 'original', child: Text('原文原声（本地规则划句，不翻译）')),
+          DropdownMenuItem(
+            value: 'services',
+            child: Text('使用文字服务（本地 Ollama 或在线 API）'),
+          ),
+        ],
+        onChanged: available && _windowsGpuOfflineConfirmed
+            ? (value) => setState(() {
+                _windowsLocalTextServices = value == 'services';
+              })
+            : null,
+      ),
       if (!_windowsGpuOfflineConfirmed) const Text('请确认此模式并保存设置，再重新选择素材开始制课。'),
+      if (_windowsLocalTextServices)
+        const Text('在上方为整理句子、翻译等用途选择文字服务；语音与文字服务独立配置。'),
       if (_paths['local_whisper_model_path']?.text.isEmpty ?? true)
         const Text('尚未导入本地语音识别模型，请在下方“本地模型与运行组件”导入后保存。'),
     ] else if (!Platform.isWindows)
@@ -695,7 +724,7 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Text(
           operation == 'file_asr'
               ? Platform.isWindows
-                    ? '本地 GPU 英文离线'
+                    ? '本地 GPU Whisper'
                     : '本地 Whisper（临时回退）'
               : '不启用语音输入',
         ),

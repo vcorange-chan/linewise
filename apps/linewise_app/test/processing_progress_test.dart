@@ -1,0 +1,338 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/processing_jobs.dart';
+
+class _SilentApi implements WorkspaceApi {
+  int calls = 0;
+
+  @override
+  Future<void> open(String databasePath) async {
+    calls++;
+    throw StateError('Display must not open a workspace');
+  }
+
+  @override
+  Future<void> configure(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+  ) async {
+    calls++;
+    throw StateError('Display must not configure services');
+  }
+
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    calls++;
+    throw StateError('Display must not query or control processing');
+  }
+
+  @override
+  Future<dynamic> write(PendingWrite request) async {
+    calls++;
+    throw StateError('Display must not dispatch work');
+  }
+}
+
+Map<String, dynamic> _job({
+  String id = 'original',
+  String state = 'active',
+  String? stage = 'asr',
+  Map<String, dynamic>? failure,
+  List<String> actions = const [],
+}) => {
+  'request_id': id,
+  'operation': 'audio_source',
+  'enqueue_seq': 1,
+  'display_name': '自然英语素材',
+  'state': state,
+  'stage': stage,
+  'revision': 7,
+  'generation': 1,
+  'cancel_requested': false,
+  'failure': failure,
+  'allowed_actions': actions,
+};
+
+void main() {
+  late _SilentApi api;
+  late WorkspaceController workspace;
+
+  setUp(() {
+    api = _SilentApi();
+    workspace = WorkspaceController(
+      api: api,
+      root: Directory('unused-progress-workspace'),
+      outbox: RequestOutbox(
+        Directory('unused-progress-workspace/outbox'),
+        newId: () => 'unused',
+      ),
+      queueProcessing: true,
+    );
+  });
+
+  tearDown(() {
+    expect(api.calls, 0);
+    workspace.dispose();
+  });
+
+  Future<void> show(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ProcessingJobsPanel(workspace: workspace),
+        ),
+      ),
+    ),
+  );
+
+  const activeStages = {
+    'asr': '正在语音识别',
+    'segment': '正在划句',
+    'refill': '正在核对词语时间',
+    'resegment': '正在拆分长句',
+    'rewrite': '正在清洗文稿',
+    'mute': '正在准备学习音频',
+    'translate': '正在翻译',
+    'export': '正在导出学习数据',
+  };
+  for (final entry in activeStages.entries) {
+    testWidgets(
+      'active ${entry.key} shows its own stage without a percentage',
+      (tester) async {
+        workspace.processingJobs = [_job(stage: entry.key)];
+        await show(tester);
+        expect(find.text(entry.value), findsOneWidget);
+        final indicator = tester.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('job-progress-original')),
+        );
+        expect(indicator.value, isNull);
+        expect(indicator.semanticsLabel, entry.value);
+        expect(find.textContaining('%'), findsNothing);
+        expect(find.textContaining('识别完成'), findsNothing);
+        expect(find.text('正在保存'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  testWidgets(
+    'no stage or unknown stage does not invent recognition or saving',
+    (tester) async {
+      for (final stage in [null, 'future_stage']) {
+        workspace.processingJobs = [_job(stage: stage)];
+        await show(tester);
+        expect(find.text('正在处理，等待工序记录'), findsOneWidget);
+        expect(find.text('正在语音识别'), findsNothing);
+        expect(find.text('正在保存'), findsNothing);
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byKey(const ValueKey('job-progress-original')),
+              )
+              .value,
+          isNull,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'global event percent and completion cannot describe another job',
+    (tester) async {
+      workspace.processingJobs = [
+        _job(),
+        _job(id: 'waiting', state: 'queued', stage: null),
+      ];
+      workspace.events.addAll([
+        {
+          'seq': 123,
+          'event': {
+            'kind': 'task_stage_changed',
+            'stage': 'asr',
+            'percent': 100,
+          },
+        },
+        {
+          'seq': 124,
+          'event': {
+            'kind': 'task_stage_changed',
+            'stage': 'translate',
+            'percent': 99,
+          },
+        },
+      ]);
+      await show(tester);
+      expect(find.text('正在语音识别'), findsOneWidget);
+      expect(find.text('等待开始处理'), findsOneWidget);
+      expect(find.textContaining('识别完成'), findsNothing);
+      expect(find.textContaining('%'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        isNull,
+      );
+      expect(find.byKey(const ValueKey('job-progress-waiting')), findsNothing);
+      expect(find.text('工序：识别语音'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'failure names its last recorded stage and retains native guidance',
+    (tester) async {
+      workspace.processingJobs = [
+        _job(
+          state: 'needs_manual',
+          stage: 'asr',
+          failure: {'kind': 'manual', 'code': 'native.cuda_unavailable'},
+          actions: ['resume'],
+        ),
+      ];
+      await show(tester);
+      expect(find.text('处理未完成 · 最后记录工序：识别语音'), findsOneWidget);
+      expect(find.textContaining('未检测到可用 GPU'), findsOneWidget);
+      expect(find.text('继续原任务'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('正在语音识别'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('a media tail failure does not claim translation failed', (
+    tester,
+  ) async {
+    workspace.processingJobs = [
+      _job(
+        state: 'needs_manual',
+        stage: 'translate',
+        failure: {'kind': 'manual', 'code': 'media.preparation_failed'},
+      ),
+    ];
+    await show(tester);
+    expect(find.text('处理未完成 · 最后记录工序：翻译'), findsOneWidget);
+    expect(find.textContaining('文稿已保存，但音频准备失败'), findsOneWidget);
+    expect(find.textContaining('翻译失败'), findsNothing);
+    expect(find.textContaining('无需重新识别或整理'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('failed task without stage does not guess where it stopped', (
+    tester,
+  ) async {
+    workspace.processingJobs = [
+      _job(
+        state: 'needs_manual',
+        stage: null,
+        failure: {'kind': 'manual', 'code': 'invalid_payload'},
+      ),
+    ];
+    await show(tester);
+    expect(find.text('处理未完成 · 尚无工序记录'), findsOneWidget);
+    expect(find.text('正在语音识别'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  const stoppedStates = {
+    'awaiting_retry': '等待继续 · 最后记录工序：整理句子',
+    'interrupted': '任务已中断 · 最后记录工序：整理句子',
+    'cancelled': '任务已停止 · 最后记录工序：整理句子',
+  };
+  for (final entry in stoppedStates.entries) {
+    testWidgets('${entry.key} preserves stage without implying active work', (
+      tester,
+    ) async {
+      workspace.processingJobs = [_job(state: entry.key, stage: 'segment')];
+      await show(tester);
+      expect(find.text(entry.value), findsOneWidget);
+      expect(find.text('正在划句'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final state in ['restoring', 'cancelling']) {
+    testWidgets(
+      '$state waits with an indeterminate bar and last recorded stage',
+      (tester) async {
+        workspace.processingJobs = [_job(state: state, stage: 'rewrite')];
+        await show(tester);
+        final expected = state == 'restoring'
+            ? '正在恢复任务 · 最后记录工序：整理文稿'
+            : '正在停止任务 · 最后记录工序：整理文稿';
+        expect(find.text(expected), findsOneWidget);
+        expect(find.text('正在清洗文稿'), findsNothing);
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator),
+              )
+              .value,
+          isNull,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  testWidgets(
+    'completed result is saved without inventing prior stage records',
+    (tester) async {
+      workspace.processingJobs = [_job(state: 'completed', stage: null)];
+      await show(tester);
+      expect(find.text('处理完成，结果已保存'), findsOneWidget);
+      expect(find.text('尚无工序记录'), findsOneWidget);
+      expect(find.text('打开结果'), findsOneWidget);
+      expect(find.textContaining('识别完成'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'unknown lifecycle remains unquantified and does not offer actions',
+    (tester) async {
+      workspace.processingJobs = [_job(state: 'future_state', stage: null)];
+      await show(tester);
+      expect(find.text('进度待确认'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('继续原任务'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('progress and retained failure fit a narrow viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    workspace.processingJobs = [
+      _job(stage: 'rewrite'),
+      _job(
+        id: 'retained-failure',
+        state: 'needs_manual',
+        stage: 'segment',
+        failure: {'kind': 'ambiguous', 'code': 'provider_unknown'},
+        actions: ['resume', 'cancel'],
+      ),
+    ];
+    await show(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('正在清洗文稿'), findsOneWidget);
+    expect(find.text('处理未完成 · 最后记录工序：整理句子'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

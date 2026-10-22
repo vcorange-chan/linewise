@@ -124,21 +124,20 @@ impl ProcessingCommand {
             Self::Prepare { .. } => ProcessingOperation::Prepare,
         }
     }
-    /// One local identity for admission, file acceptance and execution. Merely
-    /// constructing the trusted adapter computes identity without any probe or
-    /// model execution; cloud/text configuration is not consulted.
-    fn offline_identity(&self) -> Result<Option<String>, String> {
+    /// One explicit local-ASR identity for admission, file sealing and
+    /// execution. Only ConfiguredTextServices binds the text registry; legacy
+    /// and original-sentence identities retain their historical bytes.
+    fn audio_identity(&self, text_identity: &str) -> Result<Option<String>, String> {
         let config = match self {
             Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
-                if config.runtime
-                    == Some(crate::speech::WhisperRuntime::WhisperCppCudaOfflineV1) =>
+                if config.audio_text_policy().requires_local_asr() =>
             {
                 config
             }
             _ => return Ok(None),
         };
         let provider = crate::speech::whisper_provider(config.clone())?;
-        crate::speech::offline_processing_identity(config, provider.identity())
+        crate::speech::audio_processing_identity(config, provider.identity(), text_identity)
     }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
@@ -241,7 +240,7 @@ impl QueueIngress {
         let previous_payload = existing
             .as_ref()
             .and_then(|job| ProcessingCommand::decode(job).ok());
-        let offline_identity = command.offline_identity()?;
+        let explicit_audio_identity = command.audio_identity(&self.text_service_identity)?;
         let previous_cloud = previous_payload
             .as_ref()
             .and_then(|payload| {
@@ -256,8 +255,8 @@ impl QueueIngress {
                     _ => None,
                 }
             })
-            .filter(|_| offline_identity.is_none());
-        let service_identity = if let Some(identity) = &offline_identity {
+            .filter(|_| explicit_audio_identity.is_none());
+        let service_identity = if let Some(identity) = &explicit_audio_identity {
             identity.as_str()
         } else if let Some(identity) = previous_cloud {
             self.file_speech_versions
@@ -276,7 +275,7 @@ impl QueueIngress {
         }
         // Legacy admissions keep their original payload bytes. New admissions
         // resolve the route once; processing reads only the saved binding.
-        let legacy = offline_identity.is_none()
+        let legacy = explicit_audio_identity.is_none()
             && existing.as_ref().is_some_and(|old| {
                 serde_json::from_slice::<Payload>(&old.command.payload)
                     .is_ok_and(|payload| payload.file_speech.is_none())
@@ -359,7 +358,10 @@ impl QueueIngress {
         let local_identity = match command {
             ProcessingCommand::AudioSource { config, .. }
             | ProcessingCommand::AudioPcm { config, .. } => {
-                if command.offline_identity()?.is_none() {
+                if command
+                    .audio_identity(&self.text_service_identity)?
+                    .is_none()
+                {
                     if let Some(identity) = &self.file_speech_identity {
                         return Ok(Some(FileSpeechBinding::Cloud {
                             identity: identity.clone(),
@@ -401,8 +403,8 @@ impl QueueIngress {
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
         let reader = self.files.clone();
-        let offline_identity = command.offline_identity()?;
-        let identity = offline_identity.as_deref().unwrap_or_else(|| {
+        let explicit_audio_identity = command.audio_identity(&self.text_service_identity)?;
+        let identity = explicit_audio_identity.as_deref().unwrap_or_else(|| {
             ProcessingServiceScope::for_operation(command.operation())
                 .identity(&self.text_service_identity, &self.service_identity)
         });
@@ -740,11 +742,14 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
-        let offline_identity = match payload.command.offline_identity() {
+        let explicit_audio_identity = match payload
+            .command
+            .audio_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
+        {
             Ok(identity) => identity,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
-        if offline_identity.is_some()
+        if explicit_audio_identity.is_some()
             && !matches!(
                 &payload.file_speech,
                 Some(FileSpeechBinding::LocalWhisper { .. })
@@ -757,7 +762,7 @@ impl ProcessingWorker {
             ProcessingServiceScope::for_operation(payload.command.operation()),
         ) {
             (Some(FileSpeechBinding::Cloud { identity }), ProcessingServiceScope::FileSpeech)
-                if offline_identity.is_none()
+                if explicit_audio_identity.is_none()
                     && app
                         .configured_file_speech()
                         .is_some_and(|provider| provider.identity() != identity) =>
@@ -767,7 +772,7 @@ impl ProcessingWorker {
             _ => None,
         };
         let app = historical_context.as_mut().unwrap_or(app);
-        let expected_identity = offline_identity
+        let expected_identity = explicit_audio_identity
             .as_deref()
             .unwrap_or_else(|| app.processing_identity_for(payload.command.operation()));
         if expected_identity != job.command.service_identity {
@@ -956,7 +961,10 @@ async fn execute_command(
         task_id: None,
         details: None,
     };
-    let offline = command.offline_identity().map_err(local_failure)?.is_some();
+    let local_gpu = command
+        .audio_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
+        .map_err(local_failure)?
+        .is_some();
     match command {
         ProcessingCommand::NativeAudioSource { request, config } => {
             let cloud = cloud_for_job(app, file_speech).map_err(local_failure)?;
@@ -1024,7 +1032,7 @@ async fn execute_command(
         ),
         ProcessingCommand::AudioSource { request, config } => {
             let provider =
-                speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
+                speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
             let alignment = offline_alignment_for_job(app, job, &config, native_platform)
                 .map_err(local_failure)?;
             serde_json::to_vec(
@@ -1037,23 +1045,30 @@ async fn execute_command(
         }
         ProcessingCommand::AudioPcm { request, config } => {
             let provider =
-                speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
-            let result = if offline {
-                let alignment = offline_alignment_for_job(app, job, &config, native_platform)
-                    .map_err(local_failure)?;
-                crate::speech::process_audio_offline_typed(
-                    app,
-                    request,
-                    provider,
-                    OfflineAudioExecution {
-                        mode: OfflineAudioMode::EnglishSentencesV1,
-                        alignment,
-                    },
-                    now,
-                )
-                .await
-            } else {
-                crate::speech::process_audio_typed(app, request, provider, now).await
+                speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
+            let result = match config.audio_text_policy() {
+                crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 => {
+                    let alignment = offline_alignment_for_job(app, job, &config, native_platform)
+                        .map_err(local_failure)?;
+                    crate::speech::process_audio_offline_typed(
+                        app,
+                        request,
+                        provider,
+                        OfflineAudioExecution {
+                            mode: OfflineAudioMode::EnglishSentencesV1,
+                            alignment,
+                        },
+                        now,
+                    )
+                    .await
+                }
+                crate::speech::AudioTextPolicy::ConfiguredTextServices => {
+                    crate::speech::process_audio_configured_text_typed(app, request, provider, now)
+                        .await
+                }
+                crate::speech::AudioTextPolicy::Legacy => {
+                    crate::speech::process_audio_typed(app, request, provider, now).await
+                }
             };
             serde_json::to_vec(&result.map_err(app_failure)?)
         }
@@ -1077,7 +1092,7 @@ fn offline_alignment_for_job(
     config: &WhisperConfig,
     platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 ) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
-    if config.runtime != Some(crate::speech::WhisperRuntime::WhisperCppCudaOfflineV1) {
+    if config.audio_text_policy() != crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 {
         return Ok(None);
     }
     config
@@ -1092,9 +1107,9 @@ fn speech_for_job(
     job: &ProcessingJob,
     config: &WhisperConfig,
     binding: Option<&FileSpeechBinding>,
-    offline: bool,
+    local_gpu: bool,
 ) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
-    if offline {
+    if local_gpu {
         if !matches!(binding, Some(FileSpeechBinding::LocalWhisper { .. })) {
             return Err("offline speech requires its admitted local binding".into());
         }

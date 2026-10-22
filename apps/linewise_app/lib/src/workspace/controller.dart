@@ -142,7 +142,7 @@ class WorkspaceController extends ChangeNotifier {
       preferences['local_acoustic_model_path'] as String? ?? '';
 
   /// Explicit UI consent only. Shared Rust validates language, assets and GPU.
-  bool get windowsGpuOfflineSelected {
+  bool get windowsGpuWhisperSelected {
     if (!Platform.isWindows || preferences['windows_gpu_offline_v1'] != true) {
       return false;
     }
@@ -151,6 +151,14 @@ class WorkspaceController extends ChangeNotifier {
     final route = routes is Map ? routes['file_asr'] : null;
     return route is Map && route['kind'] == 'local_whisper';
   }
+
+  /// UI command selection only; shared Rust resolves the processing policy.
+  bool get windowsLocalTextServicesSelected =>
+      windowsGpuWhisperSelected &&
+      preferences['windows_local_text_services_v1'] == true;
+
+  bool get windowsGpuOfflineSelected =>
+      windowsGpuWhisperSelected && !windowsLocalTextServicesSelected;
 
   String _localModelPath(String key, String oldAndroidKey) {
     if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
@@ -700,8 +708,10 @@ class WorkspaceController extends ChangeNotifier {
         else ...{
           'android_model_path': localWhisperModelPath,
           'whisper_config': {
-            'runtime': windowsGpuOfflineSelected
-                ? 'whisper_cpp_cuda_offline_v1'
+            'runtime': windowsGpuWhisperSelected
+                ? (windowsLocalTextServicesSelected
+                      ? 'whisper_cpp_cuda_v1'
+                      : 'whisper_cpp_cuda_offline_v1')
                 : 'whisper_cpp_v1',
             'executable': runtimePaths['whisper_executable'] ?? '',
             'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
