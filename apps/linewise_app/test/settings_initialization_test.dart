@@ -311,10 +311,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pumpAndSettle();
       await tester.enterText(
-        _field('完整 chat/completions 地址'),
+        _field('服务地址'),
         ' https://saved.example/chat/completions ',
       );
-      await tester.enterText(_field('模型名称'), 'rejected-model');
+      await tester.enterText(_field('模型 ID'), 'rejected-model');
       await tester.enterText(_field('API 密钥'), 'synthetic-user-key');
       tester.view.physicalSize = const Size(844, 600);
       await tester.pump();
@@ -358,16 +358,8 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
       expect(find.text('正在保存…'), findsOneWidget);
 
-      for (final label in [
-        '完整 chat/completions 地址',
-        '模型名称',
-        'API 密钥',
-        '本地语音识别模型（GGML .bin）',
-      ]) {
-        await scrollTo(
-          _field(label),
-          backward: label == '完整 chat/completions 地址',
-        );
+      for (final label in ['服务地址', '模型 ID', 'API 密钥', '本地语音识别模型（GGML .bin）']) {
+        await scrollTo(_field(label), backward: label == '服务地址');
         expect(tester.widget<TextField>(_field(label)).enabled, isFalse);
       }
       await scrollTo(save);
@@ -391,12 +383,12 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(tester.widget<Text>(result).data, contains('设置未能保存'));
       expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
-      await scrollTo(_field('模型名称'), backward: true);
+      await scrollTo(_field('模型 ID'), backward: true);
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'rejected-model',
       );
-      await tester.enterText(_field('模型名称'), 'corrected-model');
+      await tester.enterText(_field('模型 ID'), 'corrected-model');
       ui.saveGate = Completer<String>();
       await scrollTo(save);
       await tester.tap(save);
@@ -434,10 +426,7 @@ void main() {
       expect(controller.serviceSettingsLoaded, isTrue);
       expect(controller.learningSettingsLoaded, isFalse);
       expect(
-        tester
-            .widget<TextField>(_field('完整 chat/completions 地址'))
-            .controller!
-            .text,
+        tester.widget<TextField>(_field('服务地址')).controller!.text,
         'https://saved.example/chat/completions',
       );
       expect(
@@ -453,7 +442,7 @@ void main() {
             .enabled,
         isFalse,
       );
-      await tester.enterText(_field('模型名称'), 'edited-model');
+      await tester.enterText(_field('模型 ID'), 'edited-model');
       await tester.runAsync(() async {
         api.configureGate!.complete();
         await api.learningEntered.future.timeout(const Duration(seconds: 3));
@@ -479,7 +468,7 @@ void main() {
         '7',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'edited-model',
       );
       expect(
@@ -534,7 +523,7 @@ void main() {
         reason: 'Retry must finish source loading and the scheduled secure read before service Save is available',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'saved-model',
       );
       expect(controller.serviceSettingsReadError, isNull);
@@ -563,7 +552,7 @@ void main() {
             .text,
         '',
       );
-      await tester.enterText(_field('模型名称'), 'keep-my-edit');
+      await tester.enterText(_field('模型 ID'), 'keep-my-edit');
       api.failLearning = false;
       await tester.tap(find.byKey(const ValueKey('retry-learning-settings')));
       await _pumpUntil(
@@ -588,7 +577,7 @@ void main() {
         '93',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'keep-my-edit',
       );
     },

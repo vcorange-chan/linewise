@@ -41,6 +41,7 @@ class _Profile {
   List<Map<String, dynamic>> models = [];
   String? modelsNotice;
   String? modelsSource;
+  String? modelSelectionNotice;
 
   void _invalidateModels() {
     if (endpoint.text == _lastEndpoint && key.text == _lastKey) return;
@@ -830,7 +831,7 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (_) {
       if (!isCurrent()) return;
       setState(() {
-        profile.modelsNotice = '模型列表暂时无法读取，请检查地址和密钥，或手填模型名称。';
+        profile.modelsNotice = '模型列表暂时无法读取，请检查服务地址和密钥，或到服务商控制台查看已开通的模型 ID 后手填。';
       });
     } finally {
       if (mounted && _profiles.contains(profile)) {
@@ -838,6 +839,11 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     }
   }
+
+  TextStyle? _serviceCheckStyle(Map<String, dynamic> result) =>
+      result['status'] == 'available'
+      ? null
+      : TextStyle(color: Theme.of(context).colorScheme.error);
 
   @override
   void dispose() {
@@ -896,6 +902,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('文字服务配置', style: TextStyle(fontSize: 17)),
         const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
+        const Text('先选服务商，服务地址会自动填写；填入对应 API 密钥，再获取模型列表选择 ID，或手填账号已开通的模型 ID。'),
         const Text('服务、用途和本地模型调整后，请点击下方“保存服务与模型设置”；看到保存成功提示后再关闭应用。'),
         const Text('保存后会联网检查所选服务；检查失败仍保留设置，并显示每项结果。启动和日常使用不会重复检查。'),
         if (_presetsError case final message?) Text(message),
@@ -977,15 +984,36 @@ class _SettingsPageState extends State<SettingsPage> {
                                 final preset = _servicePresets.firstWhere(
                                   (preset) => preset['id'] == id,
                                 );
-                                profile.endpoint.text =
+                                final endpoint =
                                     preset['chat_endpoint'] as String;
+                                if (profile.endpoint.text.trim() != endpoint) {
+                                  final hadModel = profile.model.text
+                                      .trim()
+                                      .isNotEmpty;
+                                  profile.model.clear();
+                                  profile.modelSelectionNotice = hadModel
+                                      ? '已切换服务商，原模型 ID 已清空。请填写对应密钥，再选择或手填模型 ID。'
+                                      : '服务地址已自动填写，请填写对应密钥和已开通的模型 ID。';
+                                }
+                                profile.endpoint.text = endpoint;
                               }
                             }),
                     ),
                     if (_presetFor(profile)?['discovery_hint']
                         case final String hint when hint.isNotEmpty)
                       Text(hint),
+                    if (_presetFor(profile)?['console_url']
+                        case final String url when url.isNotEmpty)
+                      SelectableText(
+                        '控制台：$url',
+                        key: ValueKey('service-console-${profile.id}'),
+                      ),
                   ],
+                  if (profile.modelSelectionNotice case final message?)
+                    Text(
+                      message,
+                      key: ValueKey('service-model-change-${profile.id}'),
+                    ),
                   TextField(
                     key: ValueKey('service-endpoint-${profile.id}'),
                     controller: profile.endpoint,
@@ -994,15 +1022,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       profile.customEndpoint = true;
                     }),
                     decoration: const InputDecoration(
-                      labelText: '完整 chat/completions 地址',
+                      labelText: '服务地址',
+                      helperText: '选服务商后自动填写；自定义服务填完整接口地址。',
                     ),
                   ),
                   TextField(
                     key: ValueKey('service-model-${profile.id}'),
                     controller: profile.model,
                     enabled: !_savingSettings,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: '模型名称'),
+                    onChanged: (_) => setState(() {
+                      profile.modelSelectionNotice = null;
+                    }),
+                    decoration: const InputDecoration(
+                      labelText: '模型 ID',
+                      helperText: '从列表选择，或手填账号已开通的模型 ID。',
+                    ),
                   ),
                   TextField(
                     key: ValueKey('api-key-${profile.id}'),
@@ -1029,6 +1063,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (profile.modelsSource == 'service')
                       const Text('列表来自当前服务的模型接口。'),
                     if (profile.modelsNotice case final message?) Text(message),
+                    if (!profile.modelsLoading && profile.models.isEmpty)
+                      const Text(
+                        '没有列表或找不到模型？到服务商控制台查看已开通的模型 ID，再填入上方；模型不限于列表。',
+                      ),
                     if (profile.models.isNotEmpty)
                       DropdownButtonFormField<String>(
                         key: ValueKey('service-model-options-${profile.id}'),
@@ -1039,7 +1077,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             ? profile.model.text
                             : null,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: '选择模型'),
+                        decoration: const InputDecoration(
+                          labelText: '从列表选择模型 ID',
+                        ),
                         items: [
                           for (final model in profile.models)
                             DropdownMenuItem(
@@ -1057,7 +1097,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         onChanged: !available
                             ? null
                             : (id) => setState(() {
-                                if (id != null) profile.model.text = id;
+                                if (id != null) {
+                                  profile.model.text = id;
+                                  profile.modelSelectionNotice = null;
+                                }
                               }),
                       ),
                   ],
@@ -1312,6 +1355,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     'failed' => '检查失败',
                     _ => '尚未验证',
                   }}：${result['message'] ?? ''}',
+                  key: ValueKey('settings-service-check-status-$index'),
+                  style: _serviceCheckStyle(result),
                 ),
                 Text(
                   [
@@ -1321,6 +1366,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (result['provider_code'] case final String code) code,
                     if (result['request_id'] case final String id) '请求编号 $id',
                   ].join(' · '),
+                  key: ValueKey('settings-service-check-details-$index'),
+                  style: _serviceCheckStyle(result),
                 ),
               ],
             ),
@@ -1336,7 +1383,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-        const Text('保存失败时请检查服务地址、模型名称和用途配置；独立核对须选择与文稿整理不同的模型。'),
+        const Text(
+          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。独立核对须选择与文稿整理不同的模型。',
+        ),
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),
         const Text('无账号、无云同步。导入文件、课程、听写和复习记录仅保存在这台设备。'),

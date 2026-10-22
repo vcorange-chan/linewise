@@ -81,19 +81,29 @@ if (Test-Path -LiteralPath $runtimeFile) {
 
 设置分为三个区域：
 
-1. **文字服务**：完整聊天接口地址、模型名称、凭据，以及四个文字用途。
+1. **文字服务**：服务商、服务地址、模型 ID、凭据，以及四个文字用途。
 2. **语音服务**：“文件制课识别”负责导入音视频；“听写答题语音输入”单独选择，不能互相替代。
 3. **本地模型与运行组件**：导入 Whisper 权重及可选英文对齐模型；程序由安装包提供，权重另行准备。
 
-修改后点击 **“保存服务与模型设置”**，看到保存成功，再看逐项服务检查结果。保存动作会显式检查已配置服务；检查失败仍保留设置，按页面/任务日志中的错误码和原因处理。启动和打开设置不会自动下载或加载模型。
+文字服务按这个顺序填写：
 
-### 文字地址填写完整 endpoint
+1. **选服务商**：服务地址会自动填写，通常无需修改；Claude 也从预设选择。自定义兼容服务才需要自己填写完整接口地址。
+2. **填 API 密钥**：只在 App 内输入该服务商、对应站点和 API 产品的 Key。
+3. **选模型 ID**：点“获取模型列表”，选择自己可用的 ID；也可直接手填账号已开通的模型 ID 或方舟接入点 ID。输入框不限于列表，不推荐照抄旧型号。没有列表时，按页面控制台地址或第 7 节入口查看已开通的 ID 再复制。
+4. **选用途并保存**：先把一个模型分配给“整理句子”“翻译”，点击“保存服务与模型设置”。
 
-当前文字服务使用 Chat Completions，并要求结构化 JSON。设置框填完整 URL，不能只填网站首页或 SDK 示例里的 base URL：
+切换到另一服务商会清空原模型 ID，并在页面提示重新选择，避免把上一家的型号带过去；对应密钥也请重新核对。切换到“自定义兼容服务”会保留现有输入供编辑。
+
+看到保存成功，再看逐项服务检查结果。**失败或尚未验证的状态与原因显示红色，设置仍已保存；不影响其他已通过服务。** 这不把未验证项当作可用，使用前按页面/任务日志中的错误码和原因处理。启动和打开设置不会自动下载或加载模型。本批引导、红色状态及 Claude 预设属于新版源码接线，旧 78c 包不会自动出现，仍需后续打包与相应账号实际验证。
+
+### 自定义服务地址填写完整 URL
+
+选择已有预设时，App 自动填写对应服务地址；Ollama 等没有预设的服务选“自定义兼容服务”，按下表填写完整地址。文字调用使用 Chat Completions 并要求结构化 JSON，不能只填网站首页或 SDK 示例里的 base URL：
 
 | 服务 | 完整 chat/completions 地址 |
 | --- | --- |
 | OpenAI | `https://api.openai.com/v1/chat/completions` |
+| Claude（官方兼容接口） | `https://api.anthropic.com/v1/chat/completions` |
 | DeepSeek | `https://api.deepseek.com/chat/completions` |
 | 火山方舟 | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` |
 | GLM 国内标准 API | `https://open.bigmodel.cn/api/paas/v4/chat/completions` |
@@ -103,9 +113,9 @@ if (Test-Path -LiteralPath $runtimeFile) {
 | Upstage Solar | `https://api.upstage.ai/v1/chat/completions` |
 | Ollama 本机 | `http://localhost:11434/v1/chat/completions` |
 
-云地址与当前 App 预设核对。模型名称填自己账号可用的实际 ID 或方舟接入点 ID；模型列表不等于该型号已通过 JSON 业务检查。远程服务使用 HTTPS，本机 Ollama 可用 localhost/127.0.0.1 的 HTTP。
+云地址与当前 App 预设核对。模型 ID 填自己账号可用的实际 ID 或方舟接入点 ID；模型列表不等于该型号已通过 JSON 业务检查。远程服务使用 HTTPS，本机 Ollama 可用 localhost/127.0.0.1 的 HTTP。
 
-Claude 原生 `/v1/messages` 与 Chat Completions 不同，不能直接填到此框。官方虽有 [OpenAI SDK 兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)，但其 `response_format` 被忽略。当前客户端没有原生 Messages 适配，本页不把 Claude 标为“直填即可使用”。
+Claude 用户在新版中选“Claude”即可自动填写官方兼容地址，再填 Key、获取列表选择模型 ID，无需自己拼接口路径。使用对应工作区的 API Key；需要额外 workspace-id 的其他 Key 类型，当前页面没有该配置项，不承诺适用。原生 `/v1/messages` 不填进此框，当前未接原生 Messages。官方 [OpenAI SDK 兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) 会忽略 `response_format`，所以列出模型不等于 JSON 制课能力已通过；以“保存并检查”及实际短课结果为准，本轮未代用户调用 Claude。
 
 ### 四个文字用途
 
@@ -123,7 +133,7 @@ Claude 原生 `/v1/messages` 与 Chat Completions 不同，不能直接填到此
 ## 3. 云 ASR + 云文字：先制作第一课
 
 1. 使用下方官方控制台，取得自己的语音 API 凭据和文字 API 凭据。
-2. 在“文字服务”添加服务，选预设或填上表完整地址，填实际模型 ID 和密钥；先分配“整理句子”“翻译”。
+2. 在“文字服务”添加服务，先选服务商自动填服务地址，再填密钥；获取列表选模型 ID 或手填已开通的 ID，先分配“整理句子”“翻译”。
 3. 在“语音服务”添加服务，为“文件制课识别”选文件型号。“语音服务地址”可留空，使用该服务的默认地址。
 4. 点击保存并看检查结果；正常关闭后重新打开设置，确认配置保留。
 5. “导入”中选语言和一份短音视频，核对素材后点“确认并开始制课”；从“进度”查看原任务，完成后打开课程。
@@ -230,8 +240,8 @@ ollama run qwen3:8b
 
 | 字段 | 填写 |
 | --- | --- |
-| 完整地址 | `http://localhost:11434/v1/chat/completions` |
-| 模型名称 | `ollama list` 的准确标签，例如该开发机已有的 `deepseek-r1:8b` |
+| 服务地址 | `http://localhost:11434/v1/chat/completions` |
+| 模型 ID | `ollama list` 的准确标签，例如该开发机已有的 `deepseek-r1:8b` |
 | 凭据 | 本地默认 Ollama 可填 `ollama` 占位；当前 App 不接受空凭据 |
 | 整理句子、翻译 | 可共用这个本地文字服务 |
 | 文稿整理、独立核对 | 单模型先留空；做清洗时另配不同实际模型 |
@@ -256,7 +266,7 @@ ollama run qwen3:8b
 | ASR：ElevenLabs | [API Keys](https://elevenlabs.io/app/api/api-keys) | [Speech to Text](https://elevenlabs.io/docs/eleven-api/guides/cookbooks/speech-to-text)，文件/实时型号分开 |
 | ASR：OpenAI | [API Keys](https://platform.openai.com/api-keys) | [文件转写](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create)，当前预设 whisper-1 |
 | 文字：OpenAI | [API Keys](https://platform.openai.com/api-keys) | [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
-| 文字：Claude | [Claude Console](https://platform.claude.com/) | [官方兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)；无当前原生 Messages 适配，不承诺直填可用 |
+| 文字：Claude | [Claude Console](https://platform.claude.com/) | 新版预设自动填官方兼容地址并可获取模型；[兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) 忽略 response_format，仍须检查 JSON 业务能力，未接原生 Messages |
 | 文字：火山方舟 | [控制台](https://console.volcengine.com/ark) | [Chat API](https://docs.volcengine.com/docs/ark/chat-api?lang=zh&redirect=1)，填可用模型或自己的 ep-* |
 | 文字：DeepSeek | [API Keys](https://platform.deepseek.com/api_keys) | [首次调用](https://api-docs.deepseek.com/) |
 | 文字：GLM | [标准 API Key](https://bigmodel.cn/usercenter/proj-mgmt/apikeys) | [快速开始](https://docs.bigmodel.cn/cn/guide/start/quick-start)，标准 API 与 Coding 等产品 Key 不混用 |
@@ -265,7 +275,7 @@ ollama run qwen3:8b
 | 文字：Mistral | [Console](https://console.mistral.ai/) | [创建 API Key](https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key) |
 | 文字：Upstage Solar | [API Keys](https://console.upstage.ai/api-keys?api=chat) | [Chat API](https://console.upstage.ai/api/chat)，参考型号不保证账号权限 |
 
-除已说明的 Claude 协议限制外，其余预设也没有“所有账号、型号、混搭均通过”的承诺。普通聊天网页不是 API 地址。
+包括 Claude 在内，所列预设都没有“所有账号、型号、混搭均通过”的承诺。普通聊天网页不是 API 地址。
 
 ## 8. 失败时看哪里
 
