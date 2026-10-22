@@ -1,4 +1,4 @@
-﻿; Thin shared shell. omp-setup owns all dependency detection and installation.
+; Thin shared shell. omp-setup owns all dependency detection and installation.
 ; Requires Inno Setup 6.3+; compile with build-windows-installer.ps1.
 #ifndef PayloadDir
   #error PayloadDir is required
@@ -28,6 +28,8 @@ AppName={#ProductName}
 AppVersion={#ProductVersion}
 VersionInfoVersion={#ProductVersion}
 DefaultDirName={localappdata}\Programs\OMP-{#ProductFlavor}
+DisableDirPage=no
+UsePreviousAppDir=yes
 DefaultGroupName={#ProductName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -41,6 +43,7 @@ WizardStyle=modern
 SetupLogging=yes
 CloseApplications=no
 RestartApplications=no
+Uninstallable=yes
 UninstallDisplayIcon={app}\{#AppExecutable}
 
 [Files]
@@ -54,6 +57,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "\omp-setup.exe,\omp-runt
 
 [Icons]
 Name: "{group}\{#ProductName}"; Filename: "{app}\{#AppExecutable}"; WorkingDir: "{app}"
+Name: "{group}\卸载 {#ProductName}"; Filename: "{uninstallexe}"
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Visible installation directory page and normal uninstall shortcut shared by Geek/Commercial shell",
+  "source_contract": {
+    "app_id_preserved": true,
+    "default_directory_preserved": true,
+    "directory_page_visible": true,
+    "previous_directory_default": true,
+    "uninstallable": true,
+    "uninstall_shortcut_exact": true,
+    "uninstall_shortcut_no_parameters": true,
+    "no_uninstall_delete_section": true
+  },
+  "compiler_actual_exit": 0,
+  "artifact": "D:\\Projects\\Linewise-integration-20261020\\target\\installer-ui-78c4d861-20261022-01\\output\\Linewise-geek-windows-x64-78c4d861-installer-ui-20261022-setup.exe",
+  "version": "1.0.0.2",
+  "bytes": 134518797,
+  "sha256": "4f3d874572935e1dfeb71589f49a56e604f679226319ef58c1f825e214a3c946",
+  "payload": "Exact published78c4d861 ZIP; 58 files and423728803 bytes unchanged; this installer does not contain the new diagnostic or progress code",
+  "original_payload_sha256": "ffd8580ce637f21871c2d0b00b8c33d0d7b3a05f4d2381cf8a2244830596fadb",
+  "evidence": "target/installer-ui-78c4d861-20261022-01/receipt-final.json",
+  "receipt_final_sha256": "2ac13b182cace02fc964718afd9aa566d3993abee98f4f3b1fe2aae279582e45",
+  "installed_existing_shortcut": {
+    "path": "C:\\Users\\1\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Linewise 极客版\\卸载 Linewise 极客版.lnk",
+    "target": "C:\\Users\\1\\AppData\\Local\\Programs\\OMP-geek\\unins000.exe",
+    "sha256": "85730203474ca1aa282fa6651f0a875601092498db4089c9618336d57aa5e886",
+    "readback_verified": true,
+    "arguments": "",
+    "uninstaller_executed": false
+  },
+  "new_installer_executed": false,
+  "directory_page_gui_tested": false,
+  "generated_shortcuts_via_new_installer_tested": false,
+  "uninstall_tested": false,
+  "release_uploaded": false,
+  "notes": [
+    "Keep AppId/default directory to preserve upgrade identity; DisableDirPage=no and UsePreviousAppDir=yes",
+    "No uninstall cleanup of user database/models or shared dependencies added",
+    "Original wrapper payload sum null metadata correction preserved; same successful compilation, not a rebuild",
+    "Existing user installation only received a reversible Start Menu shortcut; no program/data files replaced"
+  ]
+}
