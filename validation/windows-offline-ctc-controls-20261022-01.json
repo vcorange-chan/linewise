@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "CTC numeric diagnostics/captured-probability developer replay and bounded local sentence parsing",
+  "source_files": [
+    {
+      "path": "crates/linewise-core/src/offline_sentences.rs",
+      "sha256": "3958c81facb77d9638f74c62997280990f9c86f720ad9d867499fe9edfcbc7bf"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "f5b7815c5f94a672837db720f05d5aa8528748d9eab9d3faba62a0aef86ec2ab"
+    },
+    {
+      "path": "crates/linewise-media/examples/ctc_diagnose.rs",
+      "sha256": "2b3842780d3225c927afdbc8904176bde19ee9c46e1ab364284d69e951bb9d83"
+    },
+    {
+      "path": "crates/linewise-media/examples/ctc_replay.rs",
+      "sha256": "18e9aa87acc84f09d5641bdafd6f469e44c0a10e1b17645bc7e97bb949b69610"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+      "sha256": "bac46015f07f787a8c3b823231e53b57cdd86aa51c32b8003db2585cdfa7dc9a"
+    },
+    {
+      "path": "scripts/export-ctc-model.py",
+      "sha256": "695d379deb1d284e82187af32da660bf93c98959c10343969b2708ced6d686ad"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo build --offline --locked -p linewise-media --features ctc-onnx --example ctc_diagnose --example ctc_replay -j1",
+      "exit_code": 0,
+      "duration_seconds": 7.69
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --test ctc_contract --test ctc_onnx_contract",
+      "exit_code": 0,
+      "passed": 27,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-media --features ctc-onnx --all-targets -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-core offline_sentences",
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "note": "Other integration binaries were filtered out and are not counted"
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-core --all-targets -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-native-ctc,factory-sqlite,factory-http --lib windows_ctc_platform::tests",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap --features factory-native-ctc,factory-sqlite,factory-http --all-targets -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "ast.parse scripts/export-ctc-model.py",
+      "exit_code": 0
+    }
+  ],
+  "actual_conversion": {
+    "schema_version": 1,
+    "actual_exit": 0,
+    "started": "2026-10-22T09:04:44.1682282+00:00",
+    "ended": "2026-10-22T09:06:00.4511737+00:00",
+    "elapsed_seconds": 76.282957,
+    "owned_pid": 14468,
+    "developer_conversion": true,
+    "requested_device": "cuda",
+    "cpu_fallback": false,
+    "low_memory_exception": "User explicitly approved this short serial run on 2026-10-22",
+    "model": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-export-20261022-01\\english-ls960.onnx",
+    "client_installation_changed": false,
+    "model_inference_acceptance": false
+  },
+  "model_export": {
+    "status": "exported_not_inference_validated",
+    "recorded_at": "2026-10-22T09:05:57.966304+00:00",
+    "model_path": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-export-20261022-01\\english-ls960.onnx",
+    "model_bytes": 377856217,
+    "model_sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952",
+    "model_recipe": {
+      "format": "linewise-ctc-onnx-ls960-v1",
+      "original_checkpoint_sha256": "488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d",
+      "language": "en",
+      "sample_rate": 16000,
+      "stride_samples": 320,
+      "receptive_samples": 400,
+      "labels": [
+        "-",
+        "|",
+        "E",
+        "T",
+        "A",
+        "O",
+        "N",
+        "I",
+        "H",
+        "S",
+        "R",
+        "D",
+        "L",
+        "U",
+        "M",
+        "W",
+        "C",
+        "F",
+        "G",
+        "Y",
+        "P",
+        "B",
+        "V",
+        "K",
+        "'",
+        "X",
+        "J",
+        "Q",
+        "Z"
+      ],
+      "blank_index": 0,
+      "projection_axes": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "output": "unnormalized_float32_logits",
+      "opset_version": 17,
+      "quantized": false,
+      "external_data": false,
+      "alignment_algorithm_sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+      "min_word_confidence": 0.5
+    },
+    "recipe_sha256": "853d211a120256842559b85db332b494a675e72f1e85ff42c0d682d25e89f51b",
+    "export_identity": {
+      "format": "linewise-ctc-recovery-export-20261022-v1",
+      "exporter_sha256": "695d379deb1d284e82187af32da660bf93c98959c10343969b2708ced6d686ad",
+      "torch": "2.7.0+cu128",
+      "torchaudio": "2.7.0+cu128",
+      "onnx": "1.17.0",
+      "device": "cuda",
+      "dummy_samples": 16000,
+      "checkpoint_sha256": "488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d",
+      "reference_sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+      "waveform_normalization": "none",
+      "weights_dtype": "float32",
+      "dynamo": false,
+      "do_constant_folding": true,
+      "historical_onnx_hash_reproduction_claimed": false
+    },
+    "checkpoint_source": "https://download.pytorch.org/torchaudio/models/wav2vec2_fairseq_base_ls960_asr_ls960.pth",
+    "natural_audio_or_client_acceptance": false
+  },
+  "natural_diagnosis_receipt": "validation/ctc-natural-attribution-20261022-01.json",
+  "retention": "Production keeps original raw first; best-effort numeric-only .ctc-evidence.json cannot replace its result. Developer emissions capture is opt-in, ordinary alignment does no extra file IO.",
+  "threshold": {
+    "min_word_confidence": 0.5,
+    "changed": false
+  },
+  "limits": [
+    "Natural CTC quality acceptance FAILED on the new comparison input, despite successful diagnostic command",
+    "Developer Python is for model conversion/reference only; native client runtime uses Rust/ORT",
+    "Correct feature test ran two tests; earlier factory-media-only invocation selected zero tests and is not acceptance",
+    "No GUI, listening, installation, long-course or all-device claim"
+  ],
+  "model_runtime_default_memory_floor_gib": 3.5,
+  "user_approved_one_serial_short_low_memory_batch": true
+}

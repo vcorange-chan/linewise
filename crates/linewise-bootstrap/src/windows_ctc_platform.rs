@@ -157,6 +157,7 @@ impl OnnxPort {
         {
             return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
         }
+        let mut rejection = None;
         let mut raw = match OnnxCtcRuntime::open(
             &OnnxCtcConfig {
                 runtime_library: self.runtime.clone(),
@@ -167,9 +168,12 @@ impl OnnxPort {
             cancel,
         )
         .and_then(|session| {
-            session.align_segments_raw(Path::new(&pcm.path), sentences, language, cancel)
+            session.align_segments_raw_detailed(Path::new(&pcm.path), sentences, language, cancel)
         }) {
-            Ok(raw) => raw,
+            Ok(attempt) => {
+                rejection = attempt.evidence_rejection;
+                attempt.raw
+            }
             Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
             Err(error) => serde_json::to_vec(
                 &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
@@ -203,6 +207,13 @@ impl OnnxPort {
         drop(file);
         std::fs::hard_link(&part, output)?;
         let _ = std::fs::remove_file(part);
+        // Optional bounded diagnostics cannot replace a completed raw response.
+        // No transcript, model/audio data or filesystem path is recorded here.
+        if let Some(rejection) = rejection {
+            if retain_rejection(output, &rejection).is_err() {
+                eprintln!("ctc_evidence_diagnostic_write_failed");
+            }
+        }
         Ok(NativeStageArtifact {
             file: NativeFileRef {
                 path: permit.output_path.clone(),
@@ -211,6 +222,18 @@ impl OnnxPort {
             },
         })
     }
+}
+fn retain_rejection(
+    output: &Path,
+    rejection: &linewise_media::ctc::EvidenceRejection,
+) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output.with_extension("ctc-evidence.json"))?;
+    serde_json::to_writer(&mut file, rejection)?;
+    file.write_all(b"\n")?;
+    file.sync_all()
 }
 impl NativeStagePort for OnnxPort {
     fn execute(&self, permit: &NativeStageRecord) -> NativeCall {

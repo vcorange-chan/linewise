@@ -912,6 +912,9 @@ pub struct EmissionWindow {
     pub read_start: u64,
     pub read_end: u64,
 }
+/// A bounded first-pass block; caller owns persistence and its privacy policy.
+pub type EmissionCapture<'a> = dyn FnMut(EmissionWindow, u64, &[f32]) -> std::io::Result<()> + 'a;
+
 pub fn emission_windows(total_samples: u64) -> Result<Vec<EmissionWindow>> {
     if !(400..=14_400 * 16_000).contains(&total_samples) {
         return invalid("ctc_onnx_audio_duration_unsupported");
@@ -999,16 +1002,37 @@ impl OnnxCtcRuntime {
     }
 
     pub fn align_segments_raw_detailed(
-        mut self,
+        self,
         audio: &Path,
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
     ) -> Result<AlignmentAttempt> {
+        self.align_segments_raw_captured(audio, sentences, language, cancel, &mut |_, _, _| Ok(()))
+    }
+
+    /// Explicit developer capture only: first-pass, retained global-grid log
+    /// probabilities. Normal calls use a no-op and perform no diagnostic IO.
+    /// Capture errors are errors of this explicit diagnostic invocation.
+    pub fn align_segments_raw_captured(
+        mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+        capture: &mut EmissionCapture<'_>,
+    ) -> Result<AlignmentAttempt> {
         let mut evidence_rejection = None;
-        let response = match self.align(audio, sentences, language, cancel, &mut |failure| {
-            evidence_rejection = Some(failure);
-        }) {
+        let response = match self.align(
+            audio,
+            sentences,
+            language,
+            cancel,
+            &mut |failure| {
+                evidence_rejection = Some(failure);
+            },
+            capture,
+        ) {
             Ok(subtitle) => AlignmentResponse {
                 acoustic_boundaries: None,
                 status: AlignmentStatus::Aligned,
@@ -1054,6 +1078,7 @@ impl OnnxCtcRuntime {
         language: &str,
         cancel: &CtcCancellation,
         observe: &mut dyn FnMut(ctc::EvidenceRejection),
+        capture: &mut EmissionCapture<'_>,
     ) -> Result<Subtitle> {
         cancel.check()?;
         if !crate::alignment::CtcAlignmentRuntime::supports_language(language) {
@@ -1096,6 +1121,7 @@ impl OnnxCtcRuntime {
                 continue;
             }
             let emissions = ctc::Emissions::new(&retained, &vocabulary, frame_count)?;
+            capture(*window, frame_count, &retained)?;
             frame_count += emissions.frames() as u64;
             if short {
                 short_values.extend_from_slice(&retained);

@@ -210,9 +210,35 @@ fn period_continues(text: &str, chars: &[(usize, char)], index: usize) -> bool {
     if ambiguous {
         return !sentence_starter(next);
     }
-    // Preserve a numbered item marker at the beginning of a line.
-    let line = text[..byte].rsplit('\n').next().unwrap_or("").trim();
-    !line.is_empty() && line.bytes().all(|c| c.is_ascii_digit())
+    numbered_list_prefix(text, byte)
+}
+
+fn numbered_list_prefix(text: &str, period: usize) -> bool {
+    // Do not rescan an entire newline-free transcript at every period. Only a
+    // short line prefix can be a numbered-list marker; an exceptionally long
+    // number/indent remains ambiguous and is conservatively not a list marker.
+    let (mut digits, mut leading_whitespace) = (false, false);
+    for (byte, ch) in text[..period].char_indices().rev().take(64) {
+        if ch == '\n' {
+            return digits;
+        }
+        if ch.is_ascii_digit() {
+            if leading_whitespace {
+                return false;
+            }
+            digits = true;
+        } else if ch.is_whitespace() {
+            if digits {
+                leading_whitespace = true;
+            }
+        } else {
+            return false;
+        }
+        if byte == 0 {
+            return digits;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -368,6 +394,31 @@ mod tests {
                 " It does not apply."
             ]
         );
+    }
+
+    #[test]
+    fn long_newline_free_transcript_keeps_each_sentence_and_every_byte() {
+        let text = "One complete sentence. ".repeat(20_000);
+        let sentences = split(&text);
+        assert_eq!(sentences.len(), 20_000);
+        assert_eq!(sentences[0], "One complete sentence.");
+        assert_eq!(sentences.last().unwrap(), &" One complete sentence. ");
+    }
+
+    #[test]
+    fn bounded_list_prefix_preserves_indent_but_not_internal_spaces() {
+        assert_eq!(
+            split(" \t12 . First item.\n\u{2003}3. Next item."),
+            [" \t12 . First item.", "\n\u{2003}3. Next item."]
+        );
+        assert!(!numbered_list_prefix("12 34", 5));
+        assert!(!numbered_list_prefix("a long sentence 12", 18));
+        assert!(numbered_list_prefix("12", 2));
+        assert!(numbered_list_prefix("   12  ", 7));
+        // Beyond the bounded recognition context, retain text without claiming
+        // an arbitrarily long numeral is a numbered-list marker.
+        let long_number = "1".repeat(65);
+        assert!(!numbered_list_prefix(&long_number, long_number.len()));
     }
 
     #[test]

@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Attribution of one newly prepared natural English CTC input; developer capture and decoder replay only",
+  "worktree": "D:/Projects/Linewise-integration-20261020",
+  "observed_head": "9b8f68e5d4271369713be6f0dc99947585044f89",
+  "conclusion": {
+    "native_status": "failed",
+    "public_reason": "ctc_evidence_below_threshold",
+    "specific_predicate": "below_minimum_confidence",
+    "first_rejection": {
+      "confidence": 0.2222486433947779,
+      "end_frame": 11,
+      "end_ms": 222,
+      "minimum_confidence": 0.5,
+      "predicate": "below_minimum_confidence",
+      "section_frame_end": 1007,
+      "section_frame_start": 0,
+      "sentence_index": 0,
+      "stage": "align_section",
+      "start_frame": 0,
+      "start_ms": 2,
+      "word_index": 0
+    },
+    "first_word": "Anyways",
+    "normalized_first_word": "ANYWAYS",
+    "confidence_f64_bits": "3fcc72a4bf7b0000",
+    "minimum_confidence": 0.5,
+    "valid_interval_ms": [
+      2,
+      222
+    ],
+    "confidence_is_finite_and_in_range": true,
+    "interval_is_positive_and_in_audio": true,
+    "threshold_changed": false,
+    "diagnosis": "This run rejected word0 because confidence0.2222486433947779 is below0.5; it did not reject a non-positive interval, NaN, or out-of-range confidence."
+  },
+  "same_probability_comparison": {
+    "emission_windows": 2,
+    "classes": 29,
+    "frames": 1007,
+    "window_frames": [
+      1000,
+      7
+    ],
+    "global_frame_starts": [
+      0,
+      1000
+    ],
+    "encoding": "float32-little-endian-log-probabilities",
+    "emission_sha256": [
+      "b6ff41b501eaaa7a585f62f280cf8d6e9adec04f842ecc17cc2f3c87fd022553",
+      "b8ee9e94e3318201e16c3d01aa2093854507fee5fba419c8c56efc71bab9517f"
+    ],
+    "all_emission_hashes_shapes_and_contiguity_checked": true,
+    "reference_source_sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+    "reference_source_matches_actual_file": true,
+    "first_reject_exact_fields": [
+      "word_index",
+      "sentence_index",
+      "start_frame",
+      "end_frame",
+      "start_ms",
+      "end_ms",
+      "confidence"
+    ],
+    "capture_rust_and_torchaudio_first_reject_exact": true,
+    "target_words": 48,
+    "reference_words_below_gate": 6,
+    "low_words": [
+      {
+        "word_index": 0,
+        "original": "Anyways",
+        "start_ms": 2,
+        "end_ms": 222,
+        "confidence": 0.2222486433947779
+      },
+      {
+        "word_index": 24,
+        "original": "A",
+        "start_ms": 10642,
+        "end_ms": 10662,
+        "confidence": 0.4711307883262634
+      },
+      {
+        "word_index": 26,
+        "original": "let's",
+        "start_ms": 11042,
+        "end_ms": 11182,
+        "confidence": 0.3193143144249916
+      },
+      {
+        "word_index": 28,
+        "original": "a",
+        "start_ms": 11342,
+        "end_ms": 11362,
+        "confidence": 0.07451560348272324
+      },
+      {
+        "word_index": 31,
+        "original": "right",
+        "start_ms": 12242,
+        "end_ms": 12422,
+        "confidence": 0.20143483753781766
+      },
+      {
+        "word_index": 35,
+        "original": "that",
+        "start_ms": 13242,
+        "end_ms": 13342,
+        "confidence": 0.39387273334432393
+      }
+    ],
+    "all_48_reference_intervals_and_scores_valid": true,
+    "original_reference_report_preserved": true,
+    "verified_reference_report_byte_identical_to_original": true,
+    "reference_report_sha256": "fc5aaf1e18e3f262082a21b1c93df521d9ceaf1a5474213aeed7b2b30146f6ff",
+    "all_48_rust_words_compared": false,
+    "rust_full_word_list_limit": "Rust correctly stops on its first rejection; the48-word/6-low enumeration is reference replay evidence, not a complete Rust word-list comparison.",
+    "exclusion": "For this captured probability lattice, the observed first-word rejection is exactly reproduced by TorchAudio; a differing Rust forced-alignment/backtrack/confidence result is not the cause of this observed rejection."
+  },
+  "verified_reference_execution": {
+    "executable": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+    "script": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/replay-ctc-reference.py",
+    "argv": [
+      "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01",
+      "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input/sentences.json",
+      "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/replay-reference-verified.json"
+    ],
+    "working_directory": "D:/Projects/Linewise-integration-20261020",
+    "environment": {
+      "PYTHONPATH": "D:/Projects/Linewise-integration-20261020/target/offline-assets-20261022-01/developer-packages",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "command_utf8_no_newline": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe C:/Users/1/Documents/OMP/working/windows-offline-20261022/replay-ctc-reference.py D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01 D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input/sentences.json D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/replay-reference-verified.json",
+    "command_sha256": "1a455f7120f416de0880b1795ccc52fdd1cb99bc6a14f4f6691abf6459c83977",
+    "script_sha256": "4181d6c7f60f554754f2ca384e47175a0a9abe57422588e4cf7fc1c1f629a6e3",
+    "started": "2026-10-22T19:27:50.5513699+10:00",
+    "ended": "2026-10-22T19:28:15.2848959+10:00",
+    "actual_exit": 0,
+    "elapsed_seconds": 24.733526,
+    "torch": "2.7.0+cu128",
+    "torchaudio": "2.7.0+cu128",
+    "model_loaded": false,
+    "neural_inference": false,
+    "threshold_changed": false,
+    "implementation": "Script verifies each emissions file SHA and contiguous global frame offsets, then calls TorchAudio forced_align/merge_tokens on the saved probabilities. Reference module main is guarded and no acoustic model is loaded."
+  },
+  "input_identity": {
+    "audio_path": "target/ctc-natural-diagnostic-20261022-01/input/audio.wav",
+    "audio_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+    "audio_sample_rate": 16000,
+    "audio_channels": 1,
+    "audio_duration_ms": 20160,
+    "historical_audio_sha256": "27aca47d1f694901c26a350ad7239bec2aeffa80bda77e73df30e542d78b03d1",
+    "historical_audio_available": false,
+    "historical_audio_availability_basis": "Recovery/input-preparation record says original MP3/WAV is missing; this audit did not invent or search a replacement historical file.",
+    "audio_matches_historical_sha": false,
+    "exact_old_wav_replay": false,
+    "current_audio_prepared_from": "Available MP4 interval31389ms for20160ms; not the missing original MP3",
+    "source_video_sha256_reported": "a6edb5f9d89f11bf59e1d95140273d6405ba2c2bc21fa0564a7a2f152c2debae",
+    "source_vtt_sha256_reported": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4",
+    "source_video_and_vtt_rehashed_in_this_audit": false,
+    "original_text_sha256": "4305f849ae980401b0a3773b5be9d6ed21f2769f113fa8dec688f56bee83ea4a",
+    "sentences_json_sha256": "4b40b70b4cf9f52b4d0c59d85239355f8dac0cf66ddb2e09e52c636f1184a800",
+    "historical_text_exact_reported": true
+  },
+  "model_identity": {
+    "onnx_path": "target/ctc-export-20261022-01/english-ls960.onnx",
+    "onnx_bytes": 377856217,
+    "onnx_sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952",
+    "actual_onnx_hash_matches_capture_and_export": true,
+    "canonical_recipe_sha256_reported": "853d211a120256842559b85db332b494a675e72f1e85ff42c0d682d25e89f51b",
+    "original_checkpoint_sha256_reported": "488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d",
+    "runtime_sha256_reported": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+    "runtime_file_rehashed_in_this_audit": false,
+    "checkpoint_file_rehashed_in_this_audit": false,
+    "historical_onnx_hash_reproduction_claimed": false,
+    "export_status_preserved": "exported_not_inference_validated",
+    "export_is_development_conversion": true,
+    "natural_capture_runtime": "Native ONNX Runtime CPU1.22, single thread; not Whisper",
+    "capture_execution_exit": 0,
+    "capture_elapsed_seconds": 33.0000448
+  },
+  "python_boundary": {
+    "usage": "Development model conversion and reference decoder replay only",
+    "user_runtime_requirement": "Native client runtime has no Python/PyTorch dependency; this developer comparison does not introduce a Python client entrypoint",
+    "client_runtime_acceptance_performed": false
+  },
+  "static_review": {
+    "files": [
+      {
+        "path": "crates/linewise-media/examples/ctc_diagnose.rs",
+        "sha256": "2b3842780d3225c927afdbc8904176bde19ee9c46e1ab364284d69e951bb9d83"
+      },
+      {
+        "path": "crates/linewise-media/examples/ctc_replay.rs",
+        "sha256": "18e9aa87acc84f09d5641bdafd6f469e44c0a10e1b17645bc7e97bb949b69610"
+      },
+      {
+        "path": "crates/linewise-media/src/ctc_onnx.rs",
+        "sha256": "f5b7815c5f94a672837db720f05d5aa8528748d9eab9d3faba62a0aef86ec2ab"
+      }
+    ],
+    "production_regression_found": false,
+    "bounded_scope": "Read-only review of the capture callback diff and developer examples; no test/build/model invocation during this attribution audit",
+    "observations": [
+      "Normal align_segments_raw_detailed passes a no-op capture closure; ordinary production calls do not write diagnostic files.",
+      "Capture receives an immutable first-pass retained probability slice; no threshold, resampling, inference input, legacy raw response or acceptance rule is changed by the callback wiring.",
+      "Developer capture/replay use new-file creation and explicit paths; raw transcript/probability artifacts remain in private developer output."
+    ],
+    "developer_only_note": "ctc_replay checks cumulative frame budget after reading each emissions file; malformed oversized developer artifacts can allocate before rejection. The captured files audited here are116000 and812bytes; no production caller uses this example."
+  },
+  "limitations": [
+    "The original historical WAV is unavailable and the new WAV SHA differs, so this is not an exact historical failure reproduction.",
+    "The comparison isolates decoder behavior on the same saved probability lattice; it does not prove complete acoustic, recording, pronunciation, crop, resampling, export, checkpoint or source-transcript causes.",
+    "Do not lower the0.5gate, remove words/numbers, or substitute greedy ASR text to turn this result into acceptance.",
+    "No complete offline course, word-timing usability, GUI, installation, packaging, cross-platform or all-device acceptance is established.",
+    "No model inference or build was run by this audit. The only execution was the explicitly authorized reference decoder on already saved probabilities.",
+    "No source, handoff, original report, model, input, main branch, user database, credentials or brand file was modified; no Git commit."
+  ],
+  "artifacts": [
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input/audio.wav",
+      "bytes": 645198,
+      "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input/original.txt",
+      "bytes": 253,
+      "sha256": "4305f849ae980401b0a3773b5be9d6ed21f2769f113fa8dec688f56bee83ea4a"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input/sentences.json",
+      "bytes": 257,
+      "sha256": "4b40b70b4cf9f52b4d0c59d85239355f8dac0cf66ddb2e09e52c636f1184a800"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/input-preparation.json",
+      "bytes": 1551,
+      "sha256": "6a06a87164a3ba2e858e845cb54dfbe3a057d58e543f6abc6b7be50b3d58d947"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/replay-original.json",
+      "bytes": 6721,
+      "sha256": "054409664529d491038a560db8f9a111f36d6b4b385ac654f65de76bcc99710b"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/replay-reference.json",
+      "bytes": 14039,
+      "sha256": "fc5aaf1e18e3f262082a21b1c93df521d9ceaf1a5474213aeed7b2b30146f6ff"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/replay-reference-verified.json",
+      "bytes": 14039,
+      "sha256": "fc5aaf1e18e3f262082a21b1c93df521d9ceaf1a5474213aeed7b2b30146f6ff"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01.execution.json",
+      "bytes": 573,
+      "sha256": "4dc82da109a047547c3d484c9b2cceb300365fb34425ca48d19150fcf642b741"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-export-20261022-01/english-ls960.onnx",
+      "bytes": 377856217,
+      "sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-export-20261022-01/english-ls960.onnx.export.json",
+      "bytes": 2464,
+      "sha256": "6d5a1efc4a20f6e203ad4e740d029b3a7d8bdf533c6f6b022bcef125811280e9"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-export-20261022-01/execution.json",
+      "bytes": 577,
+      "sha256": "ee690ac0dfe13a156b5f3cccaa80bdd0f2acfcc5fe30e9f70129d17c261a967e"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/crates/linewise-media/src/ctc_alignment.py",
+      "bytes": 12263,
+      "sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/replay-ctc-reference.py",
+      "bytes": 3443,
+      "sha256": "4181d6c7f60f554754f2ca384e47175a0a9abe57422588e4cf7fc1c1f629a6e3"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/diagnosis.json",
+      "bytes": 568,
+      "sha256": "0a900e861cfa1f66f4b98ba897c75943dc823a6d2e6453f3d0d17a8919865d50"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/emissions-000.f32le",
+      "bytes": 116000,
+      "sha256": "b6ff41b501eaaa7a585f62f280cf8d6e9adec04f842ecc17cc2f3c87fd022553"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/emissions-000.json",
+      "bytes": 368,
+      "sha256": "91cb07b6b043b4f3a46a985947cd6ae6a8d01a254cab51ff87a8c2480477fe9d"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/emissions-001.f32le",
+      "bytes": 812,
+      "sha256": "b8ee9e94e3318201e16c3d01aa2093854507fee5fba419c8c56efc71bab9517f"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/emissions-001.json",
+      "bytes": 378,
+      "sha256": "f89a229a868198f25c52c9878a7abfc2bb500a0d994bb94a45db1f72f471cf60"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/inputs.json",
+      "bytes": 479,
+      "sha256": "81140c453c7fe3b8e2ef0103766541b23ee86cdea02acd020037f7444a28fc7f"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/model-recipe.json",
+      "bytes": 1037,
+      "sha256": "6b4ffd73d01900370beabbe6cdea8b5303fb504114221e6d60c8b4b4c3bdb439"
+    },
+    {
+      "path": "D:/Projects/Linewise-integration-20261020/target/ctc-natural-diagnostic-20261022-01/capture-01/response.json",
+      "bytes": 75,
+      "sha256": "afea68779b27ebf142ffd47e3b4db7255ceed121a0d01078cb489aaeb70b38bd"
+    }
+  ]
+}
