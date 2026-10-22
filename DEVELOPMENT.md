@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 CTC前文受控对照改变归因，严格对齐仍失败。** 单次24.949s原生CTC/31.40s，保留旧后缀全部PCM；Anyways0.222→0.796、估计起音比旧裁点早67ms，但这不是独立听觉测量。原48词低分6→9，整59词低14，不能称整段修好；连续解码PCM不同已记录，使用真实前文+旧后缀开发拼接。0.5不改；用户选择先评估句级验收，GUI新建工具并行，不重跑Whisper/Torch模型，不增59/65。证据validation/ctc-context-attribution-20261022-01.json。
+
 - **2026-10-22 按需CTC新固定Windows候选与包内GUI通过。** 源0e27205e，标准构建0/458.52s，复用CUDAworker缓存；ZIP/setup与manifest在target/geek-release，旧369保留。实际新包DLL隔离打开原三句离线课、音频时钟推进、pause=yes、暂停模式往返保持第2句/位置、正常关闭0，原库不变且无新推理/请求。App35/Bootstrap38/Flutter37及严格检查已过；自然CTC低词证据仍未过，不以GUI重开代签。正式版/用户资料不动、不安装，59/65不加。证据validation/windows-gpu-offline-package-gui-20261022-02.json；下一AI先读精简handoff。
 
 - **2026-10-22 Windows按需CTC装配与设置接线通过。** Bootstrap30项队列/原生恢复+8项GPU身份、全targets严格Clippy0，Flutter队列37项及定向analyze0；可选模型仅英文GPU离线发送，ASR身份不变，缺模型NotSent可冷续，失败原件/已停artifact重放不重跑，未知无raw不重发。Windows FFI平台注入/配置刷新只读复核完整。模型导入使用不可覆盖版本路径，升级改路径，不支持覆写已绑定文件。自然样本CTC质量仍失败，不冒签成功；源待新固定构建、369候选和正式版不动。证据validation/windows-offline-ctc-wiring-20261022-01.json。
