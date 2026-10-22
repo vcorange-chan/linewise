@@ -423,6 +423,8 @@ pub struct WhisperConfig {
 pub enum WhisperRuntime {
     #[serde(rename = "whisper_cpp_v1")]
     WhisperCppV1,
+    #[serde(rename = "whisper_cpp_cuda_offline_v1")]
+    WhisperCppCudaOfflineV1,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -457,10 +459,13 @@ pub fn whisper_provider_with_cancel(
     .map_err(|_| "invalid local speech configuration")?;
     let identity = format!(
         "{}:{}",
-        if config.runtime == Some(WhisperRuntime::WhisperCppV1) {
-            "local-whisper-cpp-v1"
-        } else {
-            "local-whisper-python-v1"
+        match config.runtime {
+            None => "local-whisper-python-v1".to_owned(),
+            Some(WhisperRuntime::WhisperCppV1) => "local-whisper-cpp-v1".to_owned(),
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1) => format!(
+                "local-whisper-cpp:cuda-required-v1:{}",
+                linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE
+            ),
         },
         linewise_core::cachekey::content_hash(&identity_bytes)
     );
@@ -624,4 +629,84 @@ pub(crate) async fn process_audio_with_origin_typed(
         },
     )
     .await
+}
+
+#[cfg(test)]
+mod cuda_runtime_identity_tests {
+    use super::*;
+
+    fn config(runtime: Option<WhisperRuntime>) -> WhisperConfig {
+        WhisperConfig {
+            executable: "worker.exe".into(),
+            ffmpeg: "ffmpeg.exe".into(),
+            ffprobe_path: None,
+            model_dir: "models".into(),
+            model: "small.bin".into(),
+            job_root: "nonexistent-jobs".into(),
+            runtime,
+        }
+    }
+
+    #[test]
+    fn cuda_runtime_preserves_both_historical_identities() {
+        let suffix = "14884695f0a4be2cb7f32b735436e5c1a775dd97e26b69b9cd5cc57e94350e98";
+        for (runtime, prefix) in [
+            (None, "local-whisper-python-v1"),
+            (Some(WhisperRuntime::WhisperCppV1), "local-whisper-cpp-v1"),
+            (
+                Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+                "local-whisper-cpp:cuda-required-v1:english-offline-sentences-v1",
+            ),
+        ] {
+            let provider = whisper_provider(config(runtime)).unwrap();
+            assert_eq!(provider.identity(), format!("{prefix}:{suffix}"));
+        }
+    }
+
+    #[test]
+    fn cuda_runtime_serialization_is_explicit_and_legacy_bytes_round_trip() {
+        for (runtime, name) in [
+            (None, None),
+            (Some(WhisperRuntime::WhisperCppV1), Some("whisper_cpp_v1")),
+            (
+                Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+                Some("whisper_cpp_cuda_offline_v1"),
+            ),
+        ] {
+            let bytes = serde_json::to_vec(&config(runtime)).unwrap();
+            if runtime.is_none() {
+                assert_eq!(bytes, br#"{"executable":"worker.exe","ffmpeg":"ffmpeg.exe","ffprobe_path":null,"model_dir":"models","model":"small.bin","job_root":"nonexistent-jobs"}"#);
+            } else if runtime == Some(WhisperRuntime::WhisperCppV1) {
+                assert_eq!(bytes, br#"{"executable":"worker.exe","ffmpeg":"ffmpeg.exe","ffprobe_path":null,"model_dir":"models","model":"small.bin","job_root":"nonexistent-jobs","runtime":"whisper_cpp_v1"}"#);
+            }
+            let saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(
+                saved.get("runtime").and_then(serde_json::Value::as_str),
+                name
+            );
+            let restored: WhisperConfig = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(restored.runtime, runtime);
+            assert_eq!(serde_json::to_vec(&restored).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn cuda_runtime_metadata_keeps_saved_response_decoding_compatible() {
+        let legacy_raw =
+            br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"Hello."}]}"#;
+        let cuda_raw = br#"{"language":"en","segments":[{"start":0.0,"end":1.0,"text":"Hello."}],"runtime":{"complete":true,"backend":"cuda","backend_policy":"cuda-required-v1"}}"#;
+        let expected = whisper_provider(config(None))
+            .unwrap()
+            .decode_response(legacy_raw)
+            .unwrap();
+        for runtime in [
+            None,
+            Some(WhisperRuntime::WhisperCppV1),
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+        ] {
+            let provider = whisper_provider(config(runtime)).unwrap();
+            assert_eq!(provider.decode_response(legacy_raw).unwrap(), expected);
+            assert_eq!(provider.decode_response(cuda_raw).unwrap(), expected);
+        }
+    }
 }

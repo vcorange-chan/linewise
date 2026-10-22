@@ -101,23 +101,41 @@ pub struct SessionExit {
 #[derive(Debug, Clone)]
 pub struct WhisperChunkRuntime {
     config: WhisperChunkConfig,
+    cuda_required: bool,
 }
 impl WhisperChunkRuntime {
-    /// No filesystem access, process, model load or network.
+    /// Historical CPU recipe. No filesystem access, process, model load or network.
     pub fn new(config: WhisperChunkConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            cuda_required: false,
+        }
     }
-    pub fn recipe_hash(&self) -> String {
-        content_hash(
-            &serde_json::to_vec(&json!({
+    /// Explicit GPU-only recipe; construction does not probe a device or load a model.
+    pub fn cuda_required(config: WhisperChunkConfig) -> Self {
+        Self {
+            config,
+            cuda_required: true,
+        }
+    }
+    fn recipe(&self) -> Value {
+        let mut recipe = json!({
                 "engine":"whisper-cpp-local-v1", "worker_sha256":self.config.worker_sha256,
                 "vendor":"d1be6fde11ac6e0407606b4e42fe72d34add8037",
                 "resampling":RESAMPLING_RECIPE,"threads":self.config.threads,
                 "device":"cpu","flash_attention":false,"sampling":"greedy",
                 "condition_on_previous_text":false,"word_timestamps":true
-            }))
-            .expect("static recipe JSON"),
-        )
+        });
+        if self.cuda_required {
+            recipe["device"] = json!("cuda");
+            recipe["backend_policy"] = json!("cuda-required-v1");
+            recipe["sentence_recipe"] =
+                json!(linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE);
+        }
+        recipe
+    }
+    pub fn recipe_hash(&self) -> String {
+        content_hash(&serde_json::to_vec(&self.recipe()).expect("static recipe JSON"))
     }
     /// Input snapshots/model hashes are checked once per session, never once
     /// per chunk. The new native runner stays suspended until its incarnation is committed.
@@ -530,6 +548,32 @@ pub fn publish_new(path: &Path, bytes: &[u8]) -> SessionResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cuda_runtime_recipe_is_distinct_without_io_and_cpu_recipe_is_frozen() {
+        let config = WhisperChunkConfig {
+            worker_executable: "Z:/nonexistent-linewise/worker.exe".into(),
+            worker_sha256: "49e907719fa53f1b00e43d8721620f42979c31117ed46daa3fadf320aef94b4e"
+                .into(),
+            model_path: "Z:/nonexistent-linewise/model.bin".into(),
+            threads: 1,
+        };
+        let cpu = WhisperChunkRuntime::new(config.clone());
+        let cuda = WhisperChunkRuntime::cuda_required(config);
+        assert_eq!(
+            cpu.recipe_hash(),
+            "3b4106a3f885c34e40389b16362ab54fd0c34fdddf28f0c16716494ec59b76ea"
+        );
+        assert_eq!(cpu.recipe()["device"], "cpu");
+        assert!(cpu.recipe().get("backend_policy").is_none());
+        assert_eq!(cuda.recipe()["device"], "cuda");
+        assert_eq!(cuda.recipe()["backend_policy"], "cuda-required-v1");
+        assert_eq!(
+            cuda.recipe()["sentence_recipe"],
+            "english-offline-sentences-v1"
+        );
+        assert_ne!(cuda.recipe_hash(), cpu.recipe_hash());
+    }
     use linewise_core::{
         asr_chunks::AsrContextPolicy,
         native_stage::{NativeStageRequest, NativeStageState},
