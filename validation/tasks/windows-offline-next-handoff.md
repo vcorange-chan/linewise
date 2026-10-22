@@ -2,6 +2,8 @@
 
 ## Read this first
 
+- Latest cumulative acceptance60/65 after actual new-GUI import/cold-reopen; only#19 closed. Published cloud remains59/65, no install. Start with validation/releases/native-offline-current-20261022.md; remaining#20/#21/#33/#62/#63. GUI proof:windows-gpu-offline-gui-import-20261022-01.json (fixed DLL0e27205e/tool6d6223d).
+
 - Worktree: `D:/Projects/Linewise-integration-20261020`; branch `codex/native-integration-20261020`.
 - Published main/install and formal schema19 user data are untouched. This tree is schema20; never launch its default GUI against formal workspace.
 - Scope: Windows English, CUDA GPU Whisper, shared local sentence rules, original text/audio, no translation. No silent CPU fallback. Android/other languages/VAD expansion are outside this batch.
@@ -83,4 +85,4 @@ All receipts above are under `validation/`. Do not reread historical review snap
 2. App35/Bootstrap38/Flutter37 targeted checks passed; native CTC and settings wiring complete. Candidate reopen/play GUI passed without new inference.
 3. Natural CTC still rejects the same first word in original Torch/ONNX at~0.222<0.5; no export-specific failure found. Do not blindly repeat models or lower the historical gate. Next useful test: check original26.5–32s by ear, then a single26.600–51.549s contextual input with complete preceding text and identical overlapping PCM; same model/recipe, capture once. Improvement only supports context/cropping until actual cut location is heard. Other low words must still pass. See original-forward receipt.
 4. Reliable Whisper sentence edges already make an actual offline course; internal coarse-cue cuts require CTC, never interpolation. Missing model is fixable NotSent; old ASR/CTC raw is reusable, unknown results never auto-resend.
-5. Remaining acceptance: successful natural required-CTC case, broader GPU support, long/multi-chunk GPU behavior and new offline-package human listening. Published59/65/historical5/5 remain separate. GUI imports immutable model versions; use new path/version to upgrade, never overwrite bound external resources.
+5. Remaining acceptance: successful natural required-CTC case, broader GPU support, long/multi-chunk GPU behavior and new offline-package human listening. Published59/65/historical5/5 remain separate; cumulative next-version evidence is60/65 after only#19 closed. GUI imports immutable model versions; use new path/version to upgrade, never overwrite bound external resources.
