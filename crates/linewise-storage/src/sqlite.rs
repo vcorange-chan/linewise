@@ -35,7 +35,12 @@ pub struct SqliteStores {
     input_root: PathBuf,
 }
 fn io(e: rusqlite::Error) -> StorageError {
-    StorageError::Io(e.to_string())
+    match e.sqlite_error_code() {
+        Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+            StorageError::Corrupt("storage.sqlite_corrupt".into())
+        }
+        _ => StorageError::Io(e.to_string()),
+    }
 }
 fn corrupt(e: impl ToString) -> StorageError {
     StorageError::Corrupt(e.to_string())

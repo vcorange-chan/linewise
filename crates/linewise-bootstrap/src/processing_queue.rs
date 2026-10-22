@@ -928,6 +928,11 @@ fn app_failure(error: AppError) -> JobFailure {
         AppError::Provider(linewise_providers::ProviderError::Unavailable { .. }) => {
             (FailureKind::Retryable, "provider_unavailable", None)
         }
+        AppError::Storage(linewise_core::ports::StorageError::Corrupt(marker))
+            if marker == "storage.sqlite_corrupt" =>
+        {
+            (FailureKind::Manual, "storage.database_corrupt", None)
+        }
         AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
         AppError::Invalid(code) if code == "media.ffmpeg_not_configured" => {
             (FailureKind::Manual, "media.ffmpeg_not_configured", None)
@@ -1368,5 +1373,54 @@ mod cuda_failure_projection_tests {
         let projected = app_failure(error);
         assert_eq!(projected.code, "native.cuda_worker_unsupported");
         assert_eq!(projected.details, Some(details));
+    }
+}
+
+#[cfg(test)]
+mod storage_failure_projection_tests {
+    use super::*;
+    use linewise_core::ports::StorageError;
+
+    #[test]
+    fn exact_sqlite_corruption_marker_has_a_stable_manual_public_code() {
+        let projected = app_failure(AppError::Storage(StorageError::Corrupt(
+            "storage.sqlite_corrupt".into(),
+        )));
+        assert_eq!(projected.kind, FailureKind::Manual);
+        assert_eq!(projected.code, "storage.database_corrupt");
+        assert!(projected.task_id.is_none());
+        assert!(projected.details.is_none());
+        assert!(projected.validate());
+    }
+
+    #[test]
+    fn other_corruption_and_arbitrary_text_stay_generic_without_leaking_details() {
+        for detail in [
+            "database version newer than supported",
+            "invalid JSON structure",
+            "storage.sqlite_corrupt: C:/private/user-course.sqlite",
+            "C:/private/user-course.sqlite contains arbitrary original transcript",
+        ] {
+            for error in [
+                AppError::Storage(StorageError::Corrupt(detail.into())),
+                AppError::Storage(StorageError::Io(detail.into())),
+                AppError::Invalid(detail.into()),
+            ] {
+                let projected = app_failure(error);
+                assert_eq!(projected.kind, FailureKind::Manual);
+                assert_eq!(projected.code, "processing_requires_review");
+                assert!(projected.task_id.is_none());
+                assert!(projected.details.is_none());
+                assert!(projected.validate());
+                assert!(!serde_json::to_string(&projected).unwrap().contains(detail));
+            }
+        }
+        assert_eq!(
+            app_failure(AppError::Storage(StorageError::Io(
+                "storage.sqlite_corrupt".into()
+            )))
+            .code,
+            "processing_requires_review"
+        );
     }
 }

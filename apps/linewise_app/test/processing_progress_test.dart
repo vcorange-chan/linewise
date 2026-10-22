@@ -310,6 +310,68 @@ void main() {
     },
   );
 
+  testWidgets(
+    'database corruption shows local recovery guidance only for exact public code',
+    (tester) async {
+      const actions = ['rename', 'cancel'];
+      workspace.processingJobs = [
+        _job(
+          state: 'needs_manual',
+          stage: null,
+          failure: {
+            'kind': 'manual',
+            'code': 'storage.database_corrupt',
+            'details': {
+              'http_status': 500,
+              'message': 'unrelated transport detail',
+            },
+          },
+          actions: actions,
+        ),
+      ];
+      await show(tester);
+      expect(find.text('本地任务资料无法读取，素材仍保留。请先恢复本地资料，再查看原任务。'), findsOneWidget);
+      expect(find.text('处理未完成 · 尚无工序记录'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.textContaining('核对服务设置'), findsNothing);
+      expect(find.textContaining('识别服务'), findsNothing);
+      expect(find.textContaining('服务返回'), findsNothing);
+      expect(find.textContaining('unrelated transport detail'), findsNothing);
+      expect(find.textContaining('重发'), findsNothing);
+      expect(find.text('修改名称'), findsOneWidget);
+      expect(find.text('停止此任务'), findsOneWidget);
+      expect(find.text('继续原任务'), findsNothing);
+      expect(find.text('从列表删除'), findsNothing);
+      expect(workspace.processingJobs.single['allowed_actions'], same(actions));
+      for (final code in [
+        'provider_not_sent',
+        'storage.database_corrupt: extra prose',
+      ]) {
+        workspace.processingJobs = [
+          _job(
+            state: 'needs_manual',
+            stage: null,
+            failure: {
+              'kind': 'manual',
+              'code': code,
+              'message': 'storage.database_corrupt',
+            },
+            actions: actions,
+          ),
+        ];
+        await show(tester);
+        expect(find.textContaining('本地任务资料无法读取'), findsNothing);
+        expect(find.textContaining('核对服务设置'), findsOneWidget);
+        expect(
+          workspace.processingJobs.single['allowed_actions'],
+          same(actions),
+        );
+      }
+      expect(api.calls, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('progress and retained failure fit a narrow viewport', (
     tester,
   ) async {

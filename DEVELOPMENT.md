@@ -1,5 +1,6 @@
 # OMP 开发交接记录
 
+- **2026-10-22 本地坏库诊断已修源码，数据尚未恢复。** SQLite原生DatabaseCorrupt/NotADatabase→固定标记→队列storage.database_corrupt，界面明确本地资料无法读取；不再把已知坏页归为服务配置。真实坏库4+耐久3+投影5、两crate严格检查及22界面场景/分析均过，未改schema/依赖或安装，不宣告缺页修复。见validation/windows-sqlite-corruption-diagnostics-20261022-01.json。安装器自选目录/卸载入口已用原78c固定payload编译1.0.0.2，58文件SHA不变；仅新shell，不含本次新代码、未安装/发布。当前旧安装另补开始菜单正常卸载快捷方式，未执行卸载；见对应installer收条。
 - **2026-10-22 安装版制课失败：已只读确认正式库缺页，尚未修复。** 用户日志的旧45000081不是新上传证明；今晚任务9未知结果后停止，任务10在stage为空时失败。原库schema19与稳定私副本均quick_check损坏，main79页/WAL宣称930页，必需旧页缺失；main-only几乎空不可作为恢复。保留main/WAL/SHM，不重发、不清库、不更新安装。SQLite3.46.0落在官方旧WAL-reset风险范围，但无本机因果证据，不归因；依赖评估和私副本恢复另行推进。见validation/windows-installed-failure-triage-20261022-01.md。此现场故障未因以往60/65而关闭。
 
 - **2026-10-22 GPU语音与文字服务独立搭配、真实任务工序显示已过定向检查。** 新whisper_cpp_cuda_v1复用共享App/身份与文字路由，旧原文路径保留；App31、Bootstrap13及两crate严格检查过。生产进度卡片按每任务stage显示正在识别/划句/清洗等与不定条，失败/中断保留最后工序，无全局百分比串台。Flutter组合69过/1动画等待旧测试失败，修等待后唯一定向1过，七文件分析0；新增21进度场景均过。缺工序完成/保存事实不猜测，未新构建/安装、无真实Ollama验收，60/65不加。见对应两份validation收条。
