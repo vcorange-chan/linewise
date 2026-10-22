@@ -543,6 +543,7 @@ void main() {
         controller.preferences = {
           'windows_gpu_offline_v1': selection.confirmed,
           'local_whisper_model_path': 'installed/models/ggml-base.bin',
+          'local_alignment_model_path': 'installed/models/english.onnx',
         };
         if (selection.route != null) {
           controller.serviceConfig['speech'] = {
@@ -567,6 +568,19 @@ void main() {
           intent.payload['whisper_config']['runtime'],
         );
         expect(command['audio_source']['request']['language'], 'en');
+        final config = command['audio_source']['config'] as Map;
+        if (selection.offline) {
+          expect(config['offline_alignment'], {
+            'model_path': 'installed/models/english.onnx',
+            'job_root': '${root.path}/offline-alignment',
+          });
+        } else {
+          expect(
+            config.containsKey('offline_alignment'),
+            isFalse,
+            reason: 'A saved CTC model must not alter cloud or legacy jobs.',
+          );
+        }
         expect(intent.payload.containsKey('native_alignment_config'), isFalse);
         await controller.openProcessingResult(intent.id);
         expect(api.writes, hasLength(1));
@@ -597,6 +611,12 @@ void main() {
       'whisper_cpp_cuda_offline_v1',
     );
     expect(api.writes.single.payload['whisper_config']['model'], '');
+    expect(
+      api.writes.single.payload['whisper_config'].containsKey(
+        'offline_alignment',
+      ),
+      isFalse,
+    );
     expect(controller.notice, contains('设置'));
     expect(controller.preferences['windows_gpu_offline_v1'], isTrue);
     expect(controller.pending, hasLength(1));

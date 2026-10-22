@@ -26,6 +26,7 @@ fn context(
     let job = f.stores.queue.get(&f.key.request_id).unwrap().unwrap();
     let root = f.path.with_extension("missing-runtime");
     let config = WhisperConfig {
+        offline_alignment: None,
         runtime: None,
         executable: root.join("Scripts/whisper.exe"),
         ffmpeg: root.join("ffmpeg.exe"),

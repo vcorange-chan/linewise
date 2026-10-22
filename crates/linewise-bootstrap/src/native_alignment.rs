@@ -26,7 +26,11 @@ use linewise_providers::{
     NotSentCause, ProviderError,
 };
 use serde::{Deserialize, Serialize};
-use std::{io::Read, path::PathBuf, sync::Arc};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -190,6 +194,220 @@ pub(crate) fn admit_model(
         .map_err(|e| e.to_string())
 }
 
+const OFFLINE_ALIGNMENT_POLICY: &str = "offline-native-ctc-boundaries-v1";
+
+/// Stable configuration identity only. Model/runtime content is bound lazily
+/// when an actual sentence boundary needs alignment, never during ASR setup.
+pub(crate) fn offline_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
+    if config.model_path.as_os_str().is_empty()
+        || config.job_root.as_os_str().is_empty()
+        || config.decode.is_some()
+        || config.acoustic.is_some()
+    {
+        return Err(
+            "offline CTC requires a model and job root; decoded PCM is already sealed".into(),
+        );
+    }
+    let bytes = serde_json::to_vec(&(OFFLINE_ALIGNMENT_POLICY, config))
+        .map_err(|_| "invalid offline alignment configuration")?;
+    Ok(format!("local-offline-ctc-v1:{}", content_hash(&bytes)))
+}
+
+/// Construction never opens the model, runtime or PCM. A reliable ASR sentence
+/// plan can finish even when the optional CTC installation is unavailable.
+pub(crate) fn offline_provider(
+    app: &App,
+    job: &ProcessingJob,
+    config: &NativeCtcConfig,
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+) -> Result<Arc<dyn RawProvider>, String> {
+    Ok(Arc::new(OfflineCtcProvider {
+        identity: offline_provider_identity(config)?,
+        config: config.clone(),
+        job: job.clone(),
+        platform,
+        stages: app.native_stage_repo(),
+        queue: app.processing_queue_repo(),
+        cancellation: app.cancellation_token(),
+    }))
+}
+
+struct OfflineCtcProvider {
+    identity: String,
+    config: NativeCtcConfig,
+    job: ProcessingJob,
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+    stages: Arc<dyn NativeStageRepo>,
+    queue: Arc<dyn ProcessingQueueRepo>,
+    cancellation: CancellationToken,
+}
+impl OfflineCtcProvider {
+    fn delegate(
+        &self,
+        bytes: &[u8],
+        allow_bind: bool,
+    ) -> Result<Option<NativeCtcProvider>, ProviderError> {
+        let input: LocalAlignmentRequest = serde_json::from_slice(bytes)
+            .map_err(|_| not_sent("invalid offline alignment request"))?;
+        if input.operation != "align_text"
+            || input.audio_path.is_empty()
+            || input.source_hash.len() != 64
+            || !input.source_hash.bytes().all(|v| v.is_ascii_hexdigit())
+        {
+            return Err(not_sent("invalid offline alignment request"));
+        }
+        let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+        let mut binding = self
+            .stages
+            .alignment_model(&self.job.command.request_id)
+            .map_err(|_| not_sent("native alignment admission unavailable"))?;
+        if binding.is_none() && !allow_bind {
+            return Ok(None);
+        }
+        let platform = self.platform.clone().ok_or_else(|| {
+            if allow_bind {
+                not_sent("alignment_runtime_unavailable")
+            } else {
+                ProviderError::Ambiguous {
+                    task_ref: self.job.command.request_id.clone(),
+                }
+            }
+        })?;
+        if binding.is_none() {
+            if self.cancellation.is_cancelled() {
+                return Err(ProviderError::Cancelled);
+            }
+            // Unlike TXT import, transient absence is never a permanent
+            // alignment_unavailable binding or a completed reading response.
+            let model = file_ref(&self.config.model_path, &control).map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("alignment_model_unavailable")
+                }
+            })?;
+            let recipe_hash = platform
+                .alignment_recipe_hash()
+                .map_err(|_| not_sent("alignment_runtime_unavailable"))?;
+            let envelope = self
+                .job
+                .command
+                .file_envelope
+                .as_deref()
+                .ok_or_else(|| not_sent("offline alignment file admission missing"))?;
+            let candidate = NativeAlignmentBinding {
+                model,
+                recipe_hash,
+                acoustic: None,
+            };
+            if !candidate.validate() {
+                return Err(not_sent("invalid offline alignment binding"));
+            }
+            if self.cancellation.is_cancelled() {
+                return Err(ProviderError::Cancelled);
+            }
+            binding = Some(
+                self.stages
+                    .bind_alignment_model(&self.job.command.request_id, envelope, &candidate)
+                    .map_err(|_| not_sent("offline alignment admission changed"))?,
+            );
+        }
+        let binding = binding.ok_or_else(|| not_sent("offline alignment admission missing"))?;
+        let records = self
+            .stages
+            .list_for_job(&self.job.command.request_id)
+            .map_err(|_| not_sent("native alignment records unavailable"))?;
+        // A stopped artifact must remain recoverable with its exact original
+        // PCM reference even if installed model/runtime files have disappeared.
+        let pcm = if let Some(old) = records
+            .iter()
+            .rev()
+            .find(|record| record.key.stage_id == alignment_stage_id())
+        {
+            let NativeStageOperation::Align { pcm, .. } = &old.request.operation else {
+                return Err(not_sent("offline alignment stage changed"));
+            };
+            pcm.clone()
+        } else {
+            file_ref(Path::new(&input.audio_path), &control).map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("offline alignment PCM unavailable")
+                }
+            })?
+        };
+        if pcm.sha256 != input.source_hash || pcm.path != input.audio_path {
+            return Err(not_sent("native alignment PCM identity changed"));
+        }
+        Ok(Some(NativeCtcProvider {
+            identity: self.identity.clone(),
+            binding,
+            pcm,
+            job: self.job.clone(),
+            root: self.config.job_root.join("native"),
+            broker: format!(
+                "offline-ctc-v1:{}",
+                content_hash(
+                    &serde_json::to_vec(&(
+                        &self.job.command.request_id,
+                        &self.job.worker,
+                        self.job.generation
+                    ))
+                    .map_err(|_| not_sent("invalid native alignment execution"))?
+                )
+            ),
+            platform,
+            stages: self.stages.clone(),
+            queue: self.queue.clone(),
+            cancellation: self.cancellation.clone(),
+            strict_readiness: true,
+        }))
+    }
+}
+#[async_trait]
+impl RawProvider for OfflineCtcProvider {
+    fn identity(&self) -> &str {
+        &self.identity
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
+        self.delegate(bytes, true)?
+            .ok_or_else(|| not_sent("offline alignment admission missing"))?
+            .preflight_fresh_local(bytes)
+            .await
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.delegate(bytes, true)?
+            .ok_or_else(|| not_sent("offline alignment admission missing"))?
+            .send(task, bytes)
+            .await
+    }
+    async fn continue_local_chunks(
+        &self,
+        task: &str,
+        bytes: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        match self.delegate(bytes, false) {
+            Ok(Some(provider)) => provider.continue_local_chunks(task, bytes).await,
+            Ok(None) => None,
+            Err(error) => Some(Err(error)),
+        }
+    }
+    fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        let input: LocalAlignmentRequest =
+            serde_json::from_slice(bytes).map_err(|_| "invalid saved offline alignment request")?;
+        parse_alignment_response(raw, &input.sentences, &input.language)
+            .map_err(|error| error.to_string())?;
+        Ok(raw.to_vec())
+    }
+}
+fn alignment_stage_id() -> String {
+    content_hash(b"native-text-align-onnx-v1")
+}
+
 struct NativeCtcProvider {
     identity: String,
     binding: NativeAlignmentBinding,
@@ -201,6 +419,7 @@ struct NativeCtcProvider {
     stages: Arc<dyn NativeStageRepo>,
     queue: Arc<dyn ProcessingQueueRepo>,
     cancellation: CancellationToken,
+    strict_readiness: bool,
 }
 fn not_sent(message: &str) -> ProviderError {
     ProviderError::NotSent {
@@ -247,6 +466,23 @@ impl NativeCtcProvider {
         if !model_available {
             return Ok(Some("alignment_model_unavailable"));
         }
+        if self.strict_readiness {
+            let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+            let hash = linewise_media::checksum::file_sha256(
+                Path::new(&self.binding.model.path),
+                &control,
+            )
+            .map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("alignment_model_unavailable")
+                }
+            })?;
+            if hash != self.binding.model.sha256 {
+                return Ok(Some("alignment_model_changed"));
+            }
+        }
         if self.platform.alignment_recipe_hash().ok().as_deref()
             != Some(self.binding.recipe_hash.as_str())
         {
@@ -264,7 +500,7 @@ impl NativeCtcProvider {
             return Err(not_sent("native alignment PCM identity changed"));
         }
         NativeStageRequest::new(
-            content_hash(b"native-text-align-onnx-v1"),
+            alignment_stage_id(),
             NativeStageOperation::Align {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
@@ -323,7 +559,11 @@ impl RawProvider for NativeCtcProvider {
     }
     async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
         self.request(bytes)?;
-        self.fresh_unavailable()?;
+        if let Some(reason) = self.fresh_unavailable()? {
+            if self.strict_readiness {
+                return Err(not_sent(reason));
+            }
+        }
         Ok(())
     }
     async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
@@ -332,6 +572,9 @@ impl RawProvider for NativeCtcProvider {
             return Ok(raw);
         }
         if let Some(reason) = self.fresh_unavailable()? {
+            if self.strict_readiness {
+                return Err(not_sent(reason));
+            }
             return serde_json::to_vec(
                 &serde_json::json!({"status":"unsupported","subtitle":null,"reason":reason}),
             )
@@ -550,6 +793,7 @@ pub async fn import_text(
             stages: stages.clone(),
             queue: app.processing_queue_repo(),
             cancellation,
+            strict_readiness: false,
         }) as Arc<dyn RawProvider>
     });
     let audio_duration_ms = pcm

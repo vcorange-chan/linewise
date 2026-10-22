@@ -9,7 +9,7 @@ use crate::{
 use linewise_app::{
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
-    offline_audio::OfflineAudioMode,
+    offline_audio::{OfflineAudioExecution, OfflineAudioMode},
     preparation::PrepareCourseRequest,
     App, AppError,
 };
@@ -138,9 +138,7 @@ impl ProcessingCommand {
             _ => return Ok(None),
         };
         let provider = crate::speech::whisper_provider(config.clone())?;
-        Ok(Some(
-            OfflineAudioMode::EnglishSentencesV1.processing_identity(provider.identity()),
-        ))
+        crate::speech::offline_processing_identity(config, provider.identity())
     }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
@@ -1027,9 +1025,11 @@ async fn execute_command(
         ProcessingCommand::AudioSource { request, config } => {
             let provider =
                 speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
+            let alignment = offline_alignment_for_job(app, job, &config, native_platform)
+                .map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_source_file_with_provider_typed(
-                    app, request, config, provider, now,
+                    app, request, config, provider, alignment, now,
                 )
                 .await
                 .map_err(app_failure)?,
@@ -1039,7 +1039,19 @@ async fn execute_command(
             let provider =
                 speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
             let result = if offline {
-                crate::speech::process_audio_offline_typed(app, request, provider, now).await
+                let alignment = offline_alignment_for_job(app, job, &config, native_platform)
+                    .map_err(local_failure)?;
+                crate::speech::process_audio_offline_typed(
+                    app,
+                    request,
+                    provider,
+                    OfflineAudioExecution {
+                        mode: OfflineAudioMode::EnglishSentencesV1,
+                        alignment,
+                    },
+                    now,
+                )
+                .await
             } else {
                 crate::speech::process_audio_typed(app, request, provider, now).await
             };
@@ -1057,6 +1069,22 @@ async fn execute_command(
         task_id: None,
         details: None,
     })
+}
+
+fn offline_alignment_for_job(
+    app: &App,
+    job: &ProcessingJob,
+    config: &WhisperConfig,
+    platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
+) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
+    if config.runtime != Some(crate::speech::WhisperRuntime::WhisperCppCudaOfflineV1) {
+        return Ok(None);
+    }
+    config
+        .offline_alignment
+        .as_ref()
+        .map(|config| crate::native_alignment::offline_provider(app, job, config, platform))
+        .transpose()
 }
 
 fn speech_for_job(

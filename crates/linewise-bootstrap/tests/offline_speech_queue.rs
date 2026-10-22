@@ -91,6 +91,7 @@ impl Fixture {
         // These are nonempty identity inputs, deliberately absent on disk.
         // Admission must not probe a worker, open a model or execute a process.
         let config = WhisperConfig {
+            offline_alignment: None,
             runtime: Some(WhisperRuntime::WhisperCppCudaOfflineV1),
             executable: self.root.join("not-installed-worker.exe"),
             ffmpeg: self.root.join("not-installed-ffmpeg.exe"),

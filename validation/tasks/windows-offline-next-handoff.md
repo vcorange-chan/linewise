@@ -40,7 +40,7 @@ All receipts above are under `validation/`. Do not reread historical review snap
 - Rust and original TorchAudio decoder on the SAME captured probabilities give exactly the same first score/time.48 target words,6 below threshold. This excludes a Rust decoder-port discrepancy for this input, not every possible acoustic/input cause.
 - Original CUDA Torch forward now independently compared to native ONNX:1000 frames, argmax differences0, max log-probability difference0.00216675. Both actual42-word Whisper-text replays reject the first word at~0.222; no export-specific failure found for this input. Last7 seam frames excluded; acoustic/cropping cause still unproven. Receipt:ctc-original-forward-attribution-20261022-01.json.
 - Threshold remains0.5. Native diagnostic command succeeded while alignment quality failed. Keep those statuses separate.
-- Current route uses reliable Whisper cue/word evidence. Splits inside coarse cues without complete valid word evidence explicitly require CTC; no interpolation/fake precision. App on-demand CTC is implemented and passed35 targeted checks/strict0; Bootstrap/Flutter wiring is the next batch, not yet packaged. See windows-offline-ctc-app-20261022-01.json.
+- Current route uses reliable Whisper cue/word evidence. Splits inside coarse cues without complete valid word evidence explicitly require CTC; no interpolation/fake precision. App on-demand CTC passed35 checks/strict0; Bootstrap wiring passed38 checks/strict0 and Flutter routing37/analyze0. This new source is not yet packaged. See windows-offline-ctc-{app,wiring}-20261022-01.json.
 - Developer export/reference Python is allowed; client runtime invokes native Whisper/Rust/ORT and does not require Python/PyTorch.
 
 ## Reuse assets; do not rebuild CUDA from scratch
@@ -65,6 +65,6 @@ All receipts above are under `validation/`. Do not reread historical review snap
 ## Next action
 
 1. Preserve this fixed candidate and package/GUI receipt. No main merge, install or push without requested release work.
-2. Connect existing native CTC only when local sentence planning lacks valid internal boundaries. Reuse sealed PCM, shared local spans, existing raw-first Align protocol/WindowsCtcPlatform; structured NeedsAlignment, not error-string matching. Do not rerun completed Whisper or lower0.5 gate.
+2. On-demand native CTC wiring is now implemented and tested; next build the fixed new source. It runs only when local sentence planning lacks valid internal boundaries. Reuse sealed PCM, shared local spans, existing raw-first Align protocol/WindowsCtcPlatform; structured NeedsAlignment, not error-string matching. Do not rerun completed Whisper or lower0.5 gate.
 3. Cases requiring CTC: multi-sentence cue without full valid words, word/text mismatch, one span across a sentence point, overlap-merged cue with lost words. Cue-edge boundaries and whole-cue joins already work and must not require CTC.
 4. Remaining acceptance: automatic CTC/weak evidence handling, broader GPU support, long/multi-chunk GPU behavior, new offline-package human listening. Published59/65 and historical human5/5 remain separate.

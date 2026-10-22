@@ -484,7 +484,7 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('windows-gpu-offline-confirm'),
         contentPadding: EdgeInsets.zero,
         title: const Text('确认使用 GPU 英文离线制课'),
-        subtitle: const Text('不翻译，保留原文原声；实际 GPU 可用性由处理引擎检查。'),
+        subtitle: const Text('不翻译，保留原文原声；句内时间不足时使用已选英文对齐模型。'),
         value: _windowsGpuOfflineConfirmed,
         onChanged: !available
             ? null

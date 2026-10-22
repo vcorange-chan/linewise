@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "scope": "Windows GPU offline on-demand native CTC shared composition and thin settings wiring",
+  "app_receipt": "validation/windows-offline-ctc-app-20261022-01.json",
+  "implementation": [
+    "Optional WhisperConfig.offline_alignment omitted by default, preserving historical serialized bytes",
+    "Pure CTC configuration identity enters outer admission/completion identity; Whisper provider and ASR request unchanged",
+    "Model, PCM and runtime binding opens only when shared sentence planning returns NeedsAlignment",
+    "Missing offline CTC is NotSent rather than a permanent unsupported/reading response; legacy TXT behavior retained",
+    "Existing NativeStageDriver, raw-first checkpoint, process exit and media completion are reused",
+    "Windows GUI forwards selected CTC model only for explicitly confirmed GPU offline route",
+    "Cloud, Android, unconfirmed local route and absent CTC selection omit the new field"
+  ],
+  "checks": [
+    {
+      "build_seconds": 49.72,
+      "exit_code": 0,
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite,factory-native-ctc --test offline_native_alignment --test native_alignment --test offline_speech_queue --test audio_media_completion --test speech_response_binding --test speech_service_queue --test provider_failure_details --test windows_chunk_factory",
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "ignored_reason": "Explicit real GPU worker probe already verified in prior batch; not rerun",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1,
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite,factory-native-ctc --lib cuda_runtime"
+    },
+    {
+      "exit_code": 0,
+      "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap --features factory-http,factory-media,factory-sqlite,factory-native-ctc --all-targets -- -D warnings",
+      "elapsed_seconds": 18.43
+    },
+    {
+      "exit_code": 0,
+      "command": "flutter test --no-pub test/processing_queue_test.dart",
+      "passed": 37,
+      "failed": 0
+    },
+    {
+      "issues": 0,
+      "exit_code": 0,
+      "command": "flutter analyze --no-pub lib/src/workspace/controller.dart lib/src/pages/settings_page.dart test/processing_queue_test.dart"
+    }
+  ],
+  "recovery_coverage": [
+    "Real private SQLite/source-file and PCM-file paths with declared native CTC output; not claimed neural inference",
+    "Reliable ASR completes despite absent configured CTC model, with zero alignment calls",
+    "Missing CTC leaves no unsupported/raw result; restore same model path then cold resume same UUID without new Whisper send",
+    "Saved failed CTC raw cold replay does not dispatch either model",
+    "Stopped native artifact survives lost checkpoint acknowledgement and missing model files",
+    "Confirmed native exit without a raw result remains ambiguous and never redispatches automatically"
+  ],
+  "production_wiring_review": [
+    "FFI Cargo feature factory-native-ctc and bootstrap.rs Windows open inject WindowsCtcPlatform::packaged",
+    "ProcessingRuntime injects platform into worker/ingress; configuration refresh preserves it",
+    "Both AudioSource and AudioPcm pass optional alignment; Windows ASR remains original chunk factory",
+    "GUI model import uses non-overwritable version-filename paths; model upgrade selects a new config path",
+    "Directly overwriting an already bound external model file is outside this immutable-model contract; use a new path/version"
+  ],
+  "limitations": [
+    "No real CTC success claimed for the natural sample; first-word quality failure remains documented separately",
+    "No new neural run, new GUI acceptance, installer, main merge or formal workspace access in this batch",
+    "Fixed 369e11c4 candidate remains available; this source still requires a new fixed build",
+    "No silent CPU fallback, cloud cleanup, translation, new queue or new recovery protocol",
+    "Published 59/65 and historical human listening 5/5 remain unchanged"
+  ]
+}

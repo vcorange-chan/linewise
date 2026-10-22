@@ -85,6 +85,7 @@ fn actual_cuda_course_survives_reopen_without_cloud_translation_or_redispatch() 
             language: "en".into(),
         },
         config: WhisperConfig {
+            offline_alignment: None,
             executable: worker_path,
             ffmpeg: "unused-for-pcm.exe".into(),
             ffprobe_path: None,
