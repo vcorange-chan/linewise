@@ -83,6 +83,12 @@ All receipts above are under `validation/`. Do not reread historical review snap
 
 1. Preserve fixed candidate0e27205e and prior369e11c4. No main merge, install or push unless requested.
 2. App35/Bootstrap38/Flutter37 targeted checks passed; native CTC and settings wiring complete. Candidate reopen/play GUI passed without new inference.
-3. Natural CTC still rejects the same first word in original Torch/ONNX at~0.222<0.5; no export-specific failure found. Do not blindly repeat models or lower the historical gate. Next useful test: check original26.5–32s by ear, then a single26.600–51.549s contextual input with complete preceding text and identical overlapping PCM; same model/recipe, capture once. Improvement only supports context/cropping until actual cut location is heard. Other low words must still pass. See original-forward receipt.
+3. Natural CTC still rejects the same first word in original Torch/ONNX at~0.222<0.5; no export-specific failure found. Do not blindly repeat models or lower the historical gate. The single24.949s context comparison is already completed and recorded above; do not repeat it. Current next action is real multi-chunk cancellation and cold resume. Sentence-level CTC remains an evaluation proposal, not an approved gate change.
 4. Reliable Whisper sentence edges already make an actual offline course; internal coarse-cue cuts require CTC, never interpolation. Missing model is fixable NotSent; old ASR/CTC raw is reusable, unknown results never auto-resend.
 5. Remaining acceptance: successful natural required-CTC case, broader GPU support, long/multi-chunk GPU behavior and new offline-package human listening. Published59/65/historical5/5 remain separate; cumulative next-version evidence is60/65 after only#19 closed. GUI imports immutable model versions; use new path/version to upgrade, never overwrite bound external resources.
+
+## Multi-chunk recovery preparation
+
+- Developer observer scripts/inspect-asr-recovery.py reads live WAL with mode=ro, short snapshot and checksum verification. Its2 real SQLite checks and completed#19 private DB read passed; receipt validation/windows-asr-recovery-observer-20261022-01.json. It is not a client runtime dependency.
+- GUI phases in preparation:cancel-first/cancel-reopen are terminal cancellation;crash-first/crash-resume are Interrupted plus explicit same-UUID resume. Preserve WAL and exact process incarnations; only the outer runner may kill its own private test process. A file appearing alone is not a committed prefix; query asr_plans cursor plus accepted asr_chunks.
+- No real multi-chunk model run has been signed yet. Current cumulative60/65 and five open checkpoints remain.
