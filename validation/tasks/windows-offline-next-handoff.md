@@ -90,5 +90,5 @@ All receipts above are under `validation/`. Do not reread historical review snap
 ## Multi-chunk recovery preparation
 
 - Developer observer scripts/inspect-asr-recovery.py reads live WAL with mode=ro, short snapshot and checksum verification. Its2 real SQLite checks and completed#19 private DB read passed; receipt validation/windows-asr-recovery-observer-20261022-01.json. It is not a client runtime dependency.
-- GUI phases in preparation:cancel-first/cancel-reopen are terminal cancellation;crash-first/crash-resume are Interrupted plus explicit same-UUID resume. Preserve WAL and exact process incarnations; only the outer runner may kill its own private test process. A file appearing alone is not a committed prefix; query asr_plans cursor plus accepted asr_chunks.
+- GUI phases ready,6 tests/analyze0 (validation/windows-gpu-offline-recovery-tool-20261022-01.json):cancel-first/cancel-reopen are terminal cancellation;crash-first/crash-resume are Interrupted plus explicit same-UUID resume. Preserve WAL and exact process incarnations; only the outer runner may kill its own private test process. A file appearing alone is not a committed prefix; query asr_plans cursor plus accepted asr_chunks.
 - No real multi-chunk model run has been signed yet. Current cumulative60/65 and five open checkpoints remain.

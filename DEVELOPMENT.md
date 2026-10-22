@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 GUI分块恢复开发工具完成定向验证，待真实GPU。** cancel-first/cancel-reopen与crash-first/crash-resume复用真实Settings/导入/原UUID按钮/FFI，仅测试target；原2项与新4项检查全过，format0、修单条花括号info后分析0。取消终态与Interrupted续推分开，崩溃保WAL、等外层精确进程树中断；ASR协议与课程质量分别记录，不把NeedsManual冒签完整课。见validation/windows-gpu-offline-recovery-tool-20261022-01.json；0e生产包/正式资料不动、60/65不加。
+
 - **2026-10-22 多块恢复观察器已验证，真实GUI取消/崩溃待跑。** 开发脚本只读mode=ro/WAL，要求accepted收条与游标同事务提交、当前transcribe进程绑定，再向外层提供观察证据；2项实际SQLite/WAL/坏收条回归和既有已关闭GPU私库读取通过。首轮沙箱临时SQLite权限失败保留；后续0。脚本不进客户端、不取消/杀进程、不改生产协议，60/65不增加。见validation/windows-asr-recovery-observer-20261022-01.json。
 
 - **2026-10-22 新包真实GUI离线新建/冷重开通过，累计60/65。** 固定0e27205e包DLL、6d6223d工具：空schema20私库经实际Settings模型导入/GPU确认/保存、普通确认媒体→真正GPU三句制课→播放/暂停/模式往返→正常退出，第二OS进程保留同课/媒体/三ASR产物且无新识别，两阶段退出0。只关闭#19，与既有云链组合；主目录/已发布59/65和安装不动，#20/21/33/62/63仍开放，历史试听5/5不加。文件选择器为真字节注入、非系统Dialog/人工试听/CTC/长课证明。证据validation/windows-gpu-offline-gui-import-20261022-01.json；先读validation/releases/native-offline-current-20261022.md。

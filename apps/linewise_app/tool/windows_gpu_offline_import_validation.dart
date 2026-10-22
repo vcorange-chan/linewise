@@ -22,6 +22,8 @@ import 'package:linewise_app/src/workspace/platform.dart';
 
 import 'native_validation.dart' show frame, invokeActualButton, waitIdle;
 
+part 'windows_gpu_offline_recovery_validation.dart';
+
 void _check(bool value, String message) {
   if (!value) throw StateError(message);
 }
@@ -72,6 +74,7 @@ Future<int> _schemaVersion(File file) async {
 /// Read-only preflight, before FFI/player/model initialization. The runner must
 /// create an empty target/windows-gpu-offline-import-* directory for first.
 Future<Directory> gpuOfflineImportRoot(String value, String phase) async {
+  if (_isRecoveryPhase(phase)) return gpuOfflineRecoveryRoot(value, phase);
   if (value.isEmpty || !const ['first', 'reopen'].contains(phase)) {
     throw ArgumentError(
       'Explicit private root and first/reopen phase required',
@@ -120,6 +123,11 @@ Future<Directory> gpuOfflineImportRoot(String value, String phase) async {
     await _schemaVersion(database) == 20,
     'Only the private schema20 proof database may be reopened',
   );
+  await _validateOfflineReopen(root);
+  return root;
+}
+
+Future<void> _validateOfflineReopen(Directory root) async {
   final settings = jsonDecode(
     await File('${root.path}/settings.json').readAsString(),
   ) as Map;
@@ -155,7 +163,6 @@ Future<Directory> gpuOfflineImportRoot(String value, String phase) async {
       }
     }
   }
-  return root;
 }
 
 Future<File> _artifact(String value, Directory root) async {
@@ -205,7 +212,12 @@ Future<List<Map<String, dynamic>>> _speechFiles(Directory root) async {
 /// A real NativeWorkspaceApi with a fail-closed audit at public entry points.
 /// No provider responses, progress, courses or playback are synthesized.
 class _ProofApi extends NativeWorkspaceApi {
-  _ProofApi(this.phase, this.proof) : super(platformIsAndroid: false);
+  _ProofApi(this.phase, this.proof, this.save)
+    : super(
+        platformIsAndroid: false,
+        readCommand: _recoveryReadCommand(phase, proof, save),
+      );
+  final void Function() save;
   final String phase;
   final Map<String, dynamic> proof;
   final imports = <Map<String, dynamic>>[];
@@ -242,7 +254,9 @@ class _ProofApi extends NativeWorkspaceApi {
   Future<dynamic> write(PendingWrite request) {
     if (request.route != 'save_playback') {
       _check(
-        phase == 'first' && request.route == 'queue_audio' && imports.isEmpty,
+        _isNewImportPhase(phase) &&
+            request.route == 'queue_audio' &&
+            imports.isEmpty,
         'Only one ordinary first-stage audio admission allowed',
       );
       final config = request.payload['whisper_config'] as Map? ?? {};
@@ -254,7 +268,29 @@ class _ProofApi extends NativeWorkspaceApi {
       imports.add(request.toJson());
       proof['import_admissions'] = imports;
     }
-    return super.write(request);
+    if (!_isRecoveryPhase(phase)) return super.write(request);
+    if (request.route == 'queue_audio') proof['job_id'] = request.id;
+    return _observedWrite(request);
+  }
+
+  Future<dynamic> _observedWrite(PendingWrite request) async {
+    final entry = <String, dynamic>{
+      'at_utc': DateTime.now().toUtc().toIso8601String(),
+      'request': request.toJson(),
+    };
+    (proof.putIfAbsent('writes', () => <dynamic>[]) as List).add(entry);
+    save();
+    try {
+      final result = await super.write(request);
+      entry['response'] = jsonDecode(jsonEncode(result));
+      _recoveryObservation(proof, result);
+      save();
+      return result;
+    } catch (error) {
+      entry['error'] = error.toString();
+      save();
+      rethrow;
+    }
   }
 
   @override
@@ -474,6 +510,139 @@ Future<void> _mode(
   await frame();
 }
 
+Future<String> _admitGpuImport({
+  required WorkspaceController controller,
+  required ShellNav nav,
+  required GlobalKey capture,
+  required Map<String, File> files,
+  required Map<String, dynamic> report,
+  String phase = 'first',
+}) async {
+  _check(
+    controller.library.isEmpty &&
+        controller.processingJobs.isEmpty &&
+        controller.pending.isEmpty &&
+        controller.queueDepth == 0,
+    'First-stage workspace must have no courses or queued requests',
+  );
+  FilePickerPlatform.instance = _ProofPicker([
+    files['model']!,
+    files['audio']!,
+  ], report);
+  await _press(capture, const ValueKey('audio-import-settings'));
+  await _until(
+    () => nav.current == ShellPageId.settings,
+    'Settings did not open',
+  );
+  await frame();
+  final route =
+      (await _showElement(
+            capture,
+            (widget) =>
+                widget is DropdownButtonFormField<String> &&
+                widget.key == const ValueKey('speech-route-file_asr'),
+          )).widget
+          as DropdownButtonFormField<String>;
+  _check(route.onChanged != null, 'File ASR route control unavailable');
+  route.onChanged!('__local__');
+  await frame();
+  final consent =
+      (await _showElement(
+            capture,
+            (widget) =>
+                widget is CheckboxListTile &&
+                widget.key == const ValueKey('windows-gpu-offline-confirm'),
+          )).widget
+          as CheckboxListTile;
+  _check(consent.onChanged != null, 'GPU confirmation control unavailable');
+  consent.onChanged!(true);
+  await frame();
+  await _chooseModel(capture);
+  await _showElement(
+    capture,
+    (widget) =>
+        widget is ButtonStyleButton &&
+        widget.key == const ValueKey('save-settings'),
+  );
+  await _until(
+    () =>
+        (_element(
+                  capture,
+                  (widget) =>
+                      widget is ButtonStyleButton &&
+                      widget.key == const ValueKey('save-settings'),
+                ).widget
+                as ButtonStyleButton)
+            .onPressed !=
+        null,
+    'Settings save unavailable',
+  );
+  await _press(capture, const ValueKey('save-settings'));
+  await waitIdle(controller);
+  _check(
+    controller.windowsGpuOfflineSelected &&
+        controller.localAlignmentModelPath.isEmpty &&
+        controller.localAcousticModelPath.isEmpty,
+    'GUI did not save explicit GPU mode without CTC',
+  );
+  _localOnly(controller.serviceConfig, {});
+  report['saved_services'] = controller.serviceConfig;
+  report['saved_preferences'] = controller.preferences;
+  _check(
+    await _sha(File(controller.localWhisperModelPath)) ==
+        (report['inputs'] as Map)['model']['sha256'],
+    'GUI model copy changed bytes',
+  );
+  nav.selectRoot(ShellPageId.import);
+  await frame();
+  await _press(capture, const ValueKey('choose-media'));
+  await _showElement(
+    capture,
+    (widget) =>
+        widget is ButtonStyleButton &&
+        widget.key == const ValueKey('start-course'),
+  );
+  await _until(
+    () =>
+        (_element(
+                  capture,
+                  (widget) =>
+                      widget is ButtonStyleButton &&
+                      widget.key == const ValueKey('start-course'),
+                ).widget
+                as ButtonStyleButton)
+            .onPressed !=
+        null,
+    'Media selection did not finish',
+  );
+  final title =
+      (await _showElement(
+            capture,
+            (widget) =>
+                widget is TextField &&
+                widget.key == const ValueKey('import-display-name'),
+          )).widget
+          as TextField;
+  title.controller!.text = phase == 'first'
+      ? 'GPU offline GUI import - 20.16s'
+      : 'GPU offline recovery - >30s';
+  if (_isRecoveryPhase(phase)) {
+    await _captureRecoverySelection(controller.root, files, report);
+  }
+  await _press(capture, const ValueKey('start-course'));
+  await _until(
+    () => controller.lastSubmittedJobId != null,
+    'Actual confirmation did not admit a task',
+  );
+  final id = controller.lastSubmittedJobId!;
+  report['job_id'] = id;
+  await _until(
+    () => nav.current == ShellPageId.progress,
+    'Actual confirmation did not navigate to progress',
+  );
+  return id;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _check(Platform.isWindows, 'Windows-only explicit proof target');
@@ -493,13 +662,14 @@ Future<void> main() async {
     'Explicit packaged FFI/Whisper worker and PCM WAV required',
   );
   final output = File('${root.path}/proof.json');
-  final proof = phase == 'first'
+  final proof = _isNewImportPhase(phase)
       ? <String, dynamic>{'schema_version': 1, 'root': root.path}
       : Map<String, dynamic>.from(
           jsonDecode(await output.readAsString()) as Map,
         );
   final report = <String, dynamic>{
     'pid': pid,
+    'phase': phase,
     'status': 'started',
     'started_utc': DateTime.now().toUtc().toIso8601String(),
     'scope':
@@ -519,10 +689,26 @@ Future<void> main() async {
     'job_transitions': <dynamic>[],
   };
   proof[phase] = report;
-  void save() => output.writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(proof),
-    flush: true,
-  );
+  void save() {
+    final body = const JsonEncoder.withIndent('  ').convert(proof);
+    if (!_isRecoveryPhase(phase)) {
+      output.writeAsStringSync(body, flush: true);
+      return;
+    }
+    // A process-tree kill must leave the last complete proof readable.
+    final staged = File('${output.path}.part');
+    staged.writeAsStringSync(body, flush: true);
+    for (var attempt = 0; ; attempt++) {
+      try {
+        staged.renameSync(output.path);
+        return;
+      } on FileSystemException {
+        if (attempt == 20) rethrow;
+        sleep(const Duration(milliseconds: 2));
+      }
+    }
+  }
+
   save();
   final oldPicker = FilePickerPlatform.instance;
   final oldError = FlutterError.onError;
@@ -536,12 +722,15 @@ Future<void> main() async {
   var initialized = false;
   var mounted = false;
   var code = 2;
-  final watchdog = Timer(const Duration(minutes: 4), () {
-    (report['errors'] as List).add('GUI import proof watchdog expired');
-    report['status'] = 'failed';
-    save();
-    exit(2);
-  });
+  final watchdog = Timer(
+    Duration(minutes: _isRecoveryPhase(phase) ? 10 : 4),
+    () {
+      (report['errors'] as List).add('GUI import proof watchdog expired');
+      report['status'] = 'failed';
+      save();
+      exit(2);
+    },
+  );
   try {
     report['inputs'] = {
       for (final entry in files.entries)
@@ -563,6 +752,22 @@ Future<void> main() async {
         'Processing evidence changed between processes',
       );
     }
+    if (_isRecoveryPhase(phase) && !_isInitialRecoveryPhase(phase)) {
+      final first = proof[_recoveryFirst(phase)] as Map;
+      _check(
+        jsonEncode(report['inputs']) == jsonEncode(first['inputs']),
+        'Recovery must retain the original explicit artifact identities',
+      );
+      report['speech_files_before'] = await _speechFiles(root);
+      if (phase == 'cancel-reopen') {
+        _check(
+          jsonEncode(report['speech_files_before']) ==
+              jsonEncode(first['speech_files_after']),
+          'Cancelled processing artifacts changed between processes',
+        );
+      }
+      save();
+    }
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(files['dll']!.path),
     );
@@ -578,7 +783,7 @@ Future<void> main() async {
       },
       onTrace: (line) => (report['player_trace'] as List).add(line),
     );
-    final nativeApi = _ProofApi(phase, report);
+    final nativeApi = _ProofApi(phase, report, save);
     api = nativeApi;
     controller = WorkspaceController(
       api: nativeApi,
@@ -624,6 +829,7 @@ Future<void> main() async {
     );
     _localOnly(controller.serviceConfig, {});
     report['ready'] = true;
+    if (_isRecoveryPhase(phase)) save();
     report['jobs_before'] = List.of(controller.processingJobs);
     report['runtime_paths'] = Map.of(controller.runtimePaths);
     final runtimeWorker = File(
@@ -641,320 +847,242 @@ Future<void> main() async {
         'Packaged runtime component missing: $key',
       );
     }
-    if (phase == 'first') {
-      _check(
-        controller.library.isEmpty &&
-            controller.processingJobs.isEmpty &&
-            controller.pending.isEmpty &&
-            controller.queueDepth == 0,
-        'First-stage workspace must have no courses or queued requests',
+    if (_isRecoveryPhase(phase)) {
+      final id = _isInitialRecoveryPhase(phase)
+          ? await _admitGpuImport(
+              controller: controller,
+              nav: nav,
+              capture: capture,
+              files: files,
+              report: report,
+              phase: phase,
+            )
+          : (proof[_recoveryFirst(phase)] as Map)['job_id'] as String;
+      report['job_id'] = id;
+      save();
+      await _runRecoveryScenario(
+        phase: phase,
+        root: root,
+        id: id,
+        proof: proof,
+        report: report,
+        controller: controller,
+        api: nativeApi,
+        nav: nav,
+        capture: capture,
+        save: save,
       );
-      FilePickerPlatform.instance = _ProofPicker([
-        files['model']!,
-        files['audio']!,
-      ], report);
-      await _press(capture, const ValueKey('audio-import-settings'));
-      await _until(
-        () => nav.current == ShellPageId.settings,
-        'Settings did not open',
-      );
+    } else {
+      if (phase == 'first') {
+        final id = await _admitGpuImport(
+          controller: controller,
+          nav: nav,
+          capture: capture,
+          files: files,
+          report: report,
+        );
+        String? last;
+        final waiting = Stopwatch()..start();
+        while (waiting.elapsed.inSeconds < 150) {
+          await controller.refreshProcessing();
+          final job = controller.processingJobs.singleWhere(
+            (j) => j['request_id'] == id,
+          );
+          final current = jsonEncode(job);
+          if (last != current) {
+            (report['job_transitions'] as List).add(jsonDecode(current));
+            last = current;
+            save();
+          }
+          _check(
+            !const [
+              'awaiting_retry',
+              'needs_manual',
+              'interrupted',
+              'cancelled',
+            ].contains(job['state']),
+            'Real processing failed: $current',
+          );
+          if (job['state'] == 'completed') break;
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
+        _check(
+          controller.processingJobs.single['state'] == 'completed' &&
+              controller.queueDepth == 0 &&
+              nativeApi.imports.length == 1,
+          'The real single import did not complete',
+        );
+        await frame();
+        await _press(capture, ValueKey('open-job-$id'));
+        await _until(
+          () => controller.course != null && nav.current == ShellPageId.review,
+          'Actual task result did not open',
+        );
+        nav.selectRoot(ShellPageId.study);
+      } else {
+        final first = proof['first'] as Map;
+        _check(
+          controller.windowsGpuOfflineSelected &&
+              controller.library.length == 1 &&
+              controller.library.single['material_id'] ==
+                  first['material_id'] &&
+              jsonEncode(controller.processingJobs) ==
+                  jsonEncode(first['jobs_after']),
+          'Cold reopen did not retain exactly the completed course/task',
+        );
+        final tile =
+            (await _showElement(
+                  capture,
+                  (widget) =>
+                      widget is ListTile &&
+                      widget.key == ValueKey('course-${first['material_id']}'),
+                )).widget
+                as ListTile;
+        _check(tile.onTap != null, 'Actual persisted course row unavailable');
+        tile.onTap!();
+        await _until(
+          () =>
+              nav.current == ShellPageId.study &&
+              controller.materialId == first['material_id'],
+          'Actual persisted course row did not open',
+        );
+        _check(
+          jsonEncode(controller.course) == jsonEncode(first['course']),
+          'Cold reopen changed the persisted sentence track',
+        );
+      }
       await frame();
-      final route =
+      _check(
+        controller.sentences.length == 3 &&
+            !controller.readingOnly &&
+            controller.sentences.every(
+              (s) =>
+                  s['raw_text'] == s['clean_text'] &&
+                  s['translation'] == null &&
+                  (s['start_ms'] as num) >= 0 &&
+                  (s['end_ms'] as num) > (s['start_ms'] as num),
+            ),
+        'Expected three original untranslated sentences with valid real timings',
+      );
+      report['material_id'] = controller.materialId;
+      report['course'] = controller.course;
+      final second = controller.sentences[1];
+      final sentence =
           (await _showElement(
                 capture,
                 (widget) =>
                     widget is DropdownButtonFormField<String> &&
-                    widget.key == const ValueKey('speech-route-file_asr'),
+                    widget.key.toString().contains('selected-'),
               )).widget
               as DropdownButtonFormField<String>;
-      _check(route.onChanged != null, 'File ASR route control unavailable');
-      route.onChanged!('__local__');
-      await frame();
-      final consent =
-          (await _showElement(
-                capture,
-                (widget) =>
-                    widget is CheckboxListTile &&
-                    widget.key == const ValueKey('windows-gpu-offline-confirm'),
-              )).widget
-              as CheckboxListTile;
-      _check(consent.onChanged != null, 'GPU confirmation control unavailable');
-      consent.onChanged!(true);
-      await frame();
-      await _chooseModel(capture);
-      await _showElement(
-        capture,
-        (widget) =>
-            widget is ButtonStyleButton &&
-            widget.key == const ValueKey('save-settings'),
+      _check(
+        sentence.onChanged != null,
+        'Actual sentence selector unavailable',
       );
-      await _until(
-        () =>
-            (_element(
-                      capture,
-                      (widget) =>
-                          widget is ButtonStyleButton &&
-                          widget.key == const ValueKey('save-settings'),
-                    ).widget
-                    as ButtonStyleButton)
-                .onPressed !=
-            null,
-        'Settings save unavailable',
-      );
-      await _press(capture, const ValueKey('save-settings'));
+      sentence.onChanged!(second['sentence_id'] as String);
       await waitIdle(controller);
-      _check(
-        controller.windowsGpuOfflineSelected &&
-            controller.localAlignmentModelPath.isEmpty &&
-            controller.localAcousticModelPath.isEmpty,
-        'GUI did not save explicit GPU mode without CTC',
-      );
-      _localOnly(controller.serviceConfig, {});
-      report['saved_services'] = controller.serviceConfig;
-      report['saved_preferences'] = controller.preferences;
-      _check(
-        await _sha(File(controller.localWhisperModelPath)) ==
-            (report['inputs'] as Map)['model']['sha256'],
-        'GUI model copy changed bytes',
-      );
-      nav.selectRoot(ShellPageId.import);
       await frame();
-      await _press(capture, const ValueKey('choose-media'));
-      await _showElement(
-        capture,
-        (widget) =>
-            widget is ButtonStyleButton &&
-            widget.key == const ValueKey('start-course'),
-      );
-      await _until(
-        () =>
-            (_element(
-                      capture,
-                      (widget) =>
-                          widget is ButtonStyleButton &&
-                          widget.key == const ValueKey('start-course'),
-                    ).widget
-                    as ButtonStyleButton)
-                .onPressed !=
-            null,
-        'Media selection did not finish',
-      );
-      final title =
-          (await _showElement(
-                capture,
-                (widget) =>
-                    widget is TextField &&
-                    widget.key == const ValueKey('import-display-name'),
-              )).widget
-              as TextField;
-      title.controller!.text = 'GPU offline GUI import - 20.16s';
-      await _press(capture, const ValueKey('start-course'));
-      await _until(
-        () => controller.lastSubmittedJobId != null,
-        'Actual confirmation did not admit a task',
-      );
-      final id = controller.lastSubmittedJobId!;
-      report['job_id'] = id;
-      await _until(
-        () => nav.current == ShellPageId.progress,
-        'Actual confirmation did not navigate to progress',
-      );
-      String? last;
-      final waiting = Stopwatch()..start();
-      while (waiting.elapsed.inSeconds < 150) {
-        await controller.refreshProcessing();
-        final job = controller.processingJobs.singleWhere(
-          (j) => j['request_id'] == id,
-        );
-        final current = jsonEncode(job);
-        if (last != current) {
-          (report['job_transitions'] as List).add(jsonDecode(current));
-          last = current;
-          save();
+      await _mode(capture, controller, 'intensive');
+      await _press(capture, const ValueKey('play-pause'));
+      await waitIdle(controller);
+      int? entered;
+      final clockWait = Stopwatch()..start();
+      while (clockWait.elapsedMilliseconds < 8000) {
+        final clock = await player.readAudioClockMs();
+        if (clock != null && clock > (second['start_ms'] as int) + 40) {
+          entered = clock;
+          break;
         }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      _check(entered != null, 'Native audio clock did not enter sentence two');
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      final advanced = await player.readAudioClockMs();
+      _check(
+        advanced != null &&
+            advanced > entered! &&
+            advanced < (second['end_ms'] as int),
+        'Native sentence-two clock did not advance',
+      );
+      report['second_sentence_clock_ms'] = [entered, advanced];
+      await _press(capture, const ValueKey('play-pause'));
+      await waitIdle(controller);
+      await player.flushCommands();
+      final pause = await player.readPlaybackProperty('pause');
+      _check(
+        controller.playback?['playing'] == false &&
+            const ['yes', 'true'].contains(pause),
+        'Shared/native pause did not settle',
+      );
+      report['native_pause_property'] = pause;
+      // source_path is optional video, not the original audio. Keep the selected
+      // private source copy distinct from the decoded raw and playable clean WAV.
+      final selectedSource = phase == 'first'
+          ? (nativeApi.imports.single['payload'] as Map)['source_path']
+                as String
+          : (proof['first'] as Map)['selected_source_path'] as String;
+      report['selected_source_path'] = selectedSource;
+      final audio = File(
+        await File(controller.playback!['audio_path'] as String)
+            .resolveSymbolicLinks(),
+      );
+      _check(
+        _path(audio.path).startsWith('${_path(root.path)}/'),
+        'Playback must use owned media inside this private workspace',
+      );
+      final raw = File('${audio.parent.path}/raw.wav');
+      report['source_video_path'] = controller.playback!['source_path'];
+      report['media'] = {
+        for (final entry in {
+          'selected_source': File(selectedSource),
+          'raw_audio': raw,
+          'playback_audio': audio,
+        }.entries)
+          entry.key: {
+            'path': entry.value.path,
+            'sha256': await _sha(entry.value),
+            'bytes': await entry.value.length(),
+          },
+      };
+      _check(
+        (report['media'] as Map)['selected_source']['sha256'] ==
+            (report['inputs'] as Map)['audio']['sha256'],
+        'The GUI-owned original source copy changed bytes',
+      );
+      if (phase == 'reopen') {
         _check(
-          !const [
-            'awaiting_retry',
-            'needs_manual',
-            'interrupted',
-            'cancelled',
-          ].contains(job['state']),
-          'Real processing failed: $current',
+          jsonEncode(report['media']) ==
+              jsonEncode((proof['first'] as Map)['media']),
+          'Cold reopen changed media',
         );
-        if (job['state'] == 'completed') break;
-        await Future<void>.delayed(const Duration(milliseconds: 150));
       }
+      for (final mode in ['continuous', 'intensive']) {
+        await _mode(capture, controller, mode);
+      }
+      report['paused_playback'] = controller.playback;
+      await controller.flushPlaybackProgress();
+      await controller.refreshProcessing();
+      report['jobs_after'] = List.of(controller.processingJobs);
       _check(
-        controller.processingJobs.single['state'] == 'completed' &&
+        controller.processingJobs.length == 1 &&
+            controller.processingJobs.single['state'] == 'completed' &&
             controller.queueDepth == 0 &&
-            nativeApi.imports.length == 1,
-        'The real single import did not complete',
+            (phase == 'first'
+                ? nativeApi.imports.length == 1
+                : nativeApi.imports.isEmpty),
+        'Playback/reopen must not admit processing work',
       );
-      await frame();
-      await _press(capture, ValueKey('open-job-$id'));
-      await _until(
-        () => controller.course != null && nav.current == ShellPageId.review,
-        'Actual task result did not open',
-      );
-      nav.selectRoot(ShellPageId.study);
-    } else {
-      final first = proof['first'] as Map;
+      report['inference_requested'] = phase == 'first';
+      report['events'] = List.of(controller.events);
       _check(
-        controller.windowsGpuOfflineSelected &&
-            controller.library.length == 1 &&
-            controller.library.single['material_id'] == first['material_id'] &&
-            jsonEncode(controller.processingJobs) ==
-                jsonEncode(first['jobs_after']),
-        'Cold reopen did not retain exactly the completed course/task',
-      );
-      final tile =
-          (await _showElement(
-                capture,
-                (widget) =>
-                    widget is ListTile &&
-                    widget.key == ValueKey('course-${first['material_id']}'),
-              )).widget
-              as ListTile;
-      _check(tile.onTap != null, 'Actual persisted course row unavailable');
-      tile.onTap!();
-      await _until(
-        () =>
-            nav.current == ShellPageId.study &&
-            controller.materialId == first['material_id'],
-        'Actual persisted course row did not open',
+        !await Directory('${root.path}/offline-alignment').exists(),
+        'This sample must not request CTC',
       );
       _check(
-        jsonEncode(controller.course) == jsonEncode(first['course']),
-        'Cold reopen changed the persisted sentence track',
+        (report['errors'] as List).isEmpty,
+        'Flutter/player reported errors',
       );
     }
-    await frame();
-    _check(
-      controller.sentences.length == 3 &&
-          !controller.readingOnly &&
-          controller.sentences.every(
-            (s) =>
-                s['raw_text'] == s['clean_text'] &&
-                s['translation'] == null &&
-                (s['start_ms'] as num) >= 0 &&
-                (s['end_ms'] as num) > (s['start_ms'] as num),
-          ),
-      'Expected three original untranslated sentences with valid real timings',
-    );
-    report['material_id'] = controller.materialId;
-    report['course'] = controller.course;
-    final second = controller.sentences[1];
-    final sentence =
-        (await _showElement(
-              capture,
-              (widget) =>
-                  widget is DropdownButtonFormField<String> &&
-                  widget.key.toString().contains('selected-'),
-            )).widget
-            as DropdownButtonFormField<String>;
-    _check(sentence.onChanged != null, 'Actual sentence selector unavailable');
-    sentence.onChanged!(second['sentence_id'] as String);
-    await waitIdle(controller);
-    await frame();
-    await _mode(capture, controller, 'intensive');
-    await _press(capture, const ValueKey('play-pause'));
-    await waitIdle(controller);
-    int? entered;
-    final clockWait = Stopwatch()..start();
-    while (clockWait.elapsedMilliseconds < 8000) {
-      final clock = await player.readAudioClockMs();
-      if (clock != null && clock > (second['start_ms'] as int) + 40) {
-        entered = clock;
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    }
-    _check(entered != null, 'Native audio clock did not enter sentence two');
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-    final advanced = await player.readAudioClockMs();
-    _check(
-      advanced != null &&
-          advanced > entered! &&
-          advanced < (second['end_ms'] as int),
-      'Native sentence-two clock did not advance',
-    );
-    report['second_sentence_clock_ms'] = [entered, advanced];
-    await _press(capture, const ValueKey('play-pause'));
-    await waitIdle(controller);
-    await player.flushCommands();
-    final pause = await player.readPlaybackProperty('pause');
-    _check(
-      controller.playback?['playing'] == false &&
-          const ['yes', 'true'].contains(pause),
-      'Shared/native pause did not settle',
-    );
-    report['native_pause_property'] = pause;
-    // source_path is optional video, not the original audio. Keep the selected
-    // private source copy distinct from the decoded raw and playable clean WAV.
-    final selectedSource = phase == 'first'
-        ? (nativeApi.imports.single['payload'] as Map)['source_path'] as String
-        : (proof['first'] as Map)['selected_source_path'] as String;
-    report['selected_source_path'] = selectedSource;
-    final audio = File(
-      await File(controller.playback!['audio_path'] as String)
-          .resolveSymbolicLinks(),
-    );
-    _check(
-      _path(audio.path).startsWith('${_path(root.path)}/'),
-      'Playback must use owned media inside this private workspace',
-    );
-    final raw = File('${audio.parent.path}/raw.wav');
-    report['source_video_path'] = controller.playback!['source_path'];
-    report['media'] = {
-      for (final entry in {
-        'selected_source': File(selectedSource),
-        'raw_audio': raw,
-        'playback_audio': audio,
-      }.entries)
-        entry.key: {
-          'path': entry.value.path,
-          'sha256': await _sha(entry.value),
-          'bytes': await entry.value.length(),
-        },
-    };
-    _check(
-      (report['media'] as Map)['selected_source']['sha256'] ==
-          (report['inputs'] as Map)['audio']['sha256'],
-      'The GUI-owned original source copy changed bytes',
-    );
-    if (phase == 'reopen') {
-      _check(
-        jsonEncode(report['media']) ==
-            jsonEncode((proof['first'] as Map)['media']),
-        'Cold reopen changed media',
-      );
-    }
-    for (final mode in ['continuous', 'intensive']) {
-      await _mode(capture, controller, mode);
-    }
-    report['paused_playback'] = controller.playback;
-    await controller.flushPlaybackProgress();
-    await controller.refreshProcessing();
-    report['jobs_after'] = List.of(controller.processingJobs);
-    _check(
-      controller.processingJobs.length == 1 &&
-          controller.processingJobs.single['state'] == 'completed' &&
-          controller.queueDepth == 0 &&
-          (phase == 'first'
-              ? nativeApi.imports.length == 1
-              : nativeApi.imports.isEmpty),
-      'Playback/reopen must not admit processing work',
-    );
-    report['inference_requested'] = phase == 'first';
-    report['events'] = List.of(controller.events);
-    _check(
-      !await Directory('${root.path}/offline-alignment').exists(),
-      'This sample must not request CTC',
-    );
-    _check(
-      (report['errors'] as List).isEmpty,
-      'Flutter/player reported errors',
-    );
     code = 0;
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');
@@ -980,7 +1108,8 @@ Future<void> main() async {
         );
         report['sqlite_user_version'] = 20;
         report['speech_files_after'] = await _speechFiles(root);
-        if (phase == 'reopen') {
+        if (phase == 'crash-resume') _retainedRecoveryChunks(report);
+        if (phase == 'reopen' || phase == 'cancel-reopen') {
           _check(
             jsonEncode(report['speech_files_before']) ==
                 jsonEncode(report['speech_files_after']),
