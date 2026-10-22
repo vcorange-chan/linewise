@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Replace known WAL-reset-exposed bundled engine; no claim of this incident cause or data repair",
+  "versions": {
+    "before_sqlite": "3.46.0",
+    "shared_feature": "fallible_uint",
+    "sys": "0.37.0",
+    "before_sys": "0.30.1",
+    "sqlite": "3.51.3",
+    "rusqlite": "=0.39.0",
+    "before_rusqlite": "0.32.1",
+    "bundled_feature_boundary": "production storage and existing bootstrap dev"
+  },
+  "source_verification": "target/windows-sqlite-upgrade-20261022-01/dependency-source-verification.json",
+  "verification": {
+    "storage": 82,
+    "bootstrap_database": 26,
+    "execution": "target/windows-sqlite-upgrade-20261022-02/checks-execution.json",
+    "app_database": 36,
+    "storage_app_bootstrap_strict_clippy": 0,
+    "failed": 0
+  },
+  "extra_wal_regression": {
+    "command": "cargo test --offline --locked -j1 -p linewise-storage --test sqlite_wal_recovery -- --test-threads=1",
+    "meaningful_parent_checks": 2,
+    "proof": [
+      "Linked sqlite_version_number=3051003 and exact official source ID",
+      "Two connections perform PASSIVE checkpoints while child commits40 real raw/checkpoint pairs",
+      "Own child killed with an uncommitted transaction; cold reopen quick_check/foreign_keys clean,40 originals/hash/ResponsePersisted retained, pending insert absent"
+    ],
+    "strict_clippy_exit": 0,
+    "passed": 3,
+    "child_helper_tests": 1,
+    "actual_exit": 0,
+    "raw_output": "Actual exec result in this thread; no separately persisted stdout file"
+  },
+  "first_failure": "01 initial compile101: checked unsigned ToSql/FromSql moved behind fallible_uint; restored feature centrally, no39 business call-site rewrites",
+  "schema_changed": false,
+  "corrupt_user_database_repaired": false,
+  "new_package_built": false,
+  "installed": false,
+  "published": false,
+  "official_fix": "https://sqlite.org/releaselog/3_51_3.html",
+  "official_conditions": "https://sqlite.org/wal.html#the_wal_reset_bug"
+}

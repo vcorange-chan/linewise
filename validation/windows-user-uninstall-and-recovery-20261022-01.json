@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "user_request": "Uninstall current Windows Linewise",
+  "uninstall_actual_exit": 0,
+  "program_removed": true,
+  "registry_removed": true,
+  "uninstaller_removed_on_later_readback": true,
+  "our_shortcut_removed_on_later_readback": true,
+  "formal_process_remaining": 0,
+  "data_directory_preserved": true,
+  "database_and_settings_hashes_unchanged": true,
+  "source_models_ollama_untouched": true,
+  "private_uninstall_receipt": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/linewise-uninstall-20261022-01/receipt.json",
+  "sidecar_state_before_uninstall": "Formal app had already exited; no WAL/SHM existed at first uninstall preflight. Earlier frozen main/WAL/SHM evidence is retained separately",
+  "recovery": {
+    "recover_exit": 0,
+    "candidate_restore_allowed": false,
+    "unassigned_rows": 49,
+    "official_cli": "3.54.1",
+    "candidate_quick_check": "ok",
+    "private_review": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/installed-failure-recovery-20261022-01/RECOVERY-REVIEW.md",
+    "candidate_fk_violations": 8,
+    "original_frozen_hashes_unchanged": true,
+    "processing_jobs_recovered": 2,
+    "sql_import_exit": 0,
+    "course_related_tables": 0
+  },
+  "cause": "Missing pages confirmed, causal source unknown",
+  "request_resends": 0,
+  "user_database_replaced": false
+}

@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-22 SQLite已升修复版，设置引导/红字与开发路径修复完成，仍未出新整包。** 精确rusqlite0.39/sys0.37/SQLite3.51.3，fallible_uint保留旧转换，144定向/三包strict过；另真实双连接checkpoint+私子进程中断/40原件核对及链接版本通过。Ark移除过期模型表、Claude兼容预设/分页、自由modelID、失败未验红字；provider13/UI24与strict/analyze过。75秒旧工具真受理后因slash字符串断言退出2，无推理/取消/恢复证明，修canonical后开发6项过，需新AOT/新根实跑；旧证据保留，#20/#63不勾。见本轮sqlite-runtime-upgrade、settings-provider-guidance、gpu-recovery-path-driver收条，60/65不加。
+
+- **2026-10-22 用户要求卸载当前Windows已完成，未清资料。** 自带uninstaller0，后读主程序/登记/卸载器及本轮旧shortcut均移除，无重启；DB/settings哈希同，源码/模型/Ollama未动。卸载预检时正式App已退出且原WAL/SHM已不存在；早前封存完整三件仍保留。官方CLI私副本recover0得到2任务但无课程、8FK缺父、49孤立，不能替换正式库或授权重发；缺页原因未知。见windows-user-uninstall-and-recovery-20261022-01.json。下一包前须同步已发布日志/友好空听写及worker诊断，当前独立树尚缺这两项主线生产批次，不能回归掉已交付能力。
 - **2026-10-22 本地坏库诊断已修源码，数据尚未恢复。** SQLite原生DatabaseCorrupt/NotADatabase→固定标记→队列storage.database_corrupt，界面明确本地资料无法读取；不再把已知坏页归为服务配置。真实坏库4+耐久3+投影5、两crate严格检查及22界面场景/分析均过，未改schema/依赖或安装，不宣告缺页修复。见validation/windows-sqlite-corruption-diagnostics-20261022-01.json。安装器自选目录/卸载入口已用原78c固定payload编译1.0.0.2，58文件SHA不变；仅新shell，不含本次新代码、未安装/发布。当前旧安装另补开始菜单正常卸载快捷方式，未执行卸载；见对应installer收条。
 - **2026-10-22 安装版制课失败：已只读确认正式库缺页，尚未修复。** 用户日志的旧45000081不是新上传证明；今晚任务9未知结果后停止，任务10在stage为空时失败。原库schema19与稳定私副本均quick_check损坏，main79页/WAL宣称930页，必需旧页缺失；main-only几乎空不可作为恢复。保留main/WAL/SHM，不重发、不清库、不更新安装。SQLite3.46.0落在官方旧WAL-reset风险范围，但无本机因果证据，不归因；依赖评估和私副本恢复另行推进。见validation/windows-installed-failure-triage-20261022-01.md。此现场故障未因以往60/65而关闭。
 

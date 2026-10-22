@@ -28,7 +28,7 @@ linewise-storage.workspace = true
 futures = "0.3"
 async-trait.workspace = true
 serde_json.workspace = true
-rusqlite = { version = "0.32.1", features = ["bundled"] }
+rusqlite = { workspace = true, features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 linewise-windows-process = { workspace = true, optional = true }
