@@ -59,7 +59,9 @@ if ($IncludeLocalModels) {
         if (!$nvccCommand) { throw 'Provide CudaToolkitRoot for the CUDA-only Whisper worker.' }
         $CudaToolkitRoot = Split-Path (Split-Path $nvccCommand.Source -Parent) -Parent
     }
-    $cudaRoot = (Resolve-Path -LiteralPath $CudaToolkitRoot).ProviderPath
+    # CMake compares its generator toolset string literally when reusing a cache.
+    # Keep the same slash form as the reviewed CUDA build directory.
+    $cudaRoot = (Resolve-Path -LiteralPath $CudaToolkitRoot).ProviderPath.Replace('\', '/')
     $nvcc = Existing-File (Join-Path $cudaRoot 'bin/nvcc.exe') 'CUDA compiler'
     $cudaVersionOutput = (& $nvcc '--version') -join "`n"
     if ($LASTEXITCODE -ne 0) { throw 'Could not identify the installed CUDA compiler.' }
