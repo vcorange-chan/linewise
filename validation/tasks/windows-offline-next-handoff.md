@@ -10,7 +10,7 @@ Read this file first. Do not reread historical DEVELOPMENT/PROGRESS logs unless 
 - Native Whisper -> shared Rust English sentence boundaries -> reuse reliable timing or wav2vec2/CTC alignment -> existing media/save/playback. Do not treat subtitle/chunk boundaries as complete sentences or split a complete long sentence by the legacy length threshold.
 - Diagnose natural CTC failure first; integrate local segmentation after attribution/evidence is available. Parallel preparation of pure functions/build adapters is allowed.
 - Keep current master and published 78c4d861 packages/installations unchanged. No merge back, no release upload, no formal user DB or credentials.
-- Weekly quota: STOP NEW WORK when remaining reaches25%. Reserve closing room at remaining28%: stop delegates/model/build starts, finish/cancel owned work safely, write this concise handoff and Git commit. Check shared weekly window10080 each batch. Initial used47%, remaining53%; later read used48%, remaining52%. Never redeem reset credits automatically.
+- Latest user instruction (2026-10-22): continue full work; previous remaining25% stop/reserve28% rule is cancelled. Never redeem resets automatically.
 
 ## Architecture decisions already answered
 
@@ -65,3 +65,14 @@ Update this file after each verified batch: commit, exact commands/results, curr
 - Historical oldPython reference also failed same original natural WAV/TXT (validation/natural-text-fallback-20261018-01.json); root cause stillUNKNOWN. Original model/input caches absent; recovering exact source or explicitly new natural comparison required.
 - GPU source controls12passed and object compile0; CUDA link/probe not yet passed. Delegate owns single heavy build window now; do not run other heavy build/model simultaneously.
 - Quota last read48%used/52%remaining. Next: persist specific CTC numeric diagnostics and developer-replay emissions, restore assets, then one controlled diagnostic when resources allow. No production local segmentation until CTC attribution has evidence.
+
+## GPU build and actual short-model batch (2026-10-22)
+
+- Final CUDA worker linked0, positive GPU probe0 and masked-device probe3; exact compiled-source/binary/dependency hashes verified. No full CUDA rebuild needed.
+- Actual base-q5_1 59,707,625B + new natural20.16s input:4.125s/exit0,5 cues/36 accepted words; one cue rejected word timing retained in raw. Not full word-timing/course/GUI acceptance.
+- Masked GPU actual load:exit3,zero ACK/raw; no CPU fallback. Scope is RTX4060/sm89, not all GPU vendors.
+- Receipts:validation/native-cuda-worker-build-20261022-01.json and native-cuda-worker-real-short-20261022-01.json. Developer runner:validation/tasks/run-windows-cuda-worker-short.ps1.
+- Assets restored under target/offline-assets-20261022-01. Whisper59.7MB, official CTC377.7MB, locked ORT DLL SHA013017fa…; private developer ONNX/protobuf only, no user/global Python dependency.
+- User explicitly approved this serial low-memory short experiment. CUDA conversion produced target/ctc-export-20261022-01/english-ls960.onnx SHA00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952 (new identity, not historical ONNX).
+- CTC new natural input diagnostic33s/exit0 captured2 emission windows; exact reject is word0,Anyways,confidence0.22224864<0.5,positive2–222ms. Root compares decoder against original reference before attribution. Old MP3/WAV absent:current MP4 audio is a new comparison, original253B target text exactSHA4305f849… . No threshold changed.
+- Next:reference decoder replay over captured emissions; finish GPU identity and explicit cloud-free app tail; only then activate explicit offline route. Main/released install untouched.

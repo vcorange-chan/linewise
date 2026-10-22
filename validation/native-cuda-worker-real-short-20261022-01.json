@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "recorded_at": "2026-10-22T09:06:53.2096845Z",
+  "status": "real_windows_cuda_worker_short_inference_and_no_device_load_control_passed",
+  "branch": "codex/native-integration-20261020",
+  "build_receipt": "validation/native-cuda-worker-build-20261022-01.json",
+  "vendor_pin": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+  "source_identity": [
+    {
+      "path": "crates/linewise-media/native-whisper/CMakeLists.txt",
+      "bytes": 2500,
+      "sha256": "c41b355ca0e7e27247bb07d27ee2b5595fe40201936d7d8a9ea76c2b05cc2015"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/worker.cpp",
+      "bytes": 9258,
+      "sha256": "250dafec2307ee905e69a9cf89c60c94fc87ab3cb542fa5bc658b4f746de4628"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/shared_engine.hpp",
+      "bytes": 12861,
+      "sha256": "9105ef335452b565da15312c137f417e1e1e5b0232bc7a0bedf601e17f7a40d4"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/gpu_backend.hpp",
+      "bytes": 1287,
+      "sha256": "3fef1d39903eba1aa1b47ab30fab6fc331c45f07d56d446cf72186bb9af0fa49"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "bytes": 13764,
+      "sha256": "6e5ca5d1dac2a3f787b904d92b458620796348dc329e3e314a5387774d83964f"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "bytes": 2491,
+      "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/tests/gpu_backend.cpp",
+      "bytes": 2168,
+      "sha256": "fa64d8bd9275593e101db7a2839bc288c468080470dd5627f0a95f864e3bf231"
+    },
+    {
+      "path": "scripts/prepare-windows-native.ps1",
+      "bytes": 10806,
+      "sha256": "57082573c524593f7e82cbb3fa171f2d4185e340e623ffadc2080411bdafcc08"
+    },
+    {
+      "path": "scripts/build-geek-release.ps1",
+      "bytes": 14350,
+      "sha256": "0aeed3af860a55a869c5ff4f399b50fc82b3c240a3908f817906bd5130f59eba"
+    },
+    {
+      "path": "validation/tasks/run-windows-cuda-worker-short.ps1",
+      "bytes": 11714,
+      "sha256": "9d19d6703496f8735054bec2a6804455bbf0f1c27e324d4599ecb623486b81b1"
+    }
+  ],
+  "build_inputs_still_match": true,
+  "linked_worker_still_matches": true,
+  "packaged_cuda_dependencies_and_notice_still_match": true,
+  "input_identity": [
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261022-01\\Release\\linewise-whisper-worker.exe",
+      "bytes": 39360000,
+      "sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\ggml-base-q5_1.bin",
+      "bytes": 59707625,
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-natural-diagnostic-20261022-01\\input\\audio.wav",
+      "bytes": 645198,
+      "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf"
+    }
+  ],
+  "commands": [
+    "& ./validation/tasks/run-windows-cuda-worker-short.ps1 -Worker ./target/native-cuda-worker-20261022-01/Release/linewise-whisper-worker.exe -Model ./target/offline-assets-20261022-01/ggml-base-q5_1.bin -Audio ./target/ctc-natural-diagnostic-20261022-01/input/audio.wav -OutputDirectory ./target/native-cuda-real-short-20261022-01 -AllowLowMemory -TimeoutSeconds 120",
+    "& ./validation/tasks/run-windows-cuda-worker-short.ps1 -Worker ./target/native-cuda-worker-20261022-01/Release/linewise-whisper-worker.exe -Model ./target/offline-assets-20261022-01/ggml-base-q5_1.bin -Audio ./target/ctc-natural-diagnostic-20261022-01/input/audio.wav -OutputDirectory ./target/native-cuda-real-short-negative-20261022-01 -AllowLowMemory -NoDevice -TimeoutSeconds 30"
+  ],
+  "authorization": "Explicit one-run low-memory exception for short natural sample, serial with CTC conversion/diagnostic. Root released this GPU window after both worker processes exited.",
+  "positive": {
+    "schema_version": 1,
+    "case": "positive-real-model",
+    "passed": true,
+    "started_utc": "2026-10-22T09:02:35.0916232Z",
+    "ended_utc": "2026-10-22T09:02:39.2217089Z",
+    "elapsed_seconds": 4.1253328,
+    "owned_pid": 27492,
+    "actual_exit": 0,
+    "finished_before_timeout": true,
+    "owned_process_exited": true,
+    "input_identities_unchanged": true,
+    "audio_seconds": 20.16,
+    "sample_rate": 16000,
+    "channels": 1,
+    "frames": 322560,
+    "low_memory_one_run_exception": true,
+    "free_physical_before_bytes": 2467196928,
+    "observed_min_free_physical_bytes": 1909264384.0,
+    "observed_max_tree_working_bytes": 353579008.0,
+    "observed_max_tree_private_bytes": 1249406976.0,
+    "memory_samples": 2,
+    "gpu_samples": 2,
+    "gpu_scope": "Global device memory/utilization samples; unrelated desktop GPU work may contribute",
+    "child_path": "System32 only",
+    "system_environment_modified": false,
+    "cuda_mask": "inherited",
+    "ack_count": 2,
+    "ack_contract_matched": true,
+    "published_raw": true,
+    "response_sha256_matched": true,
+    "backend": "cuda",
+    "backend_policy": "cuda-required-v1",
+    "segment_count": 5,
+    "word_count": 36,
+    "word_evidence": {
+      "candidate_words": 42,
+      "rejected_segments": 1,
+      "overlaps": 1,
+      "invalid_intervals": 2,
+      "out_of_bounds": 1,
+      "invalid_probabilities": 0,
+      "invalid_utf8_words": 0,
+      "text_mismatches": 0,
+      "first_failure_code": "non_positive_interval",
+      "first_failure_segment": 2,
+      "minimum_start_ms": -1,
+      "maximum_end_ms": 20030
+    },
+    "model_inference": true,
+    "formal_db_modified": false,
+    "cloud_requests": 0,
+    "gui_or_installation_acceptance": false,
+    "run_error": null,
+    "process_reported_peak_working_bytes": 509558784,
+    "receipt_correction": "Initial OrderedDictionary aggregation returned null for three summary memory fields; recomputed from unchanged raw memory.json. No model rerun. Initial summary preserved."
+  },
+  "no_device_load": {
+    "schema_version": 1,
+    "case": "no-device-load",
+    "passed": true,
+    "started_utc": "2026-10-22T09:03:12.1680198Z",
+    "ended_utc": "2026-10-22T09:03:14.2091161Z",
+    "elapsed_seconds": 2.0376354,
+    "owned_pid": 5444,
+    "actual_exit": 3,
+    "finished_before_timeout": true,
+    "owned_process_exited": true,
+    "input_identities_unchanged": true,
+    "audio_seconds": 20.16,
+    "sample_rate": 16000,
+    "channels": 1,
+    "frames": 322560,
+    "low_memory_one_run_exception": true,
+    "free_physical_before_bytes": 2300055552,
+    "observed_min_free_physical_bytes": 1841172480.0,
+    "observed_max_tree_working_bytes": 201244672.0,
+    "observed_max_tree_private_bytes": 277716992.0,
+    "memory_samples": 1,
+    "gpu_samples": 1,
+    "gpu_scope": "Global device memory/utilization samples; unrelated desktop GPU work may contribute",
+    "child_path": "System32 only",
+    "system_environment_modified": false,
+    "cuda_mask": "owned process CUDA_VISIBLE_DEVICES=-1",
+    "ack_count": 0,
+    "ack_contract_matched": false,
+    "published_raw": false,
+    "response_sha256_matched": false,
+    "backend": null,
+    "backend_policy": null,
+    "segment_count": 0,
+    "word_count": 0,
+    "word_evidence": null,
+    "model_inference": false,
+    "formal_db_modified": false,
+    "cloud_requests": 0,
+    "gui_or_installation_acceptance": false,
+    "run_error": null
+  },
+  "raw_evidence": [
+    {
+      "path": "target/native-cuda-real-short-20261022-01/request.jsonl",
+      "bytes": 998,
+      "sha256": "47575e90f9b073c466892c36fd482dd10f9b091761daa2509c6b6839f5ab33f5"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/stdout.jsonl",
+      "bytes": 438,
+      "sha256": "f1afead5cb37523efcd38b18726abe1ee6d5858de4809ed5ec20e546867f03e5"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/chunk-000000.json",
+      "bytes": 3920,
+      "sha256": "f8dc9362daea37336cb734a16d97507110e8649f34b5186b0f9cfa6154ab345e"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/memory.json",
+      "bytes": 374,
+      "sha256": "155251bb61e9adcfb92fc3c1cebcb68b157d52cc05a654084a3c4b041243f5de"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/gpu.json",
+      "bytes": 202,
+      "sha256": "d9e4bbdc1156c9cf4fa31af92992354c80ffaa6defa37cc7d7ca7a58efb857e3"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/inputs-before.json",
+      "bytes": 728,
+      "sha256": "a8b50fced1db41aabaf7992f10322fc398f301c8c3d13104ebe722d8ddbc9dad"
+    },
+    {
+      "path": "target/native-cuda-real-short-20261022-01/inputs-after.json",
+      "bytes": 728,
+      "sha256": "a8b50fced1db41aabaf7992f10322fc398f301c8c3d13104ebe722d8ddbc9dad"
+    },
+    {
+      "path": "target/native-cuda-real-short-negative-20261022-01/request.jsonl",
+      "bytes": 1007,
+      "sha256": "ef451181c5e259b06b7e31907750ed4701965334afb8b08db79a2aa240e87060"
+    },
+    {
+      "path": "target/native-cuda-real-short-negative-20261022-01/stdout.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/native-cuda-real-short-negative-20261022-01/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/native-cuda-real-short-negative-20261022-01/memory.json",
+      "bytes": 187,
+      "sha256": "510314bcde6f4a6d80c9ea68b654fc82b4c0c98d136b62308f6316ecab5937b1"
+    },
+    {
+      "path": "target/native-cuda-real-short-negative-20261022-01/gpu.json",
+      "bytes": 102,
+      "sha256": "ac24bcd9041d0ae278af52ea6826cd023b6121efd3127c805967098b1ca189bc"
+    }
+  ],
+  "word_timing_review": {
+    "segments": 5,
+    "preserved_valid_words": 36,
+    "preserved_word_interval_probability_and_join_errors": 0,
+    "empty_word_segment_indices": [
+      2
+    ],
+    "candidate_words": 42,
+    "rejected_segments": 1,
+    "all_segment_text_retained_in_raw": true,
+    "complete_word_timing_acceptance": false,
+    "ctc_alignment_required": true
+  },
+  "no_silent_cpu_fallback_review": {
+    "result": "Required GPU initialization is fail closed before load ACK and first inference; actual no-device load exited3 without ACK/raw.",
+    "configure": "Windows CMake forces GGML_CUDA, GGML_STATIC and LINEWISE_WINDOWS_CUDA_REQUIRED; missing ggml-cuda is fatal.",
+    "admission": "configure_cuda_context rejects zero/negative CUDA device count; forces use_gpu true, device0, flash_attn false.",
+    "context": "Pinned whisper.cpp logs using CUDA0 before init and logs failed/no GPU on failure. Exact selected and no-failure evidence is required after nonnull initialized context.",
+    "inference": "Shared infer_chunk makes one whisper_full call and throws on nonzero status; worker catches and exits3. No CPU context retry branch exists.",
+    "cpu_support_backend_present_by_upstream_design": true,
+    "every_operator_runs_on_gpu_claimed": false,
+    "pinned_upstream_evidence": [
+      "target/vendor/whisper.cpp/src/whisper.cpp:1302",
+      "target/vendor/whisper.cpp/src/whisper.cpp:1341",
+      "target/vendor/whisper.cpp/src/whisper.cpp:3454"
+    ],
+    "exact_log_matching_is_pin_coupled": true,
+    "cpu_worker_cannot_self_attest": "Rust GPU runtime probe guard is separately owned by gpu_identity; it must verify the stable --probe-gpu contract before dispatch."
+  },
+  "dependency_review": {
+    "worker_normal_imports": [
+      "bcrypt.dll",
+      "cublas64_13.dll",
+      "KERNEL32.dll",
+      "ADVAPI32.dll"
+    ],
+    "worker_delay_imports": [],
+    "cuda_dlls": [
+      "cublas64_13.dll",
+      "cublasLt64_13.dll"
+    ],
+    "adjacent_dlls_with_child_path_system32_passed": true,
+    "static_cudart_verified_in_vendor_recipe": true,
+    "full_packaged_application_verified": false,
+    "computed_LoadLibrary_paths_fully_enumerated": false
+  },
+  "narrow_controls": {
+    "existing_gpu_control_binary_rerun_cases": 12,
+    "existing_gpu_control_binary_rerun_failed": 0,
+    "current_test_source_matches_prior_12_case_receipt": true,
+    "powershell_parse_errors": 0,
+    "owned_diff_check_exit": 0,
+    "vendor_tracked_changes": 0,
+    "cuda_rebuild_performed": false,
+    "model_rerun_after_receipt_correction": false
+  },
+  "script_revision_note": "Final developer script improves ACK execution identity and error checks and fixes OrderedDictionary aggregate enumeration after the first run; saved ACKs separately matched unchanged request identities. Script parses, no further model inference was performed. Cleanup also collects async stdout/stderr after exceptions before disposing the owned process.",
+  "limits": [
+    "Short 20.16s worker check is not long-course, app orchestration, GUI, installer or installation acceptance.",
+    "One segment failed word-evidence validation; its unchanged text remains in raw and requires CTC.",
+    "Runtime CUDA policy proves required backend initialization; upstream keeps CPU support operations.",
+    "Only initial RTX4060 sm89/CUDA13.4 candidate tested; no all-GPU support claim.",
+    "Memory/GPU samples are sparse; process-reported peak working set is retained. GPU measurements are global and may include unrelated desktop work."
+  ],
+  "cloud_requests": 0,
+  "formal_db_modified": false,
+  "master_or_published_package_modified": false,
+  "gui_or_installation_acceptance": false,
+  "committed": false
+}

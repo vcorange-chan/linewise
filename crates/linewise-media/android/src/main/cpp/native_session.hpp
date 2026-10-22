@@ -164,10 +164,20 @@ public:
         model_load_attempted = true;
         if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
         AllocationCapture capture;
-        auto configuration = whisper_context_default_params(); configuration.use_gpu = false; configuration.flash_attn = false;
+        auto configuration = whisper_context_default_params();
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        configure_cuda_context(configuration, ggml_backend_cuda_get_device_count());
+#else
+        configuration.use_gpu = false; configuration.flash_attn = false;
+#endif
         context.reset(whisper_init_from_file_with_params(model.c_str(), configuration));
         allocations = capture.values;
         if (!context) throw std::runtime_error("Local model could not be loaded");
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        // Upstream can keep only its CPU backend after a CUDA init failure.
+        // Refuse that initialized context rather than beginning slow inference.
+        capture.cuda_evidence.require_initialized();
+#endif
         if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
     }
     std::string next(uint64_t start_frame, uint64_t end_frame) {
@@ -202,7 +212,11 @@ public:
             ",\"word_evidence\":" + output.evidence.json() +
             ",\"initial_allocated_mb\":" + session_allocation_json(allocations) +
             ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) +
-            ",\"context_policy\":\"independent\",\"engine\":\"whisper.cpp-1.9.5\"}}";
+            ",\"context_policy\":\"independent\",\"engine\":\"whisper.cpp-1.9.5\""
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+            ",\"backend\":\"cuda\",\"backend_policy\":\"cuda-required-v1\""
+#endif
+            "}}";
         expected_start = end_frame; failed_call = false;
         return raw;
     }

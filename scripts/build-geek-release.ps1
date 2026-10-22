@@ -9,6 +9,8 @@ param(
     [string]$WhisperSourceDir,
     [string]$NativeBuildDir,
     [string]$OnnxRuntime,
+    [string]$CudaToolkitRoot,
+    [string]$CudaArchitectures = '89',
     [string]$FFmpeg,
     [string]$FFprobe,
     [string]$VCRuntimeDirectory,
@@ -125,7 +127,7 @@ try {
             $nativeJson = & (Join-Path $PSScriptRoot 'prepare-windows-native.ps1') -ReleaseDir $release `
                 -WhisperSourceDir $WhisperSourceDir -NativeBuildDir $NativeBuildDir -OnnxRuntime $OnnxRuntime `
                 -FFmpeg $FFmpeg -FFprobe $FFprobe -VCRuntimeDirectory $VCRuntimeDirectory -CMake $CMake `
-                -IncludeLocalModels:$IncludeLocalModels
+                -IncludeLocalModels:$IncludeLocalModels -CudaToolkitRoot $CudaToolkitRoot -CudaArchitectures $CudaArchitectures
             $windowsNative = ($nativeJson -join "`n") | ConvertFrom-Json
             # Helper/tools and any explicitly included model runtime enter the
             # same recursive x64 PE and Debug-CRT gate as Flutter files.

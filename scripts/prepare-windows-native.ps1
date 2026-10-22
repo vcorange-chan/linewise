@@ -7,6 +7,8 @@ param(
     [string]$WhisperSourceDir,
     [string]$NativeBuildDir,
     [string]$OnnxRuntime,
+    [string]$CudaToolkitRoot,
+    [string]$CudaArchitectures = '89',
     [Parameter(Mandatory = $true)][string]$FFmpeg,
     [Parameter(Mandatory = $true)][string]$FFprobe,
     [string]$VCRuntimeDirectory,
@@ -38,6 +40,8 @@ $nativeSources = @()
 $sourceIdentity = [ordered]@{}
 $ortVersion = $null
 $ortIdentity = $null
+$cudaIdentity = $null
+$cudaCopies = [ordered]@{}
 if ($IncludeLocalModels) {
     if (!$WhisperSourceDir -or !$NativeBuildDir -or !$OnnxRuntime -or !$VCRuntimeDirectory) {
         throw 'IncludeLocalModels requires WhisperSourceDir, NativeBuildDir, OnnxRuntime and VCRuntimeDirectory.'
@@ -48,6 +52,36 @@ if ($IncludeLocalModels) {
     if ($LASTEXITCODE -ne 0 -or $vendorHead.Trim() -ne $pin) { throw 'Whisper source differs from the fixed reviewed pin.' }
     $vendorChanges = @(& git -C $vendor status --porcelain --untracked-files=no)
     if ($LASTEXITCODE -ne 0 -or $vendorChanges.Count -ne 0) { throw 'Whisper tracked sources must match the fixed pin exactly.' }
+    # CUDA is a developer/build dependency only. The two cuBLAS DLLs and
+    # their license travel with the candidate; users need only a GPU driver.
+    if (!$CudaToolkitRoot) {
+        $nvccCommand = Get-Command nvcc -ErrorAction SilentlyContinue
+        if (!$nvccCommand) { throw 'Provide CudaToolkitRoot for the CUDA-only Whisper worker.' }
+        $CudaToolkitRoot = Split-Path (Split-Path $nvccCommand.Source -Parent) -Parent
+    }
+    $cudaRoot = (Resolve-Path -LiteralPath $CudaToolkitRoot).ProviderPath
+    $nvcc = Existing-File (Join-Path $cudaRoot 'bin/nvcc.exe') 'CUDA compiler'
+    $cudaVersionOutput = (& $nvcc '--version') -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not identify the installed CUDA compiler.' }
+    $cudaVersion = [regex]::Match($cudaVersionOutput, 'release\s+(\d+)\.(\d+)')
+    if (!$cudaVersion.Success) { throw 'CUDA compiler did not identify its release.' }
+    $cudaMajor = $cudaVersion.Groups[1].Value
+    $cudaBin = Join-Path $cudaRoot 'bin/x64'
+    if (!(Test-Path -LiteralPath $cudaBin -PathType Container)) { $cudaBin = Join-Path $cudaRoot 'bin' }
+    foreach ($name in @("cublas64_$cudaMajor.dll", "cublasLt64_$cudaMajor.dll")) {
+        $cudaCopies[$name] = Existing-File (Join-Path $cudaBin $name) "CUDA runtime $name"
+    }
+    $cudaCopies['notices/cuda/EULA.txt'] = Existing-File (Join-Path $cudaRoot 'EULA.txt') 'CUDA redistribution license'
+    $cudaIdentity = [ordered]@{
+        backend_policy = 'cuda-required-v1'
+        toolkit_release = $cudaVersion.Value
+        compiler = Identity $nvcc
+        architectures = $CudaArchitectures
+        cudart_linkage = 'static'
+        cublas_linkage = 'packaged dynamic libraries; verify final PE imports'
+        driver_bundled = $false
+        model_inference_verified = $false
+    }
     $ort = Existing-File $OnnxRuntime 'ONNX Runtime 1.22.0 DLL'
     $crtRoot = (Resolve-Path -LiteralPath $VCRuntimeDirectory).ProviderPath
     $crtNames = @('MSVCP140.dll', 'MSVCP140_1.dll', 'VCRUNTIME140.dll', 'VCRUNTIME140_1.dll')
@@ -62,6 +96,7 @@ if ($IncludeLocalModels) {
     $nativeSources = @('crates/linewise-media/native-whisper/CMakeLists.txt',
         'crates/linewise-media/native-whisper/worker.cpp',
         'crates/linewise-media/native-whisper/shared_engine.hpp',
+        'crates/linewise-media/native-whisper/gpu_backend.hpp',
         'crates/linewise-media/android/src/main/cpp/native_session.hpp',
         'crates/linewise-media/android/src/main/cpp/native_response.hpp')
     $sourceIdentity = [ordered]@{}
@@ -72,7 +107,8 @@ Push-Location $repo
 try {
     if ($IncludeLocalModels) {
         Invoke-NativeChecked $CMake @('-S', (Join-Path $repo 'crates/linewise-media/native-whisper'), '-B', $build,
-            '-G', 'Visual Studio 17 2022', '-A', 'x64', "-DWHISPER_SOURCE_DIR=$vendor", '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
+            '-G', 'Visual Studio 17 2022', '-A', 'x64', '-T', "cuda=$cudaRoot", "-DWHISPER_SOURCE_DIR=$vendor",
+            "-DCUDAToolkit_ROOT=$cudaRoot", "-DLINEWISE_CUDA_ARCHITECTURES=$CudaArchitectures", '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
         Invoke-NativeChecked $CMake @('--build', $build, '--config', 'Release', '--target', 'linewise-whisper-worker', '--', '/m:1')
     }
     $oldFlags = $env:RUSTFLAGS
@@ -96,6 +132,7 @@ $copies = [ordered]@{
 }
 if ($IncludeLocalModels) {
     $copies['linewise-whisper-worker.exe'] = $worker
+    foreach ($name in $cudaCopies.Keys) { $copies[$name] = $cudaCopies[$name] }
     $copies['onnxruntime.dll'] = $ort
     $copies['notices/linewise-media/whisper.cpp-LICENSE.txt'] = $whisperNotice
     $copies['notices/onnxruntime-1.22.0/LICENSE.txt'] = $ortLicense
@@ -127,7 +164,8 @@ $result = [ordered]@{
     schema_version = 1
     local_models_prepared = [bool]$IncludeLocalModels
     whisper_commit = if ($IncludeLocalModels) { $pin } else { $null }
-    whisper_device = if ($IncludeLocalModels) { 'cpu' } else { $null }
+    whisper_device = if ($IncludeLocalModels) { 'cuda-required' } else { $null }
+    whisper_cuda = $cudaIdentity
     whisper_msvc_runtime = if ($IncludeLocalModels) { 'MultiThreaded' } else { $null }
     setup_rust_target = 'x86_64-pc-windows-msvc'
     setup_crt_static = $true
