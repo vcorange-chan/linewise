@@ -9,6 +9,7 @@ use crate::{
 use linewise_app::{
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
+    offline_audio::OfflineAudioMode,
     preparation::PrepareCourseRequest,
     App, AppError,
 };
@@ -123,6 +124,24 @@ impl ProcessingCommand {
             Self::Prepare { .. } => ProcessingOperation::Prepare,
         }
     }
+    /// One local identity for admission, file acceptance and execution. Merely
+    /// constructing the trusted adapter computes identity without any probe or
+    /// model execution; cloud/text configuration is not consulted.
+    fn offline_identity(&self) -> Result<Option<String>, String> {
+        let config = match self {
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
+                if config.runtime
+                    == Some(crate::speech::WhisperRuntime::WhisperCppCudaOfflineV1) =>
+            {
+                config
+            }
+            _ => return Ok(None),
+        };
+        let provider = crate::speech::whisper_provider(config.clone())?;
+        Ok(Some(
+            OfflineAudioMode::EnglishSentencesV1.processing_identity(provider.identity()),
+        ))
+    }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
         let payload: Payload =
@@ -224,19 +243,25 @@ impl QueueIngress {
         let previous_payload = existing
             .as_ref()
             .and_then(|job| ProcessingCommand::decode(job).ok());
-        let previous_cloud = previous_payload.as_ref().and_then(|payload| {
-            match (
-                &payload.file_speech,
-                ProcessingServiceScope::for_operation(command.operation()),
-            ) {
-                (
-                    Some(FileSpeechBinding::Cloud { identity }),
-                    ProcessingServiceScope::FileSpeech,
-                ) => Some(identity),
-                _ => None,
-            }
-        });
-        let service_identity = if let Some(identity) = previous_cloud {
+        let offline_identity = command.offline_identity()?;
+        let previous_cloud = previous_payload
+            .as_ref()
+            .and_then(|payload| {
+                match (
+                    &payload.file_speech,
+                    ProcessingServiceScope::for_operation(command.operation()),
+                ) {
+                    (
+                        Some(FileSpeechBinding::Cloud { identity }),
+                        ProcessingServiceScope::FileSpeech,
+                    ) => Some(identity),
+                    _ => None,
+                }
+            })
+            .filter(|_| offline_identity.is_none());
+        let service_identity = if let Some(identity) = &offline_identity {
+            identity.as_str()
+        } else if let Some(identity) = previous_cloud {
             self.file_speech_versions
                 .get(identity)
                 .ok_or("queue request UUID conflicts with its original command or service")?
@@ -253,10 +278,11 @@ impl QueueIngress {
         }
         // Legacy admissions keep their original payload bytes. New admissions
         // resolve the route once; processing reads only the saved binding.
-        let legacy = existing.as_ref().is_some_and(|old| {
-            serde_json::from_slice::<Payload>(&old.command.payload)
-                .is_ok_and(|payload| payload.file_speech.is_none())
-        });
+        let legacy = offline_identity.is_none()
+            && existing.as_ref().is_some_and(|old| {
+                serde_json::from_slice::<Payload>(&old.command.payload)
+                    .is_ok_and(|payload| payload.file_speech.is_none())
+            });
         let file_speech = if legacy {
             None
         } else if previous_cloud.is_some() {
@@ -335,10 +361,12 @@ impl QueueIngress {
         let local_identity = match command {
             ProcessingCommand::AudioSource { config, .. }
             | ProcessingCommand::AudioPcm { config, .. } => {
-                if let Some(identity) = &self.file_speech_identity {
-                    return Ok(Some(FileSpeechBinding::Cloud {
-                        identity: identity.clone(),
-                    }));
+                if command.offline_identity()?.is_none() {
+                    if let Some(identity) = &self.file_speech_identity {
+                        return Ok(Some(FileSpeechBinding::Cloud {
+                            identity: identity.clone(),
+                        }));
+                    }
                 }
                 crate::speech::whisper_provider(config.clone())
                     .map_err(|_| "speech.file_not_configured: select a cloud service or configure local Whisper")?
@@ -375,8 +403,11 @@ impl QueueIngress {
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
         let reader = self.files.clone();
-        let identity = ProcessingServiceScope::for_operation(command.operation())
-            .identity(&self.text_service_identity, &self.service_identity);
+        let offline_identity = command.offline_identity()?;
+        let identity = offline_identity.as_deref().unwrap_or_else(|| {
+            ProcessingServiceScope::for_operation(command.operation())
+                .identity(&self.text_service_identity, &self.service_identity)
+        });
         let value = match command {
             ProcessingCommand::SubtitleMedia { request, config }
             | ProcessingCommand::NativeSubtitleMedia { request, config } => accept_with_reader(
@@ -711,21 +742,36 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
+        let offline_identity = match payload.command.offline_identity() {
+            Ok(identity) => identity,
+            Err(_) => return self.manual(&job, "invalid_payload"),
+        };
+        if offline_identity.is_some()
+            && !matches!(
+                &payload.file_speech,
+                Some(FileSpeechBinding::LocalWhisper { .. })
+            )
+        {
+            return self.manual(&job, "invalid_payload");
+        }
         let mut historical_context = match (
             &payload.file_speech,
             ProcessingServiceScope::for_operation(payload.command.operation()),
         ) {
             (Some(FileSpeechBinding::Cloud { identity }), ProcessingServiceScope::FileSpeech)
-                if app
-                    .configured_file_speech()
-                    .is_some_and(|provider| provider.identity() != identity) =>
+                if offline_identity.is_none()
+                    && app
+                        .configured_file_speech()
+                        .is_some_and(|provider| provider.identity() != identity) =>
             {
                 app.file_speech_execution_context(identity)
             }
             _ => None,
         };
         let app = historical_context.as_mut().unwrap_or(app);
-        let expected_identity = app.processing_identity_for(payload.command.operation());
+        let expected_identity = offline_identity
+            .as_deref()
+            .unwrap_or_else(|| app.processing_identity_for(payload.command.operation()));
         if expected_identity != job.command.service_identity {
             return self.manual(&job, "service_context_changed");
         }
@@ -838,6 +884,18 @@ impl ProcessingWorker {
     }
 }
 
+fn cuda_probe_failure_code(detail: &str) -> Option<&'static str> {
+    match detail {
+        "native.cuda_probe_response_invalid" => Some("native.cuda_probe_response_invalid"),
+        "native.cuda_worker_unsupported" => Some("native.cuda_worker_unsupported"),
+        "native.cuda_unavailable" => Some("native.cuda_unavailable"),
+        "native.cuda_probe_failed" => Some("native.cuda_probe_failed"),
+        "native.cuda_probe_timeout" => Some("native.cuda_probe_timeout"),
+        "native.cuda_worker_unavailable" => Some("native.cuda_worker_unavailable"),
+        "native.cuda_probe_io_failed" => Some("native.cuda_probe_io_failed"),
+        _ => None,
+    }
+}
 fn app_failure(error: AppError) -> JobFailure {
     let (error, details) = match error {
         AppError::ProviderDetailed(failure) => (
@@ -854,6 +912,13 @@ fn app_failure(error: AppError) -> JobFailure {
         AppError::Provider(linewise_providers::ProviderError::RateLimited { .. }) => {
             (FailureKind::Retryable, "provider_rate_limited", None)
         }
+        AppError::Provider(linewise_providers::ProviderError::NotSent {
+            cause: linewise_providers::NotSentCause::InvalidInput { detail },
+        }) => (
+            FailureKind::Retryable,
+            cuda_probe_failure_code(&detail).unwrap_or("provider_not_sent"),
+            None,
+        ),
         AppError::Provider(linewise_providers::ProviderError::NotSent { .. }) => {
             (FailureKind::Retryable, "provider_not_sent", None)
         }
@@ -893,6 +958,7 @@ async fn execute_command(
         task_id: None,
         details: None,
     };
+    let offline = command.offline_identity().map_err(local_failure)?.is_some();
     match command {
         ProcessingCommand::NativeAudioSource { request, config } => {
             let cloud = cloud_for_job(app, file_speech).map_err(local_failure)?;
@@ -959,7 +1025,8 @@ async fn execute_command(
                 .map_err(local_failure)?,
         ),
         ProcessingCommand::AudioSource { request, config } => {
-            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
+            let provider =
+                speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_source_file_with_provider_typed(
                     app, request, config, provider, now,
@@ -969,12 +1036,14 @@ async fn execute_command(
             )
         }
         ProcessingCommand::AudioPcm { request, config } => {
-            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
-            serde_json::to_vec(
-                &crate::speech::process_audio_typed(app, request, provider, now)
-                    .await
-                    .map_err(app_failure)?,
-            )
+            let provider =
+                speech_for_job(app, job, &config, file_speech, offline).map_err(local_failure)?;
+            let result = if offline {
+                crate::speech::process_audio_offline_typed(app, request, provider, now).await
+            } else {
+                crate::speech::process_audio_typed(app, request, provider, now).await
+            };
+            serde_json::to_vec(&result.map_err(app_failure)?)
         }
         ProcessingCommand::LocalTranscript { request } => serde_json::to_vec(
             &crate::local_transcript::import_local_transcript(app, request, now)
@@ -995,8 +1064,13 @@ fn speech_for_job(
     job: &ProcessingJob,
     config: &WhisperConfig,
     binding: Option<&FileSpeechBinding>,
+    offline: bool,
 ) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
-    if let Some(provider) = cloud_for_job(app, binding)? {
+    if offline {
+        if !matches!(binding, Some(FileSpeechBinding::LocalWhisper { .. })) {
+            return Err("offline speech requires its admitted local binding".into());
+        }
+    } else if let Some(provider) = cloud_for_job(app, binding)? {
         return Ok(provider);
     }
     #[cfg(windows)]
@@ -1176,5 +1250,80 @@ mod cancellation_races {
         let done = worker.manual(&claimed, "service_context_changed").unwrap();
         assert_eq!(done.state, TaskLifecycle::Cancelled);
         assert!(worker.repo.claim_next(&worker.lease).unwrap().is_none());
+    }
+}
+
+#[cfg(test)]
+mod cuda_failure_projection_tests {
+    use super::*;
+    use linewise_providers::{transport::ProviderFailure, NotSentCause, ProviderError};
+
+    fn invalid(detail: &str) -> AppError {
+        AppError::Provider(ProviderError::NotSent {
+            cause: NotSentCause::InvalidInput {
+                detail: detail.into(),
+            },
+        })
+    }
+    #[test]
+    fn exact_known_cuda_probe_codes_survive_the_public_queue_projection() {
+        for code in [
+            "native.cuda_probe_response_invalid",
+            "native.cuda_worker_unsupported",
+            "native.cuda_unavailable",
+            "native.cuda_probe_failed",
+            "native.cuda_probe_timeout",
+            "native.cuda_worker_unavailable",
+            "native.cuda_probe_io_failed",
+        ] {
+            let projected = app_failure(invalid(code));
+            assert_eq!(projected.code, code);
+            assert_eq!(projected.kind, FailureKind::Retryable);
+            assert!(projected.validate());
+        }
+    }
+    #[test]
+    fn arbitrary_details_and_other_error_classes_keep_existing_public_codes() {
+        for detail in [
+            "native.cuda_future_code",
+            "native.cuda_unavailable: private detail",
+            "private arbitrary provider detail",
+        ] {
+            assert_eq!(app_failure(invalid(detail)).code, "provider_not_sent");
+        }
+        assert_eq!(
+            app_failure(AppError::Provider(ProviderError::NotSent {
+                cause: NotSentCause::TransportBeforeSend {
+                    detail: "native.cuda_unavailable".into()
+                },
+            }))
+            .code,
+            "provider_not_sent"
+        );
+        assert_eq!(
+            app_failure(AppError::Invalid("native.cuda_unavailable".into())).code,
+            "processing_requires_review"
+        );
+    }
+    #[test]
+    fn detailed_error_keeps_existing_diagnostics_while_preserving_known_probe_code() {
+        let details = linewise_core::processing_queue::ProviderFailureDetails {
+            http_status: None,
+            ws_message_type: None,
+            vendor_code: None,
+            message: "bounded public diagnostic".into(),
+            request_id: None,
+        };
+        let error = AppError::ProviderDetailed(ProviderFailure {
+            error: ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput {
+                    detail: "native.cuda_worker_unsupported".into(),
+                },
+            },
+            details: Some(Box::new(details.clone())),
+        });
+        let projected = app_failure(error);
+        assert_eq!(projected.code, "native.cuda_worker_unsupported");
+        assert_eq!(projected.details, Some(details));
     }
 }

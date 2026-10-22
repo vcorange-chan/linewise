@@ -4,6 +4,7 @@ use linewise_app::{
     audio_import::{LocalAsrRequest, ProcessAudioRequest},
     cancellation::CancellationToken,
     contract::CommandResult,
+    offline_audio::OfflineAudioMode,
     App, AppError,
 };
 use linewise_media::{
@@ -63,13 +64,18 @@ pub(crate) async fn process_source_file_with_provider_typed(
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err(AppError::Invalid("request UUID v7 required".into()));
     }
-    let mut accepted = crate::file_commands::accept(
-        app,
+    let offline = (config.runtime == Some(WhisperRuntime::WhisperCppCudaOfflineV1))
+        .then_some(OfflineAudioMode::EnglishSentencesV1);
+    let identity = offline.map(|mode| mode.processing_identity(asr.identity()));
+    let mut accepted = crate::file_commands::accept_with_reader(
+        app.file_command_reader(),
+        identity.as_deref().unwrap_or_else(|| {
+            app.processing_identity_for(
+                linewise_core::processing_queue::ProcessingOperation::AudioSource,
+            )
+        }),
         &request.idempotency_key,
-        (
-            linewise_core::processing_queue::ProcessingOperation::AudioSource,
-            "process_source_file",
-        ),
+        "process_source_file",
         &request,
         &config,
         now_ms,
@@ -102,7 +108,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
         .map_err(AppError::Invalid)?;
     let media_root = accepted.media_root();
     let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
-    process_audio_with_origin_typed(
+    process_audio_with_context(
         app,
         AudioFileRequest {
             pcm_path: prepared.path,
@@ -110,9 +116,12 @@ pub(crate) async fn process_source_file_with_provider_typed(
         },
         asr,
         now_ms,
-        prepared.origin_hash,
-        media_root,
-        owned,
+        AudioCompletion {
+            origin_hash: prepared.origin_hash,
+            media_root,
+            source_media: owned,
+            offline,
+        },
     )
     .await
 }
@@ -528,14 +537,42 @@ pub async fn process_audio_typed(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    app.check_cancelled()?;
-    let mut accepted = crate::file_commands::accept(
+    process_pcm_audio_typed(app, request, asr, now_ms, None).await
+}
+/// Explicit cloud-free PCM route used by an admitted Windows GPU job.
+pub(crate) async fn process_audio_offline_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    process_pcm_audio_typed(
         app,
+        request,
+        asr,
+        now_ms,
+        Some(OfflineAudioMode::EnglishSentencesV1),
+    )
+    .await
+}
+async fn process_pcm_audio_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+    offline: Option<OfflineAudioMode>,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
+    let identity = offline.map(|mode| mode.processing_identity(asr.identity()));
+    let mut accepted = crate::file_commands::accept_with_reader(
+        app.file_command_reader(),
+        identity.as_deref().unwrap_or_else(|| {
+            app.processing_identity_for(
+                linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            )
+        }),
         &request.idempotency_key,
-        (
-            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
-            "process_pcm_audio",
-        ),
+        "process_pcm_audio",
         &request,
         &asr.identity(),
         now_ms,
@@ -565,7 +602,7 @@ pub async fn process_audio_typed(
         .map_err(AppError::Invalid)?;
     let media_root = accepted.media_root();
     let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
-    process_audio_with_origin_typed(
+    process_audio_with_context(
         app,
         AudioFileRequest {
             pcm_path: owned.clone(),
@@ -573,9 +610,12 @@ pub async fn process_audio_typed(
         },
         asr,
         now_ms,
-        None,
-        media_root,
-        owned,
+        AudioCompletion {
+            origin_hash: None,
+            media_root,
+            source_media: owned,
+            offline,
+        },
     )
     .await
 }
@@ -588,6 +628,39 @@ pub(crate) async fn process_audio_with_origin_typed(
     media_root: PathBuf,
     source_media: PathBuf,
 ) -> Result<CommandResult, AppError> {
+    process_audio_with_context(
+        app,
+        request,
+        asr,
+        now_ms,
+        AudioCompletion {
+            origin_hash,
+            media_root,
+            source_media,
+            offline: None,
+        },
+    )
+    .await
+}
+struct AudioCompletion {
+    origin_hash: Option<String>,
+    media_root: PathBuf,
+    source_media: PathBuf,
+    offline: Option<OfflineAudioMode>,
+}
+async fn process_audio_with_context(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+    completion: AudioCompletion,
+) -> Result<CommandResult, AppError> {
+    let AudioCompletion {
+        origin_hash,
+        media_root,
+        source_media,
+        offline,
+    } = completion;
     app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let (tx, rx) = futures_channel::oneshot::channel();
@@ -613,22 +686,24 @@ pub(crate) async fn process_audio_with_origin_typed(
         .await
         .map_err(|_| AppError::Invalid("audio identity worker interrupted".into()))?
         .map_err(AppError::Invalid)?;
-    app.process_audio_with_completion(
-        ProcessAudioRequest {
-            idempotency_key: request.idempotency_key,
-            audio_path: path.to_string_lossy().into_owned(),
-            source_hash,
-            origin_hash,
-            language: request.language,
-            media_duration_ms,
-        },
-        asr,
-        now_ms,
-        |app, result| {
-            crate::media::complete_audio_media(app, result, &path, &source_media, &media_root)
-        },
-    )
-    .await
+    let request = ProcessAudioRequest {
+        idempotency_key: request.idempotency_key,
+        audio_path: path.to_string_lossy().into_owned(),
+        source_hash,
+        origin_hash,
+        language: request.language,
+        media_duration_ms,
+    };
+    let complete = |app: &App, result: &CommandResult| {
+        crate::media::complete_audio_media(app, result, &path, &source_media, &media_root)
+    };
+    if let Some(mode) = offline {
+        app.process_audio_offline_with_completion(request, asr, mode, now_ms, complete)
+            .await
+    } else {
+        app.process_audio_with_completion(request, asr, now_ms, complete)
+            .await
+    }
 }
 
 #[cfg(test)]

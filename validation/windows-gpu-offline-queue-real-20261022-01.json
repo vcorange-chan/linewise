@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Windows English explicit GPU offline shared queue integration; real short input and private SQLite only",
+  "source_files": [
+    {
+      "path": "crates/linewise-bootstrap/src/speech.rs",
+      "sha256": "5ac3f33786c9e2a08aaadc08434835a8493d5ca751058035861f8e53c409010b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "sha256": "f4fc7f540470851161ab49111d33a534e9a406877690af272117e704592aa19b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/offline_speech_queue.rs",
+      "sha256": "acf393b706d1df87ff63be72180cbae7963b95e16b6262bf9cd6a4945f20a53d"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/windows_offline_real.rs",
+      "sha256": "49c34f78f84a637b74d9da8686896bf1d09cae6b55c0c39d38fafacb9ad8d77c"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http --test offline_speech_queue --test speech_service_queue --test processing_queue",
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "source": "parallel delegate report; three new admission/identity tests and twelve existing regressions"
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http --lib cuda_failure_projection_tests",
+      "exit_code": 0,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http --all-targets -- -D warnings",
+      "exit_code": 0,
+      "source": "delegate before actual acceptance runner was added"
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-native-ctc,factory-sqlite,factory-http --lib windows_ctc_platform::tests",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "duration_seconds": 0.02
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-native-ctc,factory-sqlite,factory-http --test windows_offline_real --no-run",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap --features factory-native-ctc,factory-sqlite,factory-http --all-targets -- -D warnings",
+      "exit_code": 0,
+      "duration_seconds": 21.27
+    },
+    {
+      "command": "compiled opt-in windows_offline_real test executable --ignored --exact actual_cuda_course_survives_reopen_without_cloud_translation_or_redispatch --nocapture --test-threads=1",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "real_gpu_model": true,
+      "parallel_build": false
+    }
+  ],
+  "execution": {
+    "schema_version": 1,
+    "started": "2026-10-22T09:32:32.6657419+00:00",
+    "elapsed_seconds": 21.6959968,
+    "actual_exit": 0,
+    "timed_out": false,
+    "runner_sha256": "d7570b01feb8b1bc8215f5d05a2e61256ce12b44c54bdc9f864299b67e4094f0",
+    "test": "actual_cuda_course_survives_reopen_without_cloud_translation_or_redispatch",
+    "low_memory_exception": "User approved this short serial GPU experiment on 2026-10-22",
+    "model": "base-q5_1",
+    "formal_install_changed": false,
+    "build_parallel": false
+  },
+  "real_course": {
+    "after": {
+      "audit": 2,
+      "checkpoints": 3,
+      "commands": 1,
+      "dispatches": 1,
+      "materials": 1,
+      "raw": [
+        [
+          "88d7699cc69e231897db937c195d453d8426d5d51e2ab2cac2cb674e07fe7839",
+          "8a8d3e1aca78cf89194d5ca9b5836b7403407ac41b2ac42c6aac5b4ce0a640a7",
+          255
+        ]
+      ],
+      "sentences": 3,
+      "tasks": 1
+    },
+    "before": {
+      "audit": 2,
+      "checkpoints": 3,
+      "commands": 1,
+      "dispatches": 1,
+      "materials": 1,
+      "raw": [
+        [
+          "88d7699cc69e231897db937c195d453d8426d5d51e2ab2cac2cb674e07fe7839",
+          "8a8d3e1aca78cf89194d5ca9b5836b7403407ac41b2ac42c6aac5b4ce0a640a7",
+          255
+        ]
+      ],
+      "sentences": 3,
+      "tasks": 1
+    },
+    "clean_audio_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+    "cloud_calls": 0,
+    "course_sha256": "0a4327072726757e5e4a19019641c48e275632393b7f2e0501b8d7f7b40d60d1",
+    "ctc_inference": false,
+    "cue_count": 5,
+    "elapsed_seconds": 15.5613136,
+    "external_selected_source_removed": true,
+    "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+    "no_translation": true,
+    "python_runtime": false,
+    "queue_state": "completed",
+    "raw_audio_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+    "reopened_same_course": true,
+    "replay_no_additional_dispatch": true,
+    "runtime": "whisper_cpp_cuda_offline_v1",
+    "same_uuid_replay": true,
+    "schema_version": 1,
+    "scope": "real shared Rust GPU offline course and private SQLite reopen, not GUI or listening",
+    "sentence_count": 3,
+    "sentence_ranges_ms": [
+      [
+        0,
+        4880
+      ],
+      [
+        4880,
+        12480
+      ],
+      [
+        12480,
+        20040
+      ]
+    ],
+    "service_identity": "offline-audio-v1:fa7b9eaad50b2576ba1d8570e11f146ed909a5691ae36c33e9a2f2571e596261",
+    "source_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+    "word_level_acceptance": false,
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+  },
+  "memory": {
+    "sampling_interval": "500ms requested plus CIM query latency; sampled peaks are not guaranteed process maxima",
+    "sample_count": 17,
+    "min_available_bytes": 3115655168,
+    "max_sampled_tree_working_bytes": 305094656,
+    "max_sampled_tree_private_bytes": 374747136,
+    "default_start_floor_gib": 3.5,
+    "exception": "User explicitly approved this serial short low-memory experiment; default unchanged"
+  },
+  "artifacts": [
+    {
+      "path": "target/windows-offline-real-course-20261022-01/execution.json",
+      "sha256": "495e885227b6b52692361ab6c9a279b6718e7ad8795ff1e01ded0c23087afb6e"
+    },
+    {
+      "path": "target/windows-offline-real-course-20261022-01/memory.csv",
+      "sha256": "0ac05f4b65341f4eba81225c63ccb5ad1cc77d1223212a728b4c67ec2b19899e"
+    },
+    {
+      "path": "target/windows-offline-real-course-20261022-01/stdout.log",
+      "sha256": "c47fb59734edc752e8a4638802ef6eb821f7fa5236fc1401b87bd3fcb016df7e"
+    },
+    {
+      "path": "target/windows-offline-real-course-20261022-01/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-offline-real-course-20261022-01/case/acceptance.json",
+      "sha256": "800ac7341702cb6b9548099afe42ccf2222a24ff7cc366aa902de662109a510f"
+    },
+    {
+      "path": "target/windows-offline-real-course-20261022-01/case/queue-result.json",
+      "sha256": "279a037f48552acc23a3c3374f609c0a023db6afeaf8d0acb362f142c8560b31"
+    }
+  ],
+  "limitations": [
+    "Not GUI or packaged-client acceptance; no human listening claim",
+    "Single RTX4060 CUDA/sm89 short input, not all GPU vendors or long-course performance",
+    "Whole Whisper cue edges support these three sentences; no CTC run or full word-timing acceptance",
+    "Original transcript/audio, no translation/cleaning or cloud requests; default and historical routes kept separate"
+  ],
+  "first_failures": [],
+  "formal_database_or_install_changed": false,
+  "published_progress": "59/65 unchanged; historical human listening5/5 not inherited by this offline package"
+}
