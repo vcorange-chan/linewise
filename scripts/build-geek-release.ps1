@@ -136,7 +136,7 @@ try {
                 '--manifest', (Join-Path $app 'build/windows/x64/install_manifest.txt'))
             if ($IncludeLocalModels) { $null = Read-MediaProof @('copy-windows-notice', '--directory', $release) }
             $null = Read-RuntimeNoticeProof @('copy-windows', '--release-dir', $release)
-            $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
+            $zip = Join-Path $output "Linewise-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
             Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip
             if ($IncludeLocalModels) { $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip) }
@@ -150,7 +150,7 @@ try {
             $artifactTag = $commit.Substring(0, 8)
             & (Join-Path $PSScriptRoot 'build-windows-installer.ps1') -PayloadDir $release -OutputDir $output `
                 -Version $installerVersion -ProductFlavor Geek -ArtifactTag $artifactTag -InnoCompiler $InnoCompiler | Out-Host
-            $installerReceipt = Join-Path $output "OMP-geek-windows-x64-$artifactTag-setup.json"
+            $installerReceipt = Join-Path $output "Linewise-geek-windows-x64-$artifactTag-setup.json"
             if (!(Test-Path -LiteralPath $installerReceipt -PathType Leaf)) { throw 'Windows installer receipt is missing.' }
             $windowsInstaller = Get-Content -Raw -LiteralPath $installerReceipt | ConvertFrom-Json
             if ($windowsInstaller.compiler_exit_code -ne 0 -or !(Test-Path -LiteralPath $windowsInstaller.artifact -PathType Leaf)) {
@@ -186,7 +186,7 @@ try {
                 $signingArguments += @('--expected-certificate-sha256', $ExpectedAndroidCertificateSha256)
             }
             $androidSigning = Read-MediaProof $signingArguments
-            $destination = Join-Path $output "OMP-geek-android-$($commit.Substring(0, 8)).apk"
+            $destination = Join-Path $output "Linewise-geek-android-$($commit.Substring(0, 8)).apk"
             if (Test-Path -LiteralPath $destination) { throw 'Release APK already exists; preserve the previous artifact.' }
             Copy-Item -LiteralPath $apk -Destination $destination
             $artifacts += $destination
