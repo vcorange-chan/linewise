@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 按需CTC新固定Windows候选与包内GUI通过。** 源0e27205e，标准构建0/458.52s，复用CUDAworker缓存；ZIP/setup与manifest在target/geek-release，旧369保留。实际新包DLL隔离打开原三句离线课、音频时钟推进、pause=yes、暂停模式往返保持第2句/位置、正常关闭0，原库不变且无新推理/请求。App35/Bootstrap38/Flutter37及严格检查已过；自然CTC低词证据仍未过，不以GUI重开代签。正式版/用户资料不动、不安装，59/65不加。证据validation/windows-gpu-offline-package-gui-20261022-02.json；下一AI先读精简handoff。
+
 - **2026-10-22 Windows按需CTC装配与设置接线通过。** Bootstrap30项队列/原生恢复+8项GPU身份、全targets严格Clippy0，Flutter队列37项及定向analyze0；可选模型仅英文GPU离线发送，ASR身份不变，缺模型NotSent可冷续，失败原件/已停artifact重放不重跑，未知无raw不重发。Windows FFI平台注入/配置刷新只读复核完整。模型导入使用不可覆盖版本路径，升级改路径，不支持覆写已绑定文件。自然样本CTC质量仍失败，不冒签成功；源待新固定构建、369候选和正式版不动。证据validation/windows-offline-ctc-wiring-20261022-01.json。
 
 - **2026-10-22 App按需原生CTC业务批次通过。** 共享句界返回Ready/NeedsAlignment，可靠Whisper边界不触发CTC；缺内部时间复用原件先保存的local Align，ASR身份/请求不变，CTC只入外层处理身份。35项定向回归、App全target严格Clippy0；冷重开/失败原件重放/媒体尾失败均不重复识别、不提前发布。Bootstrap及Flutter装配另批待验，不冒称模型或新整包通过；0.5门槛、正式资料和固定369e11c4候选不动。见validation/windows-offline-ctc-app-20261022-01.json。

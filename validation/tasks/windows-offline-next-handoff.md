@@ -18,9 +18,11 @@
 | 9b8f68e | Windows local route requires explicit GPU confirmation; cloud/Android unchanged;51 tests/targeted analyze0 | windows-gpu-offline-ui-20261022-01.json |
 | 74b2382 | Actual shared queue offline course saved and cold reopened; same UUID replay adds no dispatch;15 queue+3 projection checks/strict0 | windows-gpu-offline-queue-real-20261022-01.json |
 | c719d0a | CTC exact rejection diagnostics, developer probability replay, bounded sentence prefix scan;core15/media27/platform2 checks and strict0 | windows-offline-ctc-controls-20261022-01.json; ctc-natural-attribution-20261022-01.json |
-
 | cdd61d2 | CUDA toolset cache path normalized; exact package plan recorded | windows-cuda-cache-toolset-20261022-01.json |
 | 369e11c | Isolated GUI proof tool; 2 behavior tests/analyze0; fixed ZIP/setup actually built, packaged DLL opens/plays prior offline course | windows-gpu-offline-package-gui-20261022-01.json |
+| 15ba1bd | Shared App on-demand CTC;35 targeted checks and strict0 | windows-offline-ctc-app-20261022-01.json |
+| 50d8f07 | Original CUDA Torch/ONNX forward and actual Whisper-text rejection comparison | ctc-original-forward-attribution-20261022-01.json |
+| 0e27205 | Native CTC/settings wiring;Bootstrap38 and Flutter37 checks, strict0; new fixed candidate and packaged DLL GUI pass | windows-offline-ctc-wiring-20261022-01.json; windows-gpu-offline-package-gui-20261022-02.json |
 
 All receipts above are under `validation/`. Do not reread historical review snapshots for this batch.
 
@@ -53,7 +55,15 @@ All receipts above are under `validation/`. Do not reread historical review snap
 - Model/native experiments default3.5GiB available RAM. User approved this one serial short low-memory batch; all its model runs have exited. Do not silently change the default or infer long-course approval.
 - Build tools:Cargo target`D:/Rustlang/rust-target`, `--offline --locked -j1`; D: Git/writes require elevated tool boundary here. Use explicit file stage lists.
 
-## Candidate package and actual GUI
+## Latest candidate 0e27205e
+
+- On-demand native CTC wiring is included. Standard build exit0 in458.52s; ZIP/setup under target/geek-release, manifest-0e27205e-Windows.json. Prior369e11c4 preserved; no install.
+- ZIP SHA f163ca3ce68068702a4c168a6f081516b1202d84d38e378947506510dc832b1f; setup SHA 4e6b1f9ebbd9f3f8c691996456a0d9caf0c2621b8849e4fdeeb483a8390eb741.
+- Actual packaged DLL:9ace6df4882baed394001865d8f3dbb2d6c894db9a4cdba66b2160d0bfa580b0. Isolated full GUI:Ready,3sentences; sentence2 clock4922 -> 5144ms, pause=yes; mode toggles retain sentence2 and5501ms. GUI OS exit0; source DB SHA unchanged; no new inference/jobs/cloud/formal workspace.
+- Receipt:validation/windows-gpu-offline-package-gui-20261022-02.json. Reopen/play does not prove successful natural CTC, human hearing, video or long GPU work.
+- Build/Release now contains the explicit developer proof target. Deliver immutable ZIP/setup only; do not hand-package that working directory.
+
+## Previous candidate package and actual GUI
 
 - Fixed source369e11c4; standard Windows build actual0 in732.19s. ZIP592934814B, setup559672964B under `target/geek-release/`; manifest369e11c4-Windows.json. No install.
 - ZIP SHA fbb06704569a8a866f56e6a6d6126bcf265597501c146213cf3406651b51308f; setup SHA8eae2982b4322065d6068b3ec5985d8ed1f7b3c051d41e513b26095fd6e79758.
@@ -64,7 +74,8 @@ All receipts above are under `validation/`. Do not reread historical review snap
 
 ## Next action
 
-1. Preserve this fixed candidate and package/GUI receipt. No main merge, install or push without requested release work.
-2. On-demand native CTC wiring is now implemented and tested; next build the fixed new source. It runs only when local sentence planning lacks valid internal boundaries. Reuse sealed PCM, shared local spans, existing raw-first Align protocol/WindowsCtcPlatform; structured NeedsAlignment, not error-string matching. Do not rerun completed Whisper or lower0.5 gate.
-3. Cases requiring CTC: multi-sentence cue without full valid words, word/text mismatch, one span across a sentence point, overlap-merged cue with lost words. Cue-edge boundaries and whole-cue joins already work and must not require CTC.
-4. Remaining acceptance: automatic CTC/weak evidence handling, broader GPU support, long/multi-chunk GPU behavior, new offline-package human listening. Published59/65 and historical human5/5 remain separate.
+1. Preserve fixed candidate0e27205e and prior369e11c4. No main merge, install or push unless requested.
+2. App35/Bootstrap38/Flutter37 targeted checks passed; native CTC and settings wiring complete. Candidate reopen/play GUI passed without new inference.
+3. Natural CTC still rejects the same first word in original Torch/ONNX at~0.222<0.5; no export-specific failure found. Do not blindly repeat models or lower the historical gate. Next useful test: check original26.5–32s by ear, then a single26.600–51.549s contextual input with complete preceding text and identical overlapping PCM; same model/recipe, capture once. Improvement only supports context/cropping until actual cut location is heard. Other low words must still pass. See original-forward receipt.
+4. Reliable Whisper sentence edges already make an actual offline course; internal coarse-cue cuts require CTC, never interpolation. Missing model is fixable NotSent; old ASR/CTC raw is reusable, unknown results never auto-resend.
+5. Remaining acceptance: successful natural required-CTC case, broader GPU support, long/multi-chunk GPU behavior and new offline-package human listening. Published59/65/historical5/5 remain separate. GUI imports immutable model versions; use new path/version to upgrade, never overwrite bound external resources.
