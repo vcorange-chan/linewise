@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-22 GPU离线固定候选包与隔离GUI真实通过。** 369e11c4标准Windows构建0/732.19s，ZIP与setup及manifest在target/geek-release；CUDA增量复用worker同SHA。ZIP实际FFI DLL打开三句原文原声私库，真实时钟4922→5144ms，pause=yes，暂停连续/逐句保留第2句及5508ms，关闭0、原库SHA不变，无新请求/模型/正式资料或安装。GUI不代签人工听感、视频、长GPU或自动CTC，59/65不加。证据validation/windows-gpu-offline-package-gui-20261022-01.json；先读精简handoff。当前build/Release为开发验证target，生产交付只取固定ZIP/setup。
+
 - **2026-10-22 Windows英文GPU离线共享链真实短课通过，尚未签整包。** 独立分支74b2382在新schema20私库实际受理→CUDA Whisper→本地整句→原声媒体保存→冷重开/同UUID重放；20.16s素材5cue合3句，队列15.56s、0云/无翻译、原/处理WAV均原输入SHA，重放无新增派发。28项App、51项界面、15项队列/3项GPU错误投影及相关strict通过；CTC c719d0a完成精确归因：新自然样本首词0.222<0.5且时间合法，同一概率Rust/TorchAudio完全同，6低证据词，门槛不变，不称CTC质量通过。可靠Whisper句界可复用，缺内部边界仍显式需CTC，自动补齐尚未完成。先复用现成CUDA编译缓存构建固定独立候选，再验新GUI；不改主线/安装/正式库/brand，59/65与历史人工5/5不加。先读validation/tasks/windows-offline-next-handoff.md即可接手。
 
 - **2026-10-22 用户恢复独立Windows英文离线开发。** 范围为GPU Whisper、本地整句划分、必要CTC、无翻译且保原文原声；无GPU不静默CPU回退。先定位自然CTC失败，再接生产划句，subagent并行准备。主线/已发布78c4d861/正式用户库/brand不动；用户最新指示取消额度停工线，继续推进并保留精简交接。后续AI只需先读validation/tasks/windows-offline-next-handoff.md。本条为用户裁定及工作计划，不代表模型、整包或GUI验收；原59/65、人工5/5不变。

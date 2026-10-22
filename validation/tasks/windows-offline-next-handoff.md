@@ -19,6 +19,9 @@
 | 74b2382 | Actual shared queue offline course saved and cold reopened; same UUID replay adds no dispatch;15 queue+3 projection checks/strict0 | windows-gpu-offline-queue-real-20261022-01.json |
 | c719d0a | CTC exact rejection diagnostics, developer probability replay, bounded sentence prefix scan;core15/media27/platform2 checks and strict0 | windows-offline-ctc-controls-20261022-01.json; ctc-natural-attribution-20261022-01.json |
 
+| cdd61d2 | CUDA toolset cache path normalized; exact package plan recorded | windows-cuda-cache-toolset-20261022-01.json |
+| 369e11c | Isolated GUI proof tool; 2 behavior tests/analyze0; fixed ZIP/setup actually built, packaged DLL opens/plays prior offline course | windows-gpu-offline-package-gui-20261022-01.json |
+
 All receipts above are under `validation/`. Do not reread historical review snapshots for this batch.
 
 ## What the real short course proved
@@ -49,9 +52,18 @@ All receipts above are under `validation/`. Do not reread historical review snap
 - Model/native experiments default3.5GiB available RAM. User approved this one serial short low-memory batch; all its model runs have exited. Do not silently change the default or infer long-course approval.
 - Build tools:Cargo target`D:/Rustlang/rust-target`, `--offline --locked -j1`; D: Git/writes require elevated tool boundary here. Use explicit file stage lists.
 
+## Candidate package and actual GUI
+
+- Fixed source369e11c4; standard Windows build actual0 in732.19s. ZIP592934814B, setup559672964B under `target/geek-release/`; manifest369e11c4-Windows.json. No install.
+- ZIP SHA fbb06704569a8a866f56e6a6d6126bcf265597501c146213cf3406651b51308f; setup SHA8eae2982b4322065d6068b3ec5985d8ed1f7b3c051d41e513b26095fd6e79758.
+- CUDA incrementally checked; unchanged worker hash, no CUDA compile lines. Flutter421.5s; setup helper124s; no full51min CUDA rebuild.
+- Isolated GUI developer target44.5s build, process0: actual ZIP DLL31e9f7fb3120b04bf42aa64a7859ddebd8cd8e53cd337256aa55c15199ebd4f5, Ready,3sentences; second audio clock4922→5144ms; native pause=yes. Paused continuous/intensive keep sentence2 and5508ms. Original proof DB SHA unchanged; no new jobs/cloud/inference. Private root `target/windows-gpu-offline-gui-20261022-01/`.
+- The default app entry was NOT launched; only explicit private developer shell. Build/GUI output now contains that developer target; immutable production ZIP/setup are the delivery artifacts. Do not package the current build/Release directory by hand.
+- Packaged runtime is native; no user Python/PyTorch. Weight files remain user-selected. sm89/RTX4060 proof only. Media corresponding-source/notice completeness remains unresolved as the standard manifest states; this is not distribution clearance.
+
 ## Next action
 
-1. Commit small packaging toolset slash normalization and exact build plan after delegate validation.
-2. Build a fixed, clean Windows candidate using existing CUDA directory, bundled ffmpeg/ffprobe/ORT/CUDA DLLs and licenses. Models stay user-selected. No install/main merge/push.
-3. Validate new FFI and complete shell/player in an explicit private workspace. Main GUI currently defaults to formal app-support workspace, so use developer-only isolated entry, never default launch.
-4. Remaining: new packaged GUI playback/listening, long/multi-chunk GPU behavior, CTC fallback for unsupported internal boundaries/weak evidence, broader GPU support. Preserve existing published59/65 and human5/5; do not infer them for new offline package.
+1. Preserve this fixed candidate and package/GUI receipt. No main merge, install or push without requested release work.
+2. Connect existing native CTC only when local sentence planning lacks valid internal boundaries. Reuse sealed PCM, shared local spans, existing raw-first Align protocol/WindowsCtcPlatform; structured NeedsAlignment, not error-string matching. Do not rerun completed Whisper or lower0.5 gate.
+3. Cases requiring CTC: multi-sentence cue without full valid words, word/text mismatch, one span across a sentence point, overlap-merged cue with lost words. Cue-edge boundaries and whole-cue joins already work and must not require CTC.
+4. Remaining acceptance: automatic CTC/weak evidence handling, broader GPU support, long/multi-chunk GPU behavior, new offline-package human listening. Published59/65 and historical human5/5 remain separate.
