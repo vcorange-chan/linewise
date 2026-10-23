@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-23T16:03:56.3081965+00:00",
+  "source_commit": "fd8509651a235d10b7745307d41173163b862251",
+  "accepted_baseline": "63/65",
+  "windows": {
+    "source_commit": "fd8509651a235d10b7745307d41173163b862251",
+    "actual_exit": 0,
+    "artifact_identity": [
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-fd850965.zip",
+        "bytes": 593630600,
+        "sha256": "94b7ec88fc21c78a9d3dfa929c93ca59f33de9c5bf1c6acfb6438e5e7bc735dc"
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-fd850965-setup.exe",
+        "bytes": 560256696,
+        "sha256": "728b61047387191d1e6d00e4105bdc5ce01e2ee57c470208a4180fd912f1baa8"
+      }
+    ],
+    "components": [
+      {
+        "entry": "linewise_ffi.dll",
+        "bytes": 14976512,
+        "sha256": "b11dde1d2f6b6f1fa08d92f58b39af87cfc59f11de51d870d6343fef859a563b"
+      },
+      {
+        "entry": "linewise-whisper-worker.exe",
+        "bytes": 39360000,
+        "sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+      },
+      {
+        "entry": "onnxruntime.dll",
+        "bytes": 14855240,
+        "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+      },
+      {
+        "entry": "data/app.so",
+        "bytes": 7521160,
+        "sha256": "bcd56d2b48ad41342af1f0bccb2cde0c38e6dce67f3d320c375a24fa95c49a7c"
+      }
+    ],
+    "private_files_found": [],
+    "prepared_worker_reused": true,
+    "source_build": {
+      "schema_version": 1,
+      "source_commit": "fd8509651a235d10b7745307d41173163b862251",
+      "actual_exit": 0,
+      "error": null,
+      "started": "2026-10-24T01:14:27.1635633+10:00",
+      "finished": "2026-10-24T01:24:48.0487828+10:00",
+      "elapsed_seconds": 620.8886402,
+      "standard_build_arguments": {
+        "Target": "Windows",
+        "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+        "SkipChecks": true,
+        "OnnxRuntime": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\runtime\\onnxruntime.dll",
+        "PreparedWhisperWorker": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\linewise-whisper-worker.exe",
+        "WhisperSourceDir": "D:\\Projects\\Linewise-integration-20261020\\target\\vendor\\whisper.cpp",
+        "CudaToolkitRoot": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+        "Flutter": "D:/flutter/bin/flutter.bat",
+        "FFmpeg": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffmpeg.exe",
+        "IncludeLocalModels": true,
+        "VCRuntimeDirectory": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime",
+        "InnoCompiler": "D:/Projects/Linewise/target/installer-compiler-20261020-01/compiler/ISCC.exe",
+        "ExpectedWorkerSha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+        "FFprobe": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffprobe.exe",
+        "Offline": true
+      },
+      "scope": "Normal client Windows ZIP/setup only; no install, publish, user database or model inference"
+    },
+    "scope": "Actual Windows ZIP/setup and component verification only; no installation/player/human acceptance"
+  },
+  "android": {
+    "actual_exit": 0,
+    "elapsed_seconds": 1417.7615718,
+    "artifact": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-android-fd850965.apk",
+      "bytes": 137238408,
+      "sha256": "52f87fe050270673b863b1d947c9d99eaa71074f0b7c384a3a7896e9b556f18d"
+    },
+    "manifest": "target/geek-release/manifest-fd850965-Android.json",
+    "execution": "target/android-candidate-build-fd850965-02/execution.json",
+    "prior_preflight_failure": "target/android-candidate-build-fd850965/execution.json",
+    "native_input_execution": "target/android-native-inputs-fd850965-20261024-01",
+    "signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "ctc_runtime": {
+      "runtime": "onnxruntime-android",
+      "version": "1.22.0",
+      "verified_abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "official_aar": {
+        "url": "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar",
+        "sha256": "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2"
+      },
+      "resolver_binding": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaChannel.kt",
+        "sha256": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc",
+        "accepted_runtime_sha256": [
+          "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+          "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+        ]
+      },
+      "native_members": [
+        {
+          "abi": "arm64-v8a",
+          "entry": "lib/arm64-v8a/libonnxruntime.so",
+          "bytes": 18214224,
+          "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e"
+        },
+        {
+          "abi": "arm64-v8a",
+          "entry": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+          "bytes": 100600,
+          "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758"
+        },
+        {
+          "abi": "x86_64",
+          "entry": "lib/x86_64/libonnxruntime.so",
+          "bytes": 21880016,
+          "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+        },
+        {
+          "abi": "x86_64",
+          "entry": "lib/x86_64/libonnxruntime4j_jni.so",
+          "bytes": 90728,
+          "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324"
+        }
+      ],
+      "notices": [
+        {
+          "entry": "assets/onnxruntime-1.22.0/LICENSE.txt",
+          "bytes": 1073,
+          "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+          "source": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\LICENSE.txt"
+        },
+        {
+          "entry": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+          "bytes": 326866,
+          "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+          "source": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\ThirdPartyNotices.txt"
+        }
+      ],
+      "scope": "Exact packaged byte identity and notice gate only; no runtime, model, device or legal approval."
+    },
+    "verification_scope": "Actual APK component/ABI/16KiB/default-loader/native-byte/signature checks; no device installation or acceptance"
+  },
+  "known_open_issues": [
+    "FD candidate predates managed-input owned-media cleanup fix 5c7665b",
+    "FD candidate predates legal anonymous ONNX dimension import fix b197f26",
+    "Actual course-deletion player release/file cleanup and cold reopen remain to verify",
+    "No new natural TXT alignment or word-playback acceptance"
+  ],
+  "integrated_fixes": [
+    "5c7665b",
+    "b197f26"
+  ],
+  "not_claimed": [
+    "Installation or publication",
+    "Modification of formal user database",
+    "Real model inference or human listening",
+    "Publisher signing identity or complete corresponding-source compliance"
+  ],
+  "next": "Run actual isolated native course management first/reopen then build patched normal candidates"
+}

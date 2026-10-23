@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 固定fd850965两端候选已构建并验包，仍63/65。** Windows ZIP/setup实际组件与摘要通过，GPU worker原字节复用；Android双ABI JNI补齐后标准APK、16KiB/原生字节/签名检查通过（开发证书）。首轮Android缺JNI的预检失败保留。两包尚未安装/发布，且不含随后已整合5c7665b的受管媒体清理及b197f26的ONNX匿名维度导入修复；不是课程删除最终验收包。新实际管理工具格式/严格分析均0，真实播放器释放与重开正在补验。见validation/client-management-packages-fd850965-20261024-01.json与validation/course-management-native-tool-20261024-01.json。
+
 - **2026-10-24 课程删除客户端接通，仍63/65。** 独立课程列表确认删除，先落请求再暂停/串行卸载原生媒体；共享收条成功后清本地相关任务记录与诊断，清理失败单列不覆成功。旧删除retry保护主动重导的新课程；明确再次删除用新UUID，已修复completed按material绑定导致新课删不掉的问题。20唯一Flutter案例及4文件strict/format均0，既有案例按影响复用未重复跑；raw03描述label复用错误在final明确更正。课程删除端到端源码齐备，实际MediaKit文件释放/新包/安装尚待，不算真人或设备通过。见validation/course-removal-client-20261024-01.json。
 
 - **2026-10-24 课程删除App/Runtime接线通过30项，仍63/65。** Workspace与processing共用App删除规则；永久旧收条重放保护同ID重导课程和新播放代次，事务失败不动播放。Runtime不等长App锁，短受理锁在文件清理前释放；typed Prepare关联任务须先终态。新3/既有API8/runtime18/Windows锁文件清理1共30唯一案例及App/生产Bootstrap/Headless三组strict首轮0；不新增schema，正式库不动。GUI新删除与旧重试区分另批补验，未实际MediaKit/包/安装/模型/API。见validation/course-removal-app-runtime-20261024-01.json。
