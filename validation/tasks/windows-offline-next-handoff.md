@@ -3,8 +3,8 @@
 ## 当前状态
 
 - 独立工作区：`D:/Projects/Linewise-integration-20261020`，分支`codex/native-integration-20261020`；主仓库`D:/Projects/Linewise`和已发布版本未被本批改动。
-- 累计 **61/65 = 93.8%**；本轮只新增关闭#20，#19此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
-- 最新源码批次`0199ef0`：已知CTC失败时只回退相关可靠Whisper原范围粗块，38项检查/strict0；尚未进入安装包。纯TXT/无CTC配置路线不变，0.5未降低。
+- 累计 **62/65 = 95.4%**；本轮新增关闭#62，#19/#20此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
+- 最新生产修复`0fb8b4a`与原生`b6409eb`：局部零时长文字保粗块、无CTC可靠原范围继续、完整缓存严格复用，90项/两包strict0；真实75秒已复现旧7秒零宽段并完成后续/保存。新DLL e82b6e63与worker e820已用于4小时实测；仍非安装包，0.5未降低。
 - 最新固定安装候选仍`7acaac6f`：Windows ZIP/setup与manifest在`target/geek-release`；已构建0、实际包内DLL对健康资料复制件读写/连接重开1/0、integrity ok/FK0。未安装/发布。
 
 ## 先读这些，不必重读历史快照
@@ -24,11 +24,12 @@
 - 前三次工具失败02/03/04保留：Windows扩展路径写法、PS自动转换时间字符串、退出后空路径竞态。05已修；不要为观察失败重启仍活的进程，不把旧失败改成成功。
 - ASR局部词时间、逐句翻译、接缝保粗块、处理音轨失败原文原声同事务回退及完成提示已在7aca。见ADR-CODEX-13及对应validation；真实job11保存ASR重放全文78,711字符保留，**完整原任务续跑尚未验**。
 
-## 剩余四项，保持原范围
+- #62已关闭：真实4小时自然组合480块/完整课程+播放并行，另组取消保6块和四时点无worker；见`validation/windows-gpu-four-hour-and-cancel-20261023-01.json`。约891MiB工作集/1.87GiB私有提交峰值，400MB仍优化目标。
+
+## 剩余三项，保持原范围
 
 - #21：自然TXT真实CTC完整链；现严格对齐仍有低分拒绝，阅读稿不等于精确课程。
 - #33：真实TXT对齐成品逐词/逐句播放；粗块或句级可用不能冒签词级。
-- #62：自然长课GPU推理、播放并行、取消后资源释放。400MB仅优化目标；已有4小时合成PCM不能替代自然推理。
 - #63：完整GUI本机推理中的取消/异常/关闭/重启。新短样本补了恢复证据，旧整窗卡死根因仍未知，不能宣称彻底修复。
 
 ## 当前并行准备（以本段替代旧长测下一步）
@@ -38,7 +39,7 @@
 - 原生修复已验证并增量构建：28项NDK/平板受控测试通过（假Whisper ABI、0模型），只重编worker.cpp并链接旧库7.48秒，新worker `target/native-cuda-worker-20261023-01/Release/linewise-whisper-worker.exe` SHA `e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7`，GPU probe通过。旧1cf5程序未覆盖。见`validation/native-session-projection-continuation-20261023-01.json`；还不是模型推理通过。
 - 共享Rust与App局部投影/粗块保存/完整缓存身份修复已90项/两包strict通过，见`validation/asr-local-segment-continuity-20261023-01.json`；尚待新模型实跑。新worker只给新任务；旧94块partial不得跨UUID或换引擎迁移。完成后的同源ASR缓存可在完整原件/收条/退出证据核验后复用，不许可重发未知结果。
 - 用户已同意“先做CTC句级试听确认”：可靠句界候选先人工试听，确认后句级可用；内部低分词保留标记并禁逐词高亮/精确声音清洗。不可靠句界不自动采用；未获任何人工听感签收。
-- 下一次从已验证干净提交统一构建；先短样本验证新二进制、再长课。#62仍需原定长自然GPU/播放并行/取消后四时点实测资源，不能由一小时或已有合成PCM替代四小时。
+- 固定0fb新DLL/AOT与e820 worker已实测：target/windows-gpu-offline-long-run-20261023-04/runtime；Short与FourHour GUI/observer均0。Cancel原工具exit1/GUI主动2，唯一错误是certutil拒合法空decode.lock；取消本身/30秒资源/原生正常退出独立核验通过，原失败不改。Dart流式哈希另23项检查已修，未为工具重跑模型。勿重跑01/02/03/04旧目录。后续#63直接正常关闭仍待测；CTC候选用户明确稍后试听，保持未确认。
 
 ## CTC事实：不要盲目重复旧模型实验
 

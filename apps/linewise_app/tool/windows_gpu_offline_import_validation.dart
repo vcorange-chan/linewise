@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -177,20 +178,13 @@ Future<File> _artifact(String value, Directory root) async {
   return file;
 }
 
-Future<String> _sha(File file) async {
-  final result = await Process.run(r'C:\Windows\System32\certutil.exe', [
-    '-hashfile',
-    file.path,
-    'SHA256',
-  ]);
-  _check(result.exitCode == 0, 'File SHA256 read failed');
-  return const LineSplitter()
-      .convert(result.stdout.toString())
-      .map((line) => line.trim())
-      .where((line) => RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(line))
-      .single
-      .toLowerCase();
-}
+/// Development evidence hashing, including empty lock files. Stream bytes so
+/// model/media hashing does not load the whole file or launch a native process.
+/// Read failures propagate to the caller instead of producing a false digest.
+Future<String> gpuOfflineFileSha256(File file) async =>
+    (await sha256.bind(file.openRead()).single).toString();
+
+Future<String> _sha(File file) => gpuOfflineFileSha256(file);
 
 Future<List<Map<String, dynamic>>> _speechFiles(Directory root) async {
   final folder = Directory('${root.path}/speech');
