@@ -87,7 +87,12 @@ Element? _find(GlobalKey root, bool Function(Widget) matches) {
   return found;
 }
 
-Future<void> _invokeTile(GlobalKey root, String materialId) async {
+Future<void> _invokeTile(
+  GlobalKey root,
+  WorkspaceController controller,
+  ShellNav nav,
+  String materialId,
+) async {
   final key = ValueKey('course-$materialId');
   var element = _find(
     root,
@@ -100,7 +105,33 @@ Future<void> _invokeTile(GlobalKey root, String materialId) async {
   final tile = element?.widget as ListTile?;
   _check(tile?.onTap != null, 'Actual saved course tile is disabled');
   tile!.onTap!();
-  await frame();
+  // ListTile exposes a void callback, while CourseLibrary awaits media setup
+  // before pushing Study. A loaded controller/course is not navigation proof.
+  await _until(
+    () async {
+      if (nav.current != ShellPageId.study ||
+          controller.materialId != materialId ||
+          controller.busy) {
+        return false;
+      }
+      final play = _find(
+        root,
+        (widget) =>
+            widget is ButtonStyleButton &&
+            widget.key == const ValueKey('play-pause') &&
+            widget.onPressed != null,
+      );
+      final source = _find(
+        root,
+        (widget) =>
+            widget is ButtonStyleButton &&
+            widget.key == const ValueKey('open-source-reading') &&
+            widget.onPressed != null,
+      );
+      return play != null && source != null;
+    },
+    'Actual course tile did not finish navigating to the rendered Study controls',
+  );
 }
 
 Future<void> _mode(GlobalKey root, String value) async {
@@ -559,7 +590,7 @@ Future<void> main() async {
     );
     report['queue_before'] = controller.processingJobs;
     await frame();
-    await _invokeTile(capture, _courseId);
+    await _invokeTile(capture, controller, nav, _courseId);
     await waitIdle(controller);
     _check(
       controller.materialId == _courseId &&
@@ -596,8 +627,29 @@ Future<void> main() async {
     report['rendered_coverage_notice'] = summaryTexts;
     await _picture(capture, File('${root.path}/$phase-course.png'));
     await invokeActualButton(capture, const ValueKey('open-source-reading'));
-    await waitIdle(controller);
-    await frame();
+    await _until(
+      () async {
+        if (nav.current != ShellPageId.study ||
+            controller.busy ||
+            controller.materialId != _readingId ||
+            !controller.readingOnly ||
+            controller.playback != null ||
+            controller.sentences.isEmpty) {
+          return false;
+        }
+        return controller.sentences.every(
+          (sentence) =>
+              _find(
+                capture,
+                (widget) =>
+                    widget.key ==
+                    ValueKey('sentence-${sentence['sentence_id']}'),
+              ) !=
+              null,
+        );
+      },
+      'Full-source action did not finish rendering the reading-only Study view',
+    );
     _check(
       controller.materialId == _readingId &&
           controller.readingOnly &&
@@ -636,7 +688,7 @@ Future<void> main() async {
     await _picture(capture, File('${root.path}/$phase-source.png'));
     nav.selectRoot(ShellPageId.courses);
     await frame();
-    await _invokeTile(capture, _courseId);
+    await _invokeTile(capture, controller, nav, _courseId);
     await waitIdle(controller);
     await _mode(capture, 'intensive');
     await waitIdle(controller);
