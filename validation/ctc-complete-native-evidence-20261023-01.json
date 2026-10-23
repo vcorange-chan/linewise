@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "complete_native_evidence_api_verified_not_course_acceptance",
+  "baseline_commit": "67d5decf70fd11388cde5969e1a11edd5c66e195",
+  "implementation": {
+    "source_sha256": {
+      "crates/linewise-media/src/ctc.rs": "e8a9d376195663cab371a360fae8195697d6e90d42590c3076beb9a99f986d42",
+      "crates/linewise-media/tests/ctc_contract.rs": "0688eb8d87d30461404761451cff4bc59b4cdb834a45e03ad570404d23cb1b9f",
+      "crates/linewise-media/examples/ctc_replay.rs": "d253b05e1b2a726a0128b314e9c5fa4a46f333fc2979ac9537f454d5ccda4f71"
+    },
+    "api": "evaluate_section -> SectionEvaluation",
+    "same_dp_and_traceback": true,
+    "retains_all_structurally_valid_words_and_low_rejections": true,
+    "hard_invalid_input_returns_no_candidate": true,
+    "strict_first_rejection_and_success_output_unchanged": true,
+    "word_confidence_gate": 0.5,
+    "production_callers_changed": false,
+    "developer_replay_mode": "--full-evidence <original-audio.wav>",
+    "capture_pcm_text_recipe_binding_checked": true
+  },
+  "checks": {
+    "ctc_contract_passed": 21,
+    "added_semantic_cases": 6,
+    "ctc_long_installed_model_ignored": 1,
+    "format_actual_exit": 0,
+    "tests_actual_exit": 0,
+    "media_all_target_strict_actual_exit": 0,
+    "tests_receipt": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-complete-evaluation-20261023-01\\execution.json",
+    "strict_receipt": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-complete-evaluation-20261023-01\\strict-execution.json",
+    "replay_receipt": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-complete-replay-20261023-01\\execution.json",
+    "replay_actual_exit": 0
+  },
+  "reference_comparison": {
+    "schema_version": 1,
+    "actual_exit": 1,
+    "reports": [
+      {
+        "input": "natural",
+        "words": 48,
+        "low_words": 6,
+        "word_identity_or_time_mismatches": [],
+        "max_confidence_absolute_difference": 2.9802322387695312e-08,
+        "numerical_comparison_tolerance": 1e-06,
+        "legacy_default_byte_identical": true,
+        "old_native_first_rejection_unchanged": true,
+        "reference_sha256": "fc5aaf1e18e3f262082a21b1c93df521d9ceaf1a5474213aeed7b2b30146f6ff",
+        "native_report_sha256": "1b21293d3a8a07fde22b0b35e8c83e4d9be94f555b8ee58d354d19f33b00789e",
+        "parity_passed": true
+      },
+      {
+        "input": "context",
+        "words": 59,
+        "low_words": 14,
+        "word_identity_or_time_mismatches": [
+          {
+            "word_index": 18,
+            "field": "end_ms",
+            "native": 8122,
+            "reference": 8123
+          },
+          {
+            "word_index": 39,
+            "field": "end_ms",
+            "native": 16162,
+            "reference": 16163
+          }
+        ],
+        "max_confidence_absolute_difference": 2.9802322387695312e-08,
+        "numerical_comparison_tolerance": 1e-06,
+        "legacy_default_byte_identical": null,
+        "old_native_first_rejection_unchanged": true,
+        "reference_sha256": "d0eb318c2ae0499b12393601ba747918f67d183adf09bacf4eea3663c9fe685f",
+        "native_report_sha256": "4f2310927ba1b15e71b0d5237aead808570fa3e4b801b1ad82f3992fac1953ae",
+        "parity_passed": false
+      }
+    ],
+    "model_loaded": false,
+    "neural_inference": false,
+    "threshold_changed": false,
+    "production_accepted": false,
+    "human_listening_performed": false,
+    "scope": "Complete native Rust word path over existing probabilities versus saved TorchAudio reference; not a course or listening acceptance"
+  },
+  "rounding_attribution": {
+    "schema_version": 1,
+    "actual_exit": 0,
+    "finding": "Same frame paths; two reference floating-point half-rounding differences",
+    "cases": [
+      {
+        "word_index": 18,
+        "end_frame": 406,
+        "exact_milliseconds": "16245/2",
+        "exact_half_even": 8122,
+        "reference_expression": "round((ref.RECEPTIVE / 2 + ref.STRIDE * (end - 1) + ref.STRIDE / 2) / ref.RATE * 1000)",
+        "reference_float_repr": "8122.500000000001",
+        "reference_float_hex": "0x1.fba8000000001p+12",
+        "reference_float_round": 8123,
+        "native_end_ms": 8122,
+        "reference_end_ms": 8123
+      },
+      {
+        "word_index": 39,
+        "end_frame": 808,
+        "exact_milliseconds": "32325/2",
+        "exact_half_even": 16162,
+        "reference_expression": "round((ref.RECEPTIVE / 2 + ref.STRIDE * (end - 1) + ref.STRIDE / 2) / ref.RATE * 1000)",
+        "reference_float_repr": "16162.500000000002",
+        "reference_float_hex": "0x1.f914000000001p+13",
+        "reference_float_round": 16163,
+        "native_end_ms": 16162,
+        "reference_end_ms": 16163
+      }
+    ],
+    "original_comparison_exit": 1,
+    "original_comparison_sha256": "14129207402d0c4538da13f221605055ae003eb7a349db2ba01908d4b4bedccb",
+    "reference_generator_sha256": "4181d6c7f60f554754f2ca384e47175a0a9abe57422588e4cf7fc1c1f629a6e3",
+    "reference_algorithm_sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+    "threshold_changed": false,
+    "production_times_changed": false,
+    "model_loaded": false,
+    "human_listening_performed": false,
+    "scope": "Diagnostic attribution, not full JSON parity or course acceptance"
+  },
+  "limits": {
+    "original_all_field_comparison_remains_failed": true,
+    "word_frame_paths_and_low_classifications_match": true,
+    "context_two_derived_millisecond_fields_differ": true,
+    "context_is_developer_splice_not_continuous_course": true,
+    "production_times_or_quality_gates_changed": false,
+    "human_listening_confirmed": false,
+    "model_inference": false,
+    "api_requests": 0,
+    "formal_user_database_access": false,
+    "package_built_or_installed": false,
+    "progress_completed": 63,
+    "progress_total": 65,
+    "remaining_checkpoints": [
+      21,
+      33
+    ]
+  },
+  "next": "Bind complete evaluation into native raw artifacts before a separate user-confirmed sentence adoption; never infer word acceptance."
+}

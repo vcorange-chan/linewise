@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 完整原生CTC词证据评估已验证，未接生产采纳。** 显式evaluate_section复用同一DP/回溯，保留全部合法词与低分拒绝；旧strict首拒/成功结果、0.5不改。21项定向（新增6）/全目标strict/格式0，真实模型长测1项忽略。既存概率重放natural48词/6低、context59词/14低；词/帧/低词分类同reference，natural旧默认报告逐字节相同。原全字段比较exit1保留：context两处end_ms相差1，已证明来自Python浮点半值舍入，生产时间不改。无模型/API/打包/人工签收；63/65不增，下一批完整报告绑定原件。见validation/ctc-complete-native-evidence-20261023-01.json。
+
 - **2026-10-23 正常Windows候选0e998200已构建并验包，未安装/发布。** 标准main界面约16秒、更新过的安装helper约63秒，Inno约83秒；Whisper e820显式复用，未跑CMake/CUDA重编。实际ZIP中FFI f354同06真实GPU关窗版本、原生清单逐件摘要同，AOT区别于开发入口，ZIP/setup摘要匹配manifest，无私有设置/库/日志。只继承已验运行证据，不称本轮安装/真实服务/新试听；累计63/65，仅TXT两项待验。并修正PROGRESS继承云基线的文档引用为主目录实际绝对路径。见validation/windows-native-package-0e998200-20261023-01.json。
 
 - **2026-10-23 GPU真实关窗/冷重开独立核验通过，累计63/65。** facdf8c新DLL f354在实际推理/旧课播放/待保存位置中，WM_CLOSE一次后约1.28秒GUI退出0，原生/Workspace收尾完成；另一PID冷重开退出0，无自动ASR，11完整块/原件/收条/attempt/dispatch不变。启动前outbox原字节保留，播放后原保存UUID/payload完成，其他意图保留；库健康、无残留/清理。原supervisor因旧阶段signal exit1保持，独立业务与OS检查均0，不为工具重跑模型。PROGRESS正文与阶段表同步63/65，仅#21/#33待验；新正常包尚待构建，已发布版本/正式资料不动。见validation/windows-gpu-close-reopen-20261023-01.json。

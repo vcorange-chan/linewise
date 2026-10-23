@@ -4,8 +4,14 @@ use std::{fs::OpenOptions, io::Write, path::PathBuf};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
-    let [capture, text, output] = args.as_slice() else {
-        return Err("Usage: ctc_replay <capture-dir> <sentences.json> <new-output.json>".into());
+    let (capture, text, output, evaluation_audio) = match args.as_slice() {
+        [capture, text, output] => (capture, text, output, None),
+        [capture, text, output, mode, audio]
+            if mode.as_os_str() == std::ffi::OsStr::new("--full-evidence") =>
+        {
+            (capture, text, output, Some(audio))
+        }
+        _ => return Err("Usage: ctc_replay <capture-dir> <sentences.json> <new-output.json> [--full-evidence <audio.wav>]".into()),
     };
     let recipe: serde_json::Value =
         serde_json::from_reader(std::fs::File::open(capture.join("model-recipe.json"))?)?;
@@ -74,8 +80,77 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let greedy = greedy.finish();
     let sections = ctc::plan_sections(&plan, &[], emissions.frames() as u64)?;
     let mut rejection = None;
-    let result =
-        ctc::align_section_observed(&plan, sections[0], &emissions, &mut |v| rejection = Some(v));
+    let mut full_evidence = None;
+    let result = if let Some(audio) = evaluation_audio {
+        // Explicit developer evidence only. Bind the complete path to the same
+        // actual PCM/text/capture; never accept a substituted transcript or WAV.
+        let inputs_path = capture.join("inputs.json");
+        let inputs: serde_json::Value =
+            serde_json::from_reader(std::fs::File::open(&inputs_path)?)?;
+        let audio_hash = linewise_media::checksum::file_sha256(audio, &control)?;
+        let text_hash = linewise_media::checksum::file_sha256(text, &control)?;
+        if inputs["schema_version"] != 1
+            || inputs["audio_sha256"].as_str() != Some(audio_hash.as_str())
+            || inputs["sentences_file_sha256"].as_str() != Some(text_hash.as_str())
+            || recipe["min_word_confidence"].as_f64() != Some(ctc::MIN_WORD_CONFIDENCE)
+        {
+            return Err(
+                "Complete evaluation requires the original captured PCM, text and policy".into(),
+            );
+        }
+        let duration = linewise_media::wav::inspect(audio)?.duration_ms();
+        let evaluation = ctc::evaluate_section(&plan, sections[0], &emissions).and_then(|value| {
+            if value
+                .evidence
+                .words
+                .iter()
+                .any(|word| word.end_ms > duration)
+            {
+                Err(ctc::CtcError::EvidenceExceedsAudio)
+            } else {
+                Ok(value)
+            }
+        });
+        match evaluation {
+            Ok(value) => {
+                let words: Vec<_> = value.evidence.words.iter().map(|word| {
+                    serde_json::json!({
+                        "word_index":word.word_index,"sentence_index":word.sentence_index,
+                        "original":word.original,"normalized":plan.words()[word.word_index].normalized,
+                        "start_frame":word.start_frame,"end_frame":word.end_frame,
+                        "start_ms":word.start_ms,"end_ms":word.end_ms,"confidence":word.confidence,
+                        "meets_historical_word_gate":word.confidence >= ctc::MIN_WORD_CONFIDENCE
+                    })
+                }).collect();
+                full_evidence = Some(serde_json::json!({
+                    "recipe":"linewise-ctc-complete-evidence-v1","complete":true,
+                    "word_source":"native Rust CTC over saved probabilities",
+                    "audio_sha256":audio_hash,"audio_duration_ms":duration,
+                    "source_text_sha256":text_hash,
+                    "capture_inputs_sha256":linewise_media::checksum::file_sha256(&inputs_path,&control)?,
+                    "capture_recipe_sha256":linewise_media::checksum::file_sha256(&capture.join("model-recipe.json"),&control)?,
+                    "word_evidence":words,"rejections":value.rejections,
+                    "production_accepted":false,"human_listening_performed":false,
+                    "word_gate_is_not_sentence_acceptance":true
+                }));
+                if let Some(first) = value.rejections.first().copied() {
+                    rejection = Some(first);
+                    Err(ctc::CtcError::EvidenceBelowThreshold)
+                } else {
+                    Ok(value.evidence)
+                }
+            }
+            Err(error) => {
+                full_evidence = Some(serde_json::json!({
+                    "recipe":"linewise-ctc-complete-evidence-v1","complete":false,
+                    "hard_failure":error.code(),"word_evidence":[],"production_accepted":false
+                }));
+                Err(error)
+            }
+        }
+    } else {
+        ctc::align_section_observed(&plan, sections[0], &emissions, &mut |v| rejection = Some(v))
+    };
     let (status, error, subtitle) = match result {
         Ok(evidence) => {
             match ctc::assemble_subtitle_observed(&plan, &[evidence], "en", u64::MAX, &mut |v| {
@@ -90,13 +165,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let word = rejection
         .and_then(|r| plan.words().get(r.word_index))
         .map(|w| serde_json::json!({"original":w.original,"normalized":w.normalized}));
-    let report = serde_json::json!({
+    let mut report = serde_json::json!({
         "schema_version":1,"status":status,"error":error,"evidence_rejection":rejection,
         "rejected_word":word,"frames":emissions.frames(),"target_words":plan.words().len(),
         "greedy_words":greedy.iter().map(|w|serde_json::json!({"text":w.normalized,"start_frame":w.start_frame,"end_frame":w.end_frame,"confidence":w.confidence})).collect::<Vec<_>>(),
         "subtitle":subtitle,"model_inference":false,"acceptance_threshold_changed":false,
         "scope":"Private developer replay may contain transcript; never a client runtime log"
     });
+    if let Some(evidence) = full_evidence {
+        report
+            .as_object_mut()
+            .unwrap()
+            .insert("complete_evaluation".into(), evidence);
+    }
     let mut destination = OpenOptions::new()
         .write(true)
         .create_new(true)

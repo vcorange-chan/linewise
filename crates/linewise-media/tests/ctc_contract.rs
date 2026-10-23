@@ -557,3 +557,305 @@ fn evidence_observer_distinguishes_assembly_rejections_and_json_has_no_nan() {
         assert_eq!(json["confidence"].is_null(), !score.is_finite());
     }
 }
+
+#[test]
+fn section_evaluation_keeps_words_after_the_first_low_confidence_word() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&[" A, B C!"], &v).unwrap();
+    let frames = [
+        ('-', 0.99),
+        ('A', 0.2),
+        ('|', 0.99),
+        ('B', 0.95),
+        ('|', 0.99),
+        ('C', 0.9),
+        ('-', 0.99),
+    ];
+    let values = peaked(&v, &frames);
+    let emissions = Emissions::new(&values, &v, 0).unwrap();
+    let range = section(&plan, frames.len());
+    let mut strict_rejections = Vec::new();
+    assert_eq!(
+        ctc::align_section_observed(&plan, range, &emissions, &mut |rejection| {
+            strict_rejections.push(rejection);
+        })
+        .unwrap_err(),
+        CtcError::EvidenceBelowThreshold
+    );
+    let evaluation = ctc::evaluate_section(&plan, range, &emissions).unwrap();
+    assert_eq!(evaluation.rejections, strict_rejections);
+    assert_eq!(evaluation.evidence.words.len(), 3);
+    assert_eq!(evaluation.evidence.words[2].original, "C");
+    assert_eq!(evaluation.evidence.words[2].word_index, 2);
+    assert!(evaluation.evidence.words[2].confidence >= ctc::MIN_WORD_CONFIDENCE);
+    assert_eq!(
+        evaluation
+            .evidence
+            .words
+            .iter()
+            .map(|word| (word.word_index, word.sentence_index, word.original.as_str()))
+            .collect::<Vec<_>>(),
+        vec![(0, 0, "A"), (1, 0, "B"), (2, 0, "C")]
+    );
+    // An evaluation report cannot bypass the existing publication gate.
+    assert_eq!(
+        ctc::assemble_subtitle(&plan, &[evaluation.evidence], "en", 1000).unwrap_err(),
+        CtcError::EvidenceBelowThreshold
+    );
+}
+
+#[test]
+fn section_evaluation_lists_all_low_words_with_original_sentence_indices() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&["A B.", " C?"], &v).unwrap();
+    let frames = [
+        ('-', 0.99),
+        ('A', 0.2),
+        ('|', 0.99),
+        ('B', 0.95),
+        ('|', 0.99),
+        ('C', 0.3),
+        ('-', 0.99),
+    ];
+    let values = peaked(&v, &frames);
+    let emissions = Emissions::new(&values, &v, 0).unwrap();
+    let range = section(&plan, frames.len());
+    let evaluation = ctc::evaluate_section(&plan, range, &emissions).unwrap();
+    assert_eq!(evaluation.evidence.words.len(), plan.words().len());
+    assert_eq!(
+        evaluation
+            .rejections
+            .iter()
+            .map(|failure| (
+                failure.word_index,
+                failure.sentence_index,
+                failure.predicate
+            ))
+            .collect::<Vec<_>>(),
+        vec![
+            (0, 0, ctc::EvidencePredicate::BelowMinimumConfidence),
+            (2, 1, ctc::EvidencePredicate::BelowMinimumConfidence),
+        ]
+    );
+    let mut strict_rejections = Vec::new();
+    assert_eq!(
+        ctc::align_section_observed(&plan, range, &emissions, &mut |rejection| {
+            strict_rejections.push(rejection);
+        })
+        .unwrap_err(),
+        CtcError::EvidenceBelowThreshold
+    );
+    assert_eq!(strict_rejections, evaluation.rejections[..1]);
+    for failure in &evaluation.rejections {
+        let word = &evaluation.evidence.words[failure.word_index];
+        assert_eq!(
+            (failure.start_frame, failure.end_frame),
+            (word.start_frame, word.end_frame)
+        );
+        assert_eq!(
+            (failure.start_ms, failure.end_ms),
+            (word.start_ms, word.end_ms)
+        );
+        assert_eq!(failure.confidence, Some(word.confidence));
+    }
+}
+
+#[test]
+fn section_evaluation_reliable_success_has_identical_evidence_and_subtitle_bytes() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&[" A!", "B?"], &v).unwrap();
+    let frames = [
+        ('-', 0.99),
+        ('A', 0.9),
+        ('|', 0.99),
+        ('B', 0.95),
+        ('-', 0.99),
+    ];
+    let values = peaked(&v, &frames);
+    let emissions = Emissions::new(&values, &v, 0).unwrap();
+    let range = section(&plan, frames.len());
+    let strict = ctc::align_section(&plan, range, &emissions).unwrap();
+    let evaluation = ctc::evaluate_section(&plan, range, &emissions).unwrap();
+    assert!(evaluation.rejections.is_empty());
+    assert_eq!(strict.words, evaluation.evidence.words);
+    assert_eq!(strict.section, evaluation.evidence.section);
+    assert_eq!(
+        strict.path_log_probability,
+        evaluation.evidence.path_log_probability
+    );
+    assert_eq!(
+        serde_json::to_vec(&ctc::assemble_subtitle(&plan, &[strict], "en", 1000).unwrap()).unwrap(),
+        serde_json::to_vec(
+            &ctc::assemble_subtitle(&plan, &[evaluation.evidence], "en", 1000).unwrap()
+        )
+        .unwrap()
+    );
+}
+
+#[test]
+fn section_evaluation_preserves_complete_word_and_frame_order_across_windows() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&["A.", "B C!", "D?"], &v).unwrap();
+    let frames = [
+        vec![('-', 0.99), ('A', 0.95), ('-', 0.99)],
+        vec![
+            ('-', 0.99),
+            ('B', 0.2),
+            ('|', 0.99),
+            ('C', 0.9),
+            ('-', 0.99),
+        ],
+        vec![('-', 0.99), ('D', 0.95), ('-', 0.99)],
+    ];
+    let ranges = [
+        Section {
+            word_start: 0,
+            word_end: 1,
+            frame_start: 0,
+            frame_end: 3,
+        },
+        Section {
+            word_start: 1,
+            word_end: 3,
+            frame_start: 3,
+            frame_end: 8,
+        },
+        Section {
+            word_start: 3,
+            word_end: 4,
+            frame_start: 8,
+            frame_end: 11,
+        },
+    ];
+    let mut reports = Vec::new();
+    for (frames, range) in frames.iter().zip(ranges) {
+        let values = peaked(&v, frames);
+        let emissions = Emissions::new(&values, &v, range.frame_start).unwrap();
+        reports.push(ctc::evaluate_section(&plan, range, &emissions).unwrap());
+    }
+    let words = reports
+        .iter()
+        .flat_map(|report| &report.evidence.words)
+        .collect::<Vec<_>>();
+    assert_eq!(words.len(), plan.words().len());
+    for (index, (actual, original)) in words.iter().zip(plan.words()).enumerate() {
+        assert_eq!(actual.word_index, index);
+        assert_eq!(actual.sentence_index, original.sentence_index);
+        assert_eq!(actual.original, original.original);
+        assert!(actual.start_frame < actual.end_frame);
+        assert!(actual.start_ms < actual.end_ms);
+    }
+    assert!(
+        words
+            .windows(2)
+            .all(|pair| pair[0].end_frame <= pair[1].start_frame
+                && pair[0].end_ms <= pair[1].start_ms)
+    );
+    assert_eq!(reports[1].rejections.len(), 1);
+    assert_eq!(reports[1].rejections[0].word_index, 1);
+    assert_eq!(reports[1].rejections[0].sentence_index, 1);
+    assert_eq!(reports[1].rejections[0].section_frame_start, 3);
+    assert_eq!(reports[1].rejections[0].section_frame_end, 8);
+    let mut evidence = reports
+        .into_iter()
+        .map(|report| report.evidence)
+        .collect::<Vec<_>>();
+    // Even rejected reports remain subject to exact target coverage and ordering.
+    evidence[1].words.swap(0, 1);
+    assert_eq!(
+        ctc::assemble_subtitle(&plan, &evidence, "en", 1000).unwrap_err(),
+        CtcError::TargetCoverageMismatch
+    );
+}
+
+#[test]
+fn section_evaluation_hard_invalid_sections_and_impossible_paths_produce_no_report() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&["A."], &v).unwrap();
+    let values = peaked(&v, &[('-', 0.99), ('A', 0.2), ('-', 0.99)]);
+    let emissions = Emissions::new(&values, &v, 0).unwrap();
+    for invalid in [
+        Section {
+            word_start: 0,
+            word_end: 0,
+            frame_start: 0,
+            frame_end: 3,
+        },
+        Section {
+            word_start: 0,
+            word_end: 2,
+            frame_start: 0,
+            frame_end: 3,
+        },
+        Section {
+            word_start: 0,
+            word_end: 1,
+            frame_start: 1,
+            frame_end: 3,
+        },
+        Section {
+            word_start: 0,
+            word_end: 1,
+            frame_start: 0,
+            frame_end: 4,
+        },
+    ] {
+        assert_eq!(
+            ctc::evaluate_section(&plan, invalid, &emissions).unwrap_err(),
+            CtcError::InvalidSection
+        );
+        assert_eq!(
+            ctc::align_section(&plan, invalid, &emissions).unwrap_err(),
+            CtcError::InvalidSection
+        );
+    }
+    let alternate = Vocabulary::english(&[
+        "-", "|", "B", "A", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+        "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "'",
+    ])
+    .unwrap();
+    let alternate_values = peaked(&alternate, &[('-', 0.99), ('A', 0.2), ('-', 0.99)]);
+    let alternate_emissions = Emissions::new(&alternate_values, &alternate, 0).unwrap();
+    assert_eq!(
+        ctc::evaluate_section(&plan, section(&plan, 3), &alternate_emissions).unwrap_err(),
+        CtcError::InvalidSection
+    );
+    let repeats = TextPlan::english(&["AA"], &v).unwrap();
+    let short = peaked(&v, &[('A', 0.9), ('A', 0.9)]);
+    let short = Emissions::new(&short, &v, 0).unwrap();
+    assert_eq!(
+        ctc::evaluate_section(&repeats, section(&repeats, 2), &short).unwrap_err(),
+        CtcError::NoPath
+    );
+    // Zero probability for a required target remains NoPath, never a low-score candidate.
+    let mut impossible = vec![f32::NEG_INFINITY; v.len() * 3];
+    for row in impossible.chunks_exact_mut(v.len()) {
+        row[0] = 0.0;
+    }
+    let impossible = Emissions::new(&impossible, &v, 0).unwrap();
+    assert_eq!(
+        ctc::evaluate_section(&plan, section(&plan, 3), &impossible).unwrap_err(),
+        CtcError::NoPath
+    );
+}
+
+#[test]
+fn section_evaluation_cannot_turn_invalid_numeric_inputs_into_candidates() {
+    let v = vocabulary();
+    let plan = TextPlan::english(&["A"], &v).unwrap();
+    for invalid in [f32::NAN, f32::INFINITY, 0.1] {
+        let mut values = peaked(&v, &[('A', 0.2)]);
+        values[v.token('A').unwrap()] = invalid;
+        let result = Emissions::new(&values, &v, 0)
+            .and_then(|emissions| ctc::evaluate_section(&plan, section(&plan, 1), &emissions));
+        assert_eq!(result.unwrap_err(), CtcError::InvalidEmissions);
+    }
+    let values = vec![f32::NEG_INFINITY; v.len()];
+    let result = Emissions::new(&values, &v, 0)
+        .and_then(|emissions| ctc::evaluate_section(&plan, section(&plan, 1), &emissions));
+    assert_eq!(result.unwrap_err(), CtcError::InvalidEmissions);
+    assert_eq!(
+        TextPlan::english(&["unmapped 42"], &v).unwrap_err(),
+        CtcError::CharactersNotInModel
+    );
+}

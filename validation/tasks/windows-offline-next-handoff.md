@@ -2,6 +2,7 @@
 
 ## 当前状态
 
+- 最新CTC批次：`evaluate_section/SectionEvaluation`与显式开发重放已验证，21 tests/strict0，无新模型。两份完整Rust词/帧/低分类同reference；context两处1ms来自旧Python浮点舍入，原比较exit1保留。生产报告/确认尚未接线，不据此关闭#21/#33。见`validation/ctc-complete-native-evidence-20261023-01.json`。
 - 独立工作区：`D:/Projects/Linewise-integration-20261020`，分支`codex/native-integration-20261020`；主仓库`D:/Projects/Linewise`和已发布版本未被本批改动。
 - 累计 **63/65 = 96.9%**；本轮新增关闭#63，#19/#20/#62此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
 - 最新生产修复`0fb8b4a`与原生`b6409eb`：局部零时长文字保粗块、无CTC可靠原范围继续、完整缓存严格复用，90项/两包strict0；真实75秒已复现旧7秒零宽段并完成后续/保存。新DLL e82b6e63与worker e820已用于4小时实测；仍非安装包，0.5未降低。

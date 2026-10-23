@@ -529,6 +529,14 @@ pub struct SectionEvidence {
     /// Sum of selected frame log-probabilities, including blanks/separators.
     pub path_log_probability: f64,
 }
+/// Complete structurally valid alignment evidence for explicit review only.
+/// Low-confidence words remain rejected by the normal alignment/subtitle APIs;
+/// this report does not accept them for playback, editing, or publication.
+#[derive(Clone, Debug)]
+pub struct SectionEvaluation {
+    pub evidence: SectionEvidence,
+    pub rejections: Vec<EvidenceRejection>,
+}
 /// Exact rational half-to-even rounding matching Python round. The LS960 frame
 /// cell boundary is (receptive/2 + stride*frame - stride/2), not uniform text time.
 fn boundary_ms(frame: u64) -> Result<u64> {
@@ -562,6 +570,35 @@ pub fn align_section_observed(
     plan: &TextPlan,
     section: Section,
     emissions: &Emissions<'_>,
+    observe: &mut dyn FnMut(EvidenceRejection),
+) -> Result<SectionEvidence> {
+    align_section_with_evaluation(plan, section, emissions, false, observe)
+}
+
+/// Reuse the exact strict DP and traceback, retaining every structurally valid
+/// word and all below-minimum rejections for review. Any other failure returns
+/// an error without a partial report. No subtitle or acceptance decision is made.
+pub fn evaluate_section(
+    plan: &TextPlan,
+    section: Section,
+    emissions: &Emissions<'_>,
+) -> Result<SectionEvaluation> {
+    let mut rejections = Vec::new();
+    let evidence =
+        align_section_with_evaluation(plan, section, emissions, true, &mut |rejection| {
+            rejections.push(rejection);
+        })?;
+    Ok(SectionEvaluation {
+        evidence,
+        rejections,
+    })
+}
+
+fn align_section_with_evaluation(
+    plan: &TextPlan,
+    section: Section,
+    emissions: &Emissions<'_>,
+    evaluate_low_confidence: bool,
     observe: &mut dyn FnMut(EvidenceRejection),
 ) -> Result<SectionEvidence> {
     if plan.vocabulary != *emissions.vocabulary
@@ -714,7 +751,13 @@ pub fn align_section_observed(
                 confidence: confidence.is_finite().then_some(confidence),
                 minimum_confidence: MIN_WORD_CONFIDENCE,
             });
-            return Err(CtcError::EvidenceBelowThreshold);
+            if !evaluate_low_confidence
+                || predicate != EvidencePredicate::BelowMinimumConfidence
+                || !confidence.is_finite()
+                || !(0.0..=1.0).contains(&confidence)
+            {
+                return Err(CtcError::EvidenceBelowThreshold);
+            }
         }
         evidence.push(WordEvidence {
             word_index: section.word_start + index,
