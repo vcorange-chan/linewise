@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 自然TXT句级完整链自动验收通过，累计64/65=98.5%。** 真实CTC/Silero已保存的316字课堂稿，在实际Windows Shell/FFI/MediaKit中打开全文与四个播放单元（5原句、1合并粗块）；每个单元时钟推进、原生EOF及共享/原生暂停一致，第2句连续→暂停→逐句→直接播放无需换句，冷重开全文/覆盖不变。两个OS进程均实际退出0，SQLite完整性/业务基础计数/原始模型产物不变，无新增推理。关闭#21；#33的自然TXT人工试听仍按用户要求放最后，逐词时间未核定，不冒充逐词高亮通过。课程列表异步导航已修复，两入口稳定key和14项相关回归通过；旧工具时钟字符串相等误判及前轮失败保留。新正常两端包及Android管理实测仍在进行，不改已发布master。见validation/natural-txt-v2-gui-runtime-20261024-01.json与validation/course-library-context-navigation-20261024-01.json。
+
 - **2026-10-24 真实课堂TXT V2及冷重开通过，仍63/65。** 固定698fb752源码、25秒连续课堂PCM+316字符原稿，真实CTC59词及Silero780帧完成，5原句→4播放单元（1个合并两句粗块）；原strict仍因首词低分失败，未伪造词级可靠。全文阅读稿与课程拼接逐字等于原文，原文原声无翻译；43秒、采样工作集峰值约1.00GiB。另一OS进程在私例ORT移开后同UUID重放，响应字节相同、全表计数/两份原件摘要不变，SQLite完整性通过。模型成功不等于GUI/MediaKit或人工听感，独立整合/新包待验；见validation/natural-txt-v2-runtime-20261024-01.json。
 
 - **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。

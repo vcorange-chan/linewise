@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-24 自然TXT句级完整链自动验收通过，累计64/65=98.5%。** 真实CTC/Silero已保存的316字课堂稿，在实际Windows Shell/FFI/MediaKit中打开全文与四个播放单元（5原句、1合并粗块）；每个单元时钟推进、原生EOF及共享/原生暂停一致，第2句连续→暂停→逐句→直接播放无需换句，冷重开全文/覆盖不变。两个OS进程均实际退出0，SQLite完整性/业务基础计数/原始模型产物不变，无新增推理。关闭#21；#33的自然TXT人工试听仍按用户要求放最后，逐词时间未核定，不冒充逐词高亮通过。课程列表异步导航已修复，两入口稳定key和14项相关回归通过；旧工具时钟字符串相等误判及前轮失败保留。新正常两端包及Android管理实测仍在进行，不改已发布master。见validation/natural-txt-v2-gui-runtime-20261024-01.json与validation/course-library-context-navigation-20261024-01.json。
+
 - **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。
 
 - **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
@@ -68,7 +70,7 @@
 | 阶段 | 已验收 | 百分比 | 进度 |
 |---|---:|---:|---|
 | 1 契约与平台风险 | 11/11 | 100% | ██████████ |
-| 2 真实制课链 | 11/12 | 91.7% | █████████░ |
+| 2 真实制课链 | 12/12 | 100% | ██████████ |
 | 3 媒体与播放 | 9/10 | 90% | █████████░ |
 | 4 Windows 学习闭环 | 11/11 | 100% | ██████████ |
 | 5 Android 产品化 | 11/11 | 100% | ██████████ |
@@ -99,7 +101,7 @@
 - [x] 真实进程断点恢复与有证据的用户重试
 - [x] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）（本轮Windows原生GPU离线短课已验，见validation/windows-gpu-offline-gui-import-20261022-01.json；云基线保留。）
 - [x] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）（本轮75秒真实GPU前缀续推补验，见validation/windows-gpu-cancel-recovery-20261023-01.json。）
-- [ ] TXT 强制对齐完整链与降级阅读稿
+- [x] TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；逐词未核定、人工试听仍留#33，见validation/natural-txt-v2-gui-runtime-20261024-01.json）
 - [x] 文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）
 - [x] OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）
 

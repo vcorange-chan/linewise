@@ -1,15 +1,16 @@
-# TXT V2 实测已完成：不要重复推理
+# TXT V2：真实模型和Windows GUI自动验收已完成
 
-当前状态（2026-10-24）：真实模型与冷重开已经完成，人工试听按用户要求放最后。
+2026-10-24累计64/65，人工试听按用户要求最后，不得代签。接手者只读本卡及被分配模块，不通读全项目。
 
-- 独立原树：D:/Projects/Linewise-ctc-boundary-20261024，模型源码698fb752，实测证据提交84ea2f9。
-- 已合入独立整合树：D:/Projects/Linewise-integration-20261020，分支codex/native-integration-20261020，52a4ebc；发布master和e80候选未覆盖。
-- 只需读validation/natural-txt-v2-runtime-20261024-01.json。实际模型59个CTC词、780个VAD观察帧；5原句→4播放单元，其中1个合并两句粗块，词时间仍未核定。
-- 私例：D:/Projects/Linewise-ctc-boundary-20261024/target/natural-txt-v2-20261024-01/。first.execution.json原始字段是监督器尚未核模型时的记录；正式validation收条已经用响应原件验证真实模型，不回改原始日志。
-- 316字符全文和课程拼接一致；两OS进程同UUID回执字节相同、全表计数和原件摘要不变。私例bin的ORT已移到.absent-after-first以验证重放，禁止将此目录重新当首次推理环境。
-- GUI阶段由主代理和已分配子代理执行：新增tool/natural_txt_playback_validation.dart，复制私例数据库到新GUI私根后，用真实FFI/MediaKit读已存课程；不导入、不跑模型、不调云。课程ID和全文ID在正式收条中。
-- 当前自动检查：target/integrated-v2-rust-20261024-02/execution.json，完整工作区测试/Clippy进行中；先查终态，不重复启动。首轮01全仓fmt含历史差异已保留，本批修改Rust文件格式已单独通过。
-- 接手者只做被明确分配的一个模块，不读全项目。没有新模块卡就先交回当前状态，由主代理派发。不得合主线、发布、重发旧任务或要求用户试听。
+- 工作树 D:/Projects/Linewise-integration-20261020，分支codex/native-integration-20261020，master未动。GUI固定源码41cef0874ecd2645ce7e097251d8e9579b5f35ff，模型固定698fb752；后续文档/开发工具增量按git日志核。
+- 只读validation/natural-txt-v2-runtime-20261024-01.json和validation/natural-txt-v2-gui-runtime-20261024-01.json。真实模型已完成，禁止重复推理。
+- 25秒、316字符；59CTC词、780Silero帧；5原句→4单元、1合并粗块。完整阅读稿保留，词时间未核定，不提供逐词高亮/精确声音清洗。
+- 原模型私例 D:/Projects/Linewise-ctc-boundary-20261024/target/natural-txt-v2-20261024-01，其私有ORT移到.absent-after-first以验重放不重推，不能当首次推理环境。
+- GUI私例target/natural-txt-ui-native-20261024-05，两PID18892/25232实际退出0。四单元播放、EOF/shared/native pause、第2句模式往返和冷重开通过。全文/业务基础表计数/模型原件不变，无新模型/云请求。
+- workspace行为复用target/integrated-v2-rust-20261024-03（仅3过期schema夹具失败）+04（修后49/49、workspace/all-targets Clippy0），不重跑全套。全仓fmt历史差异保留，本批受影响Rust单独格式0。
+- Flutter106案例及11文件strict0；导航修复新增6案例，同文件14项通过。两入口稳定key保住异步context，真实离页的迟到回执仍不能拉回用户。
+- GUI case01/02/03导航失败及04旧time-pos字符串恒等工具误判保留。现工具450ms窗观察暂停/EOF/句范围，原始时钟仅诊断，无新精度门槛。
+- 剩余自动工作：Android管理真实验证、恢复普通main；新正常Windows ZIP/setup与Android APK构建/验包。明确派发后才执行，禁止合master/发布/操作正式用户库/请求人工试听。
+- 自动完成和新包就绪后再人工试听；#33未完成，句级可用不冒充逐词已验。
 
-用户持续授权：同类短样本、单模型串行、监测内存、不并行重型构建，低内存可直接开发验证；不扩大到长课/多模型并行。资源实测仍如实保存。
-用户停止规则：本周剩余低于20%停止新开发/构建/推理，收集在途证据后交接。
+同类短样本单模型串行、监测内存、不并行重构建，低内存直接实测；周剩余低于20%停止并交接。

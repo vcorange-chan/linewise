@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "scope": "Documentation synchronization only",
+  "first_check": "target/document-drift-20261024-01/execution.json",
+  "first_actual_exit": 1,
+  "cause": "Standing short-sample authorization absent from HTML",
+  "correction": "Synchronize authorization section and current course-deletion row",
+  "second_check": "target/document-drift-20261024-02/execution.json",
+  "second_actual_exit": 0,
+  "checked_pairs": 23,
+  "limit": "Heading/ADR/stale-token/orphan checks, not full content equivalence"
+}
