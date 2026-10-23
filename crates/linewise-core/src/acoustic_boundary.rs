@@ -123,31 +123,10 @@ pub fn refine(
         .iter()
         .any(|a| a.start_ms >= a.end_ms || a.end_ms > duration_ms)
         || anchors.windows(2).any(|p| p[0].end_ms > p[1].start_ms)
-        || frames.iter().any(|f| {
-            f.start_ms >= f.end_ms
-                || f.end_ms > duration_ms
-                || !f.speech_probability.is_finite()
-                || !(0.0..=1.0).contains(&f.speech_probability)
-        })
-        || frames.windows(2).any(|p| p[0].end_ms > p[1].start_ms)
     {
         return Err("invalid acoustic boundary evidence");
     }
-    // Merge only contiguous observed quiet frames. An unobserved gap is never silence.
-    let mut quiet: Vec<TimeRange> = Vec::new();
-    for frame in frames
-        .iter()
-        .filter(|f| f.speech_probability < f32::from(policy.speech_threshold_milli) / 1_000.0)
-    {
-        if let Some(last) = quiet.last_mut().filter(|r| r.end_ms == frame.start_ms) {
-            last.end_ms = frame.end_ms;
-        } else {
-            quiet.push(TimeRange {
-                start_ms: frame.start_ms,
-                end_ms: frame.end_ms,
-            });
-        }
-    }
+    let quiet = observed_quiet_ranges(frames, duration_ms, policy.speech_threshold_milli)?;
     Ok(anchors
         .iter()
         .enumerate()
@@ -215,7 +194,39 @@ pub fn refine(
         .collect())
 }
 
-fn quiet_cut(
+pub(crate) fn observed_quiet_ranges(
+    frames: &[VadFrame],
+    duration_ms: u64,
+    threshold_milli: u16,
+) -> Result<Vec<TimeRange>, &'static str> {
+    if frames.iter().any(|f| {
+        f.start_ms >= f.end_ms
+            || f.end_ms > duration_ms
+            || !f.speech_probability.is_finite()
+            || !(0.0..=1.0).contains(&f.speech_probability)
+    }) || frames.windows(2).any(|p| p[0].end_ms > p[1].start_ms)
+    {
+        return Err("invalid acoustic boundary evidence");
+    }
+    // Merge only contiguous observed quiet frames. An unobserved gap is never silence.
+    let mut quiet: Vec<TimeRange> = Vec::new();
+    for frame in frames
+        .iter()
+        .filter(|f| f.speech_probability < f32::from(threshold_milli) / 1_000.0)
+    {
+        if let Some(last) = quiet.last_mut().filter(|r| r.end_ms == frame.start_ms) {
+            last.end_ms = frame.end_ms;
+        } else {
+            quiet.push(TimeRange {
+                start_ms: frame.start_ms,
+                end_ms: frame.end_ms,
+            });
+        }
+    }
+    Ok(quiet)
+}
+
+pub(crate) fn quiet_cut(
     quiet: &[TimeRange],
     low: u64,
     high: u64,
@@ -239,7 +250,7 @@ fn quiet_cut(
         .min_by_key(|cut| cut.abs_diff(preferred))
 }
 
-fn covered(frames: &[VadFrame], start: u64, end: u64) -> bool {
+pub(crate) fn covered(frames: &[VadFrame], start: u64, end: u64) -> bool {
     let mut cursor = start;
     let first = frames.partition_point(|f| f.end_ms <= start);
     for f in frames[first..].iter().take_while(|f| f.start_ms < end) {

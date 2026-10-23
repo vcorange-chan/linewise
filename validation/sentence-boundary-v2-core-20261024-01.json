@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "batch": "sentence-boundary-v2-pure-core",
+  "branch": "codex/ctc-sentence-boundary-20261024",
+  "base_commit": "fd850965",
+  "worktree": "D:/Projects/Linewise-ctc-boundary-20261024",
+  "recipe": "sentence-first-observed-quiet-neighbours-v2",
+  "scope": "Core planning only; no production route or model acceptance",
+  "unique_tests": {
+    "new_planner": 10,
+    "legacy_acoustic": 6,
+    "total": 16
+  },
+  "checks": [
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-core --lib sentence_boundary_v2::tests::",
+      "exit_code": 0,
+      "elapsed_ms": 17423,
+      "ended_utc": "2026-10-23T15:39:23.7152678Z"
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-core --lib acoustic_boundary::tests::",
+      "exit_code": 0,
+      "elapsed_ms": 505,
+      "ended_utc": "2026-10-23T15:39:24.2751174Z"
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-core --all-targets -- -D warnings",
+      "exit_code": 0,
+      "elapsed_ms": 15866,
+      "ended_utc": "2026-10-23T15:39:40.1914121Z"
+    }
+  ],
+  "first_failures": [],
+  "sources": [
+    {
+      "path": "crates/linewise-core/src/sentence_boundary_v2.rs",
+      "sha256": "417dcec9af4835ae623b9df502c2efc53c4de870bea06c71139c37d46ef5c64f",
+      "unchanged": true
+    },
+    {
+      "path": "crates/linewise-core/src/acoustic_boundary.rs",
+      "sha256": "3931d0ada303191aa427caa44c32f53d3c2df06e4fe30eb47c82f121336c8206",
+      "unchanged": true
+    },
+    {
+      "path": "crates/linewise-core/src/lib.rs",
+      "sha256": "237cfa75603346592865c8dfe8d627161cb083aa0381d08c860242de130ba142",
+      "unchanged": true
+    }
+  ],
+  "preserved": {
+    "strict_word_threshold": 0.5,
+    "v1_review_recipe": "sentence-timing-review-v1",
+    "v1_acoustic_recipe": "word-anchors-silero-quiet-neighbour-v1",
+    "original_word_clocks": true,
+    "old_confirmation_receipts": true
+  },
+  "not_executed": [
+    "model inference",
+    "real VAD frames",
+    "natural-classroom acceptance",
+    "App/Media/Bootstrap wiring",
+    "GUI or packages"
+  ],
+  "unresolved": [
+    "Wrong weak CTC edge cannot be moved inward by this policy",
+    "Weak edge with no safe outer evidence or exact reliable coarse range remains unresolved",
+    "Silero quiet is not independent proof of weak consonant completeness"
+  ],
+  "logs": "target/sentence-boundary-v2-validation-20261024-01",
+  "created_utc": "2026-10-23T15:40:46.1013807Z"
+}
