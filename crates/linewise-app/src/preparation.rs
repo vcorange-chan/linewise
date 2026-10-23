@@ -41,6 +41,34 @@ fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<&'st
         _ => None,
     }
 }
+
+fn optional_translation_failure(error: &AppError) -> Option<&'static str> {
+    match error {
+        AppError::ResponseFormat(_) => Some("本句翻译未完成：响应格式未通过，已保留原文原声"),
+        AppError::Provider(linewise_providers::ProviderError::Cancelled) => None,
+        AppError::ProviderDetailed(failure)
+            if failure.error == linewise_providers::ProviderError::Cancelled =>
+        {
+            None
+        }
+        AppError::Provider(_) | AppError::ProviderDetailed(_) | AppError::Ambiguous(_) => {
+            Some("本句翻译未完成：服务未返回可用译文，已保留原文原声；未自动重发请求")
+        }
+        // Cancellation, persistence and raw/identity integrity errors still
+        // stop processing. An optional translation cannot conceal them.
+        _ => None,
+    }
+}
+
+fn cleanup_fallback_only(reason: Option<String>) -> Option<String> {
+    let reason = reason?;
+    let retained = reason
+        .lines()
+        .filter(|line| !line.starts_with("本句翻译未完成："))
+        .collect::<Vec<_>>()
+        .join("\n");
+    (!retained.is_empty()).then_some(retained)
+}
 impl App {
     /// Preparation consumes the text registry only. Changing a file-ASR route
     /// must not change its admission or completed-business service identity.
@@ -203,6 +231,9 @@ impl App {
         })?;
         let total = prepared.len().max(1);
         for (index, (id, accepted, fallback, cleaned)) in prepared.into_iter().enumerate() {
+            // A deliberate later preparation may finish this translation.
+            // Retain cleanup warnings while replacing only our prior notice.
+            let fallback = cleanup_fallback_only(fallback);
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Translate,
                 percent: (index * 100 / total) as u8,
@@ -215,15 +246,44 @@ impl App {
                 context: Some("local-private".into()),
             };
             let translation = if let Some(cached) = self.stores.materials.translation(&cache_key)? {
-                cached
+                Ok(cached)
             } else if material.raw.lang == request.target_language {
-                cleaned.clone()
+                Ok(cleaned.clone())
             } else {
-                self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await?.translation
+                self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await.map(|response| response.translation)
             };
-            if translation.trim().is_empty() || translation.len() > 64 * 1024 {
-                return Err(AppError::Invalid("empty or oversized translation".into()));
-            }
+            let translation = match translation {
+                Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
+                Ok(_) => Err("本句翻译未完成：译文为空或超过大小上限，已保留原文原声"),
+                Err(error) => {
+                    self.check_cancelled()?;
+                    match optional_translation_failure(&error) {
+                        Some(reason) => Err(reason),
+                        None => return Err(error),
+                    }
+                }
+            };
+            let translation = match translation {
+                Ok(value) => value,
+                Err(reason) => {
+                    let fallback_reason = match fallback {
+                        Some(previous) => format!("{previous}\n{reason}"),
+                        None => reason.into(),
+                    };
+                    // No success cache or translated-source claim for an absent
+                    // translation. Keep this sentence's text/audio on its original
+                    // version; other sentences can still finish preparation.
+                    self.stores.materials.save_analysis(&SentenceAnalysis {
+                        translation_source_hash: None,
+                        sentence_id: id,
+                        script: None,
+                        target_language: request.target_language.clone(),
+                        translation: String::new(),
+                        fallback_reason: Some(fallback_reason),
+                    })?;
+                    continue;
+                }
+            };
             let translation = self
                 .stores
                 .materials

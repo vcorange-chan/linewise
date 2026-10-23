@@ -11,6 +11,8 @@
 
 ## Latest batch: source ready for a new package
 
+- Sentence translation fallback now passed16 Rust/strict0/UI1/final analyze0; saved reason is visible in review, failed translation not cached, same UUID/cold reading no requests, deliberate new provider/new request fills only missing translation. Receipt validation/translation-fallback-20261023-01.json. This is controlled connection/UI evidence, not real full course or package acceptance. Known ADR13 follow-ups: queue aggregate partial-failure notice, grouping seam salvage and optional audio-render text/audio rollback. Build the next clean committed Windows candidate now; GPU tests still deferred.
+
 - User ADR-CODEX-13 now requires usable-course continuity: local faults affect only dependent content/features. Shared ASR evidence fix is ready (core7/media9/cloud25 and strict all0), real saved raw replay text78711 exact; receipt validation/shared-asr-word-evidence-20261023-01.json. OpenAI/Doubao retain valid cue with unusable words withdrawn; ElevenLabs uses original neighbor bounds. Normal output/request identities unchanged. Invalid whole cues or unbounded leading/trailing zero words remain open salvage cases. Sentence translation fallback is the next separate batch; no new package or full job11 resume acceptance yet.
 
 - Current integration includes published worker diagnostics, bounded local logs, friendly empty-recording feedback, and license texts. New SQLite3.51.3, real job stage display, model provider guidance, and independent GPU/text routing remain intact. See `../integration-published-capabilities-20261022-01.json` and the SQLite/settings receipts.

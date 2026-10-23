@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "sentence_translation_failure_no_longer_blocks_other_course_content",
+  "decision": "ADR-CODEX-13",
+  "execution": {
+    "status": "passed",
+    "recorded_at_utc": "2026-10-23T08:06:49.2136454Z",
+    "source_head": "8207d51aaa7347002d65b823a90c624eb9a7e425",
+    "scope": "Optional per-sentence translation degradation in shared App and existing review projection",
+    "files": [
+      {
+        "path": "crates/linewise-app/src/preparation.rs",
+        "sha256": "71992f0bf7706563ee831faba540cb174fca811c37d6b05d2a473a88faa75aca"
+      },
+      {
+        "path": "crates/linewise-app/tests/processing_context.rs",
+        "sha256": "6d96805a6675cfc0b2c59f80dbc3c5ab467e95f850868c9d6e16252fbb9404ab"
+      },
+      {
+        "path": "crates/linewise-app/tests/translation_fallback.rs",
+        "sha256": "f69d954b1663936101367e0177e05e532147347e23ddab1bdf956a1f19084179"
+      },
+      {
+        "path": "apps/linewise_app/lib/src/pages/review_page.dart",
+        "sha256": "a56233a61cd0ae86d18aa9bc00f19c3ab84b4c8d4860f6d28c170b1a75c40278"
+      },
+      {
+        "path": "apps/linewise_app/test/translation_failure_notice_test.dart",
+        "sha256": "58140b74e5b25a8278018840eb92f6509ee865af8e3bbc515756636c4f0b6424"
+      }
+    ],
+    "steps": [
+      {
+        "name": "rustfmt",
+        "exit_code": 0,
+        "log": "rustfmt.log"
+      },
+      {
+        "name": "targeted_rust_tests",
+        "command": "cargo test --offline --locked -j1 -p linewise-app --test translation_fallback --test processing_context --test configured_audio",
+        "exit_code": 0,
+        "passed": 16,
+        "failed": 0,
+        "log": "tests.log"
+      },
+      {
+        "name": "strict_clippy",
+        "command": "cargo clippy --offline --locked -j1 -p linewise-app --all-targets -- -D warnings",
+        "exit_code": 0,
+        "log": "clippy.log"
+      },
+      {
+        "name": "dart_format",
+        "exit_code": 0,
+        "log": "dart-format.log"
+      },
+      {
+        "name": "flutter_display_test",
+        "command": "flutter test --no-pub test/translation_failure_notice_test.dart",
+        "exit_code": 0,
+        "passed": 1,
+        "failed": 0,
+        "log": "flutter-test.log"
+      },
+      {
+        "name": "dart_analysis_initial",
+        "exit_code": 2,
+        "reason": "One unused import in new UI test; removed",
+        "log": "dart-analyze.log"
+      },
+      {
+        "name": "dart_analysis_corrected",
+        "command": "dart analyze lib/src/pages/review_page.dart test/translation_failure_notice_test.dart",
+        "exit_code": 0,
+        "log": "dart-analyze-fixed.log"
+      }
+    ],
+    "verified": [
+      "Five controlled translation failures preserve original sentence text/times and the next successful translation",
+      "Failed translation has no source hash and creates no success cache row",
+      "Earlier cleanup reason is retained across SQLite cold open and same UUID replay",
+      "Cold reading and same UUID replay send no additional requests",
+      "Explicit new UUID with a different text-provider identity can fill the missing translation without repeating successful sentences",
+      "Completed follow-up removes only prior translation failure notice while retaining cleanup reason",
+      "Cancellation and persistence failures remain errors",
+      "Review page renders actual saved failure reason and another successful translation without service IO"
+    ],
+    "limits": [
+      "Controlled App/SQLite and Flutter display fixtures only; no real model/API/device or media listening",
+      "No new schema, queue state or bridge",
+      "Queue completion summary still says completed and does not yet aggregate partial enhancement failures",
+      "Semantic grouping seams and optional clean rerender fallback remain separate audited follow-ups"
+    ],
+    "network_requests": 0,
+    "model_runs": 0
+  },
+  "evidence_root": "target/translation-fallback-20261023-01",
+  "implementation": [
+    "Optional provider/ambiguous/format/empty/oversized translation failures persist a sentence-specific reason and original version, then continue.",
+    "An absent translation has no successful source-hash binding and creates no success-cache entry.",
+    "Earlier cleanup failure reason remains. Successful deliberate follow-up removes only the old translation failure notice.",
+    "Review page renders saved shared-App reason; it does not implement provider/retry decisions."
+  ],
+  "scope_corrections": [
+    "SQLite reopen is a new App/database connection in controlled tests, not OS/GUI restart acceptance.",
+    "Source and controlled tests passed; no new package, installed GUI or real external service acceptance in this receipt."
+  ],
+  "other_known_continuity_gaps": [
+    {
+      "area": "completion summary",
+      "status": "open",
+      "reason": "Queue still reports completed without an aggregate partial-enhancement notice; per-sentence failure remains visible in review."
+    },
+    {
+      "area": "uncertain semantic grouping seams",
+      "status": "audited_not_changed",
+      "source": "crates/linewise-app/src/grouping.rs: seam_decisions / Insufficient",
+      "reason": "A failed seam can still stop final grouping. Preserve legal coverage or a reading draft; do not fake complete sentence boundaries."
+    },
+    {
+      "area": "optional processed-audio render",
+      "status": "audited_not_changed",
+      "source": "crates/linewise-bootstrap/src/media.rs and crates/linewise-app/src/preparation.rs: completion callback",
+      "reason": "Render failure can still prevent preparation completion. Safe fallback must return both text edits and audio to the same original version."
+    }
+  ],
+  "formal_user_data_writes": 0,
+  "external_service_requests": 0,
+  "models_run": 0,
+  "new_schema_or_queue_state": false,
+  "installed_or_published": false,
+  "progress": "60/65 unchanged"
+}

@@ -258,7 +258,13 @@ fn preparation_uses_the_same_context_guard_without_changing_its_existing_fingerp
             material_id: material.material_id,
             target_language: "zh".into(),
         };
-        assert!(app.prepare_course(input.clone(), 101).await.is_err());
+        let course = app.prepare_course(input.clone(), 101).await.unwrap();
+        assert!(course.sentences[0].translation.is_none());
+        assert!(course.sentences[0]
+            .fallback_reason
+            .as_deref()
+            .unwrap()
+            .contains("本句翻译未完成"));
         app.replace_provider(second.clone());
         assert!(app.prepare_course(input, 102).await.is_err());
         assert_eq!(first.calls(), 3);
