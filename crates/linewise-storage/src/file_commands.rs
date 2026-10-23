@@ -281,6 +281,11 @@ impl SqliteStores {
                 "UUID belongs to an immutable sentence timing confirmation".into(),
             ));
         }
+        if super::confirmed_timing_course::owns_uuid(&tx, key)? {
+            return Err(StorageError::Conflict(
+                "UUID belongs to an immutable confirmed timing course".into(),
+            ));
+        }
         let row:Option<FileRow>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,manifest,manifest_hash,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
         let (input, result) = match row {
             Some((hash, _, _, _, _, _)) if hash != envelope => {

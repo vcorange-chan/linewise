@@ -11,6 +11,8 @@ use std::{
 };
 #[path = "asr_chunks.rs"]
 mod asr_chunks;
+#[path = "confirmed_timing_course.rs"]
+mod confirmed_timing_course;
 #[path = "dispatch_audit.rs"]
 mod dispatch_audit;
 #[path = "display_metadata.rs"]
@@ -501,6 +503,12 @@ impl MaterialRepo for SqliteStores {
         StorageError,
     > {
         sentence_timing_confirmations::history(&*self.lock()?, source_request_id)
+    }
+    fn commit_confirmed_timing_course(
+        &self,
+        mutation: &linewise_core::ports::TimingCoursePublicationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        confirmed_timing_course::commit(&mut *self.lock()?, mutation)
     }
     fn put_reading(
         &self,

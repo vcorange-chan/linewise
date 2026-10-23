@@ -15,6 +15,7 @@ pub mod review;
 pub mod study;
 pub mod text_import;
 pub mod timing_confirmation;
+pub mod timing_course;
 pub mod workspace;
 
 pub use local_provider::local_request_identity_candidates;

@@ -15,6 +15,27 @@ impl std::fmt::Display for StorageError {
 }
 impl std::error::Error for StorageError {}
 
+/// One explicit derived course. Source reports, drafts and previous courses
+/// remain untouched; the receipt records the selected, possibly partial plan.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TimingCoursePublicationReceipt {
+    pub request: crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    pub plan: crate::sentence_timing_course::SentenceTimingCoursePlan,
+    pub material_id: String,
+}
+
+pub struct TimingCoursePublicationMutation {
+    pub request: crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    pub plan: crate::sentence_timing_course::SentenceTimingCoursePlan,
+    pub expected_confirmations:
+        Vec<crate::sentence_timing_confirmation::SentenceTimingConfirmation>,
+    pub material: Material,
+    pub analyses: Vec<crate::execution::SentenceAnalysis>,
+    pub media: crate::execution::MediaAssets,
+    pub result: Vec<u8>,
+}
+
 /// CheckpointRepo 的派发子协议；save/响应存储必须原子且持久。
 pub trait CheckpointRepo: Send + Sync {
     fn latest(&self, task_id: &str) -> Result<Option<Checkpoint>, StorageError>;
@@ -67,6 +88,14 @@ pub trait MaterialRepo: Send + Sync {
         _source_request_id: &str,
     ) -> Result<Vec<crate::sentence_timing_confirmation::SentenceTimingConfirmation>, StorageError>
     {
+        Err(StorageError::Unsupported)
+    }
+    /// Material, selected sentence rows, analysis, original audio reference and
+    /// permanent command receipt must become visible together.
+    fn commit_confirmed_timing_course(
+        &self,
+        _mutation: &TimingCoursePublicationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
         Err(StorageError::Unsupported)
     }
     fn put_reading(&self, draft: &crate::execution::ReadingDraft) -> Result<String, StorageError>;

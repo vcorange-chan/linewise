@@ -397,7 +397,7 @@ mod tests {
         );
         assert_eq!(current_confirmations(&[], &binding), []);
         assert_eq!(
-            current_confirmations(&[accepted.clone()], &binding),
+            current_confirmations(std::slice::from_ref(&accepted), &binding),
             [accepted]
         );
     }
