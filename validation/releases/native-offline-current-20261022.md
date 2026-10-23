@@ -1,5 +1,7 @@
 # 独立原生版当前状态（2026-10-22）
 
+> 2026-10-23最新候选：**5a0354a7**已构建Windows ZIP/setup，含跨服务商词时间降级、逐句翻译失败保原版及SQLite3.51.3；包内实际DLL对健康资料复制件的读写/连接重开及integrity检查通过，原件不变。未安装/发布，未新验整课/GUI试听，不增加检查点。见[本轮包收条](../windows-course-continuity-package-20261023-01.json)。
+
 累计能力验收 **60/65 = 92.3%**。本轮只关闭 **#19** 剩余的 Windows 英文 GPU 离线完整 GUI 链；当前已发布云版仍为 **59/65**，未覆盖安装。历史人工试听5/5不增加。
 
 | 阶段 | 已验收 | 比例 |
@@ -27,4 +29,4 @@
 
 CTC前文对照表明分数随上下文变化，Anyways0.222→0.796而同后缀其他词有降分；整段严格对齐仍失败。[句级评估](../tasks/offline-ctc-sentence-evaluation-20261022.md)仅提出候选证据/人工句界确认/禁用低词高亮，不是新验收通过。
 
-后续只需先读本页及[GPU交接](../tasks/windows-offline-next-handoff.md)。生产包仍是固定0e27205e；当前build/Release含开发验证target，不能直接当产品目录交付。
+后续只需先读本页及[GPU交接](../tasks/windows-offline-next-handoff.md)。最新固定生产候选为5a0354a7，历史0e27205e保留其原GUI验收来源；交付取对应ZIP/setup，不能把后来开发target覆盖的build/Release直接当成产品目录。

@@ -2,6 +2,8 @@
 
 ## Priority correction: actual user database healthy, GPU deferred
 
+- Newest fixed candidate:5a0354a7 ZIP/setup built0, packaged DLL/database-copy check1/0 and integrity ok/FK0; SQLite writer3.51.3, original snapshot unchanged. Includes shared ASR timing and sentence translation fallback. Receipt validation/windows-course-continuity-package-20261023-01.json. Not installed/published; no Android rebuild, model or real API run. Do not mistake saved-response parsing for original job11 full resume. Current code after this source is receipt/document changes only.
+
 - The earlier damaged79-page main/930-page WAL snapshot is a Codex-visible view, not proof of real user data loss. Explorer desktop FindWindowSW broker produced the actual Roaming database:5,091,328B/1243pages/schema19, SHA f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8. Stable snapshot integrity_check=ok/FK0;2materials/3sentences/11jobs/20raw responses remain. Do not clear it or restore the incomplete recover candidate.
 - Canonical physical path and file identity matter. Plain Shell.Application.ShellExecute and escalation still observed the MSIX view; actual desktop parent/process plus resolved path verified the real view. Read validation/windows-database-origin-correction-20261023-01.json (from repo root).
 - User requested database/course-failure priority. GPU75s script is prepared but NOT run. New production candidate3f5a8396 ZIP/setup built0 with SQLite3.51.3 and retained logging/settings/stages, not installed. Test only a copy of the actual backup first; do not migrate formal schema19 silently.
