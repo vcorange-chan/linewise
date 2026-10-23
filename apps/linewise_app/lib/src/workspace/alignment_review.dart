@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'alignment_audition.dart';
 import 'controller.dart';
 
 Future<void> showAlignmentReview(
@@ -8,6 +11,7 @@ Future<void> showAlignmentReview(
   String requestId,
 ) => showDialog<void>(
   context: context,
+  barrierDismissible: false,
   builder: (_) =>
       _AlignmentReviewDialog(workspace: workspace, requestId: requestId),
 );
@@ -64,6 +68,19 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
   List<_SentenceCandidate>? _sentences;
   int _wordCount = 0;
   int _lowWordCount = 0;
+  Map<String, dynamic>? _binding;
+  AlignmentAudition? _audition;
+  int? _selected;
+  int _selectionRevision = 0;
+  bool _preparing = false;
+  bool _closing = false;
+  bool _canPop = false;
+  String? _auditionNotice;
+  final Set<int> _listened = {};
+  final Map<int, Map<String, dynamic>> _decisions = {};
+  final Set<int> _saving = {};
+  final Set<int> _saveFailed = {};
+  final Map<int, String> _saved = {};
 
   @override
   void initState() {
@@ -83,6 +100,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
       List<_SentenceCandidate>? sentences;
       var words = 0;
       var lowWords = 0;
+      Map<String, dynamic>? binding;
+      final saved = <int, String>{};
       if (result['status'] == 'available') {
         final review = result['review'] as Map;
         sentences = (review['sentences'] as List)
@@ -90,6 +109,18 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
             .toList();
         words = review['word_count'] as int;
         lowWords = review['low_word_count'] as int;
+        binding = {
+          'source_request_id': widget.requestId,
+          'report_sha256': result['report_sha256'] as String,
+          'pcm_sha256': result['pcm_sha256'] as String,
+          'sentences_sha256': result['sentences_sha256'] as String,
+          'review_recipe': review['recipe'] as String,
+        };
+        for (final value in result['confirmations'] as List? ?? const []) {
+          final request = (value as Map)['request'] as Map;
+          saved[request['sentence_index'] as int] =
+              request['decision'] as String;
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -97,6 +128,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
         _sentences = sentences;
         _wordCount = words;
         _lowWordCount = lowWords;
+        _binding = binding;
+        _saved.addAll(saved);
       });
     } catch (_) {
       if (!mounted) return;
@@ -105,6 +138,123 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
         _failed = true;
       });
     }
+  }
+
+  void _auditionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _watch(AlignmentAudition? owner) {
+    if (identical(owner, _audition)) return;
+    _audition?.removeListener(_auditionChanged);
+    _audition = owner;
+    owner?.addListener(_auditionChanged);
+  }
+
+  Future<void> _listen(_SentenceCandidate sentence) async {
+    final binding = _binding;
+    if (binding == null || _closing) return;
+    final revision = ++_selectionRevision;
+    setState(() {
+      _selected = sentence.index;
+      _preparing = true;
+      _auditionNotice = null;
+    });
+    try {
+      final opening = widget.workspace.openAlignmentAudition(
+        binding,
+        sentence.index,
+      );
+      _watch(widget.workspace.alignmentAudition);
+      final owner = await opening;
+      if (!mounted || _closing || revision != _selectionRevision) return;
+      _watch(owner);
+      if (owner.closed) return;
+      await owner.intent({'play': <String, dynamic>{}});
+    } catch (_) {
+      if (mounted && revision == _selectionRevision) {
+        setState(() => _auditionNotice = '原声试听暂时不可用，可以重试；当前课程未被改动。');
+      }
+    } finally {
+      if (mounted && revision == _selectionRevision) {
+        setState(() => _preparing = false);
+      }
+    }
+  }
+
+  Future<void> _pauseAudition() async {
+    try {
+      await _audition?.intent({'pause': <String, dynamic>{}});
+    } catch (_) {
+      if (mounted) setState(() => _auditionNotice = '试听暂停尚未确认，请关闭试听后重试。');
+    }
+  }
+
+  Future<void> _save(_SentenceCandidate sentence, String decision) async {
+    if (_closing || _saving.contains(sentence.index)) return;
+    // Freeze this explicit decision before journal IO. Retry keeps this exact
+    // payload, timestamp and consequently the original outbox request UUID.
+    final payload = _decisions.putIfAbsent(
+      sentence.index,
+      () => {
+        'binding': _binding!,
+        'sentence_index': sentence.index,
+        'start_ms': sentence.start,
+        'end_ms': sentence.end,
+        'decision': decision,
+        'listened': _listened.contains(sentence.index),
+        'now_ms': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+    setState(() {
+      _saving.add(sentence.index);
+      _saveFailed.remove(sentence.index);
+    });
+    try {
+      await widget.workspace.confirmAlignmentTiming(payload);
+      if (!mounted) return;
+      setState(() {
+        _saved[sentence.index] = payload['decision'] as String;
+        _decisions.remove(sentence.index);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _saveFailed.add(sentence.index));
+    } finally {
+      if (mounted) setState(() => _saving.remove(sentence.index));
+    }
+  }
+
+  Future<void> _closeDialog() async {
+    if (_closing) return;
+    setState(() => _closing = true);
+    _selectionRevision++;
+    try {
+      if (identical(widget.workspace.alignmentAudition, _audition)) {
+        await widget.workspace.closeAlignmentAudition();
+      } else {
+        await _audition?.close();
+      }
+      if (!mounted) return;
+      setState(() => _canPop = true);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _closing = false;
+          _auditionNotice = '试听尚未完整关闭，请重试关闭。';
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _selectionRevision++;
+    _audition?.removeListener(_auditionChanged);
+    unawaited(_audition?.close());
+    super.dispose();
   }
 
   Widget _content() {
@@ -143,7 +293,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
             child: Text(
               '完整词证据：$_wordCount 个词；低分词：$_lowWordCount 个。\n'
               '词评分是诊断信息，不是识别正确率。\n'
-              '以下仅为候选，尚未试听确认；本页不采用候选或改变当前课程。',
+              '以下仅为候选，尚未试听确认。试听使用原声；确认只保存句界意见，'
+              '不采用候选、不改变当前课程，低分词仍不能用于逐词高亮或精确声音清洗。',
             ),
           );
         }
@@ -163,7 +314,99 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
               Text('本句低分词：${sentence.lowWords} 个'),
               for (final issue in sentence.issues)
                 Text(_issueLabels[issue] ?? '其他时间证据问题：$issue'),
-              Text(sentence.eligible ? '可安排试听，尚未确认句界。' : '目前不符合试听候选条件。'),
+              Text(sentence.eligible ? '可试听后确认句界。' : '可试听诊断；本句暂不能确认采用。'),
+              if (_saved[sentence.index] case final decision?)
+                Text(
+                  decision == 'accept' ? '已保存：试听认为句界完整。' : '已保存：此候选有问题。',
+                  key: ValueKey('alignment-saved-${sentence.index}'),
+                ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    key: ValueKey('audition-play-${sentence.index}'),
+                    onPressed:
+                        !_closing &&
+                            !_preparing &&
+                            widget.workspace.createAuditionDevice != null
+                        ? () => _listen(sentence)
+                        : null,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('试听原声'),
+                  ),
+                  if (_selected == sentence.index)
+                    OutlinedButton.icon(
+                      key: ValueKey('audition-pause-${sentence.index}'),
+                      onPressed: !_closing && _audition?.playing == true
+                          ? _pauseAudition
+                          : null,
+                      icon: const Icon(Icons.pause),
+                      label: const Text('暂停试听'),
+                    ),
+                ],
+              ),
+              if (_selected == sentence.index && _preparing)
+                const Text('正在准备原声试听…'),
+              if (_selected == sentence.index &&
+                  (_auditionNotice != null || _audition?.error != null))
+                Text(_auditionNotice ?? '试听发生错误，可以重新试听或关闭。'),
+              CheckboxListTile(
+                key: ValueKey('alignment-listened-${sentence.index}'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('我已试听本句原声'),
+                value: _listened.contains(sentence.index),
+                onChanged:
+                    !_closing &&
+                        !_saving.contains(sentence.index) &&
+                        !_saveFailed.contains(sentence.index)
+                    ? (value) => setState(() {
+                        if (value == true) {
+                          _listened.add(sentence.index);
+                        } else {
+                          _listened.remove(sentence.index);
+                        }
+                      })
+                    : null,
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    key: ValueKey('alignment-accept-${sentence.index}'),
+                    onPressed:
+                        !_closing &&
+                            !_saving.contains(sentence.index) &&
+                            !_saveFailed.contains(sentence.index) &&
+                            sentence.eligible &&
+                            _listened.contains(sentence.index)
+                        ? () => _save(sentence, 'accept')
+                        : null,
+                    child: const Text('完整且不串句'),
+                  ),
+                  OutlinedButton(
+                    key: ValueKey('alignment-reject-${sentence.index}'),
+                    onPressed:
+                        !_closing &&
+                            !_saving.contains(sentence.index) &&
+                            !_saveFailed.contains(sentence.index)
+                        ? () => _save(sentence, 'reject')
+                        : null,
+                    child: const Text('有问题'),
+                  ),
+                  if (_saveFailed.contains(sentence.index))
+                    TextButton(
+                      key: ValueKey('alignment-retry-save-${sentence.index}'),
+                      onPressed: _closing || _saving.contains(sentence.index)
+                          ? null
+                          : () => _save(sentence, ''),
+                      child: const Text('原请求重试保存'),
+                    ),
+                ],
+              ),
+              if (_saving.contains(sentence.index)) const Text('正在保存确认…'),
+              if (_saveFailed.contains(sentence.index))
+                const Text('确认尚未保存，可用原请求重试；不会重新运行对齐。'),
             ],
           ),
         );
@@ -172,29 +415,35 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    key: const ValueKey('alignment-review-dialog'),
-    insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-    title: const Text('本地对齐候选（只读）'),
-    content: SizedBox(
-      width: 560,
-      height: MediaQuery.sizeOf(context).height * .6,
-      child: _content(),
-    ),
-    actions: [
-      if (_failed)
-        TextButton(
-          key: const ValueKey('retry-alignment-review'),
-          onPressed: widget.workspace.ready && !widget.workspace.closing
-              ? _load
-              : null,
-          child: const Text('重试读取'),
-        ),
-      TextButton(
-        key: const ValueKey('close-alignment-review'),
-        onPressed: () => Navigator.pop(context),
-        child: const Text('关闭'),
+  Widget build(BuildContext context) => PopScope(
+    canPop: _canPop,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_closeDialog());
+    },
+    child: AlertDialog(
+      key: const ValueKey('alignment-review-dialog'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+      title: const Text('本地对齐候选'),
+      content: SizedBox(
+        width: 560,
+        height: MediaQuery.sizeOf(context).height * .6,
+        child: _content(),
       ),
-    ],
+      actions: [
+        if (_failed)
+          TextButton(
+            key: const ValueKey('retry-alignment-review'),
+            onPressed: widget.workspace.ready && !widget.workspace.closing
+                ? _load
+                : null,
+            child: const Text('重试读取'),
+          ),
+        TextButton(
+          key: const ValueKey('close-alignment-review'),
+          onPressed: _closing ? null : _closeDialog,
+          child: Text(_closing ? '正在关闭试听…' : '关闭'),
+        ),
+      ],
+    ),
   );
 }

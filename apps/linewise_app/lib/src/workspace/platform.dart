@@ -419,6 +419,13 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _write(PendingWrite request) async {
+    if (request.route == 'confirm_sentence_timing') {
+      return query({
+        'queue_confirm_alignment_timing': {
+          'request': {...request.payload, 'request_id': request.id},
+        },
+      });
+    }
     if (isQueueSubmission(request.route)) {
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
@@ -628,6 +635,8 @@ Future<WorkspaceController> createLocalWorkspace({
     technicalDetails: technicalDetails,
     root: root,
     device: output,
+    createAuditionDevice: (onEvent, onError) =>
+        MediaKitDevice(onEvent: onEvent, onError: onError),
     outbox: RequestOutbox(Directory('${root.path}/outbox'), newId: _uuid.v7),
     loadSecrets: () async {
       final value = await _secure.read(key: 'linewise_provider_keys');

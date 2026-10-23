@@ -149,9 +149,8 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused &&
-        _workspace?.playback?['playing'] == true) {
-      unawaited(_workspace!.pauseForLifecycle());
+    if (state == AppLifecycleState.paused) {
+      unawaited(_workspace?.pauseForLifecycle());
     }
   }
 

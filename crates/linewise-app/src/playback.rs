@@ -5,6 +5,8 @@ use linewise_core::{
     playback::{AudioTrack, PlaybackMode},
 };
 use serde::{Deserialize, Serialize};
+mod audition;
+pub use audition::AuditionMedia;
 pub(crate) struct PlaybackSession {
     state: linewise_core::playback::PlaybackState,
     course: crate::workspace::CourseView,
@@ -37,6 +39,9 @@ impl PlaybackReader {
         let Some(session) = sessions.get_mut(material_id) else {
             return Ok(None);
         };
+        if audition::is_alignment_audition(material_id) {
+            audition::validate_cached_intent(&intent)?;
+        }
         if session.invalidated {
             if !matches!(
                 intent,
@@ -135,6 +140,11 @@ impl App {
         &self,
         request: SavePlaybackRequest,
     ) -> Result<linewise_core::playback::PlaybackBookmark, AppError> {
+        if audition::is_alignment_audition(&request.material_id) {
+            return Err(AppError::Invalid(
+                "alignment audition has no saved learning progress".into(),
+            ));
+        }
         crate::workspace::valid_command(&request.request_id, request.now_ms)?;
         let fingerprint = linewise_core::cachekey::content_hash(
             &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
@@ -275,6 +285,12 @@ impl App {
         material_id: &str,
         intent: PlaybackIntent,
     ) -> Result<PlaybackView, AppError> {
+        if audition::is_alignment_audition(material_id) {
+            return self
+                .playback_reader()
+                .command_if_cached(material_id, intent)?
+                .ok_or_else(|| AppError::Invalid("alignment audition is closed".into()));
+        }
         let mut sessions = self
             .playback
             .lock()
@@ -486,9 +502,10 @@ fn apply_cached(
         play_until_ms: path
             .as_ref()
             .and_then(|_| state.play_until_ms(&session.bounds)),
-        progress_dirty: explicit_progress
-            || prior_sentence != state.sentence_index
-            || (was_playing && !state.playing),
+        progress_dirty: !audition::is_alignment_audition(material_id)
+            && (explicit_progress
+                || prior_sentence != state.sentence_index
+                || (was_playing && !state.playing)),
         source_path,
         material_id: material_id.into(),
         sentence_id: sentence.sentence_id.clone(),

@@ -2,6 +2,8 @@
 
 ## 当前状态
 
+- 最新上层批次：**2026-10-23 候选原声试听与人工确认记录接通，仍63/65。** 临时多句会话复用Rust播放状态机与既有MediaKitDevice；只开会话时核原PCM，换句不重哈希。原课原生暂停屏障、代次隔离、EOF暂停、后台/主播放/关闭排空均有受控回归；不写试听书签。用户明确勾已试听后可接受合格候选，拒绝可未试听；确认outbox固定UUID/时间，重开可查且原阅读稿/原件不变，词级verified仍false。本批99唯一案例（App6、Bootstrap41、Flutter52）及三包/7Dart文件严格检查通过；首轮旧JSON预期2败与6条Dart lint保留。无新模型/API/新包/真人试听，确认后派生课程尚未实现，#21/#33仍开放。见validation/sentence-timing-audition-confirmation-20261023-01.json。
+
 - 最新确认基础：core8/SQLite54与strict通过；schema21只增独立确认表，永久UUID/追加顺序/原子收条已验。App/试听/GUI上层仍在开发，未代签人审；当前源码schema21，旧schema20运行证据保持原版本，正式schema19不动。见validation/sentence-timing-confirmation-storage-20261023-01.json。
 
 - 最新报告查看批次：core纯句界候选＋共享queue_alignment_review＋GUI主动查看已接，86案例/四包strict和实际headless只读返回通过；查询不等App锁且不重推。新offline选择保存CompleteWordsV1，旧任务不升级。无试听/确认存储/派生课/新包，63/65不增。见validation/sentence-timing-review-query-20261023-01.json。

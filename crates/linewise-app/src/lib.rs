@@ -14,6 +14,7 @@ pub mod processing_progress;
 pub mod review;
 pub mod study;
 pub mod text_import;
+pub mod timing_confirmation;
 pub mod workspace;
 
 pub use local_provider::local_request_identity_candidates;
@@ -181,6 +182,9 @@ impl App {
     }
     /// Trusted local composition roots share the same durable native/chunk
     /// repositories; no platform implementation or public mutation API here.
+    pub fn material_repo(&self) -> Arc<dyn linewise_core::ports::MaterialRepo> {
+        self.stores.materials.clone()
+    }
     pub fn native_stage_repo(&self) -> Arc<dyn linewise_core::ports::NativeStageRepo> {
         self.stores.native_stages.clone()
     }

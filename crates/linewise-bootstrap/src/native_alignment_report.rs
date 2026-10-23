@@ -32,6 +32,7 @@ struct Envelope {
 pub struct SavedAlignmentEvaluation {
     pub key: NativeStageKey,
     pub artifact: NativeFileRef,
+    pub pcm: NativeFileRef,
     pub report_sha256: String,
     pub report: CompleteAlignmentEvaluation,
 }
@@ -45,6 +46,7 @@ pub struct SavedAlignmentReview {
     pub pcm_sha256: Option<String>,
     pub sentences_sha256: Option<String>,
     pub review: Option<linewise_core::sentence_timing_review::SentenceTimingReview>,
+    pub confirmations: Vec<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation>,
 }
 
 /// All entrypoints read the same saved artifact; absence never starts inference.
@@ -61,6 +63,7 @@ pub fn saved_review(
             pcm_sha256: None,
             sentences_sha256: None,
             review: None,
+            confirmations: Vec::new(),
         }),
         Some(saved) => {
             let review = saved
@@ -74,6 +77,7 @@ pub fn saved_review(
                 pcm_sha256: Some(saved.report.binding.pcm.sha256),
                 sentences_sha256: Some(saved.report.binding.sentences_sha256),
                 review: Some(review),
+                confirmations: Vec::new(),
             })
         }
     }
@@ -269,7 +273,10 @@ pub fn saved_evaluation(
         return Err("saved alignment evaluation stage changed".into());
     }
     let NativeStageOperation::Align {
-        model, evaluation, ..
+        pcm,
+        model,
+        evaluation,
+        ..
     } = &record.request.operation
     else {
         unreachable!()
@@ -297,6 +304,7 @@ pub fn saved_evaluation(
     Ok(Some(SavedAlignmentEvaluation {
         key: record.key.clone(),
         artifact: artifact.clone(),
+        pcm: pcm.clone(),
         report_sha256,
         report,
     }))

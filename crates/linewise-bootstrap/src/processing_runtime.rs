@@ -9,7 +9,7 @@ use futures::{
 };
 use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
 use linewise_core::{
-    ports::{NativeStageRepo, ProcessingQueueRepo},
+    ports::{MaterialRepo, NativeStageRepo, ProcessingQueueRepo},
     processing_queue::{
         ProcessingAction, ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease,
     },
@@ -95,6 +95,7 @@ struct SharedState {
     app: Arc<AsyncMutex<App>>,
     repo: Arc<dyn ProcessingQueueRepo>,
     native_stages: Arc<dyn NativeStageRepo>,
+    materials: Arc<dyn MaterialRepo>,
     cancellation: linewise_app::cancellation::CancellationToken,
     events: Arc<EventLog>,
     playback: PlaybackReader,
@@ -207,6 +208,7 @@ impl ProcessingRuntime {
             shutdown,
             repo: app.processing_queue_repo(),
             native_stages: app.native_stage_repo(),
+            materials: app.material_repo(),
             cancellation: app.cancellation_token(),
             events: app.event_log(),
             playback: app.playback_reader(),
@@ -584,7 +586,86 @@ impl ProcessingHandle {
         &self,
         request_id: &str,
     ) -> Result<crate::native_alignment_report::SavedAlignmentReview, String> {
-        crate::native_alignment_report::saved_review(self.shared.native_stages.as_ref(), request_id)
+        use linewise_core::sentence_timing_confirmation::{
+            current_confirmations, TimingReviewBinding,
+        };
+        let mut result = crate::native_alignment_report::saved_review(
+            self.shared.native_stages.as_ref(),
+            request_id,
+        )?;
+        if let (Some(report), Some(pcm), Some(sentences), Some(review)) = (
+            &result.report_sha256,
+            &result.pcm_sha256,
+            &result.sentences_sha256,
+            &result.review,
+        ) {
+            let binding = TimingReviewBinding {
+                source_request_id: request_id.into(),
+                report_sha256: report.clone(),
+                pcm_sha256: pcm.clone(),
+                sentences_sha256: sentences.clone(),
+                review_recipe: review.recipe.clone(),
+            };
+            let records = self
+                .shared
+                .materials
+                .sentence_timing_confirmations(request_id)
+                .map_err(|error| error.to_string())?;
+            result.confirmations = current_confirmations(&records, &binding);
+        }
+        Ok(result)
+    }
+    pub fn open_alignment_audition(
+        &self,
+        request: crate::alignment_audition::OpenAlignmentAudition,
+    ) -> Result<crate::alignment_audition::AlignmentAudition, String> {
+        crate::alignment_audition::open(
+            self.shared.native_stages.as_ref(),
+            &self.shared.playback,
+            request,
+            &ProcessControl::from_shared_cancel(self.shared.shutdown.clone()),
+        )
+    }
+    pub fn alignment_audition_intent(
+        &self,
+        id: &str,
+        intent: linewise_app::playback::PlaybackIntent,
+    ) -> Result<linewise_app::playback::PlaybackView, String> {
+        if !id.starts_with("alignment-audition:") {
+            return Err("invalid alignment audition identity".into());
+        }
+        self.shared
+            .playback
+            .command_if_cached(id, intent)
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| "alignment audition closed".into())
+    }
+    pub fn select_alignment_audition(
+        &self,
+        id: &str,
+        index: usize,
+    ) -> Result<linewise_app::playback::PlaybackView, String> {
+        self.shared
+            .playback
+            .select_alignment_audition(id, index)
+            .map_err(|error| error.to_string())
+    }
+    pub fn close_alignment_audition(&self, id: &str) -> Result<(), String> {
+        self.shared
+            .playback
+            .close_alignment_audition(id)
+            .map_err(|error| error.to_string())
+    }
+    pub fn confirm_alignment_timing(
+        &self,
+        request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
+    ) -> Result<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation, String>
+    {
+        crate::alignment_audition::confirm(
+            self.shared.native_stages.as_ref(),
+            self.shared.materials.as_ref(),
+            request,
+        )
     }
     pub fn enqueue(
         &self,

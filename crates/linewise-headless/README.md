@@ -51,7 +51,23 @@
 {"jsonrpc":"2.0","id":31,"method":"workspace_command","params":{"queue_alignment_review":{"request_id":"019a0000-0000-7000-8000-000000000073"}}}
 ```
 
-查看返回 `status=available` 或 `not_available`，以及原报告/PCM/原文身份与候选投影；不存在完整报告不会重新执行模型。候选保留低分词及边界原因，`production_accepted` 和 `human_listening_performed` 均为 false，不是可采纳课程或试听证明。未知字段、非法UUID和坏原件均返回错误，不进行修补。缺音频或已知无模型时保留全文阅读稿，不发文字API。尚无候选音频试听、持久确认或派生课程命令。
+查看返回 `status=available` 或 `not_available`，以及原报告/PCM/原文身份与候选投影；不存在完整报告不会重新执行模型。候选保留低分词及边界原因，`production_accepted` 和 `human_listening_performed` 均为 false，不是可采纳课程或试听证明。未知字段、非法UUID和坏原件均返回错误，不进行修补。缺音频或已知无模型时保留全文阅读稿，不发文字API。新试听与人工确认命令见下文；候选原投影的两个标记不因此改变。尚无确认后派生课程命令。
+
+### 已保存候选的试听与确认（独立源码版）
+
+以下命令仍通过同一 `workspace_command`。`binding` 必须逐字复用报告身份：`source_request_id`、`report_sha256`、`pcm_sha256`、`sentences_sha256`、`review_recipe`；原句数组摘要不是TXT文件摘要，PCM摘要是保存的原WAV文件摘要。
+
+| 命令 | 参数 | 返回 |
+| --- | --- | --- |
+| `queue_alignment_audition_open` | `{binding, sentence_index}` | `{binding,candidate,view}`；暂停定位的新临时会话，首次核原PCM |
+| `queue_alignment_audition_select` | `{audition_id,sentence_index}` | 同一会话的新 `PlaybackView`，不重复读取全PCM |
+| `queue_alignment_audition_intent` | `{audition_id,intent}` | 只允许既有 Snapshot/Play/Pause/Clock/Ended 投影 |
+| `queue_alignment_audition_close` | `{audition_id}` | 幂等关闭内存会话，迟到回调不能重建 |
+| `queue_confirm_alignment_timing` | `{request}` | 不可覆盖的 `SentenceTimingConfirmation` 收条 |
+
+确认 `request` 包含新 UUIDv7 `request_id`、原 `binding`、`sentence_index`、候选精确 `start_ms/end_ms`、`decision: accept或reject`、`listened`、`now_ms`。Accept必须由用户明确已试听且候选可确认；Reject允许未试听。重试复用完整请求，改变决定须新UUID。它只记录决定，不创建课程，不提高词证据；当前同身份各句最新记录由 `queue_alignment_review.confirmations` 返回，按保存顺序而非用户时间选取。
+
+headless只返回共享播放投影，调用者仍需执行原生播放器命令；会话关闭本身不代替设备停止。缺原PCM时不能试听，但保存报告/确认和原阅读稿仍可读取。该批只有受控检查，未代签真实试听或派生课程。
 
 原有文字服务＋原生 TXT 对齐示例（已有原文、PCM WAV 和显式导入的 OMP ONNX 模型）：
 

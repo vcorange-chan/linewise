@@ -13,6 +13,7 @@ import 'session_lifetime.dart';
 import 'media_configuration_failure.dart';
 import 'service_availability.dart';
 import 'client_runtime_log.dart';
+import 'alignment_audition.dart';
 
 export 'service_models.dart';
 export 'speech_settings.dart';
@@ -52,6 +53,7 @@ class WorkspaceController extends ChangeNotifier {
     required this.outbox,
     this.onPlayback,
     this.device,
+    this.createAuditionDevice,
     this.loadSecrets,
     this.saveSecrets,
     this.cancelCurrent,
@@ -64,6 +66,10 @@ class WorkspaceController extends ChangeNotifier {
   final RequestOutbox outbox;
   final Future<void> Function(Map<String, dynamic>)? onPlayback;
   final PlaybackDevice? device;
+  final AlignmentAuditionDeviceFactory? createAuditionDevice;
+  AlignmentAudition? _alignmentAudition;
+  int _auditionEpoch = 0;
+  AlignmentAudition? get alignmentAudition => _alignmentAudition;
   final Future<Map<String, String>> Function()? loadSecrets;
   final Future<void> Function(Map<String, String>)? saveSecrets;
   final Future<void> Function()? cancelCurrent;
@@ -549,6 +555,87 @@ class WorkspaceController extends ChangeNotifier {
       throw const FormatException('Invalid saved alignment review response');
     }
     return Map<String, dynamic>.from(value);
+  }
+
+  Future<AlignmentAudition> openAlignmentAudition(
+    Map<String, dynamic> binding,
+    int sentenceIndex,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    final factory = createAuditionDevice;
+    if (factory == null) throw StateError('Audition device unavailable');
+    final previous = _alignmentAudition;
+    if (previous != null &&
+        !previous.closed &&
+        previous.error == null &&
+        jsonEncode(previous.binding) == jsonEncode(binding)) {
+      await previous.select(sentenceIndex);
+      return previous;
+    }
+    final epoch = ++_auditionEpoch;
+    _playbackEpoch++;
+    late final AlignmentAudition owner;
+    owner = AlignmentAudition(
+      binding: Map<String, dynamic>.unmodifiable(binding),
+      query: _query,
+      createDevice: factory,
+      isCurrent: () =>
+          !_disposed &&
+          !closing &&
+          epoch == _auditionEpoch &&
+          identical(_alignmentAudition, owner),
+      pauseMain: () async {
+        await previous?.close();
+        if (!identical(_alignmentAudition, owner) || owner.closed) return;
+        final material = materialId;
+        final value = material == null
+            ? <String, dynamic>{'audio_path': null, 'playing': false}
+            : Map<String, dynamic>.from(
+                await _query({
+                  'playback': {
+                    'material_id': material,
+                    'intent': {'pause': <String, dynamic>{}},
+                  },
+                }) as Map,
+              );
+        if (!identical(_alignmentAudition, owner) || owner.closed) return;
+        if (value['playing'] != false || material != materialId) {
+          throw StateError('Main playback pause was superseded');
+        }
+        // Existing projection application confirms native pause and journals
+        // dirty main progress asynchronously. No bookmark flush is awaited.
+        if (material == null) {
+          await device?.apply(value);
+        } else {
+          await _applyPlayback(value);
+        }
+      },
+    );
+    _alignmentAudition = owner;
+    if (epoch != _auditionEpoch || owner.closed) return owner;
+    await owner.open(sentenceIndex);
+    return owner;
+  }
+
+  Future<void> closeAlignmentAudition() {
+    _auditionEpoch++;
+    final owner = _alignmentAudition;
+    if (owner == null) return Future.value();
+    final closed = owner.close();
+    return closed.then((_) {
+      if (identical(_alignmentAudition, owner)) _alignmentAudition = null;
+    });
+  }
+
+  /// The caller freezes payload/time at the explicit human decision. Reusing
+  /// that payload after failure preserves the existing outbox UUID.
+  Future<Map<String, dynamic>> confirmAlignmentTiming(
+    Map<String, dynamic> payload,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    return Map<String, dynamic>.from(
+      await _write('confirm_sentence_timing', payload) as Map,
+    );
   }
 
   Future<void> _processingAction(
@@ -1256,7 +1343,16 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> playbackIntent(Map<String, dynamic> intent) {
     if (_disposed || closing) return Future.value();
-    return _calls.run(() => _playbackIntent(intent));
+    final owner = _alignmentAudition;
+    if (owner == null) return _calls.run(() => _playbackIntent(intent));
+    final epoch = _auditionEpoch;
+    final stopped = owner.close();
+    return _calls.run(() async {
+      await stopped;
+      if (epoch != _auditionEpoch || _disposed || closing) return;
+      if (identical(_alignmentAudition, owner)) _alignmentAudition = null;
+      await _playbackIntent(intent);
+    });
   }
 
   Future<void> _playbackIntent(Map<String, dynamic> intent) async {
@@ -1278,7 +1374,9 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> playbackEvent(PlaybackDeviceEvent event) {
-    if (_disposed || closing) return Future.value();
+    if (_disposed || closing || _alignmentAudition != null) {
+      return Future.value();
+    }
     return _calls.run(() => _playbackEvent(event));
   }
 
@@ -1419,7 +1517,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Lifecycle pause must bypass the user-command busy gate: preparation can
   /// run while another course is playing, and background audio must stop now.
   Future<void> pauseForLifecycle() async {
-    if (_disposed || closing || playback == null) return;
+    if (_disposed || closing) return;
+    await closeAlignmentAudition();
+    if (playback == null) return;
     try {
       await playbackIntent({'pause': <String, dynamic>{}});
     } catch (_) {
@@ -1522,6 +1622,7 @@ class WorkspaceController extends ChangeNotifier {
     _record(ClientLogEvent.closeRequested);
     final completion = Completer<void>();
     _closeFuture = completion.future;
+    final auditionClose = closeAlignmentAudition();
     _calls.seal();
     invalidateServiceAvailabilityCheck();
     ready = false;
@@ -1532,7 +1633,7 @@ class WorkspaceController extends ChangeNotifier {
     _eventReconnect?.cancel();
     notice = '正在保存并关闭，请稍候。';
     _notify();
-    _close().then<void>(
+    _close(auditionClose).then<void>(
       (_) => completion.complete(),
       onError: (Object error, StackTrace stack) =>
           completion.completeError(error, stack),
@@ -1540,7 +1641,7 @@ class WorkspaceController extends ChangeNotifier {
     return completion.future;
   }
 
-  Future<void> _close() async {
+  Future<void> _close(Future<void> auditionClose) async {
     try {
       final owner = api;
       final nativeStop = owner is WorkspaceSessionOwner
@@ -1552,6 +1653,7 @@ class WorkspaceController extends ChangeNotifier {
         nativeStop,
         if (stream != null) stream.cancel(),
         _disposeDevice(),
+        auditionClose,
         _calls.drain(),
         flushPlaybackProgress(),
       ]);
@@ -1579,6 +1681,7 @@ class WorkspaceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(closeAlignmentAudition());
     invalidateServiceAvailabilityCheck();
     _disposed = true;
     _eventStreamEpoch++;

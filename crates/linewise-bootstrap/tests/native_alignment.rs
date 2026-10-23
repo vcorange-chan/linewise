@@ -93,6 +93,7 @@ impl NativeStagePort for Native {
                 assert!(
                     sentences == &["Hello world."]
                         || sentences == &["Um we can hear this."]
+                        || sentences == &["Hello soft world."]
                         || sentences.concat() == OFFLINE_TEXT_SOURCE
                 );
                 if self.block_media.swap(false, Ordering::SeqCst) {
@@ -213,32 +214,50 @@ fn controlled_complete_evaluation(record: &NativeStageRecord) -> Vec<u8> {
         pcm,
         model,
         sentences,
-        language,
-        evaluation,
         ..
     } = &record.request.operation
     else {
-        panic!("complete evidence requires the original alignment request")
+        unreachable!()
     };
-    assert_eq!(
-        *evaluation,
-        Some(NativeAlignmentEvaluation::CompleteWordsV1)
-    );
-    assert_eq!(sentences, &["Hello world."]);
     let vocabulary = linewise_media::ctc::Vocabulary::english(&[
         "-", "|", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
         "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "'",
     ])
     .unwrap();
     let plan = linewise_media::ctc::TextPlan::english(sentences, &vocabulary).unwrap();
-    assert_eq!(plan.words().len(), 2);
+    assert!(matches!(plan.words().len(), 2 | 3));
+    let ranges = if plan.words().len() == 2 {
+        vec![(0u64, 20u64, 0.9), (21, 48, 0.25)]
+    } else {
+        vec![(0u64, 12u64, 0.9), (13, 24, 0.25), (25, 48, 0.9)]
+    };
+    let words: Vec<_> = plan
+        .words()
+        .iter()
+        .zip(&ranges)
+        .enumerate()
+        .map(|(index, (word, (start, end, confidence)))| {
+            serde_json::json!({"word_index":index,"sentence_index":word.sentence_index,
+            "original":word.original,"normalized":word.normalized,
+            "start_frame":start,"end_frame":end,"start_ms":2+start*20,"end_ms":2+end*20,
+            "confidence":confidence})
+        })
+        .collect();
+    let rejections: Vec<_> = ranges
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, _, c))| *c < 0.5)
+        .map(|(index, (start, end, confidence))| {
+            serde_json::json!({"stage":"align_section","predicate":"below_minimum_confidence",
+            "word_index":index,"sentence_index":0,"section_frame_start":0,"section_frame_end":49,
+            "start_frame":start,"end_frame":end,"start_ms":2+start*20,"end_ms":2+end*20,
+            "confidence":confidence,"minimum_confidence":linewise_media::ctc::MIN_WORD_CONFIDENCE})
+        })
+        .collect();
     let report: CompleteAlignmentEvaluation = serde_json::from_value(serde_json::json!({
-        "schema_version":1,
-        "recipe":linewise_media::ctc_evaluation::COMPLETE_EVIDENCE_RECIPE_V1,
-        "historical_min_word_confidence":linewise_media::ctc::MIN_WORD_CONFIDENCE,
+        "schema_version":1,"recipe":"linewise-ctc-onnx-complete-evidence-v1","historical_min_word_confidence":0.5,
         "binding":{
-            "language":language,
-            "pcm":{"sha256":pcm.sha256,"bytes":pcm.byte_len,"sample_rate_hz":16000,
+            "language":"en","pcm":{"sha256":pcm.sha256,"bytes":pcm.byte_len,"sample_rate_hz":16000,
                 "channels":1,"frames":16000,"output_samples_16k":16000,"emission_frames":49},
             "sentences":sentences,"sentences_sha256":content_hash(&serde_json::to_vec(sentences).unwrap()),
             "model_sha256":model.sha256,
@@ -248,29 +267,16 @@ fn controlled_complete_evaluation(record: &NativeStageRecord) -> Vec<u8> {
             "decoder_identity":format!("linewise-ctc-viterbi-f64-stay-advance-skip-v1:{}",content_hash(b"controlled decoder identity")),
             "resampler_recipe":linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID
         },
-        "sections":[{"word_start":0,"word_end":2,"frame_start":0,"frame_end":49,"path_log_probability":-20.0}],
-        "words":[
-            {"word_index":0,"sentence_index":0,"original":plan.words()[0].original,
-                "normalized":plan.words()[0].normalized,"start_frame":0,"end_frame":20,
-                "start_ms":2,"end_ms":402,"confidence":0.9},
-            {"word_index":1,"sentence_index":0,"original":plan.words()[1].original,
-                "normalized":plan.words()[1].normalized,"start_frame":21,"end_frame":48,
-                "start_ms":422,"end_ms":962,"confidence":0.25}
-        ],
-        "rejections":[{"stage":"align_section","predicate":"below_minimum_confidence",
-            "word_index":1,"sentence_index":0,"section_frame_start":0,"section_frame_end":49,
-            "start_frame":21,"end_frame":48,"start_ms":422,"end_ms":962,
-            "confidence":0.25,"minimum_confidence":linewise_media::ctc::MIN_WORD_CONFIDENCE}]
-    }))
-    .unwrap();
+        "sections":[{"word_start":0,"word_end":plan.words().len(),"frame_start":0,"frame_end":49,"path_log_probability":-20.0}],
+        "words":words,"rejections":rejections
+    })).unwrap();
     report.validate().unwrap();
     serde_json::to_vec(&serde_json::json!({
         "format":"linewise-native-alignment-evaluation-v1",
         "key":record.key,"request":record.request,
         "strict_response":{"status":"failed","subtitle":null,"reason":"ctc_evidence_below_threshold"},
         "complete_evaluation":report,"evaluation_failure":null
-    }))
-    .unwrap()
+    })).unwrap()
 }
 
 struct Platform(Arc<Native>);
@@ -1019,7 +1025,7 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
         alignment_review_query(&handle, &id),
         serde_json::json!({
             "request_id":id,"status":"not_available","report_sha256":null,
-            "pcm_sha256":null,"sentences_sha256":null,"review":null
+            "pcm_sha256":null,"sentences_sha256":null,"review":null,"confirmations":[]
         })
     );
     assert_eq!(saved_review_query_evidence(&db), review_before);
@@ -1729,7 +1735,7 @@ fn alignment_review_query_is_read_only_validated_and_independent_of_the_app_lock
         alignment_review_query(&handle, absent),
         serde_json::json!({
             "request_id":absent,"status":"not_available","report_sha256":null,
-            "pcm_sha256":null,"sentences_sha256":null,"review":null
+            "pcm_sha256":null,"sentences_sha256":null,"review":null,"confirmations":[]
         })
     );
     assert!(handle.get(absent).unwrap().is_none());
@@ -2149,4 +2155,253 @@ fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_
             );
         }
     }
+}
+
+fn timing_query(
+    handle: &linewise_bootstrap::processing_runtime::ProcessingHandle,
+    value: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let json = linewise_bootstrap::processing_api::command(handle, &value.to_string())?
+        .ok_or("shared command not handled")?;
+    serde_json::from_str(&json).map_err(|error| error.to_string())
+}
+fn timing_binding(id: &str, review: &serde_json::Value) -> serde_json::Value {
+    serde_json::json!({"source_request_id":id,"report_sha256":review["report_sha256"],
+        "pcm_sha256":review["pcm_sha256"],"sentences_sha256":review["sentences_sha256"],
+        "review_recipe":review["review"]["recipe"]})
+}
+
+#[test]
+fn alignment_audition_and_user_decisions_replay_without_mutating_the_source_course() {
+    let id = "019a0000-0000-7000-8000-000000001900";
+    let mut fixture = OfflineTextFixture::new("Hello soft world.", id);
+    fixture.config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+    let (mut runtime, handle) =
+        fixture.start(fixture.app("audition-no-cloud"), "audition-no-cloud-b");
+    handle
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed);
+    let before = saved_native_prepare_evidence(&fixture.root.join("state.sqlite"));
+    let report = alignment_review_query(&handle, id);
+    assert!(
+        report["review"]["sentences"][0]["eligible_for_listening_confirmation"]
+            .as_bool()
+            .unwrap()
+    );
+    let binding = timing_binding(id, &report);
+    let opened = timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_open":{
+        "binding":binding,"sentence_index":0}}),
+    )
+    .unwrap();
+    let audition_id = opened["view"]["material_id"].as_str().unwrap().to_owned();
+    assert!(audition_id.starts_with("alignment-audition:"));
+    assert_eq!(opened["view"]["playing"], false);
+    assert_eq!(opened["view"]["progress_dirty"], false);
+    let playing = timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_intent":{
+        "audition_id":audition_id,"intent":{"play":{}}}}),
+    )
+    .unwrap();
+    assert_eq!(playing["playing"], true);
+    let ended=timing_query(&handle,serde_json::json!({"queue_alignment_audition_intent":{
+        "audition_id":audition_id,"intent":{"ended":{"generation":playing["generation"],"play_until_ms":playing["play_until_ms"]}}}})).unwrap();
+    assert_eq!(ended["playing"], false);
+    assert_eq!(ended["progress_dirty"], false);
+    let again = timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_select":{
+        "audition_id":audition_id,"sentence_index":0}}),
+    )
+    .unwrap();
+    assert_eq!(again["playing"], false);
+    assert_eq!(again["position_ms"], opened["view"]["start_ms"]);
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_intent":{
+        "audition_id":audition_id,"intent":{"mode":{"mode":"continuous"}}}})
+    )
+    .is_err());
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    let candidate = &report["review"]["sentences"][0];
+    let mut request = serde_json::json!({
+        "request_id":"019a0000-0000-7000-8000-000000001901","binding":binding,
+        "sentence_index":0,"start_ms":candidate["start_ms"],"end_ms":candidate["end_ms"],
+        "decision":"accept","listened":false,"now_ms":100
+    });
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":request}})
+    )
+    .is_err());
+    request["listened"] = true.into();
+    let accepted = timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":request}}),
+    )
+    .unwrap();
+    assert_eq!(accepted["word_timing_verified"], false);
+    assert_eq!(
+        timing_query(
+            &handle,
+            serde_json::json!({"queue_confirm_alignment_timing":{"request":request}})
+        )
+        .unwrap(),
+        accepted
+    );
+    let mut changed = request.clone();
+    changed["end_ms"] = 900.into();
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":changed}})
+    )
+    .is_err());
+    let mut rejected = request.clone();
+    rejected["request_id"] = "019a0000-0000-7000-8000-000000001902".into();
+    rejected["decision"] = "reject".into();
+    rejected["listened"] = false.into();
+    rejected["now_ms"] = 99.into();
+    let rejected_receipt = timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":rejected}}),
+    )
+    .unwrap();
+    assert_eq!(
+        alignment_review_query(&handle, id)["confirmations"],
+        serde_json::json!([rejected_receipt])
+    );
+    for _ in 0..2 {
+        timing_query(
+            &handle,
+            serde_json::json!({"queue_alignment_audition_close":{"audition_id":audition_id}}),
+        )
+        .unwrap();
+    }
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_intent":{
+        "audition_id":audition_id,"intent":{"play":{}}}})
+    )
+    .is_err());
+    assert_eq!(handle.get(id).unwrap().unwrap(), done);
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    assert!(
+        app.course(result["material_id"].as_str().unwrap())
+            .unwrap()
+            .reading_only
+    );
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(
+        app.native_stage_repo().as_ref(),
+        id,
+    )
+    .unwrap()
+    .unwrap();
+    let pcm = saved.pcm.path.clone();
+    drop(app);
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    for path in [
+        &fixture.request.source_path,
+        fixture.request.audio_path.as_ref().unwrap(),
+        &fixture.config.model_path,
+    ] {
+        std::fs::remove_file(path).unwrap();
+    }
+    std::fs::remove_file(pcm).unwrap();
+    fixture.native.unavailable.store(true, Ordering::SeqCst);
+    let (mut runtime, handle) =
+        fixture.start(fixture.app("audition-reopened"), "audition-reopened-b");
+    assert_eq!(
+        timing_query(
+            &handle,
+            serde_json::json!({"queue_confirm_alignment_timing":{"request":request}})
+        )
+        .unwrap(),
+        accepted
+    );
+    assert_eq!(
+        alignment_review_query(&handle, id)["confirmations"],
+        serde_json::json!([rejected_receipt])
+    );
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_open":{"binding":binding,"sentence_index":0}})
+    )
+    .is_err());
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn changed_pcm_disables_audition_without_losing_report_or_allowing_weak_edge_acceptance() {
+    let id = "019a0000-0000-7000-8000-000000001910";
+    let mut fixture = evaluation_fixture(id);
+    let handle = fixture.runtime.handle();
+    handle
+        .enqueue(fixture.command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed);
+    let before = saved_native_prepare_evidence(&fixture.root.join("state.sqlite"));
+    let report = alignment_review_query(&handle, id);
+    let binding = timing_binding(id, &report);
+    assert_eq!(
+        report["review"]["sentences"][0]["eligible_for_listening_confirmation"],
+        false
+    );
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(
+        app.native_stage_repo().as_ref(),
+        id,
+    )
+    .unwrap()
+    .unwrap();
+    drop(app);
+    let mut bytes = std::fs::read(&saved.pcm.path).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 1;
+    std::fs::write(&saved.pcm.path, bytes).unwrap();
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_alignment_audition_open":{"binding":binding,"sentence_index":0}})
+    )
+    .is_err());
+    assert_eq!(alignment_review_query(&handle, id), report);
+    let candidate = &report["review"]["sentences"][0];
+    let mut request = serde_json::json!({"request_id":"019a0000-0000-7000-8000-000000001911",
+        "binding":binding,"sentence_index":0,"start_ms":candidate["start_ms"],"end_ms":candidate["end_ms"],
+        "decision":"accept","listened":true,"now_ms":100});
+    assert!(timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":request}})
+    )
+    .is_err());
+    request["decision"] = "reject".into();
+    request["listened"] = false.into();
+    let rejected = timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":request}}),
+    )
+    .unwrap();
+    assert_eq!(rejected["request"], request);
+    assert_eq!(handle.get(id).unwrap().unwrap(), done);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    fixture.runtime.shutdown().unwrap();
 }

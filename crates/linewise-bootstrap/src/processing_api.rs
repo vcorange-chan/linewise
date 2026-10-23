@@ -19,6 +19,24 @@ enum QueueCommand {
     },
     #[serde(rename = "queue_alignment_review")]
     AlignmentReview { request_id: String },
+    #[serde(rename = "queue_alignment_audition_open")]
+    AlignmentAuditionOpen(crate::alignment_audition::OpenAlignmentAudition),
+    #[serde(rename = "queue_alignment_audition_intent")]
+    AlignmentAuditionIntent {
+        audition_id: String,
+        intent: linewise_app::playback::PlaybackIntent,
+    },
+    #[serde(rename = "queue_alignment_audition_select")]
+    AlignmentAuditionSelect {
+        audition_id: String,
+        sentence_index: usize,
+    },
+    #[serde(rename = "queue_alignment_audition_close")]
+    AlignmentAuditionClose { audition_id: String },
+    #[serde(rename = "queue_confirm_alignment_timing")]
+    ConfirmAlignmentTiming {
+        request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
+    },
     #[serde(rename = "queue_snapshot")]
     Snapshot {},
     #[serde(rename = "queue_rename")]
@@ -116,6 +134,24 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
         )?),
         QueueCommand::AlignmentReview { request_id } => {
             serde_json::to_value(handle.alignment_review(&request_id)?)
+        }
+        QueueCommand::AlignmentAuditionOpen(request) => {
+            serde_json::to_value(handle.open_alignment_audition(request)?)
+        }
+        QueueCommand::AlignmentAuditionIntent {
+            audition_id,
+            intent,
+        } => serde_json::to_value(handle.alignment_audition_intent(&audition_id, intent)?),
+        QueueCommand::AlignmentAuditionSelect {
+            audition_id,
+            sentence_index,
+        } => serde_json::to_value(handle.select_alignment_audition(&audition_id, sentence_index)?),
+        QueueCommand::AlignmentAuditionClose { audition_id } => {
+            handle.close_alignment_audition(&audition_id)?;
+            Ok(serde_json::json!({"audition_id":audition_id,"closed":true}))
+        }
+        QueueCommand::ConfirmAlignmentTiming { request } => {
+            serde_json::to_value(handle.confirm_alignment_timing(request)?)
         }
         QueueCommand::Rename {
             request_id,
