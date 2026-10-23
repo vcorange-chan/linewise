@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 Windows打包可显式复用已验证GPU worker。** 发布入口与原生装配需同时传worker路径/SHA，只跳Whisper CMake编译，安装助手、固定源码、CUDA/ORT/CRT/许可、PE及最终包检查保留。81项受控检查exit0；首轮测试类型断言失败日志保留，尚非实际打包。见validation/windows-prepared-worker-20261023-01.json，累计62/65不变。
+
 - **2026-10-23 GPU中直接关窗/冷重开开发验收入口完成。** long-close用真实outbox意图和未完成保存调用证明待保存位置，armed后只等待外部WM_CLOSE；分别记录原生退出、workspace收尾与OS退出，不用内部关闭冒充点击关闭。冷入口禁止受理/恢复/重试推理并核原件不变。27 tests、7项analyze及格式检查均0；首轮5条风格问题日志保留。尚未实际模型/WM_CLOSE/客户端构建，#63不勾、累计62/65不变。见validation/windows-gpu-wm-close-tool-20261023-01.json。
 
 - **2026-10-23 真实4小时CUDA/播放并行/取消资源签收，累计62/65。** 固定0fb新DLL/e820 worker，75秒准确复现旧第94块零宽原响应，保0–12秒粗块且后两块/课程完成；4h两份不同自然课堂前缀不重复组合480块、课程/正常退出通过约316.5秒，播放持续并行。另一长源取消保6块，四时点0/5/15/30秒无worker、GUI私有约371.9→378.4MiB；4h工作集合计峰值约891MiB/私有提交1.87GiB，400MB不阻塞。原取消工具因certutil空decode.lock收尾失败保留，独立journal/终态/资源/库完整性通过；仅开发哈希改Dart流式，23 tests/analyze0，不重跑模型。正式资料/安装/发布不动，#21/#33/#63仍开放，CTC用户稍后试听。见long/cancel及dev-file-hash两份validation。

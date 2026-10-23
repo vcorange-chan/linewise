@@ -8,6 +8,8 @@ param(
     [switch]$IncludeLocalModels,
     [string]$WhisperSourceDir,
     [string]$NativeBuildDir,
+    [string]$PreparedWhisperWorker,
+    [string]$ExpectedWorkerSha256,
     [string]$OnnxRuntime,
     [string]$CudaToolkitRoot,
     [string]$CudaArchitectures = '89',
@@ -50,6 +52,24 @@ function Get-ReleaseDigest([string]$Path) {
         $stream.Dispose()
     }
 }
+function Resolve-PreparedWhisperWorker([string]$Path, [string]$ExpectedSha256, [bool]$LocalModels) {
+    if ([bool]$Path -ne [bool]$ExpectedSha256) { throw 'PreparedWhisperWorker and ExpectedWorkerSha256 must be provided together.' }
+    if (!$Path) { return $null }
+    if (!$LocalModels) { throw 'PreparedWhisperWorker requires IncludeLocalModels.' }
+    if ($ExpectedSha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'ExpectedWorkerSha256 must be a SHA256 hex digest.' }
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'PreparedWhisperWorker must be an existing file.' }
+    $resolved = (Resolve-Path -LiteralPath $Path).ProviderPath
+    if ((Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedSha256.ToLowerInvariant()) {
+        throw 'PreparedWhisperWorker differs from ExpectedWorkerSha256.'
+    }
+    return $resolved
+}
+$preparedWorker = Resolve-PreparedWhisperWorker $PreparedWhisperWorker $ExpectedWorkerSha256 ([bool]$IncludeLocalModels)
+if ($preparedWorker) {
+    if ($Target -notin @('Windows', 'Both')) { throw 'PreparedWhisperWorker requires a Windows release target.' }
+    $PreparedWhisperWorker = $preparedWorker
+    $ExpectedWorkerSha256 = $ExpectedWorkerSha256.ToLowerInvariant()
+}
 $previousCargoOffline = $env:CARGO_NET_OFFLINE
 $previousCargokitOffline = $env:CARGOKIT_OFFLINE
 Push-Location $repo
@@ -81,13 +101,13 @@ try {
             foreach ($path in @($WhisperSourceDir, $VCRuntimeDirectory)) {
                 if (!$path -or !(Test-Path -LiteralPath $path -PathType Container)) { throw 'IncludeLocalModels requires installed WhisperSourceDir and VCRuntimeDirectory.' }
             }
-            if (!$OnnxRuntime -or !(Test-Path -LiteralPath $OnnxRuntime -PathType Leaf) -or !$NativeBuildDir) {
-                throw 'IncludeLocalModels requires an existing OnnxRuntime and an explicit NativeBuildDir.'
+            if (!$OnnxRuntime -or !(Test-Path -LiteralPath $OnnxRuntime -PathType Leaf) -or (!$preparedWorker -and !$NativeBuildDir)) {
+                throw 'IncludeLocalModels requires an existing OnnxRuntime and either an explicit NativeBuildDir or a verified PreparedWhisperWorker.'
             }
             $WhisperSourceDir = (Resolve-Path -LiteralPath $WhisperSourceDir).ProviderPath
             $VCRuntimeDirectory = (Resolve-Path -LiteralPath $VCRuntimeDirectory).ProviderPath
             $OnnxRuntime = (Resolve-Path -LiteralPath $OnnxRuntime).ProviderPath
-            $NativeBuildDir = [IO.Path]::GetFullPath($NativeBuildDir)
+            if ($NativeBuildDir) { $NativeBuildDir = [IO.Path]::GetFullPath($NativeBuildDir) }
             if (Test-Path -LiteralPath $CMake -PathType Leaf) { $CMake = (Resolve-Path -LiteralPath $CMake).ProviderPath }
         }
     }
@@ -126,6 +146,7 @@ try {
             $release = Join-Path $app 'build/windows/x64/runner/Release'
             $nativeJson = & (Join-Path $PSScriptRoot 'prepare-windows-native.ps1') -ReleaseDir $release `
                 -WhisperSourceDir $WhisperSourceDir -NativeBuildDir $NativeBuildDir -OnnxRuntime $OnnxRuntime `
+                -PreparedWhisperWorker $PreparedWhisperWorker -ExpectedWorkerSha256 $ExpectedWorkerSha256 `
                 -FFmpeg $FFmpeg -FFprobe $FFprobe -VCRuntimeDirectory $VCRuntimeDirectory -CMake $CMake `
                 -IncludeLocalModels:$IncludeLocalModels -CudaToolkitRoot $CudaToolkitRoot -CudaArchitectures $CudaArchitectures
             $windowsNative = ($nativeJson -join "`n") | ConvertFrom-Json

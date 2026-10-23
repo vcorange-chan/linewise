@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory = $true)][string]$ReleaseDir,
     [string]$WhisperSourceDir,
     [string]$NativeBuildDir,
+    [string]$PreparedWhisperWorker,
+    [string]$ExpectedWorkerSha256,
     [string]$OnnxRuntime,
     [string]$CudaToolkitRoot,
     [string]$CudaArchitectures = '89',
@@ -32,6 +34,20 @@ function Identity([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     return [ordered]@{ bytes = $file.Length; sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 }
+function Resolve-PreparedWhisperWorker([string]$Path, [string]$ExpectedSha256, [bool]$LocalModels) {
+    if ([bool]$Path -ne [bool]$ExpectedSha256) { throw 'PreparedWhisperWorker and ExpectedWorkerSha256 must be provided together.' }
+    if (!$Path) { return $null }
+    if (!$LocalModels) { throw 'PreparedWhisperWorker requires IncludeLocalModels.' }
+    if ($ExpectedSha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'ExpectedWorkerSha256 must be a SHA256 hex digest.' }
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'PreparedWhisperWorker must be an existing file.' }
+    $resolved = (Resolve-Path -LiteralPath $Path).ProviderPath
+    if ((Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedSha256.ToLowerInvariant()) {
+        throw 'PreparedWhisperWorker differs from ExpectedWorkerSha256.'
+    }
+    return $resolved
+}
+$preparedWorker = Resolve-PreparedWhisperWorker $PreparedWhisperWorker $ExpectedWorkerSha256 ([bool]$IncludeLocalModels)
+if ($preparedWorker) { $ExpectedWorkerSha256 = $ExpectedWorkerSha256.ToLowerInvariant() }
 $release = (Resolve-Path -LiteralPath $ReleaseDir).ProviderPath
 if (!(Test-Path -LiteralPath $release -PathType Container)) { throw 'ReleaseDir must be an existing Flutter Release directory.' }
 $ffmpegFile = Existing-File $FFmpeg 'FFmpeg executable'
@@ -43,8 +59,8 @@ $ortIdentity = $null
 $cudaIdentity = $null
 $cudaCopies = [ordered]@{}
 if ($IncludeLocalModels) {
-    if (!$WhisperSourceDir -or !$NativeBuildDir -or !$OnnxRuntime -or !$VCRuntimeDirectory) {
-        throw 'IncludeLocalModels requires WhisperSourceDir, NativeBuildDir, OnnxRuntime and VCRuntimeDirectory.'
+    if (!$WhisperSourceDir -or (!$preparedWorker -and !$NativeBuildDir) -or !$OnnxRuntime -or !$VCRuntimeDirectory) {
+        throw 'IncludeLocalModels requires WhisperSourceDir, OnnxRuntime, VCRuntimeDirectory and either NativeBuildDir or a verified PreparedWhisperWorker.'
     }
     $vendor = (Resolve-Path -LiteralPath $WhisperSourceDir).ProviderPath
     if (!(Test-Path -LiteralPath (Join-Path $vendor 'include/whisper.h') -PathType Leaf)) { throw 'Pinned whisper.cpp source is missing.' }
@@ -103,11 +119,11 @@ if ($IncludeLocalModels) {
         'crates/linewise-media/android/src/main/cpp/native_response.hpp')
     $sourceIdentity = [ordered]@{}
     foreach ($relative in $nativeSources) { $sourceIdentity[$relative] = Identity (Join-Path $repo $relative) }
-    $build = [IO.Path]::GetFullPath($NativeBuildDir)
+    $build = if ($preparedWorker) { $null } else { [IO.Path]::GetFullPath($NativeBuildDir) }
 }
 Push-Location $repo
 try {
-    if ($IncludeLocalModels) {
+    if ($IncludeLocalModels -and !$preparedWorker) {
         Invoke-NativeChecked $CMake @('-S', (Join-Path $repo 'crates/linewise-media/native-whisper'), '-B', $build,
             '-G', 'Visual Studio 17 2022', '-A', 'x64', '-T', "cuda=$cudaRoot", "-DWHISPER_SOURCE_DIR=$vendor",
             "-DCUDAToolkit_ROOT=$cudaRoot", "-DLINEWISE_CUDA_ARCHITECTURES=$CudaArchitectures", '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
@@ -125,7 +141,11 @@ try {
         $env:CARGO_ENCODED_RUSTFLAGS = $oldEncodedFlags
     }
 } finally { Pop-Location }
-if ($IncludeLocalModels) { $worker = Existing-File (Join-Path $build 'Release/linewise-whisper-worker.exe') 'native Whisper worker' }
+if ($IncludeLocalModels) {
+    $worker = if ($preparedWorker) { Existing-File $preparedWorker 'prepared Whisper worker' }
+        else { Existing-File (Join-Path $build 'Release/linewise-whisper-worker.exe') 'native Whisper worker' }
+    if ($preparedWorker -and (Identity $worker).sha256 -ne $ExpectedWorkerSha256) { throw 'Prepared Whisper worker changed before assembly.' }
+}
 $helper = Existing-File (Join-Path $repo 'target/x86_64-pc-windows-msvc/release/omp-setup.exe') 'setup helper'
 $copies = [ordered]@{
     'omp-setup.exe' = $helper
@@ -157,6 +177,8 @@ foreach ($relative in $copies.Keys) {
         ($before | ConvertTo-Json -Compress) -ne ((Identity $source) | ConvertTo-Json -Compress)) { throw 'Native runtime input changed while copying.' }
     $files[$relative] = $copied
 }
+if ($preparedWorker -and ($files['linewise-whisper-worker.exe'].sha256 -ne $ExpectedWorkerSha256 -or
+    (Identity $preparedWorker).sha256 -ne $ExpectedWorkerSha256)) { throw 'Prepared Whisper worker changed during assembly.' }
 foreach ($relative in $nativeSources) {
     if (($sourceIdentity[$relative] | ConvertTo-Json -Compress) -ne ((Identity (Join-Path $repo $relative)) | ConvertTo-Json -Compress)) {
         throw 'Native worker sources changed during preparation.'
@@ -165,6 +187,13 @@ foreach ($relative in $nativeSources) {
 $result = [ordered]@{
     schema_version = 1
     local_models_prepared = [bool]$IncludeLocalModels
+    whisper_worker_preparation = if ($IncludeLocalModels) { [ordered]@{
+        strategy = if ($preparedWorker) { 'verified-existing-worker' } else { 'cmake-build' }
+        input_path = $worker
+        expected_sha256 = if ($preparedWorker) { $ExpectedWorkerSha256 } else { $null }
+        identity = Identity $worker
+        cmake_executed = !$preparedWorker
+    } } else { $null }
     whisper_commit = if ($IncludeLocalModels) { $pin } else { $null }
     whisper_device = if ($IncludeLocalModels) { 'cuda-required' } else { $null }
     whisper_cuda = $cudaIdentity
