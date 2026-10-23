@@ -15,7 +15,7 @@ fn failed_projection_is_saved_before_rejection_and_reopen_cannot_advance_or_repl
     let initial = state.cursor().clone();
     let window = state.next_window().unwrap().unwrap();
     let mut wire = fixture.wire(0);
-    wire["response"] = json!({"language":"en","runtime":{"complete":true},"failed_projection":{
+    wire["response"] = json!({"language":"en","runtime":{"complete":true,"cancelled_after_completion":false},"failed_projection":{
     "version":1,"code":"invalid_segment_evidence","engine_segments":[
         {"index":0,"t0_10ms":0,"t1_10ms":10,"text_bytes_hex":"68656c6c6f"},
         {"index":1,"t0_10ms":700,"t1_10ms":700,"text_bytes_hex":"ffc300"},
@@ -24,7 +24,9 @@ fn failed_projection_is_saved_before_rejection_and_reopen_cannot_advance_or_repl
     let raw = encode(wire);
     assert!(matches!(
         coordinator.preserve_and_accept(&fixture.key, &mut state, &window, &raw),
-        Err(ChunkError::Invalid("missing ASR segments"))
+        Err(ChunkError::Invalid(
+            "invalid native failed-projection evidence"
+        ))
     ));
     assert_eq!(state.cursor(), &initial);
     assert_eq!(state.next_window().unwrap(), Some(window));
@@ -68,7 +70,9 @@ fn failed_projection_is_saved_before_rejection_and_reopen_cannot_advance_or_repl
     let mut restored = coordinator.restore(&plan_id).unwrap();
     assert!(matches!(
         coordinator.accept_pending(&key, &mut restored),
-        Err(ChunkError::Invalid("missing ASR segments"))
+        Err(ChunkError::Invalid(
+            "invalid native failed-projection evidence"
+        ))
     ));
     assert_eq!(restored.cursor(), &initial);
     let pending = restored.next_window().unwrap().unwrap();

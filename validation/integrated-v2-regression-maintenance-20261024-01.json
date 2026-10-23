@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "scope": "Integration regression maintenance only; no production algorithm changes",
+  "first_workspace": {
+    "actual_exit": 101,
+    "log": "target/integrated-v2-rust-20261024-02/workspace-tests.log",
+    "failure": "failed_projection fixture expected obsolete missing ASR segments and omitted current runtime field"
+  },
+  "fix": {
+    "runtime_field": "cancelled_after_completion=false",
+    "expected": "invalid native failed-projection evidence",
+    "business_invariants": "Raw bytes retained before rejection; cursor unchanged; same raw after reopen; replacement rejected",
+    "file": "crates/linewise-bootstrap/tests/failed_projection.rs"
+  },
+  "targeted": {
+    "actual_exit": 0,
+    "passed": 1,
+    "log": "target/integrated-v2-rust-20261024-02/failed-projection-fixed.log"
+  },
+  "resource_archive": {
+    "bytes": 8643092480,
+    "manifest": "C:/Users/1/Documents/OMP/working/cache-archive-20261024-01/manifest.json",
+    "files": 80,
+    "scope": "Only old project PDB before this run; archived recoverably to C, no current build/executable/source/model/database/release files"
+  },
+  "full_continuation": "target/integrated-v2-rust-20261024-03/execution.json (running, no pass claim)"
+}
