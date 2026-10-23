@@ -46,6 +46,41 @@ fn corrupt(e: impl ToString) -> StorageError {
     StorageError::Corrupt(e.to_string())
 }
 
+fn validate_media_assets(
+    assets: &linewise_core::execution::MediaAssets,
+) -> Result<(), StorageError> {
+    if !assets.contract.verify_length_unchanged()
+        || !assets.contract.verify_mute_spans()
+        || assets.contract.sample_rate_hz == 0
+        || assets.rendered_sha256.len() != 64
+        || !assets
+            .rendered_sha256
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(corrupt("invalid rendered media proof"));
+    }
+    if let Some(boundaries) = &assets.acoustic_boundaries {
+        boundaries
+            .validate(
+                assets
+                    .contract
+                    .source_pcm_samples
+                    .saturating_mul(1000)
+                    .div_ceil(u64::from(assets.contract.sample_rate_hz)),
+            )
+            .map_err(corrupt)?;
+    }
+    if assets
+        .acoustic_media_identity
+        .as_ref()
+        .is_some_and(|identity| assets.acoustic_boundaries.is_none() || !identity.validate())
+    {
+        return Err(corrupt("invalid acoustic media identity"));
+    }
+    Ok(())
+}
+
 impl SqliteStores {
     pub fn open(path: impl AsRef<Path>) -> Result<StoreBundle, StorageError> {
         Self::from_connection(Connection::open(path).map_err(io)?)
@@ -503,37 +538,24 @@ impl MaterialRepo for SqliteStores {
         &self,
         assets: &linewise_core::execution::MediaAssets,
     ) -> Result<(), StorageError> {
-        if !assets.contract.verify_length_unchanged()
-            || !assets.contract.verify_mute_spans()
-            || assets.contract.sample_rate_hz == 0
-            || assets.rendered_sha256.len() != 64
-            || !assets
-                .rendered_sha256
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit())
-        {
-            return Err(corrupt("invalid rendered media proof"));
-        }
-        if let Some(boundaries) = &assets.acoustic_boundaries {
-            boundaries
-                .validate(
-                    assets
-                        .contract
-                        .source_pcm_samples
-                        .saturating_mul(1000)
-                        .div_ceil(u64::from(assets.contract.sample_rate_hz)),
-                )
-                .map_err(corrupt)?;
-        }
-        if assets
-            .acoustic_media_identity
-            .as_ref()
-            .is_some_and(|identity| assets.acoustic_boundaries.is_none() || !identity.validate())
-        {
-            return Err(corrupt("invalid acoustic media identity"));
-        }
+        validate_media_assets(assets)?;
         self.lock()?.execute("INSERT INTO material_media(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![assets.material_id,serde_json::to_string(assets).map_err(corrupt)?]).map_err(io)?;
         Ok(())
+    }
+    fn commit_original_media_fallback(
+        &self,
+        expected: &linewise_core::execution::MaterialReviewSnapshot,
+        expected_media: &linewise_core::execution::MediaAssets,
+        analyses: &[linewise_core::execution::SentenceAnalysis],
+        original_media: &linewise_core::execution::MediaAssets,
+    ) -> Result<(), StorageError> {
+        review::commit_original_media_fallback(
+            &mut *self.lock()?,
+            expected,
+            expected_media,
+            analyses,
+            original_media,
+        )
     }
     fn analysis(
         &self,

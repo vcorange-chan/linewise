@@ -9,6 +9,9 @@ use std::sync::{
     Arc,
 };
 fn runtime() -> ProcessingRuntime {
+    runtime_with_path().0
+}
+fn runtime_with_path() -> (ProcessingRuntime, std::path::PathBuf) {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let root = std::env::temp_dir().join(format!(
         "linewise-queue-api-{}-{}-{}",
@@ -20,13 +23,13 @@ fn runtime() -> ProcessingRuntime {
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&root).unwrap();
-    ProcessingRuntime::start(
-        assemble(
-            defaults::sqlite(root.join("state.sqlite"), Arc::new(UnconfiguredProvider)).unwrap(),
-        ),
+    let database = root.join("state.sqlite");
+    let runtime = ProcessingRuntime::start(
+        assemble(defaults::sqlite(&database, Arc::new(UnconfiguredProvider)).unwrap()),
         "api-fixture".into(),
     )
-    .unwrap()
+    .unwrap();
+    (runtime, database)
 }
 #[test]
 fn shared_queue_transport_replays_result_without_echoing_input_payload() {
@@ -297,5 +300,88 @@ fn snapshot_names_blocking_original_job_without_dispatching_queued_follower() {
     assert_eq!(snapshot["queue_depth"], 0);
     assert_eq!(snapshot.get("blocked_by"), Some(&Value::Null));
     assert_eq!(handle.get(head).unwrap().unwrap().revision, paused.revision);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn completed_get_does_not_read_an_unrelated_corrupt_failure_or_rewrite_receipt() {
+    let (mut runtime, database) = runtime_with_path();
+    let handle = runtime.handle();
+    let completed_key = "019a0000-0000-7000-8000-000000000921";
+    let unrelated_key = "019a0000-0000-7000-8000-000000000922";
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    invoke(json!({"queue_submit": {
+        "command":{"text":{"request":{
+            "idempotency_key":completed_key,
+            "source":b"A usable retained reading lesson.".to_vec(),
+            "language":"en", "audio_path":null, "audio_hash":null,
+            "audio_duration_ms":null
+        }}},
+        "now_ms":100
+    }}));
+    let completed = futures::executor::block_on(handle.wait(completed_key)).unwrap();
+    assert_eq!(completed.state, linewise_core::TaskLifecycle::Completed);
+    let original_get = invoke(json!({"queue_get":{"request_id":completed_key}}));
+    let original_result = completed.result.clone().unwrap();
+    assert_eq!(
+        original_get["result"],
+        serde_json::from_slice::<Value>(&original_result).unwrap()
+    );
+    assert!(original_get.get("completion_notice").is_none());
+
+    invoke(json!({"queue_submit":{
+        "command":{"subtitle":{"request":{
+            "idempotency_key":unrelated_key,
+            "source":b"1\n00:00:00,000 --> 00:00:01,000\nUnconfigured fixture.\n".to_vec(),
+            "format":"srt", "language":"en", "media_duration_ms":null
+        }}},
+        "now_ms":101
+    }}));
+    let unrelated = futures::executor::block_on(handle.wait(unrelated_key)).unwrap();
+    assert!(matches!(
+        unrelated.state,
+        linewise_core::TaskLifecycle::NeedsManual | linewise_core::TaskLifecycle::AwaitingRetry
+    ));
+    let sql = rusqlite::Connection::open(&database).unwrap();
+    let original_business: Vec<u8> = sql
+        .query_row(
+            "SELECT result FROM processing_commands WHERE request_id=?1",
+            [completed_key],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(original_business, original_result);
+    sql.execute(
+        "UPDATE processing_jobs SET failure=?1 WHERE request_id=?2",
+        rusqlite::params![
+            b"{PRIVATE-UNRELATED-BROKEN-FAILURE".as_slice(),
+            unrelated_key
+        ],
+    )
+    .unwrap();
+    // The existing list remains strict about broken job metadata. Reading a
+    // completed result must not depend on decoding another job's failure.
+    assert!(processing_api::command(&handle, r#"{"queue_snapshot":{}}"#).is_err());
+    let get_after = invoke(json!({"queue_get":{"request_id":completed_key}}));
+    assert_eq!(get_after, original_get);
+    let after = handle.get(completed_key).unwrap().unwrap();
+    assert_eq!(after, completed);
+    assert_eq!(after.result.unwrap(), original_result);
+    let business_after: Vec<u8> = sql
+        .query_row(
+            "SELECT result FROM processing_commands WHERE request_id=?1",
+            [completed_key],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(business_after, original_business);
+    drop(sql);
     runtime.shutdown().unwrap();
 }

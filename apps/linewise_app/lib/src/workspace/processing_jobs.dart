@@ -65,7 +65,9 @@ class _JobProgress extends StatelessWidget {
       'restoring' => '正在恢复任务 · $stage',
       'cancelling' => '正在停止任务 · $stage',
       'queued' => '等待开始处理',
-      'completed' => '处理完成，结果已保存',
+      'completed' => job['completion_notice'] is Map
+          ? '课程已保存，部分处理未完成'
+          : '处理完成，结果已保存',
       'cancelled' => '任务已停止 · $stage',
       'interrupted' => '任务已中断 · $stage',
       'awaiting_retry' => '等待继续 · $stage',
@@ -153,6 +155,13 @@ class ProcessingJobsPanel extends StatelessWidget {
                 ),
                 Text(_states[job['state']] ?? '状态待确认'),
                 _JobProgress(job),
+                if (job['completion_notice'] case {
+                  'affected_sentences': final num count,
+                })
+                  Text(
+                    '当前课程有$count个片段保留原版或需复查，可先使用已有成果。',
+                    key: ValueKey('job-completion-notice-${job['request_id']}'),
+                  ),
                 Text(
                   job['stage'] == null
                       ? '尚无工序记录'

@@ -150,10 +150,28 @@ pub struct QueueSnapshot {
     pub jobs: Vec<ProcessingJob>,
     pub queue_depth: u64,
 }
+/// Display-only current-course notice. It grants no action or evidence of
+/// dispatch, completion, acoustic accuracy or successful optional processing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseCompletionNotice {
+    pub affected_sentences: u64,
+}
+pub fn course_completion_notice(
+    state: TaskLifecycle,
+    affected_sentences: u64,
+) -> Option<CourseCompletionNotice> {
+    (state == TaskLifecycle::Completed && affected_sentences > 0)
+        .then_some(CourseCompletionNotice { affected_sentences })
+}
+
 /// Status queries never carry saved source bytes or business result bodies.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
+    /// Current linked course only; old job receipts and identities stay frozen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion_notice: Option<CourseCompletionNotice>,
     #[serde(default)]
     pub display_name: String,
     #[serde(default)]
@@ -327,6 +345,7 @@ mod tests {
     use super::*;
     fn queue_summary(seq: u64, state: TaskLifecycle) -> ProcessingJobSummary {
         ProcessingJobSummary {
+            completion_notice: None,
             display_name: format!("course-{seq}.mp4"),
             requires_native_runtime: false,
             request_id: format!("job-{seq}"),
@@ -341,6 +360,47 @@ mod tests {
             failure: None,
             allowed_actions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn completion_notice_only_describes_completed_current_course_and_is_optional() {
+        assert_eq!(course_completion_notice(TaskLifecycle::Completed, 0), None);
+        assert_eq!(
+            course_completion_notice(TaskLifecycle::Completed, 3),
+            Some(CourseCompletionNotice {
+                affected_sentences: 3,
+            })
+        );
+        for state in [
+            TaskLifecycle::Queued,
+            TaskLifecycle::Active,
+            TaskLifecycle::Restoring,
+            TaskLifecycle::AwaitingRetry,
+            TaskLifecycle::NeedsManual,
+            TaskLifecycle::Interrupted,
+            TaskLifecycle::Cancelling,
+            TaskLifecycle::Cancelled,
+        ] {
+            assert_eq!(course_completion_notice(state, 3), None);
+        }
+        let healthy = queue_summary(1, TaskLifecycle::Completed);
+        let legacy = serde_json::to_vec(&healthy).unwrap();
+        assert_eq!(
+            legacy.as_slice(),
+            br#"{"display_name":"course-1.mp4","requires_native_runtime":false,"request_id":"job-1","operation":"subtitle","enqueue_seq":1,"state":"completed","stage":null,"revision":1,"generation":0,"cancel_requested":false,"created_at_ms":0,"failure":null,"allowed_actions":[]}"#
+        );
+        assert!(!String::from_utf8(legacy.clone())
+            .unwrap()
+            .contains("completion_notice"));
+        let decoded: ProcessingJobSummary = serde_json::from_slice(&legacy).unwrap();
+        assert_eq!(decoded.completion_notice, None);
+        assert_eq!(serde_json::to_vec(&decoded).unwrap(), legacy);
+        let mut partial = healthy;
+        partial.completion_notice = course_completion_notice(partial.state, 3);
+        assert_eq!(
+            serde_json::to_value(partial).unwrap()["completion_notice"],
+            serde_json::json!({"affected_sentences":3})
+        );
     }
 
     #[test]

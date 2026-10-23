@@ -59,8 +59,14 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
         .transpose()
         .map_err(|_| "queue result is invalid")?;
     let requires_native_runtime = job.command.requires_native_runtime();
+    let completion_notice = if job.state == TaskLifecycle::Completed {
+        handle.completion_notice(&job.command.request_id)?
+    } else {
+        None
+    };
     Ok(JobView {
         summary: ProcessingJobSummary {
+            completion_notice,
             display_name: display.display_name,
             requires_native_runtime,
             request_id: job.command.request_id,

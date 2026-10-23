@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 可选音轨失败同步保原版、完成任务提示局部故障，72项定向检查通过。** 验证自持原始PCM后，原文/原声音轨引用以同一snapshot+media CAS事务回退，原文对应译文保留，修改版译文不误展示；完成回调后重读课程再写原UUID收条。完成提示仅投影当前课程受影响片段数，不改旧身份/业务结果，单项Get不受其他任务坏failure牵连，列表一次聚合。媒体27/Rust队列与API44/Flutter1、三包all-target严格和两文件分析均过；首轮待接方法E0599及API夹具状态误判失败原样保留。加已提交接缝28，本轮100项检查通过。未运行模型/API或正式资料；固定5a0354a7包未含此批，提交后统一构建，60/65不增。见validation/course-continuity-fallback-notice-20261023-01.json。
+
 - **2026-10-23 接缝故障局部保粗块，28项定向/strict通过。** 接缝格式/insufficient/服务/未知/上下文超预算仅合并邻接合法组，持久Degraded并清空该块派生词证据，不细切；原始raw/linear词证据和其他句保留，现有fallback_reason重开可见。TXT不确定接缝保存全文阅读稿，不发后续对齐。grouping11/seams10/bounded3/text4与App全target严格检查0，取消/存储/身份/原件错误不吞、未知不重发。无模型/API/正式资料，未进新包；固定5a0354a7候选保持，待另两条同批整合后再构建，60/65不增加。见validation/seam-degradation-20261023-01.json。
 
 - **2026-10-23 固定5a0354a7 Windows候选已构建并验证包内数据库组件，未安装/发布。** 标准构建exit0，复用CUDAworker字节；ZIP/setup与manifest在target/geek-release。含共用词时间降级和逐句翻译失败保原版。新包实际FFI DLL只打开健康用户快照复制件：2课程/3句/11任务/20原件/62checkpoint保留、8写入与8重放/正常连接重开通过，SQLite写版本3.51.3、integrity ok/FK0，原快照字节不变；ZIP无用户设置/数据库/密钥/日志。无新模型/API、正式库迁移、安装或Android新包；原任务完整续跑/GUI试听未验。ADR13剩余汇总提示/接缝/音轨同步回退与原5项离线验收保持开放，60/65不加。见validation/windows-course-continuity-package-20261023-01.json。

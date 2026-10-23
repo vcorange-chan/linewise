@@ -4,9 +4,10 @@ use super::*;
 use linewise_core::{
     ports::ProcessingQueueRepo,
     processing_queue::{
-        queue_allowed_actions, stage_rank, transition, ExclusiveWorkerProof, FailureKind,
-        JobFailure, NewProcessingJob, ProcessingJob, ProcessingJobActions, ProcessingJobSummary,
-        QueueActionFacts, QueueOverview, QueueSnapshot, QueueTransition, WorkerLease,
+        course_completion_notice, queue_allowed_actions, stage_rank, transition,
+        ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob, ProcessingJob,
+        ProcessingJobActions, ProcessingJobSummary, QueueActionFacts, QueueOverview, QueueSnapshot,
+        QueueTransition, WorkerLease,
     },
     Stage, TaskLifecycle,
 };
@@ -51,6 +52,13 @@ const ACTION_CTES: &str = "WITH frontier AS (SELECT MIN(enqueue_seq) AS seq FROM
 const ACTION_FACTS: &str = "p.enqueue_seq=(SELECT seq FROM frontier), (SELECT busy FROM native_busy),
  EXISTS(SELECT 1 FROM native_stages n WHERE n.request_id=p.request_id AND n.state!='stopped'),
  EXISTS(SELECT 1 FROM processing_commands c WHERE c.request_id=p.request_id AND c.result IS NOT NULL)";
+// Only linked-course warning counts cross the status boundary. Source,
+// command/result bytes, transcript and translated text are never selected.
+// Malformed content stays a strict error when opened, not a queue-list failure.
+const COURSE_NOTICE_PREDICATE: &str = "(
+ CASE WHEN json_valid(s.json) THEN json_extract(s.json,'$.fidelity')='degraded' ELSE 0 END
+ OR CASE WHEN json_valid(a.json) THEN length(trim(COALESCE(json_extract(a.json,'$.fallback_reason'),'')))>0 ELSE 0 END
+)";
 fn projected_actions(
     row: &rusqlite::Row<'_>,
     offset: usize,
@@ -438,10 +446,28 @@ impl ProcessingQueueRepo for SqliteStores {
         let connection = self.lock()?;
         first_unfinished(&connection)
     }
+    fn completion_notice(
+        &self,
+        key: &str,
+    ) -> Result<Option<linewise_core::processing_queue::CourseCompletionNotice>, StorageError> {
+        let connection = self.lock()?;
+        let affected: Option<u64> = connection.query_row(
+            &format!("SELECT CASE WHEN p.state='completed' THEN (
+                SELECT count(*) FROM sentences s LEFT JOIN sentence_analysis a ON a.sentence_id=s.sentence_id
+                WHERE s.material_id=m.material_id AND {COURSE_NOTICE_PREDICATE}
+            ) ELSE 0 END FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id WHERE p.request_id=?1"),
+            [key], |row| row.get(0),
+        ).optional().map_err(io)?;
+        Ok(affected.and_then(|count| course_completion_notice(TaskLifecycle::Completed, count)))
+    }
     fn overview(&self) -> Result<QueueOverview, StorageError> {
         let connection = self.lock()?;
         // Do not SELECT command/result or invoke the full job decoder here.
-        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(c.display_name,m.display_name,'课程'||p.enqueue_seq) FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES}, course_notices AS (
+ SELECT s.material_id,count(*) AS affected FROM sentences s LEFT JOIN sentence_analysis a ON a.sentence_id=s.sentence_id
+ WHERE s.material_id IN (SELECT m.material_id FROM processing_job_metadata m JOIN processing_jobs p ON p.request_id=m.request_id WHERE p.state='completed' AND m.hidden=0)
+ AND {COURSE_NOTICE_PREDICATE} GROUP BY s.material_id
+ ) SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(c.display_name,m.display_name,'课程'||p.enqueue_seq),CASE WHEN p.state='completed' THEN COALESCE(n.affected,0) ELSE 0 END FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id LEFT JOIN course_notices n ON n.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -462,6 +488,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 queue_depth += 1;
             }
             summaries.push(ProcessingJobSummary {
+                completion_notice: course_completion_notice(state, row.get(16).map_err(io)?),
                 display_name: row.get(15).map_err(io)?,
                 requires_native_runtime: row.get(10).map_err(io)?,
                 request_id: row.get(0).map_err(io)?,

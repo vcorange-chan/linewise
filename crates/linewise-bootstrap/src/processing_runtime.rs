@@ -543,6 +543,15 @@ impl ProcessingHandle {
         }
         Ok(overview)
     }
+    pub fn completion_notice(
+        &self,
+        key: &str,
+    ) -> Result<Option<linewise_core::processing_queue::CourseCompletionNotice>, String> {
+        self.shared
+            .repo
+            .completion_notice(key)
+            .map_err(|_| "queue completion notice unavailable".into())
+    }
     /// A stale result receipt must not advertise capabilities from a newer
     /// revision. Projection is advisory; every mutation still performs its CAS.
     pub fn actions_for(&self, job: &ProcessingJob) -> Result<Vec<ProcessingAction>, String> {

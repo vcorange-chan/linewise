@@ -1311,6 +1311,60 @@ void main() {
   });
 
   testWidgets(
+    'completion notices stay on the affected saved course without service calls',
+    (tester) async {
+      controller.processingJobs = [
+        {
+          ...job('healthy-course', state: 'completed', actions: []),
+          'enqueue_seq': 1,
+        },
+        {
+          ...job('partial-course', state: 'completed', actions: []),
+          'enqueue_seq': 2,
+          'completion_notice': {'affected_sentences': 3},
+        },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ProcessingJobsPanel(workspace: controller),
+            ),
+          ),
+        ),
+      );
+      final healthy = find.byKey(const ValueKey('processing-healthy-course'));
+      final partial = find.byKey(const ValueKey('processing-partial-course'));
+      expect(
+        find.descendant(of: healthy, matching: find.text('处理完成，结果已保存')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: healthy, matching: find.text('课程已保存，部分处理未完成')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: partial, matching: find.text('课程已保存，部分处理未完成')),
+        findsOneWidget,
+      );
+      const detail = '当前课程有3个片段保留原版或需复查，可先使用已有成果。';
+      expect(
+        find.descendant(of: partial, matching: find.text(detail)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: healthy, matching: find.text(detail)),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(api.configurationCalls, 0);
+      expect(api.queries, isEmpty);
+      expect(api.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'queue page shows each persisted job stage without unrelated session percentages',
     (tester) async {
       final bridge = BridgeController();

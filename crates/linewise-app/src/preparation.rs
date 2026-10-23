@@ -70,6 +70,57 @@ fn cleanup_fallback_only(reason: Option<String>) -> Option<String> {
     (!retained.is_empty()).then_some(retained)
 }
 impl App {
+    /// The platform has verified this retained original PCM. Reverting text
+    /// and selecting that PCM must commit together, never sentence by sentence.
+    pub fn retain_original_prepared_media(
+        &self,
+        expected_media: &linewise_core::execution::MediaAssets,
+        original_media: &linewise_core::execution::MediaAssets,
+    ) -> Result<(), AppError> {
+        self.check_cancelled()?;
+        let snapshot = self
+            .stores
+            .materials
+            .review_snapshot(&original_media.material_id)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let mut analyses = Vec::with_capacity(snapshot.analyses.len());
+        for (sentence, existing) in snapshot.material.sentences.iter().zip(&snapshot.analyses) {
+            let mut analysis = existing
+                .clone()
+                .ok_or_else(|| AppError::Invalid("prepared sentence analysis missing".into()))?;
+            analysis.script = None;
+            let mut reasons = analysis.fallback_reason.take().unwrap_or_default();
+            if !analysis.translation.is_empty()
+                && analysis.translation_source_hash.as_deref()
+                    != Some(content_hash(sentence.raw_text.as_bytes()).as_str())
+            {
+                analysis.translation.clear();
+                analysis.translation_source_hash = None;
+                if !reasons.is_empty() {
+                    reasons.push('\n');
+                }
+                reasons
+                    .push_str("本句翻译未完成：处理音轨回退后译文与原文版本不符，未采用修改版译文");
+            }
+            const REASON: &str = "处理音轨未完成：已保留原文原声，可继续学习";
+            if !reasons.lines().any(|line| line == REASON) {
+                if !reasons.is_empty() {
+                    reasons.push('\n');
+                }
+                reasons.push_str(REASON);
+            }
+            analysis.fallback_reason = Some(reasons);
+            analyses.push(analysis);
+        }
+        self.check_cancelled()?;
+        self.stores.materials.commit_original_media_fallback(
+            &snapshot,
+            expected_media,
+            &analyses,
+            original_media,
+        )?;
+        self.invalidate_playback(&original_media.material_id)
+    }
     /// Preparation consumes the text registry only. Changing a file-ASR route
     /// must not change its admission or completed-business service identity.
     pub fn prepare_provider_identity(&self) -> &str {
@@ -306,6 +357,10 @@ impl App {
         let result = self.course(&request.material_id)?;
         complete(self, &result)?;
         self.check_cancelled()?;
+        // Media completion can atomically retain original text/audio instead
+        // of a failed optional enhancement. The receipt must describe that
+        // durable result, not the candidate passed to the callback.
+        let result = self.course(&request.material_id)?;
         self.stores.idempotency.finish(
             &request.request_id,
             &fingerprint,

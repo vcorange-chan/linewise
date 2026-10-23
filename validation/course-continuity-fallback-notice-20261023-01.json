@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "decision": "ADR-CODEX-13",
+  "status": "atomic_original_media_fallback_and_isolated_completion_notice_controlled_checks_passed",
+  "checks": {
+    "media_fallback": 7,
+    "existing_acoustic": 4,
+    "preparation": 16,
+    "core_queue": 9,
+    "new_storage_notice": 4,
+    "existing_storage_queue": 24,
+    "bootstrap_api": 7,
+    "flutter_notice": 1,
+    "total_unique_passing_behavior_checks": 72,
+    "strict_clippy_exit": 0,
+    "flutter_analysis_exit": 0
+  },
+  "execution": {
+    "media": {
+      "status": "failed",
+      "scope": "Owned PCM/SQLite original-media fallback and related regressions; no model/API",
+      "steps": [
+        {
+          "name": "fallback-tests",
+          "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-sqlite,factory-media --lib media::fallback_tests",
+          "started_utc": "2026-10-23T08:34:48.164304Z",
+          "finished_utc": "2026-10-23T08:35:45.9056728Z",
+          "exit_code": 0,
+          "log": "fallback-tests.log"
+        },
+        {
+          "name": "existing-acoustic-tests",
+          "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-sqlite,factory-media --lib media::acoustic_tests",
+          "started_utc": "2026-10-23T08:35:45.9657791Z",
+          "finished_utc": "2026-10-23T08:35:46.6453993Z",
+          "exit_code": 0,
+          "log": "existing-acoustic-tests.log"
+        },
+        {
+          "name": "related-preparation-tests",
+          "command": "cargo test --offline --locked -j1 -p linewise-app --test translation_fallback --test processing_context --test configured_audio",
+          "started_utc": "2026-10-23T08:35:46.6704881Z",
+          "finished_utc": "2026-10-23T08:36:10.5071199Z",
+          "exit_code": 0,
+          "log": "related-preparation-tests.log"
+        },
+        {
+          "name": "strict-clippy",
+          "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap -p linewise-core -p linewise-storage --features linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-media --all-targets -- -D warnings",
+          "started_utc": "2026-10-23T08:36:10.5298801Z",
+          "finished_utc": "2026-10-23T08:36:34.4164335Z",
+          "exit_code": 101,
+          "log": "strict-clippy.log"
+        }
+      ],
+      "media_test_status": "passed",
+      "tests_passed": 27,
+      "tests_failed": 0,
+      "strict_follow_up": "Strict exit 101 retained: concurrent processing_completion_notice test calls pending completion_notice repo method (four E0599). Main agent will implement method then rerun strict; passed media tests need not repeat.",
+      "scope_limits": [
+        "Owned PCM/SQLite only; no user data, model/API/SDK or manual listening",
+        "Original-text/original-audio metadata and analysis fallback is one snapshot+media CAS transaction",
+        "Practice/SRS script baselines cannot be overwritten; typed storage failures, cancellation and unreadable original PCM remain errors",
+        "Normal clean success keeps candidate text/translation; failed clean preserves compatible original translations and drops only incompatible translated projections",
+        "Public prepare receipt rereads the committed course after media callback",
+        "Missing optional source video is not an added preparation gate"
+      ],
+      "source_files": [
+        "crates/linewise-core/src/ports.rs",
+        "crates/linewise-storage/src/sqlite.rs",
+        "crates/linewise-storage/src/review.rs",
+        "crates/linewise-app/src/preparation.rs",
+        "crates/linewise-bootstrap/src/media.rs",
+        "crates/linewise-bootstrap/src/media_fallback_tests.rs"
+      ],
+      "network_requests": 0,
+      "model_runs": 0
+    },
+    "completion_initial": {
+      "user_data_operations": 0,
+      "status": "failed",
+      "api_requests": 0,
+      "scope": "Completion notice projection and single-job Get isolation; controlled SQLite only",
+      "steps": [
+        {
+          "stdout": "core-processing-queue.stdout.log",
+          "finished_utc": "2026-10-23T08:42:05.1040751Z",
+          "command": "cargo test --offline --locked -j1 -p linewise-core --lib processing_queue::tests",
+          "started_utc": "2026-10-23T08:41:54.7505461Z",
+          "exit_code": 0,
+          "stderr": "core-processing-queue.stderr.log",
+          "name": "core-processing-queue"
+        },
+        {
+          "stdout": "storage-completion-and-queue.stdout.log",
+          "finished_utc": "2026-10-23T08:42:24.9129199Z",
+          "command": "cargo test --offline --locked -j1 -p linewise-storage --test processing_completion_notice --test processing_queue",
+          "started_utc": "2026-10-23T08:42:05.1598834Z",
+          "exit_code": 0,
+          "stderr": "storage-completion-and-queue.stderr.log",
+          "name": "storage-completion-and-queue"
+        },
+        {
+          "stdout": "bootstrap-processing-api.stdout.log",
+          "finished_utc": "2026-10-23T08:42:56.2436226Z",
+          "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-sqlite,factory-media --test processing_api",
+          "started_utc": "2026-10-23T08:42:24.9456032Z",
+          "exit_code": 101,
+          "stderr": "bootstrap-processing-api.stderr.log",
+          "name": "bootstrap-processing-api"
+        }
+      ],
+      "model_runs": 0
+    },
+    "completion_followup": {
+      "user_data_operations": 0,
+      "scope": "Completion notice projection and single-job Get isolation; controlled SQLite only",
+      "model_runs": 0,
+      "api_requests": 0,
+      "status": "passed",
+      "steps": [
+        {
+          "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --features factory-sqlite,factory-media --test processing_api",
+          "name": "bootstrap-processing-api",
+          "finished_utc": "2026-10-23T08:43:53.4834936Z",
+          "started_utc": "2026-10-23T08:43:49.6389179Z",
+          "exit_code": 0,
+          "stderr": "bootstrap-processing-api.stderr.log",
+          "stdout": "bootstrap-processing-api.stdout.log"
+        },
+        {
+          "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap -p linewise-core -p linewise-storage --features linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-media --all-targets -- -D warnings",
+          "name": "strict-clippy",
+          "finished_utc": "2026-10-23T08:44:19.6281560Z",
+          "started_utc": "2026-10-23T08:43:53.5458300Z",
+          "exit_code": 0,
+          "stderr": "strict-clippy.stderr.log",
+          "stdout": "strict-clippy.stdout.log"
+        }
+      ]
+    },
+    "flutter": {
+      "real_api_calls": 0,
+      "started_utc": "2026-10-23T08:32:19.9604309Z",
+      "models": 0,
+      "exit_code": 0,
+      "scope": "single completion-notice widget test",
+      "finished_utc": "2026-10-23T08:32:25.6611689Z",
+      "source": "test/processing_queue_test.dart"
+    },
+    "analysis": {
+      "exit_code": 0,
+      "finished_utc": "2026-10-23T08:32:45.7324525Z",
+      "scope": "completion-notice panel and queue tests analysis",
+      "started_utc": "2026-10-23T08:32:38.8119866Z"
+    }
+  },
+  "retained_failures": [
+    "Initial media strict check exit101: concurrent notice tests referenced the not-yet-wired completion_notice method (four E0599); same strict command passed after wiring.",
+    "Initial API fixture exit101: expected NeedsManual but existing valid unconfigured-service state was AwaitingRetry; only fixture expectation corrected, production classification unchanged. Only API7 and final strict rerun."
+  ],
+  "implementation": [
+    "Optional processed-audio manufacturing failure reuses verified retained original PCM; analyses and media reference change in one review-snapshot/media CAS SQLite transaction.",
+    "Original text and audio remain the same version. Existing translations of the original survive; incompatible modified-text translations are withdrawn from projection with an explicit reason, original/cache evidence retained.",
+    "Prepare rereads committed course after its media callback, so the immutable same-UUID business receipt describes the durable fallback result.",
+    "Completed jobs expose only current linked-course affected-sentence counts and a usable-course notice. Original command, service identity, task result and business receipt bytes are unchanged.",
+    "Single-job Get reads only its own notice, not all queue failures. An unrelated corrupt failure cannot block reading a completed result. Overview aggregates per-course counts once instead of scanning the course for every completed job.",
+    "Flutter renders shared Rust notice metadata, adds no business decisions, service calls, validation or retries."
+  ],
+  "limits": [
+    "Unreadable original PCM, invalid timeline, cancellation, storage errors, concurrent review/media changes and learned scoring-baseline conflicts remain explicit failures; no success is fabricated.",
+    "Existing queue overview still strictly rejects malformed job failure metadata; this batch isolates single-job Get and does not claim complete corrupt-list salvage.",
+    "Completion notice describes current course metadata, not a rewritten historical completion-quality receipt.",
+    "Controlled files/SQLite connection reopen/widget evidence only; no installed GUI, human hearing, full original job11 resume, external model or real API acceptance.",
+    "Fixed5a0354a7 package predates this batch. Combine with committed seam1a638de for one new fixed integration build; do not alter published version or user database."
+  ],
+  "source_sha256": {
+    "apps/linewise_app/lib/src/workspace/processing_jobs.dart": "ebd359c24d53f8a851fb450bea8258418f1b7b0673c23d002d527d0bc87a06d2",
+    "apps/linewise_app/test/processing_queue_test.dart": "f079e1439715c7d88c68d751e1e84c660aeba2b424856098d7754a3ad89ed5d2",
+    "crates/linewise-app/src/preparation.rs": "7a3b0ca6512a7eea313a4e851e3a9e2aec27389cac8c98e8c62fb91755531420",
+    "crates/linewise-bootstrap/src/media.rs": "28efacd0c584a421afb0a408a46029095e5b98c40224c0cd530c75eb56a3b3b2",
+    "crates/linewise-bootstrap/src/media_fallback_tests.rs": "c940335430427d228ef0c27a72bcfb6bc7289f4f62e2e3cce60ac620849a42bd",
+    "crates/linewise-bootstrap/src/processing_api.rs": "acca6558b8bca2931ac318fce97f75cb7ddb87774ae82f66f568663d2ede270c",
+    "crates/linewise-bootstrap/src/processing_runtime.rs": "46d23980061c9e2390263fc110e29761793c8ad155b37c3d172995ecb16f44cb",
+    "crates/linewise-bootstrap/tests/processing_api.rs": "1aba657d13356373a58baf1be77cff9bfcef73d65a08dab6eb6403055f47066e",
+    "crates/linewise-core/src/ports.rs": "10c6d9df7b890db5d5720bcc871b6b858c4e15e928a8bd41ccab8602614ff206",
+    "crates/linewise-core/src/processing_queue.rs": "00f7b61609a697ea6a6f18f19e023bbf4a39d89c627df9da189b28e6e860c66a",
+    "crates/linewise-storage/src/processing_queue.rs": "4ea5c8ee9809c5baac810fb4c3938f23841e55f16b85632bb83493f8a8b74d11",
+    "crates/linewise-storage/src/review.rs": "0de9fe99cf57849e2be71107fb68d7309ca14c99c2d8893450cf6819fcad7258",
+    "crates/linewise-storage/src/sqlite.rs": "df245b9ba71d3b62706d789998ea3c1b5e1b3e2b33b449d9664909b5f9c6d160",
+    "crates/linewise-storage/tests/processing_completion_notice.rs": "b2f5bf63db82e2b69bb449ff42546cdf933471f9af266d4da8d949f7cefdb53f"
+  },
+  "model_runs": 0,
+  "real_api_requests": 0,
+  "formal_user_data_operations": 0,
+  "progress": "60/65 unchanged"
+}

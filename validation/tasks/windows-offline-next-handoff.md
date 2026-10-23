@@ -13,6 +13,8 @@
 
 ## Latest batch: source ready for a new package
 
+- ADR13 media fallback and completion notices now passed72 controlled behavior checks (media27 + Rust queue/API44 + Flutter1), strict0/analyze0. Atomic original text/audio, version-compatible translation, durable receipt reread and single-job Get isolation are ready. See validation/course-continuity-fallback-notice-20261023-01.json. Together with seam1a638de this batch passed100 checks; one combined fixed package is next. No model/API/formal-data operations; GPU deferred,60/65 unchanged. Keep both original failure receipts. Existing queue overview malformed-failure rejection remains outside this narrow Get isolation fix.
+
 - ADR13 uncertain grouping seam salvage is now source-checked:28 cases and App strict0, local coarse blocks persist Degraded/no derived words while original evidence and unaffected sentences remain. TXT uncertain seam retains full reading draft. See validation/seam-degradation-20261023-01.json. Fixed5a0354a7 package predates this batch; combine pending atomic media fallback and completion notices before rebuilding, not one build per fix.
 
 - Sentence translation fallback now passed16 Rust/strict0/UI1/final analyze0; saved reason is visible in review, failed translation not cached, same UUID/cold reading no requests, deliberate new provider/new request fills only missing translation. Receipt validation/translation-fallback-20261023-01.json. This is controlled connection/UI evidence, not real full course or package acceptance. Known ADR13 follow-ups: queue aggregate partial-failure notice, grouping seam salvage and optional audio-render text/audio rollback. Build the next clean committed Windows candidate now; GPU tests still deferred.

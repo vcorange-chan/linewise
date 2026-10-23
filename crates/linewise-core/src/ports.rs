@@ -80,6 +80,18 @@ pub trait MaterialRepo: Send + Sync {
     ) -> Result<Option<crate::execution::MediaAssets>, StorageError>;
     fn save_media_assets(&self, assets: &crate::execution::MediaAssets)
         -> Result<(), StorageError>;
+    /// Publish an original-text/original-audio fallback as one durable change.
+    /// A concurrent review/media change or learned scoring baseline must not
+    /// be overwritten. Backends without this atomic capability stay strict.
+    fn commit_original_media_fallback(
+        &self,
+        _expected: &crate::execution::MaterialReviewSnapshot,
+        _expected_media: &crate::execution::MediaAssets,
+        _analyses: &[crate::execution::SentenceAnalysis],
+        _original_media: &crate::execution::MediaAssets,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn put(&self, material: &Material) -> Result<String, StorageError>;
     fn get(&self, id: &str) -> Result<Option<Material>, StorageError>;
     fn list(&self) -> Result<Vec<Material>, StorageError>;
@@ -446,6 +458,14 @@ pub trait ProcessingQueueRepo: Send + Sync {
     fn snapshot(&self) -> Result<crate::processing_queue::QueueSnapshot, StorageError>;
     /// Only the FIFO head may be scheduled; never load historical payloads.
     fn front(&self) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
+    /// Advisory current-course metadata; not permission to dispatch or a
+    /// rewrite of the immutable business receipt. No unrelated jobs are read.
+    fn completion_notice(
+        &self,
+        _key: &str,
+    ) -> Result<Option<crate::processing_queue::CourseCompletionNotice>, StorageError> {
+        Ok(None)
+    }
     fn overview(&self) -> Result<crate::processing_queue::QueueOverview, StorageError>;
     /// Small metadata only; does not load command or native raw BLOBs. These
     /// capabilities do not authorize a mutation without its revision/CAS check.
