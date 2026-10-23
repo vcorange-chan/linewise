@@ -99,6 +99,73 @@ void main() {
     'translate': '正在翻译',
     'export': '正在导出学习数据',
   };
+
+  testWidgets(
+    'job names identify cards blockers and provider errors without queue numbers',
+    (tester) async {
+      final failure = {
+        'kind': 'manual',
+        'code': 'processing_requires_review',
+        'details': {
+          'http_status': 429,
+          'vendor_code': 'rate_limit',
+          'message': 'Original vendor reason',
+          'request_id': 'vendor-evidence-42',
+        },
+      };
+      final job = {
+        ..._job(state: 'needs_manual', failure: failure),
+        'enqueue_seq': 123,
+        'display_name': '我的英语课.mp4',
+      };
+      workspace.processingJobs = [job];
+      workspace.queueBlocker = job;
+      await show(tester);
+      expect(find.text('我的英语课.mp4'), findsOneWidget);
+      expect(find.text('语音识别'), findsOneWidget);
+      expect(find.textContaining('「我的英语课.mp4」需要处理'), findsOneWidget);
+      expect(find.text('我的英语课.mp4 · 服务返回'), findsOneWidget);
+      expect(find.textContaining('123'), findsNothing);
+      expect(find.textContaining(RegExp(r'任务\s+\d')), findsNothing);
+      expect(find.text('HTTP 429 · rate_limit'), findsOneWidget);
+      expect(find.text('Original vendor reason'), findsOneWidget);
+      expect(find.text('服务请求编号：vendor-evidence-42'), findsOneWidget);
+      expect(job['request_id'], 'original');
+      expect(job['enqueue_seq'], 123);
+      expect(job['failure'], same(failure));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'legacy unnamed error uses service return instead of a queue number',
+    (tester) async {
+      for (final name in [null, '']) {
+        final job = {
+          ..._job(
+            state: 'needs_manual',
+            failure: {
+              'kind': 'manual',
+              'code': 'processing_requires_review',
+              'details': {'message': 'Unchanged error evidence'},
+            },
+          ),
+          'enqueue_seq': 456,
+          'display_name': name,
+        };
+        workspace.processingJobs = [job];
+        workspace.queueBlocker = job;
+        await show(tester);
+        expect(find.text('服务返回'), findsOneWidget);
+        expect(find.textContaining('「待处理素材」需要处理'), findsOneWidget);
+        expect(find.text('Unchanged error evidence'), findsOneWidget);
+        expect(find.textContaining('456'), findsNothing);
+        expect(job['enqueue_seq'], 456);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
+
   for (final entry in activeStages.entries) {
     testWidgets(
       'active ${entry.key} shows its own stage without a percentage',

@@ -352,6 +352,11 @@ void main() {
         ),
       );
       expect(find.textContaining('后续任务尚未开始'), findsOneWidget);
+      expect(
+        find.textContaining('「一份名称很长但必须完整显示的旧课程.mp4」需要处理'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(RegExp(r'任务 [156]')), findsNothing);
       final evidence = find.byKey(const ValueKey('provider-failure-old-error'));
       expect(
         find.descendant(
@@ -1611,7 +1616,9 @@ void main() {
             ),
           ),
         );
-        expect(find.text('任务 1 · 语音识别'), findsOneWidget);
+        expect(find.text('语音识别'), findsOneWidget);
+        expect(find.text('服务返回'), findsOneWidget);
+        expect(find.textContaining('任务 1'), findsNothing);
         expect(find.textContaining('请检查音频、识别服务或本地引擎配置'), findsOneWidget);
         expect(find.textContaining('本地语音识别'), findsNothing);
         expect(find.text(scenario.title), findsOneWidget);

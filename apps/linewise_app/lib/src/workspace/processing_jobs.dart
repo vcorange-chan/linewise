@@ -41,6 +41,11 @@ const _states = {
   'cancelled': '已停止',
 };
 
+String? _displayName(Map<String, dynamic> job) => switch (job['display_name']) {
+  final String name when name.isNotEmpty => name,
+  _ => null,
+};
+
 /// Each card reads only its own durable projection. Session events have no job
 /// identity, so their percentages/completion messages cannot describe this job.
 class _JobProgress extends StatelessWidget {
@@ -134,7 +139,7 @@ class ProcessingJobsPanel extends StatelessWidget {
       if (workspace.queueNotice case final message?) Text(message),
       if (workspace.queueBlocker case final blocker?)
         Text(
-          '任务 ${blocker['enqueue_seq']}「${blocker['display_name']}」${_states[blocker['state']] ?? '等待处理'}，后续任务尚未开始。请在该任务卡片选择可用操作。',
+          '「${_displayName(blocker) ?? '待处理素材'}」${_states[blocker['state']] ?? '等待处理'}，后续任务尚未开始。请在该任务卡片选择可用操作。',
           key: const ValueKey('queue-blocker'),
         ),
       for (final job in workspace.processingJobs)
@@ -152,9 +157,7 @@ class ProcessingJobsPanel extends StatelessWidget {
                     key: ValueKey('job-name-${job['request_id']}'),
                     style: const TextStyle(fontSize: 17),
                   ),
-                Text(
-                  '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
-                ),
+                Text(_names[job['operation']] ?? '本机处理'),
                 Text(_states[job['state']] ?? '状态待确认'),
                 _JobProgress(job),
                 if (job['completion_notice'] case {
@@ -193,7 +196,10 @@ class ProcessingJobsPanel extends StatelessWidget {
                       key: ValueKey('provider-failure-${job['request_id']}'),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('任务 ${job['enqueue_seq']} · 服务返回'),
+                        Text(switch (_displayName(job)) {
+                          final name? => '$name · 服务返回',
+                          _ => '服务返回',
+                        }),
                         Text(
                           [
                             if (details['http_status'] case final int status

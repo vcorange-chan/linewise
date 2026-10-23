@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 任务界面按名称定位。** 卡片副标题、队头阻塞与服务错误标题不再显示任务序号；内部UUID/顺序及厂商错误原件保留。24进度+2相关队列案例及3文件分析通过；未打包。重复默认文件名的共享受理分配仍在接线，不据UI改动宣告完整命名功能通过。见validation/task-name-labels-20261023-01.json。
+
 - **2026-10-23 候选原声试听与人工确认记录接通，仍63/65。** 临时多句会话复用Rust播放状态机与既有MediaKitDevice；只开会话时核原PCM，换句不重哈希。原课原生暂停屏障、代次隔离、EOF暂停、后台/主播放/关闭排空均有受控回归；不写试听书签。用户明确勾已试听后可接受合格候选，拒绝可未试听；确认outbox固定UUID/时间，重开可查且原阅读稿/原件不变，词级verified仍false。本批99唯一案例（App6、Bootstrap41、Flutter52）及三包/7Dart文件严格检查通过；首轮旧JSON预期2败与6条Dart lint保留。无新模型/API/新包/真人试听，确认后派生课程尚未实现，#21/#33仍开放。见validation/sentence-timing-audition-confirmation-20261023-01.json。
 
 - **2026-10-23 人工句界确认core/SQLite基础已验，尚未上层验收。** 独立记录精确报告/PCM/原句数组/策略/范围与用户接受或拒绝；Accept须明确listened且候选可审，词级verified恒false。只增schema21确认表，按存储序追加历史；永久UUID原收条重放，改输入/跨操作/过期后抢用均拒，确认和全局结果同事务，注入失败无半记录。core8/storage54与storage all-target strict通过；首次core样式warning保留并等价修正，无重跑已过模型。上层共享命令、试听会话与GUI仍在接线，不计功能/人审/课程采纳通过；无正式库/安装/新模型。63/65不变，见validation/sentence-timing-confirmation-storage-20261023-01.json。
