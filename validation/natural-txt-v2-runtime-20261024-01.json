@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "verified_utc": "2026-10-23T16:59:15.0154643+00:00",
+  "source_commit": "698fb7520e013537acc3b274fa5254be8e086507",
+  "request_id": "01a1699a-b1b9-7c15-96a7-f29ec9482a97",
+  "scope": "Real natural classroom TXT production request and cold saved-result replay; no GUI, human listening, Whisper or cloud inference",
+  "actual_model_execution_verified": true,
+  "real_ctc_words": 59,
+  "real_vad_frames": 780,
+  "strict_historical_result": {
+    "status": "failed",
+    "subtitle": null,
+    "reason": "ctc_evidence_below_threshold"
+  },
+  "original_characters": 316,
+  "course_and_full_reading_exact_original": true,
+  "course_id": "fcb628fd7f20e115b6eec2088752130714fd012cac1d1917da23e2ee3d3ac348",
+  "full_reading_id": "02a3933d5a0a61e23d8faf2bd83d5c100679eb2368ea6572027756b429535730",
+  "source_coverage": {
+    "coarse_unit_count": 1,
+    "complete_source_coverage": true,
+    "playable_source_sentence_count": 5,
+    "playable_unit_count": 4,
+    "source_reading_id": "02a3933d5a0a61e23d8faf2bd83d5c100679eb2368ea6572027756b429535730",
+    "source_sentence_count": 5,
+    "word_timing_verified": false
+  },
+  "playback_units": [
+    {
+      "sentence_start": 0,
+      "sentence_end": 1,
+      "ctc_evidence": {
+        "start_ms": 122,
+        "end_ms": 2242
+      },
+      "playback": {
+        "start_ms": 22,
+        "end_ms": 2242
+      },
+      "kind": "acoustic",
+      "start_basis": "observed_quiet",
+      "end_basis": "reliable_ctc",
+      "low_word_indices": [
+        0
+      ],
+      "unresolved_boundaries": [],
+      "issues": [
+        "no_quiet_end"
+      ],
+      "coarse_source_sha256": null,
+      "word_timing_verified": false
+    },
+    {
+      "sentence_start": 1,
+      "sentence_end": 2,
+      "ctc_evidence": {
+        "start_ms": 2742,
+        "end_ms": 4582
+      },
+      "playback": {
+        "start_ms": 2742,
+        "end_ms": 4582
+      },
+      "kind": "reliable_ctc",
+      "start_basis": "reliable_ctc",
+      "end_basis": "reliable_ctc",
+      "low_word_indices": [
+        6,
+        7,
+        8
+      ],
+      "unresolved_boundaries": [],
+      "issues": [
+        "no_quiet_start",
+        "no_quiet_end"
+      ],
+      "coarse_source_sha256": null,
+      "word_timing_verified": false
+    },
+    {
+      "sentence_start": 2,
+      "sentence_end": 3,
+      "ctc_evidence": {
+        "start_ms": 4722,
+        "end_ms": 9542
+      },
+      "playback": {
+        "start_ms": 4722,
+        "end_ms": 9542
+      },
+      "kind": "reliable_ctc",
+      "start_basis": "reliable_ctc",
+      "end_basis": "reliable_ctc",
+      "low_word_indices": [
+        14,
+        15
+      ],
+      "unresolved_boundaries": [],
+      "issues": [
+        "no_quiet_start",
+        "no_quiet_end"
+      ],
+      "coarse_source_sha256": null,
+      "word_timing_verified": false
+    },
+    {
+      "sentence_start": 3,
+      "sentence_end": 5,
+      "ctc_evidence": {
+        "start_ms": 9662,
+        "end_ms": 24662
+      },
+      "playback": {
+        "start_ms": 9662,
+        "end_ms": 24662
+      },
+      "kind": "reliable_coarse",
+      "start_basis": "reliable_ctc",
+      "end_basis": "reliable_ctc",
+      "low_word_indices": [
+        35,
+        37,
+        39,
+        42,
+        44,
+        46
+      ],
+      "unresolved_boundaries": [
+        3
+      ],
+      "issues": [
+        "no_quiet_start",
+        "no_quiet_end",
+        "unresolved_internal_boundary"
+      ],
+      "coarse_source_sha256": null,
+      "word_timing_verified": false
+    }
+  ],
+  "first_execution": {
+    "source_commit": "698fb7520e013537acc3b274fa5254be8e086507",
+    "request_id": "01a1699a-b1b9-7c15-96a7-f29ec9482a97",
+    "started": "2026-10-24T02:48:56.4239065+10:00",
+    "free_gib_at_start": 2.6808090209960938,
+    "explicit_single_experiment_exception": true,
+    "model_execution_requested": true,
+    "real_model_execution_verified": false,
+    "actual_exit": 0,
+    "pid": 29148,
+    "scope": "Private real classroom TXT production request; CTC then VAD serial, no Whisper/cloud/formal data",
+    "process_start": "2026-10-23T16:48:59.1026128Z",
+    "finished": "2026-10-24T02:49:41.920988+10:00",
+    "elapsed_seconds": 42.7722336,
+    "sampled_peak_working_bytes": 1077948416,
+    "sampled_peak_private_bytes": 1473839104
+  },
+  "replay_execution": {
+    "started": "2026-10-24T02:54:14.7317458+10:00",
+    "finished": "2026-10-24T02:54:14.8148815+10:00",
+    "actual_exit": 0,
+    "pid": 25280,
+    "first_pid": 29148,
+    "packaged_ort_absent": true,
+    "new_model_inference_allowed": false,
+    "scope": "Another OS process, same original UUID/request; packaged ORT removed within owned bin to prove saved-result replay"
+  },
+  "replay_responses_byte_identical": true,
+  "replay_table_counts_unchanged": true,
+  "sqlite_quick_check": "ok",
+  "foreign_key_errors": [],
+  "native_artifacts_unchanged": [
+    {
+      "bytes": 265,
+      "sha256": "e8ec39cecb1ad5db9c07bf5cf44d5cfc37d79221e98323b48a5211550ef63c90",
+      "path": "D:\\Projects\\Linewise-ctc-boundary-20261024\\target\\natural-txt-v2-20261024-01\\owned-job\\native\\29148-1792774156996426900-0\\response.ctc-evidence.json"
+    },
+    {
+      "bytes": 78242,
+      "sha256": "901c0b38d27c4b2297ca538a3ac7fd4429ed60c653e1e1f81119a867e1f013cc",
+      "path": "D:\\Projects\\Linewise-ctc-boundary-20261024\\target\\natural-txt-v2-20261024-01\\owned-job\\native\\29148-1792774156996426900-0\\response.json"
+    }
+  ],
+  "source_files_unchanged": true,
+  "raw_evidence_root": "D:\\Projects\\Linewise-ctc-boundary-20261024\\target\\natural-txt-v2-20261024-01",
+  "remaining": [
+    "Real GUI/MediaKit range and mode playback",
+    "Human listening",
+    "Independent integration and new packages",
+    "Word timing remains unverified"
+  ]
+}

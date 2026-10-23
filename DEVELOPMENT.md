@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 真实课堂TXT V2及冷重开通过，仍63/65。** 固定698fb752源码、25秒连续课堂PCM+316字符原稿，真实CTC59词及Silero780帧完成，5原句→4播放单元（1个合并两句粗块）；原strict仍因首词低分失败，未伪造词级可靠。全文阅读稿与课程拼接逐字等于原文，原文原声无翻译；43秒、采样工作集峰值约1.00GiB。另一OS进程在私例ORT移开后同UUID重放，响应字节相同、全表计数/两份原件摘要不变，SQLite完整性通过。模型成功不等于GUI/MediaKit或人工听感，独立整合/新包待验；见validation/natural-txt-v2-runtime-20261024-01.json。
+
 - **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。
 
 - **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
