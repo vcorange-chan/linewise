@@ -83,6 +83,8 @@ class OutboxReceiptNotSaved implements Exception {
 class _OutboxState {
   Future<void> io = Future.value();
   final Map<String, CompletedWrite> known = {};
+  final Set<String> deleted = {};
+  final Set<String> deletionCleanupPending = {};
 }
 
 class RequestOutbox {
@@ -107,6 +109,113 @@ class RequestOutbox {
 
   late final _OutboxState _state = _stateFor(directory);
   Map<String, CompletedWrite> get _known => _state.known;
+  static final _taskUuid = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  );
+
+  static bool _validTaskId(String value) =>
+      _taskUuid.matchAsPrefix(value)?.end == value.length;
+
+  static String _taskKey(String value) =>
+      Platform.isWindows ? value.toLowerCase() : value;
+
+  File _deletionMarker(String id) => File('${directory.path}/$id.deleted');
+
+  /// Called only after the shared queue confirms deletion. This journal fence
+  /// carries no input/result; late completion must never recreate a receipt.
+  /// False means local cleanup remains pending, not that task deletion failed.
+  Future<bool> forgetTask(String requestId) {
+    if (!_validTaskId(requestId)) {
+      return Future.error(
+        ArgumentError.value(requestId, 'requestId', 'UUID v7 required'),
+      );
+    }
+    return _serial(() async {
+      final key = _taskKey(requestId);
+      _state.deleted.add(key);
+      _known.removeWhere((id, _) => _taskKey(id) == key);
+      try {
+        await directory.create(recursive: true);
+        await _deletionMarker(requestId).writeAsString(
+          jsonEncode({'version': 1, 'request_id': requestId}),
+          flush: true,
+        );
+      } catch (_) {
+        return false;
+      }
+      _state.deletionCleanupPending.add(requestId);
+      return _cleanDeletedTask(requestId);
+    });
+  }
+
+  /// Existing durable fences only. Reading this list never cleans files,
+  /// creates a directory or exposes the deleted command's body or result.
+  Future<List<String>> deletedTaskIds() => _serial(() async {
+    if (!await directory.exists()) return <String>[];
+    final ids = <String>{};
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!name.endsWith('.deleted')) continue;
+      final id = name.substring(0, name.length - '.deleted'.length);
+      if (_validTaskId(id)) ids.add(_taskKey(id));
+    }
+    return ids.toList()..sort();
+  });
+
+  Future<bool> _cleanDeletedTask(String id) async {
+    var clean = true;
+    for (final suffix in const ['.json', '.ack', '.tmp', '.ack.tmp']) {
+      final file = File('${directory.path}/$id$suffix');
+      try {
+        final type = await FileSystemEntity.type(file.path, followLinks: false);
+        if (type == FileSystemEntityType.notFound) continue;
+        if (type != FileSystemEntityType.file) {
+          clean = false;
+          continue;
+        }
+        if (deleteIntent case final remove?) {
+          await remove(file);
+        } else {
+          await file.delete();
+        }
+        if (await FileSystemEntity.type(file.path, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+          clean = false;
+        }
+      } catch (_) {
+        clean = false;
+      }
+    }
+    if (clean) _state.deletionCleanupPending.remove(id);
+    return clean;
+  }
+
+  Future<void> _loadDeletedTasks() async {
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!name.endsWith('.deleted')) continue;
+      final id = name.substring(0, name.length - '.deleted'.length);
+      if (!_validTaskId(id)) continue;
+      // The exact marker filename is itself the durable fence. Even a flush
+      // interrupted inside its tiny JSON must not resurrect the old request.
+      final key = _taskKey(id);
+      if (_state.deleted.add(key)) {
+        _state.deletionCleanupPending.add(id);
+      }
+      _known.removeWhere((id, _) => _taskKey(id) == key);
+    }
+    for (final id in _state.deletionCleanupPending.toList()) {
+      await _cleanDeletedTask(id);
+    }
+  }
+
+  bool _deletedFile(File file, String suffix) {
+    final name = file.uri.pathSegments.last;
+    final id = name.substring(0, name.length - suffix.length);
+    return _state.deleted.contains(_taskKey(id));
+  }
 
   Future<T> _serial<T>(Future<T> Function() action) {
     final result = _state.io.then((_) => action());
@@ -124,8 +233,10 @@ class RequestOutbox {
 
   Future<void> _loadReceipts() async {
     await directory.create(recursive: true);
+    await _loadDeletedTasks();
     await for (final file in directory.list()) {
       if (file is! File || !file.path.endsWith('.ack')) continue;
+      if (_deletedFile(file, '.ack')) continue;
       final value = jsonDecode(await file.readAsString()) as Map;
       final request = PendingWrite.fromJson(
         Map<String, dynamic>.from(value['request'] as Map),
@@ -149,6 +260,7 @@ class RequestOutbox {
     final result = <PendingWrite>[];
     await for (final file in directory.list()) {
       if (file is! File || !file.path.endsWith('.json')) continue;
+      if (_deletedFile(file, '.json')) continue;
       // A crash before flush can leave an incomplete intent. It must never be
       // dispatched silently, and is kept for inspection instead of discarded.
       final request = PendingWrite.fromJson(
@@ -191,6 +303,9 @@ class RequestOutbox {
       displayName: displayName,
       defaultDisplayName: defaultDisplayName,
     );
+    if (_state.deleted.contains(_taskKey(request.id))) {
+      throw const FormatException('Deleted task UUID cannot be reused');
+    }
     final file = File('${directory.path}/${request.id}.json');
     final unpublished = File('${directory.path}/${request.id}.tmp');
     await unpublished.writeAsString(jsonEncode(request.toJson()), flush: true);
@@ -216,6 +331,10 @@ class RequestOutbox {
   /// sharing violation cannot turn a completed operation into a retry offer.
   Future<void> finish(PendingWrite request, {dynamic result}) => _serial(
     () async {
+      if (_state.deleted.contains(_taskKey(request.id))) {
+        _known.remove(request.id);
+        return;
+      }
       var completed = _known[request.id];
       if (completed != null && !_same(completed.request, request)) {
         throw const FormatException('Completion identity conflicts');
@@ -227,6 +346,10 @@ class RequestOutbox {
       } catch (_) {
         // Even a failed receipt scan cannot discard the response just received.
         throw OutboxReceiptNotSaved(completed);
+      }
+      if (_state.deleted.contains(_taskKey(request.id))) {
+        _known.remove(request.id);
+        return;
       }
       if (!completed.receiptPersisted) {
         try {

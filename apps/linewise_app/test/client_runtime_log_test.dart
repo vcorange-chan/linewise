@@ -56,6 +56,10 @@ void main() {
         code: 'client.recording_started',
       );
       expect(await log.read(), '');
+      expect(
+        await (log as ClientRuntimeLogTaskCleanup).forgetTask('unused'),
+        true,
+      );
       expect(await root.list().toList(), isEmpty);
     },
   );
@@ -499,5 +503,105 @@ void main() {
     expect(output.first['http_status'], 429);
     expect(output.last['code'], 'processing.task_failed');
     expect(text, isNot(contains('private_lecture_words')));
+  });
+
+  test('task cleanup filters rotated owned logs and retains other tasks vendor IDs and exports', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final log = writer(maxBytes: 900, retainedFiles: 3);
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(
+      ClientLogEvent.taskFailed,
+      requestId: other,
+      vendorRequestId: task,
+    );
+    log.record(ClientLogEvent.sessionStarted);
+    log.record(ClientLogEvent.taskFailed, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    log.record(ClientLogEvent.taskFailed, requestId: task);
+    final before = rows(await log.read());
+    expect(before.where((row) => row['request_id'] == task), isNotEmpty);
+    expect(await File('${root.path}/logs/runtime.1.jsonl').exists(), true);
+    final export = File('${root.path}/logs/linewise-runtime-log.jsonl');
+    final exported = '${jsonEncode({'request_id': task})}\n';
+    await export.writeAsString(exported);
+    expect(await log.forgetTask(task), true);
+    final after = rows(await log.read());
+    expect(after, before.where((row) => row['request_id'] != task).toList());
+    expect(
+      after.any(
+        (row) => row['request_id'] == other && row['vendor_request_id'] == task,
+      ),
+      true,
+    );
+    expect(after.any((row) => row['event'] == 'session_started'), true);
+    expect(await export.readAsString(), exported);
+  });
+
+  test('purge drains accepted writes and fences later callbacks without losing concurrent records', () async {
+    const task = '019a0000-0000-7000-8000-0000000000ab';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final log = writer();
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    final purge = log.forgetTask(task);
+    log.record(ClientLogEvent.taskFailed, requestId: task.toUpperCase());
+    log.record(ClientLogEvent.taskFailed, requestId: other);
+    log.record(ClientLogEvent.sessionClosed);
+    final reading = log.read();
+    expect(await purge, true);
+    final retained = rows(await reading);
+    expect(retained.map((row) => row['event']), [
+      'command_accepted',
+      'task_failed',
+      'session_closed',
+    ]);
+    expect(retained.where((row) => row['request_id'] == other), hasLength(2));
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    expect(rows(await log.read()), retained);
+    expect(await log.forgetTask(task), true);
+    expect(log.droppedEntries, 0);
+  });
+
+  test('cleanup preserves nonmatching line bytes and covers obsolete owned rotations only', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final directory = await Directory('${root.path}/logs').create();
+    final log = writer();
+    final keep =
+        '  {"request_id":"$other","vendor_request_id":"$task","note":"中文"}\r\n';
+    const partial = '{unfinished diagnostic line';
+    final active = File('${directory.path}/runtime.jsonl');
+    await active.writeAsString(
+      '$keep${jsonEncode({'request_id': task})}\n$partial',
+    );
+    final obsolete = File('${directory.path}/runtime.10.jsonl');
+    await obsolete.writeAsString('${jsonEncode({'request_id': task})}\n');
+    final foreign = File('${directory.path}/runtime.backup.jsonl');
+    await foreign.writeAsString(task);
+    expect(await log.forgetTask(task), true);
+    expect(await active.readAsBytes(), utf8.encode('$keep$partial'));
+    expect(await obsolete.readAsString(), '');
+    expect(await foreign.readAsString(), task);
+    final temporary = (await directory.list().toList()).where(
+      (file) => file.path.endsWith('.tmp'),
+    );
+    expect(temporary, isEmpty);
+  });
+
+  test('invalid IDs and IO failure return false without poisoning later diagnostic IO', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final blocker = File('${root.path}/blocked');
+    await blocker.writeAsString('Unrelated owner file');
+    final log = writer(directory: Directory(blocker.path));
+    expect(await log.forgetTask('bad ID'), false);
+    expect(await log.forgetTask(task), false);
+    expect(await blocker.readAsString(), 'Unrelated owner file');
+    await blocker.delete();
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    expect(rows(await log.read()).map((row) => row['request_id']), [other]);
+    expect(await log.forgetTask(task), true);
   });
 }

@@ -1,0 +1,65 @@
+{
+  "scope": "Task deletion GUI/outbox/diagnostic cleanup including cold startup retry",
+  "backend_commit": "54d3a05",
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 49,
+  "cases": {
+    "controller_new_deletion": 10,
+    "outbox_and_completion": 14,
+    "runtime_log": 20,
+    "cold_log_retry_and_readonly_markers": 3,
+    "existing_queue_deletion": 2
+  },
+  "evidence": [
+    "target/outbox-forget-task-20261024-01/execution.json",
+    "target/outbox-forget-task-20261024-02/execution.json",
+    "target/task-runtime-log-cleanup-20261024-01/final.json",
+    "target/controller-task-deletion-20261024-03/execution.json",
+    "target/deleted-diagnostics-startup-20261024-01/execution.json",
+    "target/deleted-diagnostics-startup-20261024-02/execution.json"
+  ],
+  "facts": [
+    "Wait for shared deleted=true; legacy hidden response does not erase local records",
+    "Persist UUID-only deletion marker before removing exact intent/ack/temp files; late and cold receipts cannot recreate deleted records",
+    "Delete source task plus only explicit timing-confirmation/course-publication child requests with exact binding.source_request_id; preserve unrelated learning",
+    "Remove card/blocker/last submitted identity and invalidate old read epoch before cleanup; failed refresh cannot restore stale task failure",
+    "Exact task request_id log filtering preserves unrelated tasks, vendor IDs, global lines and user exports",
+    "Use existing markers for one background startup retry; logging failures never block startup or change business success",
+    "Retained course, media, original source, settings and unrelated learning remain available"
+  ],
+  "failures_preserved": [
+    "controller optional capability intersection requires explicit cast; fixed typing only",
+    "startup test helper braces lint; fixed test-only style"
+  ],
+  "not_claimed": [
+    "New GUI package or installed client acceptance",
+    "Course deletion",
+    "All shared provider/native cached evidence removed"
+  ],
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/client_runtime_log.dart",
+      "sha256": "5fe69f580476abee5b1fc07f136f9a9d9ce2ef34237d6f953b371db9016cf4b4"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "d3520501faf4016fdca633bc64484e764b089c02720251b7a993270f54c55adf"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/outbox.dart",
+      "sha256": "c396fe0a76dc63d568c8c5e1a2aa5cc345510bd664484699b00669781ea0b516"
+    },
+    {
+      "path": "apps/linewise_app/test/client_runtime_log_test.dart",
+      "sha256": "b71ce48051a7b59314ad9ca1703ecfbadc2a73730d98caf32766b1fcae3e0e89"
+    },
+    {
+      "path": "apps/linewise_app/test/outbox_test.dart",
+      "sha256": "827cf2483b3155b336856dab1b0991f825feb730584c47437727cbc9b35e3816"
+    },
+    {
+      "path": "apps/linewise_app/test/task_deletion_test.dart",
+      "sha256": "7d069c0f02938c910fe9c99a240b2b6778be77631d376da04ae522d1a77946fc"
+    }
+  ]
+}

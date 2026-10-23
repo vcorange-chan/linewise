@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 任务删除客户端收尾完成，固定基线仍63/65。收到后端deleted=true才清源UUID及明确绑定的试听确认/派生请求，最小.deleted防迟到回执复活；任务卡/阻塞/旧快照同步失效。日志按request_id精确清理，保其他任务/供应商编号和用户导出；文件/日志失败只待清，冷启动复用既有marker后台续清且不挡启动。49唯一Flutter案例及严格分析/格式通过，首轮类型/测试样式问题保留。课程、学习和原文件保留；新课程删除仍未实现，新课程列表另批在接。未构建/安装或操作正式资料。见validation/task-record-deletion-client-20261024-01.json。**
+
 - **2026-10-24 任务真删除后端完成，固定基线仍63/65。schema22使队列记录独立于共享原生/ASR证据，终态CAS及已退出证明后原子DELETE任务正文/名称/错误/自身收条，最小UUID防旧请求复活；原件共享缓存及课程/学习保留。清理持久到精确文件，补受管native输出并保护课程PCM；Windows真实独占文件失败不覆删除，冷启动续清理通过。SQLite全111及Bootstrap50共161唯一案例通过，Core/Storage/Bootstrap/Headless严格检查通过；各轮首败及修复保留。当前源码schema22，正式schema19不动；客户端日志/outbox收尾另验，未构建/安装或代签GUI。见validation/task-record-deletion-backend-20261024-01.json。**
 
 - **2026-10-24 已确认句子的GUI生成入口通过35项，仍63/65。显示N/M和节选，确认UUID来自最新收条，失败保留原outbox身份；生成前排空试听，成功后才复用原课程打开/导航，重启重试也可打开。旧29和新6定向通过，严格分析/格式0；首轮FakeAsync实磁盘夹具、次轮懒列表查找与测试样式问题保留，修复仅测试夹具。不据此宣告真人/实际MediaKit/新模型/安装包完成。见validation/alignment-course-publication-gui-20261024-01.json。**

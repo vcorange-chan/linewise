@@ -247,6 +247,7 @@ class WorkspaceController extends ChangeNotifier {
       await _calls.run(() => api.open('${root.path}/linewise.sqlite'));
       if (_disposed || closing) return;
       ready = true;
+      unawaited(_retryDeletedTaskDiagnostics());
       _serviceConfigurationLoading = true;
       _serviceConfigurationUncertain = true;
       notice = _configurationLoadingNotice;
@@ -271,6 +272,27 @@ class WorkspaceController extends ChangeNotifier {
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
+  }
+
+  Future<void> _retryDeletedTaskDiagnostics() async {
+    final log = runtimeLog;
+    if (log is! ClientRuntimeLogTaskCleanup) return;
+    final cleanupLog = log as ClientRuntimeLogTaskCleanup;
+    List<String> requestIds;
+    try {
+      requestIds = await outbox.deletedTaskIds();
+    } catch (_) {
+      return;
+    }
+    for (final requestId in requestIds) {
+      if (_disposed || closing) return;
+      try {
+        await cleanupLog.forgetTask(requestId);
+      } catch (_) {
+        // The existing outbox fence survives for the next startup. Diagnostic
+        // IO must neither delay startup nor change any business outcome.
+      }
+    }
   }
 
   Future<void> reloadServiceSettings() {
@@ -699,6 +721,27 @@ class WorkspaceController extends ChangeNotifier {
             'expected_revision': job['revision'],
         },
       });
+      if (action == 'delete' && result is Map && result['deleted'] == true) {
+        // The ACK invalidates earlier snapshots before any diagnostic IO. A
+        // failed refresh must not keep the deleted card or its blocker alive.
+        _queueEpoch++;
+        _queueProjection = null;
+        processingJobs = processingJobs
+            .where((job) => job['request_id'] != id)
+            .toList();
+        if (queueBlocker?['request_id'] == id) queueBlocker = null;
+        if (lastSubmittedJobId == id) lastSubmittedJobId = null;
+        _notify();
+        final localClean = await _forgetTaskRecords(id);
+        final cleanupPending =
+            !localClean ||
+            (result['cleanup_pending'] as int? ?? 0) > 0 ||
+            result['cleanup_notice'] != null;
+        notice = cleanupPending
+            ? '任务记录已删除，课程保留；部分临时文件待清理。'
+            : '任务记录和无用临时文件已清除，课程保留。';
+        return;
+      }
       if (action == 'rename' && result is Map) {
         final material =
             result['material_id'] ?? (job['result'] as Map?)?['material_id'];
@@ -721,6 +764,62 @@ class WorkspaceController extends ChangeNotifier {
       await refreshProcessing();
       _notify();
     }
+  }
+
+  Future<bool> _forgetTaskRecords(String sourceId) async {
+    var clean = true;
+    final requestIds = <String>{sourceId};
+    void collect(Iterable<PendingWrite> requests) {
+      for (final request in requests) {
+        if (request.route != 'confirm_sentence_timing' &&
+            request.route != 'create_alignment_course') {
+          continue;
+        }
+        final binding = request.payload['binding'];
+        if (binding is Map && binding['source_request_id'] == sourceId) {
+          requestIds.add(request.id);
+        }
+      }
+    }
+
+    collect(pending);
+    collect(completedWrites.map((receipt) => receipt.request));
+    // Persisted requests can outlive their page or the previous OS process.
+    // Read both journals; one failed scan must not stop known exact cleanup.
+    try {
+      collect(await outbox.pending());
+    } catch (_) {
+      clean = false;
+    }
+    try {
+      collect((await outbox.completed()).map((receipt) => receipt.request));
+    } catch (_) {
+      clean = false;
+    }
+    pending = pending
+        .where((request) => !requestIds.contains(request.id))
+        .toList();
+    completedWrites = completedWrites
+        .where((receipt) => !requestIds.contains(receipt.request.id))
+        .toList();
+    final log = runtimeLog;
+    for (final requestId in requestIds) {
+      try {
+        if (!await outbox.forgetTask(requestId)) clean = false;
+      } catch (_) {
+        // Shared deletion already committed. Local failures only defer cleanup.
+        clean = false;
+      }
+      if (log is ClientRuntimeLogTaskCleanup) {
+        final cleanupLog = log as ClientRuntimeLogTaskCleanup;
+        try {
+          if (!await cleanupLog.forgetTask(requestId)) clean = false;
+        } catch (_) {
+          clean = false;
+        }
+      }
+    }
+    return clean;
   }
 
   Future<void> renameCourse(String id, String displayName) {

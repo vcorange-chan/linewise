@@ -40,7 +40,13 @@ abstract interface class ClientRuntimeLog {
   Future<String> read();
 }
 
-class NoopClientRuntimeLog implements ClientRuntimeLog {
+/// Optional diagnostic cleanup capability; existing log sinks remain valid.
+abstract interface class ClientRuntimeLogTaskCleanup {
+  Future<bool> forgetTask(String requestId);
+}
+
+class NoopClientRuntimeLog
+    implements ClientRuntimeLog, ClientRuntimeLogTaskCleanup {
   const NoopClientRuntimeLog();
   @override
   bool get enabled => false;
@@ -57,6 +63,8 @@ class NoopClientRuntimeLog implements ClientRuntimeLog {
   }) {}
   @override
   Future<String> read() async => '';
+  @override
+  Future<bool> forgetTask(String requestId) async => true;
 }
 
 class ClientRuntimeLogReadFailure implements Exception {
@@ -68,7 +76,8 @@ class ClientRuntimeLogReadFailure implements Exception {
 /// One shared writer per workspace. A subsequent instance may reuse the same
 /// directory after read() has drained the previous writer. Construction does no
 /// filesystem IO; a missing/unwritable directory cannot prevent app startup.
-class FileClientRuntimeLog implements ClientRuntimeLog {
+class FileClientRuntimeLog
+    implements ClientRuntimeLog, ClientRuntimeLogTaskCleanup {
   FileClientRuntimeLog(
     Directory directory, {
     this.maxBytes = 1024 * 1024,
@@ -90,6 +99,7 @@ class FileClientRuntimeLog implements ClientRuntimeLog {
   int _pending = 0;
   int _writeFailures = 0;
   int _droppedEntries = 0;
+  final Set<String> _forgottenRequests = {};
 
   int get writeFailures => _writeFailures;
   int get droppedEntries => _droppedEntries;
@@ -193,6 +203,11 @@ class FileClientRuntimeLog implements ClientRuntimeLog {
     int? wsCloseCode,
     String? wsMessageType,
   }) {
+    if (requestId != null &&
+        _entire(_uuid, requestId) &&
+        _forgottenRequests.contains(requestId.toLowerCase())) {
+      return;
+    }
     if (_pending >= maxPending) {
       _droppedEntries++;
       return;
@@ -262,6 +277,73 @@ class FileClientRuntimeLog implements ClientRuntimeLog {
       }
     }
     await active.writeAsBytes(bytes, mode: FileMode.append, flush: true);
+  }
+
+  @override
+  Future<bool> forgetTask(String requestId) {
+    if (!_entire(_uuid, requestId)) return Future<bool>.value(false);
+    final key = requestId.toLowerCase();
+    // Fence future callbacks immediately. Already accepted writes finish before
+    // the purge through the same queue used by record(), read() and rotation.
+    _forgottenRequests.add(key);
+    final forgetting = _tail.then((_) async {
+      try {
+        final type = await FileSystemEntity.type(
+          _directory.path,
+          followLinks: false,
+        );
+        if (type == FileSystemEntityType.notFound) return true;
+        if (type != FileSystemEntityType.directory) return false;
+        await for (final entity in _directory.list(followLinks: false)) {
+          if (entity is! File ||
+              !_entire(_ownedName, entity.uri.pathSegments.last)) {
+            continue;
+          }
+          if (await entity.length() > maxBytes) return false;
+          final original = await entity.readAsString();
+          final retained = StringBuffer();
+          var offset = 0;
+          var changed = false;
+          while (offset < original.length) {
+            final newline = original.indexOf('\n', offset);
+            final end = newline < 0 ? original.length : newline + 1;
+            final line = original.substring(offset, end);
+            var matches = false;
+            try {
+              final value = jsonDecode(line);
+              if (value is Map && value['request_id'] is String) {
+                matches = (value['request_id'] as String).toLowerCase() == key;
+              }
+            } on FormatException {
+              // A partial or malformed line cannot be attributed to this task.
+            }
+            if (matches) {
+              changed = true;
+            } else {
+              retained.write(line);
+            }
+            offset = end;
+          }
+          if (!changed) continue;
+          final temporary = File(
+            '${entity.path}.forget-${const Uuid().v4()}.tmp',
+          );
+          try {
+            await temporary.create(exclusive: true);
+            await temporary.writeAsString(retained.toString(), flush: true);
+            await temporary.rename(entity.path);
+          } finally {
+            if (await temporary.exists()) await temporary.delete();
+          }
+        }
+        return true;
+      } catch (_) {
+        // Diagnostic cleanup cannot reverse the shared business deletion.
+        return false;
+      }
+    });
+    _tail = forgetting.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return forgetting;
   }
 
   @override
