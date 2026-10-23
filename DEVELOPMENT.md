@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 GPU真实关窗/冷重开独立核验通过，累计63/65。** facdf8c新DLL f354在实际推理/旧课播放/待保存位置中，WM_CLOSE一次后约1.28秒GUI退出0，原生/Workspace收尾完成；另一PID冷重开退出0，无自动ASR，11完整块/原件/收条/attempt/dispatch不变。启动前outbox原字节保留，播放后原保存UUID/payload完成，其他意图保留；库健康、无残留/清理。原supervisor因旧阶段signal exit1保持，独立业务与OS检查均0，不为工具重跑模型。PROGRESS正文与阶段表同步63/65，仅#21/#33待验；新正常包尚待构建，已发布版本/正式资料不动。见validation/windows-gpu-close-reopen-20261023-01.json。
+
 - **2026-10-23 GPU中真实关窗暴露FFI阻塞等待，最小修复与受控回归通过。** 05工具Stage变量冲突在发WM_CLOSE前失败；05b真实关窗进入closeRequested，native已Stopped而待保存位置未回，30秒后GUI仍在，原失败/清理均保留。FFI保持同一Session guard和原退出证明/错误语义，只把同步shutdown/join/排空移到现有FRB后台池，不增依赖或schema。单执行器真实App待锁调用与close并发回归含在会话Suite1 passed中；该包all-target strict/格式均0。新DLL和真实关窗尚待验，不勾#63，累计62/65。见validation/windows-ffi-async-close-20261023-01.json。
 
 - **2026-10-23 Windows打包可显式复用已验证GPU worker。** 发布入口与原生装配需同时传worker路径/SHA，只跳Whisper CMake编译，安装助手、固定源码、CUDA/ORT/CRT/许可、PE及最终包检查保留。81项受控检查exit0；首轮测试类型断言失败日志保留，尚非实际打包。见validation/windows-prepared-worker-20261023-01.json，累计62/65不变。
