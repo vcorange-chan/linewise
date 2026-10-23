@@ -451,9 +451,13 @@ Future<void> main() async {
   );
   if (Platform.isAndroid) {
     final support = await getApplicationSupportDirectory();
+    final expectedParent = await Directory('${support.path}/target')
+        .resolveSymbolicLinks();
+    final actualParent = await requested.parent.resolveSymbolicLinks();
     _check(
-      _inside(await requested.parent.resolveSymbolicLinks(), support),
-      'Android proof root must belong to this app support directory',
+      _path(actualParent) == _path(expectedParent),
+      'Android proof parent must be the existing app support/target directory: '
+      '$actualParent != $expectedParent',
     );
   }
   final root = Directory(
