@@ -244,6 +244,21 @@ fn insert_cleanup(
     }
     Ok(())
 }
+fn owned_input_media(path: &str, root: &Path) -> bool {
+    use std::path::Component;
+    let file = Path::new(path);
+    // This root belongs to the opened SQLite store, not a caller-supplied
+    // parent directory. Only exact target-media files are considered; the
+    // existing cleanup tail still verifies aliases and live shared references.
+    root.is_absolute()
+        && file.is_absolute()
+        && file != root
+        && !path.chars().any(char::is_control)
+        && !file
+            .components()
+            .any(|part| matches!(part, Component::CurDir | Component::ParentDir))
+        && file.starts_with(root)
+}
 pub(super) fn remove(
     stores: &SqliteStores,
     mutation: &CourseRemovalMutation,
@@ -318,6 +333,15 @@ pub(super) fn remove(
         tx.execute("DELETE FROM job_purge_cleanup WHERE request_id=?1", [&id])
             .map_err(io)?;
         retired.insert(id);
+    }
+    // Subtitle/ASR completion renders media beneath the sealed input's media
+    // directory, independently of its configured decoder/native job_root.
+    for path in &media_paths {
+        if owned_input_media(path, &stores.input_root) {
+            candidates
+                .entry(path.clone())
+                .or_insert_with(|| stores.input_root.to_string_lossy().into_owned());
+        }
     }
     for JobCleanupFile { path, owned_root } in &mutation.owned_files {
         if !media_paths.contains(path) && !candidates.contains_key(path) {

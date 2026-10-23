@@ -86,6 +86,24 @@ fn media(stores: &StoreBundle, m: &Material, file: &Path) -> MediaAssets {
     stores.materials.save_media_assets(&media).unwrap();
     media
 }
+fn accepted_media(stores: &StoreBundle, m: &Material, n: u64) -> MediaAssets {
+    let accepted = stores
+        .idempotency
+        .begin_file_command(&uuid(n), &content_hash(b"paired input envelope"), 100)
+        .unwrap();
+    let directory = PathBuf::from(accepted.directory)
+        .join("media")
+        .join("rendered-course");
+    std::fs::create_dir_all(&directory).unwrap();
+    let raw = directory.join("raw.wav");
+    let clean = directory.join("clean.wav");
+    std::fs::write(&raw, b"retained raw PCM fixture").unwrap();
+    std::fs::write(&clean, b"retained clean PCM fixture").unwrap();
+    let mut assets = media(stores, m, &raw);
+    assets.clean_audio_path = clean.to_string_lossy().into_owned();
+    stores.materials.save_media_assets(&assets).unwrap();
+    assets
+}
 fn reading(stores: &StoreBundle, id: &str) {
     stores
         .materials
@@ -643,4 +661,150 @@ fn changed_delete_uuid_cross_operation_and_unrelated_file_assertions_are_rejecte
     changed.request.now_ms += 1;
     assert!(stores.materials.course_removal(&changed.request).is_err());
     assert!(stores.materials.get(&other.material_id).unwrap().is_some());
+}
+
+#[test]
+fn accepted_input_media_are_exact_cleanup_candidates_and_external_video_survives_reopen() {
+    let path = path();
+    let stores = SqliteStores::open(&path).unwrap();
+    let original = material("paired-rendered-media");
+    stores.materials.put(&original).unwrap();
+    let mut assets = accepted_media(&stores, &original, 70);
+    let external = path.with_extension("original.mp4");
+    std::fs::write(&external, b"external original video").unwrap();
+    assets.source_media_path = Some(external.to_string_lossy().into_owned());
+    stores.materials.save_media_assets(&assets).unwrap();
+    let remove = mutation(71, &original.material_id);
+    let outcome = stores.materials.remove_my_course(&remove).unwrap();
+    assert_eq!(outcome.receipt.retained_unowned_files, 1);
+    let candidates: Vec<_> = outcome
+        .cleanup
+        .cleanup_files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect();
+    let expected: std::collections::BTreeSet<_> = [
+        assets.raw_audio_path.as_str(),
+        assets.clean_audio_path.as_str(),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(
+        candidates
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>(),
+        expected
+    );
+    for file in &outcome.cleanup.cleanup_files {
+        assert!(Path::new(&file.path).starts_with(&file.owned_root));
+        assert!(file.owned_root.ends_with(".sqlite.inputs"));
+        assert!(Path::new(&file.path).is_file());
+    }
+    assert_eq!(
+        std::fs::read(&external).unwrap(),
+        b"external original video"
+    );
+    let sql = Connection::open(&path).unwrap();
+    let receipt = rows(&sql, "processing_commands");
+    drop(sql);
+    drop(stores);
+    let reopened = SqliteStores::open(&path).unwrap();
+    let replay = reopened
+        .materials
+        .course_removal(&remove.request)
+        .unwrap()
+        .unwrap();
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, outcome.receipt);
+    assert_eq!(replay.cleanup.cleanup_files, outcome.cleanup.cleanup_files);
+    assert_eq!(
+        rows(&Connection::open(&path).unwrap(), "processing_commands"),
+        receipt
+    );
+    assert_eq!(
+        std::fs::read(&external).unwrap(),
+        b"external original video"
+    );
+}
+
+#[test]
+fn shared_accepted_media_remain_protected_until_the_last_course_is_removed() {
+    let path = path();
+    let stores = SqliteStores::open(&path).unwrap();
+    let first = material("first-shared-owner");
+    let other = material("other-shared-owner");
+    stores.materials.put(&first).unwrap();
+    stores.materials.put(&other).unwrap();
+    let assets = accepted_media(&stores, &first, 72);
+    let shared = MediaAssets {
+        material_id: other.material_id.clone(),
+        ..assets.clone()
+    };
+    stores.materials.save_media_assets(&shared).unwrap();
+    let outcome = stores
+        .materials
+        .remove_my_course(&mutation(73, &first.material_id))
+        .unwrap();
+    assert_eq!(outcome.cleanup.cleanup_files.len(), 2);
+    assert_eq!(outcome.receipt.retained_unowned_files, 0);
+    assert_eq!(
+        stores.materials.media_assets(&other.material_id).unwrap(),
+        Some(shared)
+    );
+    let protected = stores.queue.cleanup_protected_paths().unwrap();
+    for file in &outcome.cleanup.cleanup_files {
+        assert!(protected.contains(&file.path));
+        assert!(Path::new(&file.path).is_file());
+    }
+    let last = stores
+        .materials
+        .remove_my_course(&mutation(74, &other.material_id))
+        .unwrap();
+    assert_eq!(last.cleanup.cleanup_files, outcome.cleanup.cleanup_files);
+    let protected = stores.queue.cleanup_protected_paths().unwrap();
+    assert!(last
+        .cleanup
+        .cleanup_files
+        .iter()
+        .all(|file| !protected.contains(&file.path)));
+}
+
+#[test]
+fn input_media_ownership_rejects_external_prefix_root_relative_and_traversal_paths() {
+    let path = path();
+    let stores = SqliteStores::open(&path).unwrap();
+    let accepted = stores
+        .idempotency
+        .begin_file_command(&uuid(75), &content_hash(b"input ownership"), 100)
+        .unwrap();
+    let input_root = Path::new(&accepted.directory).parent().unwrap();
+    let sibling_prefix =
+        PathBuf::from(format!("{}-external", input_root.display())).join("original.wav");
+    let outside = path.with_extension("external-original.wav");
+    std::fs::create_dir_all(sibling_prefix.parent().unwrap()).unwrap();
+    std::fs::write(&sibling_prefix, b"sibling source").unwrap();
+    std::fs::write(&outside, b"external source").unwrap();
+    for (index, rejected) in [
+        sibling_prefix.clone(),
+        outside.clone(),
+        input_root.to_path_buf(),
+        PathBuf::from("relative-original.wav"),
+        input_root.join("..").join(outside.file_name().unwrap()),
+        input_root.join("invalid\0-original.wav"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let original = material(&format!("rejected-owned-path-{index}"));
+        stores.materials.put(&original).unwrap();
+        media(&stores, &original, &rejected);
+        let outcome = stores
+            .materials
+            .remove_my_course(&mutation(80 + index as u64, &original.material_id))
+            .unwrap();
+        assert!(outcome.cleanup.cleanup_files.is_empty(), "{rejected:?}");
+        assert_eq!(outcome.receipt.retained_unowned_files, 1);
+    }
+    assert_eq!(std::fs::read(&sibling_prefix).unwrap(), b"sibling source");
+    assert_eq!(std::fs::read(&outside).unwrap(), b"external source");
 }
