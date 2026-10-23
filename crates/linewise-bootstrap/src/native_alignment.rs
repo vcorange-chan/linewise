@@ -9,13 +9,16 @@ use async_trait::async_trait;
 use linewise_app::{
     cancellation::CancellationToken,
     contract::CommandResult,
-    text_import::{LocalAlignmentRequest, ProcessTextRequest},
+    text_import::{
+        LocalAlignmentRequest, OfflineTextPolicy, ProcessTextRequest, SentenceBoundaryMedia,
+    },
     App,
 };
 use linewise_core::{
     cachekey::content_hash,
     native_stage::{
-        NativeAlignmentBinding, NativeFileRef, NativeStageOperation, NativeStageRequest,
+        NativeAlignmentBinding, NativeAlignmentEvaluation, NativeFileRef, NativeStageOperation,
+        NativeStageRequest,
     },
     ports::{NativeStageRepo, ProcessingQueueRepo},
     processing_queue::ProcessingJob,
@@ -137,6 +140,9 @@ pub(crate) fn admit_model(
         .alignment_model(request_id)
         .map_err(|e| e.to_string())?
     {
+        if saved.evaluation != config.evaluation {
+            return Err("native alignment evaluation policy changed".into());
+        }
         return stages
             .bind_alignment_model(request_id, envelope, &saved)
             .map(Some)
@@ -160,8 +166,25 @@ pub(crate) fn admit_model(
             .map_err(|e| e.to_string())?;
         Ok(None)
     };
-    if config.evaluation.is_some() && !platform.is_some_and(|p| p.supports_alignment_evaluation()) {
-        return absent("alignment_evaluation_unavailable");
+    if let Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy }) = config.evaluation {
+        policy.validate().map_err(str::to_owned)?;
+        if config.acoustic.is_none() {
+            return absent("alignment_model_unavailable");
+        }
+    }
+    if config.evaluation.is_some_and(|evaluation| {
+        !platform.is_some_and(|p| p.supports_alignment_evaluation_policy(evaluation))
+    }) {
+        return absent(
+            if matches!(
+                config.evaluation,
+                Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+            ) {
+                "alignment_runtime_unavailable"
+            } else {
+                "alignment_evaluation_unavailable"
+            },
+        );
     }
     if let Some(reason) = unavailable {
         return absent(reason);
@@ -170,11 +193,12 @@ pub(crate) fn admit_model(
         Ok(value) if value.validate() => value,
         _ => return absent("alignment_model_unavailable"),
     };
-    let recipe_hash = match platform.and_then(|p| p.alignment_recipe_hash().ok()) {
-        Some(value) => value,
-        None => return absent("alignment_runtime_unavailable"),
-    };
-    let acoustic = config
+    let recipe_hash =
+        match platform.and_then(|p| p.alignment_recipe_hash_for(config.evaluation).ok()) {
+            Some(value) => value,
+            None => return absent("alignment_runtime_unavailable"),
+        };
+    let acoustic_result = config
         .acoustic
         .as_ref()
         .map(|config| {
@@ -188,7 +212,19 @@ pub(crate) fn admit_model(
                 policy: config.policy,
             })
         })
-        .transpose()?;
+        .transpose();
+    let acoustic = match acoustic_result {
+        Ok(value) => value,
+        Err(_)
+            if matches!(
+                config.evaluation,
+                Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+            ) && !control.is_cancelled() =>
+        {
+            return absent("alignment_model_unavailable");
+        }
+        Err(error) => return Err(error),
+    };
     let binding = NativeAlignmentBinding {
         model,
         recipe_hash,
@@ -210,6 +246,10 @@ pub(crate) fn offline_provider_identity(config: &NativeCtcConfig) -> Result<Stri
         || config.job_root.as_os_str().is_empty()
         || config.decode.is_some()
         || config.acoustic.is_some()
+        || matches!(
+            config.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        )
     {
         return Err(
             "offline CTC requires a model and job root; decoded PCM is already sealed".into(),
@@ -286,7 +326,11 @@ impl OfflineCtcProvider {
                 }
             }
         })?;
-        if self.config.evaluation.is_some() && !platform.supports_alignment_evaluation() {
+        if self
+            .config
+            .evaluation
+            .is_some_and(|evaluation| !platform.supports_alignment_evaluation_policy(evaluation))
+        {
             return Err(not_sent("alignment_evaluation_unavailable"));
         }
         if binding.is_none() {
@@ -303,7 +347,7 @@ impl OfflineCtcProvider {
                 }
             })?;
             let recipe_hash = platform
-                .alignment_recipe_hash()
+                .alignment_recipe_hash_for(self.config.evaluation)
                 .map_err(|_| not_sent("alignment_runtime_unavailable"))?;
             let envelope = self
                 .job
@@ -498,7 +542,11 @@ impl NativeCtcProvider {
                 return Ok(Some("alignment_model_changed"));
             }
         }
-        if self.platform.alignment_recipe_hash().ok().as_deref()
+        if self
+            .platform
+            .alignment_recipe_hash_for(self.binding.evaluation)
+            .ok()
+            .as_deref()
             != Some(self.binding.recipe_hash.as_str())
         {
             return Ok(Some("alignment_runtime_unavailable"));
@@ -649,6 +697,58 @@ impl RawProvider for NativeCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved alignment request")?;
+        if matches!(
+            self.binding.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        ) {
+            let request = self
+                .request(bytes)
+                .map_err(|_| "sentence_boundary_v2_request_changed")?;
+            let records = self
+                .stages
+                .list_for_job(&self.job.command.request_id)
+                .map_err(|e| e.to_string())?;
+            let record = records
+                .iter()
+                .rev()
+                .find(|record| record.request == request);
+            let Some(record) = record else {
+                // A fresh no-dispatch capability observation is saved by the
+                // ordinary local executor, without fabricating a native stage.
+                // It cannot stand in for an unknown or completed native call.
+                let capability: linewise_media::alignment::AlignmentResponse =
+                    serde_json::from_slice(raw)
+                        .map_err(|_| "sentence_boundary_v2_saved_stage_missing")?;
+                if capability.status == linewise_media::alignment::AlignmentStatus::Unsupported
+                    && capability.subtitle.is_none()
+                    && matches!(
+                        capability.reason.as_deref(),
+                        Some(
+                            "alignment_model_unavailable"
+                                | "alignment_model_changed"
+                                | "alignment_runtime_unavailable"
+                        )
+                    )
+                {
+                    return Ok(raw.to_vec());
+                }
+                return Err("sentence_boundary_v2_saved_stage_missing".into());
+            };
+            let saved = self
+                .stages
+                .raw(&record.key)
+                .map_err(|e| e.to_string())?
+                .ok_or("sentence_boundary_v2_saved_original_missing")?;
+            if saved != raw {
+                return Err("sentence_boundary_v2_original_changed".into());
+            }
+            return crate::native_sentence_boundary_report::decode_saved(
+                &saved,
+                &input,
+                &self.binding,
+                record,
+            );
+        }
         crate::native_alignment_report::strict_payload(raw, &input, self.binding.evaluation)
     }
 }
@@ -656,7 +756,35 @@ impl RawProvider for NativeCtcProvider {
 pub const OFFLINE_TEXT_FILE_OPERATION: &str = "process_offline_native_text_file";
 
 pub(crate) fn offline_text_identity() -> String {
-    linewise_app::text_import::OfflineTextPolicy::EnglishOfflineSentencesV1.processing_identity()
+    OfflineTextPolicy::EnglishOfflineSentencesV1.processing_identity()
+}
+
+fn offline_text_policy(config: &NativeCtcConfig) -> Result<OfflineTextPolicy, String> {
+    match config.evaluation {
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy }) => {
+            policy.validate().map_err(str::to_owned)?;
+            Ok(OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy })
+        }
+        _ => Ok(OfflineTextPolicy::EnglishOfflineSentencesV1),
+    }
+}
+
+pub(crate) fn offline_text_identity_for(config: &NativeCtcConfig) -> Result<String, String> {
+    match offline_text_policy(config)? {
+        OfflineTextPolicy::EnglishOfflineSentencesV1 => Ok(offline_text_identity()),
+        policy => Ok(policy.processing_identity()),
+    }
+}
+
+pub(crate) fn offline_text_operation(config: &NativeCtcConfig) -> &'static str {
+    if matches!(
+        config.evaluation,
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+    ) {
+        "process_offline_native_text_file_v2"
+    } else {
+        OFFLINE_TEXT_FILE_OPERATION
+    }
 }
 
 pub async fn import_text(
@@ -691,12 +819,25 @@ async fn import_text_mode(
     offline: bool,
 ) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
+    if !offline
+        && matches!(
+            config.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        )
+    {
+        return Err("sentence boundaries v2 requires explicit offline text processing".into());
+    }
+    let policy = offline_text_policy(&config)?;
+    let sentence_boundaries_v2 = matches!(
+        policy,
+        OfflineTextPolicy::EnglishSentenceBoundariesV2 { .. }
+    );
     let mut accepted = if offline {
         crate::file_commands::accept_with_reader(
             app.file_command_reader(),
-            &offline_text_identity(),
+            &offline_text_identity_for(&config)?,
             &request.idempotency_key,
-            OFFLINE_TEXT_FILE_OPERATION,
+            offline_text_operation(&config),
             &request,
             &config,
             now,
@@ -751,6 +892,12 @@ async fn import_text_mode(
         .map_err(|e| e.to_string())?;
     if binding.is_none() && unavailable.is_none() {
         return Err("native model admission missing".into());
+    }
+    if binding
+        .as_ref()
+        .is_some_and(|binding| binding.evaluation != config.evaluation)
+    {
+        return Err("native alignment evaluation policy changed".into());
     }
     let broker = format!(
         "native-ctc-v1:{}",
@@ -851,14 +998,22 @@ async fn import_text_mode(
             strict_readiness: false,
         }) as Arc<dyn RawProvider>
     });
-    let audio_duration_ms = pcm
+    let pcm_info = pcm
         .as_ref()
         .map(|p| {
-            wav::inspect(std::path::Path::new(&p.path))
-                .map(|i| i.duration_ms())
-                .map_err(|e| e.to_string())
+            if sentence_boundaries_v2 && file_ref(Path::new(&p.path), &control)? != *p {
+                return Err("decoded alignment PCM changed".to_owned());
+            }
+            wav::inspect(Path::new(&p.path)).map_err(|e| e.to_string())
         })
         .transpose()?;
+    let audio_duration_ms = pcm_info.as_ref().map(|info| {
+        if sentence_boundaries_v2 {
+            linewise_media::ctc_evaluation::duration_ms(info.frames, info.sample_rate_hz)
+        } else {
+            info.duration_ms()
+        }
+    });
     let _binding = accepted.bind(app)?;
     let process_request = ProcessTextRequest {
         idempotency_key: request.idempotency_key,
@@ -872,6 +1027,33 @@ async fn import_text_mode(
         audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
         audio_duration_ms,
     };
+    if sentence_boundaries_v2 {
+        let media = pcm
+            .as_ref()
+            .zip(pcm_info.as_ref())
+            .map(|(pcm, info)| SentenceBoundaryMedia {
+                pcm: linewise_app::playback::AuditionMedia {
+                    path: pcm.path.clone(),
+                    sha256: pcm.sha256.clone(),
+                    sample_rate_hz: info.sample_rate_hz,
+                    channels: info.channels,
+                    frames: info.frames,
+                },
+                source_media_path: source_audio
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned()),
+            });
+        return app
+            .process_offline_text_with_policy_and_media(
+                process_request,
+                alignment,
+                policy,
+                media,
+                now,
+            )
+            .await
+            .map_err(|error| error.to_string());
+    }
     let complete = |app: &App, result: &CommandResult| {
         if app.course(&result.material_id)?.reading_only {
             return Ok(());

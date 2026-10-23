@@ -47,6 +47,15 @@ pub trait NativeAudioPlatform: Send + Sync {
     fn supports_alignment_evaluation(&self) -> bool {
         false
     }
+    fn supports_alignment_evaluation_policy(
+        &self,
+        evaluation: linewise_core::native_stage::NativeAlignmentEvaluation,
+    ) -> bool {
+        matches!(
+            evaluation,
+            linewise_core::native_stage::NativeAlignmentEvaluation::CompleteWordsV1
+        ) && self.supports_alignment_evaluation()
+    }
     fn supports_acoustic_boundaries(&self) -> bool {
         false
     }
@@ -61,6 +70,19 @@ pub trait NativeAudioPlatform: Send + Sync {
     /// Static ONNX/CTC/resampler recipe; never model loading or JVM access.
     fn alignment_recipe_hash(&self) -> Result<String, String> {
         Err("native alignment is unavailable".into())
+    }
+    fn alignment_recipe_hash_for(
+        &self,
+        evaluation: Option<linewise_core::native_stage::NativeAlignmentEvaluation>,
+    ) -> Result<String, String> {
+        match evaluation {
+            Some(
+                linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 {
+                    ..
+                },
+            ) => Err("native sentence boundaries v2 is unavailable".into()),
+            _ => self.alignment_recipe_hash(),
+        }
     }
     /// This platform executes JNI on the current process's synchronous stack.
     fn processes(&self) -> Result<NativeExecutionProcesses, String>;

@@ -251,6 +251,17 @@ pub fn saved_evaluation(
     }) else {
         return Ok(None);
     };
+    if matches!(
+        record.request.operation,
+        NativeStageOperation::Align {
+            evaluation: Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. }),
+            ..
+        }
+    ) {
+        // V2 has its own complete sentence artifact and provenance. Existing
+        // V1 report/confirmation queries never reinterpret or upgrade it.
+        return Ok(None);
+    }
     let artifact = &record.artifact.as_ref().expect("filtered artifact").file;
     if artifact.byte_len > MAX_RAW_BYTES as u64 {
         return Err("saved alignment evaluation exceeds raw limit".into());

@@ -29,6 +29,8 @@ pub mod native_alignment;
 #[cfg(feature = "factory-media")]
 pub mod native_alignment_report;
 #[cfg(feature = "factory-media")]
+mod native_sentence_boundary_report;
+#[cfg(feature = "factory-media")]
 pub mod native_audio;
 #[cfg(feature = "factory-media")]
 pub mod native_stage;

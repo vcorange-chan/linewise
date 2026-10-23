@@ -44,6 +44,19 @@ impl NativeStageKind {
 #[serde(rename_all = "snake_case")]
 pub enum NativeAlignmentEvaluation {
     CompleteWordsV1,
+    SentenceBoundariesV2 {
+        policy: crate::sentence_boundary_v2::SentenceBoundaryPolicyV2,
+    },
+}
+impl NativeAlignmentEvaluation {
+    fn valid_for(self, acoustic: Option<&NativeAcousticConfig>) -> bool {
+        match self {
+            Self::CompleteWordsV1 => true,
+            Self::SentenceBoundariesV2 { policy } => {
+                policy.validate().is_ok() && acoustic.is_some()
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,7 +102,7 @@ impl NativeStageOperation {
                 pcm,
                 model,
                 acoustic,
-                evaluation: _,
+                evaluation,
                 sentences,
                 language,
             } => {
@@ -98,6 +111,7 @@ impl NativeStageOperation {
                     && acoustic
                         .as_ref()
                         .is_none_or(|a| a.model.validate() && a.policy.validate().is_ok())
+                    && evaluation.is_none_or(|value| value.valid_for(acoustic.as_ref()))
                     && label(language, 128)
                     && !sentences.is_empty()
                     && sentences.iter().all(|s| !s.trim().is_empty())
@@ -139,6 +153,9 @@ impl NativeAlignmentBinding {
                 .acoustic
                 .as_ref()
                 .is_none_or(|a| a.model.validate() && a.policy.validate().is_ok())
+            && self
+                .evaluation
+                .is_none_or(|value| value.valid_for(self.acoustic.as_ref()))
     }
 }
 /// This hash binds the exact stage input, not the existing business/provider
@@ -550,6 +567,90 @@ mod tests {
                 assert!(serde_json::from_value::<NativeAlignmentBinding>(input).is_err());
             }
         }
+    }
+
+    #[test]
+    fn sentence_boundary_v2_requires_valid_explicit_policy_and_acoustic_model() {
+        let mut binding: NativeAlignmentBinding =
+            serde_json::from_str(&legacy_alignment_binding_json()).unwrap();
+        let policy = crate::sentence_boundary_v2::SentenceBoundaryPolicyV2::default();
+        binding.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy });
+        assert!(!binding.validate());
+        binding.acoustic = Some(NativeAcousticConfig {
+            model: binding.model.clone(),
+            policy: Default::default(),
+        });
+        assert!(binding.validate());
+        binding.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 {
+            policy: crate::sentence_boundary_v2::SentenceBoundaryPolicyV2 {
+                minimum_quiet_ms: 0,
+                ..policy
+            },
+        });
+        assert!(!binding.validate());
+
+        let mut operation: NativeStageOperation =
+            serde_json::from_str(&legacy_alignment_operation_json()).unwrap();
+        if let NativeStageOperation::Align { evaluation, .. } = &mut operation {
+            *evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy });
+        }
+        assert!(!operation.validate());
+    }
+
+    #[test]
+    fn sentence_boundary_v2_policy_is_in_request_and_binding_identity() {
+        let mut operation: NativeStageOperation =
+            serde_json::from_str(&legacy_alignment_operation_json()).unwrap();
+        let policy = crate::sentence_boundary_v2::SentenceBoundaryPolicyV2::default();
+        if let NativeStageOperation::Align {
+            model,
+            acoustic,
+            evaluation,
+            ..
+        } = &mut operation
+        {
+            *acoustic = Some(NativeAcousticConfig {
+                model: model.clone(),
+                policy: Default::default(),
+            });
+            *evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy });
+        }
+        let request = NativeStageRequest::new(content_hash(b"align-v2"), operation).unwrap();
+        let encoded = serde_json::to_string(&request).unwrap();
+        assert!(encoded.contains(r#""evaluation":{"sentence_boundaries_v2":{"policy":{"#));
+        assert_eq!(
+            serde_json::from_str::<NativeStageRequest>(&encoded).unwrap(),
+            request
+        );
+        let mut changed = request.operation.clone();
+        if let NativeStageOperation::Align { evaluation, .. } = &mut changed {
+            *evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 {
+                policy: crate::sentence_boundary_v2::SentenceBoundaryPolicyV2 {
+                    preferred_margin_ms: policy.preferred_margin_ms + 1,
+                    ..policy
+                },
+            });
+        }
+        assert_ne!(
+            request.request_hash,
+            NativeStageRequest::new(request.stage_id, changed)
+                .unwrap()
+                .request_hash
+        );
+        let mut legacy: NativeAlignmentBinding =
+            serde_json::from_str(&legacy_alignment_binding_json()).unwrap();
+        legacy.acoustic = Some(NativeAcousticConfig {
+            model: legacy.model.clone(),
+            policy: Default::default(),
+        });
+        let legacy_hash = content_hash(&serde_json::to_vec(&legacy).unwrap());
+        legacy.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy });
+        let v2 = serde_json::to_vec(&legacy).unwrap();
+        assert_ne!(legacy_hash, content_hash(&v2));
+        assert_eq!(
+            serde_json::from_slice::<NativeAlignmentBinding>(&v2).unwrap(),
+            legacy
+        );
     }
 
     #[test]

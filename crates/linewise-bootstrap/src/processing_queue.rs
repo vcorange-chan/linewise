@@ -178,8 +178,12 @@ impl ProcessingCommand {
     /// One local execution identity shared by admission, sealing and execution.
     /// The exact native configuration remains bound in payload and file envelope.
     fn explicit_identity(&self, text_identity: &str) -> Result<Option<String>, String> {
-        if matches!(self, Self::OfflineNativeTextFile { .. }) {
-            return Ok(Some(crate::native_alignment::offline_text_identity()));
+        if let Self::OfflineNativeTextFile { config, .. } = self {
+            return crate::native_alignment::offline_text_identity_for(config).map(Some);
+        }
+        if matches!(self, Self::NativeTextFile { config, .. } if matches!(config.evaluation, Some(linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })))
+        {
+            return Err("sentence boundaries v2 requires explicit offline text processing".into());
         }
         self.audio_identity(text_identity)
     }
@@ -483,7 +487,7 @@ impl QueueIngress {
                 identity,
                 key,
                 if matches!(command, ProcessingCommand::OfflineNativeTextFile { .. }) {
-                    crate::native_alignment::OFFLINE_TEXT_FILE_OPERATION
+                    crate::native_alignment::offline_text_operation(config)
                 } else {
                     "process_native_text_file"
                 },

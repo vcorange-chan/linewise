@@ -156,7 +156,10 @@ fn text_plan(sentences: &[String]) -> Result<ctc::TextPlan> {
     .map_err(|_| EvaluationError::InvalidBinding)?;
     ctc::TextPlan::english(sentences, &vocabulary).map_err(|_| EvaluationError::InvalidBinding)
 }
-pub(crate) fn duration_ms(frames: u64, rate: u32) -> u64 {
+/// Exact original PCM duration for explicit sentence-evidence consumers.
+/// Retains the evidence lattice's ties-to-even conversion; legacy WAVE display
+/// duration continues to use its original floor conversion.
+pub fn duration_ms(frames: u64, rate: u32) -> u64 {
     let value = frames * 1000;
     let rate = u64::from(rate);
     let (whole, remainder) = (value / rate, value % rate);

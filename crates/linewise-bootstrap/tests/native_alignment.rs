@@ -138,6 +138,11 @@ impl NativeStagePort for Native {
                 }
                 if *evaluation == Some(NativeAlignmentEvaluation::CompleteWordsV1) {
                     controlled_complete_evaluation(&record)
+                } else if matches!(
+                    evaluation,
+                    Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+                ) {
+                    controlled_sentence_boundary_v2(&record)
                 } else {
                     serde_json::to_vec(&response).unwrap()
                 }
@@ -279,6 +284,91 @@ fn controlled_complete_evaluation(record: &NativeStageRecord) -> Vec<u8> {
     })).unwrap()
 }
 
+const CONTROLLED_V2_RUNTIME_RECIPE: &[u8] = b"controlled V2 CTC+Silero+sentence recipe, not ORT";
+
+/// Declared complete CTC and sample-lattice observation, never model evidence.
+fn controlled_sentence_boundary_v2(record: &NativeStageRecord) -> Vec<u8> {
+    use linewise_media::{
+        ctc_evaluation::CompleteAlignmentEvaluation,
+        vad_observation::{SileroObservation, VadSampleFrame, OBSERVATION_RECIPE, VAD_RECIPE},
+    };
+    let NativeStageOperation::Align {
+        acoustic: Some(acoustic),
+        evaluation: Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy }),
+        ..
+    } = &record.request.operation
+    else {
+        unreachable!()
+    };
+    let v1: serde_json::Value =
+        serde_json::from_slice(&controlled_complete_evaluation(record)).unwrap();
+    let complete: CompleteAlignmentEvaluation =
+        serde_json::from_value(v1["complete_evaluation"].clone()).unwrap();
+    let observation = SileroObservation {
+        schema_version: 1,
+        recipe: OBSERVATION_RECIPE.into(),
+        inference_recipe: VAD_RECIPE.into(),
+        model_sha256: acoustic.model.sha256.clone(),
+        runtime_sha256: complete.binding.runtime_sha256.clone(),
+        resampler_recipe: complete.binding.resampler_recipe.clone(),
+        pcm: complete.binding.pcm.clone(),
+        frames: (0..16_000u64)
+            .step_by(512)
+            .map(|start| VadSampleFrame {
+                start_sample: start,
+                end_sample: (start + 512).min(16_000),
+                speech_probability: 1.0,
+            })
+            .collect(),
+    };
+    let plan = complete
+        .sentence_boundaries_v2(&observation, &[], *policy)
+        .unwrap();
+    let ctc = serde_json::to_vec(&complete).unwrap();
+    #[derive(serde::Serialize)]
+    struct Report<'a> {
+        recipe: &'static str,
+        policy: &'a linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2,
+        complete_ctc_sha256: String,
+        complete_ctc: Box<serde_json::value::RawValue>,
+        observation: SileroObservation,
+        plan: linewise_core::sentence_boundary_v2::SentenceBoundaryPlanV2,
+        failure: Option<String>,
+    }
+    let report = Report {
+        recipe: "linewise-native-complete-ctc-silero-sentence-report-v2",
+        policy,
+        complete_ctc_sha256: content_hash(&ctc),
+        complete_ctc: serde_json::value::RawValue::from_string(String::from_utf8(ctc).unwrap())
+            .unwrap(),
+        observation,
+        plan,
+        failure: None,
+    };
+    let report = serde_json::to_vec(&report).unwrap();
+    #[derive(serde::Serialize)]
+    struct Envelope<'a> {
+        format: &'static str,
+        key: &'a NativeStageKey,
+        request: &'a linewise_core::native_stage::NativeStageRequest,
+        runtime_recipe_sha256: String,
+        strict_response: &'a serde_json::Value,
+        report_sha256: String,
+        report: Box<serde_json::value::RawValue>,
+    }
+    serde_json::to_vec(&Envelope {
+        format: "linewise-native-sentence-boundary-artifact-v2",
+        key: &record.key,
+        request: &record.request,
+        runtime_recipe_sha256: content_hash(CONTROLLED_V2_RUNTIME_RECIPE),
+        strict_response: &v1["strict_response"],
+        report_sha256: content_hash(&report),
+        report: serde_json::value::RawValue::from_string(String::from_utf8(report).unwrap())
+            .unwrap(),
+    })
+    .unwrap()
+}
+
 struct Platform(Arc<Native>);
 impl NativeAudioPlatform for Platform {
     fn supports_alignment_evaluation(&self) -> bool {
@@ -319,6 +409,51 @@ impl NativeAudioPlatform for Platform {
         _: &NativeExecutionProcesses,
     ) -> Option<NativeProcessDeathProof> {
         None
+    }
+}
+
+struct BoundaryV2Platform(Platform);
+impl NativeAudioPlatform for BoundaryV2Platform {
+    fn supports_alignment_evaluation_policy(&self, _: NativeAlignmentEvaluation) -> bool {
+        true
+    }
+    fn supports_acoustic_boundaries(&self) -> bool {
+        true
+    }
+    fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+        self.0.decode_port()
+    }
+    fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+        self.0.chunk_io()
+    }
+    fn recipe_hash(&self) -> String {
+        self.0.recipe_hash()
+    }
+    fn alignment_recipe_hash_for(
+        &self,
+        evaluation: Option<NativeAlignmentEvaluation>,
+    ) -> Result<String, String> {
+        if self.0 .0.unavailable.load(Ordering::SeqCst) {
+            return Err("controlled runtime missing".into());
+        }
+        if matches!(
+            evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        ) {
+            Ok(content_hash(CONTROLLED_V2_RUNTIME_RECIPE))
+        } else {
+            self.0.alignment_recipe_hash()
+        }
+    }
+    fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+        self.0.processes()
+    }
+    fn prove_old_exit(
+        &self,
+        key: &NativeStageKey,
+        processes: &NativeExecutionProcesses,
+    ) -> Option<NativeProcessDeathProof> {
+        self.0.prove_old_exit(key, processes)
     }
 }
 
@@ -1415,6 +1550,248 @@ fn offline_native_txt_media_tail_cold_resume_reuses_raw_without_model_or_text_pr
         done
     );
     runtime.shutdown().unwrap();
+}
+
+fn boundary_v2_fixture(id: &str) -> OfflineTextFixture {
+    let mut fixture = OfflineTextFixture::new("Hello soft world.", id);
+    let acoustic = fixture.root.join("silero.onnx");
+    std::fs::write(&acoustic, b"controlled Silero identity, not weights").unwrap();
+    fixture.config.acoustic = Some(linewise_bootstrap::native_alignment::NativeVadConfig {
+        model_path: acoustic,
+        policy: Default::default(),
+    });
+    fixture.config.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 {
+        policy: Default::default(),
+    });
+    fixture
+}
+
+fn start_boundary_v2(
+    fixture: &OfflineTextFixture,
+) -> (
+    ProcessingRuntime,
+    linewise_bootstrap::processing_runtime::ProcessingHandle,
+) {
+    let runtime = ProcessingRuntime::start_suspended_with_native(
+        fixture.app("no-cloud-v2"),
+        "boundary-v2-declared-evidence".into(),
+        Arc::new(BoundaryV2Platform(Platform(fixture.native.clone()))),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(
+        handle.replace_provider(Arc::new(OfflineTextNoCloud("no-cloud-v2"))),
+    )
+    .unwrap();
+    (runtime, handle)
+}
+
+#[test]
+fn sentence_boundaries_v2_admission_binds_policy_and_preserves_full_source_without_word_timing() {
+    let id = "019a0000-0000-7000-8000-000000009301";
+    let fixture = boundary_v2_fixture(id);
+    let app = fixture.app("no-cloud-v2");
+    let ingress = linewise_bootstrap::processing_queue::QueueIngress::from_app(&app)
+        .with_native_platform(Arc::new(BoundaryV2Platform(Platform(
+            fixture.native.clone(),
+        ))));
+    let accepted = ingress
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let policy = linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2::default();
+    assert_eq!(
+        accepted.command.service_identity,
+        linewise_app::text_import::OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy }
+            .processing_identity()
+    );
+    let mut changed = fixture.command();
+    if let ProcessingCommand::OfflineNativeTextFile { config, .. } = &mut changed {
+        config.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 {
+            policy: linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2 {
+                preferred_margin_ms: 101,
+                ..policy
+            },
+        });
+    }
+    let before = saved_native_prepare_evidence(&fixture.root.join("state.sqlite"));
+    assert!(ingress
+        .enqueue(changed, 101, &ProcessControl::default())
+        .is_err());
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 0);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    drop(ingress);
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "boundary-v2-declared-evidence".into(),
+        Arc::new(BoundaryV2Platform(Platform(fixture.native.clone()))),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(
+        handle.replace_provider(Arc::new(OfflineTextNoCloud("no-cloud-v2"))),
+    )
+    .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let material = app
+        .material(result["material_id"].as_str().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(material.sentences.len(), 1);
+    assert_eq!(material.sentences[0].raw_text, "Hello soft world.");
+    assert!(material.sentences[0].words.is_empty());
+    let course = app.course(&material.material_id).unwrap();
+    let coverage = course.source_coverage.unwrap();
+    assert!(coverage.complete_source_coverage);
+    assert!(!coverage.word_timing_verified);
+    assert!(
+        app.course(&coverage.source_reading_id)
+            .unwrap()
+            .reading_only
+    );
+    let media = app.media_assets(&material.material_id).unwrap().unwrap();
+    assert_eq!(media.raw_audio_path, media.clean_audio_path);
+    assert!(media.contract.mute_spans.spans.is_empty());
+    assert!(
+        linewise_bootstrap::native_alignment_report::saved_evaluation(
+            app.native_stage_repo().as_ref(),
+            id
+        )
+        .unwrap()
+        .is_none()
+    );
+    drop(app);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn sentence_boundaries_v2_saved_raw_cold_resume_precedes_missing_live_models_and_runtime() {
+    let id = "019a0000-0000-7000-8000-000000009302";
+    let fixture = boundary_v2_fixture(id);
+    let (mut runtime, handle) = start_boundary_v2(&fixture);
+    let db = fixture.root.join("state.sqlite");
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    connection.execute_batch("CREATE TRIGGER boundary_v2_fail BEFORE INSERT ON course_provenance BEGIN SELECT RAISE(ABORT,'controlled V2 publication failure'); END;").unwrap();
+    handle
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let stopped = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(stopped.state, TaskLifecycle::NeedsManual);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    let original = saved_native_prepare_evidence(&db);
+    assert_eq!(
+        connection
+            .query_row("SELECT COUNT(*) FROM materials", [], |r| r.get::<_, u64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        connection
+            .query_row("SELECT COUNT(*) FROM reading_drafts", [], |r| r
+                .get::<_, u64>(0))
+            .unwrap(),
+        0
+    );
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    connection
+        .execute_batch("DROP TRIGGER boundary_v2_fail;")
+        .unwrap();
+    std::fs::remove_file(&fixture.config.model_path).unwrap();
+    std::fs::remove_file(&fixture.config.acoustic.as_ref().unwrap().model_path).unwrap();
+    std::fs::remove_file(&fixture.request.source_path).unwrap();
+    std::fs::remove_file(fixture.request.audio_path.as_ref().unwrap()).unwrap();
+    fixture.native.unavailable.store(true, Ordering::SeqCst);
+    let (mut runtime, handle) = start_boundary_v2(&fixture);
+    let interrupted = handle.get(id).unwrap().unwrap();
+    handle.resume(id, interrupted.revision).unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    assert_eq!(saved_native_prepare_evidence(&db), original);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        handle
+            .enqueue(fixture.command(), 300, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn sentence_boundaries_v2_missing_capability_keeps_complete_reading_without_native_execution() {
+    for scenario in [
+        "no_audio",
+        "no_model",
+        "no_vad",
+        "unsupported_platform",
+        "admitted_model_disappears",
+    ] {
+        let id = "019a0000-0000-7000-8000-000000009303";
+        let mut fixture = boundary_v2_fixture(id);
+        match scenario {
+            "no_audio" => fixture.request.audio_path = None,
+            "no_model" => std::fs::remove_file(&fixture.config.model_path).unwrap(),
+            "no_vad" => fixture.config.acoustic = None,
+            "unsupported_platform" => (),
+            "admitted_model_disappears" => {
+                let app = fixture.app("no-cloud-v2");
+                linewise_bootstrap::processing_queue::QueueIngress::from_app(&app)
+                    .with_native_platform(Arc::new(BoundaryV2Platform(Platform(
+                        fixture.native.clone(),
+                    ))))
+                    .enqueue(fixture.command(), 100, &ProcessControl::default())
+                    .unwrap();
+                std::fs::remove_file(&fixture.config.model_path).unwrap();
+            }
+            _ => unreachable!(),
+        }
+        let (mut runtime, handle) = if scenario == "unsupported_platform" {
+            fixture.start(fixture.app("no-cloud-v2"), "no-cloud-v2")
+        } else {
+            start_boundary_v2(&fixture)
+        };
+        handle
+            .enqueue(fixture.command(), 100, &ProcessControl::default())
+            .unwrap();
+        let done = futures::executor::block_on(handle.wait(id)).unwrap();
+        assert_eq!(
+            done.state,
+            TaskLifecycle::Completed,
+            "{scenario}: {:?}",
+            done.failure
+        );
+        let result: serde_json::Value =
+            serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let course = app.course(result["material_id"].as_str().unwrap()).unwrap();
+        assert!(course.reading_only, "{scenario}");
+        assert_eq!(
+            course
+                .sentences
+                .iter()
+                .map(|sentence| sentence.raw_text.as_str())
+                .collect::<String>(),
+            "Hello soft world."
+        );
+        drop(app);
+        assert_eq!(fixture.native.align.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            fixture.native.decode.load(Ordering::SeqCst),
+            usize::from(scenario == "admitted_model_disappears")
+        );
+        runtime.shutdown().unwrap();
+    }
 }
 
 struct EvaluationFixture {
