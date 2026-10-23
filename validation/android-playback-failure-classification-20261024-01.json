@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "status": "passed_fixed_android_mpeg4_private_rerun_normal_main_restored",
+  "finished_utc": "2026-10-23T18:41:37.077802+00:00",
+  "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+  "scope": "One real Android developer-entry rerun of the exact original synthetic 3s MPEG4 after separating decoder diagnostics from whole-file terminal failure. Not default-main release acceptance or human listening.",
+  "device": {
+    "serial": "R5GL112SCMN",
+    "model": "SM-X520",
+    "package": "dev.linewise.linewise_app"
+  },
+  "source_as_run": [
+    {
+      "path": "target/native-playback-failure-fix-20261024-01/platform-as-run.dart",
+      "bytes": 52190,
+      "sha256": "646c50d04e85965460aafea18f2ae5d66ab3de3e52bd8fe0e1427fbbee5f0258"
+    },
+    {
+      "path": "target/native-playback-failure-fix-20261024-01/native-playback-failure-as-run.dart",
+      "bytes": 1605,
+      "sha256": "e364db520fb62d78d55639bcb14e25d262e60abb9f2ee38ff6a8ee695527b726"
+    },
+    {
+      "path": "target/native-playback-failure-fix-20261024-01/entry-as-run.dart",
+      "bytes": 33992,
+      "sha256": "3a5cfe7175629028e09acb5349ae1ac5328ccaaf85db446a7bc873e56c16c7ff"
+    }
+  ],
+  "implementation_and_57_controls": {
+    "path": "validation/native-playback-failure-classification-20261024-01.json",
+    "bytes": 9440,
+    "sha256": "42ab416e75f789dae9856793cf767a0eaec522dd9e7fd9c0491b9159a8db89d0"
+  },
+  "original_actual_red": {
+    "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/codec-diagnostic-result.json",
+    "bytes": 34059,
+    "sha256": "f158a098785300a3f9a3bcbf95cd459bc174712b03ab74bd5cc543832c4eef5a"
+  },
+  "build": {
+    "owner_actual_exit": 0,
+    "flutter_actual_exit": 0,
+    "result": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-build-01/build-result.json",
+      "bytes": 578,
+      "sha256": "98f3164b69d235b69811fb459cfea267f04d5f15a6ba8573e053dfc7ae934953"
+    },
+    "start": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-build-01/build-start.json",
+      "bytes": 4074,
+      "sha256": "ca4dec4aed02cecfad4a13eb6ea9dc7202920a34badcb250e4e3b839fe1a299b"
+    },
+    "log": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-build-01/build-01.log",
+      "bytes": 820,
+      "sha256": "37549ec997ababfbd7cf8191bbdec960b719991b7be1977fc011dfe7c77bff74"
+    },
+    "apk": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-build-01/course-management-09009ae-arm64-debug.apk",
+      "bytes": 176703244,
+      "sha256": "310b4324a5ed368f20b127e1794b226c0f1de3355406c7b72858915e9f93cb67"
+    },
+    "source_clean_before_and_after": true,
+    "prior_artifacts_and_two_normal_b619_candidates_unchanged": true,
+    "scope": "ARM64 debug developer tool, not new normal candidate"
+  },
+  "device_preparation": {
+    "path": "target/native-playback-failure-fix-20261024-01/android-install-preparation.json",
+    "bytes": 1160196,
+    "sha256": "51a9d1ddefb41179b4e957478f85b325827eb7c6d4a847875dfbdfc7e9f6d1fc"
+  },
+  "actual_run": {
+    "host_actual_exit": 0,
+    "pid": 14023,
+    "birth_start_tick": "135605341",
+    "activity_start": "COLD Status: ok",
+    "PID_observed_gone": true,
+    "OS_exit_info": [
+      "ApplicationExitInfo #0:\r\n          timestamp=2026-10-24 04:39:23.641 pid=14023 realUid=10316 packageUid=10316 definingUid=10316 user=0\r\n          process=dev.linewise.linewise_app reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0\r\n          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null\r\n        "
+    ],
+    "native_close_completed": true,
+    "workspace_close": "completed",
+    "strict_status": "passed",
+    "strict_errors": [],
+    "execution": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-attempt-01/first-execution.json",
+      "bytes": 1088286,
+      "sha256": "5d2913f63557ce20a3cd4f212f2daf5e51d90947c37cee2dd8bd42700219c270"
+    },
+    "owner_exit": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-attempt-01/first-owner-exit.json",
+      "bytes": 68,
+      "sha256": "c6ed98c5cb5017522f596e603e2654caa56de1a89d47f5d2377227095810977e"
+    },
+    "proof": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-attempt-01/first-proof.json",
+      "bytes": 1087231,
+      "sha256": "0c754ddf2fd2df52ed5e9ce89ed54c5b95abe16218c05c03cef4285adff2fc9f"
+    },
+    "closed_private_archive": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-attempt-01/first-private-root.tar",
+      "bytes": 1502208,
+      "sha256": "47080a123221a9b56a48a9f3e5981ae95992666dd0b57323506e7bfc778d60d0"
+    },
+    "target_logcat": {
+      "path": "target/native-playback-failure-fix-20261024-01/android-attempt-01/first-target-logcat.log",
+      "bytes": 26285,
+      "sha256": "1a0e2b5eb3abf41633aac0ae9e5d1b484c4c71566816a2839b3fb68f40b91a0c"
+    }
+  },
+  "codec_classification": {
+    "original_input_sha256": "a6bbd77f84bf10c78d83b67fab115c8fb170b313466a269e563208f713cf0822",
+    "original_input_bytes": 104820,
+    "native_vd_errors_preserved": [
+      {
+        "record_index": 96,
+        "utc": "2026-10-23T18:39:19.025678Z",
+        "stage": "open course from library",
+        "value": "PlayerLog(prefix: vd, level: error, text: Could not open codec.)"
+      },
+      {
+        "record_index": 512,
+        "utc": "2026-10-23T18:39:19.128031Z",
+        "stage": "open course from library",
+        "value": "PlayerLog(prefix: vd, level: error, text: Could not open codec.)"
+      }
+    ],
+    "diagnostic_notifications": [
+      {
+        "record_index": 97,
+        "utc": "2026-10-23T18:39:19.026065Z",
+        "stage": "open course from library",
+        "value": "native observation"
+      },
+      {
+        "record_index": 513,
+        "utc": "2026-10-23T18:39:19.128063Z",
+        "stage": "open course from library",
+        "value": "native observation"
+      }
+    ],
+    "software_fallback_context": [
+      {
+        "record_index": 95,
+        "utc": "2026-10-23T18:39:19.025478Z",
+        "value": "PlayerLog(prefix: ffmpeg/video, level: error, text: mpeg4_mediacodec: MediaCodec 0x0 failed to start)"
+      },
+      {
+        "record_index": 100,
+        "utc": "2026-10-23T18:39:19.026342Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Using software decoding.)"
+      },
+      {
+        "record_index": 103,
+        "utc": "2026-10-23T18:39:19.032636Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Selected codec: mpeg4)"
+      },
+      {
+        "record_index": 138,
+        "utc": "2026-10-23T18:39:19.047485Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Using software decoding.)"
+      },
+      {
+        "record_index": 511,
+        "utc": "2026-10-23T18:39:19.127833Z",
+        "value": "PlayerLog(prefix: ffmpeg/video, level: error, text: mpeg4_mediacodec: MediaCodec 0x0 failed to start)"
+      },
+      {
+        "record_index": 516,
+        "utc": "2026-10-23T18:39:19.129286Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Using software decoding.)"
+      },
+      {
+        "record_index": 519,
+        "utc": "2026-10-23T18:39:19.130723Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Selected codec: mpeg4)"
+      },
+      {
+        "record_index": 533,
+        "utc": "2026-10-23T18:39:19.131422Z",
+        "value": "PlayerLog(prefix: vd, level: v, text: Using software decoding.)"
+      }
+    ],
+    "onError_events": [],
+    "diagnostic_records": 884,
+    "dropped": 0,
+    "error_gate_changed": false,
+    "hardware_decode_disabled": false,
+    "error_message_ignore_list_added": false,
+    "actual_playback": {
+      "audio_clock_ms": [
+        189,
+        253
+      ],
+      "video_width": 320,
+      "video_height": 240,
+      "source_path": "/data/data/dev.linewise.linewise_app/files/target/course-management-native-android-4341120-01/linewise.sqlite.inputs/01a16a0f-6b29-7245-8422-c3af5b070bcc/media/a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792780758276163600/source.mp4"
+    },
+    "note": "Same two native hardware-init errors occurred before Play and fell back to software MPEG4; only the diagnostic channel received them. Whole-file missing/corrupt failures still passed actual Windows libmpv negative controls in the implementation receipt."
+  },
+  "existing_private_course_flow": {
+    "fixture_grouping_requests": 2,
+    "external_requests": 0,
+    "external_request_basis": "only exact process-owned loopback endpoint configured; not a system network capture",
+    "model_inference": false,
+    "human_listening": false,
+    "remove_effect": "deleted_local",
+    "cleanup_pending": 0,
+    "all_owned_raw_clean_video_removed": true,
+    "original_source_hashes_unchanged": true,
+    "deleted_course_local_requests": [],
+    "independent_course_preserved": true
+  },
+  "normal_main_restoration": {
+    "actual_host_exit": 0,
+    "evidence": {
+      "path": "target/native-playback-failure-fix-20261024-01/normal-main-restoration.json",
+      "bytes": 46009,
+      "sha256": "4857d738bb22ed72684af68eda8abff9cfe7c18b018346481146ac6acf8fa494"
+    },
+    "installed_backup_sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+    "installed_backup_bytes": 134272904,
+    "normal_main_pid": 14466,
+    "default_ready_visible": true,
+    "developer_autorun_markers_seen": false,
+    "public_UI": {
+      "path": "target/native-playback-failure-fix-20261024-01/restored-main-ui.xml",
+      "bytes": 17379,
+      "sha256": "eeb0159b9f980fd799b4f7a21e803d9c3b882fc05c5257a35989da2ff6e43078"
+    },
+    "target_logcat": {
+      "path": "target/native-playback-failure-fix-20261024-01/restored-main-target-logcat.log",
+      "bytes": 17311,
+      "sha256": "39dd845b086fcd3b5035355f8df796432918eae2a9172afe31a415dcd216d022"
+    },
+    "note": "Restored original 78c4d861 main with install -r, no clear-data/uninstall/settings read or business action."
+  },
+  "limits": [
+    "Original13317 and earlier MPEG4 strict failures remain unchanged; no passing claim retroactively applied.",
+    "No repeated H264 or Android corrupt-file test was added; two actual Windows missing/corrupt native controls are separate evidence.",
+    "Idle-active classifies whole-file exit only; a damaged video stream while audio continues is not treated as whole-course failure by this guard.",
+    "No universal codec support, exact timing/continuity, human listening, models, external services, formal-main business or full lifecycle acceptance.",
+    "All used course/media/HTTP data were synthetic in owned private roots. Formal user DB/settings/credentials were not opened.",
+    "Old private roots/sources and both b619 normal candidate archives preserved; final installed main is original78, not this diagnostic build."
+  ]
+}
