@@ -2,7 +2,9 @@
 //! Platform injection supplies synchronous IO, never task/cursor decisions.
 use crate::{
     asr_chunk_stage::{ChunkManifestResponse, ChunkSessionIo},
-    chunked_asr_provider::{decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider},
+    chunked_asr_provider::{
+        decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider, ManifestDecodeContext,
+    },
     native_stage::{NativeCall, NativeOutcome, NativeStageDriver, NativeStagePort},
     speech::AudioFileRequest,
 };
@@ -186,6 +188,29 @@ struct LazyNativeAsr {
     ready: Mutex<Option<Arc<ChunkedAsrProvider>>>,
 }
 impl LazyNativeAsr {
+    fn decode_manifest(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        decode_saved_manifest(
+            ManifestDecodeContext {
+                chunks: &self.chunks,
+                stages: &self.stages,
+                current_request_id: &self.job.command.request_id,
+                provider_identity: self.legacy.identity(),
+            },
+            request,
+            raw,
+            |plan, foreign| {
+                if !foreign {
+                    return Ok(());
+                }
+                let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+                let model = file_ref(&self.config.model_path, &control)?;
+                if plan.model_hash != model.sha256 || plan.engine_recipe_hash != self.recipe {
+                    return Err("ASR complete cache model or engine changed".into());
+                }
+                Ok(())
+            },
+        )
+    }
     fn initialize(&self) -> Result<Arc<ChunkedAsrProvider>, ProviderError> {
         let mut ready = lock(&self.ready);
         if let Some(provider) = ready.as_ref() {
@@ -274,7 +299,7 @@ impl RawProvider for LazyNativeAsr {
                 Err(_) => return Some(Err(ambiguous(task))),
             };
             return Some(
-                decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, &raw)
+                self.decode_manifest(request, &raw)
                     .map(|_| raw)
                     .map_err(|_| ambiguous(task)),
             );
@@ -289,7 +314,7 @@ impl RawProvider for LazyNativeAsr {
         let value: serde_json::Value =
             serde_json::from_slice(raw).map_err(|_| "invalid ASR response")?;
         if value.get("format").is_some() {
-            decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, raw)
+            self.decode_manifest(request, raw)
         } else {
             self.legacy.decode_response_for(request, raw)
         }

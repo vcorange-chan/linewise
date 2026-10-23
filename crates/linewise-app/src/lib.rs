@@ -16,6 +16,8 @@ pub mod study;
 pub mod text_import;
 pub mod workspace;
 
+pub use local_provider::local_request_identity_candidates;
+
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
 use linewise_core::{
     cachekey::content_hash,
@@ -367,9 +369,28 @@ impl App {
         raw: Subtitle,
         derived: Subtitle,
     ) -> Result<CommandResult, AppError> {
+        self.group_and_store_with_timing(source_hash, fingerprint, raw, derived, vec![])
+            .await
+    }
+    async fn group_and_store_with_timing(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        mut derived: Subtitle,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+    ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
         if raw.cues.is_empty() {
             return Err(AppError::Invalid("no subtitle cues".into()));
+        }
+        for cue in &mut derived.cues {
+            if degraded_ranges
+                .iter()
+                .any(|range| cue.start_ms < range.end && range.start < cue.end_ms)
+            {
+                cue.words.clear();
+            }
         }
         let linear = linearize(&derived)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
@@ -393,7 +414,14 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.store_grouped(source_hash, fingerprint, raw, linear, grouping)
+        self.store_grouped(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            degraded_ranges,
+        )
     }
     /// 已确认分组的共用落地路径；TXT对齐后不再次付费分组。
     fn store_grouped(
@@ -403,6 +431,7 @@ impl App {
         raw: Subtitle,
         linear: Subtitle,
         grouping: grouping::CueGrouping,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
     ) -> Result<CommandResult, AppError> {
         self.store_grouping_with_quality(
             source_hash,
@@ -412,6 +441,7 @@ impl App {
             grouping,
             offline_audio::SentenceStoragePolicy::LegacyResegment {
                 report_segment: true,
+                degraded_ranges,
             },
         )
     }
@@ -433,6 +463,7 @@ impl App {
             grouping,
             offline_audio::SentenceStoragePolicy::LegacyResegment {
                 report_segment: false,
+                degraded_ranges: vec![],
             },
         )
     }
@@ -481,18 +512,24 @@ impl App {
             percent: 0,
         })?;
         let sentences = match policy {
-            offline_audio::SentenceStoragePolicy::LegacyResegment { .. }
-                if grouping.uncertain_boundaries.is_empty() =>
-            {
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                ref degraded_ranges,
+                ..
+            } if grouping.uncertain_boundaries.is_empty() && degraded_ranges.is_empty() => {
                 resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
             }
-            offline_audio::SentenceStoragePolicy::LegacyResegment { .. } => {
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                degraded_ranges, ..
+            } => {
                 let mut retained = Vec::new();
                 for sentence in sentences {
                     if grouping.uncertain_boundaries.iter().any(|&boundary| {
                         (sentence.first_cue_index as usize) < boundary
                             && boundary <= sentence.last_cue_index as usize
-                    }) {
+                    }) || degraded_ranges
+                        .iter()
+                        .any(|range| sentence.start_ms < range.end && range.start < sentence.end_ms)
+                    {
                         let mut coarse = sentence;
                         coarse.fidelity = linewise_core::SplitFidelity::Degraded;
                         coarse.words.clear();
@@ -511,6 +548,7 @@ impl App {
             }
             offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 {
                 degraded_sentences,
+                degraded_ranges,
                 ..
             } => {
                 let mut sentences = sentences;
@@ -520,6 +558,15 @@ impl App {
                     })?;
                     sentence.fidelity = linewise_core::SplitFidelity::Degraded;
                     sentence.words.clear();
+                }
+                for sentence in &mut sentences {
+                    if degraded_ranges
+                        .iter()
+                        .any(|range| sentence.start_ms < range.end && range.start < sentence.end_ms)
+                    {
+                        sentence.fidelity = linewise_core::SplitFidelity::Degraded;
+                        sentence.words.clear();
+                    }
                 }
                 sentences
             }

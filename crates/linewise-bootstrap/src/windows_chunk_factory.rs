@@ -2,8 +2,9 @@
 #![cfg(all(windows, feature = "factory-media"))]
 use crate::{
     asr_chunk_stage::ChunkManifestResponse,
-    asr_chunks::ChunkCoordinator,
-    chunked_asr_provider::{ChunkProviderContext, ChunkedAsrProvider},
+    chunked_asr_provider::{
+        decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider, ManifestDecodeContext,
+    },
     speech::{whisper_provider_with_cancel, WhisperConfig, WhisperRuntime},
     windows_chunk_session::WindowsChunkSessionIo,
 };
@@ -267,29 +268,39 @@ impl LazyProvider {
         Ok(input)
     }
     fn decode_manifest(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
-        let response: ChunkManifestResponse =
-            serde_json::from_slice(raw).map_err(|_| "invalid ASR manifest")?;
-        if response.format != ChunkManifestResponse::FORMAT {
-            return Err("unknown ASR response format".into());
-        }
-        let input = self
-            .input(request)
-            .map_err(|_| "invalid saved ASR request")?;
-        let saved = self
-            .chunks
-            .journal(&response.manifest.plan_id)
-            .map_err(|_| "ASR journal unavailable")?
-            .ok_or("ASR journal missing")?;
-        if saved.plan.request_id != self.job.command.request_id
-            || saved.plan.source_pcm_hash != input.source_hash
-            || saved.plan.language != input.language
-        {
-            return Err("ASR manifest request changed".into());
-        }
-        let subtitle = ChunkCoordinator::new(self.chunks.clone())
-            .decode_manifest(&response.manifest)
-            .map_err(|_| "ASR manifest or raw invalid")?;
-        serde_json::to_vec(&subtitle).map_err(|_| "cannot encode ASR subtitle".into())
+        decode_saved_manifest(
+            ManifestDecodeContext {
+                chunks: &self.chunks,
+                stages: &self.stages,
+                current_request_id: &self.job.command.request_id,
+                provider_identity: self.legacy.identity(),
+            },
+            request,
+            raw,
+            |plan, foreign| {
+                if !foreign {
+                    return Ok(());
+                }
+                // New outer work must select the same actual model/engine.
+                // Hashing does not probe a GPU, initialize a model or dispatch.
+                let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+                let model_path = self.config.model_dir.join(&self.config.model);
+                let model_hash = file_sha256(&model_path, &control)
+                    .map_err(|_| "ASR selected model unavailable")?;
+                let worker_hash = file_sha256(&self.config.executable, &control)
+                    .map_err(|_| "ASR selected worker unavailable")?;
+                let io = WindowsChunkSessionIo::cuda_required(WhisperChunkConfig {
+                    worker_executable: self.config.executable.clone(),
+                    worker_sha256: worker_hash,
+                    model_path,
+                    threads: 1,
+                });
+                if plan.model_hash != model_hash || plan.engine_recipe_hash != io.recipe_hash() {
+                    return Err("ASR complete cache model or engine changed".into());
+                }
+                Ok(())
+            },
+        )
     }
 }
 #[async_trait]

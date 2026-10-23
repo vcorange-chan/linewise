@@ -231,17 +231,35 @@ fn sentence_cuts_inside_a_cue_use_existing_word_times_and_preserve_unknown_score
 }
 
 #[test]
-fn missing_word_times_require_ctc_and_keep_recorded_asr_for_retry() {
+fn missing_optional_ctc_retains_a_marked_coarse_block_and_reuses_recorded_asr() {
     let raw = track(vec![cue(0, 0, 4000, "One sentence. Next sentence.")]);
-    let (mut app, text, asr) = fixture(raw);
+    let (mut app, text, asr) = fixture(raw.clone());
     for now in [100, 101] {
-        let error = run(&mut app, asr.clone(), now).unwrap_err();
-        assert!(error.to_string().contains("requires CTC alignment"));
-        assert!(app
-            .material(&request().origin_hash.unwrap())
-            .unwrap()
-            .is_none());
+        let result = run(&mut app, asr.clone(), now).unwrap();
+        let material = app.material(&result.material_id).unwrap().unwrap();
+        assert_eq!(material.raw, raw);
+        assert_eq!(material.sentences.len(), 1);
+        assert_eq!(
+            material.sentences[0].raw_text,
+            "One sentence. Next sentence."
+        );
+        assert_eq!(
+            (material.sentences[0].start_ms, material.sentences[0].end_ms),
+            (0, 4000)
+        );
+        assert_eq!(
+            material.sentences[0].fidelity,
+            linewise_core::SplitFidelity::Degraded
+        );
+        assert!(material.sentences[0].words.is_empty());
     }
+    assert!(!app.events_since(0).iter().any(|e| matches!(
+        e.event,
+        Event::TaskStageChanged {
+            stage: Stage::Refill,
+            ..
+        }
+    )));
     assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
     assert_eq!(text.calls.load(Ordering::SeqCst), 0);
 }
@@ -572,8 +590,24 @@ fn reliable_whisper_boundaries_do_not_preflight_or_dispatch_configured_ctc() {
 fn added_ctc_context_reuses_original_asr_task_and_stores_only_derived_alignment() {
     let original = coarse_track();
     let (mut app, text, asr) = fixture(original.clone());
-    assert!(run(&mut app, asr.clone(), 100).is_err());
-    let asr_task = asr.task.lock().unwrap().clone();
+    // Seed an already recorded ASR through the ordinary executor, without
+    // creating a material under a different processing context.
+    let input = request();
+    let logical = serde_json::to_vec(&serde_json::json!({
+        "operation":"transcribe_audio",
+        "audio_path":format!("linewise-local-v1:sha256:{}",input.source_hash),
+        "source_hash":input.source_hash,"language":input.language,
+    }))
+    .unwrap();
+    let asr_task =
+        content_hash(format!("{}:{}", asr.identity(), content_hash(&logical)).as_bytes());
+    let _: Subtitle = futures::executor::block_on(linewise_app::executor::execute(
+        &*asr.journal,
+        &*asr,
+        &asr_task,
+        &logical,
+    ))
+    .unwrap();
     let raw_wire = asr.journal.raw_response(&asr_task).unwrap();
     let alignment = Arc::new(LocalAlignment::new(asr.journal.clone(), aligned_reply()));
     let mut next = request();
@@ -1087,4 +1121,393 @@ fn pending_v1_uuid_cannot_silently_adopt_the_v2_fallback_or_dispatch_again() {
         .material(request.origin_hash.as_ref().unwrap())
         .unwrap()
         .is_none());
+}
+
+struct AnnotatedAsr {
+    calls: AtomicUsize,
+    wire: Vec<u8>,
+}
+impl AnnotatedAsr {
+    fn new(raw: &Subtitle, degraded_ids: &[u64]) -> Arc<Self> {
+        let mut wire = serde_json::to_value(raw).unwrap();
+        if !degraded_ids.is_empty() {
+            wire["timing_degradations"] = serde_json::json!(degraded_ids.iter()
+                .map(|cue_id|serde_json::json!({"cue_id":cue_id,"code":"asr.zero_width_segment_retained"}))
+                .collect::<Vec<_>>());
+        }
+        Arc::new(Self {
+            calls: AtomicUsize::new(0),
+            wire: serde_json::to_vec(&wire).unwrap(),
+        })
+    }
+}
+#[async_trait]
+impl RawProvider for AnnotatedAsr {
+    fn identity(&self) -> &str {
+        "controlled-native-annotated-asr-v1"
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        Ok(self.wire.clone())
+    }
+}
+struct EveryCueGrouping {
+    calls: AtomicUsize,
+    groups: Vec<Vec<usize>>,
+}
+#[async_trait]
+impl RawProvider for EveryCueGrouping {
+    fn identity(&self) -> &str {
+        "controlled-group-each-cue"
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let request: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(request["operation"], "group_fragments");
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        Ok(serde_json::to_vec(&serde_json::json!({"groups": self.groups})).unwrap())
+    }
+}
+fn annotation_track() -> Subtitle {
+    let mut first = cue(11, 0, 900, "Reliable opening.");
+    first.words = vec![WordSpan {
+        start_ms: 0,
+        end_ms: 900,
+        text: "Reliable opening.".into(),
+        confidence: Some(0.9),
+    }];
+    let middle = cue(94 << 32, 1000, 3000, "Retained source.");
+    let mut last = cue(13, 3100, 4000, "Reliable ending.");
+    last.words = vec![WordSpan {
+        start_ms: 3100,
+        end_ms: 4000,
+        text: "Reliable ending.".into(),
+        confidence: Some(0.9),
+    }];
+    track(vec![first, middle, last])
+}
+
+#[test]
+fn annotated_source_marks_only_affected_offline_sentence_and_keeps_raw_and_other_words() {
+    let raw = annotation_track();
+    let asr = AnnotatedAsr::new(&raw, &[94 << 32]);
+    let mut app = App::new(SqliteStores::memory().unwrap(), spy("unused-text"));
+    let result = futures::executor::block_on(app.process_audio_offline(
+        request(),
+        asr.clone(),
+        OfflineAudioMode::EnglishSentencesV1,
+        100,
+    ))
+    .unwrap();
+    let stored = app.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(stored.raw, raw);
+    assert_eq!(stored.sentences.len(), 3);
+    assert_eq!(stored.sentences[0].words, raw.cues[0].words);
+    assert_eq!(stored.sentences[2].words, raw.cues[2].words);
+    assert_eq!(
+        stored.sentences[0].fidelity,
+        linewise_core::SplitFidelity::Evidenced
+    );
+    assert_eq!(
+        stored.sentences[1].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert!(stored.sentences[1].words.is_empty());
+    assert_eq!(
+        stored.sentences[2].fidelity,
+        linewise_core::SplitFidelity::Evidenced
+    );
+    assert!(app.course(&result.material_id).unwrap().sentences[1]
+        .fallback_reason
+        .as_ref()
+        .unwrap()
+        .contains("粗块"));
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn configured_text_pipeline_uses_the_same_source_degradation_mapping_without_changing_normal_groups(
+) {
+    let raw = annotation_track();
+    let asr = AnnotatedAsr::new(&raw, &[94 << 32]);
+    let text = Arc::new(EveryCueGrouping {
+        calls: AtomicUsize::new(0),
+        groups: vec![vec![0], vec![1], vec![2]],
+    });
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    let result = futures::executor::block_on(app.process_audio_with_configured_text_services(
+        request(),
+        asr.clone(),
+        100,
+    ))
+    .unwrap();
+    let stored = app.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(stored.raw, raw);
+    assert_eq!(stored.sentences.len(), 3);
+    assert_eq!(
+        stored.sentences[0].fidelity,
+        linewise_core::SplitFidelity::Evidenced
+    );
+    assert_eq!(
+        stored.sentences[1].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert!(stored.sentences[1].words.is_empty());
+    assert_eq!(
+        stored.sentences[2].fidelity,
+        linewise_core::SplitFidelity::Evidenced
+    );
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn missing_ctc_coarse_result_survives_cold_reopen_and_replay_without_any_provider_calls() {
+    let root = std::env::temp_dir().join(format!(
+        "linewise-no-ctc-continuity-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("state.sqlite");
+    let raw = track(vec![cue(1, 0, 4000, "First sentence. Second sentence.")]);
+    let first_asr = AnnotatedAsr::new(&raw, &[]);
+    let mut app = App::new(SqliteStores::open(&path).unwrap(), spy("unused"));
+    let result = futures::executor::block_on(app.process_audio_offline(
+        request(),
+        first_asr.clone(),
+        OfflineAudioMode::EnglishSentencesV1,
+        100,
+    ))
+    .unwrap();
+    drop(app);
+    let cold_asr = AnnotatedAsr::new(&raw, &[]);
+    let mut cold = App::new(
+        SqliteStores::open(&path).unwrap(),
+        spy("different-unused-text"),
+    );
+    assert_eq!(
+        futures::executor::block_on(cold.process_audio_offline(
+            request(),
+            cold_asr.clone(),
+            OfflineAudioMode::EnglishSentencesV1,
+            101,
+        ))
+        .unwrap(),
+        result
+    );
+    let stored = cold.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(stored.raw, raw);
+    assert_eq!(stored.sentences.len(), 1);
+    assert_eq!(
+        stored.sentences[0].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert_eq!(
+        stored.sentences[0].raw_text,
+        "First sentence. Second sentence."
+    );
+    assert_eq!(first_asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(cold_asr.calls.load(Ordering::SeqCst), 0);
+    drop(cold);
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn missing_ctc_still_refuses_an_unreliable_outer_endpoint() {
+    let mut source = cue(1, 0, 4000, "First sentence. Second sentence.");
+    source.end_estimated = true;
+    let (mut app, _, asr) = fixture(track(vec![source]));
+    assert!(run(&mut app, asr, 100).is_err());
+    assert!(app
+        .material(request().origin_hash.as_ref().unwrap())
+        .unwrap()
+        .is_none());
+}
+#[test]
+fn old_no_ctc_outer_policy_cannot_silently_adopt_current_continuity_policy() {
+    for completed in [false, true] {
+        let stores = SqliteStores::memory().unwrap();
+        let text = spy("unused");
+        let asr = Arc::new(LocalAsr {
+            identity: "native-whisper-gpu:model-sha256:recipe-v1",
+            calls: AtomicUsize::new(0),
+            raw: coarse_track(),
+            journal: stores.checkpoints.clone(),
+            task: Mutex::new(String::new()),
+        });
+        let request = request();
+        let mode = OfflineAudioMode::EnglishSentencesV1;
+        let mut old = mode.recipe().as_bytes().to_vec();
+        old.push(0);
+        old.extend_from_slice(asr.identity().as_bytes());
+        let old_identity = format!("offline-audio-v1:{}", content_hash(&old));
+        let input=format!(
+            "{{\"processing_version\":1,\"source_hash\":\"{}\",\"language\":\"en\",\"duration_ms\":90000,\"asr_identity\":\"{}\",\"audio_hash\":\"{}\",\"offline_sentence_recipe\":\"{}\"}}",
+            request.origin_hash.as_ref().unwrap(),asr.identity(),request.source_hash,mode.recipe());
+        let fingerprint = content_hash(input.as_bytes());
+        stores
+            .idempotency
+            .begin_processing(
+                &request.idempotency_key,
+                &fingerprint,
+                &old_identity,
+                None,
+                100,
+            )
+            .unwrap();
+        let original_result = serde_json::to_vec(&CommandResult {
+            material_id: "historical-result".into(),
+            sentence_count: 1,
+        })
+        .unwrap();
+        if completed {
+            stores
+                .idempotency
+                .finish(&request.idempotency_key, &fingerprint, &original_result)
+                .unwrap();
+        }
+        let idem = stores.idempotency.clone();
+        let mut app = App::new(stores, text);
+        assert!(run(&mut app, asr.clone(), 101)
+            .unwrap_err()
+            .to_string()
+            .contains("service changed"));
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
+        let old_replay = idem
+            .begin_processing(
+                &request.idempotency_key,
+                &fingerprint,
+                &old_identity,
+                None,
+                102,
+            )
+            .unwrap();
+        if completed {
+            assert_eq!(
+                old_replay,
+                linewise_core::ports::IdemBegin::Replayed(original_result)
+            );
+        } else {
+            assert_eq!(old_replay, linewise_core::ports::IdemBegin::InProgress);
+        }
+    }
+}
+
+#[test]
+fn configured_group_crossing_a_marked_source_is_coarse_while_other_groups_keep_words() {
+    let raw = annotation_track();
+    let asr = AnnotatedAsr::new(&raw, &[94 << 32]);
+    let text = Arc::new(EveryCueGrouping {
+        calls: AtomicUsize::new(0),
+        groups: vec![vec![0, 1], vec![2]],
+    });
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    let result = futures::executor::block_on(app.process_audio_with_configured_text_services(
+        request(),
+        asr.clone(),
+        100,
+    ))
+    .unwrap();
+    let stored = app.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(stored.raw, raw);
+    assert_eq!(stored.sentences.len(), 2);
+    assert_eq!(
+        stored.sentences[0].raw_text,
+        "Reliable opening. Retained source."
+    );
+    assert_eq!(
+        (stored.sentences[0].start_ms, stored.sentences[0].end_ms),
+        (0, 3000)
+    );
+    assert_eq!(
+        stored.sentences[0].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert!(stored.sentences[0].words.is_empty());
+    assert_eq!(
+        stored.sentences[1].fidelity,
+        linewise_core::SplitFidelity::Evidenced
+    );
+    assert_eq!(stored.sentences[1].words, raw.cues[2].words);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn source_degradation_and_original_code_remain_durable_across_cold_reopen() {
+    let root = std::env::temp_dir().join(format!(
+        "linewise-source-continuity-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("state.sqlite");
+    let raw = annotation_track();
+    let asr = AnnotatedAsr::new(&raw, &[94 << 32]);
+    let stores = SqliteStores::open(&path).unwrap();
+    let journal = stores.checkpoints.clone();
+    let mut app = App::new(stores, spy("unused-text"));
+    let result = futures::executor::block_on(app.process_audio_offline(
+        request(),
+        asr.clone(),
+        OfflineAudioMode::EnglishSentencesV1,
+        100,
+    ))
+    .unwrap();
+    let input = request();
+    let execution = serde_json::to_vec(&linewise_app::audio_import::LocalAsrRequest {
+        operation: "transcribe_audio".into(),
+        audio_path: input.audio_path,
+        source_hash: input.source_hash,
+        language: input.language,
+    })
+    .unwrap();
+    let task = linewise_app::local_request_identity_candidates(asr.identity(), &execution)
+        .unwrap()
+        .last()
+        .unwrap()
+        .0
+        .clone();
+    let original_wire = journal.raw_response(&task).unwrap().unwrap();
+    assert_eq!(original_wire, asr.wire);
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&original_wire).unwrap()["timing_degradations"]
+            [0]["code"],
+        "asr.zero_width_segment_retained"
+    );
+    drop(app);
+    drop(journal);
+    let stores = SqliteStores::open(&path).unwrap();
+    let journal = stores.checkpoints.clone();
+    let cold_asr = AnnotatedAsr::new(&raw, &[94 << 32]);
+    let mut cold = App::new(stores, spy("unused-text-after-reopen"));
+    assert_eq!(
+        futures::executor::block_on(cold.process_audio_offline(
+            request(),
+            cold_asr.clone(),
+            OfflineAudioMode::EnglishSentencesV1,
+            101,
+        ))
+        .unwrap(),
+        result
+    );
+    let stored = cold.material(&result.material_id).unwrap().unwrap();
+    assert_eq!(stored.raw, raw);
+    assert_eq!(
+        stored.sentences[1].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert!(stored.sentences[1].words.is_empty());
+    assert_eq!(stored.sentences[0].words, raw.cues[0].words);
+    assert_eq!(stored.sentences[2].words, raw.cues[2].words);
+    assert_eq!(journal.raw_response(&task).unwrap().unwrap(), original_wire);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(cold_asr.calls.load(Ordering::SeqCst), 0);
+    drop(cold);
+    drop(journal);
+    std::fs::remove_dir_all(root).unwrap();
 }

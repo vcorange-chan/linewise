@@ -1,0 +1,61 @@
+{
+  "language": "en",
+  "runtime": {
+    "complete": true,
+    "cancelled_after_completion": false
+  },
+  "failed_projection": {
+    "version": 1,
+    "code": "invalid_segment_evidence",
+    "engine_segments": [
+      {
+        "index": 0,
+        "t0_10ms": 0,
+        "t1_10ms": 700,
+        "text_bytes_hex": "20536f2c206669782074686520726567697374726174696f6e20746f2069742c2072696768743f"
+      },
+      {
+        "index": 1,
+        "t0_10ms": 700,
+        "t1_10ms": 700,
+        "text_bytes_hex": "20536f2c206f6b61792e"
+      },
+      {
+        "index": 2,
+        "t0_10ms": 700,
+        "t1_10ms": 1200,
+        "text_bytes_hex": "2049207468696e6b2069742773206120676f6f642074696d6520746f2073746f702e"
+      },
+      {
+        "index": 3,
+        "t0_10ms": 1200,
+        "t1_10ms": 1500,
+        "text_bytes_hex": "20556d2c"
+      },
+      {
+        "index": 4,
+        "t0_10ms": 1500,
+        "t1_10ms": 1800,
+        "text_bytes_hex": "2077652068617665206120666577207175657374696f6e732e"
+      },
+      {
+        "index": 5,
+        "t0_10ms": 1800,
+        "t1_10ms": 2400,
+        "text_bytes_hex": "2049207468696e6b2069742773206120676f6f642074696d6520746f2073746f702e"
+      },
+      {
+        "index": 6,
+        "t0_10ms": 2400,
+        "t1_10ms": 2700,
+        "text_bytes_hex": "20556d2c"
+      },
+      {
+        "index": 7,
+        "t0_10ms": 2700,
+        "t1_10ms": 3000,
+        "text_bytes_hex": "20556d2c20776974682e2e2e"
+      }
+    ]
+  }
+}

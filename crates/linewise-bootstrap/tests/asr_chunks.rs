@@ -590,3 +590,324 @@ fn partial_is_ignored_and_a_wrong_execution_final_is_an_error_not_permission_to_
         .unwrap()
         .is_none());
 }
+
+fn failed_projection_response() -> serde_json::Value {
+    serde_json::from_slice(include_bytes!("common/failed_projection_response.json")).unwrap()
+}
+
+#[test]
+fn actual_saved_zero_width_segment_pending_reopens_and_preserves_all_raw_receipts() {
+    let fixture = Fixture::new();
+    let plan_id = fixture.plan.id().unwrap();
+    let mut wire = fixture.wire(0);
+    wire["response"] = failed_projection_response();
+    let raw = encode(wire);
+    let receipt = fixture
+        .stores
+        .asr_chunks
+        .preserve_raw(
+            &fixture.key,
+            &plan_id,
+            0,
+            &fixture.plan.window(0).unwrap(),
+            &raw,
+        )
+        .unwrap();
+    let key = fixture.key.clone();
+    let plan = fixture.plan.clone();
+    let path = fixture.path.clone();
+    drop(fixture);
+    let stores = linewise_storage::SqliteStores::open(&path).unwrap();
+    let coordinator = ChunkCoordinator::new(stores.asr_chunks.clone());
+    let mut state = coordinator.restore(&plan_id).unwrap();
+    let projected = coordinator
+        .accept_pending(&key, &mut state)
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.cursor().next_index, 1);
+    assert_eq!(projected.cues.len(), 6);
+    assert_eq!(
+        (
+            projected.cues[0].id,
+            projected.cues[0].start_ms,
+            projected.cues[0].end_ms
+        ),
+        (0, 0, 12000)
+    );
+    assert_eq!(
+        projected.cues[0].text,
+        " So, fix the registration to it, right? So, okay. I think it's a good time to stop."
+    );
+    assert!(projected.cues[0].words.is_empty());
+    assert_eq!(projected.cues[1].id, 3);
+    assert_eq!(
+        (projected.cues[1].start_ms, projected.cues[1].end_ms),
+        (12000, 15000)
+    );
+    assert_eq!(projected.cues[1].text, " Um,");
+    assert_eq!(projected.cues[5].id, 7);
+    for index in 1..3 {
+        let wire = json!({"version":2,"plan_id":plan_id,"execution":key,"window":plan.window(index).unwrap(),"complete":true,
+            "response":{"language":"en","segments":[{"start":0.0,"end":0.5,"text":"suffix","words":[]}]}});
+        coordinator
+            .preserve_and_accept(
+                &key,
+                &mut state,
+                &plan.window(index).unwrap(),
+                &encode(wire),
+            )
+            .unwrap();
+    }
+    let manifest = coordinator.finish(&key, &state).unwrap();
+    let decoded: serde_json::Value =
+        serde_json::from_slice(&coordinator.decode_manifest_json(&manifest).unwrap()).unwrap();
+    assert_eq!(
+        decoded["timing_degradations"],
+        json!([{"cue_id":0,"code":"asr.zero_width_segment_retained"}])
+    );
+    assert_eq!(decoded["cues"][6]["id"], json!(1u64 << 32));
+    assert_eq!(
+        stores.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap(),
+        (receipt.clone(), raw.clone())
+    );
+    let before = coordinator.decode_manifest_json(&manifest).unwrap();
+    drop(coordinator);
+    drop(stores);
+    let reopened = linewise_storage::SqliteStores::open(path).unwrap();
+    let after = ChunkCoordinator::new(reopened.asr_chunks.clone())
+        .decode_manifest_json(&manifest)
+        .unwrap();
+    assert_eq!(after, before);
+    assert_eq!(
+        reopened.asr_chunks.raw_chunk(&plan_id, 0).unwrap().unwrap(),
+        (receipt, raw)
+    );
+}
+
+#[test]
+fn failed_projection_only_repairs_zero_text_intervals_with_reliable_original_neighbours() {
+    for bad in [
+        "negative",
+        "overrun",
+        "overlap",
+        "reversed",
+        "wrong_index",
+        "invalid_utf8",
+        "invalid_hex",
+        "odd_hex",
+        "version",
+        "code",
+        "incomplete",
+        "language",
+        "mixed_schema",
+        "orphan_leading",
+        "orphan_trailing",
+        "no_zero",
+        "wrong_plan",
+        "wrong_execution",
+        "wrong_hash",
+    ] {
+        let fixture = Fixture::new();
+        let coordinator = fixture.coordinator();
+        let plan_id = fixture.plan.id().unwrap();
+        let mut state = coordinator.restore(&plan_id).unwrap();
+        let mut wire = fixture.wire(0);
+        wire["response"] = failed_projection_response();
+        let segments = &mut wire["response"]["failed_projection"]["engine_segments"];
+        match bad {
+            "negative" => segments[1]["t0_10ms"] = (-1).into(),
+            "overrun" => segments[7]["t1_10ms"] = 3001.into(),
+            "overlap" => segments[2]["t0_10ms"] = 699.into(),
+            "reversed" => segments[1]["t1_10ms"] = 699.into(),
+            "wrong_index" => segments[1]["index"] = 99.into(),
+            "invalid_utf8" => segments[1]["text_bytes_hex"] = "ff".into(),
+            "invalid_hex" => segments[1]["text_bytes_hex"] = "zz".into(),
+            "odd_hex" => segments[1]["text_bytes_hex"] = "123".into(),
+            "orphan_leading" => {
+                *segments = json!([
+                {"index":0,"t0_10ms":0,"t1_10ms":0,"text_bytes_hex":"61"},
+                {"index":1,"t0_10ms":10,"t1_10ms":20,"text_bytes_hex":"62"}])
+            }
+            "orphan_trailing" => {
+                *segments = json!([
+                {"index":0,"t0_10ms":0,"t1_10ms":10,"text_bytes_hex":"61"},
+                {"index":1,"t0_10ms":20,"t1_10ms":20,"text_bytes_hex":"62"}])
+            }
+            "no_zero" => {
+                let segments = segments.as_array_mut().unwrap();
+                segments.remove(1);
+                for (index, segment) in segments.iter_mut().enumerate() {
+                    segment["index"] = (index as u64).into();
+                }
+            }
+            "version" => wire["response"]["failed_projection"]["version"] = 2.into(),
+            "code" => wire["response"]["failed_projection"]["code"] = "other_failure".into(),
+            "incomplete" => wire["response"]["runtime"]["complete"] = false.into(),
+            "language" => wire["response"]["language"] = "zh".into(),
+            "mixed_schema" => wire["response"]["segments"] = json!([]),
+            "wrong_plan" => wire["plan_id"] = content_hash(b"other-plan").into(),
+            "wrong_execution" => wire["execution"]["generation"] = 999.into(),
+            "wrong_hash" => (),
+            _ => unreachable!(),
+        }
+        let raw = if bad == "wrong_hash" {
+            wire["response_sha256"] = "0".repeat(64).into();
+            serde_json::to_vec(&wire).unwrap()
+        } else {
+            encode(wire)
+        };
+        assert!(
+            coordinator
+                .preserve_and_accept(
+                    &fixture.key,
+                    &mut state,
+                    &fixture.plan.window(0).unwrap(),
+                    &raw
+                )
+                .is_err(),
+            "{bad}"
+        );
+        assert_eq!(state.cursor().next_index, 0, "{bad}");
+        let saved = fixture
+            .stores
+            .asr_chunks
+            .raw_chunk(&plan_id, 0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.1, raw, "{bad}");
+        assert!(
+            coordinator
+                .accept_pending(&fixture.key, &mut state)
+                .is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn connected_zero_width_groups_coalesce_and_degradation_ids_keep_the_chunk_offset() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let plan_id = fixture.plan.id().unwrap();
+    let mut state = coordinator.restore(&plan_id).unwrap();
+    let mut first = fixture.wire(0);
+    first["response"]["segments"] = json!([]);
+    coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(0).unwrap(),
+            &encode(first),
+        )
+        .unwrap();
+    let mut wire = fixture.wire(1);
+    wire["response"] = failed_projection_response();
+    wire["response"]["failed_projection"]["engine_segments"] = json!([
+        {"index":0,"t0_10ms":0,"t1_10ms":100,"text_bytes_hex":"61"},
+        {"index":1,"t0_10ms":100,"t1_10ms":100,"text_bytes_hex":"2062"},
+        {"index":2,"t0_10ms":100,"t1_10ms":200,"text_bytes_hex":"2063"},
+        {"index":3,"t0_10ms":200,"t1_10ms":200,"text_bytes_hex":"2064"},
+        {"index":4,"t0_10ms":200,"t1_10ms":300,"text_bytes_hex":"2065"},
+        {"index":5,"t0_10ms":300,"t1_10ms":400,"text_bytes_hex":"2066"}]);
+    let subtitle = coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(1).unwrap(),
+            &encode(wire),
+        )
+        .unwrap();
+    assert_eq!(subtitle.cues.len(), 2);
+    assert_eq!(subtitle.cues[0].text, "a b c d e");
+    assert_eq!(
+        (
+            subtitle.cues[0].id,
+            subtitle.cues[0].start_ms,
+            subtitle.cues[0].end_ms
+        ),
+        (1u64 << 32, 30000, 33000)
+    );
+    assert_eq!(subtitle.cues[1].id, (1u64 << 32) | 5);
+    coordinator
+        .preserve_and_accept(
+            &fixture.key,
+            &mut state,
+            &fixture.plan.window(2).unwrap(),
+            &encode(fixture.wire(2)),
+        )
+        .unwrap();
+    let manifest = coordinator.finish(&fixture.key, &state).unwrap();
+    let decoded: serde_json::Value =
+        serde_json::from_slice(&coordinator.decode_manifest_json(&manifest).unwrap()).unwrap();
+    assert_eq!(
+        decoded["timing_degradations"],
+        json!([{"cue_id":1u64<<32,"code":"asr.zero_width_segment_retained"}])
+    );
+}
+
+#[test]
+fn normal_manifest_decoding_preserves_historical_subtitle_json_bytes() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+    for index in 0..3 {
+        coordinator
+            .preserve_and_accept(
+                &fixture.key,
+                &mut state,
+                &fixture.plan.window(index).unwrap(),
+                &encode(fixture.wire(index)),
+            )
+            .unwrap();
+    }
+    let manifest = coordinator.finish(&fixture.key, &state).unwrap();
+    let old = serde_json::to_vec(&coordinator.decode_manifest(&manifest).unwrap()).unwrap();
+    assert_eq!(coordinator.decode_manifest_json(&manifest).unwrap(), old);
+    assert!(serde_json::from_slice::<serde_json::Value>(&old)
+        .unwrap()
+        .get("timing_degradations")
+        .is_none());
+}
+
+#[test]
+fn zero_width_punctuation_and_whitespace_keep_their_exact_bytes_in_the_same_reliable_coarse_range()
+{
+    for (hex, text) in [("2e2e2e", "..."), ("202009", "  \t")] {
+        let fixture = Fixture::new();
+        let coordinator = fixture.coordinator();
+        let mut state = coordinator.restore(&fixture.plan.id().unwrap()).unwrap();
+        let mut wire = fixture.wire(0);
+        wire["response"] = failed_projection_response();
+        wire["response"]["failed_projection"]["engine_segments"][1]["text_bytes_hex"] = hex.into();
+        let raw = encode(wire);
+        let projected = coordinator
+            .preserve_and_accept(
+                &fixture.key,
+                &mut state,
+                &fixture.plan.window(0).unwrap(),
+                &raw,
+            )
+            .unwrap();
+        assert_eq!(
+            projected.cues[0].text,
+            format!(
+                " So, fix the registration to it, right?{text} I think it's a good time to stop."
+            )
+        );
+        assert_eq!(
+            (projected.cues[0].start_ms, projected.cues[0].end_ms),
+            (0, 12000)
+        );
+        assert!(projected.cues[0].words.is_empty());
+        assert_eq!(
+            fixture
+                .stores
+                .asr_chunks
+                .raw_chunk(&fixture.plan.id().unwrap(), 0)
+                .unwrap()
+                .unwrap()
+                .1,
+            raw
+        );
+    }
+}

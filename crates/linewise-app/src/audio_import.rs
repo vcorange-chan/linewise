@@ -9,7 +9,7 @@ use linewise_core::{
 };
 use linewise_providers::transport::RawProvider;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
 /// 文件hash/长度由本地媒体组合根计算；不是UI猜测的时长/文件名去重。
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,7 +33,7 @@ pub struct LocalAsrRequest {
     pub source_hash: String,
     pub language: String,
 }
-const CONFIGURED_TEXT_AUDIO_POLICY: &str = "audio-configured-text-services-v1";
+const CONFIGURED_TEXT_AUDIO_POLICY: &str = "audio-configured-text-services-v2";
 
 /// Only the outer business identity includes the selected text registry.
 /// The original local-ASR request and its provider identity stay independent.
@@ -44,6 +44,46 @@ pub fn configured_text_audio_processing_identity(asr: &str, text: &str) -> Strin
     identity.push(0);
     identity.extend_from_slice(text.as_bytes());
     format!("{CONFIGURED_TEXT_AUDIO_POLICY}:{}", content_hash(&identity))
+}
+
+/// Trusted local decoder metadata stays outside the core subtitle wire schema.
+/// Original provider bytes are already durable before this private projection.
+#[derive(Deserialize)]
+struct LocalAsrProjection {
+    #[serde(flatten)]
+    subtitle: Subtitle,
+    #[serde(default)]
+    timing_degradations: Vec<LocalTimingDegradation>,
+}
+#[derive(Deserialize)]
+struct LocalTimingDegradation {
+    cue_id: u64,
+    code: String,
+}
+impl LocalAsrProjection {
+    fn degraded_ranges(&self) -> Result<Vec<Range<u64>>, AppError> {
+        self.timing_degradations
+            .iter()
+            .map(|item| {
+                if item.code != "asr.zero_width_segment_retained" {
+                    return Err(AppError::Invalid(
+                        "unrecognized local timing degradation".into(),
+                    ));
+                }
+                let cue = self
+                    .subtitle
+                    .cues
+                    .iter()
+                    .find(|cue| cue.id == item.cue_id)
+                    .ok_or_else(|| {
+                        AppError::Invalid(
+                            "local timing degradation references an absent cue".into(),
+                        )
+                    })?;
+                Ok(cue.start_ms..cue.end_ms)
+            })
+            .collect()
+    }
 }
 
 enum AudioTextExecution {
@@ -383,9 +423,11 @@ impl App {
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         // decoder只在executor完成原始响应事务与摘要校验后执行。
         self.check_cancelled()?;
-        let mut raw: Subtitle =
+        let projection: LocalAsrProjection =
             crate::local_provider::execute_local(&*self.stores.checkpoints, &*asr, &bytes).await?;
         self.check_cancelled()?;
+        let degraded_ranges = projection.degraded_ranges()?;
+        let mut raw = projection.subtitle;
         if raw.lang.split('-').next() != request.language.split('-').next() {
             return Err(AppError::Invalid(
                 "speech language does not match requested language".into(),
@@ -408,12 +450,25 @@ impl App {
         })?;
         let result = match execution {
             AudioTextExecution::Offline(execution) => {
-                self.store_offline_audio(material_hash, &fingerprint, raw, &request, execution)
-                    .await?
+                self.store_offline_audio(
+                    material_hash,
+                    &fingerprint,
+                    raw,
+                    &request,
+                    execution,
+                    degraded_ranges,
+                )
+                .await?
             }
             AudioTextExecution::Legacy | AudioTextExecution::ConfiguredTextServices => {
-                self.group_and_store(material_hash, &fingerprint, raw.clone(), raw)
-                    .await?
+                self.group_and_store_with_timing(
+                    material_hash,
+                    &fingerprint,
+                    raw.clone(),
+                    raw,
+                    degraded_ranges,
+                )
+                .await?
             }
         };
         complete(self, &result)?;

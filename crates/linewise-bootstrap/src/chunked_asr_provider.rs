@@ -10,7 +10,7 @@ use linewise_app::{audio_import::LocalAsrRequest, cancellation::CancellationToke
 use linewise_core::{
     asr_chunks::{AsrChunkPlan, AsrContextPolicy, FreshLocalDispatchProof},
     cachekey::content_hash,
-    native_stage::{NativeFileRef, NativeStageOperation, NativeStageRequest},
+    native_stage::{NativeFileRef, NativeStageOperation, NativeStageRequest, NativeStageState},
     ports::{AsrChunkRepo, NativeStageRepo, ProcessingQueueRepo},
     processing_queue::ProcessingJob,
 };
@@ -43,13 +43,20 @@ pub struct ChunkedAsrProvider {
     legacy: Arc<dyn RawProvider>,
     context: ChunkProviderContext,
 }
-/// Decode durable chunk evidence without touching the installed model or its
-/// platform bridge. The immutable journal owns the original recipe identity.
+/// The native journal retains its original request/execution owner. A complete
+/// result can be reused by another outer command only through the same logical
+/// ASR identity; an incomplete plan is never transferred to another job.
+pub(crate) struct ManifestDecodeContext<'a> {
+    pub chunks: &'a Arc<dyn AsrChunkRepo>,
+    pub stages: &'a Arc<dyn NativeStageRepo>,
+    pub current_request_id: &'a str,
+    pub provider_identity: &'a str,
+}
 pub(crate) fn decode_saved_manifest(
-    chunks: &Arc<dyn AsrChunkRepo>,
-    request_id: &str,
+    context: ManifestDecodeContext<'_>,
     request: &[u8],
     raw: &[u8],
+    verify_runtime: impl FnOnce(&AsrChunkPlan, bool) -> Result<(), String>,
 ) -> Result<Vec<u8>, String> {
     let response: ChunkManifestResponse =
         serde_json::from_slice(raw).map_err(|_| "invalid ASR manifest envelope")?;
@@ -58,22 +65,73 @@ pub(crate) fn decode_saved_manifest(
     }
     let input: LocalAsrRequest =
         serde_json::from_slice(request).map_err(|_| "invalid saved ASR request")?;
-    let saved = chunks
+    let saved = context
+        .chunks
         .journal(&response.manifest.plan_id)
         .map_err(|_| "ASR journal unavailable")?
         .ok_or("ASR journal missing")?;
     if input.operation != "transcribe_audio"
-        || saved.plan.request_id != request_id
         || saved.plan.source_pcm_hash != input.source_hash
         || saved.plan.language != input.language
+        || saved.manifest.as_ref() != Some(&response.manifest)
     {
-        return Err("ASR manifest request changed".into());
+        return Err("ASR manifest request or completion changed".into());
     }
-    let subtitle = ChunkCoordinator::new(chunks.clone())
-        .decode_manifest(&response.manifest)
-        .map_err(|_| "ASR manifest or raw chunks invalid")?;
-    serde_json::to_vec(&subtitle).map_err(|_| "ASR subtitle encoding failed".into())
+    let foreign = saved.plan.request_id != context.current_request_id;
+    if foreign {
+        let identities =
+            linewise_app::local_request_identity_candidates(context.provider_identity, request)
+                .map_err(|_| "invalid logical ASR request")?;
+        if !identities.iter().any(|(task, hash)| {
+            task == &saved.plan.parent_task_id && hash == &saved.plan.parent_request_hash
+        }) {
+            return Err("ASR manifest logical task changed".into());
+        }
+    }
+    verify_runtime(&saved.plan, foreign)?;
+    if foreign {
+        let original_stages = context
+            .stages
+            .list_for_job(&saved.plan.request_id)
+            .map_err(|_| "ASR original execution unavailable")?;
+        if original_stages.is_empty()
+            || original_stages
+                .iter()
+                .any(|s| s.state != NativeStageState::Stopped || s.stop.is_none())
+        {
+            return Err("ASR original execution exit remains unproven".into());
+        }
+        for index in 0..response.manifest.chunk_count {
+            let (receipt, _) = context
+                .chunks
+                .raw_chunk(&response.manifest.plan_id, index)
+                .map_err(|_| "ASR original raw unavailable")?
+                .ok_or("ASR original raw missing")?;
+            let original = original_stages
+                .iter()
+                .find(|s| s.key == receipt.execution)
+                .ok_or("ASR original receipt execution missing")?;
+            if original
+                .stop
+                .as_ref()
+                .is_none_or(|stop| stop.key != original.key)
+                || context
+                    .stages
+                    .execution_process(&original.key)
+                    .map_err(|_| "ASR original process binding unavailable")?
+                    .is_none()
+                || !matches!(&original.request.operation, NativeStageOperation::Transcribe {pcm,model,language}
+                    if pcm.sha256 == saved.plan.source_pcm_hash && model.sha256 == saved.plan.model_hash && language == &saved.plan.language)
+            {
+                return Err("ASR original execution differs from complete plan".into());
+            }
+        }
+    }
+    ChunkCoordinator::new(context.chunks.clone())
+        .decode_manifest_json(&response.manifest)
+        .map_err(|_| "ASR manifest or raw chunks invalid".into())
 }
+
 impl ChunkedAsrProvider {
     /// Zero IO. Keep the original provider identity and legacy response decoder
     /// so saved whole-task requests remain reachable under their old task IDs.
@@ -281,6 +339,22 @@ impl RawProvider for ChunkedAsrProvider {
     ) -> Option<Result<Vec<u8>, ProviderError>> {
         match self.context.chunks.journal_for_task(task) {
             Ok(None) => None,
+            Ok(Some(saved)) if saved.manifest.is_some() => {
+                let raw = match ChunkManifestResponse::encode(saved.manifest.unwrap()) {
+                    Ok(raw) => raw,
+                    Err(_) => return Some(Err(Self::ambiguous(task))),
+                };
+                Some(
+                    self.decode_response_for(request, &raw)
+                        .map(|_| raw)
+                        .map_err(|_| Self::ambiguous(task)),
+                )
+            }
+            Ok(Some(saved)) if saved.plan.request_id != self.context.job.command.request_id => {
+                Some(Err(Self::invalid(
+                    "ASR partial plan belongs to another job",
+                )))
+            }
             Ok(Some(_)) => Some(self.run(task, request, None)),
             Err(_) => Some(Err(Self::ambiguous(task))),
         }
@@ -293,31 +367,23 @@ impl RawProvider for ChunkedAsrProvider {
         if value.get("format").is_none() {
             return self.legacy.decode_response_for(request, raw);
         }
-        let response: ChunkManifestResponse =
-            serde_json::from_slice(raw).map_err(|_| "invalid ASR manifest envelope")?;
-        if response.format != ChunkManifestResponse::FORMAT {
-            return Err("unknown ASR response format".into());
-        }
-        let input: LocalAsrRequest =
-            serde_json::from_slice(request).map_err(|_| "invalid saved ASR request")?;
-        let saved = self
-            .context
-            .chunks
-            .journal(&response.manifest.plan_id)
-            .map_err(|_| "ASR journal unavailable")?
-            .ok_or("ASR journal missing")?;
-        if input.operation != "transcribe_audio"
-            || saved.plan.request_id != self.context.job.command.request_id
-            || saved.plan.source_pcm_hash != input.source_hash
-            || saved.plan.language != input.language
-            || saved.plan.model_hash != self.context.model.sha256
-            || saved.plan.engine_recipe_hash != self.context.engine_recipe_hash
-        {
-            return Err("ASR manifest request changed".into());
-        }
-        let subtitle = ChunkCoordinator::new(self.context.chunks.clone())
-            .decode_manifest(&response.manifest)
-            .map_err(|_| "ASR manifest or raw chunks invalid")?;
-        serde_json::to_vec(&subtitle).map_err(|_| "ASR subtitle encoding failed".into())
+        decode_saved_manifest(
+            ManifestDecodeContext {
+                chunks: &self.context.chunks,
+                stages: &self.context.stages,
+                current_request_id: &self.context.job.command.request_id,
+                provider_identity: self.legacy.identity(),
+            },
+            request,
+            raw,
+            |plan, _| {
+                if plan.model_hash != self.context.model.sha256
+                    || plan.engine_recipe_hash != self.context.engine_recipe_hash
+                {
+                    return Err("ASR manifest runtime changed".into());
+                }
+                Ok(())
+            },
+        )
     }
 }

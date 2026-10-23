@@ -14,7 +14,9 @@ use linewise_core::{
     Subtitle,
 };
 use linewise_media::speech::parse_whisper_response;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+#[path = "asr_projection.rs"]
+mod projection;
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -72,6 +74,21 @@ impl ChunkState {
 
 pub struct ChunkCoordinator {
     journal: Arc<dyn AsrChunkRepo>,
+}
+
+#[derive(Serialize)]
+struct TimingDegradation {
+    cue_id: u64,
+    code: String,
+}
+/// Derived transport only. The immutable raw journal remains the source of
+/// truth; a normal projection has precisely the historical Subtitle JSON.
+#[derive(Serialize)]
+struct ChunkProjection {
+    #[serde(flatten)]
+    subtitle: Subtitle,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    timing_degradations: Vec<TimingDegradation>,
 }
 
 /// One verified, atomically published final, never a partial or exit proof.
@@ -340,6 +357,17 @@ impl ChunkCoordinator {
     /// Decode only an already committed complete manifest. Whole-course text
     /// joins the existing Subtitle business path; audio/raw remain chunked.
     pub fn decode_manifest(&self, manifest: &AsrChunkManifest) -> Result<Subtitle, ChunkError> {
+        Ok(self.project_manifest(manifest)?.subtitle)
+    }
+
+    /// Existing shared ASR transport plus optional explicitly degraded cue IDs.
+    /// The extension is absent for normal results, preserving historical bytes.
+    pub fn decode_manifest_json(&self, manifest: &AsrChunkManifest) -> Result<Vec<u8>, ChunkError> {
+        serde_json::to_vec(&self.project_manifest(manifest)?)
+            .map_err(|_| ChunkError::Invalid("ASR subtitle encoding failed"))
+    }
+
+    fn project_manifest(&self, manifest: &AsrChunkManifest) -> Result<ChunkProjection, ChunkError> {
         let saved = self
             .journal
             .journal(&manifest.plan_id)?
@@ -360,17 +388,22 @@ impl ChunkCoordinator {
             lang: state.plan.language.clone(),
             cues: Vec::new(),
         };
+        let mut timing_degradations = Vec::new();
         for index in 0..state.cursor.next_index {
             let (receipt, raw) = self
                 .journal
                 .raw_chunk(&manifest.plan_id, index)?
                 .ok_or(ChunkError::Invalid("ASR manifest raw missing"))?;
-            let chunk = validate_wire(&state.plan, &receipt.execution, &receipt.window, &raw)?;
-            subtitle.cues.extend(chunk.cues);
+            let chunk = project_wire(&state.plan, &receipt.execution, &receipt.window, &raw)?;
+            subtitle.cues.extend(chunk.subtitle.cues);
+            timing_degradations.extend(chunk.timing_degradations);
         }
         linewise_core::validate_subtitle(&subtitle)
             .map_err(|_| ChunkError::Invalid("ASR manifest transcript invalid"))?;
-        Ok(subtitle)
+        Ok(ChunkProjection {
+            subtitle,
+            timing_degradations,
+        })
     }
 }
 
@@ -446,6 +479,15 @@ fn validate_wire(
     window: &AsrChunkWindow,
     raw: &[u8],
 ) -> Result<Subtitle, ChunkError> {
+    Ok(project_wire(plan, execution, window, raw)?.subtitle)
+}
+
+fn project_wire(
+    plan: &AsrChunkPlan,
+    execution: &NativeStageKey,
+    window: &AsrChunkWindow,
+    raw: &[u8],
+) -> Result<ChunkProjection, ChunkError> {
     let wire = parse_wire(plan, execution, window, raw)?;
     let value: serde_json::Value = serde_json::from_str(wire.response.get())
         .map_err(|_| ChunkError::Invalid("invalid Whisper JSON"))?;
@@ -458,50 +500,62 @@ fn validate_wire(
             "Whisper chunk reports an incomplete result",
         ));
     }
-    let seconds = (window.end_frame - window.start_frame) as f64 / f64::from(plan.sample_rate);
-    let raw_segments = value["segments"]
-        .as_array()
-        .ok_or(ChunkError::Invalid("missing ASR segments"))?;
-    let within_window = |item: &serde_json::Value| {
-        ["start", "end"].into_iter().all(|field| {
-            item[field]
-                .as_f64()
-                .is_some_and(|stamp| stamp.is_finite() && stamp >= 0.0 && stamp <= seconds)
-        })
+    let projected = if value.get("failed_projection").is_some() {
+        projection::project(wire.response.get().as_bytes(), window, plan.sample_rate)?
+    } else {
+        let seconds = (window.end_frame - window.start_frame) as f64 / f64::from(plan.sample_rate);
+        let raw_segments = value["segments"]
+            .as_array()
+            .ok_or(ChunkError::Invalid("missing ASR segments"))?;
+        let within_window = |item: &serde_json::Value| {
+            ["start", "end"].into_iter().all(|field| {
+                item[field]
+                    .as_f64()
+                    .is_some_and(|stamp| stamp.is_finite() && stamp >= 0.0 && stamp <= seconds)
+            })
+        };
+        // Check every original segment before projecting away decoder markers;
+        // an empty marker must not hide an exact-frame overrun through rounding.
+        if !raw_segments.iter().all(within_window) {
+            return Err(ChunkError::Invalid(
+                "ASR evidence exceeds exact chunk frames",
+            ));
+        }
+        let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
+            .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
+        let mut projected_cues = subtitle.cues.iter_mut().peekable();
+        for (index, segment) in raw_segments.iter().enumerate() {
+            let Some(cue) = projected_cues.peek_mut() else {
+                continue;
+            };
+            if cue.id != index as u64 {
+                continue;
+            }
+            // A formerly rejected frame-overrun word must not sneak through
+            // millisecond rounding. Drop this whole list, preserving the raw.
+            if !cue.words.is_empty()
+                && segment
+                    .get("words")
+                    .and_then(|words| words.as_array())
+                    .is_none_or(|words| !words.iter().all(within_window))
+            {
+                cue.words.clear();
+            }
+            projected_cues.next();
+        }
+        ChunkProjection {
+            subtitle,
+            timing_degradations: Vec::new(),
+        }
     };
-    // Check every original segment before projecting away decoder markers;
-    // an empty marker must not hide an exact-frame overrun through rounding.
-    if !raw_segments.iter().all(within_window) {
-        return Err(ChunkError::Invalid(
-            "ASR evidence exceeds exact chunk frames",
-        ));
-    }
-    let mut subtitle = parse_whisper_response(wire.response.get().as_bytes())
-        .map_err(|_| ChunkError::Invalid("invalid Whisper chunk evidence"))?;
+    let ChunkProjection {
+        mut subtitle,
+        mut timing_degradations,
+    } = projected;
     if subtitle.lang.split('-').next() != plan.language.split('-').next() {
         return Err(ChunkError::Invalid("ASR chunk language mismatch"));
     }
     subtitle.lang = plan.language.clone();
-    let mut projected_cues = subtitle.cues.iter_mut().peekable();
-    for (index, segment) in raw_segments.iter().enumerate() {
-        let Some(cue) = projected_cues.peek_mut() else {
-            continue;
-        };
-        if cue.id != index as u64 {
-            continue;
-        }
-        // A formerly rejected frame-overrun word must not sneak through
-        // millisecond rounding. Drop this whole list, preserving the raw.
-        if !cue.words.is_empty()
-            && segment
-                .get("words")
-                .and_then(|words| words.as_array())
-                .is_none_or(|words| !words.iter().all(within_window))
-        {
-            cue.words.clear();
-        }
-        projected_cues.next();
-    }
     let offset = ((u128::from(window.start_frame) * 1000 + u128::from(plan.sample_rate / 2))
         / u128::from(plan.sample_rate)) as u64;
     for cue in &mut subtitle.cues {
@@ -516,5 +570,11 @@ fn validate_wire(
             word.end_ms += offset;
         }
     }
-    Ok(subtitle)
+    for issue in &mut timing_degradations {
+        issue.cue_id |= window.index << 32;
+    }
+    Ok(ChunkProjection {
+        subtitle,
+        timing_degradations,
+    })
 }

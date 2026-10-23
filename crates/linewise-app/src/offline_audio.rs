@@ -10,7 +10,8 @@ use linewise_core::{
 use linewise_providers::transport::RawProvider;
 use std::{ops::Range, sync::Arc};
 
-pub const OFFLINE_NATIVE_CTC_RECIPE: &str = "offline-audio-native-ctc-boundaries-v2";
+pub const OFFLINE_AUDIO_CONTINUITY_RECIPE: &str = "offline-audio-v2";
+pub const OFFLINE_NATIVE_CTC_RECIPE: &str = "offline-audio-native-ctc-boundaries-v3";
 
 /// Trusted local adapters are supplied by the shared composition root. The CTC
 /// adapter is not called unless the sentence plan needs additional timing.
@@ -39,10 +40,10 @@ impl OfflineAudioMode {
         let mut bytes = self.recipe().as_bytes().to_vec();
         bytes.push(0);
         bytes.extend_from_slice(asr_identity.as_bytes());
-        format!("offline-audio-v1:{}", content_hash(&bytes))
+        format!("{OFFLINE_AUDIO_CONTINUITY_RECIPE}:{}", content_hash(&bytes))
     }
-    /// CTC policy changes the outer processing identity only. None retains the
-    /// exact historical identity; the ASR adapter/request identity never changes.
+    /// Continuity and CTC policies belong to the outer processing identity only.
+    /// None uses the current no-CTC policy; ASR request identity stays unchanged.
     pub fn processing_identity_with_alignment(
         self,
         asr_identity: &str,
@@ -76,16 +77,18 @@ impl OfflineAudioMode {
 pub(crate) enum SentenceStoragePolicy {
     LegacyResegment {
         report_segment: bool,
+        degraded_ranges: Vec<Range<u64>>,
     },
     PreserveEnglishSentencesV1 {
         report_segment: bool,
         degraded_sentences: Vec<usize>,
+        degraded_ranges: Vec<Range<u64>>,
     },
 }
 impl SentenceStoragePolicy {
     pub(crate) fn report_segment(&self) -> bool {
         match self {
-            Self::LegacyResegment { report_segment }
+            Self::LegacyResegment { report_segment, .. }
             | Self::PreserveEnglishSentencesV1 { report_segment, .. } => *report_segment,
         }
     }
@@ -504,63 +507,81 @@ impl App {
         raw: Subtitle,
         request: &crate::audio_import::ProcessAudioRequest,
         execution: OfflineAudioExecution,
+        degraded_ranges: Vec<Range<u64>>,
     ) -> Result<crate::contract::CommandResult, AppError> {
         self.check_cancelled()?;
         self.emit(crate::contract::Event::TaskStageChanged {
             stage: Stage::Segment,
             percent: 0,
         })?;
-        let (plan, report_segment, degraded_sentences) = match offline_sentence_readiness(&raw)? {
-            OfflineSentenceReadiness::Ready(plan) => (plan, true, vec![]),
-            OfflineSentenceReadiness::NeedsAlignment(need) => {
-                let alignment = execution
-                    .alignment
-                    .ok_or_else(|| ctc_required(need.cue_id))?;
-                let alignment =
-                    crate::cancellation::guard_provider(alignment, self.cancellation_token());
-                self.emit(crate::contract::Event::TaskStageChanged {
-                    stage: Stage::Segment,
-                    percent: 100,
-                })?;
-                self.emit(crate::contract::Event::TaskStageChanged {
-                    stage: Stage::Refill,
-                    percent: 0,
-                })?;
-                let bytes = serde_json::to_vec(&crate::text_import::LocalAlignmentRequest {
-                    operation: "align_text".into(),
-                    audio_path: request.audio_path.clone(),
-                    source_hash: request.source_hash.clone(),
-                    language: request.language.clone(),
-                    sentences: need.sentences.clone(),
-                })
-                .map_err(|error| AppError::Invalid(error.to_string()))?;
-                self.check_cancelled()?;
-                let reply: crate::text_import::TextAlignmentResponse =
-                    crate::local_provider::execute_local(
-                        &*self.stores.checkpoints,
-                        &*alignment,
-                        &bytes,
-                    )
-                    .await?;
-                self.check_cancelled()?;
-                let (plan, degraded) = if matches!(
-                    reply.status,
-                    crate::text_import::TextAlignmentStatus::Failed
-                        | crate::text_import::TextAlignmentStatus::Unsupported
-                ) && reply.subtitle.is_none()
-                    && reply.acoustic_boundaries.is_none()
-                {
-                    retained_whisper_plan(&raw)?
-                } else {
-                    (aligned_sentence_plan(reply, need, request)?, vec![])
-                };
-                self.emit(crate::contract::Event::TaskStageChanged {
-                    stage: Stage::Refill,
-                    percent: 100,
-                })?;
-                (plan, false, degraded)
+        let mut planning = raw.clone();
+        for cue in &mut planning.cues {
+            if degraded_ranges
+                .iter()
+                .any(|range| cue.start_ms < range.end && range.start < cue.end_ms)
+            {
+                cue.words.clear();
             }
-        };
+        }
+        let (plan, report_segment, degraded_sentences, repaired_timing) =
+            match offline_sentence_readiness(&planning)? {
+                OfflineSentenceReadiness::Ready(plan) => (plan, true, vec![], false),
+                OfflineSentenceReadiness::NeedsAlignment(_) if execution.alignment.is_none() => {
+                    // Missing optional CTC cannot veto independently evidenced
+                    // Whisper outer ranges. Uncertain internal cuts stay connected.
+                    let (plan, degraded) = retained_whisper_plan(&planning)?;
+                    (plan, true, degraded, false)
+                }
+                OfflineSentenceReadiness::NeedsAlignment(need) => {
+                    let alignment = execution
+                        .alignment
+                        .expect("alignment presence matched above");
+                    let alignment =
+                        crate::cancellation::guard_provider(alignment, self.cancellation_token());
+                    self.emit(crate::contract::Event::TaskStageChanged {
+                        stage: Stage::Segment,
+                        percent: 100,
+                    })?;
+                    self.emit(crate::contract::Event::TaskStageChanged {
+                        stage: Stage::Refill,
+                        percent: 0,
+                    })?;
+                    let bytes = serde_json::to_vec(&crate::text_import::LocalAlignmentRequest {
+                        operation: "align_text".into(),
+                        audio_path: request.audio_path.clone(),
+                        source_hash: request.source_hash.clone(),
+                        language: request.language.clone(),
+                        sentences: need.sentences.clone(),
+                    })
+                    .map_err(|error| AppError::Invalid(error.to_string()))?;
+                    self.check_cancelled()?;
+                    let reply: crate::text_import::TextAlignmentResponse =
+                        crate::local_provider::execute_local(
+                            &*self.stores.checkpoints,
+                            &*alignment,
+                            &bytes,
+                        )
+                        .await?;
+                    self.check_cancelled()?;
+                    let (plan, degraded, repaired) = if matches!(
+                        reply.status,
+                        crate::text_import::TextAlignmentStatus::Failed
+                            | crate::text_import::TextAlignmentStatus::Unsupported
+                    ) && reply.subtitle.is_none()
+                        && reply.acoustic_boundaries.is_none()
+                    {
+                        let (plan, degraded) = retained_whisper_plan(&planning)?;
+                        (plan, degraded, false)
+                    } else {
+                        (aligned_sentence_plan(reply, need, request)?, vec![], true)
+                    };
+                    self.emit(crate::contract::Event::TaskStageChanged {
+                        stage: Stage::Refill,
+                        percent: 100,
+                    })?;
+                    (plan, false, degraded, repaired)
+                }
+            };
         let grouping = SentenceGrouping {
             groups: (0..plan.linear.cues.len())
                 .map(|index| vec![index])
@@ -575,6 +596,13 @@ impl App {
             SentenceStoragePolicy::PreserveEnglishSentencesV1 {
                 report_segment,
                 degraded_sentences,
+                // Complete independently verified CTC may repair the source
+                // cue's internal timing; otherwise retain its coarse marker.
+                degraded_ranges: if repaired_timing {
+                    vec![]
+                } else {
+                    degraded_ranges
+                },
             },
         )
     }
