@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。
+
 - **2026-10-24 a7d2c85f正常两端候选已更新，自动工作收口，仍64/65（98.5%）。** 固定源码含09009aea播放错误分类修复及已通过的两端实际回归。Windows标准ZIP/setup构建210秒，实际68文件、15原生清单组件及FFI/AOT检查通过，FFI仍b8e、GPU worker仍e820、无用户Python依赖；Android标准双ABI APK增量64秒，签名/16KiB门通过，实际原生组件与b619逐字节不变，两ABI正常AOT均已更新。正常包没有安装或发布，master f236f34f及b619旧包不变，平板已恢复原78普通Main。无新增模型或供应商请求，最后人工试听私例仍未打开；句级/粗块试听留到用户方便时，未核定的词时间保持关闭，不冒充逐词通过。见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；下一任务仅validation/tasks/HANDOFF-TXT-V2-LISTEN.md，不重跑模型/SDK/全量回归。
 
 - **2026-10-24 播放误报修复及两端自动补检通过，仍64/65。** 固定09009aea：恢复性硬解日志仅作诊断，真实整文件退出仍失败，57项关联及真实缺失/损坏文件控制通过；Windows普通/扩展路径同源已归一。Android同MPEG4两条原生错误保留、软件回退后实际画面/声音时钟正常、onError为0、退出0，已保数据恢复原78普通Main。Windows四单元播放/EOF/第2句模式往返与冷重开两进程均0，暂停试听入口正常WM_CLOSE和完整native/workspace收尾0；全文/模型原件/基础表未变，无新增推理。旧隐藏窗口监督失败保留。正常两端候选将从本次收条提交后的固定源码更新，不改master或发布；自然TXT人工试听最后，词时间未核定。见validation/native-playback-failure-classification-20261024-01.json、validation/android-playback-failure-classification-20261024-01.json、validation/natural-txt-native-failure-regression-20261024-01.json及validation/natural-txt-listening-opening-close-20261024-01.json。

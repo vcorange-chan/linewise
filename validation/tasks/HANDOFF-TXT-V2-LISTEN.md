@@ -6,7 +6,7 @@
 
 - Windows英文、原文原声、无翻译。25秒真实课堂TXT已通过CTC→Silero→句界→保存→冷重开；5原句形成4播放单元，最后单元合并两句。
 - 09009aea播放器修复通过57关联控制、Android同MPEG4实机、Windows四单元和模式往返/冷重开、正常关窗；本轮未重跑模型或云请求。
-- 正常两端候选固定a7d2c85f；实际包摘要见 `D:/Projects/Linewise-integration-20261020/validation/native-v2-client-packages-a7d2c85f-20261024-01.json`。已发布master仍f236f34f，不合并、不发布、不覆盖安装。
+- 正常两端候选固定a7d2c85f；实际包摘要见 `D:/Projects/Linewise-integration-20261020/validation/native-v2-client-packages-a7d2c85f-20261024-01.json`。用户授权的新预发布geek-preview-20261024-a7d2c85f已公开，四个下载文件的服务器SHA-256均已核对。master仍f236f34f；接手者不合并、不再次发布、不覆盖安装。
 
 ## 用户方便后做什么
 
