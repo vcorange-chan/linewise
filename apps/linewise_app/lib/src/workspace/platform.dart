@@ -419,6 +419,11 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _write(PendingWrite request) async {
+    if (request.route == 'remove_course') {
+      return query({
+        'remove_course': {...request.payload, 'request_id': request.id},
+      });
+    }
     if (request.route == 'create_alignment_course') {
       return query({
         'queue_create_alignment_course': {
@@ -1051,6 +1056,9 @@ class MediaKitDevice implements PlaybackDevice {
     final audio = view['audio_path'] as String?;
     if (audio == null) {
       await _commands.pause(epoch);
+      // Release the actual native file, in the same serial/epoch boundary as
+      // pause. An older open/prepare cannot resume after this projection.
+      await _commands.run(epoch, () async => _player?.stop());
       _source = null;
       _audio = null;
       return;

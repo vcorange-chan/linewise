@@ -839,6 +839,161 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
+  Future<void> removeCourse(String id) {
+    if (!ready || _disposed || closing) return Future.value();
+    return run(() async {
+      PendingWrite? request;
+      // An explicit new deletion may follow a deliberate reimport. Completed
+      // receipts belong to their old operation; only unknown pending work is
+      // reused here. retry(oldRequest) still replays its exact saved receipt.
+      for (final previous in await outbox.pending()) {
+        if (previous.route == 'remove_course' &&
+            previous.payload['material_id'] == id) {
+          request = previous;
+          break;
+        }
+      }
+      final fresh = request == null;
+      request ??= await outbox.begin('remove_course', {
+        'material_id': id,
+        'now_ms': DateTime.now().millisecondsSinceEpoch,
+      });
+      await _dispatch(request, newCourseRemoval: fresh);
+    });
+  }
+
+  Future<void> _releaseCourseMedia(String id, {bool sharedPause = true}) async {
+    if (materialId != id) return;
+    await closeAlignmentAudition();
+    if (materialId != id) return;
+    if (sharedPause && playback != null) {
+      await playbackIntent({'pause': <String, dynamic>{}});
+      if (materialId != id) return;
+      if (playback?['playing'] != false) {
+        throw const NativePauseUnconfirmed();
+      }
+    }
+    _playbackEpoch++;
+    const detached = <String, dynamic>{'audio_path': null, 'playing': false};
+    await device?.apply(detached);
+    await onPlayback?.call(detached);
+  }
+
+  Future<dynamic> _dispatchCourseRemoval(
+    PendingWrite request, {
+    required bool fresh,
+  }) async {
+    final id = request.payload['material_id'] as String;
+    final current = course;
+    final previous = await outbox.completion(request);
+    if (fresh && previous == null) await _releaseCourseMedia(id);
+    final value =
+        previous?.result ?? await _calls.run(() => api.write(request));
+    if (value is! Map ||
+        value['effect'] != 'deleted_local' ||
+        value['request'] is! Map ||
+        value['request']['request_id'] != request.id ||
+        value['request']['material_id'] != id ||
+        value['request']['now_ms'] != request.payload['now_ms'] ||
+        value['replayed'] is! bool ||
+        value['retired_request_ids'] is! List ||
+        (value['retired_request_ids'] as List).any((id) => id is! String)) {
+      throw const FormatException('Invalid course removal receipt');
+    }
+    var cleanupPending =
+        (value['cleanup_pending'] as int? ?? 0) > 0 ||
+        value['cleanup_notice'] != null;
+    try {
+      await outbox.finish(request, result: value);
+    } on OutboxCleanupPending catch (error) {
+      _rememberCompletion(error.completion);
+      cleanupPending = true;
+    } on OutboxReceiptNotSaved catch (error) {
+      _rememberCompletion(error.completion);
+      cleanupPending = true;
+    }
+    final retired = (value['retired_request_ids'] as List)
+        .cast<String>()
+        .where((retiredId) => retiredId != request.id)
+        .toSet();
+    _queueEpoch++;
+    _queueProjection = null;
+    processingJobs = processingJobs
+        .where((job) => !retired.contains(job['request_id']))
+        .toList();
+    if (retired.contains(queueBlocker?['request_id'])) queueBlocker = null;
+    if (retired.contains(lastSubmittedJobId)) lastSubmittedJobId = null;
+    _notify();
+    for (final retiredId in retired) {
+      try {
+        if (!await _forgetTaskRecords(retiredId)) cleanupPending = true;
+      } catch (_) {
+        cleanupPending = true;
+      }
+    }
+    List<Map<String, dynamic>>? savedLibrary;
+    try {
+      savedLibrary = (await _query({'library': <String, dynamic>{}}) as List)
+          .cast<Map<String, dynamic>>();
+      library = savedLibrary;
+    } catch (_) {
+      cleanupPending = true;
+    }
+    final reimported = savedLibrary?.any((item) => item['material_id'] == id);
+    // A cached fresh receipt may describe an old deletion followed by a new
+    // import. Only the current library can disambiguate that recovered receipt.
+    final removeProjection =
+        reimported == false ||
+        (reimported == null &&
+            fresh &&
+            previous == null &&
+            value['replayed'] != true);
+    if (removeProjection) {
+      library = library.where((item) => item['material_id'] != id).toList();
+      _unsavedProgress.remove(id);
+      if (materialId == id && identical(course, current)) {
+        try {
+          if (!fresh || previous != null) {
+            // Recovered requests may already have removed shared playback.
+            // The null native projection itself confirms pause before stop.
+            await _releaseCourseMedia(id, sharedPause: false);
+          }
+          course = null;
+          playback = null;
+          score = null;
+        } catch (_) {
+          cleanupPending = true;
+        }
+      }
+      reviews = reviews.where((entry) => entry['material_id'] != id).toList();
+      if (reviewSummary['entries'] case final List entries) {
+        reviewSummary = {
+          ...reviewSummary,
+          'entries': entries
+              .where((entry) => entry is! Map || entry['material_id'] != id)
+              .toList(),
+        };
+      }
+    }
+    try {
+      await refresh();
+      if (queueProcessing) await refreshProcessing();
+    } catch (_) {
+      cleanupPending = true;
+    }
+    notice = reimported == true
+        ? '已确认此前的课程删除；重新导入的课程保留。'
+        : cleanupPending
+        ? '课程已删除，原文件保留；部分本机记录或临时文件待清理。'
+        : '课程及其学习记录已删除，原文件保留。';
+    final retainedFiles = value['retained_unowned_files'];
+    if (retainedFiles is int && retainedFiles > 0) {
+      notice = '$notice 另有 $retainedFiles 个外部或归属未确认的媒体文件保留。';
+    }
+    _notify();
+    return value;
+  }
+
   void _applyCourseName(String id, String displayName) {
     library = [
       for (final item in library)
@@ -1380,6 +1535,7 @@ class WorkspaceController extends ChangeNotifier {
         return;
       }
       final result = await _dispatch(request);
+      if (request.route == 'remove_course') return;
       if (request.receiptKind == WriteReceiptKind.queueAdmission) {
         await _accepted(result as Map);
         return;
@@ -1435,7 +1591,13 @@ class WorkspaceController extends ChangeNotifier {
     return _dispatch(request);
   }
 
-  Future<dynamic> _dispatch(PendingWrite request) async {
+  Future<dynamic> _dispatch(
+    PendingWrite request, {
+    bool newCourseRemoval = false,
+  }) async {
+    if (request.route == 'remove_course') {
+      return _dispatchCourseRemoval(request, fresh: newCourseRemoval);
+    }
     final previous = await outbox.completion(request);
     final result = previous == null
         ? await _calls.run(() => api.write(request))

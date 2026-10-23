@@ -58,6 +58,40 @@ class CourseLibrary extends StatelessWidget {
                   },
             icon: const Icon(Icons.edit_outlined),
           ),
+          IconButton(
+            key: ValueKey('delete-course-${item['material_id']}'),
+            tooltip: '删除课程',
+            onPressed: !available
+                ? null
+                : () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('删除课程？'),
+                        content: Text(
+                          '将删除「${item['display_name'] ?? '未命名课程'}」的课程内容、译文和学习/复习记录，并清理不再使用的应用内音频。原始文件和其他课程保留。',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('取消'),
+                          ),
+                          FilledButton(
+                            key: const ValueKey('confirm-delete-course'),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('删除课程'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true && context.mounted) {
+                      await workspace!.removeCourse(
+                        item['material_id'] as String,
+                      );
+                    }
+                  },
+            icon: const Icon(Icons.delete_outline),
+          ),
           const Icon(Icons.chevron_right),
         ],
       ),
