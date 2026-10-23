@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "diagnostic_tool_prepared_static_passed_actual_run_pending",
+  "source_base_commit": "fb6d89e5ce061a7a61bd15d114b294175a389329",
+  "created_utc": "2026-10-23T18:20:17.466058+00:00",
+  "entry": {
+    "path": "apps/linewise_app/tool/course_management_native_validation.dart",
+    "bytes": 33912,
+    "sha256": "9371904a6ac780a870d82f7eb26ef38bea18d93b556f9fbd767d567e6b042e0d"
+  },
+  "purpose": "Locate two original MPEG4 Could not open codec errors without changing production or error acceptance.",
+  "diagnostics": {
+    "native_log_callback": true,
+    "UTC_and_step_for_native_and_onError": true,
+    "playback_identity_only_no_subtitle_body_or_secrets": true,
+    "max_records": 2000,
+    "max_text_characters": 1048576,
+    "max_record_text": 8192,
+    "properties": [
+      "path",
+      "video-codec",
+      "audio-codec",
+      "hwdec-current",
+      "track-list",
+      "aid",
+      "vid",
+      "video-dec-params"
+    ],
+    "property_samples": "after course open and after real playback clock advancement",
+    "strict_error_gate_unchanged": true
+  },
+  "static": {
+    "format_exit": 0,
+    "strict_analysis": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/analyze.log",
+      "bytes": 73,
+      "sha256": "61625ca88cd05b971ee908b0ffd2381efc47e642dd6f6966d606d4f6a82598fa"
+    },
+    "actual_exit": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/analyze-exit.json",
+      "bytes": 68,
+      "sha256": "196e030c70e106fff71f8a9fffc441009106a78f96533f92574a98003c7caa89"
+    }
+  },
+  "planned_scope": "One original synthetic 3s MPEG4 private first flow; at most one H264 control if necessary. ARM64 debug increment only. Preserve all old roots/files/results and restore exact original normal main backup.",
+  "limitations": [
+    "No actual codec diagnosis is established by this preparation receipt.",
+    "No production file, released candidate, formal user DB/settings/credentials, model or external business API change.",
+    "Verbose native logging can affect timing; no millisecond or universal decoder claim."
+  ]
+}

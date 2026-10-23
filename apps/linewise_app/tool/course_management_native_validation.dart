@@ -534,6 +534,65 @@ Future<void> main() async {
     'model_inference_performed': false,
     'errors': <String>[],
   };
+  final diagnostics = <Map<String, dynamic>>[];
+  report['player_diagnostics'] = diagnostics;
+  var diagnosticStage = 'initialization';
+  var diagnosticBytes = 0;
+  WorkspaceController? diagnosticWorkspace;
+  void recordDiagnostic(String kind, Object? value) {
+    final text = '$value';
+    if (diagnostics.length >= 2000 || diagnosticBytes + text.length > 1048576) {
+      report['player_diagnostics_dropped'] =
+          (report['player_diagnostics_dropped'] as int? ?? 0) + 1;
+      return;
+    }
+    diagnosticBytes += text.length;
+    final playback = diagnosticWorkspace?.playback;
+    diagnostics.add({
+      'utc': DateTime.now().toUtc().toIso8601String(),
+      'stage': diagnosticStage,
+      'kind': kind,
+      'value': text.length > 8192 ? text.substring(0, 8192) : text,
+      'playback': {
+        for (final key in const [
+          'material_id',
+          'generation',
+          'sentence_id',
+          'position_ms',
+          'playing',
+          'source_path',
+          'audio_path',
+          'audio_track',
+          'seek_ms',
+        ])
+          if (playback?.containsKey(key) ?? false) key: playback![key],
+      },
+    });
+  }
+
+  void stage(String value) {
+    diagnosticStage = value;
+    recordDiagnostic('stage', value);
+  }
+
+  Future<void> samplePlayer(MediaKitDevice player) async {
+    for (final property in const [
+      'path',
+      'video-codec',
+      'audio-codec',
+      'hwdec-current',
+      'track-list',
+      'aid',
+      'vid',
+      'video-dec-params',
+    ]) {
+      recordDiagnostic(
+        'property:$property',
+        await player.readPlaybackProperty(property),
+      );
+    }
+  }
+
   proof[phase] = report;
   Future<void> io = Future.value();
   Future<void> save() {
@@ -614,9 +673,11 @@ Future<void> main() async {
     initialized = true;
     late WorkspaceController controller;
     final player = MediaKitDevice(
+      onNativeLog: (message) => recordDiagnostic('native', message),
       onEvent: (event) => controller.playbackEvent(event),
       onInvalidate: () => controller.invalidateDevicePlayback(),
       onError: (error) {
+        recordDiagnostic('onError', error);
         (report['errors'] as List).add('Actual MediaKit: $error');
         unawaited(save());
         controller.playbackFailure(error);
@@ -639,6 +700,7 @@ Future<void> main() async {
           throw StateError('No credential publication in this proof'),
     );
     workspace = controller;
+    diagnosticWorkspace = controller;
     final nav = ShellNav()..selectRoot(ShellPageId.courses);
     final capture = GlobalKey();
     runApp(
@@ -652,6 +714,7 @@ Future<void> main() async {
       ),
     );
     mounted = true;
+    stage('controller.start');
     await controller.start();
     await controller.refresh();
     _check(
@@ -685,6 +748,7 @@ Future<void> main() async {
           file.path: await _sha(file),
       };
       report['source_hashes_before'] = sourceHashes;
+      stage('create retained subtitle course');
       final otherId = await _createCourse(controller, other);
       final otherCourse = Map<String, dynamic>.from(
         await nativeApi.query({
@@ -692,16 +756,20 @@ Future<void> main() async {
         }) as Map,
       );
       report['retained_course'] = otherCourse;
+      stage('create paired subtitle and video course');
       final targetId = await _createCourse(controller, subtitle, video: video);
       report['deleted_material_id'] = targetId;
       report['paired_job_request_id'] = controller.lastSubmittedJobId;
       await controller.refresh();
       await frame();
+      stage('open course from library');
       await _invoke(capture, ValueKey('course-$targetId'));
       await _until(
         () async => !controller.busy && controller.materialId == targetId,
         'Actual library course opening did not complete',
       );
+      await samplePlayer(player);
+      stage('persist learning');
       final audio = File(
         await File(controller.playback!['audio_path'] as String)
             .resolveSymbolicLinks(),
@@ -745,6 +813,7 @@ Future<void> main() async {
       report['target_learning_existed'] = true;
       nav.selectRoot(ShellPageId.study);
       await frame();
+      stage('actual play button');
       await invokeActualButton(capture, const ValueKey('play-pause'));
       await frame();
       int? firstClock, laterClock;
@@ -770,12 +839,14 @@ Future<void> main() async {
         width != null && width > 0 && height != null && height > 0,
         'Actual source video stream was not initialized',
       );
+      await samplePlayer(player);
       report['actual_playback'] = {
         'audio_clock_ms': [firstClock, laterClock],
         'video_width': width,
         'video_height': height,
         'source_path': controller.playback!['source_path'],
       };
+      stage('delete course from library');
       nav.selectRoot(ShellPageId.courses);
       await frame();
       await _invoke(capture, ValueKey('delete-course-$targetId'));
@@ -884,6 +955,7 @@ Future<void> main() async {
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');
   } finally {
+    stage('finally close');
     try {
       if (workspace != null) {
         if (mounted && Platform.isWindows) {
