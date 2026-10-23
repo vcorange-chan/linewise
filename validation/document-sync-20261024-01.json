@@ -8,5 +8,12 @@
   "second_check": "target/document-drift-20261024-02/execution.json",
   "second_actual_exit": 0,
   "checked_pairs": 23,
-  "limit": "Heading/ADR/stale-token/orphan checks, not full content equivalence"
+  "limit": "Heading/ADR/stale-token/orphan checks, not full content equivalence",
+  "final_html_structure_correction": {
+    "removed_duplicate_rows": 7,
+    "correct_table_rows": 1,
+    "actual_exit": 0,
+    "check": "target/document-drift-20261024-03/execution.json",
+    "cause": "Root editor inserted the same row at every tbody end; corrected before final handoff"
+  }
 }

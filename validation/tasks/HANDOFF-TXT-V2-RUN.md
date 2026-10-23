@@ -10,7 +10,7 @@
 - workspace行为复用target/integrated-v2-rust-20261024-03（仅3过期schema夹具失败）+04（修后49/49、workspace/all-targets Clippy0），不重跑全套。全仓fmt历史差异保留，本批受影响Rust单独格式0。
 - Flutter106案例及11文件strict0；导航修复新增6案例，同文件14项通过。两入口稳定key保住异步context，真实离页的迟到回执仍不能拉回用户。
 - GUI case01/02/03导航失败及04旧time-pos字符串恒等工具误判保留。现工具450ms窗观察暂停/EOF/句范围，原始时钟仅诊断，无新精度门槛。
-- 剩余自动工作：Android管理真实验证、恢复普通main；新正常Windows ZIP/setup与Android APK构建/验包。明确派发后才执行，禁止合master/发布/操作正式用户库/请求人工试听。
-- 自动完成和新包就绪后再人工试听；#33未完成，句级可用不冒充逐词已验。
+- 本轮自动工作已完成：Android H264管理两进程验收及原78普通main恢复；b61994be正常Windows ZIP/setup与双ABI Android APK已构建验包。只读validation/native-v2-client-packages-b61994be-20261024-01.json与validation/course-removal-android-native-20261024-01.json。产物在target/geek-release，未安装/发布，勿从可变build目录交付。原MPEG4合成样本解码失败保留，不称所有编码可用。
+- 接下来仅在用户方便时安排自然TXT人工试听；#33未完成，句级可用不冒充逐词已验。无新模块任务不得重做推理/构建，不合master、不发布、不操作正式用户库。包源码固定b61994be；随后仅文档/收条收尾，不需因此重编。
 
 同类短样本单模型串行、监测内存、不并行重构建，低内存直接实测；周剩余低于20%停止并交接。

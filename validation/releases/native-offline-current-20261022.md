@@ -1,5 +1,7 @@
 # 2026-10-24 当前增量状态
 
+- **2026-10-24 本轮自动验收及b61994be正常两端候选已完成，仍64/65。** Windows ZIP/setup与Android双ABI APK标准构建、实际文件/组件摘要、正常主入口及签名/16KiB检查通过；Windows FFI同已通过自然TXT GUI的b8e、GPU worker未重编、不依赖用户Python。Android私例H264两进程实际退出0，课程/学习删除、不再共用raw/clean/视频副本消失、原文件和另一课保留、冷重开不复活，随后已保数据恢复原78普通main。原MPEG4合成样本两条解码错保留，H264对照通过不代表全部编码支持。新正常候选未安装/发布，master不变；剩余自然TXT人工试听按用户要求最后，词时间未核定。见validation/native-v2-client-packages-b61994be-20261024-01.json与validation/course-removal-android-native-20261024-01.json。
+
 - **2026-10-24 自然TXT句级完整链自动验收通过，累计64/65=98.5%。** 真实CTC/Silero已保存的316字课堂稿，在实际Windows Shell/FFI/MediaKit中打开全文与四个播放单元（5原句、1合并粗块）；每个单元时钟推进、原生EOF及共享/原生暂停一致，第2句连续→暂停→逐句→直接播放无需换句，冷重开全文/覆盖不变。两个OS进程均实际退出0，SQLite完整性/业务基础计数/原始模型产物不变，无新增推理。关闭#21；#33的自然TXT人工试听仍按用户要求放最后，逐词时间未核定，不冒充逐词高亮通过。课程列表异步导航已修复，两入口稳定key和14项相关回归通过；旧工具时钟字符串相等误判及前轮失败保留。新正常两端包及Android管理实测仍在进行，不改已发布master。见validation/natural-txt-v2-gui-runtime-20261024-01.json与validation/course-library-context-navigation-20261024-01.json。
 以下保留此前候选/验收历史，旧候选不能代替当前源码。
 

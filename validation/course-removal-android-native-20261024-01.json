@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "status": "passed_private_android_first_and_cold_reopen_normal_main_restored",
+  "source_commit": "b61994bee63b06df35c9366d1112b4f88ed5ef86",
+  "scope": "Actual Android ARM64 debug developer entry using real Shell/FFI/shared queue/MediaKit with isolated private root, synthetic 3s H264/AAC and process-owned loopback text service. Not default-main business acceptance, human listening, model or external service testing.",
+  "device": {
+    "serial": "R5GL112SCMN",
+    "model": "SM-X520",
+    "package": "dev.linewise.linewise_app"
+  },
+  "build": {
+    "actual_owner_exit": 0,
+    "actual_flutter_exit": 0,
+    "result": {
+      "path": "target/android-course-management-20261024-01/build-02/build-result.json",
+      "bytes": 568,
+      "sha256": "196cfb1daf2364447d3f113defe936af1a40a8e01759bbf7638d6a7650b0ebde"
+    },
+    "start": {
+      "path": "target/android-course-management-20261024-01/build-02/build-start.json",
+      "bytes": 2595,
+      "sha256": "8d60807da16da0471c719b2f8087277a3deb7fe4b074ad16da05522fa9231a1f"
+    },
+    "log": {
+      "path": "target/android-course-management-20261024-01/build-02/build-01.log",
+      "bytes": 2019,
+      "sha256": "3342a22d94f69ad43897bdfd2a4a896f970b0f35fb11e8355b591ef15baca6c1"
+    },
+    "apk": {
+      "path": "target/android-course-management-20261024-01/build-02/course-management-b61994b-arm64-debug.apk",
+      "bytes": 150164026,
+      "sha256": "d0374db55f3c3e43fdbd09c6e8e63cd9dc01243962be738a7c06afd58c9a37de"
+    },
+    "mode": "ARM64-only debug developer entry; no release/AOT/dual-ABI/distribution identity claim",
+    "source_and_preserved_artifacts_unchanged": true
+  },
+  "runs": {
+    "first": {
+      "pid": 9935,
+      "birth_start_tick": "135372506",
+      "actual_host_exit": 0,
+      "activity_start": "COLD Status: ok",
+      "PID_observed_gone": true,
+      "OS_exit_info": [
+        "ApplicationExitInfo #0:\r\n          timestamp=2026-10-24 04:00:34.800 pid=9935 realUid=10316 packageUid=10316 definingUid=10316 user=0\r\n          process=dev.linewise.linewise_app reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0\r\n          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null\r\n        "
+      ],
+      "execution": {
+        "path": "target/android-course-management-20261024-01/attempt-05/first-execution.json",
+        "bytes": 18061,
+        "sha256": "d837233b7a24e2b9e3d067c3c03de583bf7c99372d62c4c54416adfb95f6a1e8"
+      },
+      "proof": {
+        "path": "target/android-course-management-20261024-01/attempt-05/first-proof.json",
+        "bytes": 17009,
+        "sha256": "cd525c23efac0e674ae5ae30447ce8a6fa209672277942c034b98b6caf20f4f5"
+      },
+      "log": {
+        "path": "target/android-course-management-20261024-01/attempt-05/first-target-logcat.log",
+        "bytes": 53629,
+        "sha256": "6be748df698682c938ae1ade7ab0c975a0ecfc202f90aef7645f58528c4eba5a"
+      },
+      "closed_private_archive": {
+        "path": "target/android-course-management-20261024-01/attempt-05/first-private-root.tar",
+        "bytes": 446976,
+        "sha256": "78921693f46e336de9b6cab49116b8ece5dc8ffa27af6ace892e33d912dd3cd5"
+      }
+    },
+    "reopen": {
+      "pid": 10299,
+      "birth_start_tick": "135374757",
+      "actual_host_exit": 0,
+      "PID_observed_gone": true,
+      "OS_exit_info": [
+        "ApplicationExitInfo #0:\r\n          timestamp=2026-10-24 04:00:52.047 pid=10299 realUid=10316 packageUid=10316 definingUid=10316 user=0\r\n          process=dev.linewise.linewise_app reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0\r\n          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null\r\n        "
+      ],
+      "execution": {
+        "path": "target/android-course-management-20261024-01/attempt-05/reopen-execution.json",
+        "bytes": 2462,
+        "sha256": "5653c6358e3ec31a825b1ee4441f26bfb33681f93fa072141cdfccb2b414b9d1"
+      },
+      "proof": {
+        "path": "target/android-course-management-20261024-01/attempt-05/reopen-proof.json",
+        "bytes": 18282,
+        "sha256": "1b66415d4a77c0d6201c6c5b73966fdedf2a04ee006b7cc26ede7d5943452ac9"
+      },
+      "log": {
+        "path": "target/android-course-management-20261024-01/attempt-05/reopen-target-logcat.log",
+        "bytes": 460,
+        "sha256": "4b6b7fb4050a3616edc008428f77936a541e1d2568bd08eaaaf2ebb10e924559"
+      },
+      "closed_private_archive": {
+        "path": "target/android-course-management-20261024-01/attempt-05/reopen-private-root.tar",
+        "bytes": 448000,
+        "sha256": "f8cf032948cbecfedbd8b5703bd6d3c81fcd5846f76775f90e0bd6fa330ddb4c"
+      }
+    }
+  },
+  "observed": {
+    "actual_playback": {
+      "audio_clock_ms": [
+        196,
+        237
+      ],
+      "video_width": 320,
+      "video_height": 240,
+      "source_path": "/data/data/dev.linewise.linewise_app/files/target/course-management-native-android-4341120-01/linewise.sqlite.inputs/01a169eb-e263-78d2-afd7-c044ec838794/media/a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792778429481451881/source.mp4"
+    },
+    "remove_receipt": {
+      "cleanup_pending": 0,
+      "effect": "deleted_local",
+      "replayed": false,
+      "request": {
+        "material_id": "8486d8cb636dc0368ea6d3611de1f603e0ea4fe6764e3303c7fc161f3af8588a",
+        "now_ms": 1792778433236,
+        "request_id": "01a169eb-f358-77c1-8ef7-801222424729"
+      },
+      "retained_shared_evidence": true,
+      "retained_unowned_files": 0,
+      "retired_request_ids": [
+        "01a169eb-e263-78d2-afd7-c044ec838794",
+        "01a169eb-eb04-720c-8281-96eb70fede64",
+        "01a169eb-eba1-77b5-a4bc-3c5fd2a41a81",
+        "01a169eb-ee9a-7006-abf9-ede160aeb866",
+        "01a169eb-f279-701c-b712-fa371c24ed62",
+        "01a169eb-f3c5-7c1e-a70a-b26448574b39"
+      ]
+    },
+    "owned_media_after": [
+      {
+        "path": "/data/data/dev.linewise.linewise_app/files/target/course-management-native-android-4341120-01/linewise.sqlite.inputs/01a169eb-e263-78d2-afd7-c044ec838794/media/a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792778429443764069/raw.wav",
+        "exists": false
+      },
+      {
+        "path": "/data/data/dev.linewise.linewise_app/files/target/course-management-native-android-4341120-01/linewise.sqlite.inputs/01a169eb-e263-78d2-afd7-c044ec838794/media/a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792778429443764069/clean.wav",
+        "exists": false
+      },
+      {
+        "path": "/data/data/dev.linewise.linewise_app/files/target/course-management-native-android-4341120-01/linewise.sqlite.inputs/01a169eb-e263-78d2-afd7-c044ec838794/media/a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792778429481451881/source.mp4",
+        "exists": false
+      }
+    ],
+    "remaining_local_requests_for_deleted_course": [],
+    "original_sources_sha256_unchanged": true,
+    "retained_independent_course_asserted_unchanged": true,
+    "cold_reopen_no_resurrection": true,
+    "fixture_grouping_requests_first": 2,
+    "fixture_requests_reopen": 0,
+    "additional_fixture_requests_reopen": 0,
+    "native_close_completed_both": true,
+    "workspace_close_both": [
+      "completed",
+      "completed"
+    ],
+    "close_boundary": "explicit actual WorkspaceController.close on Android, then native close and two EXIT_SELF status0 OS records; not Window close/didRequestAppExit verification",
+    "external_requests": 0,
+    "external_request_basis": "only exact process-owned loopback endpoint configured; not a system network capture",
+    "model_inference": false,
+    "human_listening": false
+  },
+  "unique_h264_control": {
+    "host_preparation": {
+      "path": "target/android-course-management-20261024-01/h264-control-01/device-fixture-preparation.json",
+      "bytes": 4322,
+      "sha256": "4fb18d289edd6c37b9056587995df7ed100ad50c184c346ec116e0849c7e3bf3"
+    },
+    "transcode_log": {
+      "path": "target/android-course-management-20261024-01/h264-control-01/transcode.log",
+      "bytes": 6593,
+      "sha256": "f2b625c8d934d371e4be36854e26e59db4e8cbd979749b1cdafd1efce209989f"
+    },
+    "probe": {
+      "path": "target/android-course-management-20261024-01/h264-control-01/ffprobe.json",
+      "bytes": 3943,
+      "sha256": "264d9e2a5d44620ef6b85a7e00f974767e5473429b288eb980c721fb0af229df"
+    },
+    "fixture": {
+      "path": "target/android-course-management-20261024-01/h264-control-01/video-clock-3s-h264.mp4",
+      "bytes": 59785,
+      "sha256": "2ba3a89bf5a5d3739d45a1c3a440140e5ebf65d2ae887ad3b62fadeeed5dafc9"
+    },
+    "original_mpeg4": {
+      "path": "target/course-management-fixture-20261024-01/video-clock-3s.mp4",
+      "bytes": 104820,
+      "sha256": "a6bbd77f84bf10c78d83b67fab115c8fb170b313466a269e563208f713cf0822"
+    },
+    "note": "Only H264/AAC control passed; original MPEG4 attempt remains failed. Does not establish universal codec compatibility or exact cause of both original onError events."
+  },
+  "history": {
+    "initial_build_owner_exit": 3,
+    "initial_build_flutter_exit": 0,
+    "initial_build_sourceguard_drift": "Only unrelated Windows natural_txt tool/validation commits; preserved as original owner3, not rewritten. Final build02 has exact clean fixed source.",
+    "initial_build": {
+      "path": "target/android-course-management-20261024-01/build-result.json",
+      "bytes": 559,
+      "sha256": "d1eabde56e53c66daefe03917f4f3c8d2a81b1e3076e92fcffcf9b7175fc3e29"
+    },
+    "binary_stdin_transfer_failure_preserved": {
+      "path": "target/android-course-management-20261024-01/failed-transfer-analysis.json",
+      "bytes": 668,
+      "sha256": "756a7eab03cede27e45a03fff49cbaf20eefec455d996b8b988a4dcb803b35c5"
+    },
+    "launch_attempt01": {
+      "path": "target/android-course-management-20261024-01/first-execution.json",
+      "bytes": 653,
+      "sha256": "65be297089c554561fbe804492de5733ef3881f6037f45f11d51d938854925c1"
+    },
+    "launch_attempt02": {
+      "path": "target/android-course-management-20261024-01/attempt-02/first-execution.json",
+      "bytes": 677,
+      "sha256": "0774f8fc40d084152a6eb4c739e716dc4c290a1b5d012bc95a4b639c692992e5"
+    },
+    "before_runtime_guard_failure_attempt03": {
+      "path": "target/android-course-management-20261024-01/attempt-03/first-execution.json",
+      "bytes": 694,
+      "sha256": "9842245887deb7b088f0c78254bf24397f7dda4551fe5be33586f3f34287ad22"
+    },
+    "owned_failed_process_cleanup": {
+      "path": "target/android-course-management-20261024-01/failed-private-process-cleanup.json",
+      "bytes": 109200,
+      "sha256": "f290080fd062cf2e5d57d6cbb75e62505434d4ee4388589b9cd9675f34825f97"
+    },
+    "mpeg4_attempt04": {
+      "path": "target/android-course-management-20261024-01/attempt-04/first-execution.json",
+      "bytes": 18066,
+      "sha256": "6c66e594139f6a9fbe61905901da3d4859c0297c1ab0a9464845f62a2347ca54"
+    },
+    "mpeg4_closed_archive": {
+      "path": "target/android-course-management-20261024-01/attempt-04/closed-private-root.tar",
+      "bytes": 447488,
+      "sha256": "79861211154f0dbcbbd9cae21ce2adc5aeca89def937c716203fc0bf95ede596"
+    },
+    "mpeg4_errors": [
+      "Actual MediaKit: Could not open codec.",
+      "Actual MediaKit: Could not open codec.",
+      "Bad state: Actual Flutter/player errors were observed\n#0      _check (file:///D:/Projects/Linewise-integration-20261020/apps/linewise_app/tool/course_management_native_validation.dart:47:19)\n#1      main (file:///D:/Projects/Linewise-integration-20261020/apps/linewise_app/tool/course_management_native_validation.dart:879:5)\n<asynchronous suspension>\n"
+    ]
+  },
+  "limitations": [
+    "No formal user SQLite/settings/secure credentials opened; no clear-data/uninstall/security-permission operations.",
+    "Original media/subtitle fixtures and independent course remain; only the private target course and its unshared owned media were deleted.",
+    "Private root uses synthetic controlled subtitles/HTTP; no new TXT inference/ASR/API/vendor validation.",
+    "A passing private developer tool does not establish normal-main release acceptance or human listening."
+  ],
+  "restoration": {
+    "actual_host_exit": 0,
+    "package_install": "adb install -r only; no clear-data/uninstall",
+    "installed_original_normal_apk_sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+    "normal_main_pid": 10662,
+    "default_ready_visible": true,
+    "normal_navigation_visible": {
+      "课程": true,
+      "导入": true,
+      "设置": true,
+      "进度": true
+    },
+    "developer_autorun_markers_seen": false,
+    "evidence": {
+      "path": "target/android-course-management-20261024-01/normal-main-restoration.json",
+      "bytes": 46004,
+      "sha256": "773fc810cf1a3d4ee12b2428dc8a3417831d8370a781ebfe152f811934939fb2"
+    },
+    "public_ui": {
+      "path": "target/android-course-management-20261024-01/restored-main-ui.xml",
+      "bytes": 17379,
+      "sha256": "eeb0159b9f980fd799b4f7a21e803d9c3b882fc05c5257a35989da2ff6e43078"
+    },
+    "target_logcat": {
+      "path": "target/android-course-management-20261024-01/restored-main-target-logcat.log",
+      "bytes": 17325,
+      "sha256": "dc85c9970def91bbb3425420d255447c75535975cf15db5deebab45a2f0d10ca"
+    },
+    "note": "Restored original 78c4d861 normal main backup, not newly built b619 normal candidate; no formal DB/settings opened or business accepted."
+  },
+  "finished_utc": "2026-10-23T18:02:43.439228+00:00"
+}
