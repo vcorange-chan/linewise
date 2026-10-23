@@ -60,6 +60,21 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    /// Permanent deletion receipt is checked before touching today's course/files.
+    fn course_removal(
+        &self,
+        _request: &crate::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<Option<crate::course_deletion::CourseRemovalOutcome>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Atomically remove this local course and its own learning data. File IO is
+    /// deferred to the existing exact-file cleanup manifest, never a directory wipe.
+    fn remove_my_course(
+        &self,
+        _mutation: &crate::course_deletion::CourseRemovalMutation,
+    ) -> Result<crate::course_deletion::CourseRemovalOutcome, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn display_name(&self, _id: &str) -> Result<Option<String>, StorageError> {
         Ok(None)
     }

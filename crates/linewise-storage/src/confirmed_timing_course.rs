@@ -22,6 +22,7 @@ fn replay(
     request: &linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
     fingerprint: &str,
 ) -> Result<Option<Vec<u8>>, StorageError> {
+    super::job_purge::assert_not_deleted(connection, &request.request_id)?;
     let row: Option<ProcessingReceipt> = connection
         .query_row(
             "SELECT fingerprint,context_hash,result FROM processing_commands WHERE request_id=?1",

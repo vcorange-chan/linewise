@@ -13,6 +13,8 @@ use std::{
 mod asr_chunks;
 #[path = "confirmed_timing_course.rs"]
 mod confirmed_timing_course;
+#[path = "course_deletion.rs"]
+mod course_deletion;
 #[path = "dispatch_audit.rs"]
 mod dispatch_audit;
 #[path = "display_metadata.rs"]
@@ -472,6 +474,19 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn course_removal(
+        &self,
+        request: &linewise_core::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<Option<linewise_core::course_deletion::CourseRemovalOutcome>, StorageError> {
+        let connection = self.lock()?;
+        course_deletion::replay(&connection, request)
+    }
+    fn remove_my_course(
+        &self,
+        mutation: &linewise_core::course_deletion::CourseRemovalMutation,
+    ) -> Result<linewise_core::course_deletion::CourseRemovalOutcome, StorageError> {
+        course_deletion::remove(self, mutation)
+    }
     fn display_name(&self, id: &str) -> Result<Option<String>, StorageError> {
         display_metadata::course_name(&*self.lock()?, id)
     }

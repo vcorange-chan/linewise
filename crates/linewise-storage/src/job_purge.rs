@@ -62,7 +62,7 @@ fn own_candidate(path: &str, root: &Path, set: &mut BTreeMap<String, String>) {
             .or_insert_with(|| root.to_string_lossy().into_owned());
     }
 }
-fn plan(connection: &Connection, key: &str) -> Result<JobPurgePlan, StorageError> {
+pub(super) fn plan(connection: &Connection, key: &str) -> Result<JobPurgePlan, StorageError> {
     let mut query = connection
         .prepare("SELECT path,owned_root FROM job_purge_cleanup WHERE request_id=?1 ORDER BY path")
         .map_err(io)?;
@@ -94,8 +94,18 @@ pub(super) fn purge(
     let tx = connection
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
         .map_err(io)?;
-    if is_deleted(&tx, key)? {
-        return plan(&tx, key);
+    let result = purge_in_transaction(stores, &tx, key, revision)?;
+    tx.commit().map_err(io)?;
+    Ok(result)
+}
+pub(super) fn purge_in_transaction(
+    stores: &SqliteStores,
+    tx: &Transaction<'_>,
+    key: &str,
+    revision: u64,
+) -> Result<JobPurgePlan, StorageError> {
+    if is_deleted(tx, key)? {
+        return plan(tx, key);
     }
     let current: Option<(String, u64)> = tx
         .query_row(
@@ -113,7 +123,7 @@ pub(super) fn purge(
     if current_revision != revision {
         return Err(StorageError::Conflict("queue revision changed".into()));
     }
-    let stages = stage_rows(&tx, key)?;
+    let stages = stage_rows(tx, key)?;
     let mut candidates = BTreeMap::new();
     let input: Option<(Option<Vec<u8>>, Option<String>)> = tx
         .query_row(
@@ -201,8 +211,7 @@ pub(super) fn purge(
     {
         return Err(StorageError::Conflict("queue revision changed".into()));
     }
-    let result = plan(&tx, key)?;
-    tx.commit().map_err(io)?;
+    let result = plan(tx, key)?;
     Ok(result)
 }
 pub(super) fn pending(connection: &Connection) -> Result<Vec<JobPurgePlan>, StorageError> {

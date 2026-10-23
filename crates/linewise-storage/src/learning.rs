@@ -38,6 +38,7 @@ fn result(
     id: &str,
     fingerprint: &str,
 ) -> Result<Option<Vec<u8>>, StorageError> {
+    super::job_purge::assert_not_deleted(connection, id)?;
     let old: Option<(String, Vec<u8>)> = connection
         .query_row(
             "SELECT fingerprint,result FROM learning_results WHERE event_id=?1",
@@ -83,6 +84,7 @@ impl LearningRepo for SqliteStores {
     ) -> Result<linewise_core::playback::PlaybackBookmark, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, request_id)?;
         let envelope: Option<(String, Option<Vec<u8>>)> = tx
             .query_row(
                 "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
