@@ -31,13 +31,14 @@
 - #62：自然长课GPU推理、播放并行、取消后资源释放。400MB仅优化目标；已有4小时合成PCM不能替代自然推理。
 - #63：完整GUI本机推理中的取消/异常/关闭/重启。新短样本补了恢复证据，旧整窗卡死根因仍未知，不能宣称彻底修复。
 
-## 当前并行准备
+## 当前并行准备（以本段替代旧长测下一步）
 
-- 最新长测02保留原UUID `01a16834-2fe6-7fb9-8fbb-f96181df34db` 的11块/330秒，完整链尚未完成；BLANK_AUDIO相关块已accepted，首因未能确定，AB暂态断言/未及时保存catch是具体工具缺口。工具修复与19项检查见validation/windows-gpu-long-driver-20261023-03.json。下一次只用`run-gpu-long-20261023-03.ps1`：先新固定AOT、封存root02整目录，再long-resume原UUID，核旧11个raw/receipt不变；完成后另一素材取消并实采资源。不要重新导入同一长课，也不要重跑旧01/02。
-
-- 长课开发驱动已补齐并通过定向检查：见validation/windows-gpu-long-driver-20261023-01.json。long-complete原MP4走生产解码/GPU并播放只读种子旧课；long-cancel用另一素材，取消后四时点须外层实采ACK。尚未运行长模型；一小时首轮不等于四小时通过。外层runner在C:/Users/1/Documents/OMP/working/windows-offline-20261022/run-gpu-long-20261023-02.ps1。01因工具跨句AB在新识别前失败，已仅修当前句循环并7项/strict通过；见validation/windows-gpu-long-driver-20261023-02.json。下一批固定干净提交build，再run，不覆盖01。
-- CTC已有完整概率词证据的诊断汇总已完成：3测试/2报告/strict0，见validation/ctc-saved-sentence-evaluation-20261023-01.json；用户句级试听采用选择仍待答，不改生产门槛、不跑模型。文件所有权`crates/linewise-media/examples/ctc_sentence_report.rs`；主代理协调Cargo/模型窗口。
-- 下一次出包应合并需要交付的源码批次再从干净固定提交构建，不要每改一处重新打包。继续每批验证后明确Git提交。
+- 长测03已实际运行但失败，不能重跑旧03或记为通过：原UUID `01a16834-2fe6-7fb9-8fbb-f96181df34db` 已accepted 94块/47分钟，pending94原件完整。原11块raw/receipt逐字节未变；第94块的第1个文字段时间为7.00→7.00秒，完整课/manifest未完成。见`validation/windows-gpu-long-projection-failure-20261023-01.json`。
+- 观察器另有工具错误：将pending原件误当游标不一致，外层清理杀GUI，原catch未保存。C目录observer04已用真实保存现场完成5项model-free检查；下一runner须允许一个cursor处pending，先正常关闭留证，再精确清理自有进程。旧01/02/03及私库封存保留。
+- 原生修复已验证并增量构建：28项NDK/平板受控测试通过（假Whisper ABI、0模型），只重编worker.cpp并链接旧库7.48秒，新worker `target/native-cuda-worker-20261023-01/Release/linewise-whisper-worker.exe` SHA `e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7`，GPU probe通过。旧1cf5程序未覆盖。见`validation/native-session-projection-continuation-20261023-01.json`；还不是模型推理通过。
+- 共享Rust与App局部投影/粗块保存/完整缓存身份修复正在定向验证。新worker只给新任务；旧94块partial不得跨UUID或换引擎迁移。完成后的同源ASR缓存可在完整原件/收条/退出证据核验后复用，不许可重发未知结果。
+- 用户已同意“先做CTC句级试听确认”：可靠句界候选先人工试听，确认后句级可用；内部低分词保留标记并禁逐词高亮/精确声音清洗。不可靠句界不自动采用；未获任何人工听感签收。
+- 下一次从已验证干净提交统一构建；先短样本验证新二进制、再长课。#62仍需原定长自然GPU/播放并行/取消后四时点实测资源，不能由一小时或已有合成PCM替代四小时。
 
 ## CTC事实：不要盲目重复旧模型实验
 

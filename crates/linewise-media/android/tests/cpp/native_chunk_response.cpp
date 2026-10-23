@@ -2,6 +2,7 @@
 // ABI and deterministic engine results. No model or inference is used.
 #include "../../src/main/cpp/local_whisper.cpp"
 #include <iostream>
+#include <new>
 
 struct whisper_context {};
 namespace fixture {
@@ -11,6 +12,8 @@ struct Scenario {
     int abort_on = 0;
     int fail_on = 0;
     int invalid_on = 0;
+    int zero_middle_on = 0, invalid_utf8_on = 0, negative_segment_on = 0;
+    int fail_projection_capture_on = 0;
     bool abort_returns_zero = false;
     int word_start = 0, word_end = 10, token_count = 1;
     bool text_mismatch = false, model_failure = false;
@@ -19,7 +22,7 @@ Scenario scenario;
 std::shared_ptr<std::atomic_bool> cancelled;
 int calls = 0;
 int freed = 0;
-int loaded = 0, sample_count = 0;
+int loaded = 0, sample_count = 0, segment_count_reads = 0;
 float first_sample = 0;
 bool independent = false;
 void reset(Scenario value) { scenario = value; calls = 0; freed = 0; loaded = 0; cancelled = std::make_shared<std::atomic_bool>(false); }
@@ -33,7 +36,7 @@ void whisper_free(whisper_context *context) { ++fixture::freed; delete context; 
 whisper_full_params whisper_full_default_params(whisper_sampling_strategy) { return {}; }
 void whisper_log_set(ggml_log_callback, void *) {}
 int whisper_full(whisper_context *, whisper_full_params parameters, const float *samples, int count) {
-    ++fixture::calls;
+    ++fixture::calls; fixture::segment_count_reads = 0;
     fixture::sample_count = count; fixture::first_sample = samples[0]; fixture::independent = parameters.no_context;
     if (fixture::scenario.abort_on == fixture::calls) {
         fixture::cancelled->store(true);
@@ -43,10 +46,26 @@ int whisper_full(whisper_context *, whisper_full_params parameters, const float 
     if (fixture::scenario.cancel_after_full == fixture::calls) fixture::cancelled->store(true);
     return fixture::scenario.fail_on == fixture::calls ? -9 : 0;
 }
-int whisper_full_n_segments(whisper_context *) { return fixture::scenario.invalid_on == fixture::calls ? 2 : 1; }
-const char *whisper_full_get_segment_text(whisper_context *, int) { return fixture::scenario.token_count == 2 ? " hello hello" : " hello"; }
-int64_t whisper_full_get_segment_t0(whisper_context *, int) { return 0; }
-int64_t whisper_full_get_segment_t1(whisper_context *, int index) { return index == 1 ? 0 : 10; }
+int whisper_full_n_segments(whisper_context *) {
+    ++fixture::segment_count_reads;
+    if (fixture::scenario.fail_projection_capture_on == fixture::calls && fixture::segment_count_reads == 3)
+        throw std::bad_alloc(); // First read after the middle segment failed projection.
+    if (fixture::scenario.zero_middle_on == fixture::calls) return 3;
+    return fixture::scenario.invalid_on == fixture::calls || fixture::scenario.invalid_utf8_on == fixture::calls ||
+        fixture::scenario.negative_segment_on == fixture::calls ? 2 : 1;
+}
+const char *whisper_full_get_segment_text(whisper_context *, int index) {
+    if (fixture::scenario.invalid_utf8_on == fixture::calls && index == 1) return "\xC3\x28";
+    return fixture::scenario.token_count == 2 ? " hello hello" : " hello";
+}
+int64_t whisper_full_get_segment_t0(whisper_context *, int index) {
+    if (fixture::scenario.negative_segment_on == fixture::calls && index == 1) return -1;
+    return fixture::scenario.zero_middle_on == fixture::calls ? index * 10 : 0;
+}
+int64_t whisper_full_get_segment_t1(whisper_context *, int index) {
+    if (fixture::scenario.zero_middle_on == fixture::calls) return index == 1 ? 10 : (index + 1) * 10;
+    return fixture::scenario.invalid_on == fixture::calls && index == 1 ? 0 : 10;
+}
 int whisper_full_n_tokens(whisper_context *, int) { return fixture::scenario.token_count; }
 whisper_token_data whisper_full_get_token_data(whisper_context *, int, int) {
     whisper_token_data value{}; value.id = 1; value.t0 = fixture::scenario.word_start; value.t1 = fixture::scenario.word_end; value.p = 0.9f; return value;

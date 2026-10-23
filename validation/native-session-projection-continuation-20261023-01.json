@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Native completed projection raw may continue after shared caller acceptance; not ASR quality or full App acceptance",
+  "behavior": "Advance expected frame only after failed_projection raw is fully assembled. Inference/abort/assembly failures stay stopped. Shared Rust retains acceptance responsibility.",
+  "sources": [
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "sha256": "4a6599c04af728d5362b6e361844373f8656a3b2358cdee7b743afac1d0ff85a"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_chunk_response.cpp",
+      "sha256": "ff5de71ed22240e212ebc5b87be6c6530346604756d0947ceec253b5deec490c"
+    },
+    {
+      "path": "crates/linewise-media/android/tests/cpp/native_session.cpp",
+      "sha256": "a80acaa5a762a6d3d95889d886ccebd74033f1ed8eb71888d1a48f9219bb99d1"
+    },
+    {
+      "path": "crates/linewise-media/android/verify_native_session.py",
+      "sha256": "084f513ff557c4379181465c75f595b8111ffb9bc92563e3ff2a391ec56bd7b5"
+    }
+  ],
+  "controlled_android": {
+    "path": "target\\native-session\\20261023T102943Z-bea3a74519d7\\summary.json",
+    "sha256": "e8d036e22a922f3135d1831cfeba0a6398f384a4ea08c192c70ff85372d41dd8",
+    "actual_exit": 0,
+    "cases": 28,
+    "models_run": 0,
+    "abi": "arm64-v8a"
+  },
+  "windows_incremental_build": {
+    "path": "target\\native-cuda-worker-20261023-01\\execution.json",
+    "sha256": "c692ea40f9405a48d0c61c5f74790f39f523a427e7fb0936360c25713a2ea137",
+    "old_worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "msbuild_calls": 0,
+    "cached_inputs_unchanged": true,
+    "new_worker_path": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\linewise-whisper-worker.exe",
+    "probe": {
+      "available": true,
+      "backend": "cuda",
+      "code": null,
+      "policy": "cuda-required-v1",
+      "version": 1
+    },
+    "new_worker_bytes": 39360000,
+    "build_exit": 0,
+    "copied_runtime_dependencies": [
+      {
+        "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9",
+        "name": "cublas64_13.dll",
+        "bytes": 54942320,
+        "source": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261022-01\\Release\\cublas64_13.dll",
+        "destination": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\cublas64_13.dll"
+      },
+      {
+        "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107",
+        "name": "cublasLt64_13.dll",
+        "bytes": 492752496,
+        "source": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261022-01\\Release\\cublasLt64_13.dll",
+        "destination": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\cublasLt64_13.dll"
+      }
+    ],
+    "probe_started_utc": "2026-10-23T10:33:09.8221905Z",
+    "finished_utc": "2026-10-23T10:33:12.9933071Z",
+    "probe_exit": 0,
+    "scope": "Only host worker.cpp compile/link; cached CUDA and whisper static libraries reused",
+    "cmake_calls": 0,
+    "nvcc_calls": 0,
+    "compile_exit": 0,
+    "historical_worker_unchanged": true,
+    "link_exit": 0,
+    "environment_exit": 0,
+    "started_utc": "2026-10-23T10:32:51.1149261Z",
+    "model_runs": 0,
+    "build_finished_utc": "2026-10-23T10:32:58.5953298Z",
+    "status": "passed",
+    "new_worker_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+  },
+  "new_worker_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+  "old_worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+  "identity_rule": "Use new versioned worker path only for new tasks. Never overwrite old binary or reinterpret partial plan under a different engine.",
+  "cuda_model_inference": false,
+  "app_installed": false,
+  "published": false,
+  "progress": "61/65 unchanged"
+}

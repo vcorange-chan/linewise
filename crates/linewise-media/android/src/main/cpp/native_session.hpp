@@ -193,17 +193,20 @@ public:
         } catch (const linewise::SegmentProjectionFailure &) {
             // The engine completed without observing abort. Preserve all original
             // returned segment evidence before shared Rust attempts cue validation.
-            // Keep failed_call=true / expected_start unchanged: only close follows.
+            // The caller still persists and validates this raw before requesting
+            // another window. Do not advance if evidence capture/JSON assembly throws.
             std::vector<linewise::EngineSegmentEvidence> original;
             for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
                 original.push_back({index, whisper_full_get_segment_t0(context.get(), index),
                     whisper_full_get_segment_t1(context.get(), index),
                     whisper_full_get_segment_text(context.get(), index)});
             }
-            return "{\"language\":" + quote(language) +
+            auto raw = "{\"language\":" + quote(language) +
                 ",\"runtime\":{\"complete\":true,\"cancelled_after_completion\":" +
                 (cancelled->load() ? "true" : "false") + "},\"failed_projection\":" +
                 linewise::failed_projection_json(original) + "}";
+            expected_start = end_frame; failed_call = false;
+            return raw;
         }
         // No global offset here: the shared Rust validator adds it exactly once.
         const auto raw = "{\"language\":" + quote(language) + ",\"segments\":[" + output.segments +
