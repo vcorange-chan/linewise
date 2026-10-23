@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
+import '../workspace/course_library.dart';
 import '../workspace/platform.dart';
 import '../workspace/queue_transport.dart';
 import '../workspace/ui.dart';
@@ -162,8 +163,6 @@ class _ImportPageState extends State<ImportPage> {
     final workspace = WorkspaceScope.of(context);
     final available =
         workspace?.ready == true && workspace?.busy == false && !_submitting;
-    final canRename =
-        workspace != null && workspace.ready && !workspace.closing;
     final offlineCourseText =
         _subtitle?.toLowerCase().endsWith('.txt') == true &&
         _textProcessing == offlineEnglishTextProcessing;
@@ -398,60 +397,7 @@ class _ImportPageState extends State<ImportPage> {
           if (_media == null) const Text('先在上方选择要使用的音视频。'),
         ],
         const SizedBox(height: 24),
-        Row(
-          children: [
-            const Expanded(child: Text('本地课程', style: TextStyle(fontSize: 17))),
-            IconButton(
-              tooltip: '刷新课程',
-              onPressed: available ? workspace!.refresh : null,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        if (workspace?.library.isEmpty != false)
-          const Text('还没有课程，先选择素材并点击“确认并开始制课”。'),
-        for (final item in workspace?.library ?? <Map<String, dynamic>>[])
-          ListTile(
-            key: ValueKey('course-${item['material_id']}'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.library_books),
-            title: Text(item['display_name'] as String? ?? '未命名课程'),
-            subtitle: Text(
-              '${item['language']} · ${item['sentence_count']} 句${item['reading_only'] == true ? ' · 阅读稿' : ''}',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  key: ValueKey('rename-course-${item['material_id']}'),
-                  tooltip: '修改课程名称',
-                  onPressed: !canRename
-                      ? null
-                      : () async {
-                          final name = await editDisplayName(
-                            context,
-                            title: '修改课程名称',
-                            value: item['display_name'] as String? ?? '',
-                          );
-                          if (name != null) {
-                            await workspace.renameCourse(
-                              item['material_id'] as String,
-                              name,
-                            );
-                          }
-                        },
-                  icon: const Icon(Icons.edit_outlined),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-            onTap: !available
-                ? null
-                : () async {
-                    await workspace!.openCourse(item['material_id'] as String);
-                    if (mounted) widget.nav.push(ShellPageId.study);
-                  },
-          ),
+        CourseLibrary(nav: widget.nav, enabled: available),
       ],
     );
   }
