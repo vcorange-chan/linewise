@@ -48,6 +48,9 @@ impl WindowsCtcPlatform {
     }
 }
 impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn supports_alignment_evaluation(&self) -> bool {
+        true
+    }
     fn supports_acoustic_boundaries(&self) -> bool {
         true
     }
@@ -74,6 +77,8 @@ impl NativeAudioPlatform for WindowsCtcPlatform {
                 linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
                 content_hash(include_bytes!("windows_ctc_platform.rs")),
                 content_hash(include_bytes!("native_alignment.rs")),
+                content_hash(include_bytes!("native_alignment_report.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_evaluation.rs")),
                 content_hash(include_bytes!("speech.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
@@ -142,6 +147,7 @@ impl OnnxPort {
             acoustic,
             sentences,
             language,
+            evaluation,
         } = &permit.request.operation
         else {
             return Err(OnnxCtcError::Invalid("ctc_onnx_invalid_stage"));
@@ -158,6 +164,8 @@ impl OnnxPort {
             return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
         }
         let mut rejection = None;
+        let mut complete_evaluation = None;
+        let mut evaluation_failure = None;
         let mut raw = match OnnxCtcRuntime::open(
             &OnnxCtcConfig {
                 runtime_library: self.runtime.clone(),
@@ -168,16 +176,36 @@ impl OnnxPort {
             cancel,
         )
         .and_then(|session| {
-            session.align_segments_raw_detailed(Path::new(&pcm.path), sentences, language, cancel)
+            if evaluation.is_some() {
+                let attempt = session.align_segments_raw_evaluated(
+                    Path::new(&pcm.path),
+                    sentences,
+                    language,
+                    cancel,
+                )?;
+                complete_evaluation = attempt.complete_evaluation;
+                evaluation_failure = attempt.evaluation_failure;
+                Ok(attempt.strict)
+            } else {
+                session.align_segments_raw_detailed(
+                    Path::new(&pcm.path),
+                    sentences,
+                    language,
+                    cancel,
+                )
+            }
         }) {
             Ok(attempt) => {
                 rejection = attempt.evidence_rejection;
                 attempt.raw
             }
             Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
-            Err(error) => serde_json::to_vec(
-                &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
-            )?,
+            Err(error) => {
+                evaluation_failure = Some(error.code().into());
+                serde_json::to_vec(
+                    &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
+                )?
+            }
         };
         if let Some(acoustic) = acoustic {
             // align_segments_raw consumes/drops CTC before VAD starts.
@@ -192,6 +220,14 @@ impl OnnxPort {
                 &raw,
                 &Path::new(&permit.output_path).with_extension("ctc.json"),
                 cancel,
+            )?;
+        }
+        if evaluation.is_some() {
+            raw = crate::native_alignment_report::encode(
+                permit,
+                raw,
+                complete_evaluation,
+                evaluation_failure,
             )?;
         }
         // ORT Session and RunOptions have returned/dropped before publication.
@@ -316,6 +352,7 @@ mod tests {
         let request = NativeStageRequest::new(
             content_hash(b"control"),
             NativeStageOperation::Align {
+                evaluation: None,
                 acoustic: None,
                 pcm: source.clone(),
                 model: source,

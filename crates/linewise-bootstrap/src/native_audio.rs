@@ -43,6 +43,10 @@ pub struct NativeAudioConfig {
     pub job_root: PathBuf,
 }
 pub trait NativeAudioPlatform: Send + Sync {
+    /// Complete CTC evidence is an explicit native capability, never a global switch.
+    fn supports_alignment_evaluation(&self) -> bool {
+        false
+    }
     fn supports_acoustic_boundaries(&self) -> bool {
         false
     }

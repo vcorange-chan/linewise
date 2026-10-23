@@ -39,6 +39,13 @@ impl NativeStageKind {
     }
 }
 
+/// Explicit evidence collection policy; it does not accept candidate timings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NativeAlignmentEvaluation {
+    CompleteWordsV1,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum NativeStageOperation {
@@ -55,6 +62,9 @@ pub enum NativeStageOperation {
         model: NativeFileRef,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         acoustic: Option<NativeAcousticConfig>,
+        /// Absence retains the historical strict-only request contract.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        evaluation: Option<NativeAlignmentEvaluation>,
         sentences: Vec<String>,
         language: String,
     },
@@ -79,6 +89,7 @@ impl NativeStageOperation {
                 pcm,
                 model,
                 acoustic,
+                evaluation: _,
                 sentences,
                 language,
             } => {
@@ -116,6 +127,9 @@ pub struct NativeAlignmentBinding {
     pub recipe_hash: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acoustic: Option<NativeAcousticConfig>,
+    /// Absence retains the historical strict-only admission contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evaluation: Option<NativeAlignmentEvaluation>,
 }
 impl NativeAlignmentBinding {
     pub fn validate(&self) -> bool {
@@ -441,6 +455,103 @@ impl NativeStageRecord {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const LEGACY_FILE_JSON: &str = r#"{"path":"private/input.wav","sha256":"1111111111111111111111111111111111111111111111111111111111111111","byte_len":5}"#;
+
+    fn legacy_alignment_operation_json() -> String {
+        format!(
+            r#"{{"kind":"align","pcm":{LEGACY_FILE_JSON},"model":{LEGACY_FILE_JSON},"sentences":["Original."],"language":"en"}}"#
+        )
+    }
+
+    fn legacy_alignment_binding_json() -> String {
+        format!(
+            r#"{{"model":{LEGACY_FILE_JSON},"recipe_hash":"2222222222222222222222222222222222222222222222222222222222222222"}}"#
+        )
+    }
+
+    #[test]
+    fn absent_alignment_evaluation_preserves_legacy_json_and_request_hash() {
+        let legacy_operation = legacy_alignment_operation_json();
+        let operation: NativeStageOperation = serde_json::from_str(&legacy_operation).unwrap();
+        assert!(matches!(
+            operation,
+            NativeStageOperation::Align {
+                evaluation: None,
+                ..
+            }
+        ));
+        assert_eq!(
+            serde_json::to_vec(&operation).unwrap(),
+            legacy_operation.as_bytes()
+        );
+        let request = NativeStageRequest::new(content_hash(b"align"), operation).unwrap();
+        assert_eq!(
+            request.request_hash,
+            content_hash(legacy_operation.as_bytes())
+        );
+
+        let legacy_binding = legacy_alignment_binding_json();
+        let binding: NativeAlignmentBinding = serde_json::from_str(&legacy_binding).unwrap();
+        assert_eq!(binding.evaluation, None);
+        assert!(binding.validate());
+        assert_eq!(
+            serde_json::to_vec(&binding).unwrap(),
+            legacy_binding.as_bytes()
+        );
+    }
+
+    #[test]
+    fn alignment_evaluation_changes_request_and_binding_identity() {
+        let operation: NativeStageOperation =
+            serde_json::from_str(&legacy_alignment_operation_json()).unwrap();
+        let strict = NativeStageRequest::new(content_hash(b"align"), operation).unwrap();
+        let mut changed = strict.clone();
+        if let NativeStageOperation::Align { evaluation, .. } = &mut changed.operation {
+            *evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+        }
+        assert!(changed.validate().is_err());
+        let evaluated = NativeStageRequest::new(changed.stage_id, changed.operation).unwrap();
+        assert_ne!(evaluated.request_hash, strict.request_hash);
+        assert!(evaluated.validate().is_ok());
+        let encoded = serde_json::to_string(&evaluated).unwrap();
+        assert!(encoded.contains(r#""evaluation":"complete_words_v1""#));
+        assert_eq!(
+            serde_json::from_str::<NativeStageRequest>(&encoded).unwrap(),
+            evaluated
+        );
+
+        let strict_binding = legacy_alignment_binding_json();
+        let mut binding: NativeAlignmentBinding = serde_json::from_str(&strict_binding).unwrap();
+        binding.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+        assert!(binding.validate());
+        let encoded = serde_json::to_vec(&binding).unwrap();
+        assert_ne!(
+            content_hash(&encoded),
+            content_hash(strict_binding.as_bytes())
+        );
+        assert_eq!(
+            serde_json::from_slice::<NativeAlignmentBinding>(&encoded).unwrap(),
+            binding
+        );
+    }
+
+    #[test]
+    fn unknown_alignment_evaluation_is_rejected_in_operation_and_binding() {
+        for legacy in [
+            legacy_alignment_operation_json(),
+            legacy_alignment_binding_json(),
+        ] {
+            let mut input: serde_json::Value = serde_json::from_str(&legacy).unwrap();
+            input["evaluation"] = serde_json::Value::String("complete_words_v99".into());
+            if input.get("kind").is_some() {
+                assert!(serde_json::from_value::<NativeStageOperation>(input).is_err());
+            } else {
+                assert!(serde_json::from_value::<NativeAlignmentBinding>(input).is_err());
+            }
+        }
+    }
+
     #[test]
     fn optional_acoustic_model_preserves_legacy_bytes_and_changes_new_request_identity() {
         let file = NativeFileRef {

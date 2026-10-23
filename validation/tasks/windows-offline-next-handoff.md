@@ -2,6 +2,7 @@
 
 ## 当前状态
 
+- 最新第二批：显式`CompleteWordsV1`进入配置/模型绑定/Align请求；新原生报告同artifact保存，查看只读SQLite原件，删输入/模型/缓存仍可读且不重推。旧None strict/字节和收条不变；无模型/新包/人审/迁移。见`validation/ctc-native-evaluation-persistence-20261023-01.json`。
 - 最新CTC批次：`evaluate_section/SectionEvaluation`与显式开发重放已验证，21 tests/strict0，无新模型。两份完整Rust词/帧/低分类同reference；context两处1ms来自旧Python浮点舍入，原比较exit1保留。生产报告/确认尚未接线，不据此关闭#21/#33。见`validation/ctc-complete-native-evidence-20261023-01.json`。
 - 独立工作区：`D:/Projects/Linewise-integration-20261020`，分支`codex/native-integration-20261020`；主仓库`D:/Projects/Linewise`和已发布版本未被本批改动。
 - 累计 **63/65 = 96.9%**；本轮新增关闭#63，#19/#20/#62此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
@@ -14,7 +15,7 @@
 2. `validation/offline-whisper-coarse-fallback-20261023-01.json`：0199源码及38项检查；旧v1 UUID不静默升级新v2，ASR/Align请求身份未改。
 3. `validation/windows-course-continuity-package-20261023-02.json`：固定7aca包的实际组件/复制件证据。
 4. `validation/windows-database-origin-correction-20261023-01.json`：真实用户数据库健康，旧缺页归因作废。
-5. `validation/tasks/offline-ctc-sentence-evaluation-20261022.md`：句级方案是评估；弱词时间尚未获准直接作为可靠位置。
+5. `validation/tasks/offline-ctc-sentence-evaluation-20261022.md`：以顶部最新裁定及两批验证为准；具体候选试听仍未确认，低词不作为可靠词位置。
 
 ## 已有成果及证据边界
 
@@ -48,7 +49,7 @@
 - 自然20.160秒首词Anyways分数0.222<0.5；同一概率的Rust/TorchAudio第一词结果一致。原Torch与ONNX前1000帧argmax差0、最大logprob差0.00216675，未发现该样本导出差异。
 - 加真实前文的24.949秒对照中首词升0.796，但同后缀低词6→9；没有整体通过。原后缀PCM逐字节保留。结论与诊断入口见`validation/ctc-{natural,original-forward,context}-attribution-20261022-01.json`。
 - 已存reference报告其实有完整word_evidence：natural48词/6低词，context59词/14低词；当时把整段作为1句。优先按core本地划句重映射，不新跑推理。
-- 0.5仍是历史严格门槛；CTC低词的句级采纳只有评估授权，不造时间/补置信度/把试听当完整词级。
+- 0.5仍是历史严格门槛；用户已批准先句级试听确认，但具体候选仍待用户试听；不造时间/补置信度/把句级试听当完整词级。
 
 ## 数据与运行纪律
 
@@ -64,3 +65,10 @@
 - Whisper模型：`target/offline-assets-20261022-01/ggml-base-q5_1.bin`；CTC：`target/ctc-export-20261022-01/english-ls960.onnx`；ORT：`target/offline-assets-20261022-01/runtime/onnxruntime.dll`，1.22.0。
 - `CARGO_HOME=D:/Rustlang/cargo`、`RUSTUP_HOME=D:/Rustlang/rustup`、`CARGO_TARGET_DIR=D:/Rustlang/rust-target`，Cargo `--offline --locked -j1`；Flutter/Pub在D:/flutter，`PUB_CACHE=D:/flutter/pub-cache`。
 - C:/Users/1/Documents/OMP/working内Python/PS是开发验收辅助，不是客户端运行依赖。品牌素材`C:/Users/1/Documents/OMP/brand`不动。
+
+## 下一批最短接线，不重读历史快照
+
+1. TXT完全离线划句仍有缺口：`text_import.rs`的grouping/provider指纹、`processing_queue.rs`受理/文件封存/执行身份、`file_commands::accept`均当前依赖文字provider。新增显式`OfflineNativeTextFile`（仍原队列TextFile操作）+本地英文recipe，不能只替换划句函数。
+2. App复用`core::offline_sentences`原文范围及`SentenceStoragePolicy::PreserveEnglishSentencesV1`，不翻译，不让旧二切再次拆句。旧命令/DTO/收条不改；遇不同指纹旧ReadingDraft要求明确重制，不用put_reading upsert静默覆盖。
+3. 新报告查询是公开Rust函数，尚无GUI/headless JSON入口、候选预览、人审确认表或派生课程命令。完成的ReadingDraft/粗块不能Resume改成另一成果；后续确认须绑定报告SHA/PCM/原文/策略/确切句范围与UUID，再生成明确派生材料。
+4. 用户已批准先句级试听确认，尚未确认当前开发候选。仅句级确认不能关闭#33逐词部分。旧75B失败原件无完整词，查看时绝不能补推；旧无artifact且recipe已变继续现有拒绝/降级，不硬贴旧hash。

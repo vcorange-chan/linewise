@@ -13,9 +13,9 @@ use linewise_bootstrap::{
 use linewise_core::{
     cachekey::content_hash,
     native_stage::{
-        NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeProcessPlatform,
-        NativeStageArtifact, NativeStageKey, NativeStageOperation, NativeStageRecord,
-        NativeStopProof, ProcessIncarnation,
+        NativeAlignmentEvaluation, NativeExecutionProcesses, NativeFileRef,
+        NativeProcessDeathProof, NativeProcessPlatform, NativeStageArtifact, NativeStageKey,
+        NativeStageOperation, NativeStageRecord, NativeStopProof, ProcessIncarnation,
     },
     TaskLifecycle,
 };
@@ -75,6 +75,7 @@ impl NativeStagePort for Native {
             NativeStageOperation::Align {
                 sentences,
                 acoustic,
+                evaluation,
                 ..
             } => {
                 self.align.fetch_add(1, Ordering::SeqCst);
@@ -116,7 +117,11 @@ impl NativeStagePort for Native {
                         "sentences":[{"evidence":{"start_ms":100,"end_ms":evidence_end},"playback":{"start_ms":0,"end_ms":1000},"issues":[]}]
                     });
                 }
-                serde_json::to_vec(&response).unwrap()
+                if *evaluation == Some(NativeAlignmentEvaluation::CompleteWordsV1) {
+                    controlled_complete_evaluation(&record)
+                } else {
+                    serde_json::to_vec(&response).unwrap()
+                }
             }
             _ => panic!("not an ASR fixture"),
         };
@@ -150,8 +155,78 @@ impl NativeStagePort for Native {
     }
     fn release(&self, _: &NativeStageKey) {}
 }
+/// Controlled full evidence, not actual ORT output or permission to adopt it.
+fn controlled_complete_evaluation(record: &NativeStageRecord) -> Vec<u8> {
+    use linewise_media::ctc_evaluation::CompleteAlignmentEvaluation;
+    let NativeStageOperation::Align {
+        pcm,
+        model,
+        sentences,
+        language,
+        evaluation,
+        ..
+    } = &record.request.operation
+    else {
+        panic!("complete evidence requires the original alignment request")
+    };
+    assert_eq!(
+        *evaluation,
+        Some(NativeAlignmentEvaluation::CompleteWordsV1)
+    );
+    assert_eq!(sentences, &["Hello world."]);
+    let vocabulary = linewise_media::ctc::Vocabulary::english(&[
+        "-", "|", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+        "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "'",
+    ])
+    .unwrap();
+    let plan = linewise_media::ctc::TextPlan::english(sentences, &vocabulary).unwrap();
+    assert_eq!(plan.words().len(), 2);
+    let report: CompleteAlignmentEvaluation = serde_json::from_value(serde_json::json!({
+        "schema_version":1,
+        "recipe":linewise_media::ctc_evaluation::COMPLETE_EVIDENCE_RECIPE_V1,
+        "historical_min_word_confidence":linewise_media::ctc::MIN_WORD_CONFIDENCE,
+        "binding":{
+            "language":language,
+            "pcm":{"sha256":pcm.sha256,"bytes":pcm.byte_len,"sample_rate_hz":16000,
+                "channels":1,"frames":16000,"output_samples_16k":16000,"emission_frames":49},
+            "sentences":sentences,"sentences_sha256":content_hash(&serde_json::to_vec(sentences).unwrap()),
+            "model_sha256":model.sha256,
+            "model_recipe_sha256":content_hash(b"declared ORT+CTC+resampler recipe"),
+            "runtime_sha256":content_hash(b"controlled runtime identity, not ORT"),
+            "alignment_identity":content_hash(b"controlled complete alignment identity"),
+            "decoder_identity":format!("linewise-ctc-viterbi-f64-stay-advance-skip-v1:{}",content_hash(b"controlled decoder identity")),
+            "resampler_recipe":linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID
+        },
+        "sections":[{"word_start":0,"word_end":2,"frame_start":0,"frame_end":49,"path_log_probability":-20.0}],
+        "words":[
+            {"word_index":0,"sentence_index":0,"original":plan.words()[0].original,
+                "normalized":plan.words()[0].normalized,"start_frame":0,"end_frame":20,
+                "start_ms":2,"end_ms":402,"confidence":0.9},
+            {"word_index":1,"sentence_index":0,"original":plan.words()[1].original,
+                "normalized":plan.words()[1].normalized,"start_frame":21,"end_frame":48,
+                "start_ms":422,"end_ms":962,"confidence":0.25}
+        ],
+        "rejections":[{"stage":"align_section","predicate":"below_minimum_confidence",
+            "word_index":1,"sentence_index":0,"section_frame_start":0,"section_frame_end":49,
+            "start_frame":21,"end_frame":48,"start_ms":422,"end_ms":962,
+            "confidence":0.25,"minimum_confidence":linewise_media::ctc::MIN_WORD_CONFIDENCE}]
+    }))
+    .unwrap();
+    report.validate().unwrap();
+    serde_json::to_vec(&serde_json::json!({
+        "format":"linewise-native-alignment-evaluation-v1",
+        "key":record.key,"request":record.request,
+        "strict_response":{"status":"failed","subtitle":null,"reason":"ctc_evidence_below_threshold"},
+        "complete_evaluation":report,"evaluation_failure":null
+    }))
+    .unwrap()
+}
+
 struct Platform(Arc<Native>);
 impl NativeAudioPlatform for Platform {
+    fn supports_alignment_evaluation(&self) -> bool {
+        true
+    }
     fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
         if self.0.unavailable.load(Ordering::SeqCst) {
             Err("fixture JVM unavailable".into())
@@ -227,6 +302,7 @@ fn absent_host_decode_preserves_original_native_command_json_bytes() {
     let original = br#"{"model_path":"model.onnx","job_root":"jobs"}"#;
     let config: NativeCtcConfig = serde_json::from_slice(original).unwrap();
     assert!(config.decode.is_none());
+    assert!(config.evaluation.is_none());
     assert_eq!(serde_json::to_vec(&config).unwrap(), original);
 }
 
@@ -278,6 +354,7 @@ fn run_host_wav_alignment(acoustic: bool) {
             audio_path: Some(audio),
         },
         config: NativeCtcConfig {
+            evaluation: None,
             acoustic: acoustic.then(|| linewise_bootstrap::native_alignment::NativeVadConfig {
                 model_path: vad,
                 policy: Default::default(),
@@ -509,6 +586,7 @@ fn integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_nativ
                     audio_path: Some(audio.clone()),
                 },
                 config: NativeCtcConfig {
+                    evaluation: None,
                     model_path: model.clone(),
                     job_root: jobs,
                     decode: None,
@@ -746,6 +824,7 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
             audio_path: Some(audio.clone()),
         },
         config: NativeCtcConfig {
+            evaluation: None,
             acoustic: None,
             model_path: model.clone(),
             job_root: jobs,
@@ -836,6 +915,15 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
         let assets = app.media_assets(material).unwrap().unwrap();
         assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
         assert!(std::path::Path::new(&assets.clean_audio_path).is_file());
+        assert!(
+            linewise_bootstrap::native_alignment_report::saved_evaluation(
+                app.native_stage_repo().as_ref(),
+                &id,
+            )
+            .unwrap()
+            .is_none(),
+            "legacy strict-only artifact must not trigger a report inference"
+        );
     }
     assert_eq!(native.align.load(Ordering::SeqCst), 1);
     assert_eq!(native.decode.load(Ordering::SeqCst), 1);
@@ -869,6 +957,254 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
     );
     runtime.shutdown().unwrap();
 }
+struct EvaluationFixture {
+    root: PathBuf,
+    command: ProcessingCommand,
+    native: Arc<Native>,
+    segments: Arc<AtomicUsize>,
+    runtime: ProcessingRuntime,
+}
+fn evaluation_fixture(id: &str) -> EvaluationFixture {
+    let root = folder();
+    let text = root.join("source.txt");
+    let audio = root.join("source.wav");
+    let model = root.join("model.onnx");
+    std::fs::write(&text, b"Hello world.").unwrap();
+    wave(&audio);
+    std::fs::write(&model, b"controlled evaluation model identity, not weights").unwrap();
+    let jobs = root.join("alignment");
+    std::fs::create_dir(&jobs).unwrap();
+    let native = Arc::new(Native {
+        decode: AtomicUsize::new(0),
+        align: AtomicUsize::new(0),
+        unavailable: AtomicBool::new(false),
+        decode_failure: AtomicBool::new(false),
+        block_media: AtomicBool::new(false),
+        media_path: jobs.join("media"),
+    });
+    let segments = Arc::new(AtomicUsize::new(0));
+    let provider = Arc::new(Segments(segments.clone()));
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(root.join("state.sqlite"), provider.clone()).unwrap(),
+    );
+    let runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "complete-evidence-fixture".into(),
+        Arc::new(Platform(native.clone())),
+    )
+    .unwrap();
+    futures::executor::block_on(runtime.handle().replace_provider(provider)).unwrap();
+    EvaluationFixture {
+        root,
+        native,
+        segments,
+        runtime,
+        command: ProcessingCommand::NativeTextFile {
+            request: TextFileRequest {
+                idempotency_key: id.into(),
+                source_path: text,
+                language: "en".into(),
+                audio_path: Some(audio),
+            },
+            config: NativeCtcConfig {
+                model_path: model,
+                job_root: jobs,
+                decode: None,
+                acoustic: None,
+                evaluation: Some(NativeAlignmentEvaluation::CompleteWordsV1),
+            },
+        },
+    }
+}
+
+#[test]
+fn complete_evaluation_is_bound_and_saved_without_adopting_failed_strict_timing() {
+    let id = "019a0000-0000-7000-8000-000000001860";
+    let mut fixture = evaluation_fixture(id);
+    let handle = fixture.runtime.handle();
+    handle
+        .enqueue(fixture.command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let material = result["material_id"].as_str().unwrap();
+    let course = app.course(material).unwrap();
+    assert!(
+        course.reading_only,
+        "complete evidence never upgrades strict failure to a playable course"
+    );
+    assert!(course
+        .sentences
+        .iter()
+        .all(|sentence| sentence.start_ms.is_none() && sentence.end_ms.is_none()));
+    assert!(app.media_assets(material).unwrap().is_none());
+    let stages = app.native_stage_repo();
+    let binding = stages.alignment_model(id).unwrap().unwrap();
+    assert_eq!(
+        binding.evaluation,
+        Some(NativeAlignmentEvaluation::CompleteWordsV1)
+    );
+    let records = stages.list_for_job(id).unwrap();
+    let record = records
+        .iter()
+        .find(|record| matches!(record.request.operation, NativeStageOperation::Align { .. }))
+        .unwrap();
+    assert!(matches!(
+        record.request.operation,
+        NativeStageOperation::Align {
+            evaluation: Some(NativeAlignmentEvaluation::CompleteWordsV1),
+            ..
+        }
+    ));
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(stages.as_ref(), id)
+        .unwrap()
+        .unwrap();
+    saved.report.validate().unwrap();
+    assert_eq!(saved.report.words.len(), 2);
+    assert_eq!(saved.report.rejections.len(), 1);
+    assert_eq!(saved.report.words[1].confidence, 0.25);
+    assert_eq!(saved.key, record.key);
+    assert_eq!(saved.artifact, record.artifact.as_ref().unwrap().file);
+    let raw = std::fs::read(&saved.artifact.path).unwrap();
+    assert_eq!(content_hash(&raw), saved.artifact.sha256);
+    #[derive(serde::Deserialize)]
+    struct SavedReportProbe {
+        complete_evaluation: Box<serde_json::value::RawValue>,
+    }
+    let probe: SavedReportProbe = serde_json::from_slice(&raw).unwrap();
+    assert_eq!(
+        saved.report_sha256,
+        content_hash(probe.complete_evaluation.get().as_bytes())
+    );
+    let envelope: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    assert_eq!(envelope["strict_response"]["status"], "failed");
+    assert_eq!(
+        envelope["complete_evaluation"]["words"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    drop(app);
+    let db = fixture.root.join("state.sqlite");
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    assert_eq!(
+        connection
+            .query_row("SELECT COUNT(*) FROM materials", [], |row| row
+                .get::<_, u64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        connection
+            .query_row("SELECT COUNT(*) FROM reading_drafts", [], |row| row
+                .get::<_, u64>(0))
+            .unwrap(),
+        1
+    );
+    assert!(saved_native_prepare_evidence(&db)
+        .0
+        .iter()
+        .any(|(_, bytes)| bytes == &raw));
+    let before = saved_native_prepare_evidence(&db);
+    let mut changed = fixture.command.clone();
+    let ProcessingCommand::NativeTextFile { config, .. } = &mut changed else {
+        unreachable!()
+    };
+    config.evaluation = None;
+    assert!(handle
+        .enqueue(changed, 200, &ProcessControl::default())
+        .is_err());
+    assert_eq!(
+        handle
+            .enqueue(fixture.command, 201, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    assert_eq!(saved_native_prepare_evidence(&db), before);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.segments.load(Ordering::SeqCst), 1);
+    fixture.runtime.shutdown().unwrap();
+}
+
+#[test]
+fn complete_evaluation_query_and_replay_survive_cold_reopen_without_originals_or_native() {
+    let id = "019a0000-0000-7000-8000-000000001861";
+    let mut fixture = evaluation_fixture(id);
+    let handle = fixture.runtime.handle();
+    handle
+        .enqueue(fixture.command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(
+        app.native_stage_repo().as_ref(),
+        id,
+    )
+    .unwrap()
+    .unwrap();
+    let saved_bytes = serde_json::to_vec(&saved).unwrap();
+    drop(app);
+    let db = fixture.root.join("state.sqlite");
+    let before = saved_native_prepare_evidence(&db);
+    fixture.runtime.shutdown().unwrap();
+    drop(handle);
+    drop(fixture.runtime);
+    for name in ["source.txt", "source.wav", "model.onnx"] {
+        std::fs::remove_file(fixture.root.join(name)).unwrap();
+    }
+    fixture.native.unavailable.store(true, Ordering::SeqCst);
+    let provider = Arc::new(Segments(fixture.segments.clone()));
+    let app = linewise_bootstrap::assemble(
+        linewise_bootstrap::defaults::sqlite(&db, provider.clone()).unwrap(),
+    );
+    let mut runtime = ProcessingRuntime::start_suspended_with_native(
+        app,
+        "complete-evidence-reopened".into(),
+        Arc::new(Platform(fixture.native.clone())),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_provider(provider)).unwrap();
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let stages = app.native_stage_repo();
+    let restored =
+        linewise_bootstrap::native_alignment_report::saved_evaluation(stages.as_ref(), id)
+            .unwrap()
+            .unwrap();
+    assert_eq!(serde_json::to_vec(&restored).unwrap(), saved_bytes);
+    drop(app);
+    assert_eq!(
+        handle
+            .enqueue(fixture.command, 200, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    assert_eq!(
+        saved_native_prepare_evidence(&db),
+        before,
+        "reading the saved report must not add raw, native attempt, or alter stopped evidence"
+    );
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.segments.load(Ordering::SeqCst), 1);
+    // The immutable SQLite raw is authoritative; deleting an output cache is
+    // not permission to infer again or lose the already recorded report.
+    std::fs::remove_file(&restored.artifact.path).unwrap();
+    let without_cache =
+        linewise_bootstrap::native_alignment_report::saved_evaluation(stages.as_ref(), id)
+            .unwrap()
+            .unwrap();
+    assert_eq!(serde_json::to_vec(&without_cache).unwrap(), saved_bytes);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(saved_native_prepare_evidence(&db), before);
+    runtime.shutdown().unwrap();
+}
+
 #[test]
 fn legacy_python_configuration_and_textfile_json_stay_exactly_unchanged() {
     let old = serde_json::json!({"text_file":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000001812","source_path":"old.txt","language":"en","audio_path":null},"config":{"python_executable":"python.exe","model_path":"model.pth","job_root":"jobs","decode":null}}});
@@ -942,6 +1278,7 @@ fn missing_model_unsupported_language_no_audio_and_stopped_decode_failure_are_re
                 },
             },
             config: NativeCtcConfig {
+                evaluation: None,
                 acoustic: None,
                 model_path: model,
                 job_root: jobs,
@@ -1009,6 +1346,7 @@ impl RawProvider for FaultAtSegmentation {
                 let request = linewise_core::native_stage::NativeStageRequest::new(
                     content_hash(b"native-text-align-onnx-v1"),
                     NativeStageOperation::Align {
+                        evaluation: None,
                         acoustic: None,
                         pcm,
                         model,
@@ -1082,6 +1420,7 @@ fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_
             audio_path: Some(audio),
         };
         let config = NativeCtcConfig {
+            evaluation: None,
             acoustic: None,
             model_path: model.clone(),
             job_root: jobs,
@@ -1169,5 +1508,20 @@ fn unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_
         }
         assert_eq!(native.align.load(Ordering::SeqCst), 0);
         assert_eq!(native.decode.load(Ordering::SeqCst), 1);
+        let report = linewise_bootstrap::native_alignment_report::saved_evaluation(
+            app.native_stage_repo().as_ref(),
+            &request.idempotency_key,
+        );
+        if mode == "storage" {
+            assert!(
+                report.is_err(),
+                "unavailable native storage is an error, not an absent report"
+            );
+        } else {
+            assert!(
+                report.unwrap().is_none(),
+                "missing stopped alignment artifact is absence, not an instruction to retry"
+            );
+        }
     }
 }

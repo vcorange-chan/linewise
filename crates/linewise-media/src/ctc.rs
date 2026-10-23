@@ -539,7 +539,7 @@ pub struct SectionEvaluation {
 }
 /// Exact rational half-to-even rounding matching Python round. The LS960 frame
 /// cell boundary is (receptive/2 + stride*frame - stride/2), not uniform text time.
-fn boundary_ms(frame: u64) -> Result<u64> {
+pub(crate) fn boundary_ms(frame: u64) -> Result<u64> {
     let numerator = u128::from(frame)
         .checked_mul(u128::from(STRIDE_SAMPLES))
         .and_then(|v| v.checked_add(u128::from((RECEPTIVE_SAMPLES - STRIDE_SAMPLES) / 2)))

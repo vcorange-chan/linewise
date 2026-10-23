@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 完整原生CTC报告可显式保存/只读重开，尚非句界采纳。** CompleteWordsV1明确持久进command配置、model binding及Align请求，缺字段None保旧JSON/strict，改策略同UUID冲突。Media同分窗/单次DP收全词；报告与strict同artifact整体raw/SHA保存，App只接原strict；坏可选报告不阻断基础结果。共用查询只读SQLite原件，删模型/输入/输出缓存仍同报告/收条、0新增推理；受控strict失败仍阅读稿无媒体。Media56/默认无ORT读写5/最终strict0，core与SQLite/bootstrap定向及all-target strict0；首轮诊断f64逐位比较和次轮type_complexity失败保留。无模型/API/新包/人审/schema；63/65不增。完全离线TXT路由、候选试听确认/显式派生课程与词级播放仍待接。见validation/ctc-native-evaluation-persistence-20261023-01.json。
+
 - **2026-10-23 完整原生CTC词证据评估已验证，未接生产采纳。** 显式evaluate_section复用同一DP/回溯，保留全部合法词与低分拒绝；旧strict首拒/成功结果、0.5不改。21项定向（新增6）/全目标strict/格式0，真实模型长测1项忽略。既存概率重放natural48词/6低、context59词/14低；词/帧/低词分类同reference，natural旧默认报告逐字节相同。原全字段比较exit1保留：context两处end_ms相差1，已证明来自Python浮点半值舍入，生产时间不改。无模型/API/打包/人工签收；63/65不增，下一批完整报告绑定原件。见validation/ctc-complete-native-evidence-20261023-01.json。
 
 - **2026-10-23 正常Windows候选0e998200已构建并验包，未安装/发布。** 标准main界面约16秒、更新过的安装helper约63秒，Inno约83秒；Whisper e820显式复用，未跑CMake/CUDA重编。实际ZIP中FFI f354同06真实GPU关窗版本、原生清单逐件摘要同，AOT区别于开发入口，ZIP/setup摘要匹配manifest，无私有设置/库/日志。只继承已验运行证据，不称本轮安装/真实服务/新试听；累计63/65，仅TXT两项待验。并修正PROGRESS继承云基线的文档引用为主目录实际绝对路径。见validation/windows-native-package-0e998200-20261023-01.json。

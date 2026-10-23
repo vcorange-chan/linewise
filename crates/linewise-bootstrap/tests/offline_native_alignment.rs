@@ -32,7 +32,7 @@ use std::{
     io::Write,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         Arc,
     },
 };
@@ -219,15 +219,17 @@ struct Fixture {
 }
 impl Fixture {
     fn new(pcm: bool, needs_alignment: bool, model_present: bool) -> Self {
+        static SEQUENCE: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "linewise-offline-ctc-{}-{}",
+            "linewise-offline-ctc-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
-        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir(&root).unwrap();
         let source = root.join("selected-source.wav");
         let mut wave = b"RIFF".to_vec();
         wave.extend(64036_u32.to_le_bytes());
@@ -256,6 +258,7 @@ impl Fixture {
             job_root: root.join("speech"),
             runtime: Some(WhisperRuntime::WhisperCppCudaOfflineV1),
             offline_alignment: Some(NativeCtcConfig {
+                evaluation: None,
                 model_path: model,
                 job_root: root.join("ctc"),
                 decode: None,
@@ -283,7 +286,9 @@ impl Fixture {
         app.replace_services(Arc::new(NoCloud), Some(Arc::new(NoCloud)));
         QueueIngress::from_app(&app)
             .enqueue(command.clone(), 100, &ProcessControl::default())
-            .unwrap();
+            .unwrap_or_else(|error| {
+                panic!("fixture enqueue failed at {}: {error}", root.display())
+            });
         let source_hash = content_hash(&wave);
         let logical = serde_json::to_vec(&json!({"operation":"transcribe_audio",
             "audio_path":format!("linewise-local-v1:sha256:{source_hash}"),"source_hash":source_hash,"language":"en"})).unwrap();
@@ -402,6 +407,27 @@ impl Fixture {
             .unwrap()
             .query_row("SELECT COUNT(*) FROM raw_responses", [], |row| row.get(0))
             .unwrap()
+    }
+    fn raw_rows(&self) -> Vec<(String, Vec<u8>)> {
+        let connection = rusqlite::Connection::open(&self.db).unwrap();
+        let mut query = connection
+            .prepare("SELECT hash,bytes FROM raw_responses ORDER BY hash")
+            .unwrap();
+        let rows = query
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap();
+        rows.map(Result::unwrap).collect()
+    }
+    fn completed_receipts(&self, table: &str) -> Vec<Vec<u8>> {
+        assert!(matches!(table, "processing_commands" | "file_commands"));
+        let connection = rusqlite::Connection::open(&self.db).unwrap();
+        let mut query = connection
+            .prepare(&format!(
+                "SELECT result FROM {table} WHERE result IS NOT NULL ORDER BY rowid"
+            ))
+            .unwrap();
+        let rows = query.query_map([], |row| row.get(0)).unwrap();
+        rows.map(Result::unwrap).collect()
     }
     fn model(&self) -> PathBuf {
         self.root.join("ctc.onnx")
@@ -522,22 +548,85 @@ fn saved_ctc_quality_failure_is_replayed_without_whisper_or_another_alignment() 
         let native = native(1);
         let (runtime, handle) = fixture.start(native.clone(), Arc::new(AtomicBool::new(false)));
         let first = fixture.wait(&handle);
-        assert_ne!(first.state, TaskLifecycle::Completed);
+        assert_eq!(first.state, TaskLifecycle::Completed, "{:?}", first.failure);
         assert_eq!(native.calls.load(Ordering::SeqCst), 1);
         assert_eq!(fixture.raw_count(), 2);
         fixture.assert_asr_unchanged();
+        // ADR13 retains the reliable original [0,2000] Whisper range. Failed
+        // CTC supplies no usable internal boundary, so neither sentence may be
+        // cut using invented timing or a rejected word candidate.
+        let first_result: Value = serde_json::from_slice(first.result.as_ref().unwrap()).unwrap();
+        let material_id = first_result["material_id"].as_str().unwrap();
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        let material = app.material(material_id).unwrap().unwrap();
+        assert_eq!(material.raw.cues.len(), 1);
+        assert_eq!(material.raw.cues[0].text, "One sentence. Next sentence.");
+        assert_eq!(
+            (material.raw.cues[0].start_ms, material.raw.cues[0].end_ms),
+            (0, 2000)
+        );
+        assert_eq!(material.sentences.len(), 1);
+        let coarse = &material.sentences[0];
+        assert_eq!(coarse.raw_text, "One sentence. Next sentence.");
+        assert_eq!((coarse.start_ms, coarse.end_ms), (0, 2000));
+        assert_eq!(coarse.fidelity, linewise_core::SplitFidelity::Degraded);
+        assert!(coarse.words.is_empty());
+        assert!(!app.course(material_id).unwrap().reading_only);
+        assert!(app.course(material_id).unwrap().sentences[0]
+            .fallback_reason
+            .as_ref()
+            .is_some_and(|reason| reason.contains("粗块")));
+        let assets = app.media_assets(material_id).unwrap().unwrap();
+        assert_eq!(
+            assets.contract.source_pcm_samples,
+            assets.contract.rendered_pcm_samples
+        );
+        assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
+        assert!(std::path::Path::new(&assets.clean_audio_path).is_file());
+        drop(app);
+        let original_raw = fixture.raw_rows();
+        let original_stages =
+            serde_json::to_vec(&fixture.stores().native_stages.list_for_job(ID).unwrap()).unwrap();
+        let processing_receipts = fixture.completed_receipts("processing_commands");
+        let file_receipts = fixture.completed_receipts("file_commands");
+        assert!(!processing_receipts.is_empty());
+        assert!(!file_receipts.is_empty());
+        assert!(processing_receipts
+            .iter()
+            .any(|bytes| Some(bytes) == first.result.as_ref()));
+        assert!(file_receipts
+            .iter()
+            .any(|bytes| Some(bytes) == first.result.as_ref()));
         stop(runtime, handle);
         std::fs::remove_file(fixture.model()).unwrap();
         native.mode.store(0, Ordering::SeqCst);
         native.unavailable.store(true, Ordering::SeqCst);
         let (runtime, handle) = fixture.start(native.clone(), Arc::new(AtomicBool::new(false)));
-        handle.resume(ID, first.revision).unwrap();
+        assert_eq!(
+            handle
+                .enqueue(fixture.command.clone(), 200, &ProcessControl::default())
+                .unwrap(),
+            first
+        );
         let repeated = fixture.wait(&handle);
-        assert_ne!(repeated.state, TaskLifecycle::Completed);
+        assert_eq!(repeated, first);
         assert_eq!(native.calls.load(Ordering::SeqCst), 1);
         assert_eq!(fixture.raw_count(), 2);
         fixture.assert_asr_unchanged();
-        assert!(fixture.stores().materials.list().unwrap().is_empty());
+        assert_eq!(fixture.raw_rows(), original_raw);
+        assert_eq!(
+            serde_json::to_vec(&fixture.stores().native_stages.list_for_job(ID).unwrap()).unwrap(),
+            original_stages
+        );
+        assert_eq!(
+            fixture.completed_receipts("processing_commands"),
+            processing_receipts
+        );
+        assert_eq!(fixture.completed_receipts("file_commands"), file_receipts);
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        assert_eq!(app.material(material_id).unwrap().unwrap(), material);
+        assert!(!app.course(material_id).unwrap().reading_only);
+        drop(app);
         stop(runtime, handle);
         fixture.cleanup();
     }

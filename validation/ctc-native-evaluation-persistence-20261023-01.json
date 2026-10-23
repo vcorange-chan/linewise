@@ -1,0 +1,481 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "opt_in_complete_native_evidence_persistence_verified_not_timing_adoption",
+  "baseline_commit": "9e29b9f",
+  "scope": "Independent integration branch only; existing published package and formal user data unchanged",
+  "policy": {
+    "type": "NativeAlignmentEvaluation::CompleteWordsV1",
+    "serialized": "complete_words_v1",
+    "persisted_in": [
+      "NativeCtcConfig",
+      "NativeAlignmentBinding",
+      "NativeStageOperation::Align"
+    ],
+    "absent_is_legacy_strict": true,
+    "absent_json_bytes_preserved": true,
+    "same_uuid_changed_policy_conflicts": true,
+    "word_gate": 0.5
+  },
+  "report": {
+    "media_api": "align_segments_raw_evaluated",
+    "same_inference_windows_and_one_dp_per_section": true,
+    "bindings": [
+      "actual PCM hash/format/frames",
+      "exact original sentences",
+      "model and recipe",
+      "runtime",
+      "decoder",
+      "resampler"
+    ],
+    "complete_report_is_not_subtitle_or_confirmation": true,
+    "single_artifact_format": "linewise-native-alignment-evaluation-v1",
+    "whole_envelope_saved_and_hashed": true,
+    "report_identity_hashes_original_rawvalue_bytes_not_reserialized_f64": true,
+    "strict_payload_extracted_only_after_original_saved": true,
+    "optional_bad_report_does_not_block_valid_strict_response": true,
+    "oversize_optional_report_omitted_with_reason_not_truncated": true,
+    "readonly_query": "native_alignment_report::saved_evaluation",
+    "query_reads_existing_native_stage_raw_from_sqlite": true,
+    "query_needs_no_current_model_pcm_runtime_or_output_cache": true
+  },
+  "integration": {
+    "formal_database_access": false,
+    "sdk_execution": false,
+    "ort_loaded": false,
+    "model_inference": false,
+    "source_sha256": {
+      "crates/linewise-core/src/native_stage.rs": "6c94d7b71e4e2ac010618fbd95fabcf101162065a3d4de8d61cf9556da64ed68",
+      "crates/linewise-media/src/ctc.rs": "6c042dd9272e4c3627a84e7e4a331a055cc6c4740474cb9ca398e34eb20609de",
+      "crates/linewise-media/src/ctc_evaluation.rs": "0e7e83c213797493ac031aae81a2be6f99886ab69f8545620e54155947e57c7d",
+      "crates/linewise-media/src/ctc_onnx.rs": "2320da628c6fb68db50b61490e990e63e05065a267db7ed1c2f51a8b5e7589e8",
+      "crates/linewise-bootstrap/src/native_alignment_report.rs": "4358fb8f1f319302da83c7926ddec894acf647130f31ae2cca8eeff31e0b6dcb",
+      "crates/linewise-bootstrap/src/native_alignment.rs": "161d11bee26bc6ff4d55bd04f55d33e9e2e79d9767308d227f5de2c5a5c18d46",
+      "crates/linewise-bootstrap/src/native_audio.rs": "78bac2dfac7f82e1636f85581a5579550ffb8bc976c844a7e322093775cb0579",
+      "crates/linewise-bootstrap/src/windows_ctc_platform.rs": "edfb76cc4fc688dc27ee00775af017718628231c871a53ae307abc7cf1f1605b",
+      "crates/linewise-bootstrap/tests/native_alignment.rs": "45532a7f7fb3288826b2bda2f72f26620ccd6ff49be854162975338e46d32862",
+      "crates/linewise-bootstrap/tests/offline_native_alignment.rs": "0ba2e850c84c5b52348c4148e49b385482004be69ec1d37149786008eb4753e5",
+      "crates/linewise-storage/tests/native_alignment.rs": "45f93e61d55d4c2925e2fe2a4724a6881648b4c55a559a3d284d4a9bd9816303"
+    },
+    "steps": [
+      {
+        "started_at_utc": "2026-10-23T12:31:29.2035134+00:00",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--lib",
+          "native_alignment_report::tests::"
+        ],
+        "finished_at_utc": "2026-10-23T12:31:37.1279024+00:00",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "name": "bootstrap-report-unit-final",
+        "actual_exit": 0
+      },
+      {
+        "started_at_utc": "2026-10-23T12:31:37.1388666+00:00",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "native_alignment",
+          "complete_evaluation_"
+        ],
+        "finished_at_utc": "2026-10-23T12:31:49.7582168+00:00",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "name": "bootstrap-native-report-final",
+        "actual_exit": 0
+      },
+      {
+        "started_at_utc": "2026-10-23T12:31:49.7587114+00:00",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "offline_native_alignment"
+        ],
+        "finished_at_utc": "2026-10-23T12:31:56.9944312+00:00",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "name": "bootstrap-offline-native",
+        "actual_exit": 0
+      },
+      {
+        "started_at_utc": "2026-10-23T12:31:56.9951050+00:00",
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "finished_at_utc": "2026-10-23T12:32:29.5992336+00:00",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "name": "bootstrap-strict",
+        "actual_exit": 0
+      }
+    ],
+    "scope": "Controlled complete-report integration with real private SQLite; no production course acceptance",
+    "schema_version": 1,
+    "started_at_utc": "2026-10-23T12:31:29.1950639+00:00",
+    "http_requests": 0,
+    "actual_exit": 0,
+    "finished_at_utc": "2026-10-23T12:32:29.6150763+00:00"
+  },
+  "integration_test_groups": {
+    "core-policy": [
+      {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "storage-compatibility": [
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-report-unit": [
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-report-integration": [
+      {
+        "passed": 9,
+        "failed": 1,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-fault-injection": [
+      {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-offline-native": [
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-report-unit-final": [
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-native-report-final": [
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "bootstrap-strict": []
+  },
+  "reused_initial_passed_core_storage_report_units": {
+    "actual_exit": 101,
+    "source_sha256": {
+      "crates/linewise-core/src/native_stage.rs": "6c94d7b71e4e2ac010618fbd95fabcf101162065a3d4de8d61cf9556da64ed68",
+      "crates/linewise-media/src/ctc.rs": "6c042dd9272e4c3627a84e7e4a331a055cc6c4740474cb9ca398e34eb20609de",
+      "crates/linewise-media/src/ctc_evaluation.rs": "0e7e83c213797493ac031aae81a2be6f99886ab69f8545620e54155947e57c7d",
+      "crates/linewise-media/src/ctc_onnx.rs": "2320da628c6fb68db50b61490e990e63e05065a267db7ed1c2f51a8b5e7589e8",
+      "crates/linewise-bootstrap/src/native_alignment_report.rs": "c83ca2e4166572544e712361701ca890657970129ce1841ed512a9c965a106d0",
+      "crates/linewise-bootstrap/src/native_alignment.rs": "161d11bee26bc6ff4d55bd04f55d33e9e2e79d9767308d227f5de2c5a5c18d46",
+      "crates/linewise-bootstrap/src/native_audio.rs": "78bac2dfac7f82e1636f85581a5579550ffb8bc976c844a7e322093775cb0579",
+      "crates/linewise-bootstrap/src/windows_ctc_platform.rs": "edfb76cc4fc688dc27ee00775af017718628231c871a53ae307abc7cf1f1605b",
+      "crates/linewise-bootstrap/tests/native_alignment.rs": "06c99612a59cafe4542233e7dc3f5a12bb23fcf6408867fcafd79aff7b9d343c"
+    },
+    "scope": "Controlled complete-report integration with real private SQLite; no production course acceptance",
+    "steps": [
+      {
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-core",
+          "--lib",
+          "native_stage::tests::"
+        ],
+        "started_at_utc": "2026-10-23T12:22:12.8639134+00:00",
+        "actual_exit": 0,
+        "finished_at_utc": "2026-10-23T12:22:22.3862400+00:00",
+        "name": "core-policy",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe"
+      },
+      {
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-storage",
+          "--test",
+          "native_alignment"
+        ],
+        "started_at_utc": "2026-10-23T12:22:22.3951319+00:00",
+        "actual_exit": 0,
+        "finished_at_utc": "2026-10-23T12:22:34.5216082+00:00",
+        "name": "storage-compatibility",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe"
+      },
+      {
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--lib",
+          "native_alignment_report::tests::"
+        ],
+        "started_at_utc": "2026-10-23T12:22:34.5221091+00:00",
+        "actual_exit": 0,
+        "finished_at_utc": "2026-10-23T12:23:35.3605887+00:00",
+        "name": "bootstrap-report-unit",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe"
+      },
+      {
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "native_alignment",
+          "--test",
+          "offline_native_alignment"
+        ],
+        "started_at_utc": "2026-10-23T12:23:35.3609579+00:00",
+        "actual_exit": 101,
+        "finished_at_utc": "2026-10-23T12:24:12.6351953+00:00",
+        "name": "bootstrap-report-integration",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe"
+      }
+    ],
+    "schema_version": 1,
+    "http_requests": 0,
+    "ort_loaded": false,
+    "model_inference": false,
+    "sdk_execution": false,
+    "started_at_utc": "2026-10-23T12:22:12.8569623+00:00",
+    "formal_database_access": false,
+    "finished_at_utc": "2026-10-23T12:24:12.6542849+00:00"
+  },
+  "reused_corrected_fault_assertion": {
+    "started_at_utc": "2026-10-23T12:26:00.4269070+00:00",
+    "scope": "Controlled complete-report integration with real private SQLite; no production course acceptance",
+    "http_requests": 0,
+    "formal_database_access": false,
+    "source_sha256": {
+      "crates/linewise-core/src/native_stage.rs": "6c94d7b71e4e2ac010618fbd95fabcf101162065a3d4de8d61cf9556da64ed68",
+      "crates/linewise-media/src/ctc.rs": "6c042dd9272e4c3627a84e7e4a331a055cc6c4740474cb9ca398e34eb20609de",
+      "crates/linewise-media/src/ctc_evaluation.rs": "0e7e83c213797493ac031aae81a2be6f99886ab69f8545620e54155947e57c7d",
+      "crates/linewise-media/src/ctc_onnx.rs": "2320da628c6fb68db50b61490e990e63e05065a267db7ed1c2f51a8b5e7589e8",
+      "crates/linewise-bootstrap/src/native_alignment_report.rs": "c83ca2e4166572544e712361701ca890657970129ce1841ed512a9c965a106d0",
+      "crates/linewise-bootstrap/src/native_alignment.rs": "161d11bee26bc6ff4d55bd04f55d33e9e2e79d9767308d227f5de2c5a5c18d46",
+      "crates/linewise-bootstrap/src/native_audio.rs": "78bac2dfac7f82e1636f85581a5579550ffb8bc976c844a7e322093775cb0579",
+      "crates/linewise-bootstrap/src/windows_ctc_platform.rs": "edfb76cc4fc688dc27ee00775af017718628231c871a53ae307abc7cf1f1605b",
+      "crates/linewise-bootstrap/tests/native_alignment.rs": "d893db15f66873f1bdb33935aad721fd365890214bd1fc3906988ec5ae13882d"
+    },
+    "finished_at_utc": "2026-10-23T12:26:10.4021805+00:00",
+    "actual_exit": 101,
+    "sdk_execution": false,
+    "ort_loaded": false,
+    "steps": [
+      {
+        "name": "bootstrap-fault-injection",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "actual_exit": 0,
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "native_alignment",
+          "unknown_alignment_and_native_storage_failure_cannot_finish_but_fresh_missing_model_is_saved_unsupported",
+          "--",
+          "--exact"
+        ],
+        "started_at_utc": "2026-10-23T12:26:00.4419789+00:00",
+        "finished_at_utc": "2026-10-23T12:26:07.6306385+00:00"
+      },
+      {
+        "name": "bootstrap-offline-native",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "actual_exit": 101,
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "offline_native_alignment"
+        ],
+        "started_at_utc": "2026-10-23T12:26:07.6398588+00:00",
+        "finished_at_utc": "2026-10-23T12:26:10.3845097+00:00"
+      }
+    ],
+    "model_inference": false,
+    "schema_version": 1
+  },
+  "isolated_snapshot_case_attribution": {
+    "ort_loaded": false,
+    "scope": "Controlled complete-report integration with real private SQLite; no production course acceptance",
+    "http_requests": 0,
+    "started_at_utc": "2026-10-23T12:28:09.0986263+00:00",
+    "finished_at_utc": "2026-10-23T12:28:10.0762467+00:00",
+    "actual_exit": 0,
+    "steps": [
+      {
+        "started_at_utc": "2026-10-23T12:28:09.1072979+00:00",
+        "finished_at_utc": "2026-10-23T12:28:10.0532398+00:00",
+        "name": "offline-missing-model-isolated",
+        "actual_exit": 0,
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "offline_native_alignment",
+          "missing_ctc_is_not_sent_and_cold_resume_aligns_without_whisper_or_external_source",
+          "--",
+          "--exact"
+        ],
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe"
+      }
+    ],
+    "source_sha256": {
+      "crates/linewise-core/src/native_stage.rs": "6c94d7b71e4e2ac010618fbd95fabcf101162065a3d4de8d61cf9556da64ed68",
+      "crates/linewise-media/src/ctc.rs": "6c042dd9272e4c3627a84e7e4a331a055cc6c4740474cb9ca398e34eb20609de",
+      "crates/linewise-media/src/ctc_evaluation.rs": "0e7e83c213797493ac031aae81a2be6f99886ab69f8545620e54155947e57c7d",
+      "crates/linewise-media/src/ctc_onnx.rs": "2320da628c6fb68db50b61490e990e63e05065a267db7ed1c2f51a8b5e7589e8",
+      "crates/linewise-bootstrap/src/native_alignment_report.rs": "c83ca2e4166572544e712361701ca890657970129ce1841ed512a9c965a106d0",
+      "crates/linewise-bootstrap/src/native_alignment.rs": "161d11bee26bc6ff4d55bd04f55d33e9e2e79d9767308d227f5de2c5a5c18d46",
+      "crates/linewise-bootstrap/src/native_audio.rs": "78bac2dfac7f82e1636f85581a5579550ffb8bc976c844a7e322093775cb0579",
+      "crates/linewise-bootstrap/src/windows_ctc_platform.rs": "edfb76cc4fc688dc27ee00775af017718628231c871a53ae307abc7cf1f1605b",
+      "crates/linewise-bootstrap/tests/native_alignment.rs": "d893db15f66873f1bdb33935aad721fd365890214bd1fc3906988ec5ae13882d"
+    },
+    "model_inference": false,
+    "sdk_execution": false,
+    "schema_version": 1,
+    "formal_database_access": false
+  },
+  "media_semantic_receipt": "target/ctc-native-evaluation-20261023-02/execution.json",
+  "media_semantic_unique_passed": 56,
+  "media_existing_environment_ignored": 5,
+  "media_default_without_ort_report_tests_passed": 5,
+  "media_final_strict_receipt": {
+    "schema_version": 1,
+    "started_at_utc": "2026-10-23T12:20:43.6385443+00:00",
+    "finished_at_utc": "2026-10-23T12:20:49.9438483+00:00",
+    "format_actual_exit": 0,
+    "strict_actual_exit": 0,
+    "source_sha256": {
+      "crates/linewise-media/src/ctc.rs": "6c042dd9272e4c3627a84e7e4a331a055cc6c4740474cb9ca398e34eb20609de",
+      "crates/linewise-media/src/ctc_onnx.rs": "2320da628c6fb68db50b61490e990e63e05065a267db7ed1c2f51a8b5e7589e8",
+      "crates/linewise-media/src/ctc_evaluation.rs": "0e7e83c213797493ac031aae81a2be6f99886ab69f8545620e54155947e57c7d",
+      "crates/linewise-media/src/lib.rs": "85675d3f2a97b4121fc5c94b5a8475f9595f0755645fff9008e1ef4166553c57",
+      "crates/linewise-media/tests/ctc_evaluation_contract.rs": "88c9803aaa1089f3d85d33ca5cf03abc652de6669d9038c49f3abae895e907b3"
+    },
+    "reused_semantic_tests": "target/ctc-native-evaluation-20261023-02",
+    "only_change_since_semantic_tests": "Private callback type alias extraction plus rustfmt; no behavior change",
+    "model_inference": false,
+    "ort_loaded": false,
+    "http_requests": 0,
+    "sdk_execution": false,
+    "formal_database_access": false
+  },
+  "preserved_failures": [
+    {
+      "path": "target/ctc-native-evaluation-20261023-01",
+      "cause": "New test compared diagnostic path-log-probability bitwise after JSON; one ULP difference; test corrected only"
+    },
+    {
+      "path": "target/ctc-native-evaluation-20261023-02",
+      "cause": "Strict type_complexity lint only; private callback alias extraction then strict passed in 03"
+    },
+    {
+      "path": "target/native-report-integration-20261023-01",
+      "cause": "New assertion expected no report after deliberately dropping native_stages; corrected test to expect storage error, without changing production"
+    },
+    {
+      "path": "target/native-report-integration-20261023-02",
+      "cause": "Older quality test still expected whole-course failure despite already-approved ADR13 coarse fallback; corrected evidence checks. Separate snapshot CAS failure did not reproduce in isolated 03; unique fixture directory strengthened, root cause not established."
+    }
+  ],
+  "limits": {
+    "real_model_run": false,
+    "ort_loaded": false,
+    "http_requests": 0,
+    "sdk_execution": false,
+    "formal_user_database_access": false,
+    "new_package_or_installation": false,
+    "human_listening_performed_or_confirmed": false,
+    "timing_confirmation_storage_or_derived_course_implemented": false,
+    "gui_or_headless_json_report_endpoint_added": false,
+    "fully_offline_txt_sentence_route_implemented": false,
+    "schema_migration_added": false,
+    "progress": "63/65",
+    "remaining": [
+      21,
+      33
+    ]
+  },
+  "next": "Explicit local English TXT route; then preview/confirmation of bound candidate, a derived course rather than altering completed reading receipts. Word-level acceptance remains separate."
+}

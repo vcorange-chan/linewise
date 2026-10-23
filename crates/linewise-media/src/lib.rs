@@ -5,6 +5,7 @@
 pub mod alignment;
 pub mod checksum;
 pub mod ctc;
+pub mod ctc_evaluation;
 #[cfg(feature = "ctc-onnx")]
 pub mod ctc_onnx;
 pub mod ctc_pcm;

@@ -929,6 +929,7 @@ mod cuda_runtime_identity_tests {
             OfflineAudioMode::EnglishSentencesV1.processing_identity(&asr)
         );
         input.offline_alignment = Some(crate::native_alignment::NativeCtcConfig {
+            evaluation: None,
             model_path: "Z:/not-installed/ctc.onnx".into(),
             job_root: "Z:/not-installed/ctc-jobs".into(),
             decode: None,

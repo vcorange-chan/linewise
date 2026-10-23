@@ -20,7 +20,7 @@ use linewise_core::{
     ports::{NativeStageRepo, ProcessingQueueRepo},
     processing_queue::ProcessingJob,
 };
-use linewise_media::{alignment::parse_alignment_response, process::ProcessControl, wav};
+use linewise_media::{process::ProcessControl, wav};
 use linewise_providers::{
     transport::{DispatchCapability, RawProvider},
     NotSentCause, ProviderError,
@@ -41,6 +41,9 @@ pub struct NativeCtcConfig {
     pub decode: Option<crate::speech::SourceDecodeConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acoustic: Option<NativeVadConfig>,
+    /// Opt-in evidence reporting; absent historical commands remain strict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evaluation: Option<linewise_core::native_stage::NativeAlignmentEvaluation>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,6 +160,9 @@ pub(crate) fn admit_model(
             .map_err(|e| e.to_string())?;
         Ok(None)
     };
+    if config.evaluation.is_some() && !platform.is_some_and(|p| p.supports_alignment_evaluation()) {
+        return absent("alignment_evaluation_unavailable");
+    }
     if let Some(reason) = unavailable {
         return absent(reason);
     }
@@ -187,6 +193,7 @@ pub(crate) fn admit_model(
         model,
         recipe_hash,
         acoustic,
+        evaluation: config.evaluation,
     };
     stages
         .bind_alignment_model(request_id, envelope, &binding)
@@ -264,6 +271,12 @@ impl OfflineCtcProvider {
         if binding.is_none() && !allow_bind {
             return Ok(None);
         }
+        if binding
+            .as_ref()
+            .is_some_and(|value| value.evaluation != self.config.evaluation)
+        {
+            return Err(not_sent("native alignment evaluation policy changed"));
+        }
         let platform = self.platform.clone().ok_or_else(|| {
             if allow_bind {
                 not_sent("alignment_runtime_unavailable")
@@ -273,6 +286,9 @@ impl OfflineCtcProvider {
                 }
             }
         })?;
+        if self.config.evaluation.is_some() && !platform.supports_alignment_evaluation() {
+            return Err(not_sent("alignment_evaluation_unavailable"));
+        }
         if binding.is_none() {
             if self.cancellation.is_cancelled() {
                 return Err(ProviderError::Cancelled);
@@ -299,6 +315,7 @@ impl OfflineCtcProvider {
                 model,
                 recipe_hash,
                 acoustic: None,
+                evaluation: self.config.evaluation,
             };
             if !candidate.validate() {
                 return Err(not_sent("invalid offline alignment binding"));
@@ -399,9 +416,7 @@ impl RawProvider for OfflineCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved offline alignment request")?;
-        parse_alignment_response(raw, &input.sentences, &input.language)
-            .map_err(|error| error.to_string())?;
-        Ok(raw.to_vec())
+        crate::native_alignment_report::strict_payload(raw, &input, self.config.evaluation)
     }
 }
 fn alignment_stage_id() -> String {
@@ -505,6 +520,7 @@ impl NativeCtcProvider {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
                 acoustic: self.binding.acoustic.clone(),
+                evaluation: self.binding.evaluation,
                 sentences: input.sentences,
                 language: input.language,
             },
@@ -633,9 +649,7 @@ impl RawProvider for NativeCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved alignment request")?;
-        parse_alignment_response(raw, &input.sentences, &input.language)
-            .map_err(|e| e.to_string())?;
-        Ok(raw.to_vec())
+        crate::native_alignment_report::strict_payload(raw, &input, self.binding.evaluation)
     }
 }
 
@@ -880,8 +894,29 @@ fn attach_acoustic_ranges(
         return Err("saved acoustic alignment changed".into());
     }
     let raw = std::fs::read(&artifact.path).map_err(|_| "saved acoustic alignment unreadable")?;
+    let NativeStageOperation::Align {
+        pcm,
+        sentences,
+        language,
+        evaluation,
+        ..
+    } = &record.request.operation
+    else {
+        return Err("saved acoustic stage is not alignment".into());
+    };
+    let strict = crate::native_alignment_report::strict_payload(
+        &raw,
+        &LocalAlignmentRequest {
+            operation: "align_text".into(),
+            audio_path: pcm.path.clone(),
+            source_hash: pcm.sha256.clone(),
+            sentences: sentences.clone(),
+            language: language.clone(),
+        },
+        *evaluation,
+    )?;
     let response: linewise_media::alignment::AlignmentResponse =
-        serde_json::from_slice(&raw).map_err(|_| "saved acoustic alignment invalid")?;
+        serde_json::from_slice(&strict).map_err(|_| "saved acoustic alignment invalid")?;
     let material = app
         .material(&result.material_id)
         .map_err(|e| e.to_string())?

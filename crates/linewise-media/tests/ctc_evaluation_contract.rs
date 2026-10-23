@@ -1,0 +1,293 @@
+//! Saved evaluation validation needs no ORT feature, file IO or model.
+use linewise_media::{ctc, ctc_evaluation::*};
+use sha2::{Digest, Sha256};
+fn report() -> CompleteAlignmentEvaluation {
+    let vocabulary = ctc::Vocabulary::english(&[
+        "-", "|", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+        "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "'",
+    ])
+    .unwrap();
+    let sentences = vec![" A, B!".to_string()];
+    let plan = ctc::TextPlan::english(&sentences, &vocabulary).unwrap();
+    let frames = [
+        ('-', 0.99f32),
+        ('A', 0.2),
+        ('|', 0.99),
+        ('B', 0.9),
+        ('-', 0.99),
+    ];
+    let values = frames
+        .iter()
+        .flat_map(|(character, probability)| {
+            let token = if *character == '-' {
+                0
+            } else {
+                vocabulary.token(*character).unwrap()
+            };
+            (0..29).map(move |index| {
+                if index == token {
+                    probability.ln()
+                } else {
+                    ((1.0 - probability) / 28.0).ln()
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+    let evidence = ctc::evaluate_section(
+        &plan,
+        ctc::Section {
+            word_start: 0,
+            word_end: 2,
+            frame_start: 0,
+            frame_end: 5,
+        },
+        &ctc::Emissions::new(&values, &vocabulary, 0).unwrap(),
+    )
+    .unwrap();
+    let words = evidence
+        .evidence
+        .words
+        .iter()
+        .map(|word| EvaluationWord {
+            word_index: word.word_index,
+            sentence_index: word.sentence_index,
+            original: word.original.clone(),
+            normalized: plan.words()[word.word_index].normalized.clone(),
+            start_frame: word.start_frame,
+            end_frame: word.end_frame,
+            start_ms: word.start_ms,
+            end_ms: word.end_ms,
+            confidence: word.confidence,
+        })
+        .collect();
+    let sentences_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&sentences).unwrap())
+    );
+    CompleteAlignmentEvaluation {
+        schema_version: 1,
+        recipe: COMPLETE_EVIDENCE_RECIPE_V1.into(),
+        historical_min_word_confidence: 0.5,
+        binding: EvaluationBinding {
+            language: "en".into(),
+            pcm: EvaluationPcmBinding {
+                sha256: "a".repeat(64),
+                bytes: 3404,
+                sample_rate_hz: 16000,
+                channels: 1,
+                frames: 1680,
+                output_samples_16k: 1680,
+                emission_frames: 5,
+            },
+            sentences,
+            sentences_sha256,
+            model_sha256: "b".repeat(64),
+            model_recipe_sha256: "c".repeat(64),
+            runtime_sha256: "d".repeat(64),
+            alignment_identity: "e".repeat(64),
+            decoder_identity: format!(
+                "linewise-ctc-viterbi-f64-stay-advance-skip-v1:{}",
+                "f".repeat(64)
+            ),
+            resampler_recipe: linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID.into(),
+        },
+        sections: vec![EvaluationSection {
+            word_start: 0,
+            word_end: 2,
+            frame_start: 0,
+            frame_end: 5,
+            path_log_probability: evidence.evidence.path_log_probability,
+        }],
+        words,
+        rejections: evidence.rejections.into_iter().map(Into::into).collect(),
+    }
+}
+#[test]
+fn complete_saved_evidence_roundtrips_without_ort_and_keeps_low_words() {
+    let report = report();
+    report.validate().unwrap();
+    assert_eq!(report.words.len(), 2);
+    assert_eq!(report.rejections.len(), 1);
+    assert!(report.words[0].confidence < 0.5);
+    assert!(report.words[1].confidence >= 0.5);
+    let bytes = serde_json::to_vec(&report).unwrap();
+    let restored: CompleteAlignmentEvaluation = serde_json::from_slice(&bytes).unwrap();
+    restored.validate().unwrap();
+    assert_eq!(restored.binding, report.binding);
+    assert_eq!(restored.words, report.words);
+    assert_eq!(restored.rejections, report.rejections);
+    assert_eq!(restored.sections.len(), report.sections.len());
+    for (restored, original) in restored.sections.iter().zip(&report.sections) {
+        assert_eq!(
+            (
+                restored.word_start,
+                restored.word_end,
+                restored.frame_start,
+                restored.frame_end
+            ),
+            (
+                original.word_start,
+                original.word_end,
+                original.frame_start,
+                original.frame_end
+            )
+        );
+        assert!(
+            (restored.path_log_probability - original.path_log_probability).abs()
+                <= f64::EPSILON * original.path_log_probability.abs().max(1.0)
+        );
+    }
+    let json = serde_json::to_value(report).unwrap();
+    for absent in [
+        "subtitle",
+        "accepted",
+        "production_accepted",
+        "human_reviewed",
+        "human_listening_performed",
+    ] {
+        assert!(json.get(absent).is_none());
+    }
+}
+#[test]
+fn every_low_word_requires_one_exact_rejection_in_original_order() {
+    let source = report();
+    for edit in [
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.rejections.clear();
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.rejections.push(report.rejections[0].clone());
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.rejections[0].word_index = 1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.rejections[0].confidence = Some(0.3);
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.rejections[0].stage = "assemble_subtitle".into();
+        },
+    ] {
+        let mut invalid = source.clone();
+        edit(&mut invalid);
+        assert_eq!(
+            invalid.validate().unwrap_err(),
+            EvaluationError::RejectionMismatch
+        );
+    }
+    let mut threshold = source;
+    threshold.words[0].confidence = 0.5;
+    threshold.rejections.clear();
+    threshold.validate().unwrap();
+}
+#[test]
+fn nonfinite_out_of_range_or_nonpositive_word_evidence_is_not_a_valid_candidate() {
+    let source = report();
+    for edit in [
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].confidence = f64::NAN;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].confidence = -0.1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].confidence = 1.1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].end_frame = report.words[1].start_frame;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].start_ms += 1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].end_frame = 6;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.sections[0].path_log_probability = f64::INFINITY;
+        },
+    ] {
+        let mut invalid = source.clone();
+        edit(&mut invalid);
+        assert_eq!(
+            invalid.validate().unwrap_err(),
+            EvaluationError::InvalidEvidence
+        );
+    }
+}
+#[test]
+fn missing_reordered_or_changed_original_words_are_not_complete_evidence() {
+    let source = report();
+    for edit in [
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words.pop();
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words.swap(0, 1);
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].sentence_index = 1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].original = "C".into();
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.words[1].normalized = "C".into();
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.sections[0].frame_end = 4;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.sections[0].word_start = 1;
+        },
+    ] {
+        let mut invalid = source.clone();
+        edit(&mut invalid);
+        assert_eq!(
+            invalid.validate().unwrap_err(),
+            EvaluationError::TargetCoverageMismatch
+        );
+    }
+}
+#[test]
+fn version_policy_source_text_and_pcm_geometry_are_bound() {
+    let source = report();
+    for edit in [
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.historical_min_word_confidence = 0.3;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.sentences[0].push(' ');
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.pcm.emission_frames += 1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.pcm.output_samples_16k += 1;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.pcm.sample_rate_hz = 0;
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.model_sha256 = "wrong".into();
+        },
+        |report: &mut CompleteAlignmentEvaluation| {
+            report.binding.language = "zh".into();
+        },
+    ] {
+        let mut invalid = source.clone();
+        edit(&mut invalid);
+        assert_eq!(
+            invalid.validate().unwrap_err(),
+            EvaluationError::InvalidBinding
+        );
+    }
+    let mut unsupported = source.clone();
+    unsupported.schema_version = 2;
+    assert_eq!(
+        unsupported.validate().unwrap_err(),
+        EvaluationError::UnsupportedVersion
+    );
+    let mut unknown = serde_json::to_value(source).unwrap();
+    unknown["human_reviewed"] = serde_json::json!(true);
+    assert!(serde_json::from_value::<CompleteAlignmentEvaluation>(unknown).is_err());
+}
