@@ -5,7 +5,7 @@
 - 独立工作区：`D:/Projects/Linewise-integration-20261020`，分支`codex/native-integration-20261020`；主仓库`D:/Projects/Linewise`和已发布版本未被本批改动。
 - 累计 **63/65 = 96.9%**；本轮新增关闭#63，#19/#20/#62此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
 - 最新生产修复`0fb8b4a`与原生`b6409eb`：局部零时长文字保粗块、无CTC可靠原范围继续、完整缓存严格复用，90项/两包strict0；真实75秒已复现旧7秒零宽段并完成后续/保存。新DLL e82b6e63与worker e820已用于4小时实测；仍非安装包，0.5未降低。
-- 最新固定安装候选仍`7acaac6f`：Windows ZIP/setup与manifest在`target/geek-release`；已构建0、实际包内DLL对健康资料复制件读写/连接重开1/0、integrity ok/FK0。未安装/发布。
+- 最新正常Windows候选`0e998200`：ZIP/setup与manifest在`target/geek-release`；标准main入口、新FFI f354与06真实GPU关窗版本相同、worker e820未重编，实际ZIP清单匹配，不含开发AOT或私有设置/库/日志。未安装/发布；见validation/windows-native-package-0e998200-20261023-01.json。
 
 ## 先读这些，不必重读历史快照
 
@@ -33,7 +33,7 @@
 
 ## 已封存运行与当前下一步
 
-- 最新修复facdf8c：FFI同步关闭等待移到现有后台池；真实06首次关窗及冷重开均OS退出0，无清理。观察脚本旧signal失败保留，独立核验0；原11块/派发不变，先不用再跑GPU。下一步从干净固定版本构正常客户端包，build/Release仍为开发target。
+- 最新修复facdf8c：FFI同步关闭等待移到现有后台池；真实06首次关窗及冷重开均OS退出0，无清理。观察脚本旧signal失败保留，独立核验0；原11块/派发不变，先不用再跑GPU。正常客户端0e998200已按固定源码构建并验实际组件；后续只从固定ZIP/setup取交付，build/Release不得作为版本事实来源。
 
 - 长测03已实际运行但失败，不能重跑旧03或记为通过：原UUID `01a16834-2fe6-7fb9-8fbb-f96181df34db` 已accepted 94块/47分钟，pending94原件完整。原11块raw/receipt逐字节未变；第94块的第1个文字段时间为7.00→7.00秒，完整课/manifest未完成。见`validation/windows-gpu-long-projection-failure-20261023-01.json`。
 - 观察器另有工具错误：将pending原件误当游标不一致，外层清理杀GUI，原catch未保存。C目录observer04已用真实保存现场完成5项model-free检查；下一runner须允许一个cursor处pending，先正常关闭留证，再精确清理自有进程。旧01/02/03及私库封存保留。

@@ -1,6 +1,6 @@
 # 六阶段进度
 
-> **2026-10-23 当前累计能力验收：63/65 = 96.9%。** GPU识别、旧课播放和真实待保存位置并行时，实际WM_CLOSE约1.28秒退出0；另一OS进程冷重开退出0、原11块/收条/派发不变、无自动推理，关闭#63。观察脚本旧阶段信号失败原样保留，独立业务/OS核验0；不把所有历史卡死归为同一原因。仍剩#21 TXT完整对齐、#33 TXT对齐播放。当前发布云基线59/65未改变，新正常Windows包尚待构建。见[关闭与重开收条](validation/windows-gpu-close-reopen-20261023-01.json)及[当前剩余两项](validation/releases/native-offline-current-20261022.md)。
+> **2026-10-23 当前累计能力验收：63/65 = 96.9%。** GPU识别、旧课播放和真实待保存位置并行时，实际WM_CLOSE约1.28秒退出0；另一OS进程冷重开退出0、原11块/收条/派发不变、无自动推理，关闭#63。观察脚本旧阶段信号失败原样保留，独立业务/OS核验0；不把所有历史卡死归为同一原因。仍剩#21 TXT完整对齐、#33 TXT对齐播放。当前发布云基线59/65未改变，正常Windows候选0e998200已构建并核对实际组件，未安装/发布。见[关闭与重开收条](validation/windows-gpu-close-reopen-20261023-01.json)及[当前剩余两项](validation/releases/native-offline-current-20261022.md)。
 
 
 > 2026-10-20 独立整合e888118：云v2/v3兼容与本机能力合并后的39项组合回归/相关strict均通过；首轮依赖编译失败与限定core开发缓存重编记录均保留，1282输入未变。未安装、无模型/真机验收，不增加56/65。见validation/native-integration-sync-20261020-03.json。
@@ -144,7 +144,7 @@
 - [x] 进程 kill、半事务、未知结果与安全重试恢复
 - [x] 四小时 PCM 流式压力与样本验证
 - [x] 旧 SQLite 升级、学习失败原子回滚和未来版本拒绝
-- [x] 完整业务多入口结果一致性（继承59/65云版范围签收；本轮TXT对齐仍由#21/#33单列，见validation/cloud-client-current-scope-signoff-20261021-01.json。）
+- [x] 完整业务多入口结果一致性（继承59/65云版范围签收；本轮TXT对齐仍由#21/#33单列，见D:/Projects/Linewise/validation/cloud-client-current-scope-signoff-20261021-01.json。）
 - [x] 最新 Flutter/原生桥/端到端回归（继承59/65云版范围签收；本轮FFI修改另经会话回归/strict及真实新DLL关闭重开，见validation/windows-gpu-close-reopen-20261023-01.json。）
 - [x] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）（本轮真实4小时自然组合480块/播放并行/取消资源，见validation/windows-gpu-four-hour-and-cancel-20261023-01.json。）
 - [x] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用（真实GPU取消/中断续推及本轮WM_CLOSE/冷重开通过，见validation/windows-gpu-close-reopen-20261023-01.json；不宣称所有旧卡死已根治。）

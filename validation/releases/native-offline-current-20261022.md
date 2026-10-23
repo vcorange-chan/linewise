@@ -1,6 +1,8 @@
 # 独立原生版当前状态（2026-10-23）
 
-> 2026-10-23最新候选：**7acaac6f** Windows ZIP/setup已构建，含ADR13词时间/翻译/接缝/音轨回退与部分完成提示；实际包内DLL对健康资料复制件读写/连接重开及integrity通过，原件不变。未安装/发布，未新验原任务整课/GUI试听；后补#20恢复验收见下文。见[最新包收条](../windows-course-continuity-package-20261023-02.json)。
+> 最新正常Windows候选为 **0e998200**：标准入口构建ZIP/setup成功，新DLL f354与真实GPU关闭重开版本字节一致，e820 worker显式复用；实际ZIP内原生清单逐件匹配，AOT与开发测试入口不同，无私有设置/库/日志文件。未安装/发布，不改63/65，见[本轮包收条](../windows-native-package-0e998200-20261023-01.json)。
+
+> 2026-10-23此前候选：**7acaac6f** Windows ZIP/setup已构建，含ADR13词时间/翻译/接缝/音轨回退与部分完成提示；实际包内DLL对健康资料复制件读写/连接重开及integrity通过，原件不变。未安装/发布，未新验原任务整课/GUI试听；后补#20恢复验收见下文。见[最新包收条](../windows-course-continuity-package-20261023-02.json)。
 
 > 2026-10-23前一候选：**5a0354a7**已构建Windows ZIP/setup，含跨服务商词时间降级、逐句翻译失败保原版及SQLite3.51.3；包内实际DLL对健康资料复制件的读写/连接重开及integrity检查通过，原件不变。未安装/发布，未新验整课/GUI试听，不增加检查点。见[本轮包收条](../windows-course-continuity-package-20261023-01.json)。
 
@@ -35,4 +37,4 @@
 
 CTC前文对照表明分数随上下文变化，Anyways0.222→0.796而同后缀其他词有降分；整段严格对齐仍失败。[句级评估](../tasks/offline-ctc-sentence-evaluation-20261022.md)仅提出候选证据/人工句界确认/禁用低词高亮，不是新验收通过。
 
-后续只需先读本页及[GPU交接](../tasks/windows-offline-next-handoff.md)。最新固定生产候选为7acaac6f，历史0e27205e保留其原GUI验收来源；交付取对应ZIP/setup，不能把后来开发target覆盖的build/Release直接当成产品目录。
+后续只需先读本页及[GPU交接](../tasks/windows-offline-next-handoff.md)。最新固定生产候选为0e998200，历史0e27205e保留其原GUI验收来源；交付取对应ZIP/setup，不能把后来开发target覆盖的build/Release直接当成产品目录。

@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 正常Windows候选0e998200已构建并验包，未安装/发布。** 标准main界面约16秒、更新过的安装helper约63秒，Inno约83秒；Whisper e820显式复用，未跑CMake/CUDA重编。实际ZIP中FFI f354同06真实GPU关窗版本、原生清单逐件摘要同，AOT区别于开发入口，ZIP/setup摘要匹配manifest，无私有设置/库/日志。只继承已验运行证据，不称本轮安装/真实服务/新试听；累计63/65，仅TXT两项待验。并修正PROGRESS继承云基线的文档引用为主目录实际绝对路径。见validation/windows-native-package-0e998200-20261023-01.json。
+
 - **2026-10-23 GPU真实关窗/冷重开独立核验通过，累计63/65。** facdf8c新DLL f354在实际推理/旧课播放/待保存位置中，WM_CLOSE一次后约1.28秒GUI退出0，原生/Workspace收尾完成；另一PID冷重开退出0，无自动ASR，11完整块/原件/收条/attempt/dispatch不变。启动前outbox原字节保留，播放后原保存UUID/payload完成，其他意图保留；库健康、无残留/清理。原supervisor因旧阶段signal exit1保持，独立业务与OS检查均0，不为工具重跑模型。PROGRESS正文与阶段表同步63/65，仅#21/#33待验；新正常包尚待构建，已发布版本/正式资料不动。见validation/windows-gpu-close-reopen-20261023-01.json。
 
 - **2026-10-23 GPU中真实关窗暴露FFI阻塞等待，最小修复与受控回归通过。** 05工具Stage变量冲突在发WM_CLOSE前失败；05b真实关窗进入closeRequested，native已Stopped而待保存位置未回，30秒后GUI仍在，原失败/清理均保留。FFI保持同一Session guard和原退出证明/错误语义，只把同步shutdown/join/排空移到现有FRB后台池，不增依赖或schema。单执行器真实App待锁调用与close并发回归含在会话Suite1 passed中；该包all-target strict/格式均0。新DLL和真实关窗尚待验，不勾#63，累计62/65。见validation/windows-ffi-async-close-20261023-01.json。
