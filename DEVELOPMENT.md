@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 a7d2c85f正常两端候选已更新，自动工作收口，仍64/65（98.5%）。** 固定源码含09009aea播放错误分类修复及已通过的两端实际回归。Windows标准ZIP/setup构建210秒，实际68文件、15原生清单组件及FFI/AOT检查通过，FFI仍b8e、GPU worker仍e820、无用户Python依赖；Android标准双ABI APK增量64秒，签名/16KiB门通过，实际原生组件与b619逐字节不变，两ABI正常AOT均已更新。正常包没有安装或发布，master f236f34f及b619旧包不变，平板已恢复原78普通Main。无新增模型或供应商请求，最后人工试听私例仍未打开；句级/粗块试听留到用户方便时，未核定的词时间保持关闭，不冒充逐词通过。见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；下一任务仅validation/tasks/HANDOFF-TXT-V2-LISTEN.md，不重跑模型/SDK/全量回归。
+
 - **2026-10-24 播放误报修复及两端自动补检通过，仍64/65。** 固定09009aea：恢复性硬解日志仅作诊断，真实整文件退出仍失败，57项关联及真实缺失/损坏文件控制通过；Windows普通/扩展路径同源已归一。Android同MPEG4两条原生错误保留、软件回退后实际画面/声音时钟正常、onError为0、退出0，已保数据恢复原78普通Main。Windows四单元播放/EOF/第2句模式往返与冷重开两进程均0，暂停试听入口正常WM_CLOSE和完整native/workspace收尾0；全文/模型原件/基础表未变，无新增推理。旧隐藏窗口监督失败保留。正常两端候选将从本次收条提交后的固定源码更新，不改master或发布；自然TXT人工试听最后，词时间未核定。见validation/native-playback-failure-classification-20261024-01.json、validation/android-playback-failure-classification-20261024-01.json、validation/natural-txt-native-failure-regression-20261024-01.json及validation/natural-txt-listening-opening-close-20261024-01.json。
 
 - **2026-10-24 本轮自动验收及b61994be正常两端候选已完成，仍64/65。** Windows ZIP/setup与Android双ABI APK标准构建、实际文件/组件摘要、正常主入口及签名/16KiB检查通过；Windows FFI同已通过自然TXT GUI的b8e、GPU worker未重编、不依赖用户Python。Android私例H264两进程实际退出0，课程/学习删除、不再共用raw/clean/视频副本消失、原文件和另一课保留、冷重开不复活，随后已保数据恢复原78普通main。原MPEG4合成样本两条解码错保留，H264对照通过不代表全部编码支持。新正常候选未安装/发布，master不变；剩余自然TXT人工试听按用户要求最后，词时间未核定。见validation/native-v2-client-packages-b61994be-20261024-01.json与validation/course-removal-android-native-20261024-01.json。

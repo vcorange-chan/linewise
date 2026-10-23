@@ -1,5 +1,7 @@
 # TXT V2：真实模型和Windows GUI自动验收已完成
 
+当前自动补检与a7d2c85f正常两端包均已完成。下一任务只读同目录HANDOFF-TXT-V2-LISTEN.md；人工试听最后，不重做推理/SDK/全仓回归。下文旧批次状态按其固定源码保留。
+
 2026-10-24累计64/65，人工试听按用户要求最后，不得代签。接手者只读本卡及被分配模块，不通读全项目。
 
 - 工作树 D:/Projects/Linewise-integration-20261020，分支codex/native-integration-20261020，master未动。GUI固定源码41cef0874ecd2645ce7e097251d8e9579b5f35ff，模型固定698fb752；后续文档/开发工具增量按git日志核。
@@ -20,4 +22,4 @@
 - 暂停试听入口已真实开闭actual0/PID18544，原件及基础表不变。完整开发runtime已冻结在C:/Users/1/Documents/OMP/working/windows-offline-20261022/listening-runtime-09009aea，避免被正常main构建覆盖。
 - 人工私例target/natural-txt-listen-20261024-02仍未打开，最后由用户操作；C:/Users/1/Documents/OMP/working/windows-offline-20261022/open-natural-txt-listening-20261024.ps1为显式交互入口，不自动播放或记通过。不要启动人类试听。
 - 旧MPEG4失败记录和旧包保留，当前问题已定位为可恢复vd日志误报；单视频流损坏但音频继续播放的情况，本守门器不据此推断整文件失败。
-- 下一批仅更新正常两端候选和检查实际包组件；不是重做模型、云服务或全Rust回归。完成后刷新此卡候选SHA。
+- 正常两端候选a7d2c85f已更新并实际验包，见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；本轮没有新增模型、云服务或全Rust回归。唯一下一任务是同目录LISTEN小卡。

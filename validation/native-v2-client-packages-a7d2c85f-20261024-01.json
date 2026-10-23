@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "recorded_utc": "2026-10-23T18:49:37.7762609+00:00",
+  "cumulative_progress": "64/65 (98.5%)",
+  "windows": {
+    "schema_version": 1,
+    "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+    "recorded_utc": "2026-10-24T04:48:11.5171178+10:00",
+    "actual_exit": 0,
+    "artifacts": [
+      {
+        "sha256": "75a9485df524b6f84ad65b1d3a1498b7c61097997eec03b84a1bfea1ecbb9c33",
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-a7d2c85f.zip",
+        "bytes": 593847730
+      },
+      {
+        "sha256": "2ddf94da461db95097db5fa7d2a16dd5c9e724b358637765d3cbd981c3723263",
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-a7d2c85f-setup.exe",
+        "bytes": 560432081
+      }
+    ],
+    "zip_file_count": 68,
+    "native_components": [
+      {
+        "bytes": 480768,
+        "entry": "omp-setup.exe",
+        "sha256": "5dafa552c0379b65fc52a8ad3db87f17929c7ae0d3cdfb780419ba3631974d1a"
+      },
+      {
+        "bytes": 124936704,
+        "entry": "tools/ffmpeg.exe",
+        "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+      },
+      {
+        "bytes": 124771840,
+        "entry": "tools/ffprobe.exe",
+        "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+      },
+      {
+        "bytes": 39360000,
+        "entry": "linewise-whisper-worker.exe",
+        "sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+      },
+      {
+        "bytes": 54942320,
+        "entry": "cublas64_13.dll",
+        "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9"
+      },
+      {
+        "bytes": 492752496,
+        "entry": "cublasLt64_13.dll",
+        "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107"
+      },
+      {
+        "bytes": 69791,
+        "entry": "notices/cuda/EULA.txt",
+        "sha256": "7771f1ef8e9300ba175cf58e9dcc1df55d9dd82d3fc960c4c6db0c66354e418c"
+      },
+      {
+        "bytes": 14855240,
+        "entry": "onnxruntime.dll",
+        "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+      },
+      {
+        "bytes": 1078,
+        "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      {
+        "bytes": 1073,
+        "entry": "notices/onnxruntime-1.22.0/LICENSE.txt",
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "bytes": 326866,
+        "entry": "notices/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      },
+      {
+        "bytes": 557728,
+        "entry": "MSVCP140.dll",
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+      },
+      {
+        "bytes": 35952,
+        "entry": "MSVCP140_1.dll",
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+      },
+      {
+        "bytes": 124544,
+        "entry": "VCRUNTIME140.dll",
+        "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+      },
+      {
+        "bytes": 49792,
+        "entry": "VCRUNTIME140_1.dll",
+        "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+      }
+    ],
+    "ffi_matches_real_natural_txt_gui": true,
+    "normal_main_aot_sha256": "e6156d109087c8a344cc5c33e5a2b9c79004b57e30d9ba5f883e988857f2b4ed",
+    "developer_entry_not_shipped": true,
+    "gpu_worker_recompiled": false,
+    "runtime_python_required": false,
+    "private_runtime_files": [],
+    "standard_build": {
+      "schema_version": 1,
+      "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+      "actual_exit": 0,
+      "error": null,
+      "started": "2026-10-24T04:44:16.1480825+10:00",
+      "finished": "2026-10-24T04:47:46.3419557+10:00",
+      "elapsed_seconds": 210.1968911,
+      "standard_build_arguments": {
+        "FFprobe": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffprobe.exe",
+        "InnoCompiler": "D:/Projects/Linewise/target/installer-compiler-20261020-01/compiler/ISCC.exe",
+        "Target": "Windows",
+        "IncludeLocalModels": true,
+        "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+        "PreparedWhisperWorker": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\linewise-whisper-worker.exe",
+        "CudaToolkitRoot": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+        "OnnxRuntime": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\runtime\\onnxruntime.dll",
+        "Offline": true,
+        "VCRuntimeDirectory": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime",
+        "WhisperSourceDir": "D:\\Projects\\Linewise-integration-20261020\\target\\vendor\\whisper.cpp",
+        "SkipChecks": true,
+        "FFmpeg": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffmpeg.exe",
+        "Flutter": "D:/flutter/bin/flutter.bat",
+        "ExpectedWorkerSha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+      },
+      "scope": "Normal client Windows ZIP/setup only; no install, publish, user database or model inference"
+    },
+    "scope": "Normal main ZIP/setup actual bytes and components; no install, inference, human listening or publication"
+  },
+  "android": {
+    "schema_version": 1,
+    "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+    "actual_exit": 0,
+    "artifact": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-android-a7d2c85f.apk",
+      "bytes": 137975688,
+      "sha256": "549fafc6b794230d592dd10aa974ed56fe359b99ab012802e3d539f85957c5a7"
+    },
+    "abi_and_16kib_standard_gate_passed": true,
+    "signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "actual_components": [
+      {
+        "entry": "lib/arm64-v8a/libonnxruntime.so",
+        "bytes": 18214224,
+        "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e"
+      },
+      {
+        "entry": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+        "bytes": 100600,
+        "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758"
+      },
+      {
+        "entry": "lib/x86_64/libonnxruntime.so",
+        "bytes": 21880016,
+        "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+      },
+      {
+        "entry": "lib/x86_64/libonnxruntime4j_jni.so",
+        "bytes": 90728,
+        "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324"
+      },
+      {
+        "entry": "assets/onnxruntime-1.22.0/LICENSE.txt",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "entry": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+        "bytes": 1794768,
+        "sha256": "e7b3e8d1d52c7d957337df2889a5af20e4099d006a22ab9b5cb1ad7e49c510d7"
+      },
+      {
+        "entry": "lib/x86_64/liblinewise_whisper.so",
+        "bytes": 2087048,
+        "sha256": "840ceb3dd80c029583bd1c6a8b29543a219d03f3022da5161c7efcc16513f392"
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+        "bytes": 12106000,
+        "sha256": "eba63b76fe744339e2ec6af672475d4d8d8b405ee4bc1b91ac9f75178ffacd4a"
+      },
+      {
+        "entry": "lib/x86_64/liblinewise_ffi.so",
+        "bytes": 13689848,
+        "sha256": "6d152f43c94e4937eab878e0f0754838f1c3baece72b12dbe62ca837df87d254"
+      },
+      {
+        "entry": "lib/arm64-v8a/libapp.so",
+        "bytes": 6357896,
+        "sha256": "b7001331545822bf4e9bfebb131003526d6e9e45fafa6244b8c2f19298a5ff2a"
+      },
+      {
+        "entry": "lib/x86_64/libapp.so",
+        "bytes": 6554504,
+        "sha256": "3779fa00283368fac64ec41b47e1fa7d8c47b51c20a57a3e9da531c8c3a9ec73"
+      }
+    ],
+    "native_bytes_unchanged_from_b61994be": true,
+    "normal_release_aot_changed_for_both_abis": true,
+    "no_developer_kernel_or_private_files": true,
+    "standard_build": {
+      "schema_version": 1,
+      "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+      "actual_exit": 0,
+      "error": null,
+      "started": "2026-10-24T04:48:07.14136+10:00",
+      "finished": "2026-10-24T04:49:10.7414776+10:00",
+      "elapsed_seconds": 63.6020412,
+      "standard_build_arguments": {
+        "AndroidSdk": "D:/Android/sdk",
+        "ExpectedAndroidCertificateSha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+        "Target": "Android",
+        "Flutter": "D:/flutter/bin/flutter.bat",
+        "JavaHome": "D:/Android/AndroidStudio/jbr",
+        "Offline": true,
+        "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+        "SkipChecks": true
+      },
+      "scope": "Normal dual-ABI main Android package; no install/publish/user data or model inference"
+    },
+    "installed_on_formal_device": false,
+    "scope": "Actual normal main dual-ABI APK bytes; reused exact native baseline, standard ABI/16KiB/signature gate. No install, user data, inference or human listening."
+  },
+  "production_playback_fix": "09009aea9fc38a54ef54e151b048460e3471f587",
+  "related_controls": "validation/native-playback-failure-classification-20261024-01.json",
+  "actual_android_fixed_mpeg4": "validation/android-playback-failure-classification-20261024-01.json",
+  "actual_windows_playback_and_cold_reopen": "validation/natural-txt-native-failure-regression-20261024-01.json",
+  "actual_paused_preview_and_normal_window_close": "validation/natural-txt-listening-opening-close-20261024-01.json",
+  "real_model_reused": "validation/natural-txt-v2-runtime-20261024-01.json",
+  "prior_b619_candidates_unchanged": true,
+  "frozen_developer_listening_runtime_unchanged": true,
+  "published_master": "f236f34f2570769d91c0c64a2fee533dfa1560c7",
+  "new_candidates_installed": false,
+  "published": false,
+  "new_model_or_vendor_requests": false,
+  "human_listening": false,
+  "reserved_human_session_unopened": true,
+  "word_timing_verified": false,
+  "limits": [
+    "Native idle confirms whole-file exit. A failed single video stream while audio continues is not classified as whole-file failure by this correction.",
+    "Recovered decoder diagnostics remain preserved; no universal codec support or audio output precision assertion.",
+    "Android uses the existing development certificate; no new publisher identity confirmation.",
+    "Runtime notice byte checks do not resolve historical producer corresponding-source/notice completeness questions."
+  ],
+  "remaining": [
+    "Natural TXT sentence/coarse-unit human listening last; unverified word timing stays disabled"
+  ],
+  "scope": "Normal Windows ZIP/setup and dual-ABI Android APK actual-byte verification after fixed shared native playback classification; independent integration only, existing release preserved."
+}
