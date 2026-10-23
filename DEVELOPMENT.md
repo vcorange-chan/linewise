@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 CTC句级评估复用完整旧词证据，无需新模型。** 新开发例程调用core英文划句/TextPlan，读取原概率reference完整48/59词，得到3/5候选、低词6/14、结构映射问题0；原严格失败/0.5和不同音频身份保留。按旧建议的首尾及相邻切点筛选，只有前文对照第2/3句为候选，尚未试听/采纳；自然第3句自身首尾较强但左邻弱，不自动用。3单测/2份只读生成/strict均0，原Word来源TorchAudio，未冒签完整Rust词列表一致性。未运行模型/API或改生产，句级试听采纳等待用户选择；61/65不加，见validation/ctc-saved-sentence-evaluation-20261023-01.json。
+
 - **2026-10-23 真实GPU分块取消/崩溃冷恢复完整通过，关闭#20，累计61/65=93.8%。** 固定7aca包实际FFI/worker、7a1私有完整GUI AOT、75秒自然音频：已提交1块后取消保留2块，正常重开仍Cancelled且无Resume；另组prefix1时实际进程树中断，重开Interrupted后原UUID显式Resume，仅新增后缀[1,2]、原块/输入/计划/收条字节不变，最终manifest与课程完成。四阶段实际0/0/预期-1/0，比较器三项全过且无native残留；均高于3.5GiB，未用低内存例外。工具扩展路径/日期转写/监控退出竞态的前三次失败保留，不改产品恢复规则。历史云HTTP未知不重发与错误详情验收共同补齐#20，不代签CTC/逐词/长课/旧卡死，#21/#33/#62/#63仍开放；0199源码未入本包。见validation/windows-gpu-cancel-recovery-20261023-01.json。
 
 - **2026-10-23 已知CTC失败只回退相关Whisper粗块，38项定向/strict通过，未打包。** 可信已保存Failed/Unsupported且无候选/声学边界时，只合并缺可靠内部切点的最小连通范围，Degraded且派生words清空；可靠其他句、ASR原文原词与原声保留。取消/未知/解析/存储/身份/无可靠估计外端仍严格。外层CTC策略v2，Whisper/Align请求不变；旧v1UUID冲突且0新调用，新v2重放不再推理。offline24/configured4/context9/bootstrap身份1与App全target严格0；首轮类型注解及次轮本地取消测试预期失败保留。不扩纯TXT或无CTC配置，7aca包未含本批，60/65不增。见validation/offline-whisper-coarse-fallback-20261023-01.json。

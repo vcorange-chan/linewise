@@ -33,8 +33,8 @@
 
 ## 当前并行准备
 
-- 一名agent只读准备一小时自然长课+播放并行的最小驱动；已确认Downloads的59:58数学课和2:48:34计算机课，未新解码/模型。
-- 另一名agent准备从已有完整CTC概率重放报告汇总真实整句首尾/全部低词，只是开发评估，不改生产门槛、不跑模型。文件所有权`crates/linewise-media/examples/ctc_sentence_report.rs`；主代理协调Cargo/模型窗口。
+- 一名agent正在实现一小时自然长课+播放并行的最小开发驱动；已确认Downloads的59:58数学课和2:48:34计算机课，未新解码/模型。
+- CTC已有完整概率词证据的诊断汇总已完成：3测试/2报告/strict0，见validation/ctc-saved-sentence-evaluation-20261023-01.json；用户句级试听采用选择仍待答，不改生产门槛、不跑模型。文件所有权`crates/linewise-media/examples/ctc_sentence_report.rs`；主代理协调Cargo/模型窗口。
 - 下一次出包应合并需要交付的源码批次再从干净固定提交构建，不要每改一处重新打包。继续每批验证后明确Git提交。
 
 ## CTC事实：不要盲目重复旧模型实验

@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "saved_reference_sentence_report_developer_checks_passed_not_production_acceptance",
+  "source": "crates/linewise-media/examples/ctc_sentence_report.rs",
+  "source_sha256": "e6dfabccf676f7cc543d3ecab0cfb30069c8ee6e2ab5effc0b819a8a117406e2",
+  "execution": {
+    "schema_version": 1,
+    "scope": "Saved reference sentence evaluation only; no models or API",
+    "steps": [
+      {
+        "name": "format",
+        "executable": "D:/Rustlang/cargo/bin/rustfmt.exe",
+        "argv": [
+          "--edition",
+          "2021",
+          "crates/linewise-media/examples/ctc_sentence_report.rs"
+        ],
+        "started": "2026-10-23T19:29:06.1215422+10:00",
+        "ended": "2026-10-23T19:29:06.2680604+10:00",
+        "actual_exit": 0,
+        "elapsed_seconds": 0.1465182
+      },
+      {
+        "name": "unit",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-media",
+          "--example",
+          "ctc_sentence_report"
+        ],
+        "started": "2026-10-23T19:29:06.3035918+10:00",
+        "ended": "2026-10-23T19:29:18.6413839+10:00",
+        "actual_exit": 0,
+        "elapsed_seconds": 12.3377921
+      },
+      {
+        "name": "natural",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "run",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-media",
+          "--example",
+          "ctc_sentence_report",
+          "--",
+          "target/ctc-natural-diagnostic-20261022-01/capture-01",
+          "target/ctc-natural-diagnostic-20261022-01/input/sentences.json",
+          "target/ctc-natural-diagnostic-20261022-01/replay-reference-verified.json",
+          "target/ctc-natural-diagnostic-20261022-01/input/audio.wav",
+          "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-sentence-report-20261023-01\\natural-sentence-evaluation.private.json"
+        ],
+        "started": "2026-10-23T19:29:18.6447643+10:00",
+        "ended": "2026-10-23T19:29:21.1734992+10:00",
+        "actual_exit": 0,
+        "elapsed_seconds": 2.5287349
+      },
+      {
+        "name": "context",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "run",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-media",
+          "--example",
+          "ctc_sentence_report",
+          "--",
+          "target/ctc-context-diagnostic-20261022-01/capture-01",
+          "target/ctc-context-diagnostic-20261022-01/sentences.json",
+          "target/ctc-context-diagnostic-20261022-01/replay-reference.json",
+          "target/ctc-context-diagnostic-20261022-01/context-preserve-original.wav",
+          "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-sentence-report-20261023-01\\context-sentence-evaluation.private.json"
+        ],
+        "started": "2026-10-23T19:29:21.1772527+10:00",
+        "ended": "2026-10-23T19:29:21.5781460+10:00",
+        "actual_exit": 0,
+        "elapsed_seconds": 0.4008933
+      },
+      {
+        "name": "strict",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-media",
+          "--example",
+          "ctc_sentence_report",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started": "2026-10-23T19:29:21.5798730+10:00",
+        "ended": "2026-10-23T19:29:27.2033859+10:00",
+        "actual_exit": 0,
+        "elapsed_seconds": 5.6235129
+      }
+    ],
+    "neural_inference": false,
+    "user_data_access": false,
+    "production_gate_changed": false
+  },
+  "checks": {
+    "unit_tests_passed": 3,
+    "saved_reports_generated": 2,
+    "strict_exit": 0
+  },
+  "reports": [
+    {
+      "name": "natural",
+      "path": "target/ctc-sentence-report-20261023-01/natural-sentence-evaluation.private.json",
+      "sha256": "23f00afcbc1117e41e701617175b697d6ee659aaebf58994f5c81243ca7e19b0",
+      "audio_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+      "audio_duration_ms": 20160,
+      "candidate_sentences": 3,
+      "full_words": 48,
+      "low_words": 6,
+      "structural_issues": 0,
+      "proposed_boundary_and_neighbor_qualified_candidates": [],
+      "first_last_scores": [
+        [
+          0.2222486433947779,
+          0.991238348186016
+        ],
+        [
+          0.9974227845668792,
+          0.20143483753781768
+        ],
+        [
+          0.5028233351185918,
+          0.8684045195579528
+        ]
+      ]
+    },
+    {
+      "name": "context",
+      "path": "target/ctc-sentence-report-20261023-01/context-sentence-evaluation.private.json",
+      "sha256": "264e52cc72e0893c0f404d10654451cdd50063c557d61eff7630be56d2a99642",
+      "audio_sha256": "1884816b9a067666c7b27b575c0e31a63742bcbdf6ff816ef6fd2befbf80582f",
+      "audio_duration_ms": 24949,
+      "candidate_sentences": 5,
+      "full_words": 59,
+      "low_words": 14,
+      "structural_issues": 0,
+      "proposed_boundary_and_neighbor_qualified_candidates": [
+        2,
+        3
+      ],
+      "first_last_scores": [
+        [
+          0.11663429570398876,
+          0.9780393242836
+        ],
+        [
+          0.6294867694377899,
+          0.9315041229128838
+        ],
+        [
+          0.7957768619060517,
+          0.974248190720876
+        ],
+        [
+          0.9930816888809204,
+          0.21470668576657773
+        ],
+        [
+          0.5213447101414204,
+          0.924455177783966
+        ]
+      ]
+    }
+  ],
+  "conclusion": [
+    "Complete reference word evidence already existed; no model rerun was needed.",
+    "Current shared core English sentence spans and CTC TextPlan map all original words exactly into3/5 candidates.",
+    "Natural candidate3 has strong own anchors but weak left neighboring boundary; do not classify solely from own first/last scores.",
+    "Context candidates2/3 meet the earlier proposed anchor/neighbor screening, but are not listened to or adopted. Context is a distinct developer prefix composition, not a new natural acceptance input."
+  ],
+  "limits": [
+    "Word source is previously saved TorchAudio reference, not complete native Rust word-list parity.",
+    "Strict native failure and threshold0.5 preserved, no production routing/status/gate/identity change.",
+    "All reports explicitly production_accepted=false/human_listening=false; no word highlighting or cleaning authorization.",
+    "User choice about manual sentence-level audition/acceptance is pending; do not infer approval from this diagnostic.",
+    "No model/runtime loaded, external API, user secret, formal database, install or published version changed."
+  ],
+  "progress": "61/65 unchanged;21/33 remain open"
+}

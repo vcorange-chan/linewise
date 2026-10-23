@@ -1,6 +1,6 @@
 # 独立原生版当前状态（2026-10-23）
 
-> 2026-10-23最新候选：**7acaac6f** Windows ZIP/setup已构建，含ADR13词时间/翻译/接缝/音轨回退与部分完成提示；实际包内DLL对健康资料复制件读写/连接重开及integrity通过，原件不变。未安装/发布，未新验原任务整课/GUI试听，60/65不增加。见[最新包收条](../windows-course-continuity-package-20261023-02.json)。
+> 2026-10-23最新候选：**7acaac6f** Windows ZIP/setup已构建，含ADR13词时间/翻译/接缝/音轨回退与部分完成提示；实际包内DLL对健康资料复制件读写/连接重开及integrity通过，原件不变。未安装/发布，未新验原任务整课/GUI试听；后补#20恢复验收见下文。见[最新包收条](../windows-course-continuity-package-20261023-02.json)。
 
 > 2026-10-23前一候选：**5a0354a7**已构建Windows ZIP/setup，含跨服务商词时间降级、逐句翻译失败保原版及SQLite3.51.3；包内实际DLL对健康资料复制件的读写/连接重开及integrity检查通过，原件不变。未安装/发布，未新验整课/GUI试听，不增加检查点。见[本轮包收条](../windows-course-continuity-package-20261023-01.json)。
 

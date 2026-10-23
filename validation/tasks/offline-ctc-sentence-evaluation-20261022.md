@@ -122,3 +122,18 @@
 - 历史证据：[CTC 归因](../ctc-natural-attribution-20261022-01.json)、[原 Torch 对照](../ctc-original-forward-attribution-20261022-01.json)。
 - 本轮对照：[前文对照正式收条](../ctc-context-attribution-20261022-01.json)；target/ctc-context-diagnostic-20261022-01 的 preparation.json、capture-01/diagnosis.json、replay-reference.json 为开发输入/概率，不计课程验收。
 - 本文仅静态读代码/文档/已存结果；未执行模型、FFmpeg、Cargo、SDK 或 Git，未修改生产代码及测试。
+## 2026-10-23 已存完整词证据的实际汇总
+
+原先并不缺完整候选：已存TorchAudio概率重放有48/59词，只是当时整段作为一条输入。新开发例程`crates/linewise-media/examples/ctc_sentence_report.rs`复用core划句和TextPlan，核对输入/概率身份后按真实候选句重映射；没有重跑模型。
+
+| 已存输入 | 共享规则候选句 | 全部词 | 低分词 | 结构映射问题 |
+| --- | ---: | ---: | ---: | ---: |
+| 原20.160秒开发样本 | 3 | 48 | 6 | 0 |
+| 24.949秒真实前文拼接对照 | 5 | 59 | 14 | 0 |
+
+- 自然第3句、前文第5句自身首尾较强，但左邻句尾right低分，不能只看本句首尾便采用。
+- 前文第2/3句符合本文此前建议的首尾及切点邻词筛选，仍未经试听。前文对照是开发拼接，不冒称自然课程验收。
+- 报告保留所有实际词、分数、首尾、邻词及严格失败。来源是既有TorchAudio词证据，不是完整Rust词列表一致性证明。
+- 3项测试、两份报告只读生成和严格检查通过；未改变0.5/生产状态/请求身份。用户是否允许“句界证据足够后，经试听确认逐句使用，内部低词仅诊断且该句禁逐词精确能力”仍待明确选择。
+
+正式收条：`validation/ctc-saved-sentence-evaluation-20261023-01.json`。私有明细在`target/ctc-sentence-report-20261023-01/`。本节不关闭#21/#33。
