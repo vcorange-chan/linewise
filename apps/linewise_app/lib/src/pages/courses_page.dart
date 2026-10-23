@@ -14,7 +14,7 @@ class CoursesPage extends StatelessWidget {
     children: [
       const Text('这里显示已保存的课程与阅读稿，删除制课任务后仍可打开。'),
       const SizedBox(height: 16),
-      CourseLibrary(nav: nav),
+      CourseLibrary(key: const ValueKey('courses-library'), nav: nav),
     ],
   );
 }

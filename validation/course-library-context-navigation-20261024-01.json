@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "batch": "course-library-stable-context-navigation",
+  "base_commit": "43a7953e3fa60693f29c30e2591bdb99fb495987",
+  "trigger": {
+    "real_gui_failure": "target/natural-txt-ui-native-20261024-03/proof.json",
+    "proof_sha256": "99eadc7d768c26fa5278c616bfa426844835f45e8557f2759bcc357fddb96363",
+    "pid": 37524,
+    "actual_nav": "courses",
+    "ready": true,
+    "busy": false,
+    "notice": null,
+    "material_loaded": true,
+    "native_audio_state": "Correct source/selected external track/pcm_s16le, position 22ms, paused; not a demonstrated media-path or seek hang"
+  },
+  "root_cause": "WorkspacePage inserts/removes busy and notice ListView children. Unkeyed CourseLibrary moves to another child index and its original BuildContext is disposed. The pending onTap legitimately refuses nav.push when its captured context is no longer mounted.",
+  "fix": {
+    "production_call_sites": [
+      "lib/src/pages/courses_page.dart: CourseLibrary key=courses-library",
+      "lib/src/pages/import_page.dart: CourseLibrary key=import-course-library"
+    ],
+    "enumerated_production_call_site_count": 2,
+    "shared_CourseLibrary_onTap_and_context_guard": "Unchanged",
+    "business_API_and_playback_rules": "Unchanged",
+    "scope": "Preserve the existing widget identity across local busy/notice rows; do not navigate after a real page departure"
+  },
+  "reproduction_before_fix": {
+    "receipt": "target/course-library-context-20261024-01/before-fix.execution.json",
+    "execution": {
+      "command": "flutter test --no-pub --reporter expanded test/course_library_test.dart --name \"delayed library|leaving the library\"",
+      "exit_code": 1,
+      "started_utc": "2026-10-23T17:39:07.2517276Z",
+      "ended_utc": "2026-10-23T17:39:24.017539Z"
+    },
+    "passed": 2,
+    "failed": 4,
+    "failure": "All four positive scenarios observe original CourseLibrary context.mounted=false immediately after an actual busy-frame pump",
+    "matrix": "courses/import x delayed course API/media preparation",
+    "negative_controls": "Both explicit page departures remain on the newly chosen Settings page",
+    "production_source_hashes_before": [
+      {
+        "path": "lib/src/pages/courses_page.dart",
+        "sha256": "22633e9b71c8a774e866090e16112730628c76715edb4f8796870360ea99cd04"
+      },
+      {
+        "path": "lib/src/pages/import_page.dart",
+        "sha256": "e9c7d5f6c01f52969514d9dc86587d2dd3eb4c03aadebb4ca7b03ae5d205f124"
+      },
+      {
+        "path": "lib/src/workspace/course_library.dart",
+        "sha256": "c4f58642caef52c5dc6c01a7120e5e2431d49e67da512cbb54d760bb2cb178bd"
+      },
+      {
+        "path": "test/course_library_test.dart",
+        "sha256": "6c53be036151b904822c214f7a4d8217e8ba42444969857a45ec2bd63de2aeb6"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "receipt": "target/course-library-context-20261024-02/format.execution.json",
+      "execution": {
+        "command": "dart format lib/src/pages/courses_page.dart lib/src/pages/import_page.dart test/course_library_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:39:59.8186803Z",
+        "ended_utc": "2026-10-23T17:40:01.3238838Z"
+      }
+    },
+    {
+      "receipt": "target/course-library-context-20261024-02/targeted.execution.json",
+      "execution": {
+        "command": "flutter test --no-pub --reporter expanded test/course_library_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:40:01.3725506Z",
+        "ended_utc": "2026-10-23T17:40:09.694852Z"
+      }
+    },
+    {
+      "receipt": "target/course-library-context-20261024-02/strict.execution.json",
+      "execution": {
+        "command": "flutter analyze --no-pub --fatal-infos lib/src/pages/courses_page.dart lib/src/pages/import_page.dart lib/src/workspace/course_library.dart test/course_library_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:40:39.5348846Z",
+        "ended_utc": "2026-10-23T17:40:58.8791961Z"
+      }
+    }
+  ],
+  "final_tests": {
+    "unique_passed": 14,
+    "failed": 0,
+    "new": 6,
+    "existing": 8,
+    "new_assertions": [
+      "Four delayed API/media cases retain original context across actual busy and notice frames and navigate to Study",
+      "Two real page departures dispose the original context and prevent late navigation"
+    ]
+  },
+  "sources": [
+    {
+      "path": "lib/src/pages/courses_page.dart",
+      "sha256": "3497a8f72f750d14984ab67aee66c5de13cef5106113a9914fd10c4097d1ea40"
+    },
+    {
+      "path": "lib/src/pages/import_page.dart",
+      "sha256": "68f5caf596ef09e724908d3746645179def6b5401edd328e434ccc8ceb1f925a"
+    },
+    {
+      "path": "lib/src/workspace/course_library.dart",
+      "sha256": "c4f58642caef52c5dc6c01a7120e5e2431d49e67da512cbb54d760bb2cb178bd"
+    },
+    {
+      "path": "test/course_library_test.dart",
+      "sha256": "6c53be036151b904822c214f7a4d8217e8ba42444969857a45ec2bd63de2aeb6"
+    }
+  ],
+  "sources_unchanged_during_final_tests_and_strict": true,
+  "not_executed": [
+    "Repeated 106-case combination",
+    "SDK/AOT/package build",
+    "New real Windows GUI playback acceptance",
+    "Models, cloud or Rust business execution",
+    "Artificial tool nav.push"
+  ],
+  "next": "Parent rebuilds private GUI AOT and repeats actual four-unit/mode/cold-open checks. Human listening remains separate."
+}

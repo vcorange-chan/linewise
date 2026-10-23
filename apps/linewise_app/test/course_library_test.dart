@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:linewise_app/src/shell/command_palette.dart';
 import 'package:linewise_app/src/shell/nav_model.dart';
 import 'package:linewise_app/src/shell/shell_scaffold.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/course_library.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
 
@@ -26,6 +28,7 @@ class _Api implements WorkspaceApi {
   final writes = <PendingWrite>[];
   List<Map<String, dynamic>> library = [_summary('saved')];
   List<Map<String, dynamic>> jobs = [];
+  Completer<void>? courseRead;
   @override
   Future<void> open(String path) async {}
   @override
@@ -74,6 +77,7 @@ class _Api implements WorkspaceApi {
           'display_name': value['display_name'],
         };
       case 'course':
+        await courseRead?.future;
         final item = library.singleWhere(
           (item) => item['material_id'] == value['material_id'],
         );
@@ -104,7 +108,7 @@ class _MemoryOutbox extends RequestOutbox {
 // Shell attachment must not start a second session or filesystem in widget time.
 // List/open/rename/delete actions below still use the real shared controller.
 class _Workspace extends WorkspaceController {
-  _Workspace(_Api api)
+  _Workspace(_Api api, {super.onPlayback})
     : super(
         api: api,
         root: Directory('unused-course-library'),
@@ -113,6 +117,11 @@ class _Workspace extends WorkspaceController {
       );
   @override
   Future<void> start() async {}
+
+  void showNotice(String value) {
+    notice = value;
+    notifyListeners();
+  }
 }
 
 void main() {
@@ -160,6 +169,122 @@ void main() {
     ]);
     expect(api.writes, isEmpty);
   });
+
+  for (final entryPage in [ShellPageId.courses, ShellPageId.import]) {
+    for (final delayedAt in ['course API', 'media preparation']) {
+      testWidgets(
+        '${entryPage.name} delayed library $delayedAt retains context through busy and notice frames',
+        (tester) async {
+          final gate = Completer<void>();
+          addTearDown(() {
+            if (!gate.isCompleted) gate.complete();
+          });
+          if (delayedAt == 'course API') api.courseRead = gate;
+          workspace.dispose();
+          workspace =
+              _Workspace(
+                  api,
+                  onPlayback: delayedAt == 'media preparation'
+                      ? (_) => gate.future
+                      : null,
+                )
+                ..ready = true
+                ..library = List.of(api.library);
+          nav.selectRoot(entryPage);
+          final bridge = BridgeController(
+            handshake: () async => throw StateError('offline fixture'),
+          );
+          addTearDown(bridge.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              home: ShellPage(nav: nav, bridge: bridge, workspace: workspace),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.byKey(const ValueKey('course-saved')),
+            250,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('workspace-scroll')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          final libraryContext = tester.element(find.byType(CourseLibrary));
+          await tester.tap(find.byKey(const ValueKey('course-saved')));
+          // Keep the operation pending across an actual ListView rebuild.
+          await tester.pump();
+          expect(workspace.busy, isTrue);
+          expect(nav.current, entryPage);
+          expect(
+            libraryContext.mounted,
+            isTrue,
+            reason:
+                'Inserting the busy row must not destroy the callback owner',
+          );
+          workspace.showNotice('Preparing the saved course fixture');
+          await tester.pump();
+          expect(libraryContext.mounted, isTrue);
+          expect(workspace.busy, isTrue);
+          gate.complete();
+          await tester.pumpAndSettle();
+          expect(workspace.materialId, 'saved');
+          expect(workspace.busy, isFalse);
+          expect(nav.current, ShellPageId.study);
+          expect(api.writes, isEmpty);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+
+    testWidgets(
+      '${entryPage.name} leaving the library during delayed open prevents a late navigation',
+      (tester) async {
+        final gate = Completer<void>();
+        addTearDown(() {
+          if (!gate.isCompleted) gate.complete();
+        });
+        api.courseRead = gate;
+        nav.selectRoot(entryPage);
+        final bridge = BridgeController(
+          handshake: () async => throw StateError('offline fixture'),
+        );
+        addTearDown(bridge.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ShellPage(nav: nav, bridge: bridge, workspace: workspace),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('course-saved')),
+          250,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('workspace-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        final libraryContext = tester.element(find.byType(CourseLibrary));
+        await tester.tap(find.byKey(const ValueKey('course-saved')));
+        await tester.pump();
+        expect(workspace.busy, isTrue);
+        nav.selectRoot(ShellPageId.settings);
+        await tester.pump();
+        expect(libraryContext.mounted, isFalse);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(workspace.materialId, 'saved');
+        expect(nav.current, ShellPageId.settings);
+        expect(api.writes, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets('deleting a task leaves its saved course visible and openable', (
     tester,

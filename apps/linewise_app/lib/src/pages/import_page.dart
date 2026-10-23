@@ -404,7 +404,11 @@ class _ImportPageState extends State<ImportPage> {
           if (_media == null) const Text('先在上方选择要使用的音视频。'),
         ],
         const SizedBox(height: 24),
-        CourseLibrary(nav: widget.nav, enabled: available),
+        CourseLibrary(
+          key: const ValueKey('import-course-library'),
+          nav: widget.nav,
+          enabled: available,
+        ),
       ],
     );
   }
