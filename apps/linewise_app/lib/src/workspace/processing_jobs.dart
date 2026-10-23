@@ -233,6 +233,8 @@ class ProcessingJobsPanel extends StatelessWidget {
                                 context,
                                 workspace,
                                 job['request_id'] as String,
+                                onCourseOpened: () =>
+                                    nav?.push(ShellPageId.review),
                               )
                             : null,
                         child: const Text('查看对齐候选'),

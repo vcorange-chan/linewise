@@ -1,5 +1,7 @@
 # Windows 原生离线接续 — 2026-10-23
 
+- **2026-10-24 已确认句子的GUI生成入口通过35项，仍63/65。显示N/M和节选，确认UUID来自最新收条，失败保留原outbox身份；生成前排空试听，成功后才复用原课程打开/导航，重启重试也可打开。旧29和新6定向通过，严格分析/格式0；首轮FakeAsync实磁盘夹具、次轮懒列表查找与测试样式问题保留，修复仅测试夹具。不据此宣告真人/实际MediaKit/新模型/安装包完成。见validation/alignment-course-publication-gui-20261024-01.json。**
+
 ## 当前状态
 
 **2026-10-24 已确认句子的共享成品生成命令通过，仍63/65。** queue_create_alignment_course复用core plan/App构造/SQLite原子发布；只读永久收条先于现文件与确认检查，首次按原Completed结果读取真实阅读稿，核报告/原PCM，再生成独立课程。原稿/任务/原件不改，无文字服务/推理；受控内部低词夹具经显式测试确认可生成、按句播放投影自然停，删外部源/模型/PCM后冷重放仍同收条且0新增执行。App4/SQLite新增lookup1/Bootstrap9共14项与四包严格检查通过，无首败。GUI生成入口在接，无真人/实际MediaKit/新模型/包/安装；真实删除仍待实现。见validation/confirmed-course-publication-20261024-01.json。

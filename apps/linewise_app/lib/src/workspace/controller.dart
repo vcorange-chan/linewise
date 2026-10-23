@@ -638,6 +638,32 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
+  /// Only an explicit selection is journaled here. Rust owns eligibility,
+  /// coverage, original audio verification and atomic derived publication.
+  Future<Map<String, dynamic>> createAlignmentCourse(
+    Map<String, dynamic> payload,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final result = Map<String, dynamic>.from(
+      await _write('create_alignment_course', payload) as Map,
+    );
+    await _calls.run(() => _openAlignmentCourseResult(result));
+    return result;
+  }
+
+  Future<void> _openAlignmentCourseResult(Map<String, dynamic> result) async {
+    final id = result['material_id'];
+    if (id is! String) {
+      throw const FormatException('Missing published course identity');
+    }
+    await _openCourse(id);
+    notice = (result['plan'] as Map?)?['complete_source_coverage'] == true
+        ? '已生成并打开已确认句子课程，原阅读稿保留。'
+        : '已生成并打开节选课程，未选择的内容仍保留在原阅读稿。';
+    _notify();
+  }
+
   Future<void> _processingAction(
     Map<String, dynamic> job,
     String action,
@@ -786,26 +812,28 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> openCourse(String id, {String? sentenceId}) async {
-    await run(() async {
-      course = Map<String, dynamic>.from(
-        await _query({
-          'course': {'material_id': id},
-        }) as Map,
-      );
-      score = null;
-      if (readingOnly) {
-        playback = null;
-        await device?.apply({'audio_path': null, 'playing': false});
-        return;
-      }
-      await playbackIntent(
-        sentenceId == null
-            ? {'snapshot': <String, dynamic>{}}
-            : {
-                'select': {'sentence_id': sentenceId},
-              },
-      );
-    });
+    await run(() => _openCourse(id, sentenceId: sentenceId));
+  }
+
+  Future<void> _openCourse(String id, {String? sentenceId}) async {
+    course = Map<String, dynamic>.from(
+      await _query({
+        'course': {'material_id': id},
+      }) as Map,
+    );
+    score = null;
+    if (readingOnly) {
+      playback = null;
+      await device?.apply({'audio_path': null, 'playing': false});
+      return;
+    }
+    await playbackIntent(
+      sentenceId == null
+          ? {'snapshot': <String, dynamic>{}}
+          : {
+              'select': {'sentence_id': sentenceId},
+            },
+    );
   }
 
   Future<void> submit(String input, bool composing) async {
@@ -1240,6 +1268,9 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> retry(PendingWrite request) async {
     await run(() async {
       _checkServiceState(request.route);
+      if (request.route == 'create_alignment_course') {
+        await closeAlignmentAudition();
+      }
       final known = await outbox.completion(request);
       if (known == null &&
           !(await outbox.pending()).any((value) => value.id == request.id)) {
@@ -1252,6 +1283,12 @@ class WorkspaceController extends ChangeNotifier {
       final result = await _dispatch(request);
       if (request.receiptKind == WriteReceiptKind.queueAdmission) {
         await _accepted(result as Map);
+        return;
+      }
+      if (request.route == 'create_alignment_course') {
+        await _openAlignmentCourseResult(
+          Map<String, dynamic>.from(result as Map),
+        );
         return;
       }
       await refresh();

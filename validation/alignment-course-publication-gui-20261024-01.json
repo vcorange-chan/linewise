@@ -1,0 +1,43 @@
+{
+  "scope": "Confirmed sentence course creation GUI and durable retry",
+  "baseline_progress": "63/65",
+  "evidence": "target/alignment-course-gui-20261024-01/final.json",
+  "existing_tests": 29,
+  "new_tests": 6,
+  "format_exit": 0,
+  "analyze_exit": 0,
+  "failures_preserved": [
+    "tests-first",
+    "tests-new-second",
+    "analyze-first"
+  ],
+  "repairs": "test-only FakeAsync journal fixture, lazy scroll gesture, super parameter/braces style",
+  "source_files": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/alignment_review.dart",
+      "sha256": "087f2b3fffa22116ba728e737664e26e9eb57fdaaaa8fbe5a6c388d1bca2d421"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "78abccbcb56824d4cbc4e00cb3c6c5f8078e0f1183024cd59fd9956a8966eaa8"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "8e30e46802bfba357c184f695f9c5770ebd8a6d1131922f7d1b4cd9f38a9ee0e"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "sha256": "e8494fc1e098a211845559d84cd1a7984edf70d2c4078f0d3e1382dd304b1ecd"
+    },
+    {
+      "path": "apps/linewise_app/test/alignment_course_publication_test.dart",
+      "sha256": "ccf222fb2de814ed1562c7600ee39de1869037292ff65b6ddc460a220e3a68a5"
+    }
+  ],
+  "not_claimed": [
+    "Human audition",
+    "Actual MediaKit or model validation",
+    "New client package or installation",
+    "Physical task deletion"
+  ]
+}

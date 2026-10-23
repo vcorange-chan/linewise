@@ -8,13 +8,17 @@ import 'controller.dart';
 Future<void> showAlignmentReview(
   BuildContext context,
   WorkspaceController workspace,
-  String requestId,
-) => showDialog<void>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) =>
-      _AlignmentReviewDialog(workspace: workspace, requestId: requestId),
-);
+  String requestId, {
+  VoidCallback? onCourseOpened,
+}) async {
+  final created = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        _AlignmentReviewDialog(workspace: workspace, requestId: requestId),
+  );
+  if (context.mounted && created == true) onCourseOpened?.call();
+}
 
 const _issueLabels = {
   'low_start_anchor': '句首词的时间证据偏弱',
@@ -75,12 +79,17 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
   bool _preparing = false;
   bool _closing = false;
   bool _canPop = false;
+  bool _creating = false;
+  bool _createFailed = false;
+  Map<String, dynamic>? _createPayload;
   String? _auditionNotice;
   final Set<int> _listened = {};
   final Map<int, Map<String, dynamic>> _decisions = {};
   final Set<int> _saving = {};
   final Set<int> _saveFailed = {};
   final Map<int, String> _saved = {};
+  final Map<int, String> _savedReceipts = {};
+  bool get _decisionsLocked => _closing || _creating || _createPayload != null;
 
   @override
   void initState() {
@@ -102,6 +111,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
       var lowWords = 0;
       Map<String, dynamic>? binding;
       final saved = <int, String>{};
+      final receipts = <int, String>{};
       if (result['status'] == 'available') {
         final review = result['review'] as Map;
         sentences = (review['sentences'] as List)
@@ -120,6 +130,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
           final request = (value as Map)['request'] as Map;
           saved[request['sentence_index'] as int] =
               request['decision'] as String;
+          receipts[request['sentence_index'] as int] =
+              request['request_id'] as String;
         }
       }
       if (!mounted) return;
@@ -129,7 +141,12 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
         _wordCount = words;
         _lowWordCount = lowWords;
         _binding = binding;
-        _saved.addAll(saved);
+        _saved
+          ..clear()
+          ..addAll(saved);
+        _savedReceipts
+          ..clear()
+          ..addAll(receipts);
       });
     } catch (_) {
       if (!mounted) return;
@@ -191,7 +208,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
   }
 
   Future<void> _save(_SentenceCandidate sentence, String decision) async {
-    if (_closing || _saving.contains(sentence.index)) return;
+    if (_decisionsLocked || _saving.contains(sentence.index)) return;
     // Freeze this explicit decision before journal IO. Retry keeps this exact
     // payload, timestamp and consequently the original outbox request UUID.
     final payload = _decisions.putIfAbsent(
@@ -211,10 +228,12 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
       _saveFailed.remove(sentence.index);
     });
     try {
-      await widget.workspace.confirmAlignmentTiming(payload);
+      final receipt = await widget.workspace.confirmAlignmentTiming(payload);
+      final savedRequest = receipt['request'] as Map;
       if (!mounted) return;
       setState(() {
         _saved[sentence.index] = payload['decision'] as String;
+        _savedReceipts[sentence.index] = savedRequest['request_id'] as String;
         _decisions.remove(sentence.index);
       });
     } catch (_) {
@@ -224,8 +243,38 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
     }
   }
 
-  Future<void> _closeDialog() async {
-    if (_closing) return;
+  Future<void> _createCourse() async {
+    if (_creating || _closing || _binding == null) return;
+    final ids = [
+      for (final sentence in _sentences ?? <_SentenceCandidate>[])
+        if (_saved[sentence.index] == 'accept' &&
+            _savedReceipts[sentence.index] != null)
+          _savedReceipts[sentence.index]!,
+    ];
+    if (_createPayload == null && ids.isEmpty) return;
+    _createPayload ??= {
+      'binding': Map<String, dynamic>.from(_binding!),
+      'confirmation_request_ids': ids,
+      'now_ms': DateTime.now().millisecondsSinceEpoch,
+    };
+    setState(() {
+      _creating = true;
+      _createFailed = false;
+    });
+    var created = false;
+    try {
+      await widget.workspace.createAlignmentCourse(_createPayload!);
+      created = true;
+    } catch (_) {
+      if (mounted) setState(() => _createFailed = true);
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+    if (mounted && created) await _closeDialog(created: true);
+  }
+
+  Future<void> _closeDialog({bool created = false}) async {
+    if (_closing || _creating) return;
     setState(() => _closing = true);
     _selectionRevision++;
     try {
@@ -238,7 +287,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
       setState(() => _canPop = true);
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      Navigator.pop(context);
+      Navigator.pop(context, created);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -288,13 +337,53 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
       itemCount: sentences.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
+          final accepted = _saved.entries
+              .where(
+                (entry) =>
+                    entry.value == 'accept' &&
+                    _savedReceipts.containsKey(entry.key),
+              )
+              .length;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              '完整词证据：$_wordCount 个词；低分词：$_lowWordCount 个。\n'
-              '词评分是诊断信息，不是识别正确率。\n'
-              '以下仅为候选，尚未试听确认。试听使用原声；确认只保存句界意见，'
-              '不采用候选、不改变当前课程，低分词仍不能用于逐词高亮或精确声音清洗。',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '完整词证据：$_wordCount 个词；低分词：$_lowWordCount 个。\n'
+                  '词评分是诊断信息，不是识别正确率。\n'
+                  '以下仅为候选，尚未试听确认。试听使用原声；确认只保存句界意见。'
+                  '生成课程会另存已明确接受的句子，原阅读稿保留；'
+                  '低分词仍不能用于逐词高亮或精确声音清洗。',
+                ),
+                if (accepted > 0) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    accepted < sentences.length
+                        ? '将生成节选课程（$accepted/${sentences.length}句），其余内容保留在原阅读稿。'
+                        : '已明确接受全部${sentences.length}句，原阅读稿仍保留。',
+                  ),
+                  FilledButton.icon(
+                    key: const ValueKey('create-alignment-course'),
+                    onPressed:
+                        _creating ||
+                            _closing ||
+                            _saving.isNotEmpty ||
+                            _saveFailed.isNotEmpty
+                        ? null
+                        : _createCourse,
+                    icon: const Icon(Icons.library_add),
+                    label: Text(
+                      _creating
+                          ? '正在生成并打开…'
+                          : _createFailed
+                          ? '原请求重试生成并打开（$accepted/${sentences.length}）'
+                          : '生成并打开已确认句子课程（$accepted/${sentences.length}）',
+                    ),
+                  ),
+                ],
+                if (_createFailed) const Text('生成尚未确认，可用原请求重试；原阅读稿与已保存的确认保留。'),
+              ],
             ),
           );
         }
@@ -326,7 +415,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                   OutlinedButton.icon(
                     key: ValueKey('audition-play-${sentence.index}'),
                     onPressed:
-                        !_closing &&
+                        !_decisionsLocked &&
                             !_preparing &&
                             widget.workspace.createAuditionDevice != null
                         ? () => _listen(sentence)
@@ -337,7 +426,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                   if (_selected == sentence.index)
                     OutlinedButton.icon(
                       key: ValueKey('audition-pause-${sentence.index}'),
-                      onPressed: !_closing && _audition?.playing == true
+                      onPressed:
+                          !_creating && !_closing && _audition?.playing == true
                           ? _pauseAudition
                           : null,
                       icon: const Icon(Icons.pause),
@@ -357,7 +447,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                 title: const Text('我已试听本句原声'),
                 value: _listened.contains(sentence.index),
                 onChanged:
-                    !_closing &&
+                    !_decisionsLocked &&
                         !_saving.contains(sentence.index) &&
                         !_saveFailed.contains(sentence.index)
                     ? (value) => setState(() {
@@ -375,7 +465,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                   FilledButton(
                     key: ValueKey('alignment-accept-${sentence.index}'),
                     onPressed:
-                        !_closing &&
+                        !_decisionsLocked &&
                             !_saving.contains(sentence.index) &&
                             !_saveFailed.contains(sentence.index) &&
                             sentence.eligible &&
@@ -387,7 +477,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                   OutlinedButton(
                     key: ValueKey('alignment-reject-${sentence.index}'),
                     onPressed:
-                        !_closing &&
+                        !_decisionsLocked &&
                             !_saving.contains(sentence.index) &&
                             !_saveFailed.contains(sentence.index)
                         ? () => _save(sentence, 'reject')
@@ -397,7 +487,8 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
                   if (_saveFailed.contains(sentence.index))
                     TextButton(
                       key: ValueKey('alignment-retry-save-${sentence.index}'),
-                      onPressed: _closing || _saving.contains(sentence.index)
+                      onPressed:
+                          _decisionsLocked || _saving.contains(sentence.index)
                           ? null
                           : () => _save(sentence, ''),
                       child: const Text('原请求重试保存'),
@@ -440,7 +531,7 @@ class _AlignmentReviewDialogState extends State<_AlignmentReviewDialog> {
           ),
         TextButton(
           key: const ValueKey('close-alignment-review'),
-          onPressed: _closing ? null : _closeDialog,
+          onPressed: _closing || _creating ? null : _closeDialog,
           child: Text(_closing ? '正在关闭试听…' : '关闭'),
         ),
       ],

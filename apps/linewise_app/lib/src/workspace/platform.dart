@@ -419,6 +419,13 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _write(PendingWrite request) async {
+    if (request.route == 'create_alignment_course') {
+      return query({
+        'queue_create_alignment_course': {
+          'request': {...request.payload, 'request_id': request.id},
+        },
+      });
+    }
     if (request.route == 'confirm_sentence_timing') {
       return query({
         'queue_confirm_alignment_timing': {
