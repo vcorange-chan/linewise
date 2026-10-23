@@ -355,7 +355,9 @@ fn tensor_descriptor(file: &mut File, start: u64, end: u64) -> Result<TensorDesc
                                         }
                                         Ok(())
                                     })?;
-                                    if !seen || (!symbolic && value == Some(0)) {
+                                    // A dimension with neither oneof field is an anonymous unknown axis.
+                                    // Keep it as None, while explicit zero remains unsupported.
+                                    if !symbolic && value == Some(0) {
                                         return invalid("ctc_onnx_invalid_dimension");
                                     }
                                     dims.push(value);

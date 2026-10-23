@@ -120,6 +120,150 @@ fn silero_import_checks_shared_container_without_loading_runtime() {
     let external = blob(5, &blob(13, &blob(1, b"external")));
     assert!(ctc_onnx::inspect_silero_model(&Owned::new(&silero(7, &external)).path, None).is_err());
 }
+// Each item is the exact protobuf content of one Dimension, including an empty
+// message for anonymous unknown axes. These fixtures never initialize ORT.
+fn descriptor_dimension_fields(name: &str, dims: &[Vec<u8>], element_type: u64) -> Vec<u8> {
+    let shape = dims.iter().flat_map(|dim| blob(1, dim)).collect::<Vec<_>>();
+    [
+        blob(1, name.as_bytes()),
+        blob(
+            2,
+            &blob(1, &[scalar(1, element_type), blob(2, &shape)].concat()),
+        ),
+    ]
+    .concat()
+}
+fn silero_with_dimension_fields(
+    input: &[Vec<u8>],
+    state_output: &[Vec<u8>],
+    input_type: u64,
+) -> Vec<u8> {
+    let graph = [
+        blob(11, &descriptor_dimension_fields("input", input, input_type)),
+        blob(11, &descriptor("state", &[Some(2), None, Some(128)])),
+        blob(11, &descriptor_typed("sr", &[], 7)),
+        blob(12, &descriptor("output", &[None, Some(1)])),
+        blob(12, &descriptor_dimension_fields("stateN", state_output, 1)),
+    ]
+    .concat();
+    [scalar(1, 8), blob(8, &scalar(2, 16)), blob(7, &graph)].concat()
+}
+#[test]
+fn anonymous_unknown_dimensions_are_accepted_in_supported_ctc_axes() {
+    // An axis may also have only optional denotation, without a value/symbol.
+    let bytes = [
+        scalar(1, 10),
+        blob(8, &scalar(2, 17)),
+        metadata(&recipe()),
+        blob(
+            7,
+            &[
+                blob(
+                    11,
+                    &descriptor_dimension_fields("waveform", &[scalar(1, 1), vec![]], 1),
+                ),
+                blob(
+                    12,
+                    &descriptor_dimension_fields(
+                        "logits",
+                        &[vec![], blob(3, b"TIME"), scalar(1, 29)],
+                        1,
+                    ),
+                ),
+            ]
+            .concat(),
+        ),
+    ]
+    .concat();
+    let file = Owned::new(&bytes);
+    let inspected = ctc_onnx::inspect_model(&file.path, Some(&hash(&bytes))).unwrap();
+    assert_eq!(inspected.input.dimensions, [Some(1), None]);
+    assert_eq!(inspected.output.dimensions, [None, None, Some(29)]);
+    assert_eq!(inspected.recipe.min_word_confidence, 0.5);
+    assert_eq!(inspected.model_sha256, hash(&bytes));
+}
+#[test]
+fn silero_accepts_the_official_anonymous_axis_layout_without_loading_runtime() {
+    // The official graph has two anonymous input axes and three anonymous
+    // stateN axes, rather than symbolic dim_param strings.
+    let bytes = silero_with_dimension_fields(&[vec![], vec![]], &[vec![], vec![], vec![]], 1);
+    let file = Owned::new(&bytes);
+    let inspected = ctc_onnx::inspect_silero_model(&file.path, Some(&hash(&bytes))).unwrap();
+    assert_eq!(inspected.format, "silero-onnx-16k-recurrent-v1");
+    assert_eq!(inspected.model_sha256, hash(&bytes));
+    assert_eq!(inspected.model_bytes, bytes.len() as u64);
+}
+#[test]
+fn anonymous_axes_do_not_relax_explicit_dimensions_oneof_or_io_contracts() {
+    for dimension in [
+        scalar(1, 0),
+        scalar(1, u64::MAX), // protobuf int64 -1
+        [scalar(1, 1), scalar(1, 1)].concat(),
+        [blob(2, b"N"), blob(2, b"N")].concat(),
+        [scalar(1, 1), blob(2, b"N")].concat(),
+        [blob(2, b"N"), scalar(1, 1)].concat(),
+        blob(2, b""),
+        blob(1, b"not a varint"),
+        scalar(4, 1),
+    ] {
+        let bytes =
+            silero_with_dimension_fields(&[dimension, vec![]], &[vec![], vec![], vec![]], 1);
+        let error = ctc_onnx::inspect_silero_model(&Owned::new(&bytes).path, None).unwrap_err();
+        assert_eq!(error.code(), "ctc_onnx_invalid_dimension");
+    }
+    for (input, state, element_type, expected) in [
+        (vec![vec![]], vec![vec![]; 3], 1, "silero_incompatible_io"),
+        (
+            vec![vec![]; 2],
+            vec![vec![]; 2],
+            1,
+            "silero_incompatible_io",
+        ),
+        (
+            vec![vec![]; 2],
+            vec![vec![]; 3],
+            7,
+            "silero_incompatible_io",
+        ),
+        (
+            vec![vec![]; 9],
+            vec![vec![]; 3],
+            1,
+            "ctc_onnx_invalid_tensor_shape",
+        ),
+        (
+            vec![scalar(1, 2), vec![]],
+            vec![vec![]; 3],
+            1,
+            "silero_incompatible_io",
+        ),
+    ] {
+        let bytes = silero_with_dimension_fields(&input, &state, element_type);
+        let error = ctc_onnx::inspect_silero_model(&Owned::new(&bytes).path, None).unwrap_err();
+        assert_eq!(error.code(), expected);
+    }
+}
+#[test]
+#[ignore = "requires an explicitly supplied real local Silero file; metadata inspection only"]
+fn explicit_local_silero_metadata_inspection_without_loading_runtime() {
+    let path = PathBuf::from(
+        std::env::var_os("LINEWISE_TEST_SILERO_MODEL").expect("set LINEWISE_TEST_SILERO_MODEL"),
+    );
+    let expected_hash =
+        std::env::var("LINEWISE_TEST_SILERO_SHA256").expect("set LINEWISE_TEST_SILERO_SHA256");
+    let expected_bytes = std::env::var("LINEWISE_TEST_SILERO_BYTES")
+        .expect("set LINEWISE_TEST_SILERO_BYTES")
+        .parse::<u64>()
+        .unwrap();
+    let inspected = ctc_onnx::inspect_silero_model(&path, Some(&expected_hash)).unwrap();
+    assert_eq!(inspected.format, "silero-onnx-16k-recurrent-v1");
+    assert_eq!(inspected.model_sha256, expected_hash);
+    assert_eq!(inspected.model_bytes, expected_bytes);
+    println!(
+        "metadata inspection only: {} {} {}",
+        inspected.format, inspected.model_bytes, inspected.model_sha256
+    );
+}
 struct Owned {
     path: PathBuf,
 }

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "batch": "onnx-anonymous-dimension-metadata-import",
+  "branch": "codex/ctc-sentence-boundary-20261024",
+  "base_commit": "6a22197",
+  "scope": "Shared metadata parser only; no ORT session, inference, production route, model modification or packaging",
+  "root_cause": "A legal ONNX Dimension with neither dim_value nor dim_param was rejected by !seen instead of represented as None",
+  "change": "Allow only the anonymous unknown dimension; preserve explicit zero/negative/repeated oneof, rank/type/IO, external tensor and file hash restrictions",
+  "sources": [
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "f2fa0540b805d0b257153399cb0c57dc663ff7442929b0a9bf39a0011f5b2cd9"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_onnx_contract.rs",
+      "sha256": "1126d2c1b84fc963376940650283376d111d444b2e7c0892a23878c0acfbd0cd"
+    }
+  ],
+  "source_hashes_unchanged_during_checks": true,
+  "checks": [
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --test ctc_onnx_contract",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T15:48:03.8095312+00:00",
+      "ended_utc": "2026-10-23T15:48:18.8412256+00:00",
+      "elapsed_ms": 15028
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --test ctc_onnx_contract explicit_local_silero_metadata_inspection_without_loading_runtime -- --ignored --exact --nocapture",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T15:48:18.8921895+00:00",
+      "ended_utc": "2026-10-23T15:48:19.2176343+00:00",
+      "elapsed_ms": 325
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-media --features ctc-onnx --all-targets -- -D warnings",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T15:48:19.2654541+00:00",
+      "ended_utc": "2026-10-23T15:48:26.7537446+00:00",
+      "elapsed_ms": 7488
+    }
+  ],
+  "unique_tests": {
+    "contract": 15,
+    "explicit_real_metadata": 1,
+    "total": 16,
+    "new_synthetic": 3,
+    "new_real_file": 1,
+    "default_ignored_real_test_executed_separately": true
+  },
+  "first_test_or_strict_failures": [],
+  "original_failure": {
+    "path": "D:/Projects/Linewise-integration-20261020/target/silero-native-model-20261024-01/inspection.stdout.jsonl",
+    "jsonrpc_error": "ctc_onnx_invalid_dimension",
+    "process_exit_code": 0,
+    "interpretation": "JSON-RPC business failure even though headless process exited normally"
+  },
+  "official_model": {
+    "source_commit": "066409f3d9db45a30d21dfcbf9147826ffdd7052",
+    "source_record": "D:/Projects/Linewise-integration-20261020/target/silero-native-model-20261024-01/source.json",
+    "before": {
+      "path": "D:/Projects/Linewise-integration-20261020/target/silero-native-model-20261024-01/silero_vad.onnx",
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "bytes": 2327524
+    },
+    "after": {
+      "path": "D:/Projects/Linewise-integration-20261020/target/silero-native-model-20261024-01/silero_vad.onnx",
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "bytes": 2327524
+    },
+    "metadata_import_accepted": true,
+    "ort_session_started": false,
+    "neural_inference_performed": false,
+    "weight_or_operator_validity_claimed": false
+  },
+  "preserved": {
+    "silero_format": "silero-onnx-16k-recurrent-v1",
+    "ctc_word_confidence": 0.5,
+    "old_recipes": true,
+    "model_bytes": true,
+    "original_integration_tree": true
+  },
+  "raw_evidence": "target/silero-anonymous-dimension-validation-20261024-01",
+  "references": [
+    "https://onnx.ai/onnx/repo-docs/IR.html",
+    "https://onnx.ai/onnx/repo-docs/ShapeAnnotationSemantics.html",
+    "https://onnx.ai/onnx/repo-docs/ShapeInference.html"
+  ],
+  "not_executed": [
+    "ORT initialization",
+    "neural inference",
+    "audio or sentence-boundary acceptance",
+    "new downloads",
+    "SDK or package build",
+    "merge into integration worktree"
+  ]
+}
