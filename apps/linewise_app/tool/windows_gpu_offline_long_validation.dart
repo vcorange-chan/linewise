@@ -1,0 +1,672 @@
+/// Development-only long natural GPU work with real cached-course playback.
+/// Resource observations belong to the outer process-bound runner.
+part of 'windows_gpu_offline_import_validation.dart';
+
+bool _isLongPhase(String phase) =>
+    const ['long-complete', 'long-cancel'].contains(phase);
+
+/// Read-only staging check. This entry never opens the original seed database.
+Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
+  if (value.isEmpty || !_isLongPhase(phase)) {
+    throw ArgumentError(
+      'Explicit long-complete/long-cancel private root required',
+    );
+  }
+  final root = Directory(await Directory(value).resolveSymbolicLinks());
+  final target = root.parent;
+  _check(
+    _path(target.path).split('/').last == 'target' &&
+        _path(root.path)
+            .split('/')
+            .last
+            .startsWith('windows-gpu-offline-long-') &&
+        await File('${target.parent.path}/Cargo.toml').exists() &&
+        await File('${target.parent.path}/apps/linewise_app/pubspec.yaml')
+            .exists(),
+    'Use target/windows-gpu-offline-long-*',
+  );
+  _check(
+    !await File('${root.path}/proof.json').exists(),
+    'Use a fresh long-run report root',
+  );
+  final seed =
+      jsonDecode(await File('${root.path}/seed.json').readAsString()) as Map;
+  final source = Directory(
+    await Directory(seed['source_root'] as String).resolveSymbolicLinks(),
+  );
+  _check(
+    _path(source.parent.path) == _path(target.path) &&
+        _path(source.path)
+            .split('/')
+            .last
+            .startsWith('windows-gpu-offline-import-'),
+    'Seed must be a closed private GPU import proof in the same checkout',
+  );
+  final original =
+      jsonDecode(await File('${source.path}/proof.json').readAsString()) as Map;
+  final first = original['first'] as Map? ?? {};
+  _check(
+    _path(original['root'] as String? ?? '') == _path(source.path) &&
+        first['status'] == 'passed' &&
+        first['native_close_completed'] == true &&
+        first['app_exit_response'] == 'exit' &&
+        first['pid'] is int &&
+        first['pid'] != pid &&
+        seed['material_id'] == first['material_id'] &&
+        (seed['material_id'] as String? ?? '').isNotEmpty,
+    'Retain the exact completed course from the closed seed proof',
+  );
+  for (final directory in [source, root]) {
+    final database = File('${directory.path}/linewise.sqlite');
+    final wal = File('${database.path}-wal');
+    _check(
+      !await wal.exists() || await wal.length() == 0,
+      'Close/checkpoint private seed and copy',
+    );
+    _check(
+      await _schemaVersion(database) == 20,
+      'Private schema20 seed and copy required',
+    );
+  }
+  _check(
+    await _sha(File('${source.path}/linewise.sqlite')) ==
+            seed['source_database_sha256'] &&
+        await _sha(File('${root.path}/linewise.sqlite')) ==
+            seed['source_database_sha256'] &&
+        await _sha(File('${source.path}/proof.json')) ==
+            seed['source_proof_sha256'],
+    'Runner must stage an exact closed private snapshot before the App opens it',
+  );
+  _check(
+    await File('${root.path}/long-input.json').exists(),
+    'Explicit natural-input metadata required',
+  );
+  await _validateOfflineReopen(root);
+  return root;
+}
+
+/// Bind an original natural MP4/WAV to the actual selected source. Decode is
+/// performed by the production queue; this tool never pre-decodes a substitute.
+Map<String, dynamic> gpuOfflineLongInput(
+  Map value,
+  String sourcePath,
+  String sourceSha,
+) {
+  final source = value['source'] as Map? ?? {};
+  final sha = RegExp(r'^[a-f0-9]{64}$');
+  _check(
+    value['schema_version'] == 1 &&
+        value['kind'] == 'natural_speech' &&
+        _path(source['path'] as String? ?? '') == _path(sourcePath) &&
+        source['sha256'] == sourceSha &&
+        sha.hasMatch(sourceSha) &&
+        source['bytes'] is int &&
+        (source['bytes'] as int) > 0 &&
+        source['duration_ms'] is int &&
+        (source['duration_ms'] as int) > 0 &&
+        (source['duration_ms'] as int) <= 14400000,
+    'Bind declared natural source and measured duration to the actual selected file',
+  );
+  return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+}
+
+/// Control carries the original observer JSON strings unchanged. Receipt/chain
+/// verification and live process-incarnation checks remain the runner's job.
+Map<String, dynamic> gpuOfflineLongControl(
+  Map value,
+  String phase,
+  String requestId,
+  int guiPid,
+) {
+  final expectedAction = phase == 'long-cancel' ? 'cancel' : 'verify_complete';
+  final evidence = value['evidence'] as Map? ?? {};
+  final plans = (evidence['plans'] as List? ?? [])
+      .whereType<Map>()
+      .where((plan) => plan['request_id'] == requestId)
+      .toList();
+  _check(
+    _isLongPhase(phase) &&
+        value['schema_version'] == 1 &&
+        value['action'] == expectedAction &&
+        value['request_id'] == requestId &&
+        value['gui_pid'] == guiPid &&
+        evidence['user_version'] == 20 &&
+        evidence['prefix_observed_for'] == requestId &&
+        plans.length == 1,
+    'Control must bind this phase, GUI incarnation and original observed job',
+  );
+  final observed = plans.single;
+  final plan = observed['plan'] as Map? ?? {};
+  _check(
+    plan['request_id'] == requestId &&
+        plan['sample_rate'] == 16000 &&
+        plan['channels'] == 1 &&
+        plan['total_frames'] is int &&
+        (plan['total_frames'] as int) > 0 &&
+        RegExp(r'^[a-f0-9]{64}$')
+            .hasMatch(plan['source_pcm_hash'] as String? ?? '') &&
+        observed['next_index'] is int &&
+        observed['next_frame'] is int,
+    'Observed ASR plan must retain the new job and its positive mono16k PCM identity',
+  );
+  final decoded = evidence['decoded_pcm'];
+  _check(
+    decoded == null || decoded is Map,
+    'Decoded PCM metadata must be an explicit observer object',
+  );
+  if (decoded is Map) {
+    _check(
+      decoded['request_id'] == requestId &&
+          decoded['sha256'] == plan['source_pcm_hash'] &&
+          decoded['frames'] == plan['total_frames'] &&
+          decoded['sample_rate_hz'] == plan['sample_rate'] &&
+          decoded['channels'] == plan['channels'] &&
+          decoded['bits_per_sample'] == 16,
+      'Observed production Decode PCM and ASR plan disagree',
+    );
+  }
+  if (phase == 'long-cancel') {
+    _check(
+      (observed['next_index'] as int) > 0 &&
+          (observed['next_frame'] as int) > 0 &&
+          (observed['next_frame'] as int) < (plan['total_frames'] as int) &&
+          observed['manifest'] == null,
+      'Cancel needs an actual saved prefix with remaining inference',
+    );
+  } else {
+    _check(
+      observed['next_frame'] == plan['total_frames'] &&
+          observed['manifest'] is Map &&
+          RegExp(r'^[a-f0-9]{64}$')
+              .hasMatch(observed['manifest_hash'] as String? ?? ''),
+      'Complete requires all ASR frames and a published manifest, not just a long input',
+    );
+  }
+  return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+}
+
+/// Acknowledges only the observation identity; memory measurements themselves
+/// remain in the outer runner's bound-process CSV, written before this ACK.
+bool gpuOfflineLongResourceAck(Map value, int guiPid, String signal) =>
+    const [
+      'post_cancel_0s',
+      'post_cancel_5s',
+      'post_cancel_15s',
+      'post_cancel_30s',
+    ].contains(signal) &&
+    value['schema_version'] == 1 &&
+    value['gui_pid'] == guiPid &&
+    value['signal'] == signal;
+
+Future<Map<String, dynamic>> _waitLongResourceAck(
+  Directory root,
+  String signal,
+) async {
+  final file = File('${root.path}/resource-observed.json');
+  final clock = Stopwatch()..start();
+  while (clock.elapsed.inSeconds < 20) {
+    if (await file.exists()) {
+      Map? value;
+      try {
+        value = jsonDecode(await file.readAsString()) as Map;
+      } on FormatException {
+        /* Wait for complete atomic ACK. */
+      }
+      if (value != null && gpuOfflineLongResourceAck(value, pid, signal)) {
+        return {
+          'identity': Map<String, dynamic>.from(value),
+          'waited_ms': clock.elapsedMilliseconds,
+        };
+      }
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  throw StateError(
+    'Outer resource measurement ACK missing for $signal; this checkpoint is not measured',
+  );
+}
+
+void _longJsonl(Directory root, String name, Map value) {
+  File('${root.path}/$name')
+      .writeAsStringSync('${jsonEncode(value)}\n', mode: FileMode.append);
+}
+
+Future<void> _runLongScenario({
+  required String phase,
+  required Directory root,
+  required Map<String, File> files,
+  required WorkspaceController controller,
+  required MediaKitDevice player,
+  required _ProofApi api,
+  required ShellNav nav,
+  required GlobalKey capture,
+  required Map<String, dynamic> report,
+  required void Function() save,
+}) async {
+  final seed =
+      jsonDecode(await File('${root.path}/seed.json').readAsString()) as Map;
+  final seedRoot = Directory(seed['source_root'] as String);
+  final seedDb = File('${seedRoot.path}/linewise.sqlite');
+  final originalProofFile = File('${seedRoot.path}/proof.json');
+  final originalProof =
+      jsonDecode(await originalProofFile.readAsString()) as Map;
+  final first = originalProof['first'] as Map;
+  final originalDbSha = await _sha(seedDb);
+  final originalProofSha = await _sha(originalProofFile);
+  _check(
+    seed['source_database_sha256'] == originalDbSha &&
+        seed['source_proof_sha256'] == originalProofSha,
+    'Runner must stage an exact, closed private database snapshot',
+  );
+  final input = gpuOfflineLongInput(
+    jsonDecode(await File('${root.path}/long-input.json').readAsString())
+        as Map,
+    files['audio']!.path,
+    (report['inputs'] as Map)['audio']['sha256'] as String,
+  );
+  final naturalSource = File((input['source'] as Map)['path'] as String);
+  _check(
+    await naturalSource.length() == input['source']['bytes'] &&
+        await _sha(naturalSource) == input['source']['sha256'],
+    'Natural source changed',
+  );
+  _check(
+    (report['inputs'] as Map)['audio']['sha256'] !=
+            first['inputs']['audio']['sha256'] &&
+        (report['inputs'] as Map)['model']['sha256'] ==
+            first['inputs']['model']['sha256'] &&
+        await _sha(File(controller.localWhisperModelPath)) ==
+            first['inputs']['model']['sha256'],
+    'Use distinct long audio and the unchanged private GPU model',
+  );
+  report['validation_scope'] = 'long natural GPU ASR, cached-course playback overlap, and resource-observation protocol only';
+  report['four_hour_acceptance'] = false;
+  report['long_input'] = input;
+  report['seed'] = seed;
+  report['resource_release_measured_by'] = 'outer process-bound runner; GUI signals are observation times, not memory measurements';
+  final clock = Stopwatch()..start();
+  void signal(String name, {Map<String, dynamic> facts = const {}}) {
+    final event = <String, dynamic>{
+      'schema_version': 1,
+      'phase': phase,
+      'signal': name,
+      'gui_pid': pid,
+      'request_id': report['job_id'],
+      'at_utc': DateTime.now().toUtc().toIso8601String(),
+      'elapsed_ms': clock.elapsedMilliseconds,
+      ...facts,
+    };
+    report['last_signal'] = event;
+    (report.putIfAbsent('signals', () => <dynamic>[]) as List).add(event);
+    _longJsonl(root, 'long-signals.jsonl', event);
+    final target = File('${root.path}/long-phase.json');
+    final part = File('${target.path}.part');
+    part.writeAsStringSync(jsonEncode(event), flush: true);
+    part.renameSync(target.path);
+    save();
+  }
+
+  Map<String, dynamic> playbackView() => {
+    for (final key in [
+      'material_id',
+      'generation',
+      'sentence_id',
+      'position_ms',
+      'playing',
+      'mode',
+      'rate',
+      'loop_active',
+    ])
+      key: controller.playback?[key],
+  };
+  Future<Map<String, dynamic>> job() async {
+    final result = Map<String, dynamic>.from(
+      await api.query({
+        'queue_get': {'request_id': report['job_id']},
+      }) as Map,
+    );
+    final projected = {
+      for (final key in [
+        'request_id',
+        'state',
+        'stage',
+        'revision',
+        'generation',
+        'failure',
+      ])
+        key: result[key],
+    };
+    if (jsonEncode(report['last_job']) != jsonEncode(projected)) {
+      report['last_job'] = projected;
+      _longJsonl(root, 'long-jobs.jsonl', projected);
+      save();
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>> properties() async => {
+    'audio_pts': await player.readPlaybackProperty('audio-pts'),
+    'pause': await player.readPlaybackProperty('pause'),
+    'speed': await player.readPlaybackProperty('speed'),
+  };
+  Future<void> playbackSample(Map observed) async {
+    final before = await properties();
+    final beforeView = playbackView();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    final after = await properties();
+    final afterView = playbackView();
+    final a = double.tryParse(before['audio_pts'] as String? ?? '');
+    final b = double.tryParse(after['audio_pts'] as String? ?? '');
+    _check(
+      before['pause'] == 'no' &&
+          after['pause'] == 'no' &&
+          a != null &&
+          b != null &&
+          (b > a ||
+              (b < a && beforeView['generation'] != afterView['generation'])),
+      'Actual cached native playback did not advance during long work',
+    );
+    _longJsonl(root, 'long-playback.jsonl', {
+      'at_utc': DateTime.now().toUtc().toIso8601String(),
+      'job_state': observed['state'],
+      'job_stage': observed['stage'],
+      'native_before': before,
+      'native_after': after,
+      'shared_before': beforeView,
+      'shared_after': afterView,
+    });
+    report['playback_samples'] = (report['playback_samples'] as int? ?? 0) + 1;
+    if (observed['state'] == 'active' && observed['stage'] == 'asr') {
+      report['active_asr_playback_samples'] =
+          (report['active_asr_playback_samples'] as int? ?? 0) + 1;
+    }
+  }
+
+  _check(
+    controller.library.length == 1 &&
+        controller.library.single['material_id'] == seed['material_id'] &&
+        controller.processingJobs.every(
+          (j) => const ['completed', 'cancelled'].contains(j['state']),
+        ),
+    'Seed must contain only its actual completed course and terminal tasks',
+  );
+  await controller.openCourse(seed['material_id'] as String);
+  _check(
+    !controller.readingOnly && controller.sentences.length == 3,
+    'Retain the real three-sentence seed course',
+  );
+  await controller.playbackIntent({'snapshot': <String, dynamic>{}});
+  await controller.playbackIntent({
+    'mode': {'mode': 'continuous'},
+  });
+  await controller.playbackIntent({
+    'loop': {
+      'start_ms': controller.sentences.first['start_ms'],
+      'end_ms': controller.sentences.last['end_ms'],
+    },
+  });
+  final material = controller.materialId;
+  signal(
+    'baseline',
+    facts: {'cached_material_id': material, 'playback': playbackView()},
+  );
+  await Future<void>.delayed(const Duration(seconds: 5));
+  nav.selectRoot(ShellPageId.import);
+  await frame();
+  FilePickerPlatform.instance = _ProofPicker([files['audio']!], report);
+  await _press(capture, const ValueKey('choose-media'));
+  await _showElement(
+    capture,
+    (widget) =>
+        widget is ButtonStyleButton &&
+        widget.key == const ValueKey('start-course'),
+  );
+  await _until(
+    () =>
+        (_element(
+                  capture,
+                  (widget) =>
+                      widget is ButtonStyleButton &&
+                      widget.key == const ValueKey('start-course'),
+                ).widget
+                as ButtonStyleButton)
+            .onPressed !=
+        null,
+    'Long media selection did not finish',
+  );
+  await _press(capture, const ValueKey('start-course'));
+  await _until(
+    () => controller.lastSubmittedJobId != null,
+    'Long GPU task was not admitted',
+  );
+  report['job_id'] = controller.lastSubmittedJobId;
+  _check(
+    api.imports.length == 1 && controller.materialId == material,
+    'Long admission must retain the existing cached course',
+  );
+  signal('admitted');
+  final waiting = Stopwatch()..start();
+  Map<String, dynamic> current = await job();
+  while (current['state'] != 'active' || current['stage'] != 'asr') {
+    _check(
+      !const [
+            'completed',
+            'needs_manual',
+            'cancelled',
+            'awaiting_retry',
+            'interrupted',
+          ].contains(current['state']) &&
+          waiting.elapsed.inMinutes < 10,
+      'Long task did not enter real ASR: $current',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    current = await job();
+  }
+  nav.selectRoot(ShellPageId.study);
+  await frame();
+  await _press(capture, const ValueKey('play-pause'));
+  await _until(
+    () => controller.playback?['playing'] == true,
+    'Cached course did not play during ASR',
+  );
+  await player.flushCommands();
+  await playbackSample(current);
+  await _press(capture, const ValueKey('play-pause'));
+  await _until(
+    () => controller.playback?['playing'] == false,
+    'Pause was blocked by the long App lock',
+  );
+  await player.flushCommands();
+  _check(
+    const ['yes', 'true'].contains(await player.readPlaybackProperty('pause')),
+    'Native pause confirmation missing',
+  );
+  await controller.playbackIntent({
+    'rate': {'rate': 1.25},
+  });
+  await _press(capture, const ValueKey('play-pause'));
+  await _until(
+    () => controller.playback?['playing'] == true,
+    'Cached playback did not resume',
+  );
+  await player.flushCommands();
+  _check(
+    double.tryParse(await player.readPlaybackProperty('speed') ?? '') == 1.25,
+    'Native speed did not follow Rust view',
+  );
+  signal(
+    'overlap_active',
+    facts: {
+      'job': current,
+      'playback': playbackView(),
+      'native': await properties(),
+    },
+  );
+  final controlFile = File('${root.path}/long-control.json');
+  Map<String, dynamic>? control;
+  final sampleTimer = Stopwatch()..start();
+  while (control == null) {
+    current = await job();
+    _check(
+      current['state'] != 'cancelled' && current['state'] != 'interrupted',
+      'Long task unexpectedly stopped',
+    );
+    if (phase == 'long-cancel') {
+      _check(
+        const ['queued', 'active', 'restoring'].contains(current['state']),
+        'Cancel window ended before observer control',
+      );
+    }
+    if (await controlFile.exists()) {
+      Map? value;
+      try {
+        value = jsonDecode(await controlFile.readAsString()) as Map;
+      } on FormatException {
+        /* Wait for the complete atomic runner message. */
+      }
+      if (value != null) {
+        control = gpuOfflineLongControl(
+          value,
+          phase,
+          report['job_id'] as String,
+          pid,
+        );
+      }
+    }
+    if (sampleTimer.elapsedMilliseconds >= 2000) {
+      await playbackSample(current);
+      sampleTimer.reset();
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  report['control'] = control;
+  final observedPlan =
+      ((control['evidence'] as Map)['plans'] as List)
+              .whereType<Map>()
+              .singleWhere(
+                (entry) => entry['request_id'] == report['job_id'],
+              )['plan']
+          as Map;
+  final decodedDuration =
+      (observedPlan['total_frames'] as int) *
+      1000 ~/
+      (observedPlan['sample_rate'] as int);
+  report['decoded_timeline'] = {
+    'source_duration_ms': input['source']['duration_ms'],
+    'asr_plan_frames': observedPlan['total_frames'],
+    'asr_plan_sample_rate_hz': observedPlan['sample_rate'],
+    'asr_plan_duration_ms': decodedDuration,
+    'source_difference_ms':
+        decodedDuration - (input['source']['duration_ms'] as int),
+    'decoded_pcm_verified': (control['evidence'] as Map)['decoded_pcm'] is Map,
+    'scope': 'Container duration difference is diagnostic; the runner verifies the production Decode output, not a guessed time tolerance',
+  };
+  _check(
+    (report['active_asr_playback_samples'] as int? ?? 0) > 0,
+    'No real ASR/playback overlap was observed',
+  );
+  if (phase == 'long-cancel') {
+    _check(
+      current['state'] == 'active' && current['stage'] == 'asr',
+      'Cancel control missed active ASR',
+    );
+    nav.selectRoot(ShellPageId.progress);
+    await frame();
+    await controller.refreshProcessing(); // Independent queue projection, not App/library refresh.
+    signal('cancel_requested', facts: {'job': current});
+    await _press(capture, ValueKey('cancel-job-${report['job_id']}'));
+    do {
+      current = await job();
+      _check(
+        !const [
+          'completed',
+          'needs_manual',
+          'awaiting_retry',
+          'interrupted',
+        ].contains(current['state']),
+        'Cancellation did not settle normally',
+      );
+      if (current['state'] != 'cancelled') {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    } while (current['state'] != 'cancelled');
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    await player.flushCommands();
+    final settled = Stopwatch()..start();
+    for (final seconds in [0, 5, 15, 30]) {
+      final remaining = seconds * 1000 - settled.elapsedMilliseconds;
+      if (remaining > 0) {
+        await Future<void>.delayed(Duration(milliseconds: remaining));
+      }
+      final retained = await job();
+      _check(
+        retained['state'] == 'cancelled' && !controller.closing,
+        'GUI must remain open with terminal cancellation',
+      );
+      signal(
+        'post_cancel_${seconds}s',
+        facts: {
+          'job': retained,
+          'native': await properties(),
+          'gui_still_open': true,
+          'observation_target_seconds': seconds,
+          'actual_since_settled_ms': settled.elapsedMilliseconds,
+        },
+      );
+      final acknowledgement = await _waitLongResourceAck(
+        root,
+        'post_cancel_${seconds}s',
+      );
+      (report.putIfAbsent(
+        'resource_observation_acks',
+        () => <dynamic>[],
+      ) as List).add(acknowledgement);
+      save();
+    }
+    report['cancellation_settled'] = true;
+  } else {
+    while (!const [
+      'completed',
+      'needs_manual',
+      'awaiting_retry',
+      'interrupted',
+      'cancelled',
+    ].contains(current['state'])) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      current = await job();
+    }
+    _check(
+      const ['completed', 'needs_manual'].contains(current['state']),
+      'Complete ASR has an unresolved task outcome',
+    );
+    report['course_completed'] = current['state'] == 'completed';
+    if (current['state'] != 'completed') report['post_asr_issue'] = current;
+    report['asr_manifest_observed'] = true;
+    signal(
+      'asr_complete',
+      facts: {'job': current, 'course_completed': report['course_completed']},
+    );
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    await player.flushCommands();
+    await Future<void>.delayed(const Duration(seconds: 5));
+    signal(
+      'post_complete_idle',
+      facts: {'native': await properties(), 'gui_still_open': true},
+    );
+  }
+  await controller.playbackIntent({
+    'loop': {'start_ms': null, 'end_ms': null},
+  });
+  await controller
+      .flushPlaybackProgress(); // Only after long work released App.
+  _check(
+    await _sha(seedDb) == originalDbSha &&
+        await _sha(originalProofFile) == originalProofSha,
+    'The original closed seed evidence changed',
+  );
+  report['resource_scenario_complete'] = true;
+  report['jobs_after'] = [await job()];
+  report['inference_requested'] = true;
+  _check((report['errors'] as List).isEmpty, 'Flutter/player reported errors');
+  signal('ready_for_normal_close');
+}

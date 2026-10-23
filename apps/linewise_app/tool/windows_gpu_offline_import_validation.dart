@@ -23,6 +23,7 @@ import 'package:linewise_app/src/workspace/platform.dart';
 import 'native_validation.dart' show frame, invokeActualButton, waitIdle;
 
 part 'windows_gpu_offline_recovery_validation.dart';
+part 'windows_gpu_offline_long_validation.dart';
 
 void _check(bool value, String message) {
   if (!value) throw StateError(message);
@@ -75,6 +76,7 @@ Future<int> _schemaVersion(File file) async {
 /// create an empty target/windows-gpu-offline-import-* directory for first.
 Future<Directory> gpuOfflineImportRoot(String value, String phase) async {
   if (_isRecoveryPhase(phase)) return gpuOfflineRecoveryRoot(value, phase);
+  if (_isLongPhase(phase)) return gpuOfflineLongRoot(value, phase);
   if (value.isEmpty || !const ['first', 'reopen'].contains(phase)) {
     throw ArgumentError(
       'Explicit private root and first/reopen phase required',
@@ -254,7 +256,7 @@ class _ProofApi extends NativeWorkspaceApi {
   Future<dynamic> write(PendingWrite request) {
     if (request.route != 'save_playback') {
       _check(
-        _isNewImportPhase(phase) &&
+        (_isNewImportPhase(phase) || _isLongPhase(phase)) &&
             request.route == 'queue_audio' &&
             imports.isEmpty,
         'Only one ordinary first-stage audio admission allowed',
@@ -658,11 +660,13 @@ Future<void> main() async {
   _check(
     _path(files['dll']!.path).endsWith('/linewise_ffi.dll') &&
         _path(files['worker']!.path).endsWith('/linewise-whisper-worker.exe') &&
-        _path(files['audio']!.path).endsWith('.wav'),
-    'Explicit packaged FFI/Whisper worker and PCM WAV required',
+        (_path(files['audio']!.path).endsWith('.wav') ||
+            (_isLongPhase(phase) &&
+                _path(files['audio']!.path).endsWith('.mp4'))),
+    'Explicit packaged FFI/Whisper worker and source required (MP4 only in the long scenario)',
   );
   final output = File('${root.path}/proof.json');
-  final proof = _isNewImportPhase(phase)
+  final proof = (_isNewImportPhase(phase) || _isLongPhase(phase))
       ? <String, dynamic>{'schema_version': 1, 'root': root.path}
       : Map<String, dynamic>.from(
           jsonDecode(await output.readAsString()) as Map,
@@ -691,7 +695,7 @@ Future<void> main() async {
   proof[phase] = report;
   void save() {
     final body = const JsonEncoder.withIndent('  ').convert(proof);
-    if (!_isRecoveryPhase(phase)) {
+    if (!_isRecoveryPhase(phase) && !_isLongPhase(phase)) {
       output.writeAsStringSync(body, flush: true);
       return;
     }
@@ -723,7 +727,9 @@ Future<void> main() async {
   var mounted = false;
   var code = 2;
   final watchdog = Timer(
-    Duration(minutes: _isRecoveryPhase(phase) ? 10 : 4),
+    Duration(
+      minutes: _isLongPhase(phase) ? 120 : (_isRecoveryPhase(phase) ? 10 : 4),
+    ),
     () {
       (report['errors'] as List).add('GUI import proof watchdog expired');
       report['status'] = 'failed';
@@ -781,7 +787,18 @@ Future<void> main() async {
         controller.playbackFailure(error);
         save();
       },
-      onTrace: (line) => (report['player_trace'] as List).add(line),
+      onTrace: (line) {
+        if (_isLongPhase(phase)) {
+          _longJsonl(root, 'long-native-trace.jsonl', {
+            'at_utc': DateTime.now().toUtc().toIso8601String(),
+            'line': line,
+          });
+          report['player_trace_count'] =
+              (report['player_trace_count'] as int? ?? 0) + 1;
+        } else {
+          (report['player_trace'] as List).add(line);
+        }
+      },
     );
     final nativeApi = _ProofApi(phase, report, save);
     api = nativeApi;
@@ -847,7 +864,20 @@ Future<void> main() async {
         'Packaged runtime component missing: $key',
       );
     }
-    if (_isRecoveryPhase(phase)) {
+    if (_isLongPhase(phase)) {
+      await _runLongScenario(
+        phase: phase,
+        root: root,
+        files: files,
+        controller: controller,
+        player: player,
+        api: nativeApi,
+        nav: nav,
+        capture: capture,
+        report: report,
+        save: save,
+      );
+    } else if (_isRecoveryPhase(phase)) {
       final id = _isInitialRecoveryPhase(phase)
           ? await _admitGpuImport(
               controller: controller,
