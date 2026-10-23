@@ -396,13 +396,17 @@ Future<void> _runLongScenario({
     'Retain the real three-sentence seed course',
   );
   await controller.playbackIntent({'snapshot': <String, dynamic>{}});
+  final currentSentence = controller.sentences.singleWhere(
+    (sentence) =>
+        sentence['sentence_id'] == controller.playback?['sentence_id'],
+  );
   await controller.playbackIntent({
     'mode': {'mode': 'continuous'},
   });
   await controller.playbackIntent({
     'loop': {
-      'start_ms': controller.sentences.first['start_ms'],
-      'end_ms': controller.sentences.last['end_ms'],
+      'start_ms': currentSentence['start_ms'],
+      'end_ms': currentSentence['end_ms'],
     },
   });
   final material = controller.materialId;
