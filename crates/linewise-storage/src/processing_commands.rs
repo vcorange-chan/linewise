@@ -12,6 +12,7 @@ pub(super) fn read_processing(
     fingerprint: &str,
     context: Option<&str>,
 ) -> Result<Option<ProcessingReceipt>, StorageError> {
+    super::job_purge::assert_not_deleted(tx, key)?;
     if context.is_some_and(|value| value.is_empty() || value.len() > 16 * 1024) {
         return Err(corrupt("invalid processing service identity"));
     }
@@ -57,6 +58,7 @@ pub(super) fn remember_processing(
     context: Option<&str>,
     result: &IdemBegin,
 ) -> Result<(), StorageError> {
+    super::job_purge::assert_not_deleted(tx, key)?;
     let bytes = match result {
         IdemBegin::Replayed(bytes) => Some(bytes),
         _ => None,
@@ -82,6 +84,7 @@ pub(super) fn finish_processing(
     fingerprint: &str,
     bytes: &[u8],
 ) -> Result<(), StorageError> {
+    super::job_purge::assert_not_deleted(tx, key)?;
     let existing: Option<(String, Option<Vec<u8>>)> = tx
         .query_row(
             "SELECT fingerprint,result FROM processing_commands WHERE request_id=?1",

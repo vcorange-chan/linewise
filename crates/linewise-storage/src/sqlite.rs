@@ -19,6 +19,8 @@ mod dispatch_audit;
 mod display_metadata;
 #[path = "file_commands.rs"]
 mod file_commands;
+#[path = "job_purge.rs"]
+mod job_purge;
 #[path = "learning.rs"]
 mod learning;
 #[path = "native_processes.rs"]
@@ -104,7 +106,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 21 {
+        if version > 22 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -291,6 +293,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0021.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 21).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 22 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0022.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 22).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection

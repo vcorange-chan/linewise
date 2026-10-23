@@ -257,6 +257,22 @@ pub struct JobDisplay {
     pub hidden: bool,
 }
 
+/// A narrow, durable per-file cleanup entry after queue deletion. It carries
+/// no command text, title, failure or business result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobCleanupFile {
+    pub path: String,
+    pub owned_root: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobPurgePlan {
+    pub request_id: String,
+    pub retained_shared_evidence: bool,
+    pub cleanup_files: Vec<JobCleanupFile>,
+}
+
 pub fn normalize_display_name(value: &str) -> Result<String, &'static str> {
     let name = value.trim();
     if name.is_empty() || name.chars().count() > 255 || name.chars().any(char::is_control) {

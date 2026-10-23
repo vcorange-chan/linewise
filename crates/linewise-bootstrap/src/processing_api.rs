@@ -171,10 +171,7 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
         QueueCommand::Delete {
             request_id,
             expected_revision,
-        } => {
-            handle.hide(&request_id, expected_revision)?;
-            Ok(serde_json::json!({"request_id":request_id,"hidden":true}))
-        }
+        } => serde_json::to_value(handle.delete_task(&request_id, expected_revision)?),
         QueueCommand::Snapshot {} => {
             let overview = handle.overview()?;
             let blocked_by = overview.blocked_by().map(|job| {

@@ -283,6 +283,7 @@ impl SqliteStores {
         let tx = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, &command.request_id)?;
         if let Some(old) = read(&tx, &command.request_id)? {
             if old.command != *command {
                 return Err(conflict(
@@ -611,6 +612,31 @@ impl ProcessingQueueRepo for SqliteStores {
             .ok_or_else(|| corrupt("metadata.job_not_found"))?;
         tx.commit().map_err(io)?;
         Ok(display)
+    }
+    fn is_deleted(&self, key: &str) -> Result<bool, StorageError> {
+        super::job_purge::is_deleted(&*self.lock()?, key)
+    }
+    fn purge(
+        &self,
+        key: &str,
+        expected_revision: u64,
+    ) -> Result<linewise_core::processing_queue::JobPurgePlan, StorageError> {
+        super::job_purge::purge(self, key, expected_revision)
+    }
+    fn pending_purge_cleanup(
+        &self,
+    ) -> Result<Vec<linewise_core::processing_queue::JobPurgePlan>, StorageError> {
+        super::job_purge::pending(&*self.lock()?)
+    }
+    fn finish_purge_cleanup(
+        &self,
+        key: &str,
+        settled_paths: &[String],
+    ) -> Result<(), StorageError> {
+        super::job_purge::finish(&mut *self.lock()?, key, settled_paths)
+    }
+    fn cleanup_protected_paths(&self) -> Result<Vec<String>, StorageError> {
+        super::job_purge::protected_paths(&*self.lock()?)
     }
     fn hide(&self, key: &str, revision: u64) -> Result<(), StorageError> {
         let mut connection = self.lock()?;

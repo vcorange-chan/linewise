@@ -503,6 +503,37 @@ pub trait ProcessingQueueRepo: Send + Sync {
     ) -> Result<crate::processing_queue::JobDisplay, StorageError> {
         Err(StorageError::Unsupported)
     }
+    /// Minimal permanent UUID tombstone lookup, before accepting/copying inputs.
+    fn is_deleted(&self, _key: &str) -> Result<bool, StorageError> {
+        Ok(false)
+    }
+    /// Atomically delete a terminal queue record; courses/learning/shared cache
+    /// remain separate. Files are cleaned only from the returned exact manifest.
+    fn purge(
+        &self,
+        _key: &str,
+        _expected_revision: u64,
+    ) -> Result<crate::processing_queue::JobPurgePlan, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn pending_purge_cleanup(
+        &self,
+    ) -> Result<Vec<crate::processing_queue::JobPurgePlan>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Acknowledge individually settled files, including permanently protected
+    /// references. Deferred filesystem failures remain in the cleanup manifest.
+    fn finish_purge_cleanup(
+        &self,
+        _key: &str,
+        _settled_paths: &[String],
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Current course and other-request references, not a stale deletion snapshot.
+    fn cleanup_protected_paths(&self) -> Result<Vec<String>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn hide(&self, _key: &str, _expected_revision: u64) -> Result<(), StorageError> {
         Err(StorageError::Unsupported)
     }

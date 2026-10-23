@@ -2496,6 +2496,41 @@ fn confirmed_course_publication_uses_saved_evidence_and_replays_after_files_are_
         saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
         before
     );
+    let pcm_before = std::fs::read(&pcm).unwrap();
+    let removed = timing_query(
+        &handle,
+        serde_json::json!({"queue_delete":{
+            "request_id":id,"expected_revision":done.revision
+        }}),
+    )
+    .unwrap();
+    assert_eq!(removed["deleted"], true);
+    assert_eq!(removed["cleanup_pending"], 0);
+    assert!(
+        removed["retained_files"].as_u64().unwrap() > 0,
+        "the course-referenced PCM must be an actually protected cleanup candidate"
+    );
+    assert!(handle.get(id).unwrap().is_none());
+    assert_eq!(std::fs::read(&pcm).unwrap(), pcm_before);
+    for source in [
+        &fixture.request.source_path,
+        fixture.request.audio_path.as_ref().unwrap(),
+        &fixture.config.model_path,
+    ] {
+        assert!(
+            source.is_file(),
+            "task removal must not delete external sources or models"
+        );
+    }
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    assert_eq!(app.library().unwrap().len(), 2);
+    assert!(!app.course(&material_id).unwrap().reading_only);
+    assert!(app
+        .playback(&material_id, PlaybackIntent::Snapshot {})
+        .unwrap()
+        .audio_path
+        .is_some());
+    drop(app);
     runtime.shutdown().unwrap();
     drop(handle);
     drop(runtime);

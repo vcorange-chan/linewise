@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 任务真删除后端完成，固定基线仍63/65。schema22使队列记录独立于共享原生/ASR证据，终态CAS及已退出证明后原子DELETE任务正文/名称/错误/自身收条，最小UUID防旧请求复活；原件共享缓存及课程/学习保留。清理持久到精确文件，补受管native输出并保护课程PCM；Windows真实独占文件失败不覆删除，冷启动续清理通过。SQLite全111及Bootstrap50共161唯一案例通过，Core/Storage/Bootstrap/Headless严格检查通过；各轮首败及修复保留。当前源码schema22，正式schema19不动；客户端日志/outbox收尾另验，未构建/安装或代签GUI。见validation/task-record-deletion-backend-20261024-01.json。**
+
 - **2026-10-24 已确认句子的GUI生成入口通过35项，仍63/65。显示N/M和节选，确认UUID来自最新收条，失败保留原outbox身份；生成前排空试听，成功后才复用原课程打开/导航，重启重试也可打开。旧29和新6定向通过，严格分析/格式0；首轮FakeAsync实磁盘夹具、次轮懒列表查找与测试样式问题保留，修复仅测试夹具。不据此宣告真人/实际MediaKit/新模型/安装包完成。见validation/alignment-course-publication-gui-20261024-01.json。**
 
 - **2026-10-24 已确认句子的共享成品生成命令通过，仍63/65。** queue_create_alignment_course复用core plan/App构造/SQLite原子发布；只读永久收条先于现文件与确认检查，首次按原Completed结果读取真实阅读稿，核报告/原PCM，再生成独立课程。原稿/任务/原件不改，无文字服务/推理；受控内部低词夹具经显式测试确认可生成、按句播放投影自然停，删外部源/模型/PCM后冷重放仍同收条且0新增执行。App4/SQLite新增lookup1/Bootstrap9共14项与四包严格检查通过，无首败。GUI生成入口在接，无真人/实际MediaKit/新模型/包/安装；真实删除仍待实现。见validation/confirmed-course-publication-20261024-01.json。

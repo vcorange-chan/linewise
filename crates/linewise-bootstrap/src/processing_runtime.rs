@@ -293,6 +293,7 @@ impl Drop for ProcessingRuntime {
 }
 
 fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
+    crate::task_deletion::resume_pending_cleanup(shared.repo.as_ref());
     let mut exit = WorkerExit {
         shared: shared.clone(),
         normal: false,
@@ -589,6 +590,14 @@ impl ProcessingHandle {
         use linewise_core::sentence_timing_confirmation::{
             current_confirmations, TimingReviewBinding,
         };
+        if self
+            .shared
+            .repo
+            .is_deleted(request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
         let mut result = crate::native_alignment_report::saved_review(
             self.shared.native_stages.as_ref(),
             request_id,
@@ -619,6 +628,14 @@ impl ProcessingHandle {
         &self,
         request: crate::alignment_audition::OpenAlignmentAudition,
     ) -> Result<crate::alignment_audition::AlignmentAudition, String> {
+        if self
+            .shared
+            .repo
+            .is_deleted(&request.binding.source_request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
         crate::alignment_audition::open(
             self.shared.native_stages.as_ref(),
             &self.shared.playback,
@@ -661,6 +678,14 @@ impl ProcessingHandle {
         request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
     ) -> Result<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation, String>
     {
+        if self
+            .shared
+            .repo
+            .is_deleted(&request.binding.source_request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
         crate::alignment_audition::confirm(
             self.shared.native_stages.as_ref(),
             self.shared.materials.as_ref(),
@@ -704,6 +729,14 @@ impl ProcessingHandle {
         display_name: Option<&str>,
         default_display_name: Option<&str>,
     ) -> Result<ProcessingJob, String> {
+        if self
+            .shared
+            .repo
+            .is_deleted(command.request_id())
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
         if display_name.is_some() && default_display_name.is_some() {
             return Err("metadata.ambiguous_display_name".into());
         }
@@ -807,6 +840,28 @@ impl ProcessingHandle {
             .repo
             .rename(key, display_name)
             .map_err(|_| "queue rename conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    pub fn delete_task(
+        &self,
+        key: &str,
+        revision: u64,
+    ) -> Result<crate::task_deletion::TaskDeletionReport, String> {
+        {
+            let control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+        }
+        let result = crate::task_deletion::delete(self.shared.repo.as_ref(), key, revision)?;
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         notify(&self.shared, &mut control);
         Ok(result)
     }

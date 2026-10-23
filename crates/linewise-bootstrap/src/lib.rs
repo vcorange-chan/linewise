@@ -46,6 +46,10 @@ pub mod speech_services;
 mod speech_sessions;
 #[cfg(feature = "factory-media")]
 pub mod subtitle_media;
+#[cfg(feature = "factory-media")]
+pub mod task_cleanup;
+#[cfg(feature = "factory-media")]
+pub mod task_deletion;
 #[cfg(all(windows, feature = "factory-media"))]
 pub mod windows_chunk_factory;
 #[cfg(all(windows, feature = "factory-media"))]

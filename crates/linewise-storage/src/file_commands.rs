@@ -11,7 +11,7 @@ type FileRow = (
     Option<String>,
     Option<Vec<u8>>,
 );
-fn manifest(
+pub(super) fn manifest(
     bytes: Option<Vec<u8>>,
     hash: Option<String>,
 ) -> Result<Option<FileInputManifest>, StorageError> {
@@ -38,6 +38,7 @@ impl SqliteStores {
     ) -> Result<IdemBegin, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
         if let Some(receipt) = super::sentence_timing_confirmations::receipt(&tx, key)? {
             if envelope.is_some()
                 || processing_context.is_some()
@@ -233,6 +234,7 @@ impl SqliteStores {
     ) -> Result<(), StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
         let binding:Option<(Option<String>,Option<String>)>=tx.query_row("SELECT inner_fingerprint,legacy_fingerprint FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(io)?;
         let publish_file = match binding {
             Some((Some(inner), _)) if inner == fingerprint => true,
@@ -276,6 +278,7 @@ impl SqliteStores {
         }
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
         if super::sentence_timing_confirmations::receipt(&tx, key)?.is_some() {
             return Err(StorageError::Conflict(
                 "UUID belongs to an immutable sentence timing confirmation".into(),
@@ -358,6 +361,7 @@ impl SqliteStores {
         }
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
         let row:Option<(String,Option<Vec<u8>>,Option<String>)>=tx.query_row("SELECT envelope_hash,manifest,manifest_hash FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(io)?;
         let Some((hash, old, old_hash)) = row else {
             return Err(StorageError::Conflict(

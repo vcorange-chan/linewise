@@ -184,7 +184,7 @@ fn every_queue_response_projects_shared_allowed_actions_and_resume_keeps_origina
 
 #[test]
 fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_identity_change() {
-    let mut runtime = runtime();
+    let (mut runtime, database) = runtime_with_path();
     let handle = runtime.handle();
     let key = "019a0000-0000-7000-8000-000000000905";
     let invoke = |value: Value| -> Value {
@@ -234,22 +234,64 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
     assert!(invalid
         .unwrap_err()
         .contains("metadata.invalid_display_name"));
-    assert_eq!(
-        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}})),
-        json!({"request_id":key,"hidden":true})
-    );
+    assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
+    let removed =
+        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}}));
+    assert_eq!(removed["request_id"], key);
+    assert_eq!(removed["deleted"], true);
+    assert_eq!(removed["cleanup_pending"], 0);
     assert!(invoke(json!({"queue_snapshot":{}}))["jobs"]
         .as_array()
         .unwrap()
         .is_empty());
-    let replay = invoke(request);
-    assert_eq!(replay["hidden"], true);
-    assert_eq!(replay["display_name"], "听力 🎧");
-    assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
-    assert_eq!(handle.get(key).unwrap().unwrap().revision, done.revision);
+    assert!(handle.get(key).unwrap().is_none());
+    assert!(processing_api::command(&handle, &request.to_string())
+        .unwrap_err()
+        .contains("job_deleted"));
+    let repeated =
+        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}}));
+    assert_eq!(repeated["deleted"], true);
+    let sql = rusqlite::Connection::open(&database).unwrap();
+    for table in [
+        "processing_jobs",
+        "processing_job_metadata",
+        "processing_commands",
+        "file_commands",
+        "idempotency_keys",
+    ] {
+        let column = if table == "idempotency_keys" {
+            "key"
+        } else {
+            "request_id"
+        };
+        let count: i64 = sql
+            .query_row(
+                &format!("SELECT COUNT(*) FROM {table} WHERE {column}=?1"),
+                [key],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0, "deleted task must not remain in {table}");
+    }
+    drop(sql);
     assert_eq!(held.library().unwrap().len(), 1);
     drop(held);
     runtime.shutdown().unwrap();
+    let mut reopened = ProcessingRuntime::start(
+        assemble(defaults::sqlite(&database, Arc::new(UnconfiguredProvider)).unwrap()),
+        "deleted-reopen".into(),
+    )
+    .unwrap();
+    let handle = reopened.handle();
+    assert!(handle.get(key).unwrap().is_none());
+    assert!(processing_api::command(&handle, &request.to_string())
+        .unwrap_err()
+        .contains("job_deleted"));
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    assert_eq!(app.library().unwrap().len(), 1);
+    assert_eq!(app.course(&id).unwrap().display_name, "课程名称");
+    drop(app);
+    reopened.shutdown().unwrap();
 }
 
 #[test]
