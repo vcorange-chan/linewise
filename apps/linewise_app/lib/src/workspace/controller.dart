@@ -1755,6 +1755,11 @@ class WorkspaceController extends ChangeNotifier {
     await _applyPlayback(value);
   }
 
+  void playbackDiagnostic() {
+    if (_disposed) return;
+    _record(ClientLogEvent.playbackDiagnostic);
+  }
+
   void playbackFailure(Object error) {
     if (_disposed) return;
     _record(

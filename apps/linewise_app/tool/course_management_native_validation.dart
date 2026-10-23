@@ -674,6 +674,7 @@ Future<void> main() async {
     late WorkspaceController controller;
     final player = MediaKitDevice(
       onNativeLog: (message) => recordDiagnostic('native', message),
+      onDiagnostic: () => recordDiagnostic('diagnostic', 'native observation'),
       onEvent: (event) => controller.playbackEvent(event),
       onInvalidate: () => controller.invalidateDevicePlayback(),
       onError: (error) {

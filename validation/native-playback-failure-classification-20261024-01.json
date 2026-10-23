@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "status": "targeted_and_real_native_negative_controls_passed_android_rerun_pending",
+  "created_utc": "2026-10-23T18:35:03.545072+00:00",
+  "source_base_commit": "4762702ef6bb38be9e03f024c76799fcf45a6836",
+  "sources": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "bytes": 52190,
+      "sha256": "646c50d04e85965460aafea18f2ae5d66ab3de3e52bd8fe0e1427fbbee5f0258"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/native_playback_failure.dart",
+      "bytes": 1662,
+      "sha256": "e934c23567c66eeba2237cdadddbecaf28e3421d52dd0f7041208b1a7fa04bc0"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "bytes": 71644,
+      "sha256": "f7a9cf2fac21fdae48b9afcd2e34af9a742cda87a4b674427b35a0775f04880f"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/client_runtime_log.dart",
+      "bytes": 14934,
+      "sha256": "0664286f15596566df5d921da23a46a29b48d8cb0104b73e5cff83932d8adb2d"
+    },
+    {
+      "path": "apps/linewise_app/test/native_playback_failure_test.dart",
+      "bytes": 8484,
+      "sha256": "1ca8d374333ba0c957a17260ee98b12d4ec43f7301a7528366f25e753e012cfd"
+    },
+    {
+      "path": "apps/linewise_app/test/media_kit_native_failure_test.dart",
+      "bytes": 3383,
+      "sha256": "f33aa31a3d0d9298bde8e8813868b401311b47e33337e1dba218857f9e4f4077"
+    },
+    {
+      "path": "apps/linewise_app/test/client_runtime_log_test.dart",
+      "bytes": 22504,
+      "sha256": "bd73c22bd1c7ed04e429c292e7fdd320a810d449818658f4e7459c17b66caecd"
+    },
+    {
+      "path": "apps/linewise_app/tool/course_management_native_validation.dart",
+      "bytes": 33992,
+      "sha256": "3a5cfe7175629028e09acb5349ae1ac5328ccaaf85db446a7bc873e56c16c7ff"
+    }
+  ],
+  "problem": "media_kit1.2.6 maps native vd-level error logs onto stream.error, including recoverable hardware-decoder attempts. Forwarding those directly produced a false playback failure notice, not an enforced Rust playback stop.",
+  "before_fix_actual_red": {
+    "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/codec-diagnostic-result.json",
+    "bytes": 34059,
+    "sha256": "f158a098785300a3f9a3bcbf95cd459bc174712b03ab74bd5cc543832c4eef5a"
+  },
+  "implementation": {
+    "raw_native_error_stream": "Preserved as diagnostic notifications; main logs only fixed playback_diagnostic info metadata, never raw file paths/error prose.",
+    "terminal_failure": "After prepare and on native idle transitions, read current idle-active/eof-reached/path; require current epoch/source, native idle and no legal EOF/completed/intentional stop before forwarding failure. Empty native path remains valid evidence for missing/corrupt opens with diagnostic.",
+    "public_API": "NativePlayer.observeProperty/unobserveProperty/getProperty; callback schedules observation outside native event-handler stack.",
+    "identity": "Existing command epoch plus material/generation/source identity; in-flight stale observation cannot deliver into new source.",
+    "commands": "Actual command exceptions and NativePauseUnconfirmed remain onError; no message ignore-list, hardware disabling, fixed delay or playback business/state rule change.",
+    "cleanup": "Null projection/dispose close admission before stop; unregister idle observer and drain existing callbacks before native disposal.",
+    "windows_path_identity": "Local Windows slash/case normalization plus exact extended drive and extended UNC prefix equivalence; actual existing owned file normal/extended paths tested, no network share opened."
+  },
+  "validation": {
+    "related_flutter": {
+      "actual_exit": 0,
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "path": "target/native-playback-failure-fix-20261024-01/targeted-04.log",
+        "bytes": 10422,
+        "sha256": "80c0a2d53ce9887039e89687718424a305d2dbbe31a37a0a2f9a4c5c77647dae"
+      },
+      "exit": {
+        "path": "target/native-playback-failure-fix-20261024-01/targeted-04-exit.json",
+        "bytes": 68,
+        "sha256": "b8934f4401a2e7251833d3271c3a49c1e6068e7e9f93b11303835be65c44bd0b"
+      },
+      "covers": [
+        "11 adapter controls, including actual existing Windows file normal/extended alias equivalence and controlled UNC spelling; genuine old source remains rejected",
+        "fixed diagnostic event is info with no raw message/path",
+        "existing native command ordering/EOF projection/runtime log tests"
+      ],
+      "note": "Final actual command includes these55 plus2 real native negative cases=57passed/0failed/0skip."
+    },
+    "actual_libmpv_negatives": {
+      "actual_exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "library": {
+        "path": "apps/linewise_app/build/windows/x64/runner/Release/libmpv-2.dll",
+        "bytes": 29764622,
+        "sha256": "d5f0694b08c124e785d858d00082f3e3b158dd9138bfc48c0382bf1eb443a5fc"
+      },
+      "log": {
+        "path": "target/native-playback-failure-fix-20261024-01/targeted-04.log",
+        "bytes": 10422,
+        "sha256": "80c0a2d53ce9887039e89687718424a305d2dbbe31a37a0a2f9a4c5c77647dae"
+      },
+      "exit": {
+        "path": "target/native-playback-failure-fix-20261024-01/targeted-04-exit.json",
+        "bytes": 68,
+        "sha256": "b8934f4401a2e7251833d3271c3a49c1e6068e7e9f93b11303835be65c44bd0b"
+      },
+      "cases": [
+        {
+          "result": {
+            "path": "target/native-playback-failure-fix-20261024-01/native-negatives-02/corrupt-a974d773/result.json",
+            "bytes": 10776,
+            "sha256": "71c71720ea296c9657be7e51a3ab1db405fe61f460fdca606901654fa8324dfd"
+          },
+          "variant": "corrupt",
+          "errors": [
+            "Failed to recognize file format."
+          ],
+          "idle": "yes",
+          "eof": "",
+          "path": "",
+          "dispose_completed": true
+        },
+        {
+          "result": {
+            "path": "target/native-playback-failure-fix-20261024-01/native-negatives-02/missing-d0922dd0/result.json",
+            "bytes": 5507,
+            "sha256": "cb519f78b3978e3ec0afb8f38fc3c0c5b2980407787efb5ded8286c891a7a7e1"
+          },
+          "variant": "missing",
+          "errors": [
+            "Failed to open \\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\native-playback-failure-fix-20261024-01\\native-negatives-02\\missing-d0922dd0\\input.wav."
+          ],
+          "idle": "yes",
+          "eof": "",
+          "path": "",
+          "dispose_completed": true
+        }
+      ],
+      "scope": "Windows actual libmpv with dependency null audio/video sinks, synthetic missing/corrupt private files, no GUI/model/API"
+    },
+    "strict_analysis": {
+      "actual_exit": 0,
+      "log": {
+        "path": "target/native-playback-failure-fix-20261024-01/analyze-04.log",
+        "bytes": 261,
+        "sha256": "478d863c2727d461b3cd3746fcfe363837c83ff770550fb44d93d4531fb118aa"
+      },
+      "exit": {
+        "path": "target/native-playback-failure-fix-20261024-01/analyze-04-exit.json",
+        "bytes": 68,
+        "sha256": "0beee68d8dcf4ab1d09738b7e8e4c5cf9c1b78ca71747a19bb773bc0846e6d3c"
+      }
+    }
+  },
+  "history": {
+    "first_static_analysis_exit": 3,
+    "first_static_issues": "New enum exhaustive wire mapping and test NativePlayer.stop SDK signature; corrected before runtime tests.",
+    "first_static_log": {
+      "path": "target/native-playback-failure-fix-20261024-01/analyze-01.log",
+      "bytes": 923,
+      "sha256": "89075f7adacddfecff273b03d6319fc06cdf4f0e0ac53fa03388107ae2b57a77"
+    },
+    "initial_test_launch": "Redirection failed before Flutter started due caller-relative log path; no test result claimed.",
+    "earlier_related_52_pass_log": {
+      "path": "target/native-playback-failure-fix-20261024-01/targeted-02.log",
+      "bytes": 9475,
+      "sha256": "2c21ccab73ab7648290b46e107a4c41fdb0176d6d0272bd3b929d33bc809edbf"
+    },
+    "earlier_static_0_log": {
+      "path": "target/native-playback-failure-fix-20261024-01/analyze-02.log",
+      "bytes": 153,
+      "sha256": "07d1e77eec26d48b295a863fbae109e33bc78af0571af8e8bd348955fdb44497"
+    },
+    "before_peer_windows_alias_related_log": {
+      "path": "target/native-playback-failure-fix-20261024-01/targeted-03.log",
+      "bytes": 9648,
+      "sha256": "a40f87200186769b9efcfccb4d15df7583ca623823912f53fa6b0448df44e06d"
+    },
+    "first_real_native_negative_log": {
+      "path": "target/native-playback-failure-fix-20261024-01/native-negatives-01.log",
+      "bytes": 361,
+      "sha256": "4b9b5ba4e6b597bfe4e9bccf77a3e84d01918477b767cf1c598aa68ea91d19c8"
+    }
+  },
+  "limits": [
+    "Android fixed-source MPEG4 rerun remains pending; no new APK/device pass claimed here.",
+    "Idle-active confirms whole-file exit. A damaged video stream while audio continues is not classified as whole-course failure by this guard.",
+    "Original MPEG4 strict failures remain unchanged; previous H264 acceptance is separate historical evidence.",
+    "No Rust playback/mode/queue/vendor changes, no model or external business request.",
+    "Released and b619 candidate bytes remain preserved; human listening and distribution identity are independent."
+  ]
+}

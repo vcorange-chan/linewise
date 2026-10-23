@@ -65,6 +65,22 @@ void main() {
   );
 
   test(
+    'native decoder diagnostics are retained as info without raw prose',
+    () async {
+      final log = writer();
+      log.record(ClientLogEvent.playbackDiagnostic);
+      final output = rows(await log.read());
+      expect(output, hasLength(1));
+      expect(output.single['event'], 'playback_diagnostic');
+      expect(output.single['level'], 'info');
+      expect(output.single['code'], 'client.playback_diagnostic');
+      expect(output.single.keys, isNot(contains('message')));
+      expect(output.single.keys, isNot(contains('path')));
+      expect(output.single['event'], isNot('playback_failed'));
+    },
+  );
+
+  test(
     'real file records only structured metadata; no-transcript is info',
     () async {
       final log = writer();
