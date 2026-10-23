@@ -2,14 +2,28 @@
 /// Resource observations belong to the outer process-bound runner.
 part of 'windows_gpu_offline_import_validation.dart';
 
-bool _isLongPhase(String phase) =>
-    const ['long-complete', 'long-cancel', 'long-resume'].contains(phase);
+bool _isLongPhase(String phase) => const [
+  'long-complete',
+  'long-cancel',
+  'long-resume',
+  'long-close',
+  'long-close-reopen',
+].contains(phase);
+bool _isInitialLongPhase(String phase) =>
+    const ['long-complete', 'long-cancel', 'long-close'].contains(phase);
+bool _isLongClosePhase(String phase) =>
+    phase == 'long-close' || phase == 'long-close-reopen';
+String? _priorLongPhase(String phase) => switch (phase) {
+  'long-resume' => 'long-complete',
+  'long-close-reopen' => 'long-close',
+  _ => null,
+};
 
 /// Read-only staging check. This entry never opens the original seed database.
 Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
   if (value.isEmpty || !_isLongPhase(phase)) {
     throw ArgumentError(
-      'Explicit long-complete/long-cancel/long-resume private root required',
+      'Explicit long natural-input phase and private root required',
     );
   }
   final root = Directory(await Directory(value).resolveSymbolicLinks());
@@ -26,6 +40,7 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
     'Use target/windows-gpu-offline-long-*',
   );
   final resume = phase == 'long-resume';
+  final closeReopen = phase == 'long-close-reopen';
   final proofFile = File('${root.path}/proof.json');
   if (resume) {
     final prior = jsonDecode(await proofFile.readAsString()) as Map;
@@ -44,6 +59,30 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
       'Resume must retain the exact prior report and original long request',
     );
     gpuOfflineLongResumePrefix(resumeInput, original['job_id'] as String);
+  } else if (closeReopen) {
+    final prior = jsonDecode(await proofFile.readAsString()) as Map;
+    final first = prior['long-close'] as Map? ?? {};
+    final reopenInput = jsonDecode(
+      await File('${root.path}/long-close-reopen-input.json').readAsString(),
+    ) as Map;
+    _check(
+      _path(prior['root'] as String? ?? '') == _path(root.path) &&
+          prior['long-close-reopen'] == null,
+      'Keep the original close proof unchanged',
+    );
+    gpuOfflineLongCloseReopenEvidence(
+      reopenInput,
+      first,
+      await _sha(proofFile),
+      await _sha(File('${root.path}/long-close-armed.json')),
+      Platform.resolvedExecutable,
+      pid,
+    );
+    _check(
+      jsonEncode(await gpuOfflineLongOutboxFiles(root)) ==
+          jsonEncode(reopenInput['outbox_files']),
+      'Closed outbox changed before cold reopen',
+    );
   } else {
     _check(!await proofFile.exists(), 'Use a fresh long-run report root');
   }
@@ -92,6 +131,7 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
     await _sha(File('${source.path}/linewise.sqlite')) ==
             seed['source_database_sha256'] &&
         (resume ||
+            closeReopen ||
             await _sha(File('${root.path}/linewise.sqlite')) ==
                 seed['source_database_sha256']) &&
         await _sha(File('${source.path}/proof.json')) ==
@@ -139,7 +179,11 @@ Map<String, dynamic> gpuOfflineLongControl(
   String requestId,
   int guiPid,
 ) {
-  final expectedAction = phase == 'long-cancel' ? 'cancel' : 'verify_complete';
+  final expectedAction = switch (phase) {
+    'long-cancel' => 'cancel',
+    'long-close' => 'close',
+    _ => 'verify_complete',
+  };
   final evidence = value['evidence'] as Map? ?? {};
   final plans = (evidence['plans'] as List? ?? [])
       .whereType<Map>()
@@ -147,6 +191,7 @@ Map<String, dynamic> gpuOfflineLongControl(
       .toList();
   _check(
     _isLongPhase(phase) &&
+        phase != 'long-close-reopen' &&
         value['schema_version'] == 1 &&
         value['action'] == expectedAction &&
         value['request_id'] == requestId &&
@@ -186,13 +231,13 @@ Map<String, dynamic> gpuOfflineLongControl(
       'Observed production Decode PCM and ASR plan disagree',
     );
   }
-  if (phase == 'long-cancel') {
+  if (phase == 'long-cancel' || phase == 'long-close') {
     _check(
-      (observed['next_index'] as int) > 0 &&
+      (observed['next_index'] as int) >= (phase == 'long-close' ? 4 : 1) &&
           (observed['next_frame'] as int) > 0 &&
           (observed['next_frame'] as int) < (plan['total_frames'] as int) &&
           observed['manifest'] == null,
-      'Cancel needs an actual saved prefix with remaining inference',
+      'Stopping observation needs an actual saved prefix with remaining inference',
     );
   } else {
     _check(
@@ -203,6 +248,149 @@ Map<String, dynamic> gpuOfflineLongControl(
       'Complete requires all ASR frames and a published manifest, not just a long input',
     );
   }
+  if (phase == 'long-close') {
+    final jobs = (evidence['jobs'] as List? ?? [])
+        .whereType<Map>()
+        .where((job) => job['request_id'] == requestId)
+        .toList();
+    _check(
+      decoded is Map &&
+          jobs.length == 1 &&
+          jobs.single['state'] == 'active' &&
+          jobs.single['stage'] == 'asr' &&
+          const [false, 0].contains(jobs.single['cancel_requested']),
+      'Close observation needs actual active ASR, verified PCM and no user cancellation',
+    );
+  }
+  return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+}
+
+/// Diagnostic only: match an actually entered, unsettled transport call with
+/// the immutable intent already published by the production RequestOutbox.
+List<Map<String, dynamic>> gpuOfflineLongPendingPlayback(
+  List writes,
+  List<PendingWrite> pending,
+  String materialId,
+  DateTime activeSince,
+) {
+  final result = <Map<String, dynamic>>[];
+  for (final entry in writes.whereType<Map>()) {
+    final request = entry['request'];
+    if (request is! Map ||
+        request['route'] != 'save_playback' ||
+        entry.containsKey('settled_at_utc') ||
+        (request['payload'] as Map?)?['material_id'] != materialId) {
+      continue;
+    }
+    final entered = DateTime.tryParse(entry['at_utc'] as String? ?? '');
+    if (entered == null || entered.isBefore(activeSince)) continue;
+    final disk = pending.where((value) => value.id == request['id']).toList();
+    _check(
+      disk.length == 1 &&
+          jsonEncode(disk.single.toJson()) == jsonEncode(request),
+      'Pending playback must retain its actual saved UUID and original payload',
+    );
+    result.add(Map<String, dynamic>.from(jsonDecode(jsonEncode(entry)) as Map));
+  }
+  _check(result.isNotEmpty, 'No actual unsettled playback intent during ASR');
+  return result;
+}
+
+/// Read the closed outbox as bytes; never dispatch or clean pending requests.
+Future<List<Map<String, dynamic>>> gpuOfflineLongOutboxFiles(
+  Directory root,
+) async {
+  final directory = Directory('${root.path}/outbox');
+  if (!await directory.exists()) return [];
+  final files = await directory
+      .list(followLinks: false)
+      .where((entry) => entry is File)
+      .cast<File>()
+      .toList();
+  files.sort(
+    (a, b) => a.uri.pathSegments.last.compareTo(b.uri.pathSegments.last),
+  );
+  return [
+    for (final file in files)
+      {
+        'name': file.uri.pathSegments.last,
+        'bytes': await file.length(),
+        'sha256': await _sha(file),
+      },
+  ];
+}
+
+/// Read-only evidence from the external WM_CLOSE observer. This never resumes
+/// the original task; receipt/chain and process-incarnation validation are external.
+Map<String, dynamic> gpuOfflineLongCloseReopenEvidence(
+  Map value,
+  Map prior,
+  String proofSha,
+  String armedSha,
+  String executable,
+  int currentPid,
+) {
+  final id = prior['job_id'];
+  final closed = value['closed_gui'] as Map? ?? {};
+  final evidence = value['evidence'] as Map? ?? {};
+  final jobs = (evidence['jobs'] as List? ?? [])
+      .whereType<Map>()
+      .where((job) => job['request_id'] == id)
+      .toList();
+  final plans = (evidence['plans'] as List? ?? [])
+      .whereType<Map>()
+      .where((plan) => plan['request_id'] == id)
+      .toList();
+  _check(
+    value['schema_version'] == 1 &&
+        id is String &&
+        id.isNotEmpty &&
+        value['request_id'] == id &&
+        value['prior_proof_sha256'] == proofSha &&
+        value['armed_sha256'] == armedSha &&
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(proofSha) &&
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(armedSha) &&
+        prior['phase'] == 'long-close' &&
+        prior['status'] == 'armed' &&
+        prior['close_scenario_armed'] == true &&
+        prior['native_close_completed'] == true &&
+        prior['workspace_close'] == 'completed' &&
+        prior['pid'] is int &&
+        prior['pid'] != currentPid &&
+        closed['pid'] == prior['pid'] &&
+        (closed['start_token'] as String? ?? '').isNotEmpty &&
+        _path(closed['path'] as String? ?? '') == _path(executable) &&
+        _path(prior['gui_executable'] as String? ?? '') == _path(executable) &&
+        closed['actual_exit'] == 0 &&
+        closed['close_main_window_sent'] == true &&
+        closed['cleanup_terminated'] == false &&
+        value['bound_worker_exited'] == true &&
+        value['outbox_files'] is List &&
+        evidence['user_version'] == 20 &&
+        evidence['prefix_observed_for'] == id &&
+        jobs.length == 1 &&
+        plans.length == 1 &&
+        const [
+          'needs_manual',
+          'interrupted',
+          'awaiting_retry',
+        ].contains(jobs.single['state']) &&
+        const [false, 0].contains(jobs.single['cancel_requested']),
+    'Cold reopen requires the exact original normal WM_CLOSE proof and independently exited processes',
+  );
+  final plan = plans.single;
+  final spec = plan['plan'] as Map? ?? {};
+  _check(
+    spec['request_id'] == id &&
+        plan['next_index'] is int &&
+        (plan['next_index'] as int) >= 4 &&
+        plan['next_frame'] is int &&
+        spec['total_frames'] is int &&
+        (plan['next_frame'] as int) > 0 &&
+        (plan['next_frame'] as int) < (spec['total_frames'] as int) &&
+        plan['manifest'] == null,
+    'Cold reopen must retain the unfinished original prefix, not a replacement job',
+  );
   return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
 }
 
@@ -306,8 +494,9 @@ Future<dynamic> Function(Map<String, dynamic>) _longReadCommand(
   final read = NativeWorkspaceApi(platformIsAndroid: false).readCommand;
   return (command) async {
     _check(
-      !command.containsKey('queue_submit') || phase != 'long-resume',
-      'Long Resume cannot submit a new job',
+      (!command.containsKey('queue_submit') || _isInitialLongPhase(phase)) &&
+          (!command.containsKey('queue_retry') || !_isLongClosePhase(phase)),
+      'Cold close/reopen cannot submit or retry processing work',
     );
     for (final action in ['cancel', 'resume']) {
       final value = command['queue_$action'];
@@ -548,6 +737,7 @@ Future<void> _runLongScenario({
   }
 
   final resume = phase == 'long-resume';
+  final closeReopen = phase == 'long-close-reopen';
   final resumeInput = resume
       ? jsonDecode(
           await File('${root.path}/long-resume-input.json').readAsString(),
@@ -567,7 +757,7 @@ Future<void> _runLongScenario({
         controller.processingJobs.every(
           (j) =>
               const ['completed', 'cancelled'].contains(j['state']) ||
-              (resume &&
+              ((resume || closeReopen) &&
                   j['request_id'] == report['job_id'] &&
                   const [
                     'needs_manual',
@@ -577,6 +767,32 @@ Future<void> _runLongScenario({
         ),
     'Seed must contain only its actual completed course and terminal tasks',
   );
+  if (closeReopen) {
+    final current = await job();
+    _check(
+      const [
+            'needs_manual',
+            'interrupted',
+            'awaiting_retry',
+          ].contains(current['state']) &&
+          current['cancel_requested'] == false,
+      'Cold close task must await explicit user continuation',
+    );
+    final reopenInput = jsonDecode(
+      await File('${root.path}/long-close-reopen-input.json').readAsString(),
+    ) as Map;
+    report['close_reopen_input'] = reopenInput;
+    report['outbox_files_before_playback'] = await gpuOfflineLongOutboxFiles(
+      root,
+    );
+    _check(
+      jsonEncode(report['outbox_files_before_playback']) ==
+          jsonEncode(reopenInput['outbox_files']),
+      'Startup must not retry or clean saved playback intents',
+    );
+    report['job_before_reopen_playback'] = current;
+    save();
+  }
   await controller.openCourse(seed['material_id'] as String);
   _check(
     !controller.readingOnly && controller.sentences.length == 3,
@@ -602,6 +818,57 @@ Future<void> _runLongScenario({
     facts: {'cached_material_id': material, 'playback': playbackView()},
   );
   await Future<void>.delayed(const Duration(seconds: 5));
+  if (closeReopen) {
+    nav.selectRoot(ShellPageId.study);
+    await frame();
+    await _press(capture, const ValueKey('play-pause'));
+    await _until(
+      () => controller.playback?['playing'] == true,
+      'Cold cached course did not play',
+    );
+    await player.flushCommands();
+    await playbackSample(await job());
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    await player.flushCommands();
+    await controller.playbackIntent({
+      'loop': {'start_ms': null, 'end_ms': null},
+    });
+    await controller.flushPlaybackProgress();
+    final current = await job();
+    _check(
+      api.imports.isEmpty &&
+          controller.lastSubmittedJobId == null &&
+          const [
+            'needs_manual',
+            'interrupted',
+            'awaiting_retry',
+          ].contains(current['state']) &&
+          current['cancel_requested'] == false &&
+          (report['cancel_queries'] as List? ?? []).isEmpty &&
+          (report['resume_queries'] as List? ?? []).isEmpty,
+      'Cold close/reopen must not dispatch processing work',
+    );
+    _check(
+      await _sha(seedDb) == originalDbSha &&
+          await _sha(originalProofFile) == originalProofSha,
+      'The original closed seed evidence changed',
+    );
+    report['jobs_after'] = [current];
+    report['import_admissions'] = api.imports;
+    report['inference_requested'] = false;
+    report['cold_reopen_scenario_complete'] = true;
+    _check(
+      (report['errors'] as List).isEmpty,
+      'Flutter/player reported errors',
+    );
+    signal('close_reopen_ready_for_normal_close');
+    return;
+  }
+  if (phase == 'long-close') {
+    // Before admission only: remove older completed playback IO from the
+    // observation baseline. Never flush once the new ASR owns the App lock.
+    await controller.flushPlaybackProgress();
+  }
   if (resume) {
     _check(
       api.imports.isEmpty && controller.lastSubmittedJobId == null,
@@ -699,6 +966,7 @@ Future<void> _runLongScenario({
   if (resume) {
     signal('admitted', facts: {'resumed_original': true, 'job': current});
   }
+  report['asr_active_observed_utc'] = DateTime.now().toUtc().toIso8601String();
   nav.selectRoot(ShellPageId.study);
   await frame();
   await _press(capture, const ValueKey('play-pause'));
@@ -739,7 +1007,9 @@ Future<void> _runLongScenario({
       'native': await properties(),
     },
   );
-  final controlFile = File('${root.path}/long-control.json');
+  final controlFile = File(
+    '${root.path}/${phase == 'long-close' ? 'long-close-observed.json' : 'long-control.json'}',
+  );
   final controlErrorFile = File('${root.path}/long-control-error.json');
   Map<String, dynamic>? control;
   final sampleTimer = Stopwatch()..start();
@@ -761,7 +1031,7 @@ Future<void> _runLongScenario({
       current['state'] != 'cancelled' && current['state'] != 'interrupted',
       'Long task unexpectedly stopped',
     );
-    if (phase == 'long-cancel') {
+    if (phase == 'long-cancel' || phase == 'long-close') {
       _check(
         const ['queued', 'active', 'restoring'].contains(current['state']),
         'Cancel window ended before observer control',
@@ -815,6 +1085,68 @@ Future<void> _runLongScenario({
     (report['active_asr_playback_samples'] as int? ?? 0) > 0,
     'No real ASR/playback overlap was observed',
   );
+  if (phase == 'long-close') {
+    await playbackSample(current);
+    current =
+        await job(); // Independent queue read, never waits for App/library.
+    _check(
+      current['state'] == 'active' &&
+          current['stage'] == 'asr' &&
+          current['cancel_requested'] == false &&
+          controller.playback?['playing'] == true,
+      'Missed the actual running close window',
+    );
+    final disk = await controller.outbox.pending();
+    final pending = gpuOfflineLongPendingPlayback(
+      report['writes'] as List? ?? [],
+      disk,
+      material!,
+      DateTime.parse(report['asr_active_observed_utc'] as String),
+    );
+    final armed = <String, dynamic>{
+      'schema_version': 1,
+      'phase': phase,
+      'gui_pid': pid,
+      'request_id': report['job_id'],
+      'at_utc': DateTime.now().toUtc().toIso8601String(),
+      'job': current,
+      'playback': playbackView(),
+      'active_asr_playback_samples': report['active_asr_playback_samples'],
+      'pending_playback': pending,
+      'outbox_pending': [for (final value in disk) value.toJson()],
+      'observer': control,
+    };
+    report['close_scenario_armed'] = true;
+    report['pending_playback_at_close'] = pending;
+    report['status'] = 'armed';
+    report['close_request_origin'] = 'external_windows_wm_close';
+    report['inference_requested'] = true;
+    report['import_admissions'] = api.imports;
+    save();
+    final armedFile = File('${root.path}/long-close-armed.json');
+    _check(!await armedFile.exists(), 'Close evidence must be new');
+    final staged = File('${armedFile.path}.part');
+    await staged.writeAsString(jsonEncode(armed), flush: true);
+    await staged.rename(armedFile.path);
+    signal('close_armed', facts: {'pending_playback_count': pending.length});
+    // Only the external supervisor may send WM_CLOSE. Do not return into the
+    // development finally, pause, cancel, flush or initiate a second close.
+    while (true) {
+      if (await controlErrorFile.exists()) {
+        final failure = gpuOfflineLongControlError(
+          jsonDecode(await controlErrorFile.readAsString()) as Map,
+          report['job_id'] as String,
+          pid,
+        );
+        report['observer_failure'] = failure;
+        save();
+        throw StateError(
+          'External WM_CLOSE supervision failed: ${jsonEncode(failure['failure'])}',
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
   if (phase == 'long-cancel') {
     _check(
       current['state'] == 'active' && current['stage'] == 'asr',

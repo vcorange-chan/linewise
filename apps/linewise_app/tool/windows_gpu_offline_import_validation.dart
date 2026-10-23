@@ -18,6 +18,7 @@ import 'package:linewise_app/src/shell/nav_model.dart';
 import 'package:linewise_app/src/shell/shell_scaffold.dart';
 import 'package:linewise_app/src/theme.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/client_runtime_log.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 
@@ -252,8 +253,7 @@ class _ProofApi extends NativeWorkspaceApi {
   Future<dynamic> write(PendingWrite request) {
     if (request.route != 'save_playback') {
       _check(
-        (_isNewImportPhase(phase) ||
-                (_isLongPhase(phase) && phase != 'long-resume')) &&
+        (_isNewImportPhase(phase) || _isInitialLongPhase(phase)) &&
             request.route == 'queue_audio' &&
             imports.isEmpty,
         'Only one ordinary first-stage audio admission allowed',
@@ -266,6 +266,9 @@ class _ProofApi extends NativeWorkspaceApi {
       );
       imports.add(request.toJson());
       proof['import_admissions'] = imports;
+    }
+    if (_isLongClosePhase(phase) && request.route == 'save_playback') {
+      return _observedWrite(request);
     }
     if (!_isRecoveryPhase(phase)) return super.write(request);
     if (request.route == 'queue_audio') proof['job_id'] = request.id;
@@ -282,11 +285,13 @@ class _ProofApi extends NativeWorkspaceApi {
     try {
       final result = await super.write(request);
       entry['response'] = jsonDecode(jsonEncode(result));
+      entry['settled_at_utc'] = DateTime.now().toUtc().toIso8601String();
       _recoveryObservation(proof, result);
       save();
       return result;
     } catch (error) {
       entry['error'] = error.toString();
+      entry['settled_at_utc'] = DateTime.now().toUtc().toIso8601String();
       save();
       rethrow;
     }
@@ -297,6 +302,52 @@ class _ProofApi extends NativeWorkspaceApi {
     await super.closeSession();
     nativeClosed = true;
     proof['native_close_completed'] = true;
+    proof['native_closed_utc'] = DateTime.now().toUtc().toIso8601String();
+    save();
+  }
+}
+
+/// Observe existing production close events; never initiate or replace close.
+class _ProofCloseLog extends NoopClientRuntimeLog {
+  _ProofCloseLog(this.report, this.save);
+  final Map<String, dynamic> report;
+  final void Function() save;
+  @override
+  void record(
+    ClientLogEvent event, {
+    String? code,
+    String? requestId,
+    int? httpStatus,
+    String? vendorRequestId,
+    String? vendorCode,
+    int? wsCloseCode,
+    String? wsMessageType,
+  }) {
+    if (!const [
+      ClientLogEvent.closeRequested,
+      ClientLogEvent.sessionClosed,
+      ClientLogEvent.closeFailed,
+    ].contains(event)) {
+      return;
+    }
+    final at = DateTime.now().toUtc().toIso8601String();
+    (report.putIfAbsent('close_events', () => <dynamic>[]) as List).add({
+      'event': event.name,
+      'at_utc': at,
+      'code': ?code,
+    });
+    if (event == ClientLogEvent.closeRequested) {
+      report['close_requested_utc'] = at;
+    }
+    if (event == ClientLogEvent.sessionClosed) {
+      report['workspace_close'] = 'completed';
+      report['workspace_closed_utc'] = at;
+    }
+    if (event == ClientLogEvent.closeFailed) {
+      report['workspace_close'] = 'failed';
+      report['status'] = 'failed';
+    }
+    save();
   }
 }
 
@@ -663,9 +714,7 @@ Future<void> main() async {
     'Explicit packaged FFI/Whisper worker and source required (MP4 only in the long scenario)',
   );
   final output = File('${root.path}/proof.json');
-  final proof =
-      (_isNewImportPhase(phase) ||
-          (_isLongPhase(phase) && phase != 'long-resume'))
+  final proof = (_isNewImportPhase(phase) || _isInitialLongPhase(phase))
       ? <String, dynamic>{'schema_version': 1, 'root': root.path}
       : Map<String, dynamic>.from(
           jsonDecode(await output.readAsString()) as Map,
@@ -673,6 +722,7 @@ Future<void> main() async {
   final report = <String, dynamic>{
     'pid': pid,
     'phase': phase,
+    'gui_executable': Platform.resolvedExecutable,
     'status': 'started',
     'started_utc': DateTime.now().toUtc().toIso8601String(),
     'scope':
@@ -691,8 +741,8 @@ Future<void> main() async {
     'player_trace': <String>[],
     'job_transitions': <dynamic>[],
   };
-  if (phase == 'long-resume') {
-    report['job_id'] = (proof['long-complete'] as Map)['job_id'];
+  if (_priorLongPhase(phase) case final prior?) {
+    report['job_id'] = (proof[prior] as Map)['job_id'];
   }
   proof[phase] = report;
   void save() {
@@ -747,11 +797,17 @@ Future<void> main() async {
           'sha256': await _sha(entry.value),
         },
     };
-    if (phase == 'long-resume') {
+    if (_priorLongPhase(phase) case final prior?) {
       _check(
         jsonEncode(report['inputs']) ==
-            jsonEncode((proof['long-complete'] as Map)['inputs']),
-        'Long Resume must retain original native worker/model/source identities',
+            jsonEncode((proof[prior] as Map)['inputs']),
+        'Cold long phase must retain original native worker/model/source identities',
+      );
+    }
+    if (phase == 'long-close-reopen') {
+      report['speech_files_before'] = await _speechFiles(root);
+      report['outbox_files_before_open'] = await gpuOfflineLongOutboxFiles(
+        root,
       );
     }
     if (phase == 'reopen') {
@@ -817,6 +873,9 @@ Future<void> main() async {
       device: player,
       queueProcessing: true,
       cancelCurrent: nativeApi.cancel,
+      runtimeLog: _isLongClosePhase(phase)
+          ? _ProofCloseLog(report, save)
+          : const NoopClientRuntimeLog(),
       loadSecrets: () async {
         report['empty_secret_loader_calls'] =
             (report['empty_secret_loader_calls'] as int? ?? 0) + 1;
@@ -1131,6 +1190,9 @@ Future<void> main() async {
   } finally {
     try {
       if (mounted && workspace != null) {
+        if (phase == 'long-close') {
+          report['close_request_origin'] = 'validation_finally_after_failure';
+        }
         final response = await WidgetsBinding.instance.handleRequestAppExit();
         report['app_exit_response'] = response.name;
         _check(
@@ -1151,7 +1213,9 @@ Future<void> main() async {
         report['sqlite_user_version'] = 20;
         report['speech_files_after'] = await _speechFiles(root);
         if (phase == 'crash-resume') _retainedRecoveryChunks(report);
-        if (phase == 'reopen' || phase == 'cancel-reopen') {
+        if (phase == 'reopen' ||
+            phase == 'cancel-reopen' ||
+            phase == 'long-close-reopen') {
           _check(
             jsonEncode(report['speech_files_before']) ==
                 jsonEncode(report['speech_files_after']),

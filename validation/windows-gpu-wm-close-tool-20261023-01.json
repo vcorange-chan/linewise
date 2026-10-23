@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "scope": "Developer WM_CLOSE/cold reopen observation only; production logic unchanged",
+  "evidence": "target/wm-close-tool-20261023-02",
+  "steps": [
+    {
+      "name": "format",
+      "executable": "D:\\flutter\\bin\\dart.bat",
+      "arguments": [
+        "format",
+        "tool/windows_gpu_offline_import_validation.dart",
+        "tool/windows_gpu_offline_long_validation.dart",
+        "test/windows_gpu_offline_long_validation_test.dart"
+      ],
+      "started_utc": "2026-10-23T11:21:13.8848241Z",
+      "finished_utc": "2026-10-23T11:21:14.8889710Z",
+      "exit_code": 0
+    },
+    {
+      "name": "targeted-tests",
+      "executable": "D:\\flutter\\bin\\flutter.bat",
+      "arguments": [
+        "test",
+        "--no-pub",
+        "test/windows_gpu_offline_file_hash_test.dart",
+        "test/windows_gpu_offline_import_validation_test.dart",
+        "test/windows_gpu_offline_recovery_validation_test.dart",
+        "test/windows_gpu_offline_long_validation_test.dart"
+      ],
+      "started_utc": "2026-10-23T11:21:14.9352031Z",
+      "finished_utc": "2026-10-23T11:21:21.0993688Z",
+      "exit_code": 0
+    },
+    {
+      "name": "targeted-analyze",
+      "executable": "D:\\flutter\\bin\\flutter.bat",
+      "arguments": [
+        "analyze",
+        "--no-pub",
+        "tool/windows_gpu_offline_import_validation.dart",
+        "tool/windows_gpu_offline_recovery_validation.dart",
+        "tool/windows_gpu_offline_long_validation.dart",
+        "test/windows_gpu_offline_file_hash_test.dart",
+        "test/windows_gpu_offline_import_validation_test.dart",
+        "test/windows_gpu_offline_recovery_validation_test.dart",
+        "test/windows_gpu_offline_long_validation_test.dart"
+      ],
+      "started_utc": "2026-10-23T11:21:21.1013699Z",
+      "finished_utc": "2026-10-23T11:21:25.0776404Z",
+      "exit_code": 0
+    },
+    {
+      "name": "format-check",
+      "executable": "D:\\flutter\\bin\\dart.bat",
+      "arguments": [
+        "format",
+        "--output=none",
+        "--set-exit-if-changed",
+        "tool/windows_gpu_offline_import_validation.dart",
+        "tool/windows_gpu_offline_long_validation.dart",
+        "test/windows_gpu_offline_long_validation_test.dart"
+      ],
+      "started_utc": "2026-10-23T11:21:25.0786135Z",
+      "finished_utc": "2026-10-23T11:21:26.0025440Z",
+      "exit_code": 0
+    }
+  ],
+  "source_files": [
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_import_validation.dart",
+      "sha256": "52e73f43abf4bc5e58d21c11dea00606cdc259c07e9152465dff23df52bb6531",
+      "lines": 1251
+    },
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_long_validation.dart",
+      "sha256": "1effaed2d077d751d11f82e313f9e42817129dd18e284b136fdebb05cbec2651",
+      "lines": 1259
+    },
+    {
+      "path": "apps/linewise_app/test/windows_gpu_offline_long_validation_test.dart",
+      "sha256": "0e3f05d44c7719db144fc1ef3fb179d2d75ffd94e3889f3f03e42bd84c0c2e57",
+      "lines": 749
+    }
+  ],
+  "targeted_tests_passed": 27,
+  "actual_wm_close_not_run": true,
+  "model_inference_not_run": true,
+  "checkpoint_63_accepted": false,
+  "initial_style_findings_preserved": "target/wm-close-tool-20261023-01"
+}
