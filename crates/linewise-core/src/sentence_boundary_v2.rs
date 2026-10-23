@@ -8,7 +8,8 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
-pub const SENTENCE_BOUNDARY_RECIPE_V2: &str = "sentence-first-observed-quiet-neighbours-v2";
+pub const SENTENCE_BOUNDARY_RECIPE_V2: &str =
+    "sentence-first-observed-quiet-neighbours-source-edges-v2";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -51,6 +52,7 @@ pub enum BoundaryBasisV2 {
     ObservedQuiet,
     ReliableCtc,
     ReliableCoarse,
+    SourceBoundary,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -67,6 +69,7 @@ pub enum BoundaryIssueV2 {
     NoQuietEnd,
     MissingVadCoverage,
     SourceEdge,
+    SourceMayBeTruncated,
     UnpunctuatedTail,
     UnresolvedInternalBoundary,
     CoarseRangeUnavailable,
@@ -160,9 +163,13 @@ fn validate_coarse(
 
 /// Preserve reliable CTC boundaries even during uninterrupted speech. Quiet is
 /// required only to recover an otherwise weak edge, not for every sentence.
+/// The duration must describe the full supplied PCM, not a range within it.
 /// Low-confidence raw clocks are not moved inward; if no outward evidence can
 /// resolve a weak boundary, only that connected local unit becomes coarse or
-/// unresolved. Reliable neighbouring sentences are never absorbed for a green result.
+/// unresolved. The real source exterior may instead retain all available audio
+/// only when the local unit already has an independent reliable word/other edge.
+/// This is coarse preservation, never an assertion that a clipped phoneme exists.
+/// Reliable neighbouring sentences are never absorbed for a green result.
 pub fn plan(
     sentences: &[ReviewSentence],
     words: &[ReviewWord],
@@ -402,6 +409,45 @@ pub fn plan(
                 add(&mut unit_issues, BoundaryIssueV2::CoarseRangeUnavailable);
             }
         }
+        // Only the real whole-source exterior can preserve the remaining audio.
+        // Establish evidence BEFORE introducing either new source endpoint, so
+        // two invented endpoints cannot become each other's alignment proof.
+        if playback.is_none() {
+            let has_existing_anchor = start.is_some()
+                || stop.is_some()
+                || words[sentences[first].word_start..sentences[end - 1].word_end]
+                    .iter()
+                    .any(strong);
+            if has_existing_anchor {
+                let source_start = (first == 0 && start.is_none()).then_some(Edge {
+                    at: 0,
+                    basis: BoundaryBasisV2::SourceBoundary,
+                });
+                let source_end = (end == count && stop.is_none()).then_some(Edge {
+                    at: duration_ms,
+                    basis: BoundaryBasisV2::SourceBoundary,
+                });
+                match (start.or(source_start), stop.or(source_end)) {
+                    (Some(a), Some(b))
+                        if (source_start.is_some() || source_end.is_some()) && a.at < b.at =>
+                    {
+                        start = Some(a);
+                        stop = Some(b);
+                        playback = Some(TimeRange {
+                            start_ms: a.at,
+                            end_ms: b.at,
+                        });
+                        // This preserves source content, not a precise word
+                        // onset/offset or a newly resolved internal split.
+                        kind = BoundaryKindV2::ReliableCoarse;
+                        add(&mut unit_issues, BoundaryIssueV2::SourceEdge);
+                        add(&mut unit_issues, BoundaryIssueV2::SourceMayBeTruncated);
+                    }
+                    _ => {}
+                }
+            }
+        }
+
         units.push(SentenceBoundaryUnitV2 {
             sentence_start: first,
             sentence_end: end,
@@ -491,6 +537,132 @@ mod tests {
             })
             .collect()
     }
+    #[test]
+    fn weak_source_start_preserves_zero_with_an_existing_other_end() {
+        let source = sentences(&[(0, 2), (2, 3)]);
+        let facts = words(&[(100, 200, 0.1), (250, 300, 0.9), (500, 600, 0.9)]);
+        let original = facts.clone();
+        let planned = plan(&source, &facts, &[], &[], 800, ordinary()).unwrap();
+        let first = &planned.units[0];
+        assert_eq!(first.playback, Some(r(0, 300)));
+        assert_eq!(first.ctc_evidence, r(100, 300));
+        assert_eq!(first.start_basis, Some(BoundaryBasisV2::SourceBoundary));
+        assert_eq!(first.end_basis, Some(BoundaryBasisV2::ReliableCtc));
+        assert_eq!(first.kind, BoundaryKindV2::ReliableCoarse);
+        assert_eq!(first.low_word_indices, [0]);
+        assert!(first.issues.contains(&BoundaryIssueV2::SourceEdge));
+        assert!(first
+            .issues
+            .contains(&BoundaryIssueV2::SourceMayBeTruncated));
+        assert!(!first.word_timing_verified);
+        assert_eq!(planned.units[1].playback, Some(r(500, 600)));
+        assert_eq!(planned.units[1].kind, BoundaryKindV2::ReliableCtc);
+        assert_eq!(facts, original);
+    }
+
+    #[test]
+    fn weak_source_tail_preserves_actual_duration_without_extending_other_units() {
+        let source = sentences(&[(0, 1), (1, 3)]);
+        let facts = words(&[(100, 200, 0.9), (300, 400, 0.9), (450, 500, 0.1)]);
+        let original = facts.clone();
+        let planned = plan(&source, &facts, &[], &[], 900, ordinary()).unwrap();
+        let last = &planned.units[1];
+        assert_eq!(last.playback, Some(r(300, 900)));
+        assert_eq!(last.ctc_evidence, r(300, 500));
+        assert_eq!(last.start_basis, Some(BoundaryBasisV2::ReliableCtc));
+        assert_eq!(last.end_basis, Some(BoundaryBasisV2::SourceBoundary));
+        assert_eq!(last.kind, BoundaryKindV2::ReliableCoarse);
+        assert!(last.issues.contains(&BoundaryIssueV2::SourceMayBeTruncated));
+        assert_eq!(last.low_word_indices, [2]);
+        assert!(!last.word_timing_verified);
+        assert_eq!(planned.units[0].playback, Some(r(100, 200)));
+        assert_eq!(planned.units[0].kind, BoundaryKindV2::ReliableCtc);
+        assert_eq!(facts, original);
+    }
+
+    #[test]
+    fn weak_both_source_edges_need_an_independent_reliable_lexical_kernel() {
+        let source = sentences(&[(0, 3)]);
+        let facts = words(&[(100, 200, 0.1), (250, 300, 0.9), (350, 400, 0.1)]);
+        let planned = plan(&source, &facts, &[], &[], 500, ordinary()).unwrap();
+        let unit = &planned.units[0];
+        assert_eq!(unit.playback, Some(r(0, 500)));
+        assert_eq!(unit.ctc_evidence, r(100, 400));
+        assert_eq!(unit.start_basis, Some(BoundaryBasisV2::SourceBoundary));
+        assert_eq!(unit.end_basis, Some(BoundaryBasisV2::SourceBoundary));
+        assert_eq!(unit.kind, BoundaryKindV2::ReliableCoarse);
+        assert_eq!(unit.low_word_indices, [0, 2]);
+        assert!(!unit.word_timing_verified);
+    }
+
+    #[test]
+    fn entirely_weak_unattributed_text_cannot_use_two_source_edges_as_proof() {
+        for facts in [
+            words(&[(100, 300, 0.1)]),
+            words(&[(100, 200, 0.1), (250, 300, 0.1), (350, 400, 0.1)]),
+        ] {
+            let source = sentences(&[(0, facts.len())]);
+            let planned = plan(&source, &facts, &[], &[], 500, ordinary()).unwrap();
+            let unit = &planned.units[0];
+            assert_eq!(unit.kind, BoundaryKindV2::Unresolved);
+            assert!(unit.playback.is_none());
+            assert!(unit.start_basis.is_none());
+            assert!(unit.end_basis.is_none());
+            assert!(!unit.issues.contains(&BoundaryIssueV2::SourceMayBeTruncated));
+            assert!(!unit.word_timing_verified);
+        }
+    }
+
+    #[test]
+    fn source_preservation_does_not_resolve_internal_weak_sentence_splits() {
+        let (source, mut facts) = grouping();
+        facts[0].confidence = 0.1;
+        let planned = plan(&source, &facts, &[], &[], 1000, ordinary()).unwrap();
+        assert_eq!(planned.units.len(), 2);
+        let local = &planned.units[0];
+        assert_eq!((local.sentence_start, local.sentence_end), (0, 2));
+        assert_eq!(local.playback, Some(r(0, 500)));
+        assert_eq!(local.kind, BoundaryKindV2::ReliableCoarse);
+        assert_eq!(local.unresolved_boundaries, [0]);
+        assert_eq!(local.start_basis, Some(BoundaryBasisV2::SourceBoundary));
+        assert!(local
+            .issues
+            .contains(&BoundaryIssueV2::UnresolvedInternalBoundary));
+        assert_eq!(local.low_word_indices, [0, 1, 2]);
+        assert_eq!(planned.units[1].playback, Some(r(700, 900)));
+        assert_eq!(planned.units[1].kind, BoundaryKindV2::ReliableCtc);
+        assert!(planned.units.iter().all(|unit| !unit.word_timing_verified));
+    }
+
+    #[test]
+    fn observed_opposite_edge_can_anchor_one_weak_source_exterior() {
+        let source = sentences(&[(0, 1)]);
+        let facts = words(&[(200, 400, 0.1)]);
+        for (frames, expected, start_basis, end_basis) in [
+            (
+                vec![f(0, 400, 0.9), f(400, 800, 0.0)],
+                r(0, 500),
+                BoundaryBasisV2::SourceBoundary,
+                BoundaryBasisV2::ObservedQuiet,
+            ),
+            (
+                vec![f(0, 200, 0.0), f(200, 800, 0.9)],
+                r(100, 800),
+                BoundaryBasisV2::ObservedQuiet,
+                BoundaryBasisV2::SourceBoundary,
+            ),
+        ] {
+            let planned = plan(&source, &facts, &frames, &[], 800, ordinary()).unwrap();
+            let unit = &planned.units[0];
+            assert_eq!(unit.playback, Some(expected));
+            assert_eq!(unit.start_basis, Some(start_basis));
+            assert_eq!(unit.end_basis, Some(end_basis));
+            assert_eq!(unit.kind, BoundaryKindV2::ReliableCoarse);
+            assert_eq!(unit.low_word_indices, [0]);
+            assert!(!unit.word_timing_verified);
+        }
+    }
+
     fn ordinary() -> SentenceBoundaryPolicyV2 {
         SentenceBoundaryPolicyV2::default()
     }
@@ -599,7 +771,7 @@ mod tests {
         assert_eq!(planned.units[1].kind, BoundaryKindV2::ReliableCtc);
     }
     #[test]
-    fn missing_outer_evidence_stays_unresolved_without_an_exact_verified_coarse_unit() {
+    fn source_retention_keeps_exact_coarse_priority_without_swallowing_good_neighbours() {
         let (source, mut facts) = grouping();
         facts[0].confidence = 0.1;
         let whole = ReliableCoarseRange {
@@ -609,8 +781,12 @@ mod tests {
             source_sha256: "a".repeat(64),
         };
         let planned = plan(&source, &facts, &[], &[whole], 1000, ordinary()).unwrap();
-        assert_eq!(planned.units[0].kind, BoundaryKindV2::Unresolved);
-        assert_eq!(planned.units[0].playback, None);
+        assert_eq!(planned.units[0].kind, BoundaryKindV2::ReliableCoarse);
+        assert_eq!(planned.units[0].playback, Some(r(0, 500)));
+        assert_eq!(
+            planned.units[0].start_basis,
+            Some(BoundaryBasisV2::SourceBoundary)
+        );
         assert!(planned.units[0]
             .issues
             .contains(&BoundaryIssueV2::CoarseRangeUnavailable));
@@ -642,7 +818,12 @@ mod tests {
                 source_sha256: "c".repeat(64),
             };
             let planned = plan(&source, &facts, &[], &[local], 1000, ordinary()).unwrap();
-            assert_eq!(planned.units[0].playback, None);
+            assert_eq!(planned.units[0].playback, Some(r(0, 500)));
+            assert_eq!(planned.units[0].kind, BoundaryKindV2::ReliableCoarse);
+            assert_eq!(
+                planned.units[0].start_basis,
+                Some(BoundaryBasisV2::SourceBoundary)
+            );
             assert!(planned.units[0]
                 .issues
                 .contains(&BoundaryIssueV2::CoarseEvidenceConflict));

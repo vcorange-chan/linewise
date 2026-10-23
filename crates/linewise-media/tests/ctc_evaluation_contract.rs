@@ -476,7 +476,21 @@ fn v2_plans_from_complete_low_score_evidence_without_a_strict_subtitle() {
 #[test]
 fn v2_keeps_an_unresolved_weak_outer_edge_in_the_plan_without_a_course_claim() {
     use linewise_core::sentence_boundary_v2::BoundaryKindV2;
-    let report = report();
+    let mut report = report();
+    // With source-edge retention, a strong other end is independently usable.
+    // This case has no reliable word or quiet edge anywhere in the local unit.
+    report.words[1].confidence = 0.1;
+    let word = &report.words[1];
+    let mut rejection = report.rejections[0].clone();
+    rejection.word_index = word.word_index;
+    rejection.sentence_index = word.sentence_index;
+    rejection.start_frame = word.start_frame;
+    rejection.end_frame = word.end_frame;
+    rejection.start_ms = word.start_ms;
+    rejection.end_ms = word.end_ms;
+    rejection.confidence = Some(word.confidence);
+    report.rejections.push(rejection);
+    report.validate().unwrap();
     let mut observation = observation_for(&report);
     for frame in &mut observation.frames {
         frame.speech_probability = 0.9;
@@ -486,7 +500,7 @@ fn v2_keeps_an_unresolved_weak_outer_edge_in_the_plan_without_a_course_claim() {
         .unwrap();
     assert_eq!(plan.units[0].kind, BoundaryKindV2::Unresolved);
     assert!(plan.units[0].playback.is_none());
-    assert_eq!(plan.units[0].low_word_indices, vec![0]);
+    assert_eq!(plan.units[0].low_word_indices, vec![0, 1]);
     assert!(!plan.units[0].word_timing_verified);
 }
 

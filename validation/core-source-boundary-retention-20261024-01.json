@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "batch": "core-v2-source-exterior-preservation",
+  "branch": "codex/ctc-sentence-boundary-20261024",
+  "base_commit": "dbafb236c1eda81f5eae646b719a51ba4187e53a",
+  "scope": "Core V2 only, plus one directly affected Media test fixture; no production Media/App/Bootstrap route changes",
+  "new_recipe": "sentence-first-observed-quiet-neighbours-source-edges-v2",
+  "prior_v2_recipe": "sentence-first-observed-quiet-neighbours-v2",
+  "source_boundary_basis": "source_boundary",
+  "source_diagnostic": "source_may_be_truncated",
+  "rules": [
+    "Try existing reliable CTC/quiet and exact trusted coarse first",
+    "Only the whole supplied PCM first unit missing start may retain 0 and last unit missing end may retain actual duration",
+    "Before adding either source edge require an existing reliable word >= historical 0.5 or existing opposite boundary evidence",
+    "Two newly retained source boundaries cannot prove each other",
+    "Source-preserved units remain reliable_coarse with original CTC envelope and low-word diagnostics",
+    "Preserve internal joined/unresolved boundaries and all good neighbouring units",
+    "Retain SourceEdge and possible pre-existing source truncation; no claim that missing phonemes were recovered",
+    "All word_timing_verified flags remain false"
+  ],
+  "unique_tests": {
+    "core_planner": 16,
+    "legacy_v1_review": 9,
+    "affected_media_fixture": 1,
+    "total": 26,
+    "new_core_cases": 6
+  },
+  "checks": [
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-core --lib sentence_boundary_v2::tests::",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T16:09:45.5072615+00:00",
+      "ended_utc": "2026-10-23T16:09:56.0311514+00:00",
+      "elapsed_ms": 10519
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-core --lib sentence_timing_review::tests::",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T16:09:56.0866384+00:00",
+      "ended_utc": "2026-10-23T16:09:56.3004702+00:00",
+      "elapsed_ms": 213
+    },
+    {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-core --all-targets -- -D warnings",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T16:09:56.3331265+00:00",
+      "ended_utc": "2026-10-23T16:10:10.1933024+00:00",
+      "elapsed_ms": 13860
+    },
+    {
+      "command": "cargo test --offline --locked -j1 -p linewise-media --test ctc_evaluation_contract v2_keeps_an_unresolved_weak_outer_edge_in_the_plan_without_a_course_claim -- --exact",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T16:11:30.7818245+00:00",
+      "ended_utc": "2026-10-23T16:11:49.7095410+00:00",
+      "elapsed_ms": 18922
+    }
+  ],
+  "first_test_or_strict_failures": [],
+  "sources": [
+    {
+      "path": "crates/linewise-core/src/sentence_boundary_v2.rs",
+      "sha256": "e3faeb7728cd2462ff403641047b3dc6e0ae1cc5618a447144163860f35609f1",
+      "unchanged": true
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_evaluation_contract.rs",
+      "sha256": "3b85d0e5c262950ad1844fac9a98b226b1c4f6f8a38a206ab2a94c0533352b7e"
+    }
+  ],
+  "source_hashes_match_validated_inputs": true,
+  "previous_core_expectations_adjusted": [
+    "Missing weak global edge now preserves source when the existing other end/kernel is reliable; exact trusted coarse still wins",
+    "Rejected coarse cannot trim strong words or swallow neighbours; independent source retention can preserve original audio while the coarse conflict diagnostic stays"
+  ],
+  "affected_media_fixture": "The old unresolved fixture had a strong last word and is now legitimately source-preserved. Only that fixture now makes both words low with complete corresponding rejection facts and no quiet. Exact singleton passed; production Media is unchanged and prior strict was not repeated.",
+  "preserved": {
+    "v1_review": "sentence-timing-review-v1",
+    "v1_acoustic": "word-anchors-silero-quiet-neighbour-v1",
+    "word_threshold": 0.5,
+    "old_receipts": true,
+    "original_word_facts": true,
+    "internal_split_rules": true,
+    "no_fixed_padding": true
+  },
+  "raw_evidence": [
+    "target/core-source-boundary-retention-20261024-01",
+    "target/core-source-boundary-retention-20261024-02"
+  ],
+  "not_executed": [
+    "model or ORT initialization",
+    "actual audio listening",
+    "App/Bootstrap/GUI production adoption",
+    "SDK/package builds",
+    "merge into fixed integration worktree"
+  ],
+  "remaining": "Durable caller must bind actual complete source PCM/text/report; coarse source preservation is not exact internal sentence timing or recovery of already clipped source speech"
+}
