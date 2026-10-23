@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "source_commit": "e80f5295682eb3f8ca1e60e61cf5062f078bbcad",
+  "recorded_utc": "2026-10-23T16:47:00.4607475+00:00",
+  "baseline": "63/65",
+  "windows": {
+    "schema_version": 1,
+    "source_commit": "e80f5295682eb3f8ca1e60e61cf5062f078bbcad",
+    "started_utc": "2026-10-23T16:29:05.7272992Z",
+    "finished_utc": "2026-10-23T16:29:11.0782914Z",
+    "actual_exit": 0,
+    "error": null,
+    "issues": [],
+    "artifact_identity": [
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-e80f5295.zip",
+        "bytes": 593629832,
+        "sha256": "b0f3df798f20d472b9fbeae641af422e141b0483d8b1d7ea8073e4ff7134b2b2",
+        "manifest_bytes": 593629832,
+        "manifest_sha256": "b0f3df798f20d472b9fbeae641af422e141b0483d8b1d7ea8073e4ff7134b2b2",
+        "matches_manifest": true
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-windows-x64-e80f5295-setup.exe",
+        "bytes": 560256472,
+        "sha256": "68357e9d9287b5b8dcac4e14431b1d70410bad892b6d2e1cd0eef9e463084de8",
+        "manifest_bytes": 560256472,
+        "manifest_sha256": "68357e9d9287b5b8dcac4e14431b1d70410bad892b6d2e1cd0eef9e463084de8",
+        "matches_manifest": true
+      }
+    ],
+    "components": [
+      {
+        "entry": "omp-setup.exe",
+        "bytes": 480768,
+        "sha256": "b3e7db8ef16a3f662d533e8d341b243b27533c7d5ebe120f1b7e5eba4013b224",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "tools/ffmpeg.exe",
+        "bytes": 124936704,
+        "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "tools/ffprobe.exe",
+        "bytes": 124771840,
+        "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "linewise-whisper-worker.exe",
+        "bytes": 39360000,
+        "sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "cublas64_13.dll",
+        "bytes": 54942320,
+        "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "cublasLt64_13.dll",
+        "bytes": 492752496,
+        "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "notices/cuda/EULA.txt",
+        "bytes": 69791,
+        "sha256": "7771f1ef8e9300ba175cf58e9dcc1df55d9dd82d3fc960c4c6db0c66354e418c",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "onnxruntime.dll",
+        "bytes": 14855240,
+        "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "notices/linewise-media/whisper.cpp-LICENSE.txt",
+        "bytes": 1078,
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "notices/onnxruntime-1.22.0/LICENSE.txt",
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "notices/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "MSVCP140.dll",
+        "bytes": 557728,
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "MSVCP140_1.dll",
+        "bytes": 35952,
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "VCRUNTIME140.dll",
+        "bytes": 124544,
+        "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "VCRUNTIME140_1.dll",
+        "bytes": 49792,
+        "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+        "reference": "manifest.windows_native.files",
+        "matches_reference": true
+      },
+      {
+        "entry": "linewise_ffi.dll",
+        "bytes": 14978560,
+        "sha256": "fa9d4840d0a2ce52ab357650ab4fabadbf81f45e2748c7fe35ce8d88e13d1268",
+        "reference": "native-lifecycle-proof and standard normal Release payload",
+        "reference_sha256": "fa9d4840d0a2ce52ab357650ab4fabadbf81f45e2748c7fe35ce8d88e13d1268",
+        "matches_reference": true
+      },
+      {
+        "entry": "data/app.so",
+        "bytes": 7521160,
+        "sha256": "b166e17a925b2f3186309948e2d07c95fd7f08ec49d0312d55438e7893736778",
+        "reference": "standard normal Release payload",
+        "reference_sha256": "b166e17a925b2f3186309948e2d07c95fd7f08ec49d0312d55438e7893736778",
+        "matches_reference": true
+      },
+      {
+        "entry": "linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d",
+        "reference": "standard normal Release payload",
+        "reference_sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d",
+        "matches_reference": true
+      }
+    ],
+    "zip_entry_count": 84,
+    "zip_duplicate_names": [],
+    "private_files_found": [],
+    "ffi_matches_real_native_proof": true,
+    "normal_main_aot_differs_from_developer_tool": true,
+    "developer_tool_aot_sha256": "61db78694f611f634cc39ff05682a9f13a456af6f15c4bfd5fe255c63db15646",
+    "prepared_worker_reused": true,
+    "cuda_build_executed_in_this_verification": false,
+    "runtime_python_required": false,
+    "references": {
+      "manifest": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\manifest-e80f5295-Windows.json",
+        "sha256": "3cd0ecc679e714a0373ec7976e09eee63bbe2c4932f67c2c6ec759af68789f61"
+      },
+      "prepared_worker_execution": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\execution.json",
+        "sha256": "c692ea40f9405a48d0c61c5f74790f39f523a427e7fb0936360c25713a2ea137"
+      },
+      "native_lifecycle_execution": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-supervisor-b51dd08-20261024-02\\execution.json",
+        "sha256": "d61c90664171691d5fcb69757bc889efee4d28f603d7c7d9bc32c826a919dc33"
+      }
+    },
+    "source_build": {
+      "source_commit": "e80f5295682eb3f8ca1e60e61cf5062f078bbcad",
+      "started": "2026-10-24T02:22:37.9813124+10:00",
+      "finished": "2026-10-24T02:26:26.9735344+10:00",
+      "actual_exit": 0,
+      "error": null,
+      "standard_build_arguments": {
+        "ExpectedWorkerSha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+        "FFmpeg": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffmpeg.exe",
+        "CudaToolkitRoot": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+        "VCRuntimeDirectory": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime",
+        "InnoCompiler": "D:/Projects/Linewise/target/installer-compiler-20261020-01/compiler/ISCC.exe",
+        "Offline": true,
+        "FFprobe": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffprobe.exe",
+        "OnnxRuntime": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\runtime\\onnxruntime.dll",
+        "Flutter": "D:/flutter/bin/flutter.bat",
+        "WhisperSourceDir": "D:\\Projects\\Linewise-integration-20261020\\target\\vendor\\whisper.cpp",
+        "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+        "SkipChecks": true,
+        "IncludeLocalModels": true,
+        "PreparedWhisperWorker": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\linewise-whisper-worker.exe",
+        "Target": "Windows"
+      },
+      "parallel_scope": "Independent worktree debug checks only; Cargo coordinates its own locks; no model inference",
+      "scope": "Normal Windows main ZIP/setup, no install/publication or formal data access"
+    },
+    "scope": "Actual Windows ZIP/setup bytes and stream-read packaged component identities only.",
+    "not_performed": [
+      "installation",
+      "normal main startup",
+      "GPU/model inference",
+      "formal user data access",
+      "source correspondence approval",
+      "license/signature approval",
+      "human listening",
+      "new TXT or V2 acceptance"
+    ]
+  },
+  "android": {
+    "execution": {
+      "source_commit": "e80f5295682eb3f8ca1e60e61cf5062f078bbcad",
+      "started": "2026-10-24T02:28:01.7440049+10:00",
+      "finished": "2026-10-24T02:40:06.351834+10:00",
+      "actual_exit": 0,
+      "error": null,
+      "standard_build_arguments": {
+        "Offline": true,
+        "JavaHome": "D:/Android/AndroidStudio/jbr",
+        "Target": "Android",
+        "AndroidSdk": "D:/Android/sdk",
+        "SkipChecks": true,
+        "Flutter": "D:/flutter/bin/flutter.bat",
+        "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+        "ExpectedAndroidCertificateSha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      },
+      "scope": "Normal Android APK with mandatory actual ABI/16KiB/native/signature checks; no install, real device run or model inference"
+    },
+    "manifest": "target/geek-release/manifest-e80f5295-Android.json",
+    "artifact": {
+      "bytes": 137238408,
+      "sha256": "8f99c2e2354708b612741fa7b60b65fb7a2b752a1ee34d791ba0edc2517653d6",
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\Linewise-geek-android-e80f5295.apk"
+    },
+    "signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "ctc_runtime": {
+      "runtime": "onnxruntime-android",
+      "version": "1.22.0",
+      "verified_abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "official_aar": {
+        "url": "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar",
+        "sha256": "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2"
+      },
+      "resolver_binding": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\android\\app\\src\\main\\kotlin\\dev\\linewise\\linewise_app\\NativeMediaChannel.kt",
+        "sha256": "08112f38da6d966d5e5b342bc33e3cc7411b156bfa4b5bc782a266805c8834cc",
+        "accepted_runtime_sha256": [
+          "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+          "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+        ]
+      },
+      "native_members": [
+        {
+          "abi": "arm64-v8a",
+          "entry": "lib/arm64-v8a/libonnxruntime.so",
+          "bytes": 18214224,
+          "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e"
+        },
+        {
+          "abi": "arm64-v8a",
+          "entry": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+          "bytes": 100600,
+          "sha256": "5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758"
+        },
+        {
+          "abi": "x86_64",
+          "entry": "lib/x86_64/libonnxruntime.so",
+          "bytes": 21880016,
+          "sha256": "e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9"
+        },
+        {
+          "abi": "x86_64",
+          "entry": "lib/x86_64/libonnxruntime4j_jni.so",
+          "bytes": 90728,
+          "sha256": "bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324"
+        }
+      ],
+      "notices": [
+        {
+          "entry": "assets/onnxruntime-1.22.0/LICENSE.txt",
+          "bytes": 1073,
+          "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+          "source": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\LICENSE.txt"
+        },
+        {
+          "entry": "assets/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+          "bytes": 326866,
+          "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+          "source": "D:\\Projects\\Linewise-integration-20261020\\crates\\linewise-media\\android\\licenses\\onnxruntime-1.22.0\\ThirdPartyNotices.txt"
+        }
+      ],
+      "scope": "Exact packaged byte identity and notice gate only; no runtime, model, device or legal approval."
+    },
+    "native_inputs": {
+      "native_inputs": [
+        {
+          "abi": "arm64-v8a",
+          "bytes": 1794768,
+          "sha256": "e7b3e8d1d52c7d957337df2889a5af20e4099d006a22ab9b5cb1ad7e49c510d7",
+          "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+          "decoder_init_overlay": null,
+          "adapter_inputs": {
+            "version": 1,
+            "sources": {
+              "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "2fbc2b0d7cd783efc68536c1451a917a12221870c0f644ab1d558a1172fb0811",
+              "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+              "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+              "crates/linewise-media/android/src/main/cpp/native_session.hpp": "4a6599c04af728d5362b6e361844373f8656a3b2358cdee7b743afac1d0ff85a",
+              "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+              "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48",
+              "crates/linewise-media/native-whisper/shared_engine.hpp": "9105ef335452b565da15312c137f417e1e1e5b0232bc7a0bedf601e17f7a40d4"
+            },
+            "decoder_init_overlay": null
+          },
+          "build_run_id": "20261023T152713Z-59026d795d53"
+        },
+        {
+          "abi": "x86_64",
+          "bytes": 2087048,
+          "sha256": "840ceb3dd80c029583bd1c6a8b29543a219d03f3022da5161c7efcc16513f392",
+          "whisper_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+          "decoder_init_overlay": null,
+          "adapter_inputs": {
+            "version": 1,
+            "sources": {
+              "crates/linewise-media/android/src/main/cpp/local_whisper.cpp": "2fbc2b0d7cd783efc68536c1451a917a12221870c0f644ab1d558a1172fb0811",
+              "crates/linewise-media/android/src/main/cpp/native_response.hpp": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+              "crates/linewise-media/android/src/main/cpp/native_publish.hpp": "6bbedf9e947bf0e191ee0f08e0ec9880423f9a1cb4110293ccc78b0d8e3d8921",
+              "crates/linewise-media/android/src/main/cpp/native_session.hpp": "4a6599c04af728d5362b6e361844373f8656a3b2358cdee7b743afac1d0ff85a",
+              "crates/linewise-media/android/CMakeLists.txt": "d3c35df21de4157842906590e7413e8304ab085b740652e268cd37c6cfe0ff23",
+              "crates/linewise-media/android/build_whisper.py": "692c838066e8b30b3f82f7f43183743f977bb7b5ee613aa757c8178cf1e14d48",
+              "crates/linewise-media/native-whisper/shared_engine.hpp": "9105ef335452b565da15312c137f417e1e1e5b0232bc7a0bedf601e17f7a40d4"
+            },
+            "decoder_init_overlay": null
+          },
+          "build_run_id": "20261023T152713Z-59026d795d53"
+        }
+      ]
+    }
+  },
+  "actual_windows_management": "validation/course-removal-windows-native-20261024-02.json",
+  "not_claimed": [
+    "Installation or publication of these candidates",
+    "Actual Android course deletion run",
+    "Natural TXT V2 models or playback; V2 remains on isolated branch",
+    "Complete corresponding source/legal approval or publisher signing identity"
+  ]
+}

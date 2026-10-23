@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。
+
 - **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
 
 > 2026-10-24 新增管理需求：任务真删除源码已完成（SQLite/Rust161、Flutter49）；独立课程列表11项相关验证通过；课程真删除core/SQLite119、App/Runtime30、Flutter20及对应严格检查通过，原文件/其他课程保留，旧删除重放保护重新导入的新课。尚未构建本批安装包或验实际播放器文件释放；这几项及句首尾自动修整不因固定63/65统计而视作完成。见 validation/course-removal-storage-20261024-01.json、validation/course-removal-app-runtime-20261024-01.json、validation/course-removal-client-20261024-01.json 与 Productmanager/docs/课程列表与删除边界-20261024.md。
