@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "batch": "media-sentence-first-v2-foundation",
+  "branch": "codex/ctc-sentence-boundary-20261024",
+  "base_commit": "dfc67a030aa6cf768ebc3f8c39582ba3771e9bfa",
+  "scope": "Shared Media evidence, exact text projection and sample-based Silero observation only; not production course acceptance",
+  "api": [
+    "CompleteAlignmentEvaluation::sentence_timing_inputs() -> SentenceTimingInputs",
+    "CompleteAlignmentEvaluation::sentence_boundaries_v2(observation, coarse, policy) -> SentenceBoundaryPlanV2",
+    "vad_onnx::observe_audio(runtime, config, audio, expected_pcm, cancel) -> SileroObservation",
+    "SileroObservation::validate()/frames_v2(expected_pcm), readable with default features"
+  ],
+  "implementation": [
+    "One exact TextPlan/original-text mapping for old review and new boundary plan",
+    "One existing Silero session/pass shared by V1 and new explicit observer",
+    "Actual half-open sample intervals retain all source samples and exclude inference padding",
+    "Reuses same verified PCM handle and bounded pre/post hashes; exact PCM binding before model access",
+    "Core V2 does not require a strict-success Subtitle, change low word facts, or create human confirmations"
+  ],
+  "time_mapping": {
+    "source_time_recipe_v2": "silero-16k-samples-original-pcm-ties-even-ms-v2",
+    "interior": "512-sample boundaries on the global 16000Hz lattice",
+    "last_endpoint": "Original PCM frames/sample_rate, exact rational round-ties-to-even matching CompleteAlignmentEvaluation",
+    "submillisecond_tail": "Original sample frame is retained; a zero-width millisecond projection is omitted rather than invented as 1ms",
+    "legacy_v1": "Original floor sample-start / ceil sample-end / ceil resampled duration unchanged",
+    "tolerance_ms": null
+  },
+  "unique_tests": {
+    "saved_ctc_reports": 13,
+    "sample_observations_default_feature": 6,
+    "vad_adapters": 8,
+    "original_ctc_evidence_controls": 8,
+    "total": 35,
+    "new": 13,
+    "reused_unchanged_initial_report_passes": 11
+  },
+  "checks": [
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-01/saved-reports-default-feature.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --test ctc_evaluation_contract --test vad_observation_contract",
+        "exit_code": 101,
+        "started_utc": "2026-10-23T15:59:25.7703823+00:00",
+        "ended_utc": "2026-10-23T15:59:42.6931946+00:00",
+        "elapsed_ms": 16917
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/resolved-default-policy.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --test ctc_evaluation_contract v2_plans_from_complete_low_score_evidence_without_a_strict_subtitle -- --exact",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:33.2832256+00:00",
+        "ended_utc": "2026-10-23T16:01:35.2196854+00:00",
+        "elapsed_ms": 1932
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/unresolved-loud-fixture.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --test ctc_evaluation_contract v2_keeps_an_unresolved_weak_outer_edge_in_the_plan_without_a_course_claim -- --exact",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:35.2759563+00:00",
+        "ended_utc": "2026-10-23T16:01:35.5055745+00:00",
+        "elapsed_ms": 229
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/saved-observation-default-feature.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --test vad_observation_contract",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:35.5494745+00:00",
+        "ended_utc": "2026-10-23T16:01:36.1229532+00:00",
+        "elapsed_ms": 573
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/vad-adapter-compatibility.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --lib vad_onnx::tests::",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:36.1680433+00:00",
+        "ended_utc": "2026-10-23T16:01:44.7881184+00:00",
+        "elapsed_ms": 8619
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/ctc-original-evidence-compatibility.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --lib ctc_onnx::tests::",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:44.8688878+00:00",
+        "ended_utc": "2026-10-23T16:01:45.1029293+00:00",
+        "elapsed_ms": 233
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/media-ctc-onnx-strict.execution.json",
+      "execution": {
+        "command": "cargo clippy --offline --locked -j1 -p linewise-media --features ctc-onnx --all-targets -- -D warnings",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:01:45.1431945+00:00",
+        "ended_utc": "2026-10-23T16:01:52.4676508+00:00",
+        "elapsed_ms": 7324
+      }
+    },
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-03/ctc-original-evidence.execution.json",
+      "execution": {
+        "command": "cargo test --offline --locked -j1 -p linewise-media --features ctc-onnx --lib ctc_onnx::",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:02:22.7829024+00:00",
+        "ended_utc": "2026-10-23T16:02:23.3155449+00:00",
+        "elapsed_ms": 527,
+        "corrected_filter": "02 used a nonexistent ctc_onnx::tests:: path and selected zero tests; this command selects the actual window_controls/evaluation_controls cases"
+      }
+    }
+  ],
+  "first_failures": [
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-01/saved-reports-default-feature.execution.json",
+      "actual_exit": 101,
+      "passed": 12,
+      "failed": 1,
+      "cause": "New unresolved fixture incorrectly supplied an actual 32ms quiet frame, so planner legitimately resolved the weak edge",
+      "fix": "Only change unresolved fixture to all speech; use default policy in resolved fixture rather than an unnecessary 1ms minimum",
+      "production_fix_required": false
+    }
+  ],
+  "verification_corrections": [
+    {
+      "receipt": "target/media-sentence-boundary-foundation-20261024-02/ctc-original-evidence-compatibility.execution.json",
+      "actual_exit": 0,
+      "selected_tests": 0,
+      "counted_as_passed": false,
+      "cause": "Incorrect ctc_onnx::tests:: path; real modules are window_controls/evaluation_controls",
+      "corrected_receipt": "target/media-sentence-boundary-foundation-20261024-03/ctc-original-evidence.execution.json",
+      "corrected_selected_tests": 8,
+      "corrected_actual_exit": 0
+    }
+  ],
+  "sources": [
+    {
+      "path": "crates/linewise-media/src/ctc_evaluation.rs",
+      "sha256": "7d6d7c442f67a778f835fc40aefa02fe44a280d8ebbe6b64fbf5aa4de605e329"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "1b72ae7fa35679c7900f1df45e9389625a0009e073181642fc170067fbc9b45a"
+    },
+    {
+      "path": "crates/linewise-media/src/lib.rs",
+      "sha256": "4529863cfcc773abfdd924fa75c2f3da14f789994e94dc62208cc7e159f805b2"
+    },
+    {
+      "path": "crates/linewise-media/src/vad_observation.rs",
+      "sha256": "832709fe807320109fc5f237f8f3a3d5aa34b63c01a43ebe4e85c634a0ff16c0"
+    },
+    {
+      "path": "crates/linewise-media/src/vad_onnx.rs",
+      "sha256": "284cfd85364c411e8f29b8fd4a29ce4a51655ca0c02a8ca75c4cbfa018a432f0"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_evaluation_contract.rs",
+      "sha256": "6d72f361c424e0afd35a42881db9f46cbfeba7edb5ed6bd12fd44f41ab53a905"
+    },
+    {
+      "path": "crates/linewise-media/tests/vad_observation_contract.rs",
+      "sha256": "f41a2741f6e21adeb1930c697e71c18d992c1f053d6b249a974e5aec302247ff"
+    }
+  ],
+  "sources_unchanged_during_final_checks": true,
+  "compatibility": {
+    "old_review_recipe": "sentence-timing-review-v1",
+    "old_vad_recipe": "silero-onnx-16k-512-context64-state2x1x128-v1",
+    "strict_threshold": 0.5,
+    "old_strict_raw_and_capture_byte_equivalence_tested": true,
+    "old_refinement_serialized_range_equivalence_tested": true,
+    "old_complete_report_json_fields_unchanged": true,
+    "source_derived_decoder_identity": "New builds naturally change decoder_identity because its existing formula hashes all ctc_onnx.rs bytes; no old identity is forged or pinned, and saved old reports/receipts remain unchanged"
+  },
+  "raw_evidence": [
+    "target/media-sentence-boundary-foundation-20261024-01",
+    "target/media-sentence-boundary-foundation-20261024-02",
+    "target/media-sentence-boundary-foundation-20261024-03"
+  ],
+  "not_executed": [
+    "CTC or Silero neural inference",
+    "ORT initialization",
+    "new downloads",
+    "Bootstrap/App/GUI production routing or persistence",
+    "real sentence audio acceptance",
+    "new package or SDK build",
+    "merge into integration worktree"
+  ],
+  "remaining": [
+    "Versioned durable strategy/envelope and identity binding for report plus observation plus V2 policy/time mapping",
+    "Production call must finish and drop CTC session before the single Silero session",
+    "Actual official Silero inference and representative weak consonant/continuous-speech listening",
+    "No safe boundary remains unresolved or trusted exact local coarse evidence; no automatic invention of word timings"
+  ]
+}

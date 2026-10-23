@@ -12,6 +12,7 @@ pub mod ctc_pcm;
 pub mod process;
 pub mod runtime;
 pub mod speech;
+pub mod vad_observation;
 #[cfg(feature = "ctc-onnx")]
 pub mod vad_onnx;
 pub mod wav;

@@ -386,3 +386,136 @@ fn unpunctuated_tail_stays_in_preview_with_exact_saved_timing() {
     assert_eq!(review.sentences[0].start_ms, report.words[0].start_ms);
     assert_eq!(review.sentences[0].end_ms, report.words[1].end_ms);
 }
+
+fn observation_for(
+    report: &CompleteAlignmentEvaluation,
+) -> linewise_media::vad_observation::SileroObservation {
+    use linewise_media::vad_observation::*;
+    let samples = report.binding.pcm.output_samples_16k;
+    SileroObservation {
+        schema_version: 1,
+        recipe: OBSERVATION_RECIPE.into(),
+        inference_recipe: VAD_RECIPE.into(),
+        model_sha256: "1".repeat(64),
+        runtime_sha256: report.binding.runtime_sha256.clone(),
+        resampler_recipe: report.binding.resampler_recipe.clone(),
+        pcm: report.binding.pcm.clone(),
+        frames: (0..samples)
+            .step_by(512)
+            .map(|start| VadSampleFrame {
+                start_sample: start,
+                end_sample: (start + 512).min(samples),
+                speech_probability: if start == 0 { 0.1 } else { 0.9 },
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn shared_sentence_inputs_keep_the_exact_v1_projection_and_source_bytes() {
+    let mut report = report();
+    report.binding.sentences = vec![" A! B!".into()];
+    report.binding.sentences_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&report.binding.sentences).unwrap())
+    );
+    let before = serde_json::to_vec(&report).unwrap();
+    let inputs = report.sentence_timing_inputs().unwrap();
+    let old = linewise_core::sentence_timing_review::evaluate(
+        &inputs.sentences,
+        &inputs.words,
+        inputs.duration_ms,
+    )
+    .unwrap();
+    assert_eq!(
+        serde_json::to_vec(&old).unwrap(),
+        serde_json::to_vec(&report.sentence_review().unwrap()).unwrap()
+    );
+    assert_eq!(
+        inputs
+            .sentences
+            .iter()
+            .map(|sentence| sentence.text.as_str())
+            .collect::<String>(),
+        " A! B!"
+    );
+    assert_eq!(inputs.words.len(), 2);
+    assert_eq!(inputs.words[0].confidence, report.words[0].confidence);
+    assert_eq!(serde_json::to_vec(&report).unwrap(), before);
+}
+
+#[test]
+fn v2_plans_from_complete_low_score_evidence_without_a_strict_subtitle() {
+    use linewise_core::sentence_boundary_v2::{BoundaryBasisV2, BoundaryKindV2};
+    let report = report();
+    assert!(report.rejections[0].confidence.unwrap() < 0.5);
+    assert!(!report.sentence_review().unwrap().sentences[0].eligible_for_listening_confirmation);
+    let observation = observation_for(&report);
+    let before = serde_json::to_vec(&report).unwrap();
+    let observed_before = serde_json::to_vec(&observation).unwrap();
+    let plan = report
+        .sentence_boundaries_v2(&observation, &[], Default::default())
+        .unwrap();
+    assert_eq!(plan.units.len(), 1);
+    assert_eq!(plan.units[0].kind, BoundaryKindV2::Acoustic);
+    assert_eq!(
+        plan.units[0].start_basis,
+        Some(BoundaryBasisV2::ObservedQuiet)
+    );
+    assert_eq!(plan.units[0].low_word_indices, vec![0]);
+    assert!(plan.units[0].playback.is_some());
+    assert!(!plan.units[0].word_timing_verified);
+    assert_eq!(
+        plan.units[0].ctc_evidence.start_ms,
+        report.words[0].start_ms
+    );
+    assert_eq!(serde_json::to_vec(&report).unwrap(), before);
+    assert_eq!(serde_json::to_vec(&observation).unwrap(), observed_before);
+}
+
+#[test]
+fn v2_keeps_an_unresolved_weak_outer_edge_in_the_plan_without_a_course_claim() {
+    use linewise_core::sentence_boundary_v2::BoundaryKindV2;
+    let report = report();
+    let mut observation = observation_for(&report);
+    for frame in &mut observation.frames {
+        frame.speech_probability = 0.9;
+    }
+    let plan = report
+        .sentence_boundaries_v2(&observation, &[], Default::default())
+        .unwrap();
+    assert_eq!(plan.units[0].kind, BoundaryKindV2::Unresolved);
+    assert!(plan.units[0].playback.is_none());
+    assert_eq!(plan.units[0].low_word_indices, vec![0]);
+    assert!(!plan.units[0].word_timing_verified);
+}
+
+#[test]
+fn v2_rejects_unbound_vad_or_corrupt_ctc_instead_of_repairing_evidence() {
+    let report = report();
+    let mut observation = observation_for(&report);
+    observation.pcm.sha256 = "2".repeat(64);
+    assert_eq!(
+        report
+            .sentence_boundaries_v2(&observation, &[], Default::default())
+            .unwrap_err(),
+        EvaluationError::InvalidAcousticEvidence
+    );
+    observation = observation_for(&report);
+    observation.frames[1].start_sample += 1;
+    assert_eq!(
+        report
+            .sentence_boundaries_v2(&observation, &[], Default::default())
+            .unwrap_err(),
+        EvaluationError::InvalidAcousticEvidence
+    );
+    observation = observation_for(&report);
+    let mut changed = report.clone();
+    changed.words[0].original = "Other".into();
+    assert_eq!(
+        changed
+            .sentence_boundaries_v2(&observation, &[], Default::default())
+            .unwrap_err(),
+        EvaluationError::TargetCoverageMismatch
+    );
+}

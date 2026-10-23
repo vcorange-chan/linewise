@@ -1139,14 +1139,34 @@ struct AlignmentCallbacks<'a, 'capture> {
     capture: &'a mut EmissionCapture<'capture>,
     evaluation: Option<&'a mut EvaluationRun>,
 }
-struct EvaluationPcmSource {
+pub(crate) struct EvaluationPcmSource {
     file: File,
     info: crate::wav::WavInfo,
     sha256: String,
     bytes: u64,
 }
 impl EvaluationPcmSource {
-    fn open(path: &Path, cancel: &CtcCancellation) -> Result<Self> {
+    pub(crate) fn reader(&self) -> Result<crate::ctc_pcm::Pcm16kReader> {
+        crate::ctc_pcm::Pcm16kReader::from_file(self.file.try_clone()?).map_err(media_error)
+    }
+
+    pub(crate) fn binding(
+        &self,
+        output_samples_16k: u64,
+        emission_frames: u64,
+    ) -> EvaluationPcmBinding {
+        EvaluationPcmBinding {
+            sha256: self.sha256.clone(),
+            bytes: self.bytes,
+            sample_rate_hz: self.info.sample_rate_hz,
+            channels: self.info.channels,
+            frames: self.info.frames,
+            output_samples_16k,
+            emission_frames,
+        }
+    }
+
+    pub(crate) fn open(path: &Path, cancel: &CtcCancellation) -> Result<Self> {
         cancel.check()?;
         let mut file = File::open(path)?;
         let info = crate::wav::inspect_file(&mut file).map_err(media_error)?;
@@ -1162,7 +1182,7 @@ impl EvaluationPcmSource {
             bytes,
         })
     }
-    fn finish(
+    pub(crate) fn finish(
         mut self,
         output_samples_16k: u64,
         emission_frames: u64,
@@ -1175,15 +1195,7 @@ impl EvaluationPcmSource {
         {
             return invalid("ctc_onnx_evaluation_pcm_changed");
         }
-        Ok(EvaluationPcmBinding {
-            sha256: self.sha256,
-            bytes: self.bytes,
-            sample_rate_hz: self.info.sample_rate_hz,
-            channels: self.info.channels,
-            frames: self.info.frames,
-            output_samples_16k,
-            emission_frames,
-        })
+        Ok(self.binding(output_samples_16k, emission_frames))
     }
 }
 fn hash_pcm_handle(file: &mut File, cancel: Option<&CtcCancellation>) -> Result<String> {

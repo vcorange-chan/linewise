@@ -1,6 +1,7 @@
 //! Complete CTC word evidence for explicit review, never an accepted subtitle.
 //! Reading and validating a saved report needs no ORT feature, model, IO or queue.
 use crate::ctc;
+use linewise_core::sentence_timing_review::{ReviewSentence, ReviewWord};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
@@ -14,6 +15,7 @@ pub enum EvaluationError {
     TargetCoverageMismatch,
     InvalidEvidence,
     RejectionMismatch,
+    InvalidAcousticEvidence,
 }
 impl EvaluationError {
     pub fn code(self) -> &'static str {
@@ -23,6 +25,7 @@ impl EvaluationError {
             Self::TargetCoverageMismatch => "ctc_evaluation_target_coverage_mismatch",
             Self::InvalidEvidence => "ctc_evaluation_invalid_evidence",
             Self::RejectionMismatch => "ctc_evaluation_rejection_mismatch",
+            Self::InvalidAcousticEvidence => "ctc_evaluation_invalid_acoustic_evidence",
         }
     }
 }
@@ -153,22 +156,45 @@ fn text_plan(sentences: &[String]) -> Result<ctc::TextPlan> {
     .map_err(|_| EvaluationError::InvalidBinding)?;
     ctc::TextPlan::english(sentences, &vocabulary).map_err(|_| EvaluationError::InvalidBinding)
 }
-fn duration_ms(frames: u64, rate: u32) -> u64 {
+pub(crate) fn duration_ms(frames: u64, rate: u32) -> u64 {
     let value = frames * 1000;
     let rate = u64::from(rate);
     let (whole, remainder) = (value / rate, value % rate);
     whole + u64::from(remainder * 2 > rate || (remainder * 2 == rate && whole % 2 == 1))
 }
+/// Validated exact mapping, reusable by explicit read-only timing strategies.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SentenceTimingInputs {
+    pub sentences: Vec<ReviewSentence>,
+    pub words: Vec<ReviewWord>,
+    pub duration_ms: u64,
+}
+
+impl EvaluationPcmBinding {
+    pub fn validate(&self) -> Result<()> {
+        if !(8_000..=192_000).contains(&self.sample_rate_hz)
+            || !(1..=2).contains(&self.channels)
+            || self.frames == 0
+            || self.frames > u64::from(self.sample_rate_hz) * 14_400
+            || self.bytes < self.frames * u64::from(self.channels) * 2 + 44
+            || self.output_samples_16k
+                != (self.frames * ctc::SAMPLE_RATE).div_ceil(u64::from(self.sample_rate_hz))
+            || self.output_samples_16k < ctc::RECEPTIVE_SAMPLES
+            || self.emission_frames
+                != (self.output_samples_16k - ctc::RECEPTIVE_SAMPLES) / ctc::STRIDE_SAMPLES + 1
+            || !valid_hash(&self.sha256)
+        {
+            return Err(EvaluationError::InvalidBinding);
+        }
+        Ok(())
+    }
+}
+
 impl CompleteAlignmentEvaluation {
-    /// Read-only original-text projection for explicit sentence audition.
-    /// Validating a candidate never accepts its timing or upgrades word evidence.
-    pub fn sentence_review(
-        &self,
-    ) -> Result<linewise_core::sentence_timing_review::SentenceTimingReview> {
-        use linewise_core::{
-            offline_sentences::english_sentence_spans,
-            sentence_timing_review::{self, ReviewSentence, ReviewWord},
-        };
+    /// The one exact original-text/lexical mapping shared by V1 review and V2
+    /// acoustic planning. Low words are retained, never repaired or verified.
+    pub fn sentence_timing_inputs(&self) -> Result<SentenceTimingInputs> {
+        use linewise_core::offline_sentences::english_sentence_spans;
         self.validate()?;
         let mut source_ranges = Vec::new();
         let mut texts = Vec::new();
@@ -210,7 +236,7 @@ impl CompleteAlignmentEvaluation {
         if cursor != self.words.len() {
             return Err(EvaluationError::TargetCoverageMismatch);
         }
-        let words: Vec<_> = self
+        let words = self
             .words
             .iter()
             .map(|word| ReviewWord {
@@ -220,16 +246,53 @@ impl CompleteAlignmentEvaluation {
                 confidence: word.confidence,
             })
             .collect();
-        let review = sentence_timing_review::evaluate(
-            &inputs,
-            &words,
-            duration_ms(self.binding.pcm.frames, self.binding.pcm.sample_rate_hz),
+        Ok(SentenceTimingInputs {
+            sentences: inputs,
+            words,
+            duration_ms: duration_ms(self.binding.pcm.frames, self.binding.pcm.sample_rate_hz),
+        })
+    }
+
+    /// Read-only original-text projection for explicit sentence audition.
+    /// Validating a candidate never accepts its timing or upgrades word evidence.
+    pub fn sentence_review(
+        &self,
+    ) -> Result<linewise_core::sentence_timing_review::SentenceTimingReview> {
+        let inputs = self.sentence_timing_inputs()?;
+        let review = linewise_core::sentence_timing_review::evaluate(
+            &inputs.sentences,
+            &inputs.words,
+            inputs.duration_ms,
         )
         .map_err(|_| EvaluationError::InvalidEvidence)?;
         if review.historical_min_word_confidence != self.historical_min_word_confidence {
             return Err(EvaluationError::UnsupportedVersion);
         }
         Ok(review)
+    }
+
+    /// Plan only, independently of strict subtitle acceptance. All original CTC
+    /// words remain unchanged. No human confirmation or course is created.
+    /// Coarse evidence must already be verified by the trusted durable adapter.
+    pub fn sentence_boundaries_v2(
+        &self,
+        observation: &crate::vad_observation::SileroObservation,
+        coarse: &[linewise_core::sentence_boundary_v2::ReliableCoarseRange],
+        policy: linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2,
+    ) -> Result<linewise_core::sentence_boundary_v2::SentenceBoundaryPlanV2> {
+        let inputs = self.sentence_timing_inputs()?;
+        let frames = observation
+            .frames_v2(&self.binding.pcm)
+            .map_err(|_| EvaluationError::InvalidAcousticEvidence)?;
+        linewise_core::sentence_boundary_v2::plan(
+            &inputs.sentences,
+            &inputs.words,
+            &frames,
+            coarse,
+            inputs.duration_ms,
+            policy,
+        )
+        .map_err(|_| EvaluationError::InvalidAcousticEvidence)
     }
 
     /// Structural and internal-binding validation only. The durable owner must
@@ -247,16 +310,7 @@ impl CompleteAlignmentEvaluation {
                 .split('-')
                 .next()
                 .is_some_and(|tag| tag.eq_ignore_ascii_case("en"))
-            || !(8_000..=192_000).contains(&pcm.sample_rate_hz)
-            || !(1..=2).contains(&pcm.channels)
-            || pcm.frames == 0
-            || pcm.frames > u64::from(pcm.sample_rate_hz) * 14_400
-            || pcm.bytes < pcm.frames * u64::from(pcm.channels) * 2 + 44
-            || pcm.output_samples_16k
-                != (pcm.frames * ctc::SAMPLE_RATE).div_ceil(u64::from(pcm.sample_rate_hz))
-            || pcm.output_samples_16k < ctc::RECEPTIVE_SAMPLES
-            || pcm.emission_frames
-                != (pcm.output_samples_16k - ctc::RECEPTIVE_SAMPLES) / ctc::STRIDE_SAMPLES + 1
+            || pcm.validate().is_err()
             || ![
                 pcm.sha256.as_str(),
                 binding.sentences_sha256.as_str(),

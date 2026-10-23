@@ -3,9 +3,11 @@
 use crate::{
     alignment::AlignmentResponse,
     checksum::file_sha256,
-    ctc_onnx::{initialize_runtime, CtcCancellation, OnnxCtcError, Result},
+    ctc_evaluation::EvaluationPcmBinding,
+    ctc_onnx::{initialize_runtime, CtcCancellation, EvaluationPcmSource, OnnxCtcError, Result},
     ctc_pcm::Pcm16kReader,
     process::ProcessControl,
+    vad_observation::{SileroObservation, VadSampleFrame, OBSERVATION_RECIPE},
 };
 use linewise_core::{
     acoustic_boundary::{
@@ -25,7 +27,7 @@ use std::{
     sync::Arc,
 };
 
-pub const VAD_RECIPE: &str = "silero-onnx-16k-512-context64-state2x1x128-v1";
+pub use crate::vad_observation::VAD_RECIPE;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -130,11 +132,78 @@ pub fn refine_audio(
 ) -> Result<AcousticBoundaries> {
     cancel.check()?;
     config.policy.validate().map_err(OnnxCtcError::Invalid)?;
+    let observed = infer_samples(
+        runtime_library,
+        config,
+        || Pcm16kReader::open(audio).map_err(media_error),
+        cancel,
+    )?;
+    legacy_boundaries(
+        config,
+        subtitle,
+        observed.output_samples_16k,
+        &observed.frames,
+    )
+}
+
+/// Explicit complete observation for sentence-first planning. The caller must
+/// drop the completed CTC session before entry. No CTC work is run here.
+/// The expected PCM is a validated complete report's exact original binding.
+pub fn observe_audio(
+    runtime_library: &Path,
+    config: &SileroConfig,
+    audio: &Path,
+    expected_pcm: &EvaluationPcmBinding,
+    cancel: &CtcCancellation,
+) -> Result<SileroObservation> {
+    cancel.check()?;
+    expected_pcm
+        .validate()
+        .map_err(|_| OnnxCtcError::Invalid("silero_expected_pcm_invalid"))?;
+    let source = EvaluationPcmSource::open(audio, cancel)?;
+    let reader = source.reader()?;
+    if source.binding(reader.frames(), expected_pcm.emission_frames) != *expected_pcm {
+        return invalid("silero_observation_pcm_mismatch");
+    }
+    let observed = infer_samples(runtime_library, config, || Ok(reader), cancel)?;
+    let pcm = source.finish(observed.output_samples_16k, expected_pcm.emission_frames)?;
+    if pcm != *expected_pcm {
+        return invalid("silero_observation_pcm_mismatch");
+    }
+    let result = SileroObservation {
+        schema_version: 1,
+        recipe: OBSERVATION_RECIPE.into(),
+        inference_recipe: VAD_RECIPE.into(),
+        model_sha256: config.model_sha256.clone(),
+        runtime_sha256: observed.runtime_sha256,
+        resampler_recipe: crate::ctc_pcm::RESAMPLER_RECIPE_ID.into(),
+        pcm,
+        frames: observed.frames,
+    };
+    result.validate().map_err(OnnxCtcError::Invalid)?;
+    Ok(result)
+}
+
+struct SampleObservation {
+    output_samples_16k: u64,
+    runtime_sha256: String,
+    frames: Vec<VadSampleFrame>,
+}
+
+/// One Silero session/pass. The old and new adapters only project its unchanged
+/// actual sample intervals differently; zero-padded tail input stays excluded.
+fn infer_samples(
+    runtime_library: &Path,
+    config: &SileroConfig,
+    reader: impl FnOnce() -> Result<Pcm16kReader>,
+    cancel: &CtcCancellation,
+) -> Result<SampleObservation> {
+    cancel.check()?;
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
     if file_sha256(&config.model_path, &control).map_err(media_error)? != config.model_sha256 {
         return invalid("silero_model_identity_changed");
     }
-    initialize_runtime(runtime_library)?;
+    let runtime_sha256 = initialize_runtime(runtime_library)?;
     cancel.check()?;
     let mut session = Session::builder()
         .map_err(ort_error)?
@@ -156,7 +225,7 @@ pub fn refine_audio(
     {
         return invalid("silero_runtime_io_mismatch");
     }
-    let mut reader = Pcm16kReader::open(audio).map_err(media_error)?;
+    let mut reader = reader()?;
     let total = reader.frames();
     if total == 0 || total > 14_400 * 16_000 {
         return invalid("silero_audio_duration_unsupported");
@@ -216,9 +285,9 @@ pub fn refine_audio(
             context.copy_from_slice(&input[512..]);
             let sample_start = start + index as u64 * 512;
             let sample_end = sample_start + samples.len() as u64;
-            frames.push(VadFrame {
-                start_ms: sample_start / 16,
-                end_ms: sample_end.div_ceil(16),
+            frames.push(VadSampleFrame {
+                start_sample: sample_start,
+                end_sample: sample_end,
                 speech_probability: probability,
             });
             drop(outputs);
@@ -233,6 +302,28 @@ pub fn refine_audio(
     {
         return invalid("silero_model_identity_changed");
     }
+    Ok(SampleObservation {
+        output_samples_16k: total,
+        runtime_sha256,
+        frames,
+    })
+}
+
+fn legacy_boundaries(
+    config: &SileroConfig,
+    subtitle: &Subtitle,
+    total: u64,
+    samples: &[VadSampleFrame],
+) -> Result<AcousticBoundaries> {
+    // V1's original floor-start/ceil-end and ceil-total mapping stays unchanged.
+    let frames: Vec<_> = samples
+        .iter()
+        .map(|frame| VadFrame {
+            start_ms: frame.start_sample / 16,
+            end_ms: frame.end_sample.div_ceil(16),
+            speech_probability: frame.speech_probability,
+        })
+        .collect();
     let anchors = subtitle
         .cues
         .iter()
@@ -268,6 +359,141 @@ fn media_error(error: crate::MediaError) -> OnnxCtcError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_range_mapping_and_serialized_recipe_keep_v1_ceil_semantics() {
+        let samples = vec![
+            VadSampleFrame {
+                start_sample: 0,
+                end_sample: 512,
+                speech_probability: 0.1,
+            },
+            VadSampleFrame {
+                start_sample: 512,
+                end_sample: 1024,
+                speech_probability: 0.9,
+            },
+            VadSampleFrame {
+                start_sample: 1024,
+                end_sample: 1536,
+                speech_probability: 0.1,
+            },
+            VadSampleFrame {
+                start_sample: 1536,
+                end_sample: 1681,
+                speech_probability: 0.1,
+            },
+        ];
+        let config = SileroConfig {
+            model_path: "unused".into(),
+            model_sha256: "a".repeat(64),
+            policy: Default::default(),
+        };
+        let subtitle: Subtitle = serde_json::from_str(r#"{"lang":"en","cues":[{"id":0,"start_ms":20,"end_ms":80,"text":"Hello.","words":[{"start_ms":20,"end_ms":80,"text":"Hello","confidence":0.9}]}]}"#).unwrap();
+        // Written as the original pre-extraction expression, not a V2 projection.
+        let frames: Vec<_> = samples
+            .iter()
+            .map(|frame| VadFrame {
+                start_ms: frame.start_sample / 16,
+                end_ms: frame.end_sample.div_ceil(16),
+                speech_probability: frame.speech_probability,
+            })
+            .collect();
+        assert_eq!(frames.last().unwrap().end_ms, 106);
+        let expected = AcousticBoundaries {
+            recipe: format!("{VAD_RECIPE}:{}", acoustic_boundary::BOUNDARY_RECIPE),
+            model_sha256: config.model_sha256.clone(),
+            policy: config.policy,
+            sentences: acoustic_boundary::refine(
+                &[TimeRange {
+                    start_ms: 20,
+                    end_ms: 80,
+                }],
+                &frames,
+                1681_u64.div_ceil(16),
+                config.policy,
+            )
+            .unwrap(),
+        };
+        let actual = legacy_boundaries(&config, &subtitle, 1681, &samples).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&actual).unwrap(),
+            serde_json::to_vec(&expected).unwrap()
+        );
+        assert_eq!(
+            actual.recipe,
+            "silero-onnx-16k-512-context64-state2x1x128-v1:word-anchors-silero-quiet-neighbour-v1"
+        );
+    }
+
+    #[test]
+    fn pre_cancelled_explicit_observation_does_not_touch_pcm_model_or_runtime() {
+        let cancel = CtcCancellation::new();
+        cancel.cancel().unwrap();
+        let invalid_pcm = EvaluationPcmBinding {
+            sha256: "".into(),
+            bytes: 0,
+            sample_rate_hz: 0,
+            channels: 0,
+            frames: 0,
+            output_samples_16k: 0,
+            emission_frames: 0,
+        };
+        let result = observe_audio(
+            Path::new("missing-runtime"),
+            &SileroConfig {
+                model_path: "missing-model".into(),
+                model_sha256: "".into(),
+                policy: Default::default(),
+            },
+            Path::new("missing-audio"),
+            &invalid_pcm,
+            &cancel,
+        );
+        assert!(matches!(result, Err(OnnxCtcError::Cancelled)));
+    }
+
+    #[test]
+    fn wrong_actual_pcm_identity_is_rejected_before_any_model_or_runtime_access() {
+        let path = evidence_path();
+        let mut wav = b"RIFF".to_vec();
+        wav.extend_from_slice(&(36_u32 + 1680 * 2).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16_u32.to_le_bytes());
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&16_000_u32.to_le_bytes());
+        wav.extend_from_slice(&32_000_u32.to_le_bytes());
+        wav.extend_from_slice(&2_u16.to_le_bytes());
+        wav.extend_from_slice(&16_u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&(1680_u32 * 2).to_le_bytes());
+        wav.resize(44 + 1680 * 2, 0);
+        std::fs::write(&path, &wav).unwrap();
+        let expected = EvaluationPcmBinding {
+            sha256: "0".repeat(64),
+            bytes: wav.len() as u64,
+            sample_rate_hz: 16000,
+            channels: 1,
+            frames: 1680,
+            output_samples_16k: 1680,
+            emission_frames: 5,
+        };
+        let error = observe_audio(
+            Path::new("missing-runtime"),
+            &SileroConfig {
+                model_path: "missing-model".into(),
+                model_sha256: "a".repeat(64),
+                policy: Default::default(),
+            },
+            &path,
+            &expected,
+            &CtcCancellation::new(),
+        )
+        .unwrap_err();
+        assert_eq!(error.code(), "silero_observation_pcm_mismatch");
+        assert_eq!(std::fs::read(&path).unwrap(), wav);
+        std::fs::remove_file(path).unwrap();
+    }
     fn evidence_path() -> PathBuf {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/vad-contracts");
