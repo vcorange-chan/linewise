@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
+
 > 2026-10-24 新增管理需求：任务真删除源码已完成（SQLite/Rust161、Flutter49）；独立课程列表11项相关验证通过；课程真删除core/SQLite119、App/Runtime30、Flutter20及对应严格检查通过，原文件/其他课程保留，旧删除重放保护重新导入的新课。尚未构建本批安装包或验实际播放器文件释放；这几项及句首尾自动修整不因固定63/65统计而视作完成。见 validation/course-removal-storage-20261024-01.json、validation/course-removal-app-runtime-20261024-01.json、validation/course-removal-client-20261024-01.json 与 Productmanager/docs/课程列表与删除边界-20261024.md。
 
 > **2026-10-23 当前累计能力验收：63/65 = 96.9%。** GPU识别、旧课播放和真实待保存位置并行时，实际WM_CLOSE约1.28秒退出0；另一OS进程冷重开退出0、原11块/收条/派发不变、无自动推理，关闭#63。观察脚本旧阶段信号失败原样保留，独立业务/OS核验0；不把所有历史卡死归为同一原因。仍剩#21 TXT完整对齐、#33 TXT对齐播放。当前发布云基线59/65未改变，正常Windows候选0e998200已构建并核对实际组件，未安装/发布。见[关闭与重开收条](validation/windows-gpu-close-reopen-20261023-01.json)及[当前剩余两项](validation/releases/native-offline-current-20261022.md)。

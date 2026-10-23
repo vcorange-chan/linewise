@@ -1,5 +1,7 @@
 # Windows 原生离线接续 — 2026-10-23
 
+- **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
+
 - **2026-10-24 实际课程删除后补播放位置异步收尾，仍63/65。** 私有真实FFI/MediaKit两进程已证明课程/学习删除、raw/clean/视频副本消失、原文件/另一课保留、冷重开0请求；但工具原检查未拦一条本地save_playback残留，保留原始pass及缺口事实，不算最终通过。现修复删除前排空末次书签、确认未重导后精确清未发送本地意图、迟到设备回执按代次隔离；13删除+9播放事件共22唯一案例及3文件严格分析0。加强原生工具后待重编/实测，无正式数据/模型/安装。见validation/course-removal-bookmark-fence-20261024-01.json。
 
 - **2026-10-24 固定fd850965两端候选已构建并验包，仍63/65。** Windows ZIP/setup实际组件与摘要通过，GPU worker原字节复用；Android双ABI JNI补齐后标准APK、16KiB/原生字节/签名检查通过（开发证书）。首轮Android缺JNI的预检失败保留。两包尚未安装/发布，且不含随后已整合5c7665b的受管媒体清理及b197f26的ONNX匿名维度导入修复；不是课程删除最终验收包。新实际管理工具格式/严格分析均0，真实播放器释放与重开正在补验。见validation/client-management-packages-fd850965-20261024-01.json与validation/course-management-native-tool-20261024-01.json。
