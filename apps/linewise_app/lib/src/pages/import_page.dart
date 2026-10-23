@@ -127,6 +127,11 @@ class _ImportPageState extends State<ImportPage> {
               enabled: _language == 'en',
               child: const Text('本地英文划句，不翻译'),
             ),
+            DropdownMenuItem(
+              value: offlineEnglishSentenceBoundariesV2,
+              enabled: _language == 'en',
+              child: const Text('本地英文句级对齐（V2）'),
+            ),
           ],
           onChanged: !enabled
               ? null
@@ -139,11 +144,13 @@ class _ImportPageState extends State<ImportPage> {
                   }
                 }),
         ),
-        if (selected == offlineEnglishTextProcessing) ...[
+        if (isOfflineEnglishTextProcessing(selected)) ...[
           const SizedBox(height: 6),
           Text(
             _language == 'en'
-                ? '使用本地规则划句，保留原文，不清洗、不翻译。有音频和对齐模型时尝试对齐，否则保存为阅读稿。可用的完整对齐报告会保留供后续核对，不会自动采纳候选。'
+                ? selected == offlineEnglishSentenceBoundariesV2
+                      ? '保留原文原声，不清洗、不翻译。使用已配置的英文对齐与声学模型，按句处理；不可靠的内部分界保留为粗块，待对齐内容和完整原文仍可阅读。缺少音频或模型时保存为阅读稿，逐词时间不视为已核定。'
+                      : '使用本地规则划句，保留原文，不清洗、不翻译。有音频和对齐模型时尝试对齐，否则保存为阅读稿。可用的完整对齐报告会保留供后续核对，不会自动采纳候选。'
                 : '本地文稿划句仅支持英语，请切换原文语言或处理方式。',
           ),
         ],
@@ -165,10 +172,10 @@ class _ImportPageState extends State<ImportPage> {
         workspace?.ready == true && workspace?.busy == false && !_submitting;
     final offlineCourseText =
         _subtitle?.toLowerCase().endsWith('.txt') == true &&
-        _textProcessing == offlineEnglishTextProcessing;
+        isOfflineEnglishTextProcessing(_textProcessing);
     final offlineDocumentText =
         _document?.toLowerCase().endsWith('.txt') == true &&
-        _documentTextProcessing == offlineEnglishTextProcessing;
+        isOfflineEnglishTextProcessing(_documentTextProcessing);
     return WorkspacePage(
       title: '导入素材',
       children: [

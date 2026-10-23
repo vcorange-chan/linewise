@@ -919,6 +919,134 @@ void main() {
     skip: !Platform.isWindows,
   );
 
+  test('V2 TXT is explicit and journals both configured models and the exact shared policy', () async {
+    controller.preferences = {
+      'local_alignment_model_path': 'private/english.onnx',
+      'local_acoustic_model_path': 'private/silero.onnx',
+    };
+    await controller.importSubtitle(
+      'v2.txt',
+      'en',
+      audioPath: 'v2.mp4',
+      textProcessing: offlineEnglishSentenceBoundariesV2,
+    );
+    final intent = api.writes.single;
+    expect(
+      intent.payload['text_processing'],
+      offlineEnglishSentenceBoundariesV2,
+    );
+    final command = await processingCommand(intent);
+    expect(command.keys, ['offline_native_text_file']);
+    final config = command['offline_native_text_file']['config'] as Map;
+    expect(config['model_path'], 'private/english.onnx');
+    expect(config['acoustic'], {'model_path': 'private/silero.onnx'});
+    expect(config['evaluation'], {
+      'sentence_boundaries_v2': {
+        'policy': {
+          'preferred_margin_ms': 100,
+          'minimum_quiet_ms': 32,
+          'speech_threshold_milli': 500,
+        },
+      },
+    });
+    expect(controller.course, isNull);
+    expect(api.configurationCalls, 0);
+  }, skip: !Platform.isWindows);
+
+  test('V2 missing optional audio or model capability still reaches the shared reading-draft decision', () async {
+    for (final settings in [
+      <String, dynamic>{},
+      {'local_alignment_model_path': 'private/english.onnx'},
+    ]) {
+      controller.preferences = settings;
+      await controller.importSubtitle(
+        'reading-v2.txt',
+        'en',
+        textProcessing: offlineEnglishSentenceBoundariesV2,
+      );
+      final command = await processingCommand(api.writes.last);
+      final body = command['offline_native_text_file'] as Map;
+      expect(body['request']['audio_path'], isNull);
+      expect(
+        body['config']['model_path'],
+        settings['local_alignment_model_path'] ?? '',
+      );
+      expect((body['config'] as Map).containsKey('acoustic'), isFalse);
+      expect(body['config']['evaluation'], contains('sentence_boundaries_v2'));
+    }
+    expect(api.writes.length, 2);
+    expect(
+      controller.course,
+      isNull,
+      reason: 'The shell must not fabricate a reading/course before Rust returns one',
+    );
+  }, skip: !Platform.isWindows);
+
+  test('V2 cold retry keeps the saved payload despite current model and policy choices', () async {
+    controller.preferences = {
+      'local_alignment_model_path': 'original/ctc.onnx',
+      'local_acoustic_model_path': 'original/silero.onnx',
+    };
+    api.admissionFailure = StateError('Synthetic unknown admission response');
+    await controller.importSubtitle(
+      'original-v2.txt',
+      'en',
+      audioPath: 'original.wav',
+      textProcessing: offlineEnglishSentenceBoundariesV2,
+    );
+    final original = (await controller.outbox.pending()).single;
+    final bytes = jsonEncode(original.toJson());
+    final command = await processingCommand(original);
+    final reopenedApi = _Api();
+    final reopened = WorkspaceController(
+      api: reopenedApi,
+      root: root,
+      queueProcessing: true,
+      outbox: RequestOutbox(
+        Directory('${root.path}/outbox'),
+        newId: () => throw StateError('Retry must keep its UUID'),
+      ),
+    );
+    try {
+      reopened.preferences = {
+        'local_alignment_model_path': 'different/ctc.onnx',
+        'local_acoustic_model_path': 'different/silero.onnx',
+      };
+      await reopened.retry((await reopened.outbox.pending()).single);
+      expect(jsonEncode(reopenedApi.writes.single.toJson()), bytes);
+      expect(await processingCommand(reopenedApi.writes.single), command);
+      expect(await reopened.outbox.pending(), isEmpty);
+    } finally {
+      reopened.dispose();
+    }
+  }, skip: !Platform.isWindows);
+
+  test(
+    'V2 marker cannot silently route a saved V1 or missing evaluation as V2',
+    () async {
+      for (final evaluation in [
+        null,
+        'complete_words_v1',
+        <String, dynamic>{},
+      ]) {
+        final request = PendingWrite('original-v2', 'queue_import', {
+          'format': 'txt',
+          'source_path': 'original.txt',
+          'language': 'en',
+          'text_processing': offlineEnglishSentenceBoundariesV2,
+          'native_alignment_config': {
+            'model_path': 'model.onnx',
+            'evaluation': evaluation,
+          },
+        }, 123);
+        final before = jsonEncode(request.toJson());
+        await expectLater(processingCommand(request), throwsFormatException);
+        expect(jsonEncode(request.toJson()), before);
+      }
+      expect(api.writes, isEmpty);
+    },
+  );
+
   test('unknown TXT modes and incomplete explicit offline payloads cannot select an API route', () async {
     for (final payload in [
       {

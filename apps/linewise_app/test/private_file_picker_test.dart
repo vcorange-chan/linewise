@@ -546,9 +546,14 @@ void main() {
     },
   );
 
-  for (final documentOnly in [false, true]) {
+  for (final (documentOnly, processingMode) in [
+    (false, offlineEnglishTextProcessing),
+    (true, offlineEnglishTextProcessing),
+    (false, offlineEnglishSentenceBoundariesV2),
+    (true, offlineEnglishSentenceBoundariesV2),
+  ]) {
     testWidgets(
-      'Windows TXT ${documentOnly ? 'document-only' : 'paired-media'} choice is explicit and stays local when changing language',
+      'Windows TXT $processingMode ${documentOnly ? 'document-only' : 'paired-media'} choice is explicit and stays local when changing language',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
         workspace.dispose();
@@ -605,10 +610,17 @@ void main() {
           );
           expect(controller.submissions, isEmpty);
           tester.widget<DropdownButtonFormField<String>>(mode).onChanged!(
-            offlineEnglishTextProcessing,
+            processingMode,
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('否则保存为阅读稿'), findsOneWidget);
+          expect(
+            find.textContaining(
+              processingMode == offlineEnglishTextProcessing
+                  ? '否则保存为阅读稿'
+                  : '缺少音频或模型时保存为阅读稿',
+            ),
+            findsOneWidget,
+          );
           expect(controller.submissions, isEmpty);
 
           final language = find.byKey(const ValueKey('import-language'));
@@ -634,7 +646,7 @@ void main() {
           await tester.tap(submit);
           await tester.pumpAndSettle();
           final sent = controller.submissions.single;
-          expect(sent['text_processing'], offlineEnglishTextProcessing);
+          expect(sent['text_processing'], processingMode);
           expect(sent['language'], 'en');
           expect(sent['path'], endsWith('-lesson.txt'));
           expect(

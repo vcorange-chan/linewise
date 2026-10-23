@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import 'ui.dart';
+import 'source_coverage_view.dart';
 
 /// A shared view of the saved library, independent of processing task history.
 class CourseLibrary extends StatelessWidget {
@@ -31,9 +32,15 @@ class CourseLibrary extends StatelessWidget {
             : Icons.library_books,
       ),
       title: Text(item['display_name'] as String? ?? '未命名课程'),
-      subtitle: Text(
-        '${item['language']} · ${item['sentence_count']} 句'
-        '${item['reading_only'] == true ? ' · 阅读稿，未提供音频时间轴' : ''}',
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${item['language']} · ${item['sentence_count']} 句'
+            '${item['reading_only'] == true ? ' · 阅读稿，未提供音频时间轴' : ''}',
+          ),
+          SourceCoverageView(course: item),
+        ],
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

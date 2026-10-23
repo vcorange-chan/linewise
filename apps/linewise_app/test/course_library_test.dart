@@ -235,6 +235,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'V2 saved library shows source sentence coverage and coarse pending distinctions',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      workspace.library = [
+        {
+          ..._summary('saved'),
+          'source_coverage': {
+            'source_reading_id': 'complete-original',
+            'source_sentence_count': 7,
+            'playable_source_sentence_count': 3,
+            'playable_unit_count': 1,
+            'coarse_unit_count': 1,
+            'complete_source_coverage': false,
+            'word_timing_verified': false,
+          },
+        },
+      ];
+      await page(tester);
+      expect(find.textContaining('3/7句可播放'), findsOneWidget);
+      expect(find.textContaining('1/7'), findsNothing);
+      expect(find.textContaining('粗块'), findsOneWidget);
+      expect(find.textContaining('部分内容待对齐'), findsOneWidget);
+      expect(find.textContaining('逐词时间未核定'), findsOneWidget);
+      expect(api.queries, isEmpty);
+      expect(api.writes, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('course groups and long names fit the 320px shell', (
     tester,
   ) async {

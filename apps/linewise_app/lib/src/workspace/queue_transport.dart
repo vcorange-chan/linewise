@@ -3,6 +3,12 @@ import 'dart:io';
 import 'outbox.dart';
 
 const offlineEnglishTextProcessing = 'offline_english_sentences_v1';
+const offlineEnglishSentenceBoundariesV2 =
+    'offline_english_sentence_boundaries_v2';
+
+bool isOfflineEnglishTextProcessing(String? value) =>
+    value == offlineEnglishTextProcessing ||
+    value == offlineEnglishSentenceBoundariesV2;
 
 /// Typed JSON transport only. Lifecycle, FIFO, cancellation, provider identity
 /// and permission to resume are decided by shared Rust.
@@ -49,8 +55,18 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
                 ? 'native_text_file'
                 : 'text_file';
           case offlineEnglishTextProcessing:
+          case offlineEnglishSentenceBoundariesV2:
             if (payload['native_alignment_config'] is! Map) {
               throw const FormatException('本地英文文稿缺少已保存的对齐配置。');
+            }
+            if (payload['text_processing'] ==
+                offlineEnglishSentenceBoundariesV2) {
+              final evaluation =
+                  (payload['native_alignment_config'] as Map)['evaluation'];
+              if (evaluation is! Map ||
+                  evaluation['sentence_boundaries_v2'] is! Map) {
+                throw const FormatException('本地英文句级对齐缺少已保存的处理配置。');
+              }
             }
             command = 'offline_native_text_file';
           default:

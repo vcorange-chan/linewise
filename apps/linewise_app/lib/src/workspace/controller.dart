@@ -1154,7 +1154,9 @@ class WorkspaceController extends ChangeNotifier {
     String? textProcessing,
   }) async {
     await run(() async {
-      final offlineText = textProcessing == offlineEnglishTextProcessing;
+      final offlineText = isOfflineEnglishTextProcessing(textProcessing);
+      final sentenceBoundariesV2 =
+          textProcessing == offlineEnglishSentenceBoundariesV2;
       if (textProcessing != null &&
           (!offlineText ||
               !Platform.isWindows ||
@@ -1189,7 +1191,7 @@ class WorkspaceController extends ChangeNotifier {
           },
           if (path.toLowerCase().endsWith('.txt')) ...{
             'audio_path': audioPath,
-            if (offlineText) 'text_processing': offlineEnglishTextProcessing,
+            if (offlineText) 'text_processing': textProcessing,
             if (offlineText ||
                 ((Platform.isAndroid || Platform.isWindows) &&
                     audioPath != null &&
@@ -1198,7 +1200,18 @@ class WorkspaceController extends ChangeNotifier {
               'native_alignment_config': {
                 'model_path': localAlignmentModelPath,
                 'job_root': '${root.path}/alignment',
-                if (offlineText) 'evaluation': 'complete_words_v1',
+                if (sentenceBoundariesV2)
+                  'evaluation': {
+                    'sentence_boundaries_v2': {
+                      'policy': {
+                        'preferred_margin_ms': 100,
+                        'minimum_quiet_ms': 32,
+                        'speech_threshold_milli': 500,
+                      },
+                    },
+                  }
+                else if (offlineText)
+                  'evaluation': 'complete_words_v1',
                 if (localAcousticModelPath.isNotEmpty)
                   'acoustic': {'model_path': localAcousticModelPath},
                 if (Platform.isWindows)
