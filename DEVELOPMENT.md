@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-23 只读CTC句界候选已接双传输和GUI，仍63/65。** media复用TextPlan把完整真实词映射到core本地句范围；core纯规则保首末实际时间、内部低词与边界疑点，0.5不变，所有已采纳/已试听标志固定false。queue_alignment_review直接读独立NativeStageRepo，不等App业务锁；FFI/headless共用同一schema。Windows原生TXT进度卡可主动查看，320px长列表/失败重读不写outbox、不改课程播放；新显式offline选择同时保存CompleteWordsV1，旧pending/default不升级。86唯一案例与core/media/bootstrap/headless严格检查通过，实际headless空库只读及坏请求返回0；删源/模型/输出后同报告/原件/收条/派发不变。缩写fixture首败和Flutter假异步工具中断保留。未新模型/包/人审；尚无候选音频试听、确认持久化或派生课。见validation/sentence-timing-review-query-20261023-01.json。
+
+
 - **2026-10-23 显式Windows英文TXT离线入口已接通，累计仍63/65。** App复用core本地原文范围、整句保存和既有原生对齐；新OfflineNativeTextFile使用单一本地recipe贯穿受理/文件封存/执行/收条，不受文字registry切换影响。Flutter配套素材与仅文稿入口各自显式选择，不翻译、不清洗；默认payload/旧收条字节不改。缺音频/模型及已保存已知失败保全文阅读稿，未知/取消/存储错误不伪造成功；不同指纹旧阅读稿不覆盖。135唯一案例与App/bootstrap/headless严格检查通过；实际无服务配置headless首次/冷重开0，删除外部原文后同UUID友好与共用queue入口复用同稿，原生运行提示正确。PowerShell输出收集首败、picker测试helper首败/风格问题保留。未模型/API/新包/人工签收；#21/#33仍开放。见validation/offline-english-txt-entry-20261023-01.json。
 
 

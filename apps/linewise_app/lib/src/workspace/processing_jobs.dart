@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import 'controller.dart';
+import 'alignment_review.dart';
 import 'media_configuration_failure.dart';
 import 'ui.dart';
 
@@ -65,9 +68,8 @@ class _JobProgress extends StatelessWidget {
       'restoring' => '正在恢复任务 · $stage',
       'cancelling' => '正在停止任务 · $stage',
       'queued' => '等待开始处理',
-      'completed' => job['completion_notice'] is Map
-          ? '课程已保存，部分处理未完成'
-          : '处理完成，结果已保存',
+      'completed' =>
+        job['completion_notice'] is Map ? '课程已保存，部分处理未完成' : '处理完成，结果已保存',
       'cancelled' => '任务已停止 · $stage',
       'interrupted' => '任务已中断 · $stage',
       'awaiting_retry' => '等待继续 · $stage',
@@ -215,6 +217,20 @@ class ProcessingJobsPanel extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 8,
                   children: [
+                    if (Platform.isWindows &&
+                        job['operation'] == 'text_file' &&
+                        job['requires_native_runtime'] == true)
+                      OutlinedButton(
+                        key: ValueKey('alignment-review-${job['request_id']}'),
+                        onPressed: workspace.ready && !workspace.closing
+                            ? () => showAlignmentReview(
+                                context,
+                                workspace,
+                                job['request_id'] as String,
+                              )
+                            : null,
+                        child: const Text('查看对齐候选'),
+                      ),
                     if ((job['allowed_actions'] as List? ?? []).contains(
                       'rename',
                     ))

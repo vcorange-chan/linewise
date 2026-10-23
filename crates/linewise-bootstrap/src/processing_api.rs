@@ -17,6 +17,8 @@ enum QueueCommand {
         #[serde(default)]
         display_name: Option<String>,
     },
+    #[serde(rename = "queue_alignment_review")]
+    AlignmentReview { request_id: String },
     #[serde(rename = "queue_snapshot")]
     Snapshot {},
     #[serde(rename = "queue_rename")]
@@ -112,6 +114,9 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
                 display_name.as_deref(),
             )?,
         )?),
+        QueueCommand::AlignmentReview { request_id } => {
+            serde_json::to_value(handle.alignment_review(&request_id)?)
+        }
         QueueCommand::Rename {
             request_id,
             display_name,

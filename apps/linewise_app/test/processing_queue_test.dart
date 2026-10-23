@@ -831,6 +831,7 @@ void main() {
       expect(body['config'], {
         'model_path': path == 'without-model.txt' ? '' : 'private/english.onnx',
         'job_root': '${root.path}/alignment',
+        'evaluation': 'complete_words_v1',
         'decode': {
           'ffmpeg': 'installed/ffmpeg.exe',
           'ffprobe': 'installed/ffprobe.exe',
@@ -851,6 +852,19 @@ void main() {
       (await processingCommand(api.writes.last))['text_file']['config'],
       isNull,
     );
+    controller.preferences['local_alignment_model_path'] = 'legacy/model.onnx';
+    await controller.importSubtitle(
+      'default-with-model.txt',
+      'en',
+      audioPath: 'course.wav',
+    );
+    final legacy = await processingCommand(api.writes.last);
+    expect(legacy.keys, ['native_text_file']);
+    expect(
+      (legacy['native_text_file']['config'] as Map).containsKey('evaluation'),
+      isFalse,
+    );
+    expect(api.writes.last.payload.containsKey('text_processing'), isFalse);
   }, skip: !Platform.isWindows);
 
   test(

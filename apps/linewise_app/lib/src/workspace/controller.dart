@@ -537,6 +537,20 @@ class WorkspaceController extends ChangeNotifier {
     return _calls.run(() => _processingAction(job, action, displayName));
   }
 
+  /// Saved evidence only. This read never submits/resumes a job or journals a write.
+  Future<Map<String, dynamic>> readAlignmentReview(String requestId) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    final value = await _query({
+      'queue_alignment_review': {'request_id': requestId},
+    });
+    if (value is! Map ||
+        value['request_id'] != requestId ||
+        !const {'available', 'not_available'}.contains(value['status'])) {
+      throw const FormatException('Invalid saved alignment review response');
+    }
+    return Map<String, dynamic>.from(value);
+  }
+
   Future<void> _processingAction(
     Map<String, dynamic> job,
     String action,
@@ -786,6 +800,7 @@ class WorkspaceController extends ChangeNotifier {
             'native_alignment_config': {
               'model_path': localAlignmentModelPath,
               'job_root': '${root.path}/alignment',
+              if (offlineText) 'evaluation': 'complete_words_v1',
               if (localAcousticModelPath.isNotEmpty)
                 'acoustic': {'model_path': localAcousticModelPath},
               if (Platform.isWindows)

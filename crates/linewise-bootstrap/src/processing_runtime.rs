@@ -9,7 +9,7 @@ use futures::{
 };
 use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
 use linewise_core::{
-    ports::ProcessingQueueRepo,
+    ports::{NativeStageRepo, ProcessingQueueRepo},
     processing_queue::{
         ProcessingAction, ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease,
     },
@@ -94,6 +94,7 @@ struct SharedState {
     shutdown: Arc<AtomicBool>,
     app: Arc<AsyncMutex<App>>,
     repo: Arc<dyn ProcessingQueueRepo>,
+    native_stages: Arc<dyn NativeStageRepo>,
     cancellation: linewise_app::cancellation::CancellationToken,
     events: Arc<EventLog>,
     playback: PlaybackReader,
@@ -205,6 +206,7 @@ impl ProcessingRuntime {
             dictation: Default::default(),
             shutdown,
             repo: app.processing_queue_repo(),
+            native_stages: app.native_stage_repo(),
             cancellation: app.cancellation_token(),
             events: app.event_log(),
             playback: app.playback_reader(),
@@ -575,6 +577,14 @@ impl ProcessingHandle {
             .repo
             .get(key)
             .map_err(|_| "queue job unavailable".into())
+    }
+    /// Reads immutable evidence through the store, without waiting for App's
+    /// processing mutex or constructing any native/provider execution object.
+    pub fn alignment_review(
+        &self,
+        request_id: &str,
+    ) -> Result<crate::native_alignment_report::SavedAlignmentReview, String> {
+        crate::native_alignment_report::saved_review(self.shared.native_stages.as_ref(), request_id)
     }
     pub fn enqueue(
         &self,

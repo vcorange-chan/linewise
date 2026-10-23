@@ -571,6 +571,44 @@ impl RawProvider for PrepareResponses {
     }
 }
 type SavedNativePrepareEvidence = (Vec<(String, Vec<u8>)>, Vec<Vec<u8>>);
+type ReviewQueryEvidence = Vec<(&'static str, Vec<Vec<u8>>)>;
+fn saved_review_query_evidence(db: &std::path::Path) -> ReviewQueryEvidence {
+    let connection = rusqlite::Connection::open(db).unwrap();
+    [
+        ("raw", "SELECT bytes FROM raw_responses ORDER BY hash"),
+        ("raw_hashes", "SELECT CAST(hash AS BLOB) FROM raw_responses ORDER BY hash"),
+        ("native_records", "SELECT record FROM native_stages ORDER BY request_id,stage_id,attempt"),
+        ("native_hashes", "SELECT CAST(record_hash AS BLOB) FROM native_stages ORDER BY request_id,stage_id,attempt"),
+        ("native_raw", "SELECT raw FROM native_stages WHERE raw IS NOT NULL ORDER BY request_id,stage_id,attempt"),
+        ("native_raw_hashes", "SELECT CAST(raw_hash AS BLOB) FROM native_stages WHERE raw_hash IS NOT NULL ORDER BY request_id,stage_id,attempt"),
+        ("alignment_bindings", "SELECT binding FROM native_alignment_models WHERE binding IS NOT NULL ORDER BY request_id"),
+        ("checkpoints", "SELECT CAST(json AS BLOB) FROM checkpoints ORDER BY task_id,ordinal"),
+        ("dispatch", "SELECT CAST(task_id || ':' || request_hash AS BLOB) FROM task_dispatch ORDER BY task_id"),
+        ("audit", "SELECT CAST(json AS BLOB) FROM dispatch_attempt_audit ORDER BY task_id,ordinal"),
+        ("processing_results", "SELECT result FROM processing_commands WHERE result IS NOT NULL ORDER BY request_id"),
+        ("file_results", "SELECT result FROM file_commands WHERE result IS NOT NULL ORDER BY request_id"),
+        ("job_commands", "SELECT command FROM processing_jobs ORDER BY enqueue_seq"),
+        ("job_results", "SELECT result FROM processing_jobs WHERE result IS NOT NULL ORDER BY enqueue_seq"),
+        ("materials", "SELECT CAST(json AS BLOB) FROM materials ORDER BY material_id"),
+        ("reading_drafts", "SELECT CAST(json AS BLOB) FROM reading_drafts ORDER BY material_id"),
+    ].into_iter().map(|(name, sql)| {
+        let mut query = connection.prepare(sql).unwrap();
+        let rows = query.query_map([], |row| row.get(0)).unwrap();
+        (name, rows.map(Result::unwrap).collect())
+    }).collect()
+}
+fn alignment_review_query(
+    handle: &linewise_bootstrap::processing_runtime::ProcessingHandle,
+    id: &str,
+) -> serde_json::Value {
+    let json = serde_json::json!({"queue_alignment_review":{"request_id":id}}).to_string();
+    serde_json::from_str(
+        &linewise_bootstrap::processing_api::command(handle, &json)
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap()
+}
 fn saved_native_prepare_evidence(db: &std::path::Path) -> SavedNativePrepareEvidence {
     let connection = rusqlite::Connection::open(db).unwrap();
     let mut raw = connection
@@ -976,6 +1014,15 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
             "legacy strict-only artifact must not trigger a report inference"
         );
     }
+    let review_before = saved_review_query_evidence(&db);
+    assert_eq!(
+        alignment_review_query(&handle, &id),
+        serde_json::json!({
+            "request_id":id,"status":"not_available","report_sha256":null,
+            "pcm_sha256":null,"sentences_sha256":null,"review":null
+        })
+    );
+    assert_eq!(saved_review_query_evidence(&db), review_before);
     assert_eq!(native.align.load(Ordering::SeqCst), 1);
     assert_eq!(native.decode.load(Ordering::SeqCst), 1);
     assert_eq!(segments.load(Ordering::SeqCst), 1);
@@ -1496,6 +1543,48 @@ fn complete_evaluation_is_bound_and_saved_without_adopting_failed_strict_timing(
     );
     drop(app);
     let db = fixture.root.join("state.sqlite");
+    let query_before = saved_review_query_evidence(&db);
+    let job_before = linewise_bootstrap::processing_api::command(
+        &handle,
+        &serde_json::json!({"queue_get":{"request_id":id}}).to_string(),
+    )
+    .unwrap()
+    .unwrap();
+    let review = alignment_review_query(&handle, id);
+    assert_eq!(review["request_id"], id);
+    assert_eq!(review["status"], "available");
+    assert_eq!(review["report_sha256"], saved.report_sha256);
+    assert_eq!(review["pcm_sha256"], saved.report.binding.pcm.sha256);
+    assert_eq!(
+        review["sentences_sha256"],
+        saved.report.binding.sentences_sha256
+    );
+    assert_eq!(review["review"]["word_count"], 2);
+    assert_eq!(review["review"]["low_word_count"], 1);
+    assert_eq!(
+        review["review"]["recipe"],
+        linewise_core::sentence_timing_review::REVIEW_RECIPE
+    );
+    assert_eq!(review["review"]["sentences"].as_array().unwrap().len(), 1);
+    assert!(review["review"]["sentences"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|candidate| candidate["production_accepted"] == false
+            && candidate["human_listening_performed"] == false));
+    assert_eq!(saved_review_query_evidence(&db), query_before);
+    let job_after = linewise_bootstrap::processing_api::command(
+        &handle,
+        &serde_json::json!({"queue_get":{"request_id":id}}).to_string(),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(job_after, job_before);
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&job_after).unwrap()["requires_native_runtime"]
+            .as_bool()
+            .unwrap()
+    );
     let connection = rusqlite::Connection::open(&db).unwrap();
     assert_eq!(
         connection
@@ -1557,6 +1646,10 @@ fn complete_evaluation_query_and_replay_survive_cold_reopen_without_originals_or
     let saved_bytes = serde_json::to_vec(&saved).unwrap();
     drop(app);
     let db = fixture.root.join("state.sqlite");
+    let readonly_before = saved_review_query_evidence(&db);
+    let original_review = alignment_review_query(&handle, id);
+    assert_eq!(original_review["status"], "available");
+    assert_eq!(saved_review_query_evidence(&db), readonly_before);
     let before = saved_native_prepare_evidence(&db);
     fixture.runtime.shutdown().unwrap();
     drop(handle);
@@ -1585,6 +1678,8 @@ fn complete_evaluation_query_and_replay_survive_cold_reopen_without_originals_or
             .unwrap();
     assert_eq!(serde_json::to_vec(&restored).unwrap(), saved_bytes);
     drop(app);
+    assert_eq!(alignment_review_query(&handle, id), original_review);
+    assert_eq!(saved_review_query_evidence(&db), readonly_before);
     assert_eq!(
         handle
             .enqueue(fixture.command, 200, &ProcessControl::default())
@@ -1607,9 +1702,132 @@ fn complete_evaluation_query_and_replay_survive_cold_reopen_without_originals_or
             .unwrap()
             .unwrap();
     assert_eq!(serde_json::to_vec(&without_cache).unwrap(), saved_bytes);
+    assert_eq!(alignment_review_query(&handle, id), original_review);
+    assert_eq!(saved_review_query_evidence(&db), readonly_before);
     assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
     assert_eq!(saved_native_prepare_evidence(&db), before);
     runtime.shutdown().unwrap();
+}
+
+#[test]
+fn alignment_review_query_is_read_only_validated_and_independent_of_the_app_lock() {
+    let id = "019a0000-0000-7000-8000-000000001862";
+    let mut fixture = evaluation_fixture(id);
+    let handle = fixture.runtime.handle();
+    handle
+        .enqueue(fixture.command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed);
+    let db = fixture.root.join("state.sqlite");
+    let before = saved_review_query_evidence(&db);
+    let available = alignment_review_query(&handle, id);
+    assert_eq!(available["status"], "available");
+    let absent = "019a0000-0000-7000-8000-000000001869";
+    assert!(handle.get(absent).unwrap().is_none());
+    assert_eq!(
+        alignment_review_query(&handle, absent),
+        serde_json::json!({
+            "request_id":absent,"status":"not_available","report_sha256":null,
+            "pcm_sha256":null,"sentences_sha256":null,"review":null
+        })
+    );
+    assert!(handle.get(absent).unwrap().is_none());
+    for malformed in [
+        serde_json::json!({"queue_alignment_review":{}}),
+        serde_json::json!({"queue_alignment_review":{"request_id":"not-a-uuid"}}),
+        serde_json::json!({"queue_alignment_review":{"request_id":id,"accept":true}}),
+        serde_json::json!({"queue_alignment_review":{"request_id":[id]}}),
+        serde_json::json!({"queue_alignment_review":[]}),
+        serde_json::json!({"queue_alignment_review_unknown":{"request_id":id}}),
+        serde_json::json!({"queue_alignment_review":{"request_id":id},"queue_get":{"request_id":id}}),
+    ] {
+        assert!(
+            linewise_bootstrap::processing_api::command(&handle, &malformed.to_string()).is_err(),
+            "{malformed}"
+        );
+    }
+    assert!(linewise_bootstrap::processing_api::command(&handle, "{bad JSON").is_err());
+    assert_eq!(saved_review_query_evidence(&db), before);
+
+    // A faulty implementation must not hang this test while waiting for App:
+    // always drop its lock before joining the controlled query thread.
+    let app_owner = handle.app();
+    let held_app = futures::executor::block_on(app_owner.lock());
+    let reader_handle = handle.clone();
+    let request = serde_json::json!({"queue_alignment_review":{"request_id":id}}).to_string();
+    let (sent, received) = std::sync::mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let result = linewise_bootstrap::processing_api::command(&reader_handle, &request);
+        let _ = sent.send(());
+        result
+    });
+    let returned_while_locked = received
+        .recv_timeout(std::time::Duration::from_secs(2))
+        .is_ok();
+    drop(held_app);
+    let result = reader.join().unwrap().unwrap().unwrap();
+    assert!(
+        returned_while_locked,
+        "saved review must not wait for an unrelated App call"
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&result).unwrap(),
+        available
+    );
+    assert_eq!(saved_review_query_evidence(&db), before);
+
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let stages = app.native_stage_repo();
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(stages.as_ref(), id)
+        .unwrap()
+        .unwrap();
+    drop(app);
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    let original_hash: String = connection.query_row(
+        "SELECT record_hash FROM native_stages WHERE request_id=?1 AND stage_id=?2 AND attempt=?3",
+        rusqlite::params![id, saved.key.stage_id, saved.key.attempt], |row| row.get(0),
+    ).unwrap();
+    let corrupt_hash = content_hash(b"controlled corrupt native record checksum");
+    assert_eq!(connection.execute(
+        "UPDATE native_stages SET record_hash=?1 WHERE request_id=?2 AND stage_id=?3 AND attempt=?4",
+        rusqlite::params![corrupt_hash, id, saved.key.stage_id, saved.key.attempt],
+    ).unwrap(), 1);
+    assert!(
+        linewise_bootstrap::processing_api::command(
+            &handle,
+            &serde_json::json!({"queue_alignment_review":{"request_id":id}}).to_string()
+        )
+        .is_err(),
+        "corrupt saved identity is an error, never absent evidence or a repair request"
+    );
+    let mut controlled_corruption = before.clone();
+    let hashes = &mut controlled_corruption
+        .iter_mut()
+        .find(|(name, _)| *name == "native_hashes")
+        .unwrap()
+        .1;
+    let changed = hashes
+        .iter_mut()
+        .find(|hash| hash.as_slice() == original_hash.as_bytes())
+        .unwrap();
+    *changed = corrupt_hash.as_bytes().to_vec();
+    assert_eq!(
+        saved_review_query_evidence(&db),
+        controlled_corruption,
+        "the read endpoint must not heal the fixture or mutate old results"
+    );
+    // Explicit fixture restoration, never production error recovery.
+    assert_eq!(connection.execute(
+        "UPDATE native_stages SET record_hash=?1 WHERE request_id=?2 AND stage_id=?3 AND attempt=?4",
+        rusqlite::params![original_hash, id, saved.key.stage_id, saved.key.attempt],
+    ).unwrap(), 1);
+    assert_eq!(saved_review_query_evidence(&db), before);
+    assert_eq!(alignment_review_query(&handle, id), available);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.segments.load(Ordering::SeqCst), 1);
+    fixture.runtime.shutdown().unwrap();
 }
 
 #[test]

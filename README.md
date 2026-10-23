@@ -19,7 +19,7 @@ Windows/Android 极客测试版 78c4d861 已发布，安装附件统一使用 Li
 
 本机 whisper.cpp、Rust CTC／ONNX 和原生 TXT 对齐属于下一版独立整合工作，尚未安装为当前客户端；独立树使用 schema20，不能据源码合并外推模型、整包或设备验收通过。历史 Windows Python Whisper／`.pt`、Android 本机识别及模型导入证据继续保留在进度与验证记录中，不作为当前云用户的安装前提，也不等于新原生路线已经通过。接续边界见 [开发记录](DEVELOPMENT.md)。
 
-新原生 TXT 对齐使用 headless `process_native_text_file`，或共用 `workspace_command → queue_submit.native_text_file`；Flutter 新对齐任务使用同一队列命令。旧 `process_text_file`／FFI `processText` 保留原身份、历史结果重放与阅读稿导入，`config=null` 合法；旧 Python 对齐配置不再启动 Python，也不偷偷改用新模型。协议及示例见 [headless说明](crates/linewise-headless/README.md)。
+Windows英文TXT可显式选本地划句、不翻译：headless `process_offline_native_text_file` 或共用 `queue_submit.offline_native_text_file`；原有 `process_native_text_file`／`native_text_file` 继续使用已配置文字服务。GUI新的本地选择同时保存完整报告策略，可在进度卡主动查看候选；共用 `queue_alignment_review` 只读原件、不重推，不代表已试听或采纳。旧 `process_text_file`／FFI `processText` 保留原身份、历史结果重放与阅读稿导入，`config=null` 合法；旧 Python 配置不再启动推理。协议及示例见 [headless说明](crates/linewise-headless/README.md)。
 
 导入文件后在“进度”查看真实工序，完成后打开结果。取消受理后，如底层仍在退出，页面保持停止中；恢复沿原请求编号和已保存原件继续。字幕导入支持 SRT/VTT/ASS/LRC/TXT；TXT 无可靠对齐证据时保留阅读稿，不猜时间轴。已有 VTT 任务保留原处理版本，解析升级不自动重发旧未知请求。
 

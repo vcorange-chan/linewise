@@ -291,3 +291,98 @@ fn version_policy_source_text_and_pcm_geometry_are_bound() {
     unknown["human_reviewed"] = serde_json::json!(true);
     assert!(serde_json::from_value::<CompleteAlignmentEvaluation>(unknown).is_err());
 }
+
+#[test]
+fn sentence_review_keeps_exact_original_and_never_accepts_low_word_evidence() {
+    let report = report();
+    let before = serde_json::to_vec(&report).unwrap();
+    let review = report.sentence_review().unwrap();
+    assert_eq!(review.recipe, "sentence-timing-review-v1");
+    assert_eq!(review.word_count, 2);
+    assert_eq!(review.low_word_count, 1);
+    assert_eq!(review.sentences.len(), 1);
+    let candidate = &review.sentences[0];
+    assert_eq!(candidate.text, " A, B!");
+    assert_eq!(candidate.start_ms, report.words[0].start_ms);
+    assert_eq!(candidate.end_ms, report.words[1].end_ms);
+    assert_eq!(candidate.low_word_indices, vec![0]);
+    assert!(candidate
+        .issues
+        .contains(&linewise_core::sentence_timing_review::SentenceTimingIssue::LowStartAnchor));
+    assert!(!candidate.eligible_for_listening_confirmation);
+    assert!(!candidate.production_accepted);
+    assert!(!candidate.human_listening_performed);
+    assert_eq!(serde_json::to_vec(&report).unwrap(), before);
+}
+
+#[test]
+fn paragraph_report_reuses_exact_words_when_local_rule_finds_multiple_sentences() {
+    let mut report = report();
+    report.binding.sentences = vec![" A! B!".into()];
+    report.binding.sentences_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&report.binding.sentences).unwrap())
+    );
+    report.validate().unwrap();
+    let before = serde_json::to_vec(&report).unwrap();
+    let review = report.sentence_review().unwrap();
+    assert_eq!(review.sentences.len(), 2);
+    assert_eq!(
+        review
+            .sentences
+            .iter()
+            .map(|s| s.text.as_str())
+            .collect::<String>(),
+        " A! B!"
+    );
+    assert_eq!(
+        (review.sentences[0].word_start, review.sentences[0].word_end),
+        (0, 1)
+    );
+    assert_eq!(
+        (review.sentences[1].word_start, review.sentences[1].word_end),
+        (1, 2)
+    );
+    assert_eq!(review.sentences[1].start_ms, report.words[1].start_ms);
+    assert_eq!(review.sentences[1].end_ms, report.words[1].end_ms);
+    assert!(review.sentences[1]
+        .issues
+        .contains(&linewise_core::sentence_timing_review::SentenceTimingIssue::LowPreviousAnchor));
+    assert!(!review.sentences[1].eligible_for_listening_confirmation);
+    assert_eq!(serde_json::to_vec(&report).unwrap(), before);
+}
+
+#[test]
+fn sentence_review_does_not_repair_corrupt_or_incomplete_original_evidence() {
+    let mut changed = report();
+    changed.words[0].original = "Elsewhere".into();
+    assert!(changed.sentence_review().is_err());
+    let mut missing = report();
+    missing.words.pop();
+    assert!(missing.sentence_review().is_err());
+    let mut nonfinite = report();
+    nonfinite.words[1].confidence = f64::NAN;
+    assert!(nonfinite.sentence_review().is_err());
+    let mut wrong_hash = report();
+    wrong_hash.binding.sentences_sha256 = "0".repeat(64);
+    assert!(wrong_hash.sentence_review().is_err());
+}
+
+#[test]
+fn unpunctuated_tail_stays_in_preview_with_exact_saved_timing() {
+    let mut report = report();
+    report.binding.sentences = vec![" A B".into()];
+    report.binding.sentences_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&report.binding.sentences).unwrap())
+    );
+    report.validate().unwrap();
+    let review = report.sentence_review().unwrap();
+    assert_eq!(review.sentences[0].text, " A B");
+    assert!(review.sentences[0]
+        .issues
+        .contains(&linewise_core::sentence_timing_review::SentenceTimingIssue::UnpunctuatedTail));
+    assert!(!review.sentences[0].eligible_for_listening_confirmation);
+    assert_eq!(review.sentences[0].start_ms, report.words[0].start_ms);
+    assert_eq!(review.sentences[0].end_ms, report.words[1].end_ms);
+}

@@ -160,6 +160,78 @@ fn duration_ms(frames: u64, rate: u32) -> u64 {
     whole + u64::from(remainder * 2 > rate || (remainder * 2 == rate && whole % 2 == 1))
 }
 impl CompleteAlignmentEvaluation {
+    /// Read-only original-text projection for explicit sentence audition.
+    /// Validating a candidate never accepts its timing or upgrades word evidence.
+    pub fn sentence_review(
+        &self,
+    ) -> Result<linewise_core::sentence_timing_review::SentenceTimingReview> {
+        use linewise_core::{
+            offline_sentences::english_sentence_spans,
+            sentence_timing_review::{self, ReviewSentence, ReviewWord},
+        };
+        self.validate()?;
+        let mut source_ranges = Vec::new();
+        let mut texts = Vec::new();
+        for (source_index, source) in self.binding.sentences.iter().enumerate() {
+            for span in english_sentence_spans(source) {
+                texts.push(source[span.start..span.end].to_owned());
+                source_ranges.push((source_index, span));
+            }
+        }
+        let plan = text_plan(&texts)?;
+        if plan.words().len() != self.words.len()
+            || plan.words().iter().zip(&self.words).any(|(target, word)| {
+                target.original != word.original || target.normalized != word.normalized
+            })
+        {
+            return Err(EvaluationError::TargetCoverageMismatch);
+        }
+        let mut cursor = 0;
+        let mut inputs = Vec::with_capacity(texts.len());
+        for (index, (source_sentence_index, span)) in source_ranges.into_iter().enumerate() {
+            let start = cursor;
+            while plan
+                .words()
+                .get(cursor)
+                .is_some_and(|word| word.sentence_index == index)
+            {
+                cursor += 1;
+            }
+            inputs.push(ReviewSentence {
+                source_sentence_index,
+                source_start: span.start,
+                source_end: span.end,
+                text: texts[index].clone(),
+                ending: span.ending,
+                word_start: start,
+                word_end: cursor,
+            });
+        }
+        if cursor != self.words.len() {
+            return Err(EvaluationError::TargetCoverageMismatch);
+        }
+        let words: Vec<_> = self
+            .words
+            .iter()
+            .map(|word| ReviewWord {
+                word_index: word.word_index,
+                start_ms: word.start_ms,
+                end_ms: word.end_ms,
+                confidence: word.confidence,
+            })
+            .collect();
+        let review = sentence_timing_review::evaluate(
+            &inputs,
+            &words,
+            duration_ms(self.binding.pcm.frames, self.binding.pcm.sample_rate_hz),
+        )
+        .map_err(|_| EvaluationError::InvalidEvidence)?;
+        if review.historical_min_word_confidence != self.historical_min_word_confidence {
+            return Err(EvaluationError::UnsupportedVersion);
+        }
+        Ok(review)
+    }
+
     /// Structural and internal-binding validation only. The durable owner must
     /// additionally match the hashes/identity against its own original request.
     /// A valid report can contain words below 0.5; it makes no acceptance claim.

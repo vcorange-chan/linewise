@@ -2,6 +2,8 @@
 
 ## 当前状态
 
+- 最新报告查看批次：core纯句界候选＋共享queue_alignment_review＋GUI主动查看已接，86案例/四包strict和实际headless只读返回通过；查询不等App锁且不重推。新offline选择保存CompleteWordsV1，旧任务不升级。无试听/确认存储/派生课/新包，63/65不增。见validation/sentence-timing-review-query-20261023-01.json。
+
 - 最新TXT入口批次：显式OfflineNativeTextFile与GUI本地英文选择已接，单一本地recipe不读文字provider；135定向案例/三包strict通过，实际headless无配置首次和删输入后冷重开0。默认旧命令/阅读稿不覆盖规则保留；无新模型/包/人审，仍63/65。见validation/offline-english-txt-entry-20261023-01.json。
 
 - 最新第二批：显式`CompleteWordsV1`进入配置/模型绑定/Align请求；新原生报告同artifact保存，查看只读SQLite原件，删输入/模型/缓存仍可读且不重推。旧None strict/字节和收条不变；无模型/新包/人审/迁移。见`validation/ctc-native-evaluation-persistence-20261023-01.json`。
@@ -72,5 +74,5 @@
 
 1. TXT完全离线路由已完成：`OfflineNativeTextFile`仍使用原队列TextFile操作，本地英文recipe贯穿受理/封存/执行/App收条。默认旧接口、payload及收条字节保留。GUI显式选择和headless新方法均已接；无文字API配置可用，仍保留全局设置发布ready门，不能声称绕过所有设置发布故障。
 2. App已复用`core::offline_sentences`原文范围及`SentenceStoragePolicy::PreserveEnglishSentencesV1`，长句不再二切，不翻译。未知/取消/存储错误不降级成成功；缺能力/已知失败存阅读稿，不同指纹旧稿不覆盖。下一步聚焦真实报告的候选预览/确认与派生成果，不重写本批路线。
-3. 新报告查询是公开Rust函数，尚无GUI/headless JSON入口、候选预览、人审确认表或派生课程命令。完成的ReadingDraft/粗块不能Resume改成另一成果；后续确认须绑定报告SHA/PCM/原文/策略/确切句范围与UUID，再生成明确派生材料。
+3. 报告查看已接共享queue_alignment_review与GUI进度卡，media重映射/core纯判定只出未采纳候选。下一步接基于同一PCM的实际试听，再持久化最小人工确认及显式派生课程；不能借用清洗采纳标志。完成的ReadingDraft/粗块不能Resume改成另一成果；确认必须绑定报告SHA/PCM/原文/策略/确切句范围与UUID。
 4. 用户已批准先句级试听确认，尚未确认当前开发候选。仅句级确认不能关闭#33逐词部分。旧75B失败原件无完整词，查看时绝不能补推；旧无artifact且recipe已变继续现有拒绝/降级，不硬贴旧hash。

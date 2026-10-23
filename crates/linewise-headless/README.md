@@ -10,7 +10,8 @@
 |---|---|---|
 | `process_subtitle` | `ProcessSubtitleRequest` | app 字幕解析、分组与持久化 |
 | `process_text` | `ProcessTextRequest`，字节正文 | 队列 `text_memory`；保持原字节和音频身份，无对齐器时保存真实阅读稿 |
-| `process_native_text_file` | `{request: TextFileRequest, config: NativeCtcConfig}` | 新原生 TXT 对齐；共用队列、Rust CTC／ONNX、原件保存及有证据的降级 |
+| `process_native_text_file` | `{request: TextFileRequest, config: NativeCtcConfig}` | 原生 TXT 对齐，使用已配置文字服务划句 |
+| `process_offline_native_text_file` | `{request: TextFileRequest, config: NativeCtcConfig}` | Windows 英文原文原声、本地划句，不调用文字服务或翻译；共用原生对齐及阅读稿降级 |
 | `process_text_file` | `{request: TextFileRequest, config: CtcAlignmentConfig或null}` | 兼容旧身份／原件重放及阅读稿导入；旧 Python 配置不再执行推理 |
 | `process_audio` | `{request: AudioFileRequest, config: WhisperConfig}` | bootstrap 抽轨、本地 ASR、原件录制及分组 |
 | `import_local_transcript` | `LocalTranscriptRequest` | bootstrap 验证已落盘原件、音频和模型身份后导入 |
@@ -29,6 +30,7 @@
 | `queue_submit` | `{command: ProcessingCommand, now_ms}` | 持久接收回执，立即返回，不等待识别/服务响应 |
 | `queue_snapshot` | `{}` | 无正文/结果的任务状态摘要及排队数 |
 | `queue_get` | `{request_id}` | 单任务状态与完成结果；不存在为 null |
+| `queue_alignment_review` | `{request_id}` | 只读已保存的完整词报告及句界候选，不等 App 处理锁，不发新任务 |
 | `queue_cancel` | `{request_id, expected_revision}` | 取消收条；活跃任务先等待实际工序停止 |
 | `queue_resume` | `{request_id, expected_revision}` | 显式恢复原任务；未知派发仍由原有审计决定是否可重试 |
 
@@ -42,7 +44,16 @@
 
 `queue_submit` 在所需文件已复制、校验并封存后才确认接收；回执不表示业务已经完成。标准输入关闭会停止并加入 worker，未开始的队列仍保存在数据库中，不承诺自动排空；重启后中断任务须显式恢复。要按顺序等待全部完成的批处理继续使用原有方法。队列命令的未知字段和未知 `queue_*` 名称会报错，不回落到另一套 App 实现。设置服务变更和旧 UUID 的派发权限仍由共用身份及执行审计约束。
 
-新原生 TXT 对齐示例（已有原文、PCM WAV 和显式导入的 OMP ONNX 模型；文字分句仍使用所配置的文字服务）：
+英文 TXT 完全离线使用显式新方法，或对应的 `queue_submit.command.offline_native_text_file`。本地规则保留完整原文，不翻译、不清洗。可在新任务配置中加 `evaluation: "complete_words_v1"`，使同一次原生对齐附带完整词证据；省略仍保持原严格响应模式，旧任务不会自动升级策略。GUI新的本地英文选择会设置这一报告选项。
+
+```json
+{"jsonrpc":"2.0","id":30,"method":"process_offline_native_text_file","params":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000000073","source_path":"course.txt","language":"en","audio_path":"course.wav"},"config":{"model_path":"models/ctc.onnx","job_root":"alignment-jobs","evaluation":"complete_words_v1"}}}
+{"jsonrpc":"2.0","id":31,"method":"workspace_command","params":{"queue_alignment_review":{"request_id":"019a0000-0000-7000-8000-000000000073"}}}
+```
+
+查看返回 `status=available` 或 `not_available`，以及原报告/PCM/原文身份与候选投影；不存在完整报告不会重新执行模型。候选保留低分词及边界原因，`production_accepted` 和 `human_listening_performed` 均为 false，不是可采纳课程或试听证明。未知字段、非法UUID和坏原件均返回错误，不进行修补。缺音频或已知无模型时保留全文阅读稿，不发文字API。尚无候选音频试听、持久确认或派生课程命令。
+
+原有文字服务＋原生 TXT 对齐示例（已有原文、PCM WAV 和显式导入的 OMP ONNX 模型）：
 
 ```json
 {"jsonrpc":"2.0","id":20,"method":"process_native_text_file","params":{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000000071","source_path":"course.txt","language":"en","audio_path":"course.wav"},"config":{"model_path":"models/ctc.onnx","job_root":"alignment-jobs"}}}

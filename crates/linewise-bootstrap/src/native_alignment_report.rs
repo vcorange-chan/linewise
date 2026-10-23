@@ -36,6 +36,49 @@ pub struct SavedAlignmentEvaluation {
     pub report: CompleteAlignmentEvaluation,
 }
 
+/// Projection of an immutable report. It is not a timing confirmation or course.
+#[derive(Debug, Serialize)]
+pub struct SavedAlignmentReview {
+    pub request_id: String,
+    pub status: &'static str,
+    pub report_sha256: Option<String>,
+    pub pcm_sha256: Option<String>,
+    pub sentences_sha256: Option<String>,
+    pub review: Option<linewise_core::sentence_timing_review::SentenceTimingReview>,
+}
+
+/// All entrypoints read the same saved artifact; absence never starts inference.
+pub fn saved_review(
+    stages: &dyn NativeStageRepo,
+    request_id: &str,
+) -> Result<SavedAlignmentReview, String> {
+    let saved = saved_evaluation(stages, request_id)?;
+    match saved {
+        None => Ok(SavedAlignmentReview {
+            request_id: request_id.into(),
+            status: "not_available",
+            report_sha256: None,
+            pcm_sha256: None,
+            sentences_sha256: None,
+            review: None,
+        }),
+        Some(saved) => {
+            let review = saved
+                .report
+                .sentence_review()
+                .map_err(|error| error.to_string())?;
+            Ok(SavedAlignmentReview {
+                request_id: request_id.into(),
+                status: "available",
+                report_sha256: Some(saved.report_sha256),
+                pcm_sha256: Some(saved.report.binding.pcm.sha256),
+                sentences_sha256: Some(saved.report.binding.sentences_sha256),
+                review: Some(review),
+            })
+        }
+    }
+}
+
 /// Called before publication, without accepting or parsing the business result.
 /// Optional evidence exceeding the existing raw limit is explicitly omitted;
 /// this cannot turn an otherwise usable strict response into a failed course.
