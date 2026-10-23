@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "status": "diagnosed_recoverable_codec_log_misreported_as_failure",
+  "source_commit": "13317e532898ed20a6f12aa429e45a3a5d40014a",
+  "source_evidence": {
+    "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/codec-diagnostic-result.json",
+    "bytes": 34059,
+    "sha256": "f158a098785300a3f9a3bcbf95cd459bc174712b03ab74bd5cc543832c4eef5a"
+  },
+  "device": "Samsung SM-X520 / R5GL112SCMN",
+  "build": {
+    "owner_actual_exit": 0,
+    "flutter_actual_exit": 0,
+    "result": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/build-01/build-result.json",
+      "bytes": 590,
+      "sha256": "bd5aa4d79ae3217db2e8a7bb02cc93758b4798c3ee8582e03b1b2c9e256962a7"
+    },
+    "start": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/build-01/build-start.json",
+      "bytes": 4074,
+      "sha256": "fa85eb722b11186d60146ded18bb529c87516dd460540ab4c3583aeec6b6462e"
+    },
+    "log": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/build-01/build-01.log",
+      "bytes": 2019,
+      "sha256": "8c36780df0f06ceb63c74a501db32575c31d4be522a313395dacb1103b308f25"
+    },
+    "apk": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/build-01/course-management-13317e5-arm64-debug.apk",
+      "bytes": 150164026,
+      "sha256": "6049be88496e13d530faa1d2c2dfeac4c7a1f1f5045bb8a6083f3fd9c19dd019"
+    },
+    "fixed_source_clean_and_old_candidate_bytes_unchanged": true
+  },
+  "strict_original_run": {
+    "host_actual_exit": 1,
+    "app_pid": 12131,
+    "os_exit_reason": "EXIT_SELF",
+    "os_exit_status": 2,
+    "errors": [
+      "Actual MediaKit: Could not open codec.",
+      "Actual MediaKit: Could not open codec.",
+      "Bad state: Actual Flutter/player errors were observed\n#0      _check (file:///D:/Projects/Linewise-integration-20261020/apps/linewise_app/tool/course_management_native_validation.dart:47:19)\n#1      main (file:///D:/Projects/Linewise-integration-20261020/apps/linewise_app/tool/course_management_native_validation.dart:950:5)\n<asynchronous suspension>\n"
+    ],
+    "native_close_completed": true,
+    "workspace_close": "completed",
+    "diagnostic_record_count": 884,
+    "dropped_records": 0
+  },
+  "diagnosis": {
+    "error_phase": "open course from library; paused generation 1, before Play",
+    "first_error_record": 97,
+    "first_software_fallback_record": 100,
+    "second_error_record": 513,
+    "second_software_fallback_record": 516,
+    "provenance": "native log prefix vd, after ffmpeg/video mpeg4_mediacodec Unsupported or unknown profile / MediaCodec 0x0 failed to start; both during paused generation1 course open before actual Play.",
+    "outcome": "Attempting next decoding method after failure of mpeg4_mediacodec-mediacodec-copy -> Using software decoding -> Selected codec: mpeg4.",
+    "actual_audio_clock_ms": [
+      180,
+      271
+    ],
+    "actual_video_dimensions": [
+      320,
+      240
+    ],
+    "media_kit_error_stream": "MediaKit 1.2.6 emits every native level=error/prefix=vd log text on stream.error, without waiting for software fallback or a fatal end-file result. MediaKitDevice forwards stream.error to onError; this tool calls controller.playbackFailure. Thus successful fallback still produces a failure signal.",
+    "media_kit_source": {
+      "path": "D:/flutter/pub-cache/hosted/pub.dev/media_kit-1.2.6/lib/src/player/native/player/real.dart",
+      "bytes": 97185,
+      "sha256": "6286405e40d9102a7fbca968eb23a313a0735ce40355caa779f4767b06f8e032"
+    },
+    "source_lines": {
+      "log_message_to_error_stream": "2069-2120",
+      "end_file_handling_commented_out": "1486-1504"
+    },
+    "actual_controller_effect": "playbackFailure shows notice and records failure; it does not directly pause Rust playback",
+    "required_correction": "Distinguish recovered native log diagnostics from confirmed per-file terminal failure; retain actual bad-file and command/pause failures and generation isolation"
+  },
+  "normal_main_restoration": {
+    "actual_exit": 0,
+    "evidence": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/normal-main-restoration.json",
+      "bytes": 1183675,
+      "sha256": "29a5a9e51bcb7c4e12aee746259d9a22b3e76e1185ab62fbd91208cd6affd902"
+    },
+    "installed_apk_sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+    "normal_main_PID": 12613,
+    "ready_visible": true,
+    "developer_autorun_markers_seen": false,
+    "public_UI": {
+      "path": "target/android-course-management-20261024-01/mpeg4-diagnostics-01/restored-main-ui.xml",
+      "bytes": 17379,
+      "sha256": "eeb0159b9f980fd799b4f7a21e803d9c3b882fc05c5257a35989da2ff6e43078"
+    }
+  },
+  "human_listening": false,
+  "model_or_cloud_requests": false,
+  "limits": [
+    "This is original failure evidence, not a post-fix pass.",
+    "No universal codec support or physical sound measurement claim.",
+    "No released master, candidate bytes, user settings or formal SQLite data changed."
+  ]
+}

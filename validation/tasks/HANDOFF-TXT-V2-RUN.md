@@ -14,3 +14,10 @@
 - 接下来仅在用户方便时安排自然TXT人工试听；#33未完成，句级可用不冒充逐词已验。无新模块任务不得重做推理/构建，不合master、不发布、不操作正式用户库。包源码固定b61994be；随后仅文档/收条收尾，不需因此重编。
 
 同类短样本单模型串行、监测内存、不并行重构建，低内存直接实测；周剩余低于20%停止并交接。
+## 当前补检覆盖（2026-10-24）
+
+- 09009aea共用播放错误分类修复，57关联检查和Android同MPEG4严格实机已过；Windows修后四单元/模式往返/冷重开两进程12720与27976实际0。真实模型不重跑。见本目录上级native-playback-failure-classification、android-playback-failure-classification与natural-txt-native-failure-regression三份20261024-01.json。
+- 暂停试听入口已真实开闭actual0/PID18544，原件及基础表不变。完整开发runtime已冻结在C:/Users/1/Documents/OMP/working/windows-offline-20261022/listening-runtime-09009aea，避免被正常main构建覆盖。
+- 人工私例target/natural-txt-listen-20261024-02仍未打开，最后由用户操作；C:/Users/1/Documents/OMP/working/windows-offline-20261022/open-natural-txt-listening-20261024.ps1为显式交互入口，不自动播放或记通过。不要启动人类试听。
+- 旧MPEG4失败记录和旧包保留，当前问题已定位为可恢复vd日志误报；单视频流损坏但音频继续播放的情况，本守门器不据此推断整文件失败。
+- 下一批仅更新正常两端候选和检查实际包组件；不是重做模型、云服务或全Rust回归。完成后刷新此卡候选SHA。
