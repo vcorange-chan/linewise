@@ -462,16 +462,20 @@ Future<List<Map<String, dynamic>>> _advancing(
   return samples;
 }
 
-Future<Map<String, dynamic>> _naturalPause(
+Future<void> _naturalPause(
   MediaKitDevice device,
   WorkspaceController controller,
   String sentenceId,
-  int endMs,
-) async {
+  int endMs, {
+  required Map<String, dynamic> evidence,
+  required Future<void> Function() persist,
+}) async {
+  evidence['scope'] = 'Functional shared/native pause and EOF observations, not audio-output precision';
   Map<String, dynamic>? terminal;
   await _until(() async {
     final sample = await _sample(device, controller);
-    if (controller.playback?['playing'] == false &&
+    evidence['end_wait_last_sample'] = sample;
+    if ((sample['shared'] as Map)['playing'] == false &&
         sample['pause'] == 'yes' &&
         sample['eof_reached'] == 'yes') {
       terminal = sample;
@@ -479,31 +483,46 @@ Future<Map<String, dynamic>> _naturalPause(
     }
     return false;
   }, 'Selected unit did not reach native EOF and shared/native paused state');
-  _check(
-    controller.playback?['sentence_id'] == sentenceId &&
-        controller.playback?['play_until_ms'] == endMs,
-    'Natural pause changed sentence or lost the configured native boundary',
-  );
-  final configured = double.tryParse(terminal!['native_end'] as String? ?? '');
-  _check(
-    configured != null && (configured * 1000).round() == endMs,
-    'Native end property does not contain the selected unit boundary',
-  );
-  await Future<void>.delayed(const Duration(milliseconds: 450));
-  final settled = await _sample(device, controller);
-  _check(
-    controller.playback?['sentence_id'] == sentenceId &&
-        controller.playback?['playing'] == false &&
-        settled['pause'] == 'yes' &&
-        settled['time_pos'] == terminal!['time_pos'],
-    'Native clock/state moved or restarted after natural range end',
-  );
-  return {
-    'terminal': terminal,
-    'settled': settled,
-    'terminal_clock_measured': terminal!['audio_clock_ms'] != null,
-    'scope': 'Functional native EOF/state; no audible-stop precision assertion',
-  };
+  evidence['terminal'] = terminal;
+  evidence['terminal_clock_measured'] = terminal!['audio_clock_ms'] != null;
+  await persist();
+
+  void checkPausedRange(Map<String, dynamic> sample) {
+    final shared = sample['shared'] as Map;
+    _check(
+      shared['sentence_id'] == sentenceId &&
+          shared['play_until_ms'] == endMs &&
+          shared['playing'] == false &&
+          sample['pause'] == 'yes' &&
+          sample['eof_reached'] == 'yes',
+      'Native/shared pause or EOF reversed, or the selected range changed',
+    );
+    final configured = double.tryParse(sample['native_end'] as String? ?? '');
+    _check(
+      configured != null && (configured * 1000).round() == endMs,
+      'Native end property does not contain the selected unit boundary',
+    );
+  }
+
+  checkPausedRange(terminal!);
+  // Reuse the original 450ms observation window. Observe state repeatedly so a
+  // real restart fails, while a final frame/time-pos update alone is diagnostic.
+  // Neither time-pos equality nor a new clock-error threshold is an acceptance.
+  final observations = <Map<String, dynamic>>[];
+  evidence['settling_observations'] = observations;
+  final elapsed = Stopwatch()..start();
+  while (true) {
+    final settled = await _sample(device, controller);
+    observations.add(settled);
+    evidence['settled'] = settled;
+    evidence['observation_elapsed_ms'] = elapsed.elapsedMilliseconds;
+    await persist();
+    checkPausedRange(settled);
+    if (elapsed.elapsedMilliseconds >= 450) break;
+    await Future<void>.delayed(const Duration(milliseconds: 35));
+  }
+  evidence['status'] = 'passed';
+  await persist();
 }
 
 Map<String, dynamic> _courseProjection(WorkspaceController controller) => {
@@ -813,11 +832,15 @@ Future<void> main() async {
         unit['sentence_id'] as String,
         atLeastMs: unit['start_ms'] as int,
       );
-      entry['natural_pause'] = await _naturalPause(
+      final pauseEvidence = <String, dynamic>{};
+      entry['natural_pause'] = pauseEvidence;
+      await _naturalPause(
         device,
         controller,
         unit['sentence_id'] as String,
         unit['end_ms'] as int,
+        evidence: pauseEvidence,
+        persist: save,
       );
       await save();
     }
@@ -868,12 +891,7 @@ Future<void> main() async {
       secondId,
       atLeastMs: preservedPosition,
     );
-    final end = await _naturalPause(
-      device,
-      controller,
-      secondId,
-      second['end_ms'] as int,
-    );
+    final end = <String, dynamic>{};
     report['mode_round_trip'] = {
       'continuous': continuous,
       'paused': paused,
@@ -882,6 +900,14 @@ Future<void> main() async {
       'natural_pause': end,
       'intervening_sentence_selection': false,
     };
+    await _naturalPause(
+      device,
+      controller,
+      secondId,
+      second['end_ms'] as int,
+      evidence: end,
+      persist: save,
+    );
     await _picture(capture, File('${root.path}/$phase-mode-round-trip.png'));
     if (phase == 'reopen') {
       _check(

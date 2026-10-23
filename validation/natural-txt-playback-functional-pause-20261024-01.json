@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "batch": "natural-txt-v2-functional-natural-pause-tool",
+  "base_commit": "f2709e7981f25d4799e9f82b9d0882a41d596560",
+  "scope": "Private development GUI validation tool only",
+  "tool": "apps/linewise_app/tool/natural_txt_playback_validation.dart",
+  "tool_sha256": "a4f65a883574deeeffd18e4e42dd93968ce61e84824436cd9e24756df94369ca",
+  "preserved_case04": {
+    "proof": "target/natural-txt-ui-native-20261024-04/proof.json",
+    "proof_sha256": "69ad45ab6e04aeb208b63fed2217313320af7d73b45984b8fec62d8eb8095b27",
+    "pid": 15392,
+    "status": "failed",
+    "error": "Native clock/state moved or restarted after natural range end",
+    "recording_gap": "Old tool threw before storing its terminal/settled samples. Actual numerical difference and a restart cannot be reconstructed from those missing reads.",
+    "failure_native_readback": {
+      "shared_playing": false,
+      "shared_position_ms": 2242,
+      "shared_play_until_ms": 2242,
+      "pause": "yes",
+      "eof_reached": "yes",
+      "time_pos": "2.241979",
+      "audio_clock_ms": null,
+      "native_end": "2.242"
+    },
+    "note": "Readback is a later failure diagnostic, not a fabricated replacement for the missing terminal/settled samples"
+  },
+  "new_recording": [
+    "Attach each natural_pause result to its range/mode report before waiting",
+    "Persist original terminal sample before assertions",
+    "Persist every subsequent raw sample and final settled sample before checking it, so a thrown failure retains its exact facts"
+  ],
+  "functional_checks": {
+    "unchanged_observation_window_ms": 450,
+    "observation_cadence_ms": 35,
+    "observed_duration": "Stopwatch actual duration is recorded; final sample is at or after the existing window end",
+    "required_every_sample": [
+      "Shared playing=false",
+      "Native pause=yes",
+      "Native eof-reached=yes",
+      "Same selected sentence ID and shared end range",
+      "Native end property remains the configured target"
+    ],
+    "clock_policy": "Raw time-pos/audio-pts are diagnostic. No time-pos string equality, no new millisecond error threshold, and null audio-pts stays null.",
+    "replay_failure": "Any sampled playing/pause/EOF reversal or sentence/range change still fails. Multiple samples replace the old single delayed read to observe automatic restart.",
+    "limits": "Software state over a finite observation window; not independent speaker-output measurement or human listening"
+  },
+  "checks": [
+    {
+      "receipt": "target/natural-txt-playback-functional-pause-20261024-02/format.execution.json",
+      "execution": {
+        "command": "dart format tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:48:59.6143825Z",
+        "ended_utc": "2026-10-23T17:49:01.2408445Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-functional-pause-20261024-02/analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:49:01.2943531Z",
+        "ended_utc": "2026-10-23T17:49:05.0414796Z",
+        "source_sha256_before": "a4f65a883574deeeffd18e4e42dd93968ce61e84824436cd9e24756df94369ca",
+        "source_sha256_after": "a4f65a883574deeeffd18e4e42dd93968ce61e84824436cd9e24756df94369ca"
+      }
+    }
+  ],
+  "earlier_local_check": "target/natural-txt-playback-functional-pause-20261024-01 also passed; final small loop correction ensures a sampled window endpoint rather than exiting after a delay",
+  "new_check_failures": [],
+  "not_executed": [
+    "SDK/AOT build",
+    "GUI case04 rerun or retrofit",
+    "Models or cloud",
+    "Production change",
+    "Other frontend tests or 106-case repetition",
+    "Human listening or millisecond NFR acceptance"
+  ],
+  "next": "Parent may rebuild the private GUI AOT and run fresh first/reopen phases; no new runtime pass is claimed by this tool-only batch."
+}
