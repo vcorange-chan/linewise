@@ -264,6 +264,45 @@ pub fn normalize_display_name(value: &str) -> Result<String, &'static str> {
     }
     Ok(name.to_owned())
 }
+/// Allocate a display-only default filename without changing existing labels.
+/// The last extension is retained; colliding defaults receive 1, 2, ... before
+/// that extension. Names are compared exactly as the UI displays them.
+pub fn unique_default_display_name(
+    default_name: &str,
+    occupied_names: &[String],
+) -> Result<String, &'static str> {
+    let name = normalize_display_name(default_name)?;
+    let occupied = occupied_names
+        .iter()
+        .map(String::as_str)
+        .collect::<std::collections::BTreeSet<_>>();
+    if !occupied.contains(name.as_str()) {
+        return Ok(name);
+    }
+    let (stem, extension) = name
+        .rsplit_once('.')
+        .filter(|(stem, extension)| !stem.is_empty() && !extension.is_empty())
+        .map_or((name.as_str(), String::new()), |(stem, extension)| {
+            (stem, format!(".{extension}"))
+        });
+    let extension_chars = extension.chars().count();
+    for number in 1..=u64::MAX {
+        let suffix = number.to_string();
+        let room = 255usize
+            .checked_sub(extension_chars + suffix.len())
+            .ok_or("metadata.display_name_exhausted")?;
+        let candidate = format!(
+            "{}{}{}",
+            stem.chars().take(room).collect::<String>(),
+            suffix,
+            extension
+        );
+        if !occupied.contains(candidate.as_str()) {
+            return Ok(candidate);
+        }
+    }
+    Err("metadata.display_name_exhausted")
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QueueOverview {
@@ -667,5 +706,82 @@ mod tests {
             transition(S::Queued, QueueTransition::RequestCancel),
             Ok(S::Cancelled)
         );
+    }
+}
+
+#[cfg(test)]
+mod default_name_tests {
+    use super::unique_default_display_name;
+    fn names(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+    #[test]
+    fn default_names_keep_filename_then_increment_before_last_extension() {
+        assert_eq!(
+            unique_default_display_name("file.mp4", &[]).unwrap(),
+            "file.mp4"
+        );
+        assert_eq!(
+            unique_default_display_name("file.mp4", &names(&["file.mp4", "file1.mp4"])).unwrap(),
+            "file2.mp4"
+        );
+        assert_eq!(
+            unique_default_display_name("archive.tar.gz", &names(&["archive.tar.gz"])).unwrap(),
+            "archive.tar1.gz"
+        );
+    }
+    #[test]
+    fn default_names_skip_reserved_custom_labels_and_reuse_the_first_gap() {
+        assert_eq!(
+            unique_default_display_name(
+                "lecture.wav",
+                &names(&["lecture.wav", "lecture2.wav", "unrelated"])
+            )
+            .unwrap(),
+            "lecture1.wav"
+        );
+        assert_eq!(
+            unique_default_display_name("lecture1.wav", &names(&["lecture1.wav"])).unwrap(),
+            "lecture11.wav"
+        );
+    }
+    #[test]
+    fn default_names_handle_unicode_dotfiles_and_extensionless_inputs() {
+        for (name, expected) in [
+            ("中文 🎧.wav", "中文 🎧1.wav"),
+            (".env", ".env1"),
+            ("lecture", "lecture1"),
+            ("trailing.", "trailing.1"),
+        ] {
+            assert_eq!(
+                unique_default_display_name(name, &[name.into()]).unwrap(),
+                expected
+            );
+        }
+        assert_eq!(
+            unique_default_display_name("  实验课.mp4  ", &[]).unwrap(),
+            "实验课.mp4"
+        );
+    }
+    #[test]
+    fn default_names_reserve_suffix_space_without_splitting_unicode_or_extension() {
+        let name = format!("{}.wav", "界".repeat(251));
+        let assigned = unique_default_display_name(&name, std::slice::from_ref(&name)).unwrap();
+        assert_eq!(assigned.chars().count(), 255);
+        assert!(assigned.ends_with("1.wav"));
+        assert!(assigned.starts_with(&"界".repeat(250)));
+    }
+    #[test]
+    fn default_names_keep_existing_validation_and_never_mutate_occupied_labels() {
+        let occupied = names(&["file.mp4", "file1.mp4"]);
+        let before = occupied.clone();
+        assert_eq!(
+            unique_default_display_name("file.mp4", &occupied).unwrap(),
+            "file2.mp4"
+        );
+        assert_eq!(occupied, before);
+        for bad in ["".into(), "  ".into(), "bad\nname".into(), "界".repeat(256)] {
+            assert!(unique_default_display_name(&bad, &[]).is_err());
+        }
     }
 }

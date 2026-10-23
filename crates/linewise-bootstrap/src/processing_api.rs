@@ -16,6 +16,8 @@ enum QueueCommand {
         now_ms: i64,
         #[serde(default)]
         display_name: Option<String>,
+        #[serde(default)]
+        default_display_name: Option<String>,
     },
     #[serde(rename = "queue_alignment_review")]
     AlignmentReview { request_id: String },
@@ -123,13 +125,15 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
             command,
             now_ms,
             display_name,
+            default_display_name,
         } => serde_json::to_value(view(
             handle,
-            handle.enqueue_named(
+            handle.enqueue_with_names(
                 *command,
                 now_ms,
                 &ProcessControl::default(),
                 display_name.as_deref(),
+                default_display_name.as_deref(),
             )?,
         )?),
         QueueCommand::AlignmentReview { request_id } => {

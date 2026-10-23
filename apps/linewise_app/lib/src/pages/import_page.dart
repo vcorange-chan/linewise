@@ -27,6 +27,7 @@ class _ImportPageState extends State<ImportPage> {
   String? _documentTextProcessing;
   final _documentName = TextEditingController();
   bool _nameEdited = false;
+  bool _documentNameEdited = false;
   bool _submitting = false;
 
   void _setDefaultName() {
@@ -48,7 +49,7 @@ class _ImportPageState extends State<ImportPage> {
         if (documentOnly) {
           _document = path;
           _documentFileName = selectedName;
-          _documentName.text = selectedName ?? '';
+          if (!_documentNameEdited) _documentName.text = selectedName ?? '';
         } else {
           _subtitle = path;
           _subtitleName = selectedName;
@@ -63,6 +64,8 @@ class _ImportPageState extends State<ImportPage> {
     final subtitle = documentOnly ? _document : _subtitle;
     final media = documentOnly ? null : _media;
     final name = documentOnly ? _documentName.text : _name.text;
+    final nameEdited = documentOnly ? _documentNameEdited : _nameEdited;
+    final defaultName = documentOnly ? _documentFileName : _mediaName;
     if (documentOnly ? subtitle == null : media == null) return;
     setState(() => _submitting = true);
     try {
@@ -72,7 +75,8 @@ class _ImportPageState extends State<ImportPage> {
             subtitle,
             _language,
             audioPath: media,
-            displayName: name,
+            displayName: nameEdited ? name : null,
+            defaultDisplayName: nameEdited ? null : defaultName,
             textProcessing: subtitle.toLowerCase().endsWith('.txt')
                 ? documentOnly
                       ? _documentTextProcessing
@@ -80,7 +84,12 @@ class _ImportPageState extends State<ImportPage> {
                 : null,
           );
         } else {
-          await workspace.importAudio(media!, _language, displayName: name);
+          await workspace.importAudio(
+            media!,
+            _language,
+            displayName: nameEdited ? name : null,
+            defaultDisplayName: nameEdited ? null : defaultName,
+          );
         }
         if (mounted) widget.nav.push(ShellPageId.progress);
       });
@@ -350,6 +359,7 @@ class _ImportPageState extends State<ImportPage> {
               controller: _documentName,
               enabled: available,
               decoration: const InputDecoration(labelText: '文稿课程名称'),
+              onChanged: (_) => _documentNameEdited = true,
             ),
             Align(
               alignment: Alignment.centerLeft,

@@ -1150,7 +1150,7 @@ fn hidden_completed_job_keeps_business_receipt_course_and_original_uuid_after_re
         .unwrap();
     assert_eq!(
         stores.queue.overview().unwrap().jobs[0].display_name,
-        "课程改名"
+        "第一课.mp3"
     );
     stores
         .queue
@@ -1476,7 +1476,7 @@ fn explicit_pending_rename_survives_dedup_and_prepare_never_republishes_an_old_n
             .unwrap()
             .unwrap()
             .display_name,
-        "后来的课程改名"
+        "整理中改名"
     );
     assert_eq!(
         stores
@@ -1485,6 +1485,321 @@ fn explicit_pending_rename_survives_dedup_and_prepare_never_republishes_an_old_n
             .unwrap()
             .unwrap()
             .display_name,
-        "后来的课程改名"
+        "处理中用户改名"
+    );
+}
+
+#[test]
+fn default_names_allocate_around_custom_labels_and_replays_preserve_previous_names() {
+    let stores = SqliteStores::memory().unwrap();
+    stores
+        .queue
+        .enqueue_named(&command(980), None, Some("file1.mp4"), None)
+        .unwrap();
+    let first = command(981);
+    let second = command(982);
+    stores
+        .queue
+        .enqueue_default_named(&first, None, "file.mp4", None)
+        .unwrap();
+    let accepted = stores
+        .queue
+        .enqueue_default_named(&second, None, "file.mp4", None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&first.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "file.mp4"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "file2.mp4"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&command(980).request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "file1.mp4"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .enqueue_default_named(&second, None, "different.wav", None)
+            .unwrap(),
+        accepted
+    );
+    stores
+        .queue
+        .rename(&second.request_id, "用户新名 🎧")
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .enqueue_default_named(&second, None, "file.mp4", None)
+            .unwrap(),
+        accepted
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "用户新名 🎧"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .get(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .command,
+        second
+    );
+    stores
+        .queue
+        .enqueue_named(&command(983), None, Some("file.mp4"), None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&command(983).request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "file.mp4"
+    );
+}
+#[test]
+fn default_names_use_visible_effective_labels_and_hidden_jobs_do_not_reserve_names() {
+    let stores = SqliteStores::memory().unwrap();
+    let original = command(984);
+    let admitted = stores
+        .queue
+        .enqueue_default_named(&original, None, "lesson.wav", None)
+        .unwrap();
+    let cancelled = stores
+        .queue
+        .cancel(&original.request_id, admitted.revision)
+        .unwrap();
+    stores
+        .queue
+        .hide(&original.request_id, cancelled.revision)
+        .unwrap();
+    let next = command(985);
+    stores
+        .queue
+        .enqueue_default_named(&next, None, "lesson.wav", None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&next.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "lesson.wav"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&original.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "lesson.wav"
+    );
+    assert_eq!(stores.queue.overview().unwrap().jobs.len(), 1);
+}
+#[test]
+fn default_names_remain_assigned_after_cold_reopen() {
+    let path = database();
+    let first = command(986);
+    let second = command(987);
+    {
+        let stores = SqliteStores::open(&path).unwrap();
+        stores
+            .queue
+            .enqueue_default_named(&first, None, "record.mp3", None)
+            .unwrap();
+        stores
+            .queue
+            .enqueue_default_named(&second, None, "record.mp3", None)
+            .unwrap();
+    }
+    let stores = SqliteStores::open(&path).unwrap();
+    stores
+        .queue
+        .enqueue_default_named(&first, None, "renamed-input.mp3", None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&first.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "record.mp3"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "record1.mp3"
+    );
+    let third = command(988);
+    stores
+        .queue
+        .enqueue_default_named(&third, None, "record.mp3", None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&third.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "record2.mp3"
+    );
+}
+#[test]
+fn default_names_are_serialized_across_connections_in_the_admission_transaction() {
+    let path = database();
+    let left = SqliteStores::open(&path).unwrap();
+    let right = SqliteStores::open(&path).unwrap();
+    let barrier = Arc::new(Barrier::new(2));
+    let start = barrier.clone();
+    let first = std::thread::spawn(move || {
+        start.wait();
+        let input = command(989);
+        left.queue
+            .enqueue_default_named(&input, None, "parallel.wav", None)
+            .unwrap();
+        left.queue
+            .display(&input.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name
+    });
+    let second = std::thread::spawn(move || {
+        barrier.wait();
+        let input = command(990);
+        right
+            .queue
+            .enqueue_default_named(&input, None, "parallel.wav", None)
+            .unwrap();
+        right
+            .queue
+            .display(&input.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name
+    });
+    let mut names = vec![first.join().unwrap(), second.join().unwrap()];
+    names.sort();
+    assert_eq!(names, ["parallel.wav", "parallel1.wav"]);
+}
+
+#[test]
+fn default_names_stay_distinct_after_completed_jobs_link_to_the_same_business_course() {
+    use linewise_core::execution::{ReadingDraft, ReadingReason};
+    let stores = SqliteStores::memory().unwrap();
+    let lease = worker(&stores, "default-names");
+    let draft = ReadingDraft {
+        material_id: content_hash(b"same-named-course"),
+        source_hash: content_hash(b"source"),
+        processing_fingerprint: content_hash(b"same-processing"),
+        language: "en".into(),
+        raw_text: "Retained sentence.".into(),
+        sentences: vec!["Retained sentence.".into()],
+        reason: ReadingReason::MissingAudio,
+    };
+    stores.materials.put_reading(&draft).unwrap();
+    let result = serde_json::to_vec(
+        &serde_json::json!({"material_id":draft.material_id,"sentence_count":1}),
+    )
+    .unwrap();
+    let first = command(993);
+    let second = command(994);
+    for input in [&first, &second] {
+        stores
+            .queue
+            .enqueue_default_named(input, None, "same.mp4", None)
+            .unwrap();
+    }
+    for input in [&first, &second] {
+        let active = stores.queue.claim_next(&lease).unwrap().unwrap();
+        assert_eq!(active.command.request_id, input.request_id);
+        finish_business(&stores, input, &result);
+        stores
+            .queue
+            .complete(
+                &lease,
+                &input.request_id,
+                active.generation,
+                active.revision,
+                &result,
+            )
+            .unwrap();
+    }
+    let names = stores
+        .queue
+        .overview()
+        .unwrap()
+        .jobs
+        .into_iter()
+        .map(|job| job.display_name)
+        .collect::<Vec<_>>();
+    assert_eq!(names, ["same.mp4", "same1.mp4"]);
+    stores
+        .materials
+        .rename_course(&draft.material_id, "重命名课程")
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&first.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "same.mp4"
+    );
+    assert_eq!(
+        stores
+            .queue
+            .display(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "same1.mp4"
+    );
+    stores
+        .queue
+        .enqueue_default_named(&second, None, "new-input.mp4", None)
+        .unwrap();
+    assert_eq!(
+        stores
+            .queue
+            .display(&second.request_id)
+            .unwrap()
+            .unwrap()
+            .display_name,
+        "same1.mp4"
     );
 }

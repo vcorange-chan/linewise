@@ -27,7 +27,7 @@
 
 | 命令 | 参数 | 返回 |
 |---|---|---|
-| `queue_submit` | `{command: ProcessingCommand, now_ms}` | 持久接收回执，立即返回，不等待识别/服务响应 |
+| `queue_submit` | `{command: ProcessingCommand, now_ms, display_name?, default_display_name?}` | 持久接收回执，立即返回，不等待识别/服务响应 |
 | `queue_snapshot` | `{}` | 无正文/结果的任务状态摘要及排队数 |
 | `queue_get` | `{request_id}` | 单任务状态与完成结果；不存在为 null |
 | `queue_alignment_review` | `{request_id}` | 只读已保存的完整词报告及句界候选，不等 App 处理锁，不发新任务 |
@@ -41,6 +41,8 @@
 {"jsonrpc":"2.0","id":11,"method":"workspace_command","params":{"queue_snapshot":{}}}
 {"jsonrpc":"2.0","id":12,"method":"workspace_command","params":{"queue_get":{"request_id":"019a0000-0000-7000-8000-000000000090"}}}
 ```
+
+默认文件名可用 `default_display_name` 展示元数据传入；用户自定义名称用 `display_name`，二者互斥，不属于 `command` 或其业务身份。共享Rust在受理事务中分配 `Lecture.mp4`、`Lecture1.mp4`、`Lecture2.mp4`；同UUID重放保原分配名。任务已有名称优先于课程名称，无任务名称的历史记录才回退课程名。
 
 `queue_submit` 在所需文件已复制、校验并封存后才确认接收；回执不表示业务已经完成。标准输入关闭会停止并加入 worker，未开始的队列仍保存在数据库中，不承诺自动排空；重启后中断任务须显式恢复。要按顺序等待全部完成的批处理继续使用原有方法。队列命令的未知字段和未知 `queue_*` 名称会报错，不回落到另一套 App 实现。设置服务变更和旧 UUID 的派发权限仍由共用身份及执行审计约束。
 

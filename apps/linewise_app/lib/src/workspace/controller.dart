@@ -842,6 +842,7 @@ class WorkspaceController extends ChangeNotifier {
     String language, {
     String? audioPath,
     String? displayName,
+    String? defaultDisplayName,
     String? textProcessing,
   }) async {
     await run(() async {
@@ -854,52 +855,57 @@ class WorkspaceController extends ChangeNotifier {
               !path.toLowerCase().endsWith('.txt'))) {
         throw const FormatException('本地英文划句仅支持 Windows 的英语 TXT 队列导入。');
       }
-      final result = await _write(queueProcessing ? 'queue_import' : 'import', {
-        'source_path': path,
-        'language': language,
-        'format': path.split('.').last.toLowerCase(),
-        if (queueProcessing &&
-            !path.toLowerCase().endsWith('.txt') &&
-            audioPath != null &&
-            audioPath.isNotEmpty) ...{
-          'audio_path': audioPath,
-          'subtitle_media_config': {
-            'source_path': audioPath,
-            'job_root': '${root.path}/subtitle-media',
-            'decode': Platform.isWindows
-                ? {
+      final result = await _write(
+        queueProcessing ? 'queue_import' : 'import',
+        {
+          'source_path': path,
+          'language': language,
+          'format': path.split('.').last.toLowerCase(),
+          if (queueProcessing &&
+              !path.toLowerCase().endsWith('.txt') &&
+              audioPath != null &&
+              audioPath.isNotEmpty) ...{
+            'audio_path': audioPath,
+            'subtitle_media_config': {
+              'source_path': audioPath,
+              'job_root': '${root.path}/subtitle-media',
+              'decode': Platform.isWindows
+                  ? {
+                      'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+                      'ffprobe': runtimePaths['ffprobe_path'],
+                      'job_root': '${root.path}/subtitle-decode',
+                    }
+                  : null,
+            },
+            if (Platform.isAndroid) 'native_subtitle_media': true,
+          },
+          if (path.toLowerCase().endsWith('.txt')) ...{
+            'audio_path': audioPath,
+            if (offlineText) 'text_processing': offlineEnglishTextProcessing,
+            if (offlineText ||
+                ((Platform.isAndroid || Platform.isWindows) &&
+                    audioPath != null &&
+                    audioPath.isNotEmpty &&
+                    localAlignmentModelPath.isNotEmpty))
+              'native_alignment_config': {
+                'model_path': localAlignmentModelPath,
+                'job_root': '${root.path}/alignment',
+                if (offlineText) 'evaluation': 'complete_words_v1',
+                if (localAcousticModelPath.isNotEmpty)
+                  'acoustic': {'model_path': localAcousticModelPath},
+                if (Platform.isWindows)
+                  'decode': {
                     'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
                     'ffprobe': runtimePaths['ffprobe_path'],
-                    'job_root': '${root.path}/subtitle-decode',
-                  }
-                : null,
+                    'job_root': '${root.path}/alignment-decode',
+                  },
+              },
+            'alignment_config': null,
           },
-          if (Platform.isAndroid) 'native_subtitle_media': true,
         },
-        if (path.toLowerCase().endsWith('.txt')) ...{
-          'audio_path': audioPath,
-          if (offlineText) 'text_processing': offlineEnglishTextProcessing,
-          if (offlineText ||
-              ((Platform.isAndroid || Platform.isWindows) &&
-                  audioPath != null &&
-                  audioPath.isNotEmpty &&
-                  localAlignmentModelPath.isNotEmpty))
-            'native_alignment_config': {
-              'model_path': localAlignmentModelPath,
-              'job_root': '${root.path}/alignment',
-              if (offlineText) 'evaluation': 'complete_words_v1',
-              if (localAcousticModelPath.isNotEmpty)
-                'acoustic': {'model_path': localAcousticModelPath},
-              if (Platform.isWindows)
-                'decode': {
-                  'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
-                  'ffprobe': runtimePaths['ffprobe_path'],
-                  'job_root': '${root.path}/alignment-decode',
-                },
-            },
-          'alignment_config': null,
-        },
-      }, displayName: displayName);
+        displayName: displayName,
+        defaultDisplayName: defaultDisplayName,
+      );
       if (queueProcessing) {
         await _accepted(result as Map);
         return;
@@ -925,44 +931,51 @@ class WorkspaceController extends ChangeNotifier {
     String path,
     String language, {
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     await run(() async {
       final queued =
           queueProcessing && (Platform.isWindows || Platform.isAndroid);
-      final result = await _write(queued ? 'queue_audio' : 'import_audio', {
-        'source_path': path,
-        'language': language,
-        if (queued && Platform.isAndroid)
-          'native_config': {
-            'model_path': localWhisperModelPath,
-            'job_root': '${root.path}/speech',
-          }
-        else ...{
-          'android_model_path': localWhisperModelPath,
-          'whisper_config': {
-            'runtime': windowsGpuWhisperSelected
-                ? (windowsLocalTextServicesSelected
-                      ? 'whisper_cpp_cuda_v1'
-                      : 'whisper_cpp_cuda_offline_v1')
-                : 'whisper_cpp_v1',
-            'executable': runtimePaths['whisper_executable'] ?? '',
-            'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
-            'model_dir': localWhisperModelPath.isEmpty
-                ? ''
-                : File(localWhisperModelPath).parent.path,
-            'model': localWhisperModelPath.isEmpty
-                ? ''
-                : File(localWhisperModelPath).uri.pathSegments.last,
-            'job_root': '${root.path}/speech',
-            'ffprobe_path': runtimePaths['ffprobe_path'],
-            if (windowsGpuOfflineSelected && localAlignmentModelPath.isNotEmpty)
-              'offline_alignment': {
-                'model_path': localAlignmentModelPath,
-                'job_root': '${root.path}/offline-alignment',
-              },
+      final result = await _write(
+        queued ? 'queue_audio' : 'import_audio',
+        {
+          'source_path': path,
+          'language': language,
+          if (queued && Platform.isAndroid)
+            'native_config': {
+              'model_path': localWhisperModelPath,
+              'job_root': '${root.path}/speech',
+            }
+          else ...{
+            'android_model_path': localWhisperModelPath,
+            'whisper_config': {
+              'runtime': windowsGpuWhisperSelected
+                  ? (windowsLocalTextServicesSelected
+                        ? 'whisper_cpp_cuda_v1'
+                        : 'whisper_cpp_cuda_offline_v1')
+                  : 'whisper_cpp_v1',
+              'executable': runtimePaths['whisper_executable'] ?? '',
+              'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+              'model_dir': localWhisperModelPath.isEmpty
+                  ? ''
+                  : File(localWhisperModelPath).parent.path,
+              'model': localWhisperModelPath.isEmpty
+                  ? ''
+                  : File(localWhisperModelPath).uri.pathSegments.last,
+              'job_root': '${root.path}/speech',
+              'ffprobe_path': runtimePaths['ffprobe_path'],
+              if (windowsGpuOfflineSelected &&
+                  localAlignmentModelPath.isNotEmpty)
+                'offline_alignment': {
+                  'model_path': localAlignmentModelPath,
+                  'job_root': '${root.path}/offline-alignment',
+                },
+            },
           },
         },
-      }, displayName: displayName);
+        displayName: displayName,
+        defaultDisplayName: defaultDisplayName,
+      );
       if (queued) {
         await _accepted(result as Map);
         return;
@@ -1266,6 +1279,7 @@ class WorkspaceController extends ChangeNotifier {
     bool preserveQueuedProgress = false,
     void Function()? onIntentPersisted,
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     if (!preserveQueuedProgress) _calls.check();
     _checkServiceState(route);
@@ -1276,6 +1290,7 @@ class WorkspaceController extends ChangeNotifier {
           ? WriteReceiptKind.queueAdmission
           : WriteReceiptKind.businessResult,
       displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
     );
     onIntentPersisted?.call();
     // A bookmark queued before close still gets its own durable intent. It

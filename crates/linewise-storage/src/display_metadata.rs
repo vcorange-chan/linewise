@@ -37,7 +37,7 @@ pub(super) fn display(
     connection: &Connection,
     key: &str,
 ) -> Result<Option<JobDisplay>, StorageError> {
-    connection.query_row("SELECT p.request_id,COALESCE(c.display_name,m.display_name,'课程'||p.enqueue_seq),COALESCE(m.hidden,0),m.material_id FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE p.request_id=?1", [key], |r| Ok(JobDisplay {request_id:r.get(0)?,display_name:r.get(1)?,hidden:r.get(2)?,material_id:r.get(3)?})).optional().map_err(io)
+    connection.query_row("SELECT p.request_id,COALESCE(m.display_name,c.display_name,'课程'||p.enqueue_seq),COALESCE(m.hidden,0),m.material_id FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE p.request_id=?1", [key], |r| Ok(JobDisplay {request_id:r.get(0)?,display_name:r.get(1)?,hidden:r.get(2)?,material_id:r.get(3)?})).optional().map_err(io)
 }
 /// Called in the same transaction that records completion or admission of Prepare.
 pub(super) fn link(connection: &Connection, key: &str, id: &str) -> Result<(), StorageError> {

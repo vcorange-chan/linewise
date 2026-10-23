@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 默认重名任务跨入口完成，97项及严格检查通过。** 自动文件名以default_display_name传入，custom仍display_name，互斥且均不进业务身份；Android原picker名/outbox原UUID和旧JSON保持。Rust受理事务内分配file/file1/file2，重试/重开不改名；任务metadata优先，多个已完成任务关联同课或重命名课程也不再覆盖任务名。core5/storage29/bootstrap37/Flutter28通过；保留旧覆盖语义断言首败及最小特征encode警告，实际生产native-CTC特征strict通过，不改报告生产。无schema/新模型/API/SDK包/安装；删除仍是hidden，真实删除按用户新范围另行修复。见validation/default-job-names-20261023-01.json。
+
 - **2026-10-23 已确认句子的派生课程基础通过32项，仍63/65。** Core9项负责当前确认/独立派生身份/明确节选覆盖；App4项保原文原范围、清空未核定词戳且无翻译清洗；SQLite19项验证课程/句子/分析/音轨与现有永久收条同事务、所选最新确认CAS、冷重放/TTL/跨操作/学过数据不覆写和注入回滚。三包all-target strict最终0，core旧测试样式首败与App文字投影测试预期首败保留。无新schema/队列/模型/API/包/真人；尚未接共享发布命令和GUI采用。用户句子优先、弱首尾结合邻词及声音停顿，已另记评估顶部；不固定扩200ms、不修改原词戳。见validation/confirmed-sentence-course-foundation-20261023-01.json。
 
 - **2026-10-23 任务界面按名称定位。** 卡片副标题、队头阻塞与服务错误标题不再显示任务序号；内部UUID/顺序及厂商错误原件保留。24进度+2相关队列案例及3文件分析通过；未打包。重复默认文件名的共享受理分配仍在接线，不据UI改动宣告完整命名功能通过。见validation/task-name-labels-20261023-01.json。

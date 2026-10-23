@@ -225,7 +225,7 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
     assert_eq!(ack, json!({"material_id":id,"display_name":"课程名称"}));
     assert_eq!(
         invoke(json!({"queue_get":{"request_id":key}}))["display_name"],
-        "课程名称"
+        "听力 🎧"
     );
     let invalid = processing_api::command(
         &handle,
@@ -244,7 +244,7 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
         .is_empty());
     let replay = invoke(request);
     assert_eq!(replay["hidden"], true);
-    assert_eq!(replay["display_name"], "课程名称");
+    assert_eq!(replay["display_name"], "听力 🎧");
     assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
     assert_eq!(handle.get(key).unwrap().unwrap().revision, done.revision);
     assert_eq!(held.library().unwrap().len(), 1);
@@ -383,5 +383,46 @@ fn completed_get_does_not_read_an_unrelated_corrupt_failure_or_rewrite_receipt()
         .unwrap();
     assert_eq!(business_after, original_business);
     drop(sql);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn default_filename_metadata_allocates_unique_names_but_replays_original_assignment() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    let request = |number: u32| {
+        json!({"queue_submit":{
+        "command":{"text":{"request":{
+            "idempotency_key":format!("019a0000-0000-7000-8000-{number:012}"),
+            "source":b"Local reading text.".to_vec(),"language":"en",
+            "audio_path":null,"audio_hash":null,"audio_duration_ms":null}}},
+        "now_ms":100,"default_display_name":"Lecture.mp4"}})
+    };
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let first = invoke(request(950));
+    let second = invoke(request(951));
+    let third = invoke(request(952));
+    assert_eq!(first["display_name"], "Lecture.mp4");
+    assert_eq!(second["display_name"], "Lecture1.mp4");
+    assert_eq!(third["display_name"], "Lecture2.mp4");
+    let mut retry = request(951);
+    retry["queue_submit"]["default_display_name"] = "Changed during retry.mp4".into();
+    let replay = invoke(retry);
+    assert_eq!(replay["request_id"], second["request_id"]);
+    assert_eq!(replay["display_name"], second["display_name"]);
+    let mut conflicting = request(953);
+    conflicting["queue_submit"]["display_name"] = "Custom".into();
+    assert!(processing_api::command(&handle, &conflicting.to_string()).is_err());
+    assert_eq!(handle.overview().unwrap().jobs.len(), 3);
+    drop(held);
     runtime.shutdown().unwrap();
 }

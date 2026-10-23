@@ -1175,6 +1175,73 @@ void main() {
     expect(prepare['prepare']['request']['request_id'], 'prepare-id');
   });
 
+  test('default original filename stays outside audio and subtitle business inputs', () async {
+    await controller.importSubtitle(
+      'private/7f1-captions.srt',
+      'en',
+      audioPath: 'private/abc-video.mp4',
+      defaultDisplayName: '原视频.mp4',
+    );
+    final subtitle = api.writes.last;
+    expect(subtitle.defaultDisplayName, '原视频.mp4');
+    expect(subtitle.displayName, isNull);
+    expect(subtitle.payload.containsKey('default_display_name'), false);
+    expect(subtitle.payload.containsKey('display_name'), false);
+    await controller.importAudio(
+      'private/abc-audio.wav',
+      'en',
+      defaultDisplayName: '原音频.wav',
+    );
+    final audio = api.writes.last;
+    expect(audio.defaultDisplayName, '原音频.wav');
+    expect(audio.displayName, isNull);
+    expect(audio.payload['source_path'], 'private/abc-audio.wav');
+    expect(audio.payload.containsKey('default_display_name'), false);
+  });
+
+  test('default name submit metadata preserves command and never renames an admitted UUID', () async {
+    final request = PendingWrite(
+      'original',
+      'queue_prepare',
+      {'material_id': 'material', 'target_language': 'zh'},
+      12,
+      defaultDisplayName: '原始文件.mp4',
+    );
+    final calls = <Map<String, dynamic>>[];
+    await submitProcessing(request, (command) async {
+      calls.add(command);
+      return command.containsKey('queue_get') ? null : job('original');
+    });
+    final submitted = calls.last['queue_submit'] as Map;
+    expect(submitted['default_display_name'], '原始文件.mp4');
+    expect(submitted.containsKey('display_name'), false);
+    expect(submitted['now_ms'], 12);
+    final withoutName = PendingWrite(
+      request.id,
+      request.route,
+      request.payload,
+      request.createdAt,
+    );
+    expect(
+      await processingCommand(request),
+      await processingCommand(withoutName),
+    );
+    calls.clear();
+    final accepted = {...job('original'), 'display_name': '原始文件 (2).mp4'};
+    expect(
+      await submitProcessing(request, (command) async {
+        calls.add(command);
+        return accepted;
+      }),
+      same(accepted),
+    );
+    expect(calls, [
+      {
+        'queue_get': {'request_id': 'original'},
+      },
+    ]);
+  });
+
   test('name metadata does not resubmit an admitted UUID or change the business command', () async {
     final request = PendingWrite(
       'original',

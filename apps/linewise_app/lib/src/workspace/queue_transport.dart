@@ -16,6 +16,11 @@ Future<dynamic> submitProcessing(
   Future<dynamic> Function(Map<String, dynamic>) query, {
   Future<void> Function()? beforeSubmit,
 }) async {
+  if (request.displayName != null && request.defaultDisplayName != null) {
+    throw const FormatException(
+      'Explicit and default names are mutually exclusive',
+    );
+  }
   final accepted = await query({
     'queue_get': {'request_id': request.id},
   });
@@ -26,6 +31,8 @@ Future<dynamic> submitProcessing(
       'command': await processingCommand(request),
       'now_ms': request.createdAt,
       if (request.displayName != null) 'display_name': request.displayName,
+      if (request.defaultDisplayName != null)
+        'default_display_name': request.defaultDisplayName,
     },
   });
 }

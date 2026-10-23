@@ -1,0 +1,121 @@
+{
+  "scope": "Unique default task names shared by all entries; custom names and historical request replay preserved",
+  "checks": {
+    "core": 5,
+    "storage_queue": 29,
+    "bootstrap_default": 2,
+    "bootstrap_queue": 7,
+    "bootstrap_api": 8,
+    "bootstrap_runtime": 18,
+    "flutter": 28,
+    "unique_total": 97
+  },
+  "strict": [
+    "core/storage all-targets",
+    "bootstrap production features factory-sqlite,factory-http,factory-native-ctc all-targets",
+    "9 changed Dart files"
+  ],
+  "evidence": [
+    "target/default-job-names-20261023-01/execution.json",
+    "target/default-job-names-20261023-02/execution.json",
+    "target/default-job-names-20261023-03/execution.json",
+    "target/default-name-metadata-dart-20261023-01/execution.json"
+  ],
+  "preserved_failures": [
+    "01 storage 28 pass/1 old expected course.rename override, updated to user-requested independent task-name semantics and only failed case rerun",
+    "02 minimal-feature bootstrap strict reported existing native_alignment_report::encode dead_code; no production suppression or source edit. 03 only strict with actual production native-CTC features passed"
+  ],
+  "facts": [
+    "Default filename metadata is separate from custom display_name and the unchanged processing command identity; the two metadata fields are mutually exclusive",
+    "Original picker filenames survive Android private paths, outbox persists original metadata/UUID and legacy JSON stays unchanged",
+    "Rust allocates suffix 1,2 before extension in the same admission transaction, concurrent callers/restarts/retries keep assignment",
+    "Task own metadata takes display precedence; course rename does not overwrite named tasks, including multiple completed tasks sharing a course",
+    "Old tasks are not bulk renamed; internal UUID/order/error request identifiers retained"
+  ],
+  "not_claimed": [
+    "New package installation or physical-device UI acceptance",
+    "Actual removal of hidden task data"
+  ],
+  "progress_baseline": {
+    "accepted": 63,
+    "total": 65
+  },
+  "source_hashes": [
+    {
+      "path": "crates/linewise-core/src/processing_queue.rs",
+      "sha256": "c093a2b3827b4d0060f9610459fbc4a9dcc2c18c5ca7a920c33f33d984b31f7f"
+    },
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "sha256": "eb012b4d26ffc62bc6cd6273ba83c4fa5193c3dc9aba7cebe338d3b6d9a0dc81"
+    },
+    {
+      "path": "crates/linewise-storage/src/processing_queue.rs",
+      "sha256": "83a4872fe64850ac287d5e1de116ee97b6806e984e0cd7bf5c92db1e9dba2949"
+    },
+    {
+      "path": "crates/linewise-storage/src/display_metadata.rs",
+      "sha256": "7d68afe07aa374ff97f7cf306e510237aad5824d7fded39e9afe899f0ec85023"
+    },
+    {
+      "path": "crates/linewise-storage/tests/processing_queue.rs",
+      "sha256": "ef939608bfe8d08785ec6faa6d2cf1ac1bcbbb94d431ae0eac0bde4ed152eca3"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "sha256": "3a0143cf118e8745455557b0dc84eaa213cd949f96a243ea8b2e52ac05125b6d"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "sha256": "e99537adc1c568b4f10e62f9fdac51d378e738af972c0f2db66a527d20667095"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "sha256": "a4e21435b15eeac22a76d4716c3e6a27a9d4a1409b49bc66878f826a0cf5f878"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/processing_queue.rs",
+      "sha256": "32002c944fef100bbf2380242fe3a5a4019cb5211c48020febe9d4e79d013f4c"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/processing_api.rs",
+      "sha256": "ec6f23d9a54d5e580b2af60ca628f1c7f5ed9cb2174e895081b76d090d7a912a"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "sha256": "23056466328633cde835a91f81525e04c39054c7544a6c5c63ed67782d49a938"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "568fe82ed25fd510a0772dc4c2f9d0aece9ea765a95d2a5f7b149c957221d8b5"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+      "sha256": "959cb0ebd4da92fc25ab90995f9631ed501328a4748ad51c824edebc4ae6bb23"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/outbox.dart",
+      "sha256": "5fe1cb82c33afe08854b02e082555ab04ac94195dc996d6b789be6a940a26dbc"
+    },
+    {
+      "path": "apps/linewise_app/test/private_file_picker_test.dart",
+      "sha256": "2e2c36c18c715c6cf160005df5c4cf34e71eb82270b7fc9506708576dfdf798f"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "sha256": "aef04dd18bfbb1f7aa956eb96242bb441783c2fef012c1817589e5e55dbd8990"
+    },
+    {
+      "path": "apps/linewise_app/test/outbox_test.dart",
+      "sha256": "48816f0b163cbf4f0dd3ce588874ad5df48d3e0986645c3fbe1c828ca73ab37a"
+    },
+    {
+      "path": "apps/linewise_app/test/alignment_confirmation_widget_test.dart",
+      "sha256": "94b3bacf1715c508c5d89b50666bc814fb0538acaa86367ad3f2233e8dadb6ca"
+    },
+    {
+      "path": "apps/linewise_app/test/workspace_close_test.dart",
+      "sha256": "da3f3d6f58b764bc1968d0011f2b937af9191cb2170b74f15d789037d668d8ef"
+    }
+  ]
+}

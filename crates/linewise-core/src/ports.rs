@@ -464,6 +464,17 @@ pub trait ProcessingQueueRepo: Send + Sync {
         }
         self.enqueue(job, capacity)
     }
+    /// Default filenames are allocated uniquely by the storage admission transaction.
+    /// Explicit custom labels continue through enqueue_named unchanged.
+    fn enqueue_default_named(
+        &self,
+        _job: &crate::processing_queue::NewProcessingJob,
+        _capacity: Option<u64>,
+        _default_display_name: &str,
+        _material_id: Option<&str>,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn display(
         &self,
         key: &str,

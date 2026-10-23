@@ -41,11 +41,19 @@ class _MemoryOutbox extends RequestOutbox {
     Map<String, dynamic> payload, {
     WriteReceiptKind receiptKind = WriteReceiptKind.businessResult,
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     if (intent != null && jsonEncode(intent!.payload) == jsonEncode(payload)) {
       return intent!;
     }
-    return intent = PendingWrite('human-${++ids}', route, payload, 123);
+    return intent = PendingWrite(
+      'human-${++ids}',
+      route,
+      payload,
+      123,
+      displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
+    );
   }
 
   @override

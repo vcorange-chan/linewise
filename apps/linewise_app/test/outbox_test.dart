@@ -5,6 +5,86 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 
 void main() {
+  test('default name restart reuses original metadata even if later selection changes its kind', () async {
+    final parent = await Directory('build/test-outbox').create(recursive: true);
+    final root = await parent.createTemp('defaults-');
+    try {
+      final outbox = RequestOutbox(root, newId: () => 'original-default');
+      final original = await outbox.begin(
+        'queue_audio',
+        {'source_path': 'owned.wav'},
+        receiptKind: WriteReceiptKind.queueAdmission,
+        defaultDisplayName: '原始文件 中文.mp4',
+      );
+      final file = File('${root.path}/${original.id}.json');
+      final bytes = await file.readAsBytes();
+      final restarted = RequestOutbox(root, newId: () => 'must-not-be-created');
+      final defaultRetry = await restarted.begin(
+        original.route,
+        Map.of(original.payload),
+        receiptKind: original.receiptKind,
+        defaultDisplayName: '后来选择.mp4',
+      );
+      final customRetry = await restarted.begin(
+        original.route,
+        Map.of(original.payload),
+        receiptKind: original.receiptKind,
+        displayName: '后来手动命名',
+      );
+      for (final retry in [defaultRetry, customRetry]) {
+        expect(retry.id, original.id);
+        expect(retry.defaultDisplayName, '原始文件 中文.mp4');
+        expect(retry.displayName, isNull);
+        expect(retry.toJson().containsKey('display_name'), false);
+      }
+      expect(await file.readAsBytes(), bytes);
+      expect(
+        (await restarted.pending()).single.defaultDisplayName,
+        '原始文件 中文.mp4',
+      );
+    } finally {
+      await root.delete(recursive: true);
+    }
+  });
+
+  test('legacy explicit name JSON is unchanged and conflicting name metadata is rejected', () async {
+    final legacy = <String, dynamic>{
+      'id': 'legacy',
+      'route': 'queue_import',
+      'payload': {'source_path': 'old.txt'},
+      'created_at': 1,
+      'receipt_kind': 'queueAdmission',
+      'display_name': '旧请求原名',
+    };
+    final old = PendingWrite.fromJson(legacy);
+    expect(old.defaultDisplayName, isNull);
+    expect(jsonEncode(old.toJson()), jsonEncode(legacy));
+    expect(
+      () => PendingWrite.fromJson({...legacy, 'default_display_name': '另一种名字'}),
+      throwsFormatException,
+    );
+    final parent = await Directory('build/test-outbox').create(recursive: true);
+    final root = await parent.createTemp('exclusive-');
+    try {
+      final outbox = RequestOutbox(
+        root,
+        newId: () => throw StateError('Must reject before UUID allocation'),
+      );
+      await expectLater(
+        outbox.begin(
+          'queue_import',
+          {},
+          displayName: 'custom',
+          defaultDisplayName: 'default',
+        ),
+        throwsFormatException,
+      );
+      expect(await root.list().toList(), isEmpty);
+    } finally {
+      await root.delete(recursive: true);
+    }
+  });
+
   test('display name survives restart without changing the original pending intent', () async {
     final parent = await Directory('build/test-outbox').create(recursive: true);
     final root = await parent.createTemp('names-');

@@ -682,6 +682,30 @@ impl ProcessingHandle {
         source_control: &ProcessControl,
         display_name: Option<&str>,
     ) -> Result<ProcessingJob, String> {
+        self.enqueue_with_names(command, now, source_control, display_name, None)
+    }
+    pub fn enqueue_with_names(
+        &self,
+        command: ProcessingCommand,
+        now: i64,
+        source_control: &ProcessControl,
+        display_name: Option<&str>,
+        default_display_name: Option<&str>,
+    ) -> Result<ProcessingJob, String> {
+        if display_name.is_some() && default_display_name.is_some() {
+            return Err("metadata.ambiguous_display_name".into());
+        }
+        let default_display_name = default_display_name
+            .map(str::to_owned)
+            .or_else(|| {
+                display_name
+                    .is_none()
+                    .then(|| command.default_display_name())
+                    .flatten()
+            })
+            .map(|name| linewise_core::processing_queue::normalize_display_name(&name))
+            .transpose()
+            .map_err(str::to_owned)?;
         let display_name = display_name
             .map(linewise_core::processing_queue::normalize_display_name)
             .transpose()
@@ -725,16 +749,21 @@ impl ProcessingHandle {
         if copy.is_cancelled() || source_control.is_cancelled() {
             return Err("queue admission cancelled".into());
         }
-        let result = self
-            .shared
-            .repo
-            .enqueue_named(
+        let result = match default_display_name.as_deref() {
+            Some(name) => self.shared.repo.enqueue_default_named(
+                prepared.command(),
+                None,
+                name,
+                material_id.as_deref(),
+            ),
+            None => self.shared.repo.enqueue_named(
                 prepared.command(),
                 None,
                 display_name.as_deref(),
                 material_id.as_deref(),
-            )
-            .map_err(|_| "queue admission conflicted or could not be saved")?;
+            ),
+        }
+        .map_err(|_| "queue admission conflicted or could not be saved")?;
         notify(&self.shared, &mut control);
         Ok(result)
     }

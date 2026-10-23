@@ -103,6 +103,7 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String language, {
     String? audioPath,
     String? displayName,
+    String? defaultDisplayName,
     String? textProcessing,
   }) async {
     submissions.add({
@@ -111,6 +112,7 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
       'language': language,
       'audio_path': audioPath,
       'display_name': displayName,
+      'default_display_name': ?defaultDisplayName,
       'text_processing': ?textProcessing,
     });
     await pendingSubmission?.future;
@@ -121,12 +123,14 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String path,
     String language, {
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     submissions.add({
       'route': 'audio',
       'path': path,
       'language': language,
       'display_name': displayName,
+      'default_display_name': ?defaultDisplayName,
     });
     await pendingSubmission?.future;
   }
@@ -294,6 +298,9 @@ void main() {
   testWidgets(
     'import name defaults to original selection and remains editable before submission',
     (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
       final nav = ShellNav();
 
       try {
@@ -323,6 +330,15 @@ void main() {
         await _choose(tester, 'choose-media', '已选择音视频：另一个视频.mp4');
         expect(tester.widget<TextField>(field).controller!.text, '我修改的课程名');
         expect(nav.current, ShellPageId.import);
+        final start = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['display_name'], '我修改的课程名');
+        expect(
+          controller.submissions.single.containsKey('default_display_name'),
+          false,
+        );
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         nav.dispose();
@@ -395,7 +411,8 @@ void main() {
           expect(controller.submissions, hasLength(1));
           final submitted = controller.submissions.single;
           expect(submitted['route'], withSubtitle ? 'subtitle' : 'audio');
-          expect(submitted['display_name'], 'lesson.wav');
+          expect(submitted['display_name'], isNull);
+          expect(submitted['default_display_name'], 'lesson.wav');
           expect(submitted['language'], 'en');
           if (withSubtitle) {
             expect(submitted['path'], endsWith('-unrelated-transcript.vtt'));
@@ -460,7 +477,8 @@ void main() {
           expect(captured['route'], 'subtitle');
           expect(captured['path'], endsWith('-$filename'));
           expect(captured['audio_path'], isNull);
-          expect(captured['display_name'], filename);
+          expect(captured['display_name'], isNull);
+          expect(captured['default_display_name'], filename);
           expect(nav.current, ShellPageId.progress);
           final primary = find.byKey(const ValueKey('start-course'));
           await _reveal(tester, primary);
@@ -478,6 +496,55 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'document custom name survives reselecting an original file and stays explicit',
+    (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        await _reveal(
+          tester,
+          find.byKey(const ValueKey('document-only-import')),
+        );
+        await tester.tap(find.text('仅导入字幕或文稿'));
+        await tester.pumpAndSettle();
+        picker.selected = _SelectedFile('原始文稿.txt', [72, 105]);
+        await _choose(tester, 'choose-document-only', '仅文稿已选择：原始文稿.txt');
+        final field = find.byKey(const ValueKey('document-only-display-name'));
+        await _reveal(tester, field);
+        await tester.enterText(field, '用户命名文稿');
+        picker.selected = _SelectedFile('另一份原始文稿.txt', [65, 66]);
+        await _choose(tester, 'choose-document-only', '仅文稿已选择：另一份原始文稿.txt');
+        expect(tester.widget<TextField>(field).controller!.text, '用户命名文稿');
+        final submit = find.byKey(const ValueKey('submit-document-only'));
+        await _reveal(tester, submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['display_name'], '用户命名文稿');
+        expect(
+          controller.submissions.single.containsKey('default_display_name'),
+          false,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
 
   for (final documentOnly in [false, true]) {
     testWidgets(

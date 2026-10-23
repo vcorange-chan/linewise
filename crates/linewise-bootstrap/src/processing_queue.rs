@@ -130,6 +130,36 @@ impl ProcessingCommand {
             Self::Prepare { .. } => ProcessingOperation::Prepare,
         }
     }
+    /// Display metadata only; never serialized into the command or its identity.
+    pub(crate) fn default_display_name(&self) -> Option<String> {
+        let path = match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => Some(request.pcm_path.as_path()),
+            Self::TextFile { request, .. }
+            | Self::NativeTextFile { request, .. }
+            | Self::OfflineNativeTextFile { request, .. } => Some(
+                request
+                    .audio_path
+                    .as_deref()
+                    .unwrap_or(&request.source_path),
+            ),
+            Self::SubtitleMedia { config, .. } | Self::NativeSubtitleMedia { config, .. } => {
+                Some(config.source_path.as_path())
+            }
+            Self::LocalTranscript { request } => {
+                Some(request.source_path.as_deref().unwrap_or(&request.pcm_path))
+            }
+            Self::Subtitle { .. } | Self::Text { .. } | Self::Prepare { .. } => None,
+        }?;
+        // Windows paths can also arrive through headless on another host.
+        let name = path
+            .to_string_lossy()
+            .rsplit(['/', '\\'])
+            .next()?
+            .to_owned();
+        (!name.trim().is_empty()).then_some(name)
+    }
     /// One explicit local-ASR identity for admission, file sealing and
     /// execution. Only ConfiguredTextServices binds the text registry; legacy
     /// and original-sentence identities retain their historical bytes.
@@ -236,10 +266,15 @@ impl QueueIngress {
         now_ms: i64,
         control: &ProcessControl,
     ) -> Result<ProcessingJob, String> {
+        let default_name = command.default_display_name();
         let prepared = self.prepare_admission(command, now_ms, control)?;
-        self.repo
-            .enqueue(prepared.command(), None)
-            .map_err(|_| "queue admission conflicted or could not be saved".into())
+        let admitted = match default_name.as_deref() {
+            Some(name) => self
+                .repo
+                .enqueue_default_named(prepared.command(), None, name, None),
+            None => self.repo.enqueue(prepared.command(), None),
+        };
+        admitted.map_err(|_| "queue admission conflicted or could not be saved".into())
     }
     pub(crate) fn prepare_admission(
         &self,
@@ -1569,6 +1604,56 @@ mod storage_failure_projection_tests {
             )))
             .code,
             "processing_requires_review"
+        );
+    }
+}
+
+#[cfg(test)]
+mod default_name_tests {
+    use super::*;
+    #[test]
+    fn typed_paths_keep_filename_and_prefer_the_media_over_a_companion_text() {
+        let mut request = TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000991".into(),
+            source_path: "C:\\Downloads\\讲义.txt".into(),
+            language: "en".into(),
+            audio_path: None,
+        };
+        assert_eq!(
+            ProcessingCommand::TextFile {
+                request: request.clone(),
+                config: None
+            }
+            .default_display_name()
+            .as_deref(),
+            Some("讲义.txt")
+        );
+        request.audio_path = Some("/downloads/Lecture.mp4".into());
+        assert_eq!(
+            ProcessingCommand::TextFile {
+                request,
+                config: None
+            }
+            .default_display_name()
+            .as_deref(),
+            Some("Lecture.mp4")
+        );
+    }
+    #[test]
+    fn local_transcript_default_uses_original_source_filename_instead_of_derived_pcm() {
+        let request = LocalTranscriptRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000992".into(),
+            pcm_path: "/jobs/hash.pcm.wav".into(),
+            source_path: Some("C:\\课程\\Original.mp3".into()),
+            language: "en".into(),
+            raw_response_path: "/jobs/raw.json".into(),
+            model_path: "/model.bin".into(),
+        };
+        assert_eq!(
+            ProcessingCommand::LocalTranscript { request }
+                .default_display_name()
+                .as_deref(),
+            Some("Original.mp3")
         );
     }
 }

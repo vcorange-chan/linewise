@@ -13,7 +13,8 @@ class PendingWrite {
     this.createdAt, {
     this.receiptKind = WriteReceiptKind.businessResult,
     this.displayName,
-  });
+    this.defaultDisplayName,
+  }) : assert(displayName == null || defaultDisplayName == null);
   final String id;
   final String route;
   final Map<String, dynamic> payload;
@@ -23,6 +24,9 @@ class PendingWrite {
   /// Admission metadata, never part of the shared processing command.
   final String? displayName;
 
+  /// Original picker name, allocated uniquely by shared Rust at admission.
+  final String? defaultDisplayName;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'route': route,
@@ -30,17 +34,32 @@ class PendingWrite {
     'created_at': createdAt,
     'receipt_kind': receiptKind.name,
     if (displayName != null) 'display_name': displayName,
+    if (defaultDisplayName != null) 'default_display_name': defaultDisplayName,
   };
-  factory PendingWrite.fromJson(Map<String, dynamic> value) => PendingWrite(
-    value['id'] as String,
-    value['route'] as String,
-    Map<String, dynamic>.from(value['payload'] as Map),
-    value['created_at'] as int,
-    receiptKind: value['receipt_kind'] == null
-        ? WriteReceiptKind.businessResult
-        : WriteReceiptKind.values.byName(value['receipt_kind'] as String),
-    displayName: value['display_name'] as String?,
-  );
+  factory PendingWrite.fromJson(Map<String, dynamic> value) {
+    final displayName = value['display_name'] as String?;
+    final defaultDisplayName = value['default_display_name'] as String?;
+    _checkDisplayNames(displayName, defaultDisplayName);
+    return PendingWrite(
+      value['id'] as String,
+      value['route'] as String,
+      Map<String, dynamic>.from(value['payload'] as Map),
+      value['created_at'] as int,
+      receiptKind: value['receipt_kind'] == null
+          ? WriteReceiptKind.businessResult
+          : WriteReceiptKind.values.byName(value['receipt_kind'] as String),
+      displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
+    );
+  }
+}
+
+void _checkDisplayNames(String? displayName, String? defaultDisplayName) {
+  if (displayName != null && defaultDisplayName != null) {
+    throw const FormatException(
+      'Explicit and default names are mutually exclusive',
+    );
+  }
 }
 
 class CompletedWrite {
@@ -153,7 +172,9 @@ class RequestOutbox {
     Map<String, dynamic> payload, {
     WriteReceiptKind receiptKind = WriteReceiptKind.businessResult,
     String? displayName,
+    String? defaultDisplayName,
   }) => _serial(() async {
+    _checkDisplayNames(displayName, defaultDisplayName);
     for (final previous in await _pending()) {
       if (previous.route == route &&
           previous.receiptKind == receiptKind &&
@@ -168,6 +189,7 @@ class RequestOutbox {
       DateTime.now().millisecondsSinceEpoch,
       receiptKind: receiptKind,
       displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
     );
     final file = File('${directory.path}/${request.id}.json');
     final unpublished = File('${directory.path}/${request.id}.tmp');
