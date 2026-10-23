@@ -1,5 +1,7 @@
 # Windows 英文离线 CTC：句级验收方案评估（2026-10-22）
 
+> 2026-10-23补充：ADR13下已另行实现“已知CTC失败后退回可靠Whisper原范围”，只生成明确的粗块，不采用低分CTC词时间；38项定向检查通过，见`../offline-whisper-coarse-fallback-20261023-01.json`。这不等于本文拟议的低分句级采纳方案已获批准，也不关闭纯TXT精确对齐验收。
+
 - 状态：用户选择“评估句级验收方案”；尚未批准修改 0.5、生产策略、数据结构或历史失败结论。
 - 基线：0e27205 候选；本文是设计评估，不代表新能力实现、人工试听或自然课程验收。
 - 范围：Windows GPU 英文离线、原文原声、按需 CTC；复用共享 Rust/App，Flutter/headless 只收集意图。
@@ -27,11 +29,11 @@
 | media/ctc_onnx.rs | 分窗/有界工作集、AlignmentAttempt、可选开发概率捕获、模型 recipe | 失败 raw 无 subtitle；detailed 只保首个 EvidenceRejection，开发捕获不是常规持久契约 |
 | bootstrap/native_alignment.rs | 惰性模型绑定、PCM/模型/recipe 校验、Align stage、recorded_raw、退出证明 | 没有句级评估策略；旧失败 raw 常仅 75B，不能凭空恢复完整词证据 |
 | app/offline_audio.rs | Ready/NeedsAlignment、完整原文句候选、可靠 Whisper cue 不调用 CTC | aligned_sentence_plan 只接受 Aligned 且完整匹配的词戳，不能直接吃诊断候选 |
-| core WordSpan / Sentence | confidence 原值或未知、完整 words、句起止、SplitFidelity | 无“人工已验词”字段；Degraded 专指无证据的超限粗块，不能改义为低置信 |
+| core WordSpan / Sentence | confidence 原值或未知、完整 words、句起止、SplitFidelity | 无“人工已验词”字段；Degraded 按ADR13也可表示缺可靠内部句界的原范围粗块；不表示低置信词已经通过逐词验收 |
 | core Material / review | raw/linear/sentences/fingerprint；幂等命令与修订基础 | 无通用质量审核字段；SentenceChoice 只有 restored/adopted_ungrounded，不能冒充时间确认 |
 | core acoustic_boundary | 既有 quiet/邻句约束、BoundaryIssue、证据与播放范围分离 | 无 VAD 时不能造静音；本轮 offline_alignment 未配置 acoustic，且现有附件校验不能原封接此派生链 |
 
-- SentenceAnalysis.fallback_reason / SentenceView.fallback_reason 是清洗回退说明，不是独立的时间验收收条。
+- SentenceAnalysis.fallback_reason / SentenceView.fallback_reason 显示清洗、翻译或粗块降级原因，不是独立的时间验收收条。
 - playback_text 目前检查完整匹配、区间和分数合法性，不按 0.5 筛低分；mute 也不能靠“写入低分 words”获得安全隔离。
 - Material 无现成“质量通过”布尔值；必须诚实增加最小证据载体与投影，不能声称只换一个 if 就完成。
 

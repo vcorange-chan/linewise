@@ -936,7 +936,10 @@ mod cuda_runtime_identity_tests {
         });
         assert_eq!(whisper_provider(input.clone()).unwrap().identity(), asr);
         let with_ctc = offline_processing_identity(&input, &asr).unwrap().unwrap();
-        assert!(with_ctc.starts_with("offline-audio-native-ctc-boundaries-v1:"));
+        assert!(with_ctc.starts_with(&format!(
+            "{}:",
+            linewise_app::offline_audio::OFFLINE_NATIVE_CTC_RECIPE
+        )));
         assert_ne!(with_ctc, legacy_outer);
         input.offline_alignment.as_mut().unwrap().model_path = "Z:/different/ctc.onnx".into();
         assert_ne!(

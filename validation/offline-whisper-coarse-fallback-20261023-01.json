@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "decision": "ADR-CODEX-13",
+  "status": "known_ctc_failure_retains_independent_whisper_ranges_controlled_checks_passed",
+  "checks": {
+    "offline_audio": 24,
+    "configured_audio": 4,
+    "processing_context": 9,
+    "bootstrap_identity": 1,
+    "total_passed": 38,
+    "app_all_targets_strict_exit": 0
+  },
+  "execution": {
+    "api_requests": 0,
+    "schema_version": 1,
+    "model_inference": false,
+    "commands": [
+      {
+        "actual_exit": 0,
+        "ended": "2026-10-23T09:15:48.7631691+00:00",
+        "started": "2026-10-23T09:15:41.0964255+00:00",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--test",
+          "offline_audio",
+          "--test",
+          "configured_audio",
+          "--test",
+          "processing_context"
+        ],
+        "log": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-coarse-20261023-03\\app-regressions.log",
+        "name": "app-regressions"
+      },
+      {
+        "actual_exit": 0,
+        "ended": "2026-10-23T09:15:59.7096886+00:00",
+        "started": "2026-10-23T09:15:48.7881832+00:00",
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "log": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-coarse-20261023-03\\app-strict.log",
+        "name": "app-strict"
+      },
+      {
+        "actual_exit": 0,
+        "ended": "2026-10-23T09:16:16.7177226+00:00",
+        "started": "2026-10-23T09:15:59.7128391+00:00",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-media",
+          "--lib",
+          "cuda_runtime_optional_ctc_changes_only_the_outer_processing_identity"
+        ],
+        "log": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-coarse-20261023-03\\bootstrap-identity.log",
+        "name": "bootstrap-identity"
+      }
+    ],
+    "source_before": [
+      {
+        "path": "crates/linewise-app/src/offline_audio.rs",
+        "sha256": "c098343380eb124250b0d8fead790c8450ddcaaa358c1509c7062722e49ea277"
+      },
+      {
+        "path": "crates/linewise-app/src/lib.rs",
+        "sha256": "76326c41d2b494733644fda59a66174d3d83fc7592142931cfbf426ac8b23716"
+      },
+      {
+        "path": "crates/linewise-app/tests/offline_audio.rs",
+        "sha256": "f5856281a81e99094a6c592d01d30c30c40b83689e17465e5f5be9426ddd7bb0"
+      },
+      {
+        "path": "crates/linewise-bootstrap/src/speech.rs",
+        "sha256": "a88322a88fa380b7afcf450618c766b6a7d8e922dcebccb92f98fa54259aa09b"
+      }
+    ],
+    "started": "2026-10-23T09:15:40.8624457+00:00",
+    "source_after": [
+      {
+        "path": "crates/linewise-app/src/offline_audio.rs",
+        "sha256": "c098343380eb124250b0d8fead790c8450ddcaaa358c1509c7062722e49ea277"
+      },
+      {
+        "path": "crates/linewise-app/src/lib.rs",
+        "sha256": "76326c41d2b494733644fda59a66174d3d83fc7592142931cfbf426ac8b23716"
+      },
+      {
+        "path": "crates/linewise-app/tests/offline_audio.rs",
+        "sha256": "f5856281a81e99094a6c592d01d30c30c40b83689e17465e5f5be9426ddd7bb0"
+      },
+      {
+        "path": "crates/linewise-bootstrap/src/speech.rs",
+        "sha256": "a88322a88fa380b7afcf450618c766b6a7d8e922dcebccb92f98fa54259aa09b"
+      }
+    ],
+    "ended": "2026-10-23T09:16:16.7213147+00:00",
+    "terminal": true
+  },
+  "retained_initial_failures": [
+    {
+      "execution": "target/offline-coarse-20261023-01/execution.json",
+      "actual_exit": 101,
+      "cause": "New generic execute_local result required explicit TextAlignmentResponse type; corrected annotation."
+    },
+    {
+      "execution": "target/offline-coarse-20261023-02/execution.json",
+      "actual_exit": 101,
+      "cause": "New test expected trusted local cancellation to forbid explicit safe retry; fixture expectation corrected to existing LocalCancelled policy. Ambiguous remains one dispatch."
+    }
+  ],
+  "implementation": [
+    "Only a successfully returned/saved Failed or Unsupported CTC response with neither subtitle nor acoustic boundaries enters the fallback.",
+    "Reconstruct from independent original Whisper cues; unreliable internal cuts merge the minimum connected candidates into a coarse block.",
+    "Mark only these derived blocks Degraded with no trusted word spans. Other reliable sentences/words and all raw original text/evidence remain.",
+    "Existing material/media completion and immutable business receipt ordering remain; no second queue, workflow or recovery protocol.",
+    "Outer native-CTC policy identity changes from v1 to v2; native Whisper and Align requests/recipes remain unchanged.",
+    "A pending v1 UUID cannot silently adopt v2; explicit context conflict produces zero new ASR/CTC dispatch. New v2 completed fallback reopens/replays without new model calls."
+  ],
+  "limits": [
+    "Cancellation, unknown native results, malformed responses, storage/identity/integrity errors remain explicit; no bad CTC times accepted.",
+    "Estimated original outer endpoint without complete reliable word evidence still cannot manufacture a playback boundary.",
+    "No-CTC-configuration and pure TXT paths are unchanged; pure TXT reading draft is not a completed sentence/word-aligned course.",
+    "Existing immutable package7acaac6f predates this source. No actual new package, model, natural-course GUI or manual listening acceptance in these38 checks.",
+    "No lowering of0.5, new low-confidence sentence adoption, human confirmation framework or invented timestamps."
+  ],
+  "source_sha256": {
+    "crates/linewise-app/src/offline_audio.rs": "c098343380eb124250b0d8fead790c8450ddcaaa358c1509c7062722e49ea277",
+    "crates/linewise-app/src/lib.rs": "76326c41d2b494733644fda59a66174d3d83fc7592142931cfbf426ac8b23716",
+    "crates/linewise-app/tests/offline_audio.rs": "f5856281a81e99094a6c592d01d30c30c40b83689e17465e5f5be9426ddd7bb0",
+    "crates/linewise-bootstrap/src/speech.rs": "a88322a88fa380b7afcf450618c766b6a7d8e922dcebccb92f98fa54259aa09b"
+  },
+  "model_runs": 0,
+  "real_api_requests": 0,
+  "formal_user_data_operations": 0,
+  "progress": "60/65 unchanged; does not close TXT21/33 or full native GUI63"
+}

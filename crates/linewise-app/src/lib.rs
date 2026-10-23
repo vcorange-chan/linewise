@@ -509,7 +509,20 @@ impl App {
                 }
                 retained
             }
-            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 { .. } => sentences,
+            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                degraded_sentences,
+                ..
+            } => {
+                let mut sentences = sentences;
+                for index in degraded_sentences {
+                    let sentence = sentences.get_mut(index).ok_or_else(|| {
+                        AppError::Invalid("offline coarse block identity changed".into())
+                    })?;
+                    sentence.fidelity = linewise_core::SplitFidelity::Degraded;
+                    sentence.words.clear();
+                }
+                sentences
+            }
         };
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,

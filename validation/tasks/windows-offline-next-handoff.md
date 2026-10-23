@@ -15,6 +15,8 @@
 
 ## Latest batch: source ready for a new package
 
+- NEW SOURCE: known saved CTC failure now retains independent Whisper ranges as minimal coarse blocks (only affected Degraded/no words);38 checks and App strict0. OuterCTC policyv2 only, ASR/Align requests unchanged; oldv1UUID context conflict is deliberate, newv2 replay is idempotent. Receipt validation/offline-whisper-coarse-fallback-20261023-01.json. Package7aca predates this code; pureTXT/noCTC/uncertain outer endpoints remain outside this batch. Real75s recovery04 is separately testing fixed7aca/7a1 AOT, not this new source; do not mix their evidence.
+
 - ADR13 media fallback and completion notices now passed72 controlled behavior checks (media27 + Rust queue/API44 + Flutter1), strict0/analyze0. Atomic original text/audio, version-compatible translation, durable receipt reread and single-job Get isolation are ready. See validation/course-continuity-fallback-notice-20261023-01.json. Together with seam1a638de this batch passed100 checks; one combined fixed package is next. No model/API/formal-data operations; GPU deferred,60/65 unchanged. Keep both original failure receipts. Existing queue overview malformed-failure rejection remains outside this narrow Get isolation fix.
 
 - ADR13 uncertain grouping seam salvage is now source-checked:28 cases and App strict0, local coarse blocks persist Degraded/no derived words while original evidence and unaffected sentences remain. TXT uncertain seam retains full reading draft. See validation/seam-degradation-20261023-01.json. Fixed5a0354a7 package predates this batch; combine pending atomic media fallback and completion notices before rebuilding, not one build per fix.

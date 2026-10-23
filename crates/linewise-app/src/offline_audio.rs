@@ -10,7 +10,7 @@ use linewise_core::{
 use linewise_providers::transport::RawProvider;
 use std::{ops::Range, sync::Arc};
 
-pub const OFFLINE_NATIVE_CTC_RECIPE: &str = "offline-audio-native-ctc-boundaries-v1";
+pub const OFFLINE_NATIVE_CTC_RECIPE: &str = "offline-audio-native-ctc-boundaries-v2";
 
 /// Trusted local adapters are supplied by the shared composition root. The CTC
 /// adapter is not called unless the sentence plan needs additional timing.
@@ -74,14 +74,19 @@ impl OfflineAudioMode {
 }
 
 pub(crate) enum SentenceStoragePolicy {
-    LegacyResegment { report_segment: bool },
-    PreserveEnglishSentencesV1 { report_segment: bool },
+    LegacyResegment {
+        report_segment: bool,
+    },
+    PreserveEnglishSentencesV1 {
+        report_segment: bool,
+        degraded_sentences: Vec<usize>,
+    },
 }
 impl SentenceStoragePolicy {
     pub(crate) fn report_segment(&self) -> bool {
         match self {
             Self::LegacyResegment { report_segment }
-            | Self::PreserveEnglishSentencesV1 { report_segment } => *report_segment,
+            | Self::PreserveEnglishSentencesV1 { report_segment, .. } => *report_segment,
         }
     }
 }
@@ -195,6 +200,149 @@ pub fn plan_english_sentences(raw: &Subtitle) -> Result<OfflineSentencePlan, App
         OfflineSentenceReadiness::Ready(plan) => Ok(plan),
         OfflineSentenceReadiness::NeedsAlignment(need) => Err(ctc_required(need.cue_id)),
     }
+}
+
+/// Derive a coarse fallback only from the independently retained Whisper cues.
+/// No failed CTC word or timestamp participates in this projection.
+fn retained_whisper_plan(raw: &Subtitle) -> Result<(OfflineSentencePlan, Vec<usize>), AppError> {
+    let source = linewise_core::linearize(raw)
+        .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
+    let joined = segment_cues(&source.cues, &[(0..source.cues.len()).collect()])
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+    let text = &joined[0].raw_text;
+    let mut mapped = Vec::with_capacity(source.cues.len());
+    let mut cursor = 0;
+    for cue in &source.cues {
+        if cue.text.is_empty() {
+            continue;
+        }
+        let offset = text[cursor..]
+            .find(&cue.text)
+            .filter(|offset| *offset <= 1)
+            .ok_or_else(|| {
+                AppError::Invalid("offline source mapping differs from core join".into())
+            })?;
+        let start = cursor + offset;
+        cursor = start + cue.text.len();
+        mapped.push((start..cursor, cue));
+    }
+    let spans = english_sentence_spans(text);
+    let mut cues = Vec::with_capacity(spans.len());
+    let mut endings = Vec::with_capacity(spans.len());
+    let mut degraded = Vec::new();
+    let mut first = 0;
+    for last in 0..spans.len() {
+        if last + 1 < spans.len() {
+            let boundary = spans[last].end;
+            // Both sides must have an original reliable endpoint. Otherwise the
+            // two neighboring candidates remain one connected coarse block.
+            if retained_bounds(&mapped, text, 0..boundary).is_err()
+                || retained_bounds(&mapped, text, boundary..text.len()).is_err()
+            {
+                continue;
+            }
+        }
+        let range = spans[first].start..spans[last].end;
+        let (start_ms, end_ms) =
+            retained_bounds(&mapped, text, range.clone()).map_err(ctc_required)?;
+        let candidate = &text[range.clone()];
+        let content_start = range.start + candidate.len() - candidate.trim_start().len();
+        let content_end = range.end - (candidate.len() - candidate.trim_end().len());
+        let mut words = Vec::new();
+        let mut exact = first == last;
+        let left = mapped.partition_point(|(source, _)| source.end <= content_start);
+        for (source, cue) in &mapped[left..] {
+            if source.start >= content_end {
+                break;
+            }
+            let start = content_start.max(source.start) - source.start;
+            let end = content_end.min(source.end) - source.start;
+            if start >= end || cue.text[start..end].trim().is_empty() {
+                continue;
+            }
+            match timed_part(cue, start..end) {
+                Ok(part) => words.extend(part.words),
+                Err(_) => exact = false,
+            }
+        }
+        if !exact {
+            degraded.push(cues.len());
+            words.clear();
+        } else if !candidate
+            .unicode_words()
+            .eq(words.iter().flat_map(|word| word.text.unicode_words()))
+        {
+            words.clear();
+        }
+        cues.push(SubtitleCue {
+            id: cues.len() as u64,
+            start_ms,
+            end_ms,
+            end_estimated: false,
+            text: candidate.into(),
+            words,
+        });
+        endings.push(spans[last].ending);
+        first = last + 1;
+    }
+    let linear = Subtitle {
+        lang: raw.lang.clone(),
+        cues,
+    };
+    linewise_core::validate_subtitle(&linear)
+        .map_err(|e| AppError::Invalid(format!("offline retained range validation: {e:?}")))?;
+    Ok((OfflineSentencePlan { linear, endings }, degraded))
+}
+
+/// Find outer bounds without treating uncertain internal cue ends as cuts.
+/// An estimated outer end still requires complete original word evidence.
+fn retained_bounds(
+    mapped: &[(Range<usize>, &SubtitleCue)],
+    text: &str,
+    range: Range<usize>,
+) -> Result<(u64, u64), u64> {
+    let candidate = &text[range.clone()];
+    let content_start = range.start + candidate.len() - candidate.trim_start().len();
+    let content_end = range.end - (candidate.len() - candidate.trim_end().len());
+    let left = mapped.partition_point(|(source, _)| source.end <= content_start);
+    let right = mapped.partition_point(|(source, _)| source.start < content_end);
+    let Some((first_range, first)) = mapped.get(left).filter(|_| left < right) else {
+        return Err(0);
+    };
+    let (last_range, last) = &mapped[right - 1];
+    let local_start = content_start.max(first_range.start) - first_range.start;
+    let local_end = content_end.min(last_range.end) - last_range.start;
+    let start_ms = if first.text[..local_start].trim().is_empty() {
+        first.start_ms
+    } else {
+        word_ranges(first)
+            .and_then(|words| {
+                words
+                    .into_iter()
+                    .find(|(source, _)| source.end > local_start)
+            })
+            .filter(|(source, _)| source.start >= local_start)
+            .map(|(_, word)| word.start_ms)
+            .ok_or(first.id)?
+    };
+    let end_ms = if last.text[local_end..].trim().is_empty() && !last.end_estimated {
+        last.end_ms
+    } else {
+        word_ranges(last)
+            .and_then(|words| {
+                words
+                    .into_iter()
+                    .rev()
+                    .find(|(source, _)| source.start < local_end)
+            })
+            .filter(|(source, _)| source.end <= local_end)
+            .map(|(_, word)| word.end_ms)
+            .ok_or(last.id)?
+    };
+    if start_ms >= end_ms {
+        return Err(first.id);
+    }
+    Ok((start_ms, end_ms))
 }
 
 /// Structured counterpart to the historical error-returning wrapper. Core
@@ -362,8 +510,8 @@ impl App {
             stage: Stage::Segment,
             percent: 0,
         })?;
-        let (plan, report_segment) = match offline_sentence_readiness(&raw)? {
-            OfflineSentenceReadiness::Ready(plan) => (plan, true),
+        let (plan, report_segment, degraded_sentences) = match offline_sentence_readiness(&raw)? {
+            OfflineSentenceReadiness::Ready(plan) => (plan, true, vec![]),
             OfflineSentenceReadiness::NeedsAlignment(need) => {
                 let alignment = execution
                     .alignment
@@ -387,19 +535,30 @@ impl App {
                 })
                 .map_err(|error| AppError::Invalid(error.to_string()))?;
                 self.check_cancelled()?;
-                let reply = crate::local_provider::execute_local(
-                    &*self.stores.checkpoints,
-                    &*alignment,
-                    &bytes,
-                )
-                .await?;
+                let reply: crate::text_import::TextAlignmentResponse =
+                    crate::local_provider::execute_local(
+                        &*self.stores.checkpoints,
+                        &*alignment,
+                        &bytes,
+                    )
+                    .await?;
                 self.check_cancelled()?;
-                let plan = aligned_sentence_plan(reply, need, request)?;
+                let (plan, degraded) = if matches!(
+                    reply.status,
+                    crate::text_import::TextAlignmentStatus::Failed
+                        | crate::text_import::TextAlignmentStatus::Unsupported
+                ) && reply.subtitle.is_none()
+                    && reply.acoustic_boundaries.is_none()
+                {
+                    retained_whisper_plan(&raw)?
+                } else {
+                    (aligned_sentence_plan(reply, need, request)?, vec![])
+                };
                 self.emit(crate::contract::Event::TaskStageChanged {
                     stage: Stage::Refill,
                     percent: 100,
                 })?;
-                (plan, false)
+                (plan, false, degraded)
             }
         };
         let grouping = SentenceGrouping {
@@ -413,7 +572,10 @@ impl App {
             raw,
             plan.linear,
             grouping,
-            SentenceStoragePolicy::PreserveEnglishSentencesV1 { report_segment },
+            SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                report_segment,
+                degraded_sentences,
+            },
         )
     }
 }

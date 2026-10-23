@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 已知CTC失败只回退相关Whisper粗块，38项定向/strict通过，未打包。** 可信已保存Failed/Unsupported且无候选/声学边界时，只合并缺可靠内部切点的最小连通范围，Degraded且派生words清空；可靠其他句、ASR原文原词与原声保留。取消/未知/解析/存储/身份/无可靠估计外端仍严格。外层CTC策略v2，Whisper/Align请求不变；旧v1UUID冲突且0新调用，新v2重放不再推理。offline24/configured4/context9/bootstrap身份1与App全target严格0；首轮类型注解及次轮本地取消测试预期失败保留。不扩纯TXT或无CTC配置，7aca包未含本批，60/65不增。见validation/offline-whisper-coarse-fallback-20261023-01.json。
+
 - **2026-10-23 真实75秒GPU取消及冷重开已观察，完整崩溃恢复仍未通过。** 固定7aca包DLL/worker与7a1测试AOT，真实GUI在已提交cursor1后取消，退出后cursor2保留、native stopped，冷重开同UUID仍Cancelled且不露Resume；原命令/计划/块原件及收条校验通过。首轮工具把Windows扩展路径误判；后轮完整比较器又因PS改写时间戳字面值拒绝，原失败均保留。崩溃实验杀晚，终止时3块已完成并进入resegment，重开NeedsManual不能证明Interrupted续推；04工具已准备修复精确日期及关键窗口遥测耗时。不勾#20/#63，60/65不变；无云/CTC/正式资料或安装。见validation/windows-gpu-cancel-recovery-partial-20261023-01.json。
 
 - **2026-10-23 固定7acaac6f整合包已构建并核对实际组件，未安装/发布。** 包含ADR13接缝保粗块、处理音轨失败原文原声同事务回退和完成提示，前批共用词时间/翻译降级保留。标准构建0，CUDA worker复用字节；包内实际新DLL对健康快照复制件读写及连接重开1/0、8写入/8重放、integrity ok/FK0，原快照不变；ZIP无私有设置/密钥/数据库/日志。Windows产物在target/geek-release；无GPU推理/新API/正式库迁移/安装/Android新包，整课原任务续跑与GUI试听仍未验，60/65不增加。见validation/windows-course-continuity-package-20261023-02.json。
