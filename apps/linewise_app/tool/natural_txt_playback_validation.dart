@@ -92,6 +92,7 @@ Future<void> _invokeTile(
   WorkspaceController controller,
   ShellNav nav,
   String materialId,
+  Map<String, dynamic> report,
 ) async {
   final key = ValueKey('course-$materialId');
   var element = _find(
@@ -109,26 +110,41 @@ Future<void> _invokeTile(
   // before pushing Study. A loaded controller/course is not navigation proof.
   await _until(
     () async {
-      if (nav.current != ShellPageId.study ||
-          controller.materialId != materialId ||
-          controller.busy) {
-        return false;
-      }
       final play = _find(
         root,
         (widget) =>
             widget is ButtonStyleButton &&
-            widget.key == const ValueKey('play-pause') &&
-            widget.onPressed != null,
+            widget.key == const ValueKey('play-pause'),
       );
       final source = _find(
         root,
         (widget) =>
             widget is ButtonStyleButton &&
-            widget.key == const ValueKey('open-source-reading') &&
-            widget.onPressed != null,
+            widget.key == const ValueKey('open-source-reading'),
       );
-      return play != null && source != null;
+      final playEnabled =
+          (play?.widget as ButtonStyleButton?)?.onPressed != null;
+      final sourceEnabled =
+          (source?.widget as ButtonStyleButton?)?.onPressed != null;
+      report['course_open_wait'] = {
+        'observed_utc': DateTime.now().toUtc().toIso8601String(),
+        'nav_current': nav.current.name,
+        'nav_matched': nav.current == ShellPageId.study,
+        'expected_material_id': materialId,
+        'actual_material_id': controller.materialId,
+        'material_matched': controller.materialId == materialId,
+        'ready': controller.ready,
+        'busy': controller.busy,
+        'play_found': play != null,
+        'play_enabled': playEnabled,
+        'source_found': source != null,
+        'source_enabled': sourceEnabled,
+      };
+      return nav.current == ShellPageId.study &&
+          controller.materialId == materialId &&
+          !controller.busy &&
+          playEnabled &&
+          sourceEnabled;
     },
     'Actual course tile did not finish navigating to the rendered Study controls',
   );
@@ -188,6 +204,34 @@ List<String> _renderedTexts(GlobalKey root, {Element? subtree}) {
   }
 
   final context = subtree ?? root.currentContext;
+  if (context != null && context.mounted) visit(context as Element);
+  return values;
+}
+
+List<Map<String, dynamic>> _renderedControls(GlobalKey root) {
+  final values = <Map<String, dynamic>>[];
+  void visit(Element element) {
+    final widget = element.widget;
+    final enabled = switch (widget) {
+      ButtonStyleButton() => widget.onPressed != null,
+      IconButton() => widget.onPressed != null,
+      ListTile() => widget.onTap != null,
+      DropdownButton<String>() => widget.onChanged != null,
+      DropdownButtonFormField<String>() => widget.onChanged != null,
+      _ => null,
+    };
+    if (enabled != null) {
+      values.add({
+        'type': widget.runtimeType.toString(),
+        'key': widget.key?.toString(),
+        'enabled': enabled,
+        'texts': _renderedTexts(root, subtree: element),
+      });
+    }
+    element.visitChildren(visit);
+  }
+
+  final context = root.currentContext;
   if (context != null && context.mounted) visit(context as Element);
   return values;
 }
@@ -342,6 +386,54 @@ Future<Map<String, dynamic>> _sample(
   'native_end': await device.readPlaybackProperty('end'),
   'native_path': await device.readPlaybackProperty('path'),
 };
+
+Future<Map<String, dynamic>> _failureNative(
+  MediaKitDevice device,
+  WorkspaceController controller,
+) async {
+  Future<MapEntry<String, dynamic>> read(
+    String name,
+    Future<Object?> Function() inspect,
+  ) async {
+    try {
+      return MapEntry(name, {
+        'value': await inspect().timeout(const Duration(seconds: 2)),
+      });
+    } catch (error) {
+      return MapEntry(name, {'diagnostic_error': '$error'});
+    }
+  }
+
+  return Map.fromEntries(
+    await Future.wait([
+      read('sample', () => _sample(device, controller)),
+      for (final name in const [
+        'path',
+        'track-list',
+        'time-pos',
+        'pause',
+        'audio-codec',
+      ])
+        read(name, () => device.readPlaybackProperty(name)),
+    ]),
+  );
+}
+
+Map<String, dynamic> _audioPathDiagnostic(Map<String, dynamic>? playback) {
+  final audio = playback?['audio_path'];
+  if (audio is! String) return {'audio_path': audio};
+  final extendedPrefix = String.fromCharCodes([92, 92, 63, 92]);
+  final withoutPrefix = audio.startsWith(extendedPrefix)
+      ? audio.substring(extendedPrefix.length)
+      : audio;
+  // A comparison only: neither path nor the actual player request is changed.
+  return {
+    'audio_path': audio,
+    'uri_file': Uri.file(audio).toString(),
+    'without_extended_prefix': withoutPrefix,
+    'without_prefix_uri_file': Uri.file(withoutPrefix).toString(),
+  };
+}
 
 Future<List<Map<String, dynamic>>> _advancing(
   MediaKitDevice device,
@@ -528,10 +620,12 @@ Future<void> main() async {
   });
   WorkspaceController? workspace;
   _PlaybackApi? api;
+  MediaKitDevice? playbackDevice;
   var initialized = false;
   var mounted = false;
   var code = 2;
   final nav = ShellNav()..selectRoot(ShellPageId.courses);
+  final capture = GlobalKey();
   try {
     await RustLib.init(externalLibrary: ExternalLibrary.open(dll.path));
     initialized = true;
@@ -546,6 +640,7 @@ Future<void> main() async {
       onTrace: (line) =>
           api?.record({'operation': 'native_trace', 'line': line}),
     );
+    playbackDevice = device;
     final nativeApi = _PlaybackApi(
       database,
       File('${root.path}/$phase-requests.jsonl'),
@@ -565,7 +660,6 @@ Future<void> main() async {
       saveSecrets: (_) async => throw StateError('No credential changes'),
     );
     workspace = controller;
-    final capture = GlobalKey();
     runApp(
       RepaintBoundary(
         key: capture,
@@ -590,7 +684,7 @@ Future<void> main() async {
     );
     report['queue_before'] = controller.processingJobs;
     await frame();
-    await _invokeTile(capture, controller, nav, _courseId);
+    await _invokeTile(capture, controller, nav, _courseId, report);
     await waitIdle(controller);
     _check(
       controller.materialId == _courseId &&
@@ -688,7 +782,7 @@ Future<void> main() async {
     await _picture(capture, File('${root.path}/$phase-source.png'));
     nav.selectRoot(ShellPageId.courses);
     await frame();
-    await _invokeTile(capture, controller, nav, _courseId);
+    await _invokeTile(capture, controller, nav, _courseId, report);
     await waitIdle(controller);
     await _mode(capture, 'intensive');
     await waitIdle(controller);
@@ -808,6 +902,47 @@ Future<void> main() async {
     errors.add('$error\n$stack');
     report['status'] = 'failed';
     report['failed_utc'] = DateTime.now().toUtc().toIso8601String();
+    report['failure_scene'] = {
+      'observed_utc': DateTime.now().toUtc().toIso8601String(),
+      'nav_current': nav.current.name,
+      'ready': workspace?.ready,
+      'busy': workspace?.busy,
+      'notice': workspace?.notice,
+      'material_id': workspace?.materialId,
+      'reading_only': workspace?.readingOnly,
+      'playback': workspace?.playback == null
+          ? null
+          : Map<String, dynamic>.from(workspace!.playback!),
+      'rendered_texts': _renderedTexts(capture),
+      'rendered_controls': _renderedControls(capture),
+    };
+    await save();
+    if (playbackDevice != null && workspace != null) {
+      report['failure_native'] = await _failureNative(
+        playbackDevice,
+        workspace,
+      );
+      try {
+        report['failure_audio_path'] = _audioPathDiagnostic(workspace.playback);
+      } catch (pathError) {
+        report['failure_audio_path'] = {'diagnostic_error': '$pathError'};
+      }
+      await save();
+    }
+    try {
+      if (mounted && capture.currentContext != null) {
+        final screenshot = File('${root.path}/$phase-failure.png');
+        await _picture(capture, screenshot);
+        report['failure_screenshot'] = screenshot.path;
+        report['failure_screenshot_utc'] = DateTime.now()
+            .toUtc()
+            .toIso8601String();
+        report['nav_after_failure_screenshot'] = nav.current.name;
+      }
+    } catch (captureError) {
+      // Preserve the original failure even if rendering its evidence also fails.
+      report['failure_capture_error'] = '$captureError';
+    }
     await save();
   } finally {
     try {
