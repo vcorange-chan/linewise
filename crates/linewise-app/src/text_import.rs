@@ -62,11 +62,37 @@ pub enum AlignmentFailurePolicy {
     PreserveNativeFailure,
 }
 pub const OFFLINE_TEXT_RECIPE: &str = "offline-text-english-sentences-v1";
+pub const OFFLINE_TEXT_BOUNDARIES_RECIPE: &str = "offline-text-english-sentence-boundaries-v2";
+
+#[derive(Debug, Clone)]
+pub struct SentenceBoundaryMedia {
+    pub pcm: crate::playback::AuditionMedia,
+    pub source_media_path: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentenceAlignmentV2Response {
+    pub recipe: String,
+    pub report_sha256: String,
+    pub pcm_sha256: String,
+    pub sentences_sha256: String,
+    pub language: String,
+    pub sentences: Vec<String>,
+    pub duration_ms: u64,
+    pub plan: linewise_core::sentence_boundary_v2::SentenceBoundaryPlanV2,
+}
+struct OfflineExecution {
+    policy: OfflineTextPolicy,
+    media: Option<SentenceBoundaryMedia>,
+}
 
 /// Explicit local policy, separate from historical provider-backed text jobs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OfflineTextPolicy {
     EnglishOfflineSentencesV1,
+    EnglishSentenceBoundariesV2 {
+        policy: linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2,
+    },
 }
 /// Original byte slices and punctuation evidence, not semantic completeness.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,12 +102,25 @@ pub struct OfflineTextPlan {
 }
 impl OfflineTextPolicy {
     pub const fn recipe(self) -> &'static str {
-        OFFLINE_TEXT_RECIPE
+        match self {
+            Self::EnglishOfflineSentencesV1 => OFFLINE_TEXT_RECIPE,
+            Self::EnglishSentenceBoundariesV2 { .. } => OFFLINE_TEXT_BOUNDARIES_RECIPE,
+        }
     }
     /// Same static recipe for queue admission, file reception and completion.
     /// The actual alignment model belongs in the separate input fingerprint.
     pub fn processing_identity(self) -> String {
-        let bytes = [self.recipe(), ENGLISH_OFFLINE_SENTENCE_RECIPE].join("\0");
+        let bytes = match self {
+            Self::EnglishOfflineSentencesV1 => {
+                [self.recipe(), ENGLISH_OFFLINE_SENTENCE_RECIPE].join("\0")
+            }
+            Self::EnglishSentenceBoundariesV2 { policy } => [
+                self.recipe(),
+                ENGLISH_OFFLINE_SENTENCE_RECIPE,
+                &serde_json::to_string(&policy).expect("fixed sentence boundary policy"),
+            ]
+            .join("\0"),
+        };
         format!("{}:{}", self.recipe(), content_hash(bytes.as_bytes()))
     }
     pub fn sentence_plan(self, raw_text: &str) -> OfflineTextPlan {
@@ -97,6 +136,25 @@ impl OfflineTextPolicy {
 }
 
 impl App {
+    /// Explicit automatic sentence policy, sharing the ordinary text ingress.
+    pub async fn process_offline_text_with_policy_and_media(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        policy: OfflineTextPolicy,
+        media: Option<SentenceBoundaryMedia>,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.process_text_with_execution_policy(
+            request,
+            alignment,
+            now_ms,
+            AlignmentFailurePolicy::PreserveNativeFailure,
+            Some(OfflineExecution { policy, media }),
+            |_, _| Ok(()),
+        )
+        .await
+    }
     /// English original-text/original-audio path. No text provider or translation.
     pub async fn process_offline_text(
         &mut self,
@@ -122,7 +180,10 @@ impl App {
             alignment,
             now_ms,
             AlignmentFailurePolicy::PreserveNativeFailure,
-            Some(OfflineTextPolicy::EnglishOfflineSentencesV1),
+            Some(OfflineExecution {
+                policy: OfflineTextPolicy::EnglishOfflineSentencesV1,
+                media: None,
+            }),
             complete,
         )
         .await
@@ -184,12 +245,21 @@ impl App {
         alignment: Option<Arc<dyn RawProvider>>,
         now_ms: i64,
         policy: AlignmentFailurePolicy,
-        offline: Option<OfflineTextPolicy>,
+        offline: Option<OfflineExecution>,
         complete: F,
     ) -> Result<CommandResult, AppError>
     where
         F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
     {
+        let media = offline
+            .as_ref()
+            .and_then(|execution| execution.media.clone());
+        let offline = offline.map(|execution| execution.policy);
+        if let Some(OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy }) = offline {
+            policy
+                .validate()
+                .map_err(|error| AppError::Invalid(error.into()))?;
+        }
         self.check_cancelled()?;
         let alignment = alignment.map(|provider| {
             crate::cancellation::guard_provider(provider, self.cancellation_token())
@@ -241,6 +311,9 @@ impl App {
                 audio_duration_ms: Option<u64>,
                 audio_present: bool,
                 alignment_provider: Option<&'a str>,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                sentence_boundary_policy:
+                    Option<linewise_core::sentence_boundary_v2::SentenceBoundaryPolicyV2>,
             }
             serde_json::to_vec(&OfflineIdentity {
                 recipe: offline.recipe(),
@@ -251,6 +324,10 @@ impl App {
                 audio_duration_ms: request.audio_duration_ms,
                 audio_present: request.audio_path.is_some(),
                 alignment_provider: alignment.as_ref().map(|provider| provider.identity()),
+                sentence_boundary_policy: match offline {
+                    OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy } => Some(policy),
+                    _ => None,
+                },
             })
             .map_err(|error| AppError::Invalid(error.to_string()))?
         } else {
@@ -289,6 +366,21 @@ impl App {
                 serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
             complete(self, &result)?;
             return Ok(result);
+        }
+        if let Some(policy @ OfflineTextPolicy::EnglishSentenceBoundariesV2 { .. }) = offline {
+            return self
+                .process_sentence_boundaries_v2(
+                    crate::sentence_boundary_course::NativeTextExecution {
+                        request,
+                        source_hash,
+                        fingerprint,
+                        raw_text,
+                        alignment,
+                        media,
+                        policy,
+                    },
+                )
+                .await;
         }
         self.emit(Event::ImportStarted)?;
         if let Some(existing) = self.stores.materials.get(&source_hash)? {

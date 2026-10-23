@@ -182,6 +182,7 @@ fn audition_session(
     PlaybackSession {
         state,
         course: CourseView {
+            source_coverage: None,
             display_name: "Alignment listening preview".into(),
             reading_only: false,
             reading_notice: Some(

@@ -27,6 +27,8 @@ mod job_purge;
 mod learning;
 #[path = "native_processes.rs"]
 mod native_processes;
+#[path = "native_sentence_course.rs"]
+mod native_sentence_course;
 #[path = "native_stage.rs"]
 mod native_stage;
 #[path = "processing_commands.rs"]
@@ -108,7 +110,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 22 {
+        if version > 23 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -304,6 +306,13 @@ impl SqliteStores {
             tx.pragma_update(None, "user_version", 22).map_err(io)?;
             tx.commit().map_err(io)?;
         }
+        if version < 23 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0023.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 23).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
         let input_root = if let Some(path) = connection
             .path()
             .filter(|p| !p.is_empty() && *p != ":memory:")
@@ -474,6 +483,19 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn course_provenance(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::NativeSentenceCourseProvenance>, StorageError>
+    {
+        native_sentence_course::provenance(&*self.lock()?, id)
+    }
+    fn commit_native_sentence_course(
+        &self,
+        mutation: &linewise_core::ports::NativeSentenceCourseMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        native_sentence_course::commit(&mut *self.lock()?, mutation)
+    }
     fn course_removal(
         &self,
         request: &linewise_core::course_deletion::RemoveMyCourseRequest,

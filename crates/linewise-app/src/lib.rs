@@ -13,6 +13,7 @@ pub mod playback;
 pub mod preparation;
 pub mod processing_progress;
 pub mod review;
+mod sentence_boundary_course;
 pub mod study;
 pub mod text_import;
 pub mod timing_confirmation;

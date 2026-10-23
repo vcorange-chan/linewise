@@ -218,7 +218,21 @@ fn save_immutable(
     connection: &Connection,
     mutation: &TimingCoursePublicationMutation,
 ) -> Result<(), StorageError> {
-    let material = &mutation.material;
+    save_content_immutable(
+        connection,
+        &mutation.material,
+        &mutation.analyses,
+        &mutation.media,
+    )
+}
+
+/// Shared content persistence, without either manual or automatic authorization.
+pub(super) fn save_content_immutable(
+    connection: &Connection,
+    material: &Material,
+    analyses: &[linewise_core::execution::SentenceAnalysis],
+    media: &linewise_core::execution::MediaAssets,
+) -> Result<(), StorageError> {
     let material_json = serde_json::to_string(material).map_err(corrupt)?;
     let old: Option<(String, String)> = connection
         .query_row(
@@ -231,7 +245,7 @@ fn save_immutable(
     if let Some((source_hash, old)) = old {
         let snapshot = super::review::snapshot(connection, &material.material_id)?
             .ok_or_else(|| corrupt("confirmed course snapshot missing"))?;
-        let media: Option<String> = connection
+        let stored_media: Option<String> = connection
             .query_row(
                 "SELECT json FROM material_media WHERE material_id=?1",
                 [&material.material_id],
@@ -246,22 +260,13 @@ fn save_immutable(
                 |row| row.get(0),
             )
             .map_err(io)?;
-        let analyses = mutation
-            .analyses
-            .iter()
-            .cloned()
-            .map(Some)
-            .collect::<Vec<_>>();
+        let expected_analyses = analyses.iter().cloned().map(Some).collect::<Vec<_>>();
         if source_hash != material.source_hash
             || old != material_json
-            || snapshot.analyses != analyses
+            || snapshot.analyses != expected_analyses
             || sentence_rows != material.sentences.len() as i64
-            || media.as_deref()
-                != Some(
-                    serde_json::to_string(&mutation.media)
-                        .map_err(corrupt)?
-                        .as_str(),
-                )
+            || stored_media.as_deref()
+                != Some(serde_json::to_string(media).map_err(corrupt)?.as_str())
         {
             return Err(StorageError::Conflict(
                 "cannot replace an existing derived course".into(),
@@ -305,7 +310,7 @@ fn save_immutable(
         .sentences
         .iter()
         .zip(material.sentence_ids())
-        .zip(&mutation.analyses)
+        .zip(analyses)
     {
         connection
             .execute(
@@ -329,7 +334,7 @@ fn save_immutable(
             "INSERT INTO material_media(material_id,json) VALUES(?1,?2)",
             params![
                 material.material_id,
-                serde_json::to_string(&mutation.media).map_err(corrupt)?
+                serde_json::to_string(media).map_err(corrupt)?
             ],
         )
         .map_err(io)?;

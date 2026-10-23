@@ -36,6 +36,20 @@ pub struct TimingCoursePublicationMutation {
     pub result: Vec<u8>,
 }
 
+/// Finish the existing native text request, retaining full source and any
+/// playable excerpt together. No manual confirmation grants are involved.
+pub struct NativeSentenceCourseMutation {
+    pub request_id: String,
+    pub fingerprint: String,
+    pub service_identity: String,
+    pub reading: crate::execution::ReadingDraft,
+    pub course: Option<Material>,
+    pub analyses: Vec<crate::execution::SentenceAnalysis>,
+    pub media: Option<crate::execution::MediaAssets>,
+    pub provenance: Option<crate::execution::NativeSentenceCourseProvenance>,
+    pub result: Vec<u8>,
+}
+
 /// CheckpointRepo 的派发子协议；save/响应存储必须原子且持久。
 pub trait CheckpointRepo: Send + Sync {
     fn latest(&self, task_id: &str) -> Result<Option<Checkpoint>, StorageError>;
@@ -60,6 +74,18 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn course_provenance(
+        &self,
+        _material_id: &str,
+    ) -> Result<Option<crate::execution::NativeSentenceCourseProvenance>, StorageError> {
+        Ok(None)
+    }
+    fn commit_native_sentence_course(
+        &self,
+        _mutation: &NativeSentenceCourseMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     /// Permanent deletion receipt is checked before touching today's course/files.
     fn course_removal(
         &self,

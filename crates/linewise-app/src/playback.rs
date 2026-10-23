@@ -606,6 +606,7 @@ mod mode_contract_tests {
         PlaybackSession {
             state: PlaybackState::new(),
             course: CourseView {
+                source_coverage: None,
                 display_name: "Fixture".into(),
                 reading_only: false,
                 reading_notice: None,

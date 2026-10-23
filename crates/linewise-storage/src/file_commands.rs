@@ -234,33 +234,7 @@ impl SqliteStores {
     ) -> Result<(), StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
-        super::job_purge::assert_not_deleted(&tx, key)?;
-        let binding:Option<(Option<String>,Option<String>)>=tx.query_row("SELECT inner_fingerprint,legacy_fingerprint FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(io)?;
-        let publish_file = match binding {
-            Some((Some(inner), _)) if inner == fingerprint => true,
-            Some((None, Some(legacy))) if legacy == fingerprint => false,
-            Some(_) => {
-                return Err(StorageError::Conflict(
-                    "file business fingerprint is not bound".into(),
-                ))
-            }
-            None => false,
-        };
-        let n=tx.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
-        if n != 1 {
-            return Err(StorageError::Conflict(
-                "missing or conflicting command envelope".into(),
-            ));
-        }
-        if publish_file {
-            let n=tx.execute("UPDATE file_commands SET result=?3 WHERE request_id=?1 AND inner_fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
-            if n != 1 {
-                return Err(StorageError::Conflict(
-                    "missing or conflicting file result".into(),
-                ));
-            }
-        }
-        super::processing_commands::finish_processing(&tx, key, fingerprint, result)?;
+        finish_in_transaction(&tx, key, fingerprint, result)?;
         tx.commit().map_err(io)?;
         Ok(())
     }
@@ -379,4 +353,47 @@ impl SqliteStores {
         tx.commit().map_err(io)?;
         Ok(())
     }
+}
+
+pub(super) fn finish_in_transaction(
+    tx: &Transaction<'_>,
+    key: &str,
+    fingerprint: &str,
+    result: &[u8],
+) -> Result<(), StorageError> {
+    super::job_purge::assert_not_deleted(tx, key)?;
+    let binding: Option<(Option<String>, Option<String>)> = tx
+        .query_row(
+            "SELECT inner_fingerprint,legacy_fingerprint FROM file_commands WHERE request_id=?1",
+            [key],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    let publish_file = match binding {
+        Some((Some(inner), _)) if inner == fingerprint => true,
+        Some((None, Some(legacy))) if legacy == fingerprint => false,
+        Some(_) => {
+            return Err(StorageError::Conflict(
+                "file business fingerprint is not bound".into(),
+            ))
+        }
+        None => false,
+    };
+    let n=tx.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
+    if n != 1 {
+        return Err(StorageError::Conflict(
+            "missing or conflicting command envelope".into(),
+        ));
+    }
+    if publish_file {
+        let n=tx.execute("UPDATE file_commands SET result=?3 WHERE request_id=?1 AND inner_fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
+        if n != 1 {
+            return Err(StorageError::Conflict(
+                "missing or conflicting file result".into(),
+            ));
+        }
+    }
+    super::processing_commands::finish_processing(tx, key, fingerprint, result)?;
+    Ok(())
 }

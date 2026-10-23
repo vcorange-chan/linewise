@@ -134,8 +134,7 @@ pub fn build_content(
     {
         return Err(invalid());
     }
-    let mut cues = Vec::with_capacity(plan.sentences.len());
-    let mut sentences = Vec::with_capacity(plan.sentences.len());
+    let mut units = Vec::with_capacity(plan.sentences.len());
     for (index, candidate) in plan.sentences.iter().enumerate() {
         let original = source
             .sentences
@@ -148,35 +147,73 @@ pub fn build_content(
         {
             return Err(invalid());
         }
-        let cue_index = u32::try_from(index).map_err(|_| invalid())?;
-        cues.push(SubtitleCue {
-            id: index as u64,
+        units.push(OriginalSentenceUnit {
+            text: candidate.text.clone(),
             start_ms: candidate.start_ms,
             end_ms: candidate.end_ms,
+            fidelity: SplitFidelity::Evidenced,
+        });
+    }
+    original_content(
+        &plan.identity,
+        &plan.identity,
+        source,
+        units,
+        "句界已由用户试听确认；逐词时间未核定，不提供逐词高亮或精确声音清洗。",
+    )
+}
+
+pub(crate) struct OriginalSentenceUnit {
+    pub text: String,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub fidelity: SplitFidelity,
+}
+/// Content construction only. Each caller must first establish its own
+/// authoritative report/plan or listening authorization; none is granted here.
+pub(crate) fn original_content(
+    identity: &str,
+    fingerprint: &str,
+    source: &ReadingDraft,
+    units: Vec<OriginalSentenceUnit>,
+    reason: &str,
+) -> Result<ConfirmedCourseContent, AppError> {
+    let mut cues = Vec::with_capacity(units.len());
+    let mut sentences = Vec::with_capacity(units.len());
+    for (index, unit) in units.into_iter().enumerate() {
+        let cue_index = u32::try_from(index)
+            .map_err(|_| AppError::Invalid("too many original sentence units".into()))?;
+        cues.push(SubtitleCue {
+            id: index as u64,
+            start_ms: unit.start_ms,
+            end_ms: unit.end_ms,
             end_estimated: false,
-            text: candidate.text.clone(),
+            text: unit.text.clone(),
             words: vec![],
         });
         sentences.push(Sentence {
             id: index as u64,
             first_cue_index: cue_index,
             last_cue_index: cue_index,
-            start_ms: candidate.start_ms,
-            end_ms: candidate.end_ms,
-            raw_text: candidate.text.clone(),
+            start_ms: unit.start_ms,
+            end_ms: unit.end_ms,
+            raw_text: unit.text,
             words: vec![],
-            // Human-confirmed sentence bounds do not verify any word timing.
-            fidelity: SplitFidelity::Evidenced,
+            fidelity: unit.fidelity,
         });
     }
     let subtitle = Subtitle {
         cues,
         lang: source.language.clone(),
     };
+    if !subtitle.cues.is_empty() {
+        linewise_core::validate_subtitle(&subtitle)
+            .map_err(|e| AppError::Invalid(format!("original sentence content: {e:?}")))?;
+    }
     let material = Material {
-        material_id: plan.identity.clone(),
+        material_id: identity.into(),
         source_hash: source.source_hash.clone(),
-        processing_fingerprint: plan.identity.clone(),
+        processing_fingerprint: fingerprint.into(),
         raw: subtitle.clone(),
         linear: subtitle,
         sentences,
@@ -190,9 +227,7 @@ pub fn build_content(
             script: None,
             target_language: String::new(),
             translation: String::new(),
-            fallback_reason: Some(
-                "句界已由用户试听确认；逐词时间未核定，不提供逐词高亮或精确声音清洗。".into(),
-            ),
+            fallback_reason: Some(reason.into()),
         })
         .collect();
     Ok(ConfirmedCourseContent { material, analyses })

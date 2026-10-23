@@ -1,6 +1,6 @@
 # 自动句级边界 v2：纯规则批次
 
-范围：只实现 Core 纯规划与相关测试，尚未接入 Media/ONNX、App、GUI 或安装包。不能据此宣称自然课堂已通过。
+首批范围：Core 纯规划与相关测试。后续 App/SQLite 批次见文末；生产装配、GUI、模型与安装包分别验收，不能据此宣称自然课堂已通过。
 
 ## 共享输入与输出
 
@@ -39,3 +39,16 @@
 
 验证状态：本模块10项、原acoustic 6项、Core all-target严格检查首轮全部通过；16项唯一语义案例。3个Core源码测试前后哈希一致，详见同目录sentence-boundary-v2-core-20261024-01.json；未加载模型或验证生产接线。
 
+
+## 2026-10-24 App 与 SQLite 自动发布基础
+
+- 已确认的变化点：今后语言、对齐模型会增加；本批只支持 Windows 英文原文原声。GUI/headless 等入口共用 App 请求身份、规则与同一事务，平台不另写发布流程。翻译、自由文本清洗、商业账号/付费能力不在本批实现。
+- 新 `OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy }` 使用独立 recipe、输入 fingerprint 和处理身份；V1 字节及原词级 `TextAlignmentResponse` 验证不放宽。新 typed V2 响应由原生装配从已保存、已核对身份的报告投影，用户入口不能直接提交 plan。旧 UUID 不升级、新策略不得冒用旧收条。
+- 自动证据与人工试听是不同授权入口。两者共用 `timing_course::original_content` 纯内容构造及 Storage 不可覆盖的内容保存基础；旧人工确认/CAS 继续只在人工发布入口执行，自动路径不制造 `Accept` 或 `listened`。
+- 有至少一个可靠播放 unit 时，完整 `ReadingDraft` 与不同 ID 的派生课程并存；只让未决内容不可逐句播放，可靠内容照常使用。0 个可播放 unit 才只发布全文阅读稿。每个播放 unit 保留精确原文切片，所有 `words=[]`、`word_timing_verified=false`；合并多句的粗块显示为粗块，不冒称精确单句或词级定位。
+- schema23 只增 `course_provenance` 可选表（课程 FK 删除自身 metadata，原稿关联不做级联）。按源句数计算 N/M，另外保留播放 unit 数、粗块数、完整覆盖标记、原稿 ID、报告/PCM/全文身份及所有未决区间。它随课程长期保存，不依赖可删除的任务或诊断收条。
+- App 的 `source_coverage` 可选视图字段与 `reading_notice` 已实际投影 N/M、粗块、未决数和逐词未核定说明；旧课程没有该字段。完整原稿可经既有 `openCourse(source_reading_id)` 打开，Flutter 展示与交互由后续定向批次验证。
+- 新原子端口消费已经受理的 V2 pending/context，一次提交全文、不可覆盖派生成品、分析、原声媒体、覆盖 metadata，并完成原 idempotency / file / processing 结果。不会在旧 `complete` / `finish` 中再次提交。错误回滚、取消、错属报告和未知执行不会被改成成功；明确已完成的失败响应可以保留全文阅读稿。
+- 原稿和派生课程删除独立；不级联删除另一课程，不删除外部用户原视频/音频。源文件实际首尾作为边界的 Core 策略另批接入，本批不伪造源外声音或把来源范围当词级发音证明。
+
+本批验证：50 个唯一受控语义案例通过（App 新4、Storage 新5及旧22、旧 App 离线10/词级文本5/人工构造4）；App/Storage all-target 严格检查退出0。使用真实私有 SQLite、受控模型响应与故障 trigger，无真实模型/SDK/供应商请求/用户资料或真人试听。首轮 Storage 无 serde 直接依赖、次轮测试 StoreBundle 不支持 Clone 的编译失败分别保留，修复不增加运行依赖；最终收条见 `native-sentence-course-app-storage-20261024-01.json`。
