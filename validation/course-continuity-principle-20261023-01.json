@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "user_decision_recorded_and_document_checks_passed",
+  "decision": "ADR-CODEX-13",
+  "user_instruction": "尽可能不阻碍制课；显示并标记局部故障，不因一处故障阻断全部可用成果。",
+  "scope": "Product principle and shared implementation boundaries; not runtime acceptance.",
+  "documents": [
+    "Productmanager/docs/02-用户决策记录.md",
+    "Productmanager/docs/02-用户决策记录.html",
+    "Productmanager/docs/03-PRD.md",
+    "Productmanager/docs/09-非功能需求NFR.md",
+    "Productmanager/docs/09-非功能需求NFR.html",
+    "Productmanager/docs/ADR-CODEX-13-局部故障不阻断可用课程.md"
+  ],
+  "drift_actual_exit": 0,
+  "drift_scope": "23 MD/HTML heading and ADR-marker pairs; not full semantic equivalence",
+  "new_adr_links": [
+    {
+      "source": "Productmanager/docs/02-用户决策记录.md",
+      "target": "ADR-CODEX-13-局部故障不阻断可用课程.md",
+      "exists": true
+    },
+    {
+      "source": "Productmanager/docs/03-PRD.md",
+      "target": "ADR-CODEX-13-局部故障不阻断可用课程.md",
+      "exists": true
+    },
+    {
+      "source": "Productmanager/docs/09-非功能需求NFR.md",
+      "target": "ADR-CODEX-13-局部故障不阻断可用课程.md",
+      "exists": true
+    },
+    {
+      "source": "Productmanager/docs/09-非功能需求NFR.html",
+      "target": "ADR-CODEX-13-局部故障不阻断可用课程.md",
+      "exists": true
+    }
+  ],
+  "started": "2026-10-23T07:56:40.984240+00:00",
+  "ended": "2026-10-23T07:56:42.457491+00:00",
+  "evidence": "target/course-continuity-docs-20261023-01",
+  "implementation_status": {
+    "existing_optional_cleanup_sentence_fallback": "implemented; prior evidence retained",
+    "shared_asr_word_evidence": "in progress; controlled tests before commit/package",
+    "translation_sentence_fallback": "in progress; not accepted by this receipt",
+    "uncertain_grouping_seams_and_optional_media_render": "identified for separate minimal handling; not claimed fixed"
+  },
+  "unchanged_boundaries": [
+    "same shared Rust business implementation across platforms and entry points",
+    "no new queue or recovery protocol",
+    "no invented timestamp/content",
+    "no automatic resend of unknown third-party requests",
+    "no account/payment implementation"
+  ],
+  "progress": "60/65 unchanged",
+  "model_or_real_api_calls": 0,
+  "user_data_writes": 0
+}
