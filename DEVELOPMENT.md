@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 新包DLL对真实用户库复制件读写/重开通过。** 固定3f5a8396包内DLL，健康schema19快照仅复制至私有target后迁移20；2课程/3句、11保留任务（仅1可见）、20原件/62checkpoint不变。8次独立UUID写入、正常关闭/新连接重开、8次原UUID重放均过；包内SQLite写版本3.51.3，后验integrity_check=ok/FK0，原快照字节不变。首轮误把隐藏任务计入可见列表的测试断言已修，失败证据保留；不是正式库迁移、OS/GUI冷启动或新制课验收，60/65不增加。见validation/windows-database-package-snapshot-20261023-01.json。第11项真实云响应中零时长词导致整课拒绝的修复，按用户要求扩展为跨供应商共用时间证据处理；尚未进新包，GPU继续后置。
+
 - **2026-10-23 重要更正：真实用户数据库当前完整，旧缺页归因作废。** 经现有Explorer桌面FindWindowSW代理读取，实际Roaming主库5,091,328B/1243页/schema19，SHAf02b6487…011c8；稳定封存后副本integrity_check=ok/FK0，2课程/3句/11任务/20原件仍在。此前工具79页main解析到Codex MSIX LocalCache，不能当用户实际主库，旧WAL来源未证，勿清库/恢复残缺candidate/自动重发。普通ShellExecute与提权不足，必须核实际resolved路径和Explorer来源。源码范围未发现显式清/覆主库；安装包也不含用户设置。3f5a8396新Windows包已构建0但未安装；用户要求数据库优先，GPU测试后置。下一步新包DLL只对真实快照复制件验读写/重开，另查第11项云ASR已存证据。见windows-database-origin-correction-20261023-01.json。此前“正式库缺页/课程未恢复”段落作为当时错误归因记录保留，已被本条更正。
 
 - **2026-10-22 已发布日志/空听写提示/worker诊断同步独立树。** 定向移植569771b、b4b5597、91c238b，保留schema20、GPU与云身份、真实工序条、坏库专用提示及模型设置红字。日志仅补坏库及七CUDA精确码；Rust31与两包严格检查0。首轮Flutter154过/1测试目录清理竞态/2跳过，补该测试关闭等待后队列42过；全app分析及格式0，失败证据保留。未构建/安装、无模型/外部API或旧库修改，60/65不加。见validation/integration-published-capabilities-20261022-01.json。下一步从固定提交出Windows包，再跑新私库与75秒GPU取消/崩溃续推。
