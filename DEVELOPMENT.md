@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 长测02保留11块，先修工具诊断并准备同UUID续推。** 真实59:58视频已生产解码，GPU保存11块/330秒，原课播放、暂停、1.25倍速实际重叠；全课未完成。AB换轮的合法原生短暂停顿可能被旧工具两端pause=no断言误判，catch未即时落盘，随后正常close的LocalCancelled又触发外层抢杀；因原始catch丢失，本次原因仍待证，不把BLANK_AUDIO词证据归罪（该块已accepted）。仅修工具暂态记录/真正推进校验、异常先落盘、观察器错误正常收尾及long-resume；19项测试通过，花括号info单独修后严格分析0。下一批封存02私库/proof后按原UUID从11块前缀续推，不重新queue_audio。见validation/windows-gpu-long-driver-20261023-03.json；61/65不变，未改生产/安装/正式库。
+
 - **2026-10-23 长课驱动首轮在模型启动前失败并修正。** 开发壳把三句整课设成AB循环，被既有“限当前句”合法约束拒绝；实际新任务受理0、GPU推理0，GUI仍完成生产正常关闭，seed库/proof不变。仅按snapshot当前句取AB起止修工具，7项定向及fatal-infos分析0；保留原失败，不调产品规则。下一批用新02目录重新固定开发AOT，不覆盖01；见validation/windows-gpu-long-driver-20261023-02.json。61/65不变。
 
 - **2026-10-23 长课GPU与播放并行开发驱动已补齐，尚未运行长模型。** 新long-complete/long-cancel只使用独立schema20数据库，复用只读已完成三句课媒体；原MP4走生产解码及GPU队列。完整ASR按实际PCM全帧manifest判断，课程结果另记；容器时长仅诊断，不设毫秒等值。取消后GUI保持开放，外层真实进程内存采样0/5/15/30秒逐次ACK；缺采样不记通过。定向测试及最终fatal-infos分析通过，首轮info和后续受影响补检分开留存；不把工具检查冒称长模型/四小时或资源验收。见validation/windows-gpu-long-driver-20261023-01.json。总61/65不变，未安装/发布。

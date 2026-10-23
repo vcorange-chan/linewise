@@ -9,7 +9,10 @@ import '../tool/windows_gpu_offline_import_validation.dart'
         gpuOfflineImportRoot,
         gpuOfflineLongInput,
         gpuOfflineLongControl,
-        gpuOfflineLongResourceAck;
+        gpuOfflineLongResourceAck,
+        gpuOfflineLongControlError,
+        gpuOfflineLongResumePrefix,
+        gpuOfflineLongPlaybackAdvanced;
 
 void main() {
   const id = '019a0000-0000-7000-8000-000000000062';
@@ -58,6 +61,111 @@ void main() {
   };
   Map<String, dynamic> copy(Map value) =>
       Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+
+  Map<String, dynamic> resumeInput() {
+    final prefix = control('cancel');
+    final evidence = prefix['evidence'] as Map;
+    evidence['jobs'] = [
+      {'request_id': id, 'state': 'needs_manual', 'cancel_requested': 0},
+    ];
+    evidence['plans'][0]['chunks'] = [
+      for (var i = 0; i < 3; i++) {'chunk_index': i, 'accepted': 1},
+    ];
+    return {
+      'schema_version': 1,
+      'request_id': id,
+      'prior_proof_sha256': sha,
+      'evidence': evidence,
+    };
+  }
+
+  test('AB transient pauses require a fresh progressing native sample rather than failing immediately', () {
+    final view = {'generation': 7};
+    final next = {'generation': 8};
+    final before = {'pause': 'no', 'audio_pts': '12.48'};
+    final transition = {'pause': 'yes', 'audio_pts': '4.88'};
+    expect(
+      gpuOfflineLongPlaybackAdvanced(before, transition, view, next),
+      isFalse,
+    );
+    expect(
+      gpuOfflineLongPlaybackAdvanced(
+        {'pause': 'no', 'audio_pts': '4.88'},
+        {'pause': 'no', 'audio_pts': '5.38'},
+        next,
+        next,
+      ),
+      isTrue,
+    );
+    expect(
+      gpuOfflineLongPlaybackAdvanced(
+        before,
+        {'pause': 'no', 'audio_pts': '4.88'},
+        view,
+        next,
+      ),
+      isTrue,
+    );
+    for (final value in ['12.48', 'NaN', 'Infinity', '']) {
+      expect(
+        gpuOfflineLongPlaybackAdvanced(
+          before,
+          {'pause': 'no', 'audio_pts': value},
+          view,
+          view,
+        ),
+        isFalse,
+      );
+    }
+  });
+
+  test(
+    'observer errors bind current GUI and preserve raw cause and evidence',
+    () {
+      final value = {
+        'schema_version': 1,
+        'gui_pid': 123,
+        'request_id': id,
+        'failure': {'code': 'asr_stopped', 'message': 'original failure'},
+        'evidence': {'observed_at': originalTime},
+      };
+      expect(gpuOfflineLongControlError(value, id, 123), value);
+      expect(
+        () => gpuOfflineLongControlError(value, id, 456),
+        throwsStateError,
+      );
+      expect(
+        () => gpuOfflineLongControlError(value, 'other-job', 123),
+        throwsStateError,
+      );
+      expect(
+        () => gpuOfflineLongControlError({...value, 'failure': null}, id, 123),
+        throwsStateError,
+      );
+    },
+  );
+
+  test('Resume preserves an incomplete accepted original prefix and rejects cancelled or changed evidence', () {
+    final value = resumeInput();
+    final original = copy(value);
+    expect(
+      gpuOfflineLongResumePrefix(value, id),
+      value['evidence']['plans'][0],
+    );
+    expect(value, original);
+    expect(value['evidence']['observed_at'], originalTime);
+    for (final changed in [
+      copy(value)..['request_id'] = 'another',
+      copy(value)..['prior_proof_sha256'] = '',
+      copy(value)..['evidence']['jobs'][0]['cancel_requested'] = 1,
+      copy(value)..['evidence']['jobs'][0]['state'] = 'cancelled',
+      copy(value)..['evidence']['plans'][0]['chunks'][1]['accepted'] = 0,
+      copy(value)..['evidence']['plans'][0]['next_index'] = 4,
+      copy(value)..['evidence']['plans'][0]['next_frame'] = 57571200,
+    ]) {
+      expect(() => gpuOfflineLongResumePrefix(changed, id), throwsStateError);
+    }
+  });
 
   test('natural original MP4 metadata binds exact selected path hash and full duration', () {
     final actual = input();
@@ -320,6 +428,47 @@ void main() {
       await pending.writeAsString('{"route":"queue_audio"}');
       await expectLater(
         gpuOfflineImportRoot(root.path, 'long-complete'),
+        throwsStateError,
+      );
+    });
+
+    test('Resume verifies old proof before writing, retaining WAL and modified private DB only', () async {
+      final proofFile = File('${root.path}/proof.json');
+      final prior = {
+        'root': await root.resolveSymbolicLinks(),
+        'long-complete': {
+          'phase': 'long-complete',
+          'pid': 0,
+          'job_id': id,
+          'status': 'started',
+          'errors': <dynamic>[],
+        },
+      };
+      await proofFile.writeAsString(jsonEncode(prior));
+      final request = resumeInput();
+      request['prior_proof_sha256'] = await fileSha(proofFile);
+      await File('${root.path}/long-resume-input.json')
+          .writeAsString(jsonEncode(request));
+      header[99] = 1;
+      await File('${root.path}/linewise.sqlite').writeAsBytes(header);
+      final wal = await File('${root.path}/linewise.sqlite-wal')
+          .writeAsString('retain original WAL');
+      expect(
+        (await gpuOfflineImportRoot(root.path, 'long-resume')).path,
+        await root.resolveSymbolicLinks(),
+      );
+      expect(await wal.readAsString(), 'retain original WAL');
+      expect(jsonDecode(await proofFile.readAsString()), prior);
+      await proofFile.writeAsString('${jsonEncode(prior)} ');
+      await expectLater(
+        gpuOfflineImportRoot(root.path, 'long-resume'),
+        throwsStateError,
+      );
+      await proofFile.writeAsString(jsonEncode(prior));
+      final original = File('${seed.path}/linewise.sqlite');
+      await original.writeAsBytes(header);
+      await expectLater(
+        gpuOfflineImportRoot(root.path, 'long-resume'),
         throwsStateError,
       );
     });

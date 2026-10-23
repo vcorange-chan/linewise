@@ -217,7 +217,9 @@ class _ProofApi extends NativeWorkspaceApi {
   _ProofApi(this.phase, this.proof, this.save)
     : super(
         platformIsAndroid: false,
-        readCommand: _recoveryReadCommand(phase, proof, save),
+        readCommand: _isLongPhase(phase)
+            ? _longReadCommand(phase, proof, save)
+            : _recoveryReadCommand(phase, proof, save),
       );
   final void Function() save;
   final String phase;
@@ -256,7 +258,8 @@ class _ProofApi extends NativeWorkspaceApi {
   Future<dynamic> write(PendingWrite request) {
     if (request.route != 'save_playback') {
       _check(
-        (_isNewImportPhase(phase) || _isLongPhase(phase)) &&
+        (_isNewImportPhase(phase) ||
+                (_isLongPhase(phase) && phase != 'long-resume')) &&
             request.route == 'queue_audio' &&
             imports.isEmpty,
         'Only one ordinary first-stage audio admission allowed',
@@ -666,7 +669,9 @@ Future<void> main() async {
     'Explicit packaged FFI/Whisper worker and source required (MP4 only in the long scenario)',
   );
   final output = File('${root.path}/proof.json');
-  final proof = (_isNewImportPhase(phase) || _isLongPhase(phase))
+  final proof =
+      (_isNewImportPhase(phase) ||
+          (_isLongPhase(phase) && phase != 'long-resume'))
       ? <String, dynamic>{'schema_version': 1, 'root': root.path}
       : Map<String, dynamic>.from(
           jsonDecode(await output.readAsString()) as Map,
@@ -692,6 +697,9 @@ Future<void> main() async {
     'player_trace': <String>[],
     'job_transitions': <dynamic>[],
   };
+  if (phase == 'long-resume') {
+    report['job_id'] = (proof['long-complete'] as Map)['job_id'];
+  }
   proof[phase] = report;
   void save() {
     final body = const JsonEncoder.withIndent('  ').convert(proof);
@@ -745,6 +753,13 @@ Future<void> main() async {
           'sha256': await _sha(entry.value),
         },
     };
+    if (phase == 'long-resume') {
+      _check(
+        jsonEncode(report['inputs']) ==
+            jsonEncode((proof['long-complete'] as Map)['inputs']),
+        'Long Resume must retain original native worker/model/source identities',
+      );
+    }
     if (phase == 'reopen') {
       _check(
         jsonEncode(report['inputs']) ==
@@ -1116,6 +1131,9 @@ Future<void> main() async {
     code = 0;
   } catch (error, stack) {
     (report['errors'] as List).add('$error\n$stack');
+    report['status'] = 'failed';
+    report['failure_utc'] = DateTime.now().toUtc().toIso8601String();
+    save();
   } finally {
     try {
       if (mounted && workspace != null) {

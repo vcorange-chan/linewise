@@ -3,13 +3,13 @@
 part of 'windows_gpu_offline_import_validation.dart';
 
 bool _isLongPhase(String phase) =>
-    const ['long-complete', 'long-cancel'].contains(phase);
+    const ['long-complete', 'long-cancel', 'long-resume'].contains(phase);
 
 /// Read-only staging check. This entry never opens the original seed database.
 Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
   if (value.isEmpty || !_isLongPhase(phase)) {
     throw ArgumentError(
-      'Explicit long-complete/long-cancel private root required',
+      'Explicit long-complete/long-cancel/long-resume private root required',
     );
   }
   final root = Directory(await Directory(value).resolveSymbolicLinks());
@@ -25,10 +25,28 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
             .exists(),
     'Use target/windows-gpu-offline-long-*',
   );
-  _check(
-    !await File('${root.path}/proof.json').exists(),
-    'Use a fresh long-run report root',
-  );
+  final resume = phase == 'long-resume';
+  final proofFile = File('${root.path}/proof.json');
+  if (resume) {
+    final prior = jsonDecode(await proofFile.readAsString()) as Map;
+    final original = prior['long-complete'] as Map? ?? {};
+    final resumeInput = jsonDecode(
+      await File('${root.path}/long-resume-input.json').readAsString(),
+    ) as Map;
+    _check(
+      _path(prior['root'] as String? ?? '') == _path(root.path) &&
+          original['phase'] == 'long-complete' &&
+          original['pid'] is int &&
+          original['pid'] != pid &&
+          original['job_id'] == resumeInput['request_id'] &&
+          prior['long-resume'] == null &&
+          await _sha(proofFile) == resumeInput['prior_proof_sha256'],
+      'Resume must retain the exact prior report and original long request',
+    );
+    gpuOfflineLongResumePrefix(resumeInput, original['job_id'] as String);
+  } else {
+    _check(!await proofFile.exists(), 'Use a fresh long-run report root');
+  }
   final seed =
       jsonDecode(await File('${root.path}/seed.json').readAsString()) as Map;
   final source = Directory(
@@ -60,8 +78,10 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
     final database = File('${directory.path}/linewise.sqlite');
     final wal = File('${database.path}-wal');
     _check(
-      !await wal.exists() || await wal.length() == 0,
-      'Close/checkpoint private seed and copy',
+      (resume && directory.path == root.path) ||
+          !await wal.exists() ||
+          await wal.length() == 0,
+      'Close/checkpoint private seed and fresh copy; retain resume WAL',
     );
     _check(
       await _schemaVersion(database) == 20,
@@ -71,8 +91,9 @@ Future<Directory> gpuOfflineLongRoot(String value, String phase) async {
   _check(
     await _sha(File('${source.path}/linewise.sqlite')) ==
             seed['source_database_sha256'] &&
-        await _sha(File('${root.path}/linewise.sqlite')) ==
-            seed['source_database_sha256'] &&
+        (resume ||
+            await _sha(File('${root.path}/linewise.sqlite')) ==
+                seed['source_database_sha256']) &&
         await _sha(File('${source.path}/proof.json')) ==
             seed['source_proof_sha256'],
     'Runner must stage an exact closed private snapshot before the App opens it',
@@ -183,6 +204,142 @@ Map<String, dynamic> gpuOfflineLongControl(
     );
   }
   return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+}
+
+/// Only the outer observer creates this failure message. Keep its evidence
+/// unchanged and let the real GUI close normally instead of racing a tree kill.
+Map<String, dynamic> gpuOfflineLongControlError(
+  Map value,
+  String requestId,
+  int guiPid,
+) {
+  final failure = value['failure'];
+  _check(
+    value['schema_version'] == 1 &&
+        value['request_id'] == requestId &&
+        value['gui_pid'] == guiPid &&
+        value['evidence'] is Map &&
+        (failure is Map || (failure is String && failure.isNotEmpty)),
+    'Observer failure must bind the original request and current GUI',
+  );
+  return Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
+}
+
+/// This is a captured prefix, not authority to change or regenerate a receipt.
+/// The external runner also compares every original raw/receipt byte after exit.
+Map<String, dynamic> gpuOfflineLongResumePrefix(Map value, String requestId) {
+  final evidence = value['evidence'] as Map? ?? {};
+  final plans = (evidence['plans'] as List? ?? [])
+      .whereType<Map>()
+      .where((p) => p['request_id'] == requestId)
+      .toList();
+  final jobs = (evidence['jobs'] as List? ?? [])
+      .whereType<Map>()
+      .where((j) => j['request_id'] == requestId)
+      .toList();
+  _check(
+    value['schema_version'] == 1 &&
+        value['request_id'] == requestId &&
+        RegExp(r'^[a-f0-9]{64}$')
+            .hasMatch(value['prior_proof_sha256'] as String? ?? '') &&
+        evidence['user_version'] == 20 &&
+        evidence['prefix_observed_for'] == requestId &&
+        plans.length == 1 &&
+        jobs.length == 1 &&
+        const [
+          'needs_manual',
+          'interrupted',
+          'awaiting_retry',
+        ].contains(jobs.single['state']) &&
+        jobs.single['cancel_requested'] != true &&
+        jobs.single['cancel_requested'] != 1,
+    'Resume requires an exact unfinished original job and saved prefix',
+  );
+  final observed = plans.single;
+  final plan = observed['plan'] as Map? ?? {};
+  final chunks = (observed['chunks'] as List? ?? []).whereType<Map>().toList();
+  _check(
+    plan['request_id'] == requestId &&
+        plan['sample_rate'] == 16000 &&
+        plan['channels'] == 1 &&
+        observed['next_index'] is int &&
+        (observed['next_index'] as int) > 0 &&
+        observed['next_frame'] is int &&
+        (observed['next_frame'] as int) > 0 &&
+        plan['total_frames'] is int &&
+        (observed['next_frame'] as int) < (plan['total_frames'] as int) &&
+        observed['manifest'] == null &&
+        chunks.length == observed['next_index'] &&
+        List.generate(
+          chunks.length,
+          (i) => chunks[i]['chunk_index'] == i && chunks[i]['accepted'] == 1,
+        ).every((valid) => valid),
+    'Resume must preserve a complete accepted prefix with an unfinished suffix',
+  );
+  return Map<String, dynamic>.from(jsonDecode(jsonEncode(observed)) as Map);
+}
+
+/// A sample only succeeds on the real native clock. A legal AB transition can
+/// temporarily pause the engine; the caller records it and samples again.
+bool gpuOfflineLongPlaybackAdvanced(
+  Map before,
+  Map after,
+  Map beforeView,
+  Map afterView,
+) {
+  final a = double.tryParse(before['audio_pts'] as String? ?? '');
+  final b = double.tryParse(after['audio_pts'] as String? ?? '');
+  return before['pause'] == 'no' &&
+      after['pause'] == 'no' &&
+      a != null &&
+      b != null &&
+      a.isFinite &&
+      b.isFinite &&
+      (b > a || (b < a && beforeView['generation'] != afterView['generation']));
+}
+
+Future<dynamic> Function(Map<String, dynamic>) _longReadCommand(
+  String phase,
+  Map<String, dynamic> report,
+  void Function() save,
+) {
+  final read = NativeWorkspaceApi(platformIsAndroid: false).readCommand;
+  return (command) async {
+    _check(
+      !command.containsKey('queue_submit') || phase != 'long-resume',
+      'Long Resume cannot submit a new job',
+    );
+    for (final action in ['cancel', 'resume']) {
+      final value = command['queue_$action'];
+      if (value == null) continue;
+      final key = '${action}_queries';
+      final audit = report.putIfAbsent(key, () => <dynamic>[]) as List;
+      _check(
+        phase == (action == 'cancel' ? 'long-cancel' : 'long-resume') &&
+            value is Map &&
+            value['request_id'] == report['job_id'] &&
+            audit.isEmpty,
+        'Only one real $action of the original long job is permitted',
+      );
+      final entry = <String, dynamic>{
+        'at_utc': DateTime.now().toUtc().toIso8601String(),
+        'command': jsonDecode(jsonEncode(command)),
+      };
+      audit.add(entry);
+      save();
+      try {
+        final result = await read(command);
+        entry['response'] = jsonDecode(jsonEncode(result));
+        save();
+        return result;
+      } catch (error) {
+        entry['error'] = error.toString();
+        save();
+        rethrow;
+      }
+    }
+    return read(command);
+  };
 }
 
 /// Acknowledges only the observation identity; memory measurements themselves
@@ -350,31 +507,39 @@ Future<void> _runLongScenario({
     'speed': await player.readPlaybackProperty('speed'),
   };
   Future<void> playbackSample(Map observed) async {
-    final before = await properties();
-    final beforeView = playbackView();
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    final after = await properties();
-    final afterView = playbackView();
-    final a = double.tryParse(before['audio_pts'] as String? ?? '');
-    final b = double.tryParse(after['audio_pts'] as String? ?? '');
-    _check(
-      before['pause'] == 'no' &&
-          after['pause'] == 'no' &&
-          a != null &&
-          b != null &&
-          (b > a ||
-              (b < a && beforeView['generation'] != afterView['generation'])),
-      'Actual cached native playback did not advance during long work',
-    );
-    _longJsonl(root, 'long-playback.jsonl', {
-      'at_utc': DateTime.now().toUtc().toIso8601String(),
-      'job_state': observed['state'],
-      'job_stage': observed['stage'],
-      'native_before': before,
-      'native_after': after,
-      'shared_before': beforeView,
-      'shared_after': afterView,
-    });
+    final sampling = Stopwatch()..start();
+    var attempt = 0;
+    while (true) {
+      final before = await properties();
+      final beforeView = playbackView();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final after = await properties();
+      final afterView = playbackView();
+      final advanced = gpuOfflineLongPlaybackAdvanced(
+        before,
+        after,
+        beforeView,
+        afterView,
+      );
+      _longJsonl(root, 'long-playback.jsonl', {
+        'at_utc': DateTime.now().toUtc().toIso8601String(),
+        'job_state': observed['state'],
+        'job_stage': observed['stage'],
+        'attempt': ++attempt,
+        'sample_elapsed_ms': sampling.elapsedMilliseconds,
+        'native_advanced': advanced,
+        'native_before': before,
+        'native_after': after,
+        'shared_before': beforeView,
+        'shared_after': afterView,
+      });
+      if (advanced) break;
+      _check(
+        sampling.elapsed.inSeconds < 5,
+        'Actual cached native playback did not recover and advance during long work',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
     report['playback_samples'] = (report['playback_samples'] as int? ?? 0) + 1;
     if (observed['state'] == 'active' && observed['stage'] == 'asr') {
       report['active_asr_playback_samples'] =
@@ -382,11 +547,33 @@ Future<void> _runLongScenario({
     }
   }
 
+  final resume = phase == 'long-resume';
+  final resumeInput = resume
+      ? jsonDecode(
+          await File('${root.path}/long-resume-input.json').readAsString(),
+        ) as Map
+      : null;
+  if (resumeInput != null) {
+    report['prefix_before'] = gpuOfflineLongResumePrefix(
+      resumeInput,
+      report['job_id'] as String,
+    );
+    report['prior_proof_sha256'] = resumeInput['prior_proof_sha256'];
+    save();
+  }
   _check(
     controller.library.length == 1 &&
         controller.library.single['material_id'] == seed['material_id'] &&
         controller.processingJobs.every(
-          (j) => const ['completed', 'cancelled'].contains(j['state']),
+          (j) =>
+              const ['completed', 'cancelled'].contains(j['state']) ||
+              (resume &&
+                  j['request_id'] == report['job_id'] &&
+                  const [
+                    'needs_manual',
+                    'interrupted',
+                    'awaiting_retry',
+                  ].contains(j['state'])),
         ),
     'Seed must contain only its actual completed course and terminal tasks',
   );
@@ -415,40 +602,83 @@ Future<void> _runLongScenario({
     facts: {'cached_material_id': material, 'playback': playbackView()},
   );
   await Future<void>.delayed(const Duration(seconds: 5));
-  nav.selectRoot(ShellPageId.import);
-  await frame();
-  FilePickerPlatform.instance = _ProofPicker([files['audio']!], report);
-  await _press(capture, const ValueKey('choose-media'));
-  await _showElement(
-    capture,
-    (widget) =>
-        widget is ButtonStyleButton &&
-        widget.key == const ValueKey('start-course'),
-  );
-  await _until(
-    () =>
-        (_element(
-                  capture,
-                  (widget) =>
-                      widget is ButtonStyleButton &&
-                      widget.key == const ValueKey('start-course'),
-                ).widget
-                as ButtonStyleButton)
-            .onPressed !=
-        null,
-    'Long media selection did not finish',
-  );
-  await _press(capture, const ValueKey('start-course'));
-  await _until(
-    () => controller.lastSubmittedJobId != null,
-    'Long GPU task was not admitted',
-  );
-  report['job_id'] = controller.lastSubmittedJobId;
-  _check(
-    api.imports.length == 1 && controller.materialId == material,
-    'Long admission must retain the existing cached course',
-  );
-  signal('admitted');
+  if (resume) {
+    _check(
+      api.imports.isEmpty && controller.lastSubmittedJobId == null,
+      'Long resume must not import or admit a new task',
+    );
+    nav.selectRoot(ShellPageId.progress);
+    await frame();
+    await controller.refreshProcessing();
+    Map original() => controller.processingJobs.singleWhere(
+      (j) => j['request_id'] == report['job_id'],
+    );
+    _check(
+      const [
+            'needs_manual',
+            'interrupted',
+            'awaiting_retry',
+          ].contains(original()['state']) &&
+          original()['cancel_requested'] == false,
+      'Original long task must await explicit cold Resume',
+    );
+    report['job_before_resume'] = Map<String, dynamic>.from(original());
+    save();
+    final readiness = Stopwatch()..start();
+    while (!(original()['allowed_actions'] as List).contains('resume') &&
+        readiness.elapsed.inSeconds < 20) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await controller.refreshProcessing();
+    }
+    _check(
+      (original()['allowed_actions'] as List).contains('resume'),
+      'Original long task did not expose Resume after reconciliation',
+    );
+    await _press(capture, ValueKey('resume-job-${report['job_id']}'));
+    await _until(
+      () => (report['resume_queries'] as List? ?? []).any(
+        (entry) => (entry as Map).containsKey('response'),
+      ),
+      'Actual long Resume query did not complete',
+    );
+    report['resume_requested'] = true;
+    report['import_admissions'] = api.imports;
+  } else {
+    nav.selectRoot(ShellPageId.import);
+    await frame();
+    FilePickerPlatform.instance = _ProofPicker([files['audio']!], report);
+    await _press(capture, const ValueKey('choose-media'));
+    await _showElement(
+      capture,
+      (widget) =>
+          widget is ButtonStyleButton &&
+          widget.key == const ValueKey('start-course'),
+    );
+    await _until(
+      () =>
+          (_element(
+                    capture,
+                    (widget) =>
+                        widget is ButtonStyleButton &&
+                        widget.key == const ValueKey('start-course'),
+                  ).widget
+                  as ButtonStyleButton)
+              .onPressed !=
+          null,
+      'Long media selection did not finish',
+    );
+    await _press(capture, const ValueKey('start-course'));
+    await _until(
+      () => controller.lastSubmittedJobId != null,
+      'Long GPU task was not admitted',
+    );
+    report['job_id'] = controller.lastSubmittedJobId;
+    _check(
+      api.imports.length == 1 && controller.materialId == material,
+      'Long admission must retain the existing cached course',
+    );
+  }
+  if (!resume) signal('admitted');
   final waiting = Stopwatch()..start();
   Map<String, dynamic> current = await job();
   while (current['state'] != 'active' || current['stage'] != 'asr') {
@@ -465,6 +695,9 @@ Future<void> _runLongScenario({
     );
     await Future<void>.delayed(const Duration(milliseconds: 100));
     current = await job();
+  }
+  if (resume) {
+    signal('admitted', facts: {'resumed_original': true, 'job': current});
   }
   nav.selectRoot(ShellPageId.study);
   await frame();
@@ -507,9 +740,22 @@ Future<void> _runLongScenario({
     },
   );
   final controlFile = File('${root.path}/long-control.json');
+  final controlErrorFile = File('${root.path}/long-control-error.json');
   Map<String, dynamic>? control;
   final sampleTimer = Stopwatch()..start();
   while (control == null) {
+    if (await controlErrorFile.exists()) {
+      final failure = gpuOfflineLongControlError(
+        jsonDecode(await controlErrorFile.readAsString()) as Map,
+        report['job_id'] as String,
+        pid,
+      );
+      report['observer_failure'] = failure;
+      save();
+      throw StateError(
+        'Long observer failure: ${jsonEncode(failure['failure'])}',
+      );
+    }
     current = await job();
     _check(
       current['state'] != 'cancelled' && current['state'] != 'interrupted',
@@ -668,6 +914,11 @@ Future<void> _runLongScenario({
         await _sha(originalProofFile) == originalProofSha,
     'The original closed seed evidence changed',
   );
+  _check(
+    !resume || (api.imports.isEmpty && controller.lastSubmittedJobId == null),
+    'Long Resume admitted new work',
+  );
+  report['import_admissions'] = api.imports;
   report['resource_scenario_complete'] = true;
   report['jobs_after'] = [await job()];
   report['inference_requested'] = true;

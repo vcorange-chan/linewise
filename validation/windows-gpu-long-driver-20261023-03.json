@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Developer-only AB transition observations, immediate failure preservation and same-job long resume",
+  "previous_runtime": {
+    "execution": "target/windows-gpu-offline-long-run-20261023-02/execution.json",
+    "actual_exit": 1,
+    "request_id": "01a16834-2fe6-7fb9-8fbb-f96181df34db",
+    "accepted_chunks": 11,
+    "next_frame": 5280000,
+    "source_frames": 57571200,
+    "manifest": false,
+    "cause": "Undetermined: trace supports sampling during a valid AB native pause then normal-close cancellation; original catch was not saved before observer cleanup",
+    "invalid_word_cue_already_accepted": true,
+    "new_gpu_replay_not_run": true
+  },
+  "changes": [
+    "Record transient native readings and require real advancement after an AB restart, rather than demanding pause=no at both arbitrary sample times",
+    "Save original tool failure and UTC before entering normal Shell close",
+    "Observer terminal-error file lets the GUI record failure and close normally before outer cleanup",
+    "long-resume retains the original job UUID and accepted prefix, submits no new import, and records actual Resume command"
+  ],
+  "checks": [
+    {
+      "path": "target\\gpu-long-driver-20261023-05\\execution.json",
+      "sha256": "02ed8f2167a90dde8742396e13d9f778384c1053cb94757ba7ff200dcee649df"
+    },
+    {
+      "path": "target\\gpu-long-driver-20261023-06\\execution.json",
+      "sha256": "82684eb4a5d47e00a49f6c7eed2c893bd3b9dc4b1373788dcd70d726ae20a5f0"
+    }
+  ],
+  "unique_focused_tests": 19,
+  "test_actual_exit": 0,
+  "final_fatal_infos_analyze_actual_exit": 0,
+  "style_followup": "05 had one braces info after all19 tests passed; final style/analyze follow-up retained separately",
+  "source_files": [
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_import_validation.dart",
+      "sha256": "2478588c7a5aa9d53308efd26da513fd4bdef64781ad0881f56fcc919aec34b5"
+    },
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_long_validation.dart",
+      "sha256": "9d7f7d6140b4f62271619455d2f63a04bcf4e7c42de0bdc4668d3b7cc792604d"
+    },
+    {
+      "path": "apps/linewise_app/test/windows_gpu_offline_long_validation_test.dart",
+      "sha256": "6b433a1a127093543d29cab126f112631b20b77f093ade9e5482bc8b2f0eea69"
+    }
+  ],
+  "production_behavior_changed": false,
+  "aot_built": false,
+  "resumed_model_run": false,
+  "formal_database_opened": false,
+  "installer_executed": false,
+  "cloud_requests": 0,
+  "progress": "61/65 unchanged"
+}
