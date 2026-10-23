@@ -13,6 +13,8 @@
 
 ## Latest batch: source ready for a new package
 
+- ADR13 uncertain grouping seam salvage is now source-checked:28 cases and App strict0, local coarse blocks persist Degraded/no derived words while original evidence and unaffected sentences remain. TXT uncertain seam retains full reading draft. See validation/seam-degradation-20261023-01.json. Fixed5a0354a7 package predates this batch; combine pending atomic media fallback and completion notices before rebuilding, not one build per fix.
+
 - Sentence translation fallback now passed16 Rust/strict0/UI1/final analyze0; saved reason is visible in review, failed translation not cached, same UUID/cold reading no requests, deliberate new provider/new request fills only missing translation. Receipt validation/translation-fallback-20261023-01.json. This is controlled connection/UI evidence, not real full course or package acceptance. Known ADR13 follow-ups: queue aggregate partial-failure notice, grouping seam salvage and optional audio-render text/audio rollback. Build the next clean committed Windows candidate now; GPU tests still deferred.
 
 - User ADR-CODEX-13 now requires usable-course continuity: local faults affect only dependent content/features. Shared ASR evidence fix is ready (core7/media9/cloud25 and strict all0), real saved raw replay text78711 exact; receipt validation/shared-asr-word-evidence-20261023-01.json. OpenAI/Doubao retain valid cue with unusable words withdrawn; ElevenLabs uses original neighbor bounds. Normal output/request identities unchanged. Invalid whole cues or unbounded leading/trailing zero words remain open salvage cases. Sentence translation fallback is the next separate batch; no new package or full job11 resume acceptance yet.

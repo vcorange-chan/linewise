@@ -402,9 +402,9 @@ impl App {
         fingerprint: &str,
         raw: Subtitle,
         linear: Subtitle,
-        grouping: SentenceGrouping,
+        grouping: grouping::CueGrouping,
     ) -> Result<CommandResult, AppError> {
-        self.store_confirmed_grouping(
+        self.store_grouping_with_quality(
             source_hash,
             fingerprint,
             raw,
@@ -445,6 +445,27 @@ impl App {
         grouping: SentenceGrouping,
         policy: offline_audio::SentenceStoragePolicy,
     ) -> Result<CommandResult, AppError> {
+        self.store_grouping_with_quality(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping::CueGrouping {
+                groups: grouping.groups,
+                uncertain_boundaries: vec![],
+            },
+            policy,
+        )
+    }
+    fn store_grouping_with_quality(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: grouping::CueGrouping,
+        policy: offline_audio::SentenceStoragePolicy,
+    ) -> Result<CommandResult, AppError> {
         linewise_core::validate::validate_subtitle(&linear)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
@@ -460,8 +481,33 @@ impl App {
             percent: 0,
         })?;
         let sentences = match policy {
-            offline_audio::SentenceStoragePolicy::LegacyResegment { .. } => {
+            offline_audio::SentenceStoragePolicy::LegacyResegment { .. }
+                if grouping.uncertain_boundaries.is_empty() =>
+            {
                 resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
+            }
+            offline_audio::SentenceStoragePolicy::LegacyResegment { .. } => {
+                let mut retained = Vec::new();
+                for sentence in sentences {
+                    if grouping.uncertain_boundaries.iter().any(|&boundary| {
+                        (sentence.first_cue_index as usize) < boundary
+                            && boundary <= sentence.last_cue_index as usize
+                    }) {
+                        let mut coarse = sentence;
+                        coarse.fidelity = linewise_core::SplitFidelity::Degraded;
+                        coarse.words.clear();
+                        retained.push(coarse);
+                    } else {
+                        retained.extend(
+                            resegment(&linear.cues, &[sentence])
+                                .map_err(|e| AppError::Invalid(e.to_string()))?,
+                        );
+                    }
+                }
+                for (id, sentence) in retained.iter_mut().enumerate() {
+                    sentence.id = id as u64;
+                }
+                retained
             }
             offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 { .. } => sentences,
         };

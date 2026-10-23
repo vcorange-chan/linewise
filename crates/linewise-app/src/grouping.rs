@@ -6,7 +6,7 @@ use crate::{
 };
 use linewise_core::{
     cachekey::content_hash,
-    dispatch_audit::{retry_decision, RetryDecision},
+    dispatch_audit::{retry_decision, DispatchAuditEvent, RetryDecision},
     ports::{CheckpointRepo, StorageError},
     resegment, segment_cues, DispatchStep, Subtitle, SubtitleCue,
 };
@@ -98,7 +98,24 @@ struct SeamResponse {
 struct SeamPlan {
     /// Edge between original output groups, independent of earlier decisions.
     edge: usize,
-    bytes: Vec<u8>,
+    /// No request is sent when complete context cannot fit. Its original edge
+    /// can still be retained as an explicitly uncertain coarse block.
+    bytes: Option<Vec<u8>>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct CueGrouping {
+    pub groups: Vec<Vec<usize>>,
+    /// Original cue indices immediately to the right of unconfirmed seams.
+    pub uncertain_boundaries: Vec<usize>,
+}
+pub(crate) struct TextGrouping {
+    pub sentences: Vec<String>,
+    pub uncertain_seams: bool,
+}
+#[derive(Default)]
+struct SeamOutcome {
+    merge_edges: Vec<usize>,
+    uncertain_edges: Vec<usize>,
 }
 struct SeamBoundary {
     kind: &'static str,
@@ -146,13 +163,52 @@ fn seam_plan(
         if bytes.len() <= MAX_REQUEST_BYTES {
             return Ok(SeamPlan {
                 edge: boundary.edge,
-                bytes,
+                bytes: Some(bytes),
             });
         }
     }
-    Err(AppError::Invalid(format!(
-        "semantic seam at {} {} needs manual review: complete sentence context exceeds budget or is empty", boundary.kind, boundary.position
-    )))
+    Ok(SeamPlan {
+        edge: boundary.edge,
+        bytes: None,
+    })
+}
+
+fn optional_seam_failure(
+    error: &AppError,
+    journal: &dyn CheckpointRepo,
+    task: &str,
+    bytes: &[u8],
+) -> Result<bool, AppError> {
+    match error {
+        AppError::ResponseFormat(_) | AppError::Ambiguous(_) => Ok(true),
+        AppError::Provider(ProviderError::Cancelled) => Ok(false),
+        AppError::ProviderDetailed(failure) if failure.error == ProviderError::Cancelled => {
+            Ok(false)
+        }
+        AppError::Provider(_) | AppError::ProviderDetailed(_) => Ok(true),
+        // Historical code-only permanent rejections are projected by executor
+        // as Invalid. Only their exact typed receipt can authorize this local
+        // fallback; changed requests/raw or other invalid state remain strict.
+        AppError::Invalid(_) => {
+            let Some(checkpoint) = journal.latest(task)? else {
+                return Ok(false);
+            };
+            if checkpoint.step != DispatchStep::Sent
+                || checkpoint.request_hash != content_hash(bytes)
+            {
+                return Ok(false);
+            }
+            let audit = match journal.dispatch_audit(task) {
+                Ok(audit) => audit,
+                Err(StorageError::Unsupported) => return Ok(false),
+                Err(error) => return Err(error.into()),
+            };
+            Ok(audit.last().is_some_and(|entry| {
+                matches!(entry.event, DispatchAuditEvent::PermanentRejected { .. })
+            }))
+        }
+        AppError::Storage(_) | AppError::Cancelled => Ok(false),
+    }
 }
 
 async fn seam_decisions(
@@ -161,32 +217,37 @@ async fn seam_decisions(
     plans: &[SeamPlan],
     cancel: &CancellationToken,
     mut progress: impl FnMut(u8),
-) -> Result<Vec<usize>, AppError> {
-    let mut merge_edges = vec![];
+) -> Result<SeamOutcome, AppError> {
+    let mut outcome = SeamOutcome::default();
     for (index, plan) in plans.iter().enumerate() {
         active(cancel)?;
-        let response: SeamResponse = executor::execute(
-            journal,
-            provider,
-            &task_id(provider, &plan.bytes),
-            &plan.bytes,
-        )
-        .await?;
-        // executor has saved raw bytes even when cancellation arrived in flight.
-        active(cancel)?;
-        match response.decision {
-            SeamDecision::Merge => merge_edges.push(plan.edge),
-            SeamDecision::Keep => {}
-            SeamDecision::Insufficient => {
-                return Err(AppError::Invalid(
-                    "semantic seam needs manual review: provider reports insufficient context"
-                        .into(),
-                ));
+        let decision = if let Some(bytes) = &plan.bytes {
+            let task = task_id(provider, bytes);
+            let response: Result<SeamResponse, _> =
+                executor::execute(journal, provider, &task, bytes).await;
+            // Raw is durable before decode, including cancellation in flight.
+            active(cancel)?;
+            match response {
+                Ok(response) => Some(response.decision),
+                Err(error) if optional_seam_failure(&error, journal, &task, bytes)? => None,
+                Err(error) => return Err(error),
+            }
+        } else {
+            None
+        };
+        match decision {
+            Some(SeamDecision::Merge) => outcome.merge_edges.push(plan.edge),
+            Some(SeamDecision::Keep) => {}
+            Some(SeamDecision::Insufficient) | None => {
+                // A coarse union preserves both original ranges and all text.
+                // It is not a claim that this is one confirmed whole sentence.
+                outcome.merge_edges.push(plan.edge);
+                outcome.uncertain_edges.push(plan.edge);
             }
         }
         progress((70 + (index + 1) * 29 / plans.len()) as u8);
     }
-    Ok(merge_edges)
+    Ok(outcome)
 }
 
 fn merge_groups<T>(groups: Vec<Vec<T>>, edges: &[usize]) -> Vec<Vec<T>> {
@@ -328,7 +389,7 @@ pub(crate) async fn group_cues(
     subtitle: &Subtitle,
     cancel: &CancellationToken,
     mut progress: impl FnMut(u8),
-) -> Result<SentenceGrouping, AppError> {
+) -> Result<CueGrouping, AppError> {
     active(cancel)?;
     if subtitle.cues.is_empty() {
         return Err(AppError::Invalid("no subtitle cues".into()));
@@ -355,7 +416,10 @@ pub(crate) async fn group_cues(
         active(cancel)?;
         segment_cues(&subtitle.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
-        return Ok(grouping);
+        return Ok(CueGrouping {
+            groups: grouping.groups,
+            uncertain_boundaries: vec![],
+        });
     }
     let parent = content_hash(&legacy);
     drop(legacy);
@@ -431,10 +495,18 @@ pub(crate) async fn group_cues(
             &right,
         )?);
     }
-    let merges = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
-    let groups = merge_groups(groups, &merges);
+    let outcome = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
+    let uncertain_boundaries = outcome
+        .uncertain_edges
+        .iter()
+        .map(|&edge| groups[edge][0])
+        .collect();
+    let groups = merge_groups(groups, &outcome.merge_edges);
     segment_cues(&subtitle.cues, &groups).map_err(|e| AppError::Invalid(e.to_string()))?;
-    Ok(SentenceGrouping { groups })
+    Ok(CueGrouping {
+        groups,
+        uncertain_boundaries,
+    })
 }
 
 /// Exact UTF-8 ranges with grapheme boundaries. Extremely large single
@@ -530,7 +602,7 @@ pub(crate) async fn segment_text(
     language: &str,
     cancel: &CancellationToken,
     mut progress: impl FnMut(u8),
-) -> Result<TextSegmentation, AppError> {
+) -> Result<TextGrouping, AppError> {
     active(cancel)?;
     let legacy = json(&LegacyTextRequest {
         operation: "group_fragments",
@@ -547,7 +619,10 @@ pub(crate) async fn segment_text(
             executor::execute(journal, provider, &legacy_task, &legacy).await?;
         active(cancel)?;
         validate_text(&result, text)?;
-        return Ok(result);
+        return Ok(TextGrouping {
+            sentences: result.sentences,
+            uncertain_seams: false,
+        });
     }
     let parent = content_hash(&legacy);
     drop(legacy);
@@ -604,14 +679,20 @@ pub(crate) async fn segment_text(
             &right,
         )?);
     }
-    let merges = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
-    let sentences = merge_groups(sentences.into_iter().map(|s| vec![s]).collect(), &merges)
-        .into_iter()
-        .map(|s| s.concat())
-        .collect();
+    let outcome = seam_decisions(journal, provider, &plans, cancel, &mut progress).await?;
+    let sentences = merge_groups(
+        sentences.into_iter().map(|s| vec![s]).collect(),
+        &outcome.merge_edges,
+    )
+    .into_iter()
+    .map(|s| s.concat())
+    .collect();
     let result = TextSegmentation { sentences };
     validate_text(&result, text)?;
-    Ok(result)
+    Ok(TextGrouping {
+        sentences: result.sentences,
+        uncertain_seams: !outcome.uncertain_edges.is_empty(),
+    })
 }
 
 #[cfg(test)]
@@ -941,7 +1022,7 @@ mod tests {
                 .await;
                 match failure {
                     Failure::None => {
-                        assert_eq!(result.unwrap(), old.unwrap());
+                        assert_eq!(result.unwrap().groups, old.unwrap().groups);
                         assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
                     }
                     Failure::Ambiguous => {
@@ -1070,6 +1151,44 @@ mod tests {
             .unwrap();
             assert_eq!(result.groups, vec![vec![0]]);
             assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+        });
+    }
+
+    #[test]
+    fn uncertain_seam_withdraws_word_editing_only_from_its_coarse_block() {
+        futures::executor::block_on(async {
+            let mut input = subtitle(130);
+            for cue in &mut input.cues {
+                cue.words.push(linewise_core::WordSpan {
+                    start_ms: cue.start_ms,
+                    end_ms: cue.end_ms,
+                    text: cue.text.trim_end().into(),
+                    confidence: None,
+                });
+            }
+            let provider = std::sync::Arc::new(Fixture {
+                seam_decision: "insufficient",
+                ..Fixture::new(Failure::None, 0)
+            });
+            let hash = content_hash(&serde_json::to_vec(&input).unwrap());
+            let mut app = crate::App::new(SqliteStores::memory().unwrap(), provider);
+            let result = app
+                .group_and_store(&hash, &hash, input.clone(), input)
+                .await
+                .unwrap();
+            let material = app.material(&result.material_id).unwrap().unwrap();
+            let mut coarse = 0;
+            for sentence in &material.sentences {
+                if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
+                    coarse += 1;
+                    assert!(sentence.words.is_empty());
+                } else {
+                    assert!(!sentence.words.is_empty());
+                }
+            }
+            assert_eq!(coarse, 2);
+            assert!(material.linear.cues.iter().all(|cue| cue.words.len() == 1));
+            assert!(material.raw.cues.iter().all(|cue| cue.words.len() == 1));
         });
     }
 

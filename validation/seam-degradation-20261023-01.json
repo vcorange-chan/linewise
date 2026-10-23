@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "decision": "ADR-CODEX-13",
+  "status": "uncertain_grouping_seams_preserve_bounded_course_content_controlled_checks_passed",
+  "execution": {
+    "steps": [
+      {
+        "name": "grouping-unit",
+        "actual_exit": 0,
+        "started_utc": "2026-10-23T08:31:10.4467956Z",
+        "ended_utc": "2026-10-23T08:31:44.0486897Z",
+        "arguments": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--lib",
+          "grouping::tests"
+        ]
+      },
+      {
+        "name": "grouping-seams",
+        "actual_exit": 0,
+        "started_utc": "2026-10-23T08:31:44.0805734Z",
+        "ended_utc": "2026-10-23T08:31:59.9161731Z",
+        "arguments": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--test",
+          "grouping_seams"
+        ]
+      },
+      {
+        "name": "app-strict",
+        "actual_exit": 0,
+        "started_utc": "2026-10-23T08:31:59.9188918Z",
+        "ended_utc": "2026-10-23T08:32:17.1904914Z",
+        "arguments": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ]
+      },
+      {
+        "name": "existing-text-bounded",
+        "actual_exit": 0,
+        "started_utc": "2026-10-23T08:32:40.6604972Z",
+        "ended_utc": "2026-10-23T08:32:54.7428883Z",
+        "arguments": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-app",
+          "--test",
+          "text_import",
+          "--test",
+          "bounded_import"
+        ]
+      }
+    ],
+    "model_runs": 0,
+    "external_requests": 0,
+    "user_data_access": 0
+  },
+  "checks": {
+    "grouping_unit": 11,
+    "grouping_seams": 10,
+    "bounded_import": 3,
+    "text_import": 4,
+    "failed": 0,
+    "app_all_targets_strict_exit": 0
+  },
+  "implementation": [
+    "Saved response format error, insufficient context, provider failure, unknown result or context budget only coarsens that seam and its adjacent legal groups.",
+    "Affected output persists Degraded fidelity, no derived word evidence and no further fine split; unaffected sentences retain their own word evidence.",
+    "Material raw and linear preserve complete original text and word evidence. Existing fallback_reason displays the coarse-block notice on reopening.",
+    "Uncertain TXT seams reuse ReadingDraft/SegmentationFailed with every source character preserved; no fake whole-sentence result or alignment request.",
+    "Recorded permanent rejection is only degraded when the exact typed dispatch receipt and original task/request identity establish its source. Unknown requests are not resent."
+  ],
+  "boundaries": [
+    "Cancellation, storage, changed request identity and damaged original evidence remain explicit errors.",
+    "Public requests, normal valid output and provider request identities remain unchanged.",
+    "No schema, queue state, new workflow or recovery protocol.",
+    "Controlled App/SQLite connection reopen; not a real external model, installed GUI or listening acceptance."
+  ],
+  "source_sha256": {
+    "crates/linewise-app/src/grouping.rs": "42ffcec2c457892faa01d86fde25c67628e1df6852b428bad533a925485c026b",
+    "crates/linewise-app/src/lib.rs": "5961d0686338e76fa75a18de1c3816e41fcf3d37688cd46e9046d3ce15c34dab",
+    "crates/linewise-app/src/text_import.rs": "811c12c4d26052831f123cc7be06d65fa6cd893e0856d32c11bb8ea760a2016d",
+    "crates/linewise-app/src/workspace.rs": "885bd458b14526520912746d7d0a60f143c94ce8f0467899b8eafda60447dcfa",
+    "crates/linewise-app/tests/grouping_seams.rs": "7f90b74a59cc54439aaeb2f6021349262ac41471c50887db194ebc7d04a93204",
+    "crates/linewise-core/src/segmentation.rs": "6a8061b51647761c6ffc2b70cb494a1e3e0ad106a09f9a85ebd671ed89271ab6"
+  },
+  "evidence_root": "target/seam-degradation-20261023-01",
+  "formal_user_data_access": 0,
+  "model_runs": 0,
+  "external_service_requests": 0,
+  "package_status": "Fixed5a0354a7 candidate predates this change; combine remaining ADR13 fixes before rebuilding.",
+  "progress": "60/65 unchanged"
+}

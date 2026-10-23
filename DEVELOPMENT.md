@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 接缝故障局部保粗块，28项定向/strict通过。** 接缝格式/insufficient/服务/未知/上下文超预算仅合并邻接合法组，持久Degraded并清空该块派生词证据，不细切；原始raw/linear词证据和其他句保留，现有fallback_reason重开可见。TXT不确定接缝保存全文阅读稿，不发后续对齐。grouping11/seams10/bounded3/text4与App全target严格检查0，取消/存储/身份/原件错误不吞、未知不重发。无模型/API/正式资料，未进新包；固定5a0354a7候选保持，待另两条同批整合后再构建，60/65不增加。见validation/seam-degradation-20261023-01.json。
+
 - **2026-10-23 固定5a0354a7 Windows候选已构建并验证包内数据库组件，未安装/发布。** 标准构建exit0，复用CUDAworker字节；ZIP/setup与manifest在target/geek-release。含共用词时间降级和逐句翻译失败保原版。新包实际FFI DLL只打开健康用户快照复制件：2课程/3句/11任务/20原件/62checkpoint保留、8写入与8重放/正常连接重开通过，SQLite写版本3.51.3、integrity ok/FK0，原快照字节不变；ZIP无用户设置/数据库/密钥/日志。无新模型/API、正式库迁移、安装或Android新包；原任务完整续跑/GUI试听未验。ADR13剩余汇总提示/接缝/音轨同步回退与原5项离线验收保持开放，60/65不加。见validation/windows-course-continuity-package-20261023-01.json。
 
 - **2026-10-23 单句翻译失败不再阻断原文课程，源码/定向检查通过。** 服务失败/未知/格式/空或过大译文按句保存“翻译未完成”原因并保原版，继续其他句；不写成功缓存/sourcehash，不重发未知请求，旧清洗原因保留。SQLite新连接重开/原UUID重放无新增调用；明确新请求与新文字服务可只补缺译，成功后仅移除旧翻译提示。复查页显示实际保存原因。Rust16/strict0、Flutter显示1/最终analyze0；首轮新测试unused_import已删除，失败日志保留。无schema/队列状态/桥变更、真实服务/模型/用户资料操作，未进新包，60/65不增加。队列汇总“部分未完成”、不确定划句接缝、可选音轨渲染文声同步回退仍开放，勿冒签全面容错。见validation/translation-fallback-20261023-01.json。

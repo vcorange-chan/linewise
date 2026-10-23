@@ -247,6 +247,16 @@ impl App {
         .await;
         self.check_cancelled()?;
         let sentences = match grouped {
+            Ok(grouped) if grouped.uncertain_seams => {
+                return self.save_reading(
+                    &request,
+                    &source_hash,
+                    &fingerprint,
+                    &raw_text,
+                    grouped.sentences,
+                    ReadingReason::SegmentationFailed,
+                );
+            }
             Ok(grouped)
                 if !grouped.sentences.is_empty()
                     && grouped.sentences.iter().all(|s| !s.is_empty())

@@ -28,19 +28,20 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::subtitle::SubtitleCue;
 use crate::timing::WordSpan;
 
-/// 句边界精度（对齐证据语义：新时间只来自对齐证据，06 §3.5 口径延伸）。
+/// 句块边界与完整性证据（新时间只来自既有证据，06 §3.5 口径延伸）。
 ///
 /// - [`SplitFidelity::Evidenced`]：句边界落在碎片（cue）边界或词级时间戳
 ///   边界上——两者均为对齐证据；
-/// - [`SplitFidelity::Degraded`]：句超阈值但无任何证据可切，保留粗块
-///   （对齐降级语义；**不做均分冒充精确**）。
+/// - [`SplitFidelity::Degraded`]：没有足够证据继续细切，或语义接缝未确认，
+///   保留原始范围粗块；可播放该范围，但不冒称完整句或精确逐词定位。
+///   **不做均分或插值冒充精确**。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SplitFidelity {
     /// 边界全部有对齐证据（碎片戳/词戳）
     #[default]
     Evidenced,
-    /// 超限粗块：无可切证据，原样保留
+    /// 待确认粗块：无可切证据或语义接缝不确定，保留原始范围
     Degraded,
 }
 
@@ -74,7 +75,7 @@ pub struct Sentence {
     /// 时即被丢弃（静音/判分按词戳消费前无须再以 fidelity 门禁）。
     #[serde(default)]
     pub words: Vec<WordSpan>,
-    /// 句边界精度（工序 1 输出恒为 Evidenced——边界即碎片边界）
+    /// 句块证据：已确认碎片/词界为 Evidenced；待确认粗块为 Degraded
     #[serde(default)]
     pub fidelity: SplitFidelity,
 }

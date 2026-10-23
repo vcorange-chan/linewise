@@ -179,7 +179,19 @@ pub(crate) fn course_from_snapshot(
                 has_ungrounded: analysis
                     .and_then(|a| a.script.as_ref())
                     .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false))),
-                fallback_reason: analysis.and_then(|a| a.fallback_reason.clone()),
+                fallback_reason: {
+                    let existing = analysis.and_then(|a| a.fallback_reason.clone());
+                    if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
+                        let notice =
+                            "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
+                        Some(match existing {
+                            Some(reason) => format!("{notice}\n{reason}"),
+                            None => notice.to_owned(),
+                        })
+                    } else {
+                        existing
+                    }
+                },
                 diff: analysis
                     .and_then(|a| a.script.as_ref())
                     .map(|script| linewise_core::guard::token_diff(&sentence.raw_text, script))
