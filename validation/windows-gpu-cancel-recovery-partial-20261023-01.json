@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "real_gpu_cancel_and_cold_terminal_observed_full_crash_resume_acceptance_not_passed",
+  "production_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+  "compiled_gui_source": "7a1a2a25343374f4612b3bbf2cc990e85c72c541",
+  "source_audio_sha256": "81fcd96fde5c019aa7315b5afebf5d0c59e48c9d95d27647ae8dbd1d580d291e",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+  "zip_sha256": "e8f4d17acbd1db578b7bc63517a2c2d818baa02a7da31afe8fd09cdb86019e68",
+  "build": {
+    "actual_exit": 0,
+    "aot_seconds": 41.3,
+    "prepared_build_reused_for_followup": true
+  },
+  "cancel_component": {
+    "status": "actual_behavior_and_original_evidence_preservation_checked",
+    "initial_committed_cursor": 1,
+    "after_cancel_cursor": 2,
+    "after_reopen_cursor": 2,
+    "states": [
+      "cancelled",
+      "cancelled"
+    ],
+    "native_stages_after_cancel": "stopped",
+    "normal_gui_exits": [
+      0,
+      0
+    ],
+    "resume_exposed": false,
+    "checks": [
+      "Actual GUI cancel query completed for original UUID.",
+      "Original command, plan, committed chunk receipt/raw hashes and files retained.",
+      "Cold reopen retained inputs and prefix without a new import or resume.",
+      "Both GUI phases normally closed the native owner; no native process remained."
+    ]
+  },
+  "full_verification": {
+    "actual_exit": 1,
+    "status": "failed",
+    "receipt": "target/windows-gpu-offline-recovery-run-20261023-03/verification-first.json",
+    "control_original_observed_at": "2026-10-23T09:06:49.863667+00:00",
+    "control_forwarded_observed_at": "2026-10-23T19:06:49.863667+10:00",
+    "reason": "PowerShell JSON conversion changed the timestamp string representation; exact original control-evidence comparison correctly rejected it."
+  },
+  "crash_component": {
+    "status": "not_accepted",
+    "external_tree_kill_performed": true,
+    "observed_prefix_cursor": 1,
+    "cursor_when_process_was_killed": 3,
+    "reopen_state": "needs_manual",
+    "reopen_stage": "resegment",
+    "reason": "All three chunks completed before termination; control/telemetry round trips missed the active ASR window. No suffix-resume claim."
+  },
+  "retained_attempts": [
+    {
+      "execution": "target/windows-gpu-offline-recovery-run-20261022-02/execution.json",
+      "actual_exit": 1,
+      "reason": "Test helper compared Windows extended and ordinary paths literally; failed before cancel/prefix. Owned processes cleaned."
+    },
+    {
+      "execution": "target/windows-gpu-offline-recovery-run-20261023-03/execution.json",
+      "actual_exit": 1,
+      "reason": "Path normalization fixed; two actual cancel phases passed but crash resume and exact control evidence verification did not."
+    }
+  ],
+  "next": "Prepared04 helper preserves JSON date strings and removes expensive telemetry from the armed crash loop, retains exact process ownership, reuses verified AOT. Run only after Cargo/model window is free.",
+  "limits": [
+    "No formal database, installer or cloud credentials used.",
+    "No CTC, cloud request, new audio decode or full course quality acceptance.",
+    "This receipt does not close checkpoint20 or63 and does not rewrite failed logs."
+  ],
+  "progress": "60/65 unchanged"
+}

@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 真实75秒GPU取消及冷重开已观察，完整崩溃恢复仍未通过。** 固定7aca包DLL/worker与7a1测试AOT，真实GUI在已提交cursor1后取消，退出后cursor2保留、native stopped，冷重开同UUID仍Cancelled且不露Resume；原命令/计划/块原件及收条校验通过。首轮工具把Windows扩展路径误判；后轮完整比较器又因PS改写时间戳字面值拒绝，原失败均保留。崩溃实验杀晚，终止时3块已完成并进入resegment，重开NeedsManual不能证明Interrupted续推；04工具已准备修复精确日期及关键窗口遥测耗时。不勾#20/#63，60/65不变；无云/CTC/正式资料或安装。见validation/windows-gpu-cancel-recovery-partial-20261023-01.json。
+
 - **2026-10-23 固定7acaac6f整合包已构建并核对实际组件，未安装/发布。** 包含ADR13接缝保粗块、处理音轨失败原文原声同事务回退和完成提示，前批共用词时间/翻译降级保留。标准构建0，CUDA worker复用字节；包内实际新DLL对健康快照复制件读写及连接重开1/0、8写入/8重放、integrity ok/FK0，原快照不变；ZIP无私有设置/密钥/数据库/日志。Windows产物在target/geek-release；无GPU推理/新API/正式库迁移/安装/Android新包，整课原任务续跑与GUI试听仍未验，60/65不增加。见validation/windows-course-continuity-package-20261023-02.json。
 
 - **2026-10-23 可选音轨失败同步保原版、完成任务提示局部故障，72项定向检查通过。** 验证自持原始PCM后，原文/原声音轨引用以同一snapshot+media CAS事务回退，原文对应译文保留，修改版译文不误展示；完成回调后重读课程再写原UUID收条。完成提示仅投影当前课程受影响片段数，不改旧身份/业务结果，单项Get不受其他任务坏failure牵连，列表一次聚合。媒体27/Rust队列与API44/Flutter1、三包all-target严格和两文件分析均过；首轮待接方法E0599及API夹具状态误判失败原样保留。加已提交接缝28，本轮100项检查通过。未运行模型/API或正式资料；固定5a0354a7包未含此批，提交后统一构建，60/65不增。见validation/course-continuity-fallback-notice-20261023-01.json。
