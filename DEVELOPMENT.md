@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-23 GPU中真实关窗暴露FFI阻塞等待，最小修复与受控回归通过。** 05工具Stage变量冲突在发WM_CLOSE前失败；05b真实关窗进入closeRequested，native已Stopped而待保存位置未回，30秒后GUI仍在，原失败/清理均保留。FFI保持同一Session guard和原退出证明/错误语义，只把同步shutdown/join/排空移到现有FRB后台池，不增依赖或schema。单执行器真实App待锁调用与close并发回归含在会话Suite1 passed中；该包all-target strict/格式均0。新DLL和真实关窗尚待验，不勾#63，累计62/65。见validation/windows-ffi-async-close-20261023-01.json。
+
 - **2026-10-23 Windows打包可显式复用已验证GPU worker。** 发布入口与原生装配需同时传worker路径/SHA，只跳Whisper CMake编译，安装助手、固定源码、CUDA/ORT/CRT/许可、PE及最终包检查保留。81项受控检查exit0；首轮测试类型断言失败日志保留，尚非实际打包。见validation/windows-prepared-worker-20261023-01.json，累计62/65不变。
 
 - **2026-10-23 GPU中直接关窗/冷重开开发验收入口完成。** long-close用真实outbox意图和未完成保存调用证明待保存位置，armed后只等待外部WM_CLOSE；分别记录原生退出、workspace收尾与OS退出，不用内部关闭冒充点击关闭。冷入口禁止受理/恢复/重试推理并核原件不变。27 tests、7项analyze及格式检查均0；首轮5条风格问题日志保留。尚未实际模型/WM_CLOSE/客户端构建，#63不勾、累计62/65不变。见validation/windows-gpu-wm-close-tool-20261023-01.json。

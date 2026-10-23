@@ -30,14 +30,14 @@
 
 - #21：自然TXT真实CTC完整链；现严格对齐仍有低分拒绝，阅读稿不等于精确课程。
 - #33：真实TXT对齐成品逐词/逐句播放；粗块或句级可用不能冒签词级。
-- #63：完整GUI本机推理中的取消/异常/关闭/重启。新短样本补了恢复证据，旧整窗卡死根因仍未知，不能宣称彻底修复。
+- #63：完整GUI本机推理中的取消/异常/关闭/重启。05b真实WM_CLOSE已暴露native退出后会话/待锁保存回执卡住；FFI同步shutdown已移出异步线程并过受控回归，待构新DLL复测。不能宣称所有历史卡死同一根因或已彻底修复。
 
 ## 当前并行准备（以本段替代旧长测下一步）
 
 - 长测03已实际运行但失败，不能重跑旧03或记为通过：原UUID `01a16834-2fe6-7fb9-8fbb-f96181df34db` 已accepted 94块/47分钟，pending94原件完整。原11块raw/receipt逐字节未变；第94块的第1个文字段时间为7.00→7.00秒，完整课/manifest未完成。见`validation/windows-gpu-long-projection-failure-20261023-01.json`。
 - 观察器另有工具错误：将pending原件误当游标不一致，外层清理杀GUI，原catch未保存。C目录observer04已用真实保存现场完成5项model-free检查；下一runner须允许一个cursor处pending，先正常关闭留证，再精确清理自有进程。旧01/02/03及私库封存保留。
 - 原生修复已验证并增量构建：28项NDK/平板受控测试通过（假Whisper ABI、0模型），只重编worker.cpp并链接旧库7.48秒，新worker `target/native-cuda-worker-20261023-01/Release/linewise-whisper-worker.exe` SHA `e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7`，GPU probe通过。旧1cf5程序未覆盖。见`validation/native-session-projection-continuation-20261023-01.json`；还不是模型推理通过。
-- 共享Rust与App局部投影/粗块保存/完整缓存身份修复已90项/两包strict通过，见`validation/asr-local-segment-continuity-20261023-01.json`；尚待新模型实跑。新worker只给新任务；旧94块partial不得跨UUID或换引擎迁移。完成后的同源ASR缓存可在完整原件/收条/退出证据核验后复用，不许可重发未知结果。
+- 共享Rust与App局部投影/粗块保存/完整缓存身份修复已90项/两包strict通过，见`validation/asr-local-segment-continuity-20261023-01.json`；0fb新DLL/e820已完成真实75秒与4小时实测。新worker只给新任务；旧94块partial不得跨UUID或换引擎迁移。完成后的同源ASR缓存可在完整原件/收条/退出证据核验后复用，不许可重发未知结果。
 - 用户已同意“先做CTC句级试听确认”：可靠句界候选先人工试听，确认后句级可用；内部低分词保留标记并禁逐词高亮/精确声音清洗。不可靠句界不自动采用；未获任何人工听感签收。
 - 固定0fb新DLL/AOT与e820 worker已实测：target/windows-gpu-offline-long-run-20261023-04/runtime；Short与FourHour GUI/observer均0。Cancel原工具exit1/GUI主动2，唯一错误是certutil拒合法空decode.lock；取消本身/30秒资源/原生正常退出独立核验通过，原失败不改。Dart流式哈希另23项检查已修，未为工具重跑模型。勿重跑01/02/03/04旧目录。后续#63直接正常关闭仍待测；CTC候选用户明确稍后试听，保持未确认。
 
@@ -58,7 +58,7 @@
 
 ## 复用构建资产
 
-- CUDA worker：`target/native-cuda-worker-20261022-01/Release/linewise-whisper-worker.exe`，SHA`1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014`，固定whisper.cpp d1be6fde/sm89；不要再冷编51分钟。
+- 当前CUDA worker：`target/native-cuda-worker-20261023-01/Release/linewise-whisper-worker.exe`，SHA`e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7`，固定whisper.cpp d1be6fde/sm89；新打包入口显式传PreparedWhisperWorker/ExpectedWorkerSha256，不再冷编。旧20261022-01的1cf5程序仅留历史，不用于新任务。
 - Whisper模型：`target/offline-assets-20261022-01/ggml-base-q5_1.bin`；CTC：`target/ctc-export-20261022-01/english-ls960.onnx`；ORT：`target/offline-assets-20261022-01/runtime/onnxruntime.dll`，1.22.0。
 - `CARGO_HOME=D:/Rustlang/cargo`、`RUSTUP_HOME=D:/Rustlang/rustup`、`CARGO_TARGET_DIR=D:/Rustlang/rust-target`，Cargo `--offline --locked -j1`；Flutter/Pub在D:/flutter，`PUB_CACHE=D:/flutter/pub-cache`。
 - C:/Users/1/Documents/OMP/working内Python/PS是开发验收辅助，不是客户端运行依赖。品牌素材`C:/Users/1/Documents/OMP/brand`不动。
