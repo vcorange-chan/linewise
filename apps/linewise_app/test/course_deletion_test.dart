@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -33,6 +34,9 @@ class _Api implements WorkspaceApi {
   ];
   bool fail = false, replayed = false, failLibrary = false;
   int retainedUnownedFiles = 0;
+  bool dirtyPause = false;
+  Completer<void>? playbackSave;
+  final playbackSaveStarted = Completer<void>();
   List<String> retired = [_source];
   final reviews = <Map<String, dynamic>>[
     {'material_id': 'target', 'sentence_id': 'target-1'},
@@ -52,6 +56,12 @@ class _Api implements WorkspaceApi {
   Future<dynamic> write(PendingWrite request) async {
     writes.add(request);
     calls.add('write:${request.id}');
+    if (request.route == 'save_playback' && playbackSave != null) {
+      playbackSaveStarted.complete();
+      await playbackSave!.future;
+      retired = [...retired, request.id];
+      return <String, dynamic>{};
+    }
     if (request.route != 'remove_course') throw StateError('Unexpected write');
     if (fail) throw StateError('controlled deletion rejection');
     if (!replayed) {
@@ -73,7 +83,7 @@ class _Api implements WorkspaceApi {
           'material_id': 'target',
           'playing': false,
           'audio_path': 'retained.wav',
-          'progress_dirty': false,
+          'progress_dirty': dirtyPause,
         };
       case 'library':
         if (failLibrary) throw StateError('controlled refresh IO failure');
@@ -103,11 +113,18 @@ class _Device implements PlaybackDevice {
   final List<String> calls;
   final views = <Map<String, dynamic>>[];
   bool refusePause = false;
+  Completer<void>? nextApply;
+  final heldApplyStarted = Completer<void>();
   @override
   Future<void> apply(Map<String, dynamic> view) async {
     calls.add(view['audio_path'] == null ? 'detach' : 'native-pause');
     if (refusePause) throw const NativePauseUnconfirmed();
     views.add(Map.of(view));
+    if (nextApply case final held?) {
+      nextApply = null;
+      heldApplyStarted.complete();
+      await held.future;
+    }
   }
 
   @override
@@ -193,6 +210,77 @@ Future<void> _withFixture(
 }
 
 void main() {
+  test(
+    'an older device reply cannot recreate a bookmark after course removal',
+    () async {
+      await _withFixture((fixture) async {
+        final held = Completer<void>();
+        fixture.device.nextApply = held;
+        fixture.api
+          ..dirtyPause = true
+          ..playbackSave = (Completer<void>()..complete());
+        final oldPlayback = fixture.controller.playbackIntent({
+          'play': <String, dynamic>{},
+        });
+        await fixture.device.heldApplyStarted.future;
+        await fixture.controller.removeCourse('target');
+        final writesAfterRemoval = fixture.api.writes.length;
+        held.complete();
+        await oldPlayback;
+        await fixture.controller.flushPlaybackProgress();
+        expect(fixture.api.writes, hasLength(writesAfterRemoval));
+        expect(fixture.controller.course, isNull);
+        expect((await fixture.outbox.pending()).single.id, _learning);
+      });
+    },
+  );
+  test(
+    'course removal drains the final pause bookmark before its backend receipt',
+    () async {
+      await _withFixture((fixture) async {
+        fixture.api
+          ..dirtyPause = true
+          ..playbackSave = Completer<void>();
+        final removal = fixture.controller.removeCourse('target');
+        await fixture.api.playbackSaveStarted.future;
+        expect(fixture.api.writes.map((item) => item.route), ['save_playback']);
+        expect(fixture.controller.materialId, 'target');
+        fixture.api.playbackSave!.complete();
+        await removal;
+        expect(fixture.api.writes.map((item) => item.route), [
+          'save_playback',
+          'remove_course',
+        ]);
+        expect(fixture.controller.course, isNull);
+        expect((await fixture.outbox.pending()).single.id, _learning);
+        expect(
+          fixture.controller.pending.every(
+            (item) => item.payload['material_id'] != 'target',
+          ),
+          true,
+        );
+      });
+    },
+  );
+
+  test('successful deletion also clears an exact local bookmark never sent to Rust', () async {
+    await _withFixture((fixture) async {
+      final local = await fixture.outbox.begin('save_playback', {
+        'material_id': 'target',
+        'position_ms': 700,
+      });
+      expect(fixture.api.retired, isNot(contains(local.id)));
+      await fixture.controller.removeCourse('target');
+      expect(fixture.controller.course, isNull);
+      expect((await fixture.outbox.pending()).single.id, _learning);
+      expect(fixture.log.forgotten, contains(local.id));
+      expect(
+        await File('${fixture.outbox.directory.path}/${local.id}.deleted')
+            .exists(),
+        true,
+      );
+    });
+  });
   test('after reimport an old deletion retry preserves the course while a new explicit deletion gets a new UUID', () async {
     await _withFixture(
       (fixture) async {
@@ -363,7 +451,15 @@ void main() {
               fixture.api.replayed = true;
             }
             final imported = fixture.controller.course;
+            final newBookmark = await fixture.outbox.begin('save_playback', {
+              'material_id': 'target',
+              'position_ms': 500,
+            });
             await fixture.controller.retry(pending);
+            expect(
+              (await fixture.outbox.pending()).map((item) => item.id),
+              contains(newBookmark.id),
+            );
             expect(fixture.controller.course, same(imported));
             expect(fixture.controller.playback!['playing'], true);
             expect(fixture.device.views, isEmpty);

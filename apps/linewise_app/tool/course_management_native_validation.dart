@@ -711,7 +711,9 @@ Future<void> main() async {
             await clean.exists(),
         'Paired queue must create real owned raw/clean WAVs',
       );
-      final owned = [raw, clean];
+      final sourceCopy = File(controller.playback!['source_path'] as String);
+      _check(_inside(sourceCopy.path, root), 'Source copy is not app-owned');
+      final owned = [raw, clean, sourceCopy];
       report['owned_media_before'] = [
         for (final file in owned)
           {
@@ -804,6 +806,10 @@ Future<void> main() async {
               'completed': true,
             },
       ];
+      _check(
+        (report['remaining_local_requests_for_deleted_course'] as List).isEmpty,
+        'Deleted course still has local pending/completed requests',
+      );
       report['owned_media_after'] = [
         for (final file in owned) await _stillOwnedFileDiagnostic(file),
       ];

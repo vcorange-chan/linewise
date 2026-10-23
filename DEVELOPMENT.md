@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 实际课程删除后补播放位置异步收尾，仍63/65。** 私有真实FFI/MediaKit两进程已证明课程/学习删除、raw/clean/视频副本消失、原文件/另一课保留、冷重开0请求；但工具原检查未拦一条本地save_playback残留，保留原始pass及缺口事实，不算最终通过。现修复删除前排空末次书签、确认未重导后精确清未发送本地意图、迟到设备回执按代次隔离；13删除+9播放事件共22唯一案例及3文件严格分析0。加强原生工具后待重编/实测，无正式数据/模型/安装。见validation/course-removal-bookmark-fence-20261024-01.json。
+
 - **2026-10-24 固定fd850965两端候选已构建并验包，仍63/65。** Windows ZIP/setup实际组件与摘要通过，GPU worker原字节复用；Android双ABI JNI补齐后标准APK、16KiB/原生字节/签名检查通过（开发证书）。首轮Android缺JNI的预检失败保留。两包尚未安装/发布，且不含随后已整合5c7665b的受管媒体清理及b197f26的ONNX匿名维度导入修复；不是课程删除最终验收包。新实际管理工具格式/严格分析均0，真实播放器释放与重开正在补验。见validation/client-management-packages-fd850965-20261024-01.json与validation/course-management-native-tool-20261024-01.json。
 
 - **2026-10-24 课程删除客户端接通，仍63/65。** 独立课程列表确认删除，先落请求再暂停/串行卸载原生媒体；共享收条成功后清本地相关任务记录与诊断，清理失败单列不覆成功。旧删除retry保护主动重导的新课程；明确再次删除用新UUID，已修复completed按material绑定导致新课删不掉的问题。20唯一Flutter案例及4文件strict/format均0，既有案例按影响复用未重复跑；raw03描述label复用错误在final明确更正。课程删除端到端源码齐备，实际MediaKit文件释放/新包/安装尚待，不算真人或设备通过。见validation/course-removal-client-20261024-01.json。

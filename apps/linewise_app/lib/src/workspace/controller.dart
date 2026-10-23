@@ -877,6 +877,9 @@ class WorkspaceController extends ChangeNotifier {
     const detached = <String, dynamic>{'audio_path': null, 'playing': false};
     await device?.apply(detached);
     await onPlayback?.call(detached);
+    // Pause can queue a final bookmark. Let it settle before removal collects
+    // its exact retired UUIDs, rather than dispatching it after the course dies.
+    await flushPlaybackProgress();
   }
 
   Future<dynamic> _dispatchCourseRemoval(
@@ -951,6 +954,29 @@ class WorkspaceController extends ChangeNotifier {
     if (removeProjection) {
       library = library.where((item) => item['material_id'] != id).toList();
       _unsavedProgress.remove(id);
+      // Some local intents never reached Rust and cannot appear in its retired
+      // UUID list. Clear exact course-bound intents only after confirming that
+      // this deletion did not precede a new import of the same material.
+      try {
+        final localRequests = <PendingWrite>[
+          ...await outbox.pending(),
+          for (final completion in await outbox.completed()) completion.request,
+        ];
+        final localIds = localRequests
+            .where(
+              (item) =>
+                  item.route != 'remove_course' &&
+                  item.payload['material_id'] == id &&
+                  !retired.contains(item.id),
+            )
+            .map((item) => item.id)
+            .toSet();
+        for (final localId in localIds) {
+          if (!await _forgetTaskRecords(localId)) cleanupPending = true;
+        }
+      } catch (_) {
+        cleanupPending = true;
+      }
       if (materialId == id && identical(course, current)) {
         try {
           if (!fresh || previous != null) {
@@ -1737,6 +1763,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _applyPlayback(Map<String, dynamic> value) async {
     if (_disposed || closing) return;
+    final epoch = _playbackEpoch;
     final previous = playback;
     final changed =
         previous == null ||
@@ -1754,7 +1781,7 @@ class WorkspaceController extends ChangeNotifier {
     playback = value;
     await device?.apply(value);
     await onPlayback?.call(value);
-    if (_disposed || closing) return;
+    if (_disposed || closing || epoch != _playbackEpoch) return;
     if (value['progress_dirty'] == true) _savePlaybackLater(value);
     if (changed) _notify();
   }
