@@ -38,6 +38,17 @@ impl SqliteStores {
     ) -> Result<IdemBegin, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        if let Some(receipt) = super::sentence_timing_confirmations::receipt(&tx, key)? {
+            if envelope.is_some()
+                || processing_context.is_some()
+                || receipt.fingerprint != fingerprint
+            {
+                return Err(StorageError::Conflict(
+                    "UUID belongs to an immutable sentence timing confirmation".into(),
+                ));
+            }
+            return Ok(IdemBegin::Replayed(receipt.bytes));
+        }
         let processing =
             super::processing_commands::read_processing(&tx, key, fingerprint, processing_context)?;
         let binding:Option<Binding>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional().map_err(io)?;
@@ -265,6 +276,11 @@ impl SqliteStores {
         }
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        if super::sentence_timing_confirmations::receipt(&tx, key)?.is_some() {
+            return Err(StorageError::Conflict(
+                "UUID belongs to an immutable sentence timing confirmation".into(),
+            ));
+        }
         let row:Option<FileRow>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,manifest,manifest_hash,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
         let (input, result) = match row {
             Some((hash, _, _, _, _, _)) if hash != envelope => {

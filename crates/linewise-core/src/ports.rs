@@ -53,6 +53,22 @@ pub trait MaterialRepo: Send + Sync {
         &self,
         mutation: &crate::execution::SentenceReviewMutation,
     ) -> Result<Vec<u8>, StorageError>;
+    /// Append an explicit listening decision and its immutable command receipt
+    /// atomically. It never changes the source course or strict word evidence.
+    fn commit_sentence_timing_confirmation(
+        &self,
+        _mutation: &crate::sentence_timing_confirmation::TimingConfirmationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Full immutable history in commit order, including later rejections.
+    fn sentence_timing_confirmations(
+        &self,
+        _source_request_id: &str,
+    ) -> Result<Vec<crate::sentence_timing_confirmation::SentenceTimingConfirmation>, StorageError>
+    {
+        Err(StorageError::Unsupported)
+    }
     fn put_reading(&self, draft: &crate::execution::ReadingDraft) -> Result<String, StorageError>;
     fn get_reading(&self, id: &str)
         -> Result<Option<crate::execution::ReadingDraft>, StorageError>;

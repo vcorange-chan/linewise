@@ -45,6 +45,7 @@ pub mod processing_queue;
 pub mod resegment;
 pub mod scoring;
 pub mod segmentation;
+pub mod sentence_timing_confirmation;
 pub mod sentence_timing_review;
 pub mod study;
 pub mod subtitle;

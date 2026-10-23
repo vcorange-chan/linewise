@@ -2,6 +2,8 @@
 
 ## 当前状态
 
+- 最新确认基础：core8/SQLite54与strict通过；schema21只增独立确认表，永久UUID/追加顺序/原子收条已验。App/试听/GUI上层仍在开发，未代签人审；当前源码schema21，旧schema20运行证据保持原版本，正式schema19不动。见validation/sentence-timing-confirmation-storage-20261023-01.json。
+
 - 最新报告查看批次：core纯句界候选＋共享queue_alignment_review＋GUI主动查看已接，86案例/四包strict和实际headless只读返回通过；查询不等App锁且不重推。新offline选择保存CompleteWordsV1，旧任务不升级。无试听/确认存储/派生课/新包，63/65不增。见validation/sentence-timing-review-query-20261023-01.json。
 
 - 最新TXT入口批次：显式OfflineNativeTextFile与GUI本地英文选择已接，单一本地recipe不读文字provider；135定向案例/三包strict通过，实际headless无配置首次和删输入后冷重开0。默认旧命令/阅读稿不覆盖规则保留；无新模型/包/人审，仍63/65。见validation/offline-english-txt-entry-20261023-01.json。
@@ -59,7 +61,7 @@
 
 - 正式Windows App曾按用户要求卸载，资料保留。真实桌面库schema19、5,091,328B/1243页，SHA`f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8`，稳定封存复制件integrity ok/FK0，2课程/3句/11任务/20原件/62checkpoint。
 - Codex MSIX可把Roaming映射到LocalCache；普通提权/ShellExecute不保证真实桌面路径。确需查正式路径时复用既有Explorer FindWindowSW桌面代理并验证resolved来源。旧79页副本/WAL来源不代表用户数据丢失；不要清库、恢复残缺candidate、删WAL或自动重发未知任务。
-- 本树schema20；只用私有复制件/空库，不能静默迁移正式schema19或覆盖安装。设置保留是本地用户资料，不是安装包内置key。
+- 本树schema21（旧运行收条仍各标原schema20）；只用私有复制件/空库，不能静默迁移正式schema19或覆盖安装。设置保留是本地用户资料，不是安装包内置key。
 - 模型实验默认空闲3.5GiB、单模型串行；本轮75秒结束且所有阶段均高于门槛。后续不据此前短样本授权降低长课门槛。
 - 不同模型服务身份固定进任务；功能页不重复验证服务，保存设置才检查且失败仍保存并逐项红字。产品不做上传前费用提示/检查。
 

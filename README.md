@@ -4,7 +4,7 @@
 
 Windows/Android 极客测试版 78c4d861 已发布，安装附件统一使用 Linewise 名称；当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。下载见 [GitHub Releases](https://github.com/vcorange-chan/linewise/releases)。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。
 
-本目录为 schema20 原生能力独立整合树，尚未安装为客户端；已发布测试版与用户资料保留。新入口的缺模型阅读稿及重放已验，自然模型成功、整包与设备验收仍有缺口，见[整合记录](validation/tasks/native-integration-20261020.md)。
+本目录为 schema21 原生能力独立整合树，尚未安装为客户端；已发布测试版与用户资料保留。新入口的缺模型阅读稿及重放已验，自然模型成功、整包与设备验收仍有缺口，见[整合记录](validation/tasks/native-integration-20261020.md)。
 
 ## 极客版首次配置
 

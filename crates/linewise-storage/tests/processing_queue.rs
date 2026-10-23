@@ -1335,9 +1335,9 @@ fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metad
     let cancelled = stores.queue.cancel(&original.request_id, 0).unwrap();
     drop(stores);
     let sql = rusqlite::Connection::open(&path).unwrap();
-    // Remove only the new schema19 tables to reconstruct the previous schema.
+    // Remove the later schema19/21 tables to reconstruct the previous schema.
     sql.execute_batch(
-        "DROP TABLE processing_job_metadata; DROP TABLE course_metadata; PRAGMA user_version=18;",
+        "DROP TABLE sentence_timing_confirmations; DROP TABLE processing_job_metadata; DROP TABLE course_metadata; PRAGMA user_version=18;",
     )
     .unwrap();
     let before: Vec<u8> = sql
@@ -1351,7 +1351,7 @@ fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metad
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        20
+        21
     );
     assert_eq!(
         upgraded.queue.get(&original.request_id).unwrap(),

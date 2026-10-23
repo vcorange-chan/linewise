@@ -29,6 +29,8 @@ mod processing_commands;
 mod processing_queue;
 #[path = "review.rs"]
 mod review;
+#[path = "sentence_timing_confirmations.rs"]
+mod sentence_timing_confirmations;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
@@ -100,7 +102,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 20 {
+        if version > 21 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -280,6 +282,13 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0020.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 20).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 21 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0021.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 21).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -477,6 +486,21 @@ impl MaterialRepo for SqliteStores {
         mutation: &linewise_core::execution::SentenceReviewMutation,
     ) -> Result<Vec<u8>, StorageError> {
         review::commit_review(&mut *self.lock()?, mutation)
+    }
+    fn commit_sentence_timing_confirmation(
+        &self,
+        mutation: &linewise_core::sentence_timing_confirmation::TimingConfirmationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        sentence_timing_confirmations::commit(&mut *self.lock()?, mutation)
+    }
+    fn sentence_timing_confirmations(
+        &self,
+        source_request_id: &str,
+    ) -> Result<
+        Vec<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation>,
+        StorageError,
+    > {
+        sentence_timing_confirmations::history(&*self.lock()?, source_request_id)
     }
     fn put_reading(
         &self,

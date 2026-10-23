@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-23 人工句界确认core/SQLite基础已验，尚未上层验收。** 独立记录精确报告/PCM/原句数组/策略/范围与用户接受或拒绝；Accept须明确listened且候选可审，词级verified恒false。只增schema21确认表，按存储序追加历史；永久UUID原收条重放，改输入/跨操作/过期后抢用均拒，确认和全局结果同事务，注入失败无半记录。core8/storage54与storage all-target strict通过；首次core样式warning保留并等价修正，无重跑已过模型。上层共享命令、试听会话与GUI仍在接线，不计功能/人审/课程采纳通过；无正式库/安装/新模型。63/65不变，见validation/sentence-timing-confirmation-storage-20261023-01.json。
+
+
 - **2026-10-23 只读CTC句界候选已接双传输和GUI，仍63/65。** media复用TextPlan把完整真实词映射到core本地句范围；core纯规则保首末实际时间、内部低词与边界疑点，0.5不变，所有已采纳/已试听标志固定false。queue_alignment_review直接读独立NativeStageRepo，不等App业务锁；FFI/headless共用同一schema。Windows原生TXT进度卡可主动查看，320px长列表/失败重读不写outbox、不改课程播放；新显式offline选择同时保存CompleteWordsV1，旧pending/default不升级。86唯一案例与core/media/bootstrap/headless严格检查通过，实际headless空库只读及坏请求返回0；删源/模型/输出后同报告/原件/收条/派发不变。缩写fixture首败和Flutter假异步工具中断保留。未新模型/包/人审；尚无候选音频试听、确认持久化或派生课。见validation/sentence-timing-review-query-20261023-01.json。
 
 
