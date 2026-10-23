@@ -70,6 +70,18 @@ fn replay(
     Ok(Some(bytes))
 }
 
+pub(super) fn get(
+    connection: &Connection,
+    request: &linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+) -> Result<Option<Vec<u8>>, StorageError> {
+    request.validate().map_err(corrupt)?;
+    replay(
+        connection,
+        request,
+        &request.fingerprint().map_err(corrupt)?,
+    )
+}
+
 fn validate(mutation: &TimingCoursePublicationMutation) -> Result<(), StorageError> {
     let request = &mutation.request;
     request.validate().map_err(corrupt)?;

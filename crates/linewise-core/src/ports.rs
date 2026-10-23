@@ -98,6 +98,14 @@ pub trait MaterialRepo: Send + Sync {
     ) -> Result<Vec<u8>, StorageError> {
         Err(StorageError::Unsupported)
     }
+    /// Read a permanent publication before touching present source files or
+    /// current confirmations. Reusing its UUID for changed input is a conflict.
+    fn get_confirmed_timing_course(
+        &self,
+        _request: &crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<Option<Vec<u8>>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn put_reading(&self, draft: &crate::execution::ReadingDraft) -> Result<String, StorageError>;
     fn get_reading(&self, id: &str)
         -> Result<Option<crate::execution::ReadingDraft>, StorageError>;

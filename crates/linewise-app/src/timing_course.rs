@@ -13,6 +13,102 @@ pub struct ConfirmedCourseContent {
     pub analyses: Vec<SentenceAnalysis>,
 }
 
+/// The caller checked this PCM against the immutable saved report. This helper
+/// owns selection/planning and publication, without files or a playback session.
+pub struct PublishConfirmedTimingCourse<'a> {
+    pub materials: &'a dyn linewise_core::ports::MaterialRepo,
+    pub request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    pub expected: &'a linewise_core::sentence_timing_confirmation::TimingReviewBinding,
+    pub review: &'a linewise_core::sentence_timing_review::SentenceTimingReview,
+    pub source: &'a ReadingDraft,
+    pub pcm: crate::playback::AuditionMedia,
+}
+
+pub fn publish(
+    context: PublishConfirmedTimingCourse<'_>,
+) -> Result<linewise_core::ports::TimingCoursePublicationReceipt, AppError> {
+    use linewise_core::{
+        execution::MediaAssets,
+        mute::{MuteSpans, ProcessedAudioContract},
+        ports::{TimingCoursePublicationMutation, TimingCoursePublicationReceipt},
+        sentence_timing_confirmation::current_confirmations,
+        sentence_timing_course::plan,
+    };
+    if let Some(bytes) = context
+        .materials
+        .get_confirmed_timing_course(&context.request)?
+    {
+        return serde_json::from_slice(&bytes)
+            .map_err(|error| AppError::Invalid(error.to_string()));
+    }
+    let history = context
+        .materials
+        .sentence_timing_confirmations(&context.expected.source_request_id)?;
+    let plan = plan(&context.request, context.expected, context.review, &history)
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    if context.source.sentences.concat() != context.source.raw_text {
+        return Err(AppError::Invalid(
+            "confirmed sentence source coverage differs".into(),
+        ));
+    }
+    let content = build_content(&plan, context.source)?;
+    let pcm = context.pcm;
+    if pcm.path.is_empty()
+        || pcm.sha256 != context.expected.pcm_sha256
+        || pcm.frames == 0
+        || pcm.channels == 0
+        || pcm.sample_rate_hz == 0
+    {
+        return Err(AppError::Invalid(
+            "confirmed sentence course PCM invalid".into(),
+        ));
+    }
+    let media = MediaAssets {
+        acoustic_media_identity: None,
+        acoustic_boundaries: None,
+        source_media_path: None,
+        material_id: plan.identity.clone(),
+        raw_audio_path: pcm.path.clone(),
+        clean_audio_path: pcm.path,
+        rendered_sha256: pcm.sha256,
+        contract: ProcessedAudioContract {
+            source_pcm_samples: pcm.frames,
+            rendered_pcm_samples: pcm.frames,
+            sample_rate_hz: pcm.sample_rate_hz,
+            mute_spans: MuteSpans::default(),
+        },
+    };
+    let selected = plan
+        .sentences
+        .iter()
+        .map(|candidate| candidate.sentence_index)
+        .collect::<std::collections::BTreeSet<_>>();
+    let expected_confirmations = current_confirmations(&history, context.expected)
+        .into_iter()
+        .filter(|record| selected.contains(&record.request.sentence_index))
+        .collect();
+    let receipt = TimingCoursePublicationReceipt {
+        request: context.request.clone(),
+        plan: plan.clone(),
+        material_id: content.material.material_id.clone(),
+    };
+    let result =
+        serde_json::to_vec(&receipt).map_err(|error| AppError::Invalid(error.to_string()))?;
+    let bytes =
+        context
+            .materials
+            .commit_confirmed_timing_course(&TimingCoursePublicationMutation {
+                request: context.request,
+                plan,
+                expected_confirmations,
+                material: content.material,
+                analyses: content.analyses,
+                media,
+                result,
+            })?;
+    serde_json::from_slice(&bytes).map_err(|error| AppError::Invalid(error.to_string()))
+}
+
 /// `plan` must be produced from the authoritative report and current saved
 /// confirmations. No user command may supply a plan as an acceptance shortcut.
 pub fn build_content(

@@ -5,6 +5,8 @@ pub mod alignment;
 #[cfg(feature = "factory-media")]
 pub mod alignment_audition;
 #[cfg(feature = "factory-media")]
+pub mod alignment_course;
+#[cfg(feature = "factory-media")]
 pub mod asr_chunk_stage;
 #[cfg(feature = "factory-media")]
 pub mod asr_chunks;

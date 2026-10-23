@@ -2405,3 +2405,123 @@ fn changed_pcm_disables_audition_without_losing_report_or_allowing_weak_edge_acc
     );
     fixture.runtime.shutdown().unwrap();
 }
+
+#[test]
+fn confirmed_course_publication_uses_saved_evidence_and_replays_after_files_are_missing() {
+    use linewise_app::playback::PlaybackIntent;
+    let id = "019a0000-0000-7000-8000-000000001920";
+    let mut fixture = OfflineTextFixture::new("Hello soft world.", id);
+    fixture.config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+    let (mut runtime, handle) =
+        fixture.start(fixture.app("publish-no-cloud"), "publish-no-cloud-b");
+    handle
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed);
+    let original: serde_json::Value =
+        serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let before = saved_native_prepare_evidence(&fixture.root.join("state.sqlite"));
+    let review = alignment_review_query(&handle, id);
+    let binding = timing_binding(id, &review);
+    let candidate = &review["review"]["sentences"][0];
+    let accept_id = "019a0000-0000-7000-8000-000000001921";
+    let request = serde_json::json!({"request_id":"019a0000-0000-7000-8000-000000001922",
+        "binding":binding,"confirmation_request_ids":[accept_id],"now_ms":102});
+    let create = |request: &serde_json::Value| serde_json::json!({"queue_create_alignment_course":{"request":request}});
+    assert!(timing_query(&handle, create(&request)).is_err());
+    timing_query(
+        &handle,
+        serde_json::json!({"queue_confirm_alignment_timing":{"request":{
+        "request_id":accept_id,"binding":binding,"sentence_index":0,
+        "start_ms":candidate["start_ms"],"end_ms":candidate["end_ms"],
+        "decision":"accept","listened":true,"now_ms":101}}}),
+    )
+    .unwrap();
+    let published = timing_query(&handle, create(&request)).unwrap();
+    let material_id = published["material_id"].as_str().unwrap().to_owned();
+    assert_ne!(material_id, original["material_id"].as_str().unwrap());
+    assert_eq!(published["plan"]["complete_source_coverage"], true);
+    assert_eq!(
+        published["plan"]["sentences"][0]["production_accepted"],
+        false
+    );
+    assert_eq!(timing_query(&handle, create(&request)).unwrap(), published);
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    assert!(
+        app.course(original["material_id"].as_str().unwrap())
+            .unwrap()
+            .reading_only
+    );
+    let course = app.course(&material_id).unwrap();
+    assert!(!course.reading_only);
+    assert_eq!(course.sentences[0].raw_text, "Hello soft world.");
+    assert!(course.sentences[0]
+        .raw_text_spans
+        .iter()
+        .all(|span| span.start_ms.is_none() && span.end_ms.is_none()));
+    let initial = app
+        .playback(&material_id, PlaybackIntent::Snapshot {})
+        .unwrap();
+    assert!(initial.audio_path.is_some());
+    app.playback(
+        &material_id,
+        PlaybackIntent::Mode {
+            mode: linewise_core::playback::PlaybackMode::Intensive,
+        },
+    )
+    .unwrap();
+    let playing = app.playback(&material_id, PlaybackIntent::Play {}).unwrap();
+    assert!(playing.playing);
+    let stopped = app
+        .playback(
+            &material_id,
+            PlaybackIntent::Ended {
+                generation: playing.generation,
+                play_until_ms: playing.play_until_ms.unwrap(),
+            },
+        )
+        .unwrap();
+    assert!(!stopped.playing);
+    let saved = linewise_bootstrap::native_alignment_report::saved_evaluation(
+        app.native_stage_repo().as_ref(),
+        id,
+    )
+    .unwrap()
+    .unwrap();
+    let pcm = saved.pcm.path;
+    drop(app);
+    assert_eq!(handle.get(id).unwrap().unwrap(), done);
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    for path in [
+        &fixture.request.source_path,
+        fixture.request.audio_path.as_ref().unwrap(),
+        &fixture.config.model_path,
+    ] {
+        std::fs::remove_file(path).unwrap();
+    }
+    std::fs::remove_file(pcm).unwrap();
+    fixture.native.unavailable.store(true, Ordering::SeqCst);
+    let (mut runtime, handle) = fixture.start(fixture.app("publish-reopen"), "publish-reopen-b");
+    assert_eq!(timing_query(&handle, create(&request)).unwrap(), published);
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    assert!(!app.course(&material_id).unwrap().reading_only);
+    assert!(
+        app.course(original["material_id"].as_str().unwrap())
+            .unwrap()
+            .reading_only
+    );
+    drop(app);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        before
+    );
+    runtime.shutdown().unwrap();
+}

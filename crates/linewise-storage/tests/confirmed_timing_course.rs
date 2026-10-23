@@ -532,3 +532,67 @@ fn wrong_plan_media_or_result_and_corrupt_receipts_are_never_repaired_into_succe
         .unwrap();
     assert_eq!(retained, b"corrupt saved publication");
 }
+
+#[test]
+fn read_only_publication_lookup_keeps_historical_scope_and_never_creates_or_repairs() {
+    let path = database();
+    let stores = SqliteStores::open(&path).unwrap();
+    let (_, mutation) = fixture(&stores, &[0]);
+    let sql = Connection::open(&path).unwrap();
+    let before = old_evidence(&sql);
+    assert!(stores
+        .materials
+        .get_confirmed_timing_course(&mutation.request)
+        .unwrap()
+        .is_none());
+    assert_eq!(published_counts(&sql), (0, 0, 0, 0, 0));
+    assert_eq!(old_evidence(&sql), before);
+    let original = stores
+        .materials
+        .commit_confirmed_timing_course(&mutation)
+        .unwrap();
+    reject_latest(&stores, &mutation, 0, 9_551);
+    let current = old_evidence(&sql);
+    assert_eq!(
+        stores
+            .materials
+            .get_confirmed_timing_course(&mutation.request)
+            .unwrap(),
+        Some(original.clone())
+    );
+    assert_eq!(old_evidence(&sql), current);
+    let mut changed = mutation.request.clone();
+    changed.now_ms += 1;
+    assert!(matches!(
+        stores.materials.get_confirmed_timing_course(&changed),
+        Err(StorageError::Conflict(_))
+    ));
+    changed.request_id = "not-a-uuid".into();
+    assert!(stores
+        .materials
+        .get_confirmed_timing_course(&changed)
+        .is_err());
+    let counts = published_counts(&sql);
+    sql.execute(
+        "UPDATE processing_commands SET result=?1 WHERE request_id=?2",
+        params![
+            b"invalid saved receipt".as_slice(),
+            mutation.request.request_id
+        ],
+    )
+    .unwrap();
+    assert!(stores
+        .materials
+        .get_confirmed_timing_course(&mutation.request)
+        .is_err());
+    assert_eq!(published_counts(&sql), counts);
+    let retained: Vec<u8> = sql
+        .query_row(
+            "SELECT result FROM processing_commands WHERE request_id=?1",
+            [&mutation.request.request_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(retained, b"invalid saved receipt");
+    assert_eq!(old_evidence(&sql), current);
+}

@@ -39,6 +39,10 @@ enum QueueCommand {
     ConfirmAlignmentTiming {
         request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
     },
+    #[serde(rename = "queue_create_alignment_course")]
+    CreateAlignmentCourse {
+        request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    },
     #[serde(rename = "queue_snapshot")]
     Snapshot {},
     #[serde(rename = "queue_rename")]
@@ -156,6 +160,9 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
         }
         QueueCommand::ConfirmAlignmentTiming { request } => {
             serde_json::to_value(handle.confirm_alignment_timing(request)?)
+        }
+        QueueCommand::CreateAlignmentCourse { request } => {
+            serde_json::to_value(handle.create_alignment_course(request)?)
         }
         QueueCommand::Rename {
             request_id,

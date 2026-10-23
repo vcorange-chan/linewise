@@ -510,6 +510,12 @@ impl MaterialRepo for SqliteStores {
     ) -> Result<Vec<u8>, StorageError> {
         confirmed_timing_course::commit(&mut *self.lock()?, mutation)
     }
+    fn get_confirmed_timing_course(
+        &self,
+        request: &linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<Option<Vec<u8>>, StorageError> {
+        confirmed_timing_course::get(&*self.lock()?, request)
+    }
     fn put_reading(
         &self,
         draft: &linewise_core::execution::ReadingDraft,

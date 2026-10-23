@@ -33,6 +33,8 @@
 
 ## TXT源码进展（未改变验收数）
 
+**2026-10-24 已确认句子的共享成品生成命令通过，仍63/65。** queue_create_alignment_course复用core plan/App构造/SQLite原子发布；只读永久收条先于现文件与确认检查，首次按原Completed结果读取真实阅读稿，核报告/原PCM，再生成独立课程。原稿/任务/原件不改，无文字服务/推理；受控内部低词夹具经显式测试确认可生成、按句播放投影自然停，删外部源/模型/PCM后冷重放仍同收条且0新增执行。App4/SQLite新增lookup1/Bootstrap9共14项与四包严格检查通过，无首败。GUI生成入口在接，无真人/实际MediaKit/新模型/包/安装；真实删除仍待实现。见validation/confirmed-course-publication-20261024-01.json。
+
 **2026-10-23 已确认句子的派生课程基础通过32项，仍63/65。** Core9项负责当前确认/独立派生身份/明确节选覆盖；App4项保原文原范围、清空未核定词戳且无翻译清洗；SQLite19项验证课程/句子/分析/音轨与现有永久收条同事务、所选最新确认CAS、冷重放/TTL/跨操作/学过数据不覆写和注入回滚。三包all-target strict最终0，core旧测试样式首败与App文字投影测试预期首败保留。无新schema/队列/模型/API/包/真人；尚未接共享发布命令和GUI采用。用户句子优先、弱首尾结合邻词及声音停顿，已另记评估顶部；不固定扩200ms、不修改原词戳。见validation/confirmed-sentence-course-foundation-20261023-01.json。
 
 **2026-10-23 候选原声试听与人工确认记录接通，仍63/65。** 临时多句会话复用Rust播放状态机与既有MediaKitDevice；只开会话时核原PCM，换句不重哈希。原课原生暂停屏障、代次隔离、EOF暂停、后台/主播放/关闭排空均有受控回归；不写试听书签。用户明确勾已试听后可接受合格候选，拒绝可未试听；确认outbox固定UUID/时间，重开可查且原阅读稿/原件不变，词级verified仍false。本批99唯一案例（App6、Bootstrap41、Flutter52）及三包/7Dart文件严格检查通过；首轮旧JSON预期2败与6条Dart lint保留。无新模型/API/新包/真人试听，确认后派生课程尚未实现，#21/#33仍开放。见validation/sentence-timing-audition-confirmation-20261023-01.json。

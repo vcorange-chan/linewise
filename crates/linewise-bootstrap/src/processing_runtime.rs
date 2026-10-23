@@ -667,6 +667,18 @@ impl ProcessingHandle {
             request,
         )
     }
+    pub fn create_alignment_course(
+        &self,
+        request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<linewise_core::ports::TimingCoursePublicationReceipt, String> {
+        crate::alignment_course::create(
+            self.shared.native_stages.as_ref(),
+            self.shared.materials.as_ref(),
+            self.shared.repo.as_ref(),
+            request,
+            &ProcessControl::from_shared_cancel(self.shared.shutdown.clone()),
+        )
+    }
     pub fn enqueue(
         &self,
         command: ProcessingCommand,
