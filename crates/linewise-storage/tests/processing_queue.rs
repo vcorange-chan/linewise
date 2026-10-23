@@ -1335,9 +1335,9 @@ fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metad
     let cancelled = stores.queue.cancel(&original.request_id, 0).unwrap();
     drop(stores);
     let sql = rusqlite::Connection::open(&path).unwrap();
-    // Remove the later schema19/21/22 tables to reconstruct the previous schema.
+    // Remove the later schema19/21/22/23 tables to reconstruct the previous schema.
     sql.execute_batch(
-        "DROP TRIGGER processing_job_reject_deleted; DROP TRIGGER processing_job_register_identity; DROP TRIGGER file_command_reject_deleted; DROP TRIGGER processing_command_reject_deleted; DROP TRIGGER idempotency_reject_deleted; DROP TRIGGER deleted_request_identity_no_revive; DROP TRIGGER deleted_request_identity_no_delete; DROP TABLE job_purge_cleanup; DROP TABLE processing_request_identities; DROP TABLE sentence_timing_confirmations; DROP TABLE processing_job_metadata; DROP TABLE course_metadata; PRAGMA user_version=18;",
+        "DROP TRIGGER processing_job_reject_deleted; DROP TRIGGER processing_job_register_identity; DROP TRIGGER file_command_reject_deleted; DROP TRIGGER processing_command_reject_deleted; DROP TRIGGER idempotency_reject_deleted; DROP TRIGGER deleted_request_identity_no_revive; DROP TRIGGER deleted_request_identity_no_delete; DROP TABLE job_purge_cleanup; DROP TABLE processing_request_identities; DROP TABLE sentence_timing_confirmations; DROP TABLE processing_job_metadata; DROP TABLE course_metadata; DROP TABLE course_provenance; PRAGMA user_version=18;",
     )
     .unwrap();
     let before: Vec<u8> = sql
@@ -1351,7 +1351,7 @@ fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metad
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        22
+        23
     );
     assert_eq!(
         upgraded.queue.get(&original.request_id).unwrap(),

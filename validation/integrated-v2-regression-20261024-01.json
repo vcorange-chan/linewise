@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "scope": "Integrated V2 workspace regression; no model inference, real vendor calls, GUI acceptance or formal data",
+  "baseline": "6dc253c",
+  "integrated_production_source": "4341120b05f4c5dcbe07c4c20e206c297188920f",
+  "workspace": {
+    "receipt": "target/integrated-v2-rust-20261024-03/execution.json",
+    "failed_targets": [
+      "linewise-storage/job_purge",
+      "linewise-storage/native_stage",
+      "linewise-storage/processing_queue"
+    ],
+    "all_other_targets_passed": true,
+    "actual_exit": 101,
+    "note": "Three outdated schema migration fixtures only; original failure log retained"
+  },
+  "corrected": {
+    "receipt": "target/integrated-v2-rust-20261024-04/execution.json",
+    "production_migrations_changed": false,
+    "actual_exit": 0,
+    "unique_tests": 49,
+    "files": [
+      "crates/linewise-storage/tests/job_purge.rs",
+      "crates/linewise-storage/tests/native_stage.rs",
+      "crates/linewise-storage/tests/processing_queue.rs"
+    ],
+    "reason": "Production schema23 expected; reconstructing schema18 removes the later coverage table"
+  },
+  "strict_clippy": {
+    "receipt": "target/integrated-v2-rust-20261024-04/execution.json",
+    "warnings_denied": true,
+    "actual_exit": 0,
+    "all_targets": true,
+    "workspace": true
+  },
+  "format": {
+    "logs": "target/integrated-v2-rust-20261024-01/",
+    "affected_rust_files_actual_exit": 0,
+    "all_workspace_actual_exit": 1,
+    "historical_unrelated_differences_retained": true
+  },
+  "flutter": {
+    "receipt": "validation/natural-txt-playback-tool-20261024-01.json",
+    "unique_tests": 106,
+    "strict_files": 11,
+    "actual_exit": 0
+  },
+  "full_workspace_behavior_covered_by_combined_runs": true,
+  "human_listening": false,
+  "remaining": [
+    "Actual natural TXT GUI/MediaKit run and cold reopen",
+    "Android new management runtime proof",
+    "Updated normal candidates",
+    "Human listening last"
+  ]
+}
