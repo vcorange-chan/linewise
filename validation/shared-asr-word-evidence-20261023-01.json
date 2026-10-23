@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "shared_word_evidence_policy_and_saved_real_response_replay_passed_not_packaged_yet",
+  "decision": "ADR-CODEX-13",
+  "cause": "Saved ElevenLabs word entries already contained five zero-duration ranges. The old adapter rejected the entire response; the cause is not client millisecond rounding. The vendor internal alignment reason is unknown.",
+  "shared_boundary": {
+    "core": "timing::word_evidence_within_cue: unusable optional words withdraw only that cue word evidence, preserving independently reliable cue text and range.",
+    "adapters": "OpenAI, Doubao and local Whisper map their own fields/placeholders; ElevenLabs forms coarse cues from real neighboring word boundaries before the same word-evidence check.",
+    "not_changed": [
+      "request identities",
+      "normal response golden bytes",
+      "native worker/token original-evidence protocol",
+      "Flutter business rules",
+      "queue or recovery protocol"
+    ]
+  },
+  "checks": {
+    "core_timing": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "actual_exit": 0,
+      "evidence": "target/shared-asr-word-evidence-20261023-01"
+    },
+    "media_pipeline": {
+      "passed": 9,
+      "failed": 0,
+      "ignored_existing_explicit_resource_cases": 4,
+      "actual_exit": 0,
+      "evidence": "target/shared-asr-word-evidence-20261023-01"
+    },
+    "cloud_contract_final": {
+      "passed": 25,
+      "failed": 0,
+      "ignored_existing_private_fixture": 1,
+      "actual_exit": 0,
+      "evidence": "target/shared-asr-word-evidence-20261023-02"
+    },
+    "strict_clippy": {
+      "packages": [
+        "linewise-core",
+        "linewise-media",
+        "linewise-providers"
+      ],
+      "all_targets": true,
+      "provider_http_feature": true,
+      "deny_warnings": true,
+      "actual_exit": 0
+    },
+    "format_actual_exit": 0,
+    "diff_check_actual_exit": 0
+  },
+  "first_cloud_attempt": {
+    "passed": 22,
+    "failed": 3,
+    "ignored": 1,
+    "actual_exit": 101,
+    "reason": "New Doubao test reused a resolver that panicked on every lookup. Existing error-redaction decoding consults a reference; tests now use an empty in-memory resolver without user credentials. Production resolver behavior was not changed.",
+    "evidence_preserved": "target/shared-asr-word-evidence-20261023-01"
+  },
+  "saved_real_response": {
+    "core_subtitle_validated": true,
+    "credential_reads": 0,
+    "cue_count": 14933,
+    "cues_without_word_evidence": 4,
+    "normalized_sha256": "c8e2515ef986ee51c40a006cbc9da9edf61cba91bdfee1cf685abee82f0078d6",
+    "raw_bytes": 2761696,
+    "raw_sha256": "aa48fe5e3053ffcc65fd1cac813c4daffafd3ee6e8977856b553d4360ad2830b",
+    "retained_word_evidence_spans": 14929,
+    "send_calls": 0,
+    "source_word_entries": 14943,
+    "transcript_characters": 78711,
+    "transcript_exactly_preserved": true,
+    "transcript_sha256": "4ade251f301f4c9b355aa3125eecc023a5d083432f7e35a44f9deafbe509b756",
+    "source_zero_duration_items": 5,
+    "punctuation_items": 4,
+    "ordinary_word_items": 1,
+    "request_language": "en",
+    "same_parameter_normalized_bytes_equal_to_pre_shared_fix": true,
+    "en_us_replay_note": "Separate en-US replay changes only output lang and thus normalized SHA; text SHA and counts match. Both parameterized logs retained.",
+    "evidence": "target/shared-asr-word-evidence-20261023-02/saved-raw-replay-en.stdout.log"
+  },
+  "source_sha256": {
+    "crates/linewise-core/src/timing.rs": "c457eb1e9ceea5a71686e8d57028f550daa3253b11bcff8958b22643ecdc68cc",
+    "crates/linewise-media/src/speech.rs": "63c99babbdc4b8ac9c0b2580957b31defbe971bea0cf417e7203a584bf7d0e93",
+    "crates/linewise-providers/src/cloud_asr.rs": "3a411f63205d63c6cc119a3fd6b21fedcbcf789644f8cfbdc14235793d7ab8ac",
+    "crates/linewise-providers/src/cloud_asr/doubao.rs": "fdf9a49c14a60e27e2fb617115cae7e87885e5ca4e97ae8d9d5f02255a6706f5",
+    "crates/linewise-providers/tests/cloud_asr_contract.rs": "733b2cfbb1309819458c3fbd54be3a70229713e9ee1686356e055ebe6b30cb62",
+    "crates/linewise-providers/examples/replay_saved_cloud_asr.rs": "28515d4544de3c2a90a57da4b369977c43e8174438ae7d13b82e3f9d8162b2ff"
+  },
+  "remaining_boundaries": [
+    "Invalid independent cue ranges remain explicit errors; this batch does not implement partial-course salvage for invalid whole cues.",
+    "ElevenLabs leading/trailing zero ranges without both reliable neighbors remain explicit errors; no file-start/end timestamps are invented.",
+    "Protocol-parse, source-text mismatch and unknown event errors are not hidden.",
+    "Same-UUID whole-queue resume and full real course completion not executed by this replay.",
+    "New package, installation and real GUI acceptance remain separate."
+  ],
+  "external_service_requests": 0,
+  "model_runs": 0,
+  "user_credentials_loaded": 0,
+  "formal_database_writes": 0,
+  "published_branch_changed": false,
+  "progress": "60/65 unchanged"
+}

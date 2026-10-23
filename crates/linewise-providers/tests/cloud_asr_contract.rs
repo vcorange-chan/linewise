@@ -1,14 +1,14 @@
 #![cfg(feature = "http")]
 use futures::executor::block_on;
-use linewise_core::{Subtitle, cachekey::content_hash};
+use linewise_core::{cachekey::content_hash, Subtitle};
 use linewise_providers::{
-    ProviderError,
     cloud_asr::{
-        CloudAsrConfig, CloudAsrKind, cloud_asr_presets, cloud_asr_provider,
-        extract_cloud_asr_error,
+        cloud_asr_presets, cloud_asr_provider, extract_cloud_asr_error, CloudAsrConfig,
+        CloudAsrKind,
     },
     config::MemorySecrets,
     transport::{DispatchCapability, RawProvider},
+    ProviderError,
 };
 use serde_json::json;
 use std::{
@@ -17,9 +17,8 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     sync::{
-        Arc,
         atomic::{AtomicU64, Ordering},
-        mpsc,
+        mpsc, Arc,
     },
     time::Duration,
 };
@@ -177,10 +176,9 @@ fn both_multipart_protocols_preserve_wire_before_request_bound_decode() {
         let body = String::from_utf8_lossy(&wire[header_end + 4..]);
         assert!(body.contains("filename=\"audio.wav\""));
         assert!(!body.contains("private-local-course-name"));
-        assert!(
-            wire.windows(audio.bytes.len())
-                .any(|part| part == audio.bytes)
-        );
+        assert!(wire
+            .windows(audio.bytes.len())
+            .any(|part| part == audio.bytes));
         match kind {
             CloudAsrKind::OpenAiWhisper => {
                 assert!(headers.contains("authorization: bearer contract-secret-only"));
@@ -462,11 +460,9 @@ fn decoder_keeps_valid_segments_but_rejects_language_or_cue_boundary_corruption(
     assert_eq!(subtitle.cues[0].text, "Hello world.");
     assert!(subtitle.cues[0].words.is_empty());
     raw["segments"][0]["end"] = json!(0.05);
-    assert!(
-        provider
-            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
-            .is_err()
-    );
+    assert!(provider
+        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+        .is_err());
     raw = serde_json::from_slice(&openai_raw()).unwrap();
     raw["language"] = json!("chinese");
     assert_eq!(
@@ -632,11 +628,9 @@ fn doubao_non_16k_valid_pcm_is_resampled_before_actual_wire_send() {
                 pcm, expected_pcm,
                 "Global sample phase must survive packet boundaries"
             );
-            assert!(
-                sizes
-                    .iter()
-                    .all(|size| *size <= 6400 * usize::from(output_channels) && size % 2 == 0)
-            );
+            assert!(sizes
+                .iter()
+                .all(|size| *size <= 6400 * usize::from(output_channels) && size % 2 == 0));
             assert!(pcm.iter().any(|byte| *byte != 0));
         } else {
             failures.push(format!(
@@ -996,12 +990,10 @@ fn doubao_partial_then_error_returns_exact_terminal_wire_without_restarting() {
         serde_json::from_str(&error).unwrap();
     assert_eq!(details.http_status, None);
     assert_eq!(details.ws_message_type.as_deref(), Some("15"));
-    assert!(
-        serde_json::to_value(&details)
-            .unwrap()
-            .get("http_status")
-            .is_none()
-    );
+    assert!(serde_json::to_value(&details)
+        .unwrap()
+        .get("http_status")
+        .is_none());
     assert_eq!(details.vendor_code.as_deref(), Some("55000031"));
     assert_eq!(details.message, "original processing error");
     assert_eq!(details.request_id.as_deref(), Some("ws-frame-original"));
@@ -1126,4 +1118,319 @@ fn doubao_saved_private_spacing_wire_keeps_words_and_preserves_shared_coverage_f
         std::fs::write(output, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
     }
     println!("{}", report);
+}
+
+struct DecodeOnlySecrets;
+impl linewise_providers::config::SecretResolver for DecodeOnlySecrets {
+    fn resolve(&self, _: &str) -> Result<linewise_providers::config::Secret, ProviderError> {
+        panic!("saved ASR decoding must not resolve credentials");
+    }
+}
+fn eleven_saved_decoder() -> Arc<dyn RawProvider> {
+    cloud_asr_provider(
+        config(
+            CloudAsrKind::ElevenLabs,
+            "https://example.invalid/saved-only".into(),
+        ),
+        Arc::new(DecodeOnlySecrets),
+    )
+    .unwrap()
+}
+fn saved_decode_request() -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "operation":"transcribe_audio", "audio_path":"not-present.wav",
+        "source_hash":"a".repeat(64), "language":"en-US"
+    }))
+    .unwrap()
+}
+fn eleven_words(parts: &[(&str, f64, f64, &str)]) -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "language_code":"eng",
+        "text":parts.iter().map(|part| part.0).collect::<String>(),
+        "words":parts.iter().map(|(text,start,end,kind)| {
+            json!({"text":text,"start":start,"end":end,"type":kind})
+        }).collect::<Vec<_>>()
+    }))
+    .unwrap()
+}
+fn decode_saved_eleven(raw: &[u8]) -> Subtitle {
+    let normalized = eleven_saved_decoder()
+        .decode_response_for(&saved_decode_request(), raw)
+        .unwrap();
+    let subtitle: Subtitle = serde_json::from_slice(&normalized).unwrap();
+    linewise_core::validate_subtitle(&subtitle).unwrap();
+    subtitle
+}
+
+#[test]
+fn eleven_zero_word_keeps_all_text_and_spacing_with_only_bounded_coarse_evidence() {
+    let raw = eleven_words(&[
+        ("keep", 0.0, 0.1, "word"),
+        ("\t", 0.1, 0.2, "spacing"),
+        ("left", 0.2, 0.4, "word"),
+        ("  ", 0.4, 0.45, "spacing"),
+        ("um", 0.45, 0.45, "word"),
+        ("\n", 0.45, 0.5, "spacing"),
+        ("right", 0.5, 0.7, "word"),
+        ("\t", 0.7, 0.8, "spacing"),
+        ("tail", 0.8, 1.0, "word"),
+    ]);
+    let subtitle = decode_saved_eleven(&raw);
+    assert_eq!(subtitle.cues.len(), 3);
+    assert_eq!(
+        subtitle
+            .cues
+            .iter()
+            .map(|cue| cue.text.as_str())
+            .collect::<String>(),
+        "keep\tleft  um\nright\ttail"
+    );
+    let coarse = &subtitle.cues[1];
+    assert_eq!((coarse.id, coarse.start_ms, coarse.end_ms), (2, 200, 700));
+    assert_eq!(coarse.text, "left  um\nright\t");
+    assert!(coarse.words.is_empty());
+    assert!(!coarse.end_estimated);
+    assert_eq!(subtitle.cues[0].text, "keep\t");
+    assert_eq!(subtitle.cues[0].words[0].text, "keep");
+    assert_eq!(
+        (subtitle.cues[0].start_ms, subtitle.cues[0].end_ms),
+        (0, 100)
+    );
+    assert_eq!(subtitle.cues[2].id, 8);
+    assert_eq!(subtitle.cues[2].words[0].text, "tail");
+    assert_eq!(
+        (subtitle.cues[2].start_ms, subtitle.cues[2].end_ms),
+        (800, 1000)
+    );
+}
+
+#[test]
+fn eleven_bounded_consecutive_zero_words_and_punctuation_keep_the_original_transcript() {
+    let raw = eleven_words(&[
+        ("left", 0.1, 0.3, "word"),
+        (" ", 0.3, 0.35, "spacing"),
+        ("uh", 0.35, 0.35, "word"),
+        (" ", 0.35, 0.4, "spacing"),
+        ("...", 0.4, 0.4, "word"),
+        ("\n", 0.4, 0.5, "spacing"),
+        ("right", 0.5, 0.7, "word"),
+    ]);
+    let subtitle = decode_saved_eleven(&raw);
+    assert_eq!(subtitle.cues.len(), 1);
+    assert_eq!(subtitle.cues[0].text, "left uh ...\nright");
+    assert_eq!(
+        (subtitle.cues[0].start_ms, subtitle.cues[0].end_ms),
+        (100, 700)
+    );
+    assert!(subtitle.cues[0].words.is_empty());
+}
+
+#[test]
+fn eleven_shared_reliable_anchor_merges_ranges_without_duplicate_text_or_overlap() {
+    let raw = eleven_words(&[
+        ("left", 0.1, 0.5, "word"),
+        (" ", 0.5, 0.5, "spacing"),
+        ("!", 0.5, 0.5, "word"),
+        (" ", 0.5, 0.5, "spacing"),
+        ("anchor", 0.5, 1.0, "word"),
+        ("\t", 1.0, 1.0, "spacing"),
+        ("?", 1.0, 1.0, "word"),
+        (" ", 1.0, 1.0, "spacing"),
+        ("right", 1.0, 1.5, "word"),
+    ]);
+    let subtitle = decode_saved_eleven(&raw);
+    assert_eq!(subtitle.cues.len(), 1);
+    assert_eq!(subtitle.cues[0].text, "left ! anchor\t? right");
+    assert_eq!(
+        (subtitle.cues[0].start_ms, subtitle.cues[0].end_ms),
+        (100, 1500)
+    );
+    assert!(subtitle.cues[0].words.is_empty());
+}
+
+#[test]
+fn eleven_zero_without_both_anchors_and_inverted_or_unordered_clock_remain_rejected() {
+    let cases = [
+        vec![("zero", 0.1, 0.1, "word"), ("right", 0.2, 0.4, "word")],
+        vec![("left", 0.1, 0.3, "word"), ("zero", 0.4, 0.4, "word")],
+        vec![("zero", 0.1, 0.1, "word"), ("zero", 0.2, 0.2, "word")],
+        vec![
+            ("left", 0.1, 0.4, "word"),
+            ("zero", 0.3, 0.3, "word"),
+            ("right", 0.5, 0.7, "word"),
+        ],
+        vec![
+            ("left", 0.1, 0.3, "word"),
+            ("backward", 0.4, 0.35, "word"),
+            ("right", 0.5, 0.7, "word"),
+        ],
+        vec![
+            ("left", 0.1, 0.3, "word"),
+            ("backward", 0.4004, 0.4003, "word"),
+            ("right", 0.5, 0.7, "word"),
+        ],
+        vec![
+            ("left", 0.1, 0.3, "word"),
+            ("zero", 0.4, 0.4, "word"),
+            ("right", 0.35, 0.7, "word"),
+        ],
+        vec![
+            ("left", 0.1, 0.3, "word"),
+            ("zero", 0.4, 0.4, "word"),
+            ("right", 0.5, 0.7, "word"),
+            ("overlap", 0.6, 0.8, "word"),
+        ],
+        vec![
+            ("left", -0.1, 0.3, "word"),
+            ("zero", 0.4, 0.4, "word"),
+            ("right", 0.5, 0.7, "word"),
+        ],
+    ];
+    for parts in cases {
+        assert_eq!(
+            eleven_saved_decoder()
+                .decode_response_for(&saved_decode_request(), &eleven_words(&parts))
+                .unwrap_err(),
+            "asr.invalid_timing"
+        );
+    }
+}
+
+#[test]
+fn eleven_previously_valid_normalized_bytes_remain_identical_without_credentials_or_audio() {
+    let normalized = eleven_saved_decoder()
+        .decode_response_for(&saved_decode_request(), &eleven_raw())
+        .unwrap();
+    assert_eq!(normalized,br#"{"cues":[{"id":0,"start_ms":100,"end_ms":500,"text":"Hello ","words":[{"start_ms":100,"end_ms":500,"text":"Hello","confidence":null}]},{"id":2,"start_ms":600,"end_ms":1500,"text":"world.","words":[{"start_ms":600,"end_ms":1500,"text":"world.","confidence":null}]}],"lang":"en-US"}"#);
+}
+
+fn bounded_cloud_raw(kind: CloudAsrKind, ranges: &[(f64, f64)]) -> Vec<u8> {
+    let texts = ["left", "um", "right", "tail"];
+    let segments = [(0.0, 1.0, "left um right"), (1.0, 1.6, "tail")];
+    match kind {
+        CloudAsrKind::OpenAiWhisper => serde_json::to_vec(&json!({
+            "language":"english",
+            "segments":segments.iter().map(|(start,end,text)| json!({"start":start,"end":end,"text":text})).collect::<Vec<_>>(),
+            "words":ranges.iter().zip(texts).map(|((start,end),text)| json!({"start":start,"end":end,"word":text})).collect::<Vec<_>>()
+        })).unwrap(),
+        CloudAsrKind::DoubaoStreamingFile => {
+            let payload = serde_json::to_vec(&json!({"result":{"language":"en","utterances":segments.iter().enumerate().map(|(i,(start,end,text))| {
+                let indices = if i == 0 { 0..3 } else { 3..4 };
+                json!({"start_time":(start * 1000.0_f64).round() as i64,"end_time":(end * 1000.0_f64).round() as i64,"text":text,"definite":true,
+                    "words":indices.map(|i| json!({"start_time":(ranges[i].0 * 1000.0).round() as i64,"end_time":(ranges[i].1 * 1000.0).round() as i64,"text":texts[i]})).collect::<Vec<_>>()})
+            }).collect::<Vec<_>>()}})).unwrap();
+            let mut frame = vec![0x11, 0x93, 0x10, 0];
+            frame.extend_from_slice(&(-1i32).to_be_bytes());
+            frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+            frame.extend_from_slice(&payload);
+            frame
+        }
+        CloudAsrKind::ElevenLabs => unreachable!("this endpoint has no independent cue range"),
+    }
+}
+fn bounded_cloud_decoder(kind: CloudAsrKind) -> Arc<dyn RawProvider> {
+    let endpoint = if kind == CloudAsrKind::DoubaoStreamingFile {
+        "ws://127.0.0.1:1/saved-only"
+    } else {
+        "https://example.invalid/saved-only"
+    };
+    // Doubao's existing error-redaction path also looks up its reference on
+    // decode. An empty in-memory resolver proves replay needs no stored key;
+    // no OS credential store or user settings are touched by this fixture.
+    cloud_asr_provider(
+        config(kind, endpoint.into()),
+        Arc::new(MemorySecrets::default()),
+    )
+    .unwrap()
+}
+
+#[test]
+fn bounded_cloud_anomalies_withdraw_only_affected_word_evidence_and_keep_original_cues() {
+    for kind in [
+        CloudAsrKind::OpenAiWhisper,
+        CloudAsrKind::DoubaoStreamingFile,
+    ] {
+        let decoder = bounded_cloud_decoder(kind);
+        let valid = [(0.1, 0.3), (0.4, 0.5), (0.6, 0.9), (1.1, 1.5)];
+        let valid_subtitle: Subtitle = serde_json::from_slice(
+            &decoder
+                .decode_response_for(&saved_decode_request(), &bounded_cloud_raw(kind, &valid))
+                .unwrap(),
+        )
+        .unwrap();
+        for (word, range) in [
+            (1, (0.45, 0.45)),
+            (1, (0.5, 0.4)),
+            (1, (0.2, 0.5)),
+            (1, (-0.1, 0.5)),
+            (0, (0.1, 0.1)),
+            (2, (0.9, 0.9)),
+        ] {
+            let mut ranges = valid;
+            ranges[word] = range;
+            let normalized = decoder
+                .decode_response_for(&saved_decode_request(), &bounded_cloud_raw(kind, &ranges))
+                .unwrap();
+            let actual: Subtitle = serde_json::from_slice(&normalized).unwrap();
+            linewise_core::validate_subtitle(&actual).unwrap();
+            let mut expected = valid_subtitle.clone();
+            expected.cues[0].words.clear();
+            assert_eq!(actual, expected, "{kind:?} {word} {range:?}");
+            assert_eq!(actual.cues[0].text, "left um right");
+            assert_eq!((actual.cues[0].start_ms, actual.cues[0].end_ms), (0, 1000));
+            assert_eq!(actual.cues[1].words.len(), 1);
+        }
+    }
+}
+
+#[test]
+fn bounded_cloud_cue_corruption_is_not_hidden_by_dropping_words() {
+    for kind in [
+        CloudAsrKind::OpenAiWhisper,
+        CloudAsrKind::DoubaoStreamingFile,
+    ] {
+        let decoder = bounded_cloud_decoder(kind);
+        let valid = [(0.1, 0.3), (0.4, 0.5), (0.6, 0.9), (1.1, 1.5)];
+        for (start, end) in [(0.0, 0.0), (0.8, 0.5), (0.0, 1.2), (-0.1, 1.0)] {
+            let mut raw = bounded_cloud_raw(kind, &valid);
+            if kind == CloudAsrKind::OpenAiWhisper {
+                let mut value: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+                value["segments"][0]["start"] = json!(start);
+                value["segments"][0]["end"] = json!(end);
+                raw = serde_json::to_vec(&value).unwrap();
+            } else {
+                let mut value: serde_json::Value = serde_json::from_slice(&raw[12..]).unwrap();
+                value["result"]["utterances"][0]["start_time"] =
+                    json!((start * 1000.0_f64).round() as i64);
+                value["result"]["utterances"][0]["end_time"] =
+                    json!((end * 1000.0_f64).round() as i64);
+                let payload = serde_json::to_vec(&value).unwrap();
+                raw.truncate(8);
+                raw.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+                raw.extend_from_slice(&payload);
+            }
+            assert!(
+                decoder
+                    .decode_response_for(&saved_decode_request(), &raw)
+                    .is_err(),
+                "{kind:?} {start}..{end}"
+            );
+        }
+    }
+}
+
+#[test]
+fn bounded_cloud_normalized_bytes_stay_unchanged_and_decode_without_credentials() {
+    for kind in [
+        CloudAsrKind::OpenAiWhisper,
+        CloudAsrKind::DoubaoStreamingFile,
+    ] {
+        let normalized = bounded_cloud_decoder(kind)
+            .decode_response_for(
+                &saved_decode_request(),
+                &bounded_cloud_raw(kind, &[(0.1, 0.3), (0.4, 0.5), (0.6, 0.9), (1.1, 1.5)]),
+            )
+            .unwrap();
+        assert_eq!(normalized, br#"{"cues":[{"id":0,"start_ms":0,"end_ms":1000,"text":"left um right","words":[{"start_ms":100,"end_ms":300,"text":"left","confidence":null},{"start_ms":400,"end_ms":500,"text":"um","confidence":null},{"start_ms":600,"end_ms":900,"text":"right","confidence":null}]},{"id":1,"start_ms":1000,"end_ms":1600,"text":"tail","words":[{"start_ms":1100,"end_ms":1500,"text":"tail","confidence":null}]}],"lang":"en-US"}"#);
+    }
 }

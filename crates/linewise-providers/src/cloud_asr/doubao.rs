@@ -381,40 +381,39 @@ pub(super) fn decode(
             .filter(|s| !s.trim().is_empty())
             .ok_or("asr.invalid_response")?
             .to_owned();
-        let mut words = Vec::new();
-        let mut previous = start_ms;
-        for word in utterance["words"].as_array().into_iter().flatten() {
-            // Observed spacing placeholders carry no acoustic interval. Keep
-            // the original cue text; do not invent timing or move the cursor.
-            // All other invalid evidence still degrades the complete word list.
-            if !legacy_words
-                && word["text"]
-                    .as_str()
-                    .is_some_and(|text| !text.is_empty() && text.chars().all(char::is_whitespace))
-                && word["start_time"].as_i64() == Some(-1)
-                && word["end_time"].as_i64() == Some(-1)
-            {
-                continue;
-            }
-            let valid = word["start_time"]
-                .as_u64()
-                .zip(word["end_time"].as_u64())
-                .zip(word["text"].as_str());
-            if let Some(((start, end), text)) = valid.filter(|((start, end), text)| {
-                *start >= previous && *start < *end && *end <= end_ms && !text.trim().is_empty()
-            }) {
-                words.push(WordSpan {
-                    start_ms: start,
-                    end_ms: end,
-                    text: text.into(),
-                    confidence: None,
-                });
-                previous = end;
-            } else {
-                words.clear();
-                break;
-            }
-        }
+        let words = word_evidence_within_cue(
+            start_ms,
+            end_ms,
+            utterance["words"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|word| {
+                    // Protocol-only spacing placeholders carry no acoustic range.
+                    // Preserve the utterance text; neither invent time nor advance
+                    // the word cursor. Legacy response recipes retain old bytes.
+                    if !legacy_words
+                        && word["text"].as_str().is_some_and(|text| {
+                            !text.is_empty() && text.chars().all(char::is_whitespace)
+                        })
+                        && word["start_time"].as_i64() == Some(-1)
+                        && word["end_time"].as_i64() == Some(-1)
+                    {
+                        return None;
+                    }
+                    Some((|| {
+                        let text = word["text"]
+                            .as_str()
+                            .filter(|text| !text.trim().is_empty())?;
+                        Some(WordSpan {
+                            start_ms: word["start_time"].as_u64()?,
+                            end_ms: word["end_time"].as_u64()?,
+                            text: text.into(),
+                            confidence: None,
+                        })
+                    })())
+                }),
+        );
         cues.push(SubtitleCue {
             id: index as u64,
             start_ms,

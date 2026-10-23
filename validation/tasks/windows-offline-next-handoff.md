@@ -11,6 +11,8 @@
 
 ## Latest batch: source ready for a new package
 
+- User ADR-CODEX-13 now requires usable-course continuity: local faults affect only dependent content/features. Shared ASR evidence fix is ready (core7/media9/cloud25 and strict all0), real saved raw replay text78711 exact; receipt validation/shared-asr-word-evidence-20261023-01.json. OpenAI/Doubao retain valid cue with unusable words withdrawn; ElevenLabs uses original neighbor bounds. Normal output/request identities unchanged. Invalid whole cues or unbounded leading/trailing zero words remain open salvage cases. Sentence translation fallback is the next separate batch; no new package or full job11 resume acceptance yet.
+
 - Current integration includes published worker diagnostics, bounded local logs, friendly empty-recording feedback, and license texts. New SQLite3.51.3, real job stage display, model provider guidance, and independent GPU/text routing remain intact. See `../integration-published-capabilities-20261022-01.json` and the SQLite/settings receipts.
 - Combined Rust31 checks/strict passed; UI first154 passed/one private-directory cleanup race/two skipped; affected queue42 followup and full app analysis passed. No new model or installed runtime evidence from these checks. Cumulative60/65 unchanged.
 - Formal Windows app was uninstalled at user request; settings/input/models preserved. The earlier damaged Codex-visible copy is not proof that the actual user database is corrupt. Actual desktop backup is healthy; never restore the incomplete recovery candidate or auto-resend unknown requests.

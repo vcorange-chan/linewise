@@ -16,6 +16,37 @@ pub struct WordSpan {
     pub confidence: Option<f32>,
 }
 
+/// Retain complete word evidence only when every item is usable inside the
+/// independently evidenced cue range. An adapter maps an unreadable field to
+/// `None`; one unreliable item withdraws the whole list, never the cue text or
+/// its audio range. No ordering, clipping, timestamp interpolation or partial
+/// word-list repair is performed here.
+pub fn word_evidence_within_cue(
+    start_ms: u64,
+    end_ms: u64,
+    words: impl IntoIterator<Item = Option<WordSpan>>,
+) -> Vec<WordSpan> {
+    let mut retained = Vec::new();
+    let mut previous = start_ms;
+    for word in words {
+        let Some(word) = word else {
+            return Vec::new();
+        };
+        if word.start_ms < previous
+            || word.start_ms >= word.end_ms
+            || word.end_ms > end_ms
+            || word.confidence.is_some_and(|confidence| {
+                !confidence.is_finite() || !(0.0..=1.0).contains(&confidence)
+            })
+        {
+            return Vec::new();
+        }
+        previous = word.end_ms;
+        retained.push(word);
+    }
+    retained
+}
+
 /// 词下标区间：Delete/Substitute 的音频时间戳载体（EditOp v2 的 `ts`）。
 ///
 /// 半开区间 `[from_word, to_word)`，指向**所属 `Sentence` 的合并 `words`
@@ -42,6 +73,73 @@ mod tests {
     fn roundtrip<T: Serialize + serde::de::DeserializeOwned>(value: &T) -> T {
         let json = serde_json::to_string(value).expect("serialize");
         serde_json::from_str(&json).expect("deserialize")
+    }
+
+    #[test]
+    fn complete_word_evidence_is_preserved_without_repair() {
+        let words = vec![
+            WordSpan {
+                start_ms: 100,
+                end_ms: 300,
+                text: " a".into(),
+                confidence: Some(0.5),
+            },
+            WordSpan {
+                start_ms: 400,
+                end_ms: 700,
+                text: " b".into(),
+                confidence: None,
+            },
+        ];
+        assert_eq!(
+            word_evidence_within_cue(0, 1000, words.clone().into_iter().map(Some)),
+            words
+        );
+    }
+
+    #[test]
+    fn unreliable_word_withdraws_entire_list_without_clipping_or_sorting() {
+        let first = WordSpan {
+            start_ms: 100,
+            end_ms: 300,
+            text: "a".into(),
+            confidence: None,
+        };
+        let last = WordSpan {
+            start_ms: 700,
+            end_ms: 900,
+            text: "c".into(),
+            confidence: None,
+        };
+        let middle = WordSpan {
+            start_ms: 400,
+            end_ms: 600,
+            text: "b".into(),
+            confidence: None,
+        };
+        let mut bad = vec![None];
+        for (start_ms, end_ms) in [(450, 450), (600, 400), (200, 500), (400, 1100)] {
+            bad.push(Some(WordSpan {
+                start_ms,
+                end_ms,
+                ..middle.clone()
+            }));
+        }
+        for confidence in [f32::NAN, f32::INFINITY, -0.1, 1.1] {
+            bad.push(Some(WordSpan {
+                confidence: Some(confidence),
+                ..middle.clone()
+            }));
+        }
+        for unreliable in bad {
+            assert!(word_evidence_within_cue(
+                0,
+                1000,
+                [Some(first.clone()), unreliable, Some(last.clone())]
+            )
+            .is_empty());
+        }
+        assert!(word_evidence_within_cue(200, 1000, [Some(first)]).is_empty());
     }
 
     #[test]
