@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-23 显式Windows英文TXT离线入口已接通，累计仍63/65。** App复用core本地原文范围、整句保存和既有原生对齐；新OfflineNativeTextFile使用单一本地recipe贯穿受理/文件封存/执行/收条，不受文字registry切换影响。Flutter配套素材与仅文稿入口各自显式选择，不翻译、不清洗；默认payload/旧收条字节不改。缺音频/模型及已保存已知失败保全文阅读稿，未知/取消/存储错误不伪造成功；不同指纹旧阅读稿不覆盖。135唯一案例与App/bootstrap/headless严格检查通过；实际无服务配置headless首次/冷重开0，删除外部原文后同UUID友好与共用queue入口复用同稿，原生运行提示正确。PowerShell输出收集首败、picker测试helper首败/风格问题保留。未模型/API/新包/人工签收；#21/#33仍开放。见validation/offline-english-txt-entry-20261023-01.json。
+
+
 - **2026-10-23 完整原生CTC报告可显式保存/只读重开，尚非句界采纳。** CompleteWordsV1明确持久进command配置、model binding及Align请求，缺字段None保旧JSON/strict，改策略同UUID冲突。Media同分窗/单次DP收全词；报告与strict同artifact整体raw/SHA保存，App只接原strict；坏可选报告不阻断基础结果。共用查询只读SQLite原件，删模型/输入/输出缓存仍同报告/收条、0新增推理；受控strict失败仍阅读稿无媒体。Media56/默认无ORT读写5/最终strict0，core与SQLite/bootstrap定向及all-target strict0；首轮诊断f64逐位比较和次轮type_complexity失败保留。无模型/API/新包/人审/schema；63/65不增。完全离线TXT路由、候选试听确认/显式派生课程与词级播放仍待接。见validation/ctc-native-evaluation-persistence-20261023-01.json。
 
 - **2026-10-23 完整原生CTC词证据评估已验证，未接生产采纳。** 显式evaluate_section复用同一DP/回溯，保留全部合法词与低分拒绝；旧strict首拒/成功结果、0.5不改。21项定向（新增6）/全目标strict/格式0，真实模型长测1项忽略。既存概率重放natural48词/6低、context59词/14低；词/帧/低词分类同reference，natural旧默认报告逐字节相同。原全字段比较exit1保留：context两处end_ms相差1，已证明来自Python浮点半值舍入，生产时间不改。无模型/API/打包/人工签收；63/65不增，下一批完整报告绑定原件。见validation/ctc-complete-native-evidence-20261023-01.json。

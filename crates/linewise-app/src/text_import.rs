@@ -7,6 +7,7 @@ use linewise_core::{
     cachekey::content_hash,
     decode_bytes,
     execution::{valid_request_id, ReadingDraft, ReadingReason},
+    offline_sentences::{english_sentence_spans, SentenceEnding, ENGLISH_OFFLINE_SENTENCE_RECIPE},
     ports::IdemBegin,
     Stage, Subtitle,
 };
@@ -60,7 +61,72 @@ pub enum AlignmentFailurePolicy {
     ReadingFallback,
     PreserveNativeFailure,
 }
+pub const OFFLINE_TEXT_RECIPE: &str = "offline-text-english-sentences-v1";
+
+/// Explicit local policy, separate from historical provider-backed text jobs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OfflineTextPolicy {
+    EnglishOfflineSentencesV1,
+}
+/// Original byte slices and punctuation evidence, not semantic completeness.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfflineTextPlan {
+    pub sentences: Vec<String>,
+    pub endings: Vec<SentenceEnding>,
+}
+impl OfflineTextPolicy {
+    pub const fn recipe(self) -> &'static str {
+        OFFLINE_TEXT_RECIPE
+    }
+    /// Same static recipe for queue admission, file reception and completion.
+    /// The actual alignment model belongs in the separate input fingerprint.
+    pub fn processing_identity(self) -> String {
+        let bytes = [self.recipe(), ENGLISH_OFFLINE_SENTENCE_RECIPE].join("\0");
+        format!("{}:{}", self.recipe(), content_hash(bytes.as_bytes()))
+    }
+    pub fn sentence_plan(self, raw_text: &str) -> OfflineTextPlan {
+        let spans = english_sentence_spans(raw_text);
+        OfflineTextPlan {
+            sentences: spans
+                .iter()
+                .map(|span| raw_text[span.start..span.end].to_owned())
+                .collect(),
+            endings: spans.iter().map(|span| span.ending).collect(),
+        }
+    }
+}
+
 impl App {
+    /// English original-text/original-audio path. No text provider or translation.
+    pub async fn process_offline_text(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+    ) -> Result<CommandResult, AppError> {
+        self.process_offline_text_with_completion(request, alignment, now_ms, |_, _| Ok(()))
+            .await
+    }
+    pub async fn process_offline_text_with_completion<F>(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
+        self.process_text_with_execution_policy(
+            request,
+            alignment,
+            now_ms,
+            AlignmentFailurePolicy::PreserveNativeFailure,
+            Some(OfflineTextPolicy::EnglishOfflineSentencesV1),
+            complete,
+        )
+        .await
+    }
     pub async fn process_text(
         &mut self,
         request: ProcessTextRequest,
@@ -109,6 +175,21 @@ impl App {
     where
         F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
     {
+        self.process_text_with_execution_policy(request, alignment, now_ms, policy, None, complete)
+            .await
+    }
+    async fn process_text_with_execution_policy<F>(
+        &mut self,
+        request: ProcessTextRequest,
+        alignment: Option<Arc<dyn RawProvider>>,
+        now_ms: i64,
+        policy: AlignmentFailurePolicy,
+        offline: Option<OfflineTextPolicy>,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
         self.check_cancelled()?;
         let alignment = alignment.map(|provider| {
             crate::cancellation::guard_provider(provider, self.cancellation_token())
@@ -120,6 +201,17 @@ impl App {
         {
             return Err(AppError::Invalid(
                 "valid UUID, text and language required".into(),
+            ));
+        }
+        if offline.is_some()
+            && !request
+                .language
+                .split('-')
+                .next()
+                .is_some_and(|tag| tag.eq_ignore_ascii_case("en"))
+        {
+            return Err(AppError::Invalid(
+                "english offline sentences require an English language tag".into(),
             ));
         }
         let source_hash = content_hash(&request.source);
@@ -138,26 +230,61 @@ impl App {
             segment_provider: &'a str,
             alignment_provider: Option<&'a str>,
         }
-        let identity = serde_json::to_vec(&Identity {
-            version: 1,
-            source_hash: &source_hash,
-            language: &request.language,
-            audio_hash: &request.audio_hash,
-            audio_duration_ms: request.audio_duration_ms,
-            audio_present: request.audio_path.is_some(),
-            segment_provider: self.provider.identity(),
-            alignment_provider: alignment.as_ref().map(|p| p.identity()),
-        })
-        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        let identity = if let Some(offline) = offline {
+            #[derive(Serialize)]
+            struct OfflineIdentity<'a> {
+                recipe: &'static str,
+                local_sentence_recipe: &'static str,
+                source_hash: &'a str,
+                language: &'a str,
+                audio_hash: &'a Option<String>,
+                audio_duration_ms: Option<u64>,
+                audio_present: bool,
+                alignment_provider: Option<&'a str>,
+            }
+            serde_json::to_vec(&OfflineIdentity {
+                recipe: offline.recipe(),
+                local_sentence_recipe: ENGLISH_OFFLINE_SENTENCE_RECIPE,
+                source_hash: &source_hash,
+                language: &request.language,
+                audio_hash: &request.audio_hash,
+                audio_duration_ms: request.audio_duration_ms,
+                audio_present: request.audio_path.is_some(),
+                alignment_provider: alignment.as_ref().map(|provider| provider.identity()),
+            })
+            .map_err(|error| AppError::Invalid(error.to_string()))?
+        } else {
+            serde_json::to_vec(&Identity {
+                version: 1,
+                source_hash: &source_hash,
+                language: &request.language,
+                audio_hash: &request.audio_hash,
+                audio_duration_ms: request.audio_duration_ms,
+                audio_present: request.audio_path.is_some(),
+                segment_provider: self.provider.identity(),
+                alignment_provider: alignment.as_ref().map(|p| p.identity()),
+            })
+            .map_err(|e| AppError::Invalid(e.to_string()))?
+        };
         let fingerprint = content_hash(&identity);
         // Do not use begin_import's already-material shortcut: it finishes the
         // receipt before a caller's remaining local stage can run.
-        if let IdemBegin::Replayed(bytes) = self.begin_import_command(
-            &request.idempotency_key,
-            &fingerprint,
-            linewise_core::processing_queue::ProcessingOperation::TextMemory,
-            now_ms,
-        )? {
+        let begin = if let Some(offline) = offline {
+            self.begin_import_command_with_service_identity(
+                &request.idempotency_key,
+                &fingerprint,
+                &offline.processing_identity(),
+                now_ms,
+            )?
+        } else {
+            self.begin_import_command(
+                &request.idempotency_key,
+                &fingerprint,
+                linewise_core::processing_queue::ProcessingOperation::TextMemory,
+                now_ms,
+            )?
+        };
+        if let IdemBegin::Replayed(bytes) = begin {
             let result =
                 serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
             complete(self, &result)?;
@@ -187,7 +314,17 @@ impl App {
                 self.finish(&request.idempotency_key, &fingerprint, &result)?;
                 return Ok(result);
             }
+            if offline.is_some() {
+                return Err(AppError::Invalid(
+                    "processing options differ; explicit reprocessing required".into(),
+                ));
+            }
         }
+        let offline_plan = offline.map(|policy| policy.sentence_plan(&raw_text));
+        let fallback_sentences = offline_plan
+            .as_ref()
+            .map(|plan| plan.sentences.clone())
+            .unwrap_or_else(|| vec![raw_text.clone()]);
         // 无音频/无本地runtime时不为注定不能对齐的稿件额外派发付费划句。
         if request.audio_path.is_none() {
             return self.save_reading(
@@ -195,7 +332,7 @@ impl App {
                 &source_hash,
                 &fingerprint,
                 &raw_text,
-                vec![raw_text.clone()],
+                fallback_sentences.clone(),
                 ReadingReason::MissingAudio,
             );
         }
@@ -205,7 +342,7 @@ impl App {
                 &source_hash,
                 &fingerprint,
                 &raw_text,
-                vec![raw_text.clone()],
+                fallback_sentences.clone(),
                 ReadingReason::AlignmentUnavailable,
             );
         };
@@ -222,7 +359,7 @@ impl App {
                 &source_hash,
                 &fingerprint,
                 &raw_text,
-                vec![raw_text.clone()],
+                fallback_sentences.clone(),
                 ReadingReason::AlignmentUnavailable,
             );
         }
@@ -231,20 +368,27 @@ impl App {
             percent: 0,
         })?;
         let events = self.event_log();
-        let grouped = crate::grouping::segment_text(
-            &*self.stores.checkpoints,
-            &*self.provider,
-            &raw_text,
-            &request.language,
-            &self.cancellation_token(),
-            |percent| {
-                events.emit(Event::TaskStageChanged {
-                    stage: Stage::Segment,
-                    percent,
-                })
-            },
-        )
-        .await;
+        let grouped = if let Some(plan) = &offline_plan {
+            Ok(crate::grouping::TextGrouping {
+                sentences: plan.sentences.clone(),
+                uncertain_seams: false,
+            })
+        } else {
+            crate::grouping::segment_text(
+                &*self.stores.checkpoints,
+                &*self.provider,
+                &raw_text,
+                &request.language,
+                &self.cancellation_token(),
+                |percent| {
+                    events.emit(Event::TaskStageChanged {
+                        stage: Stage::Segment,
+                        percent,
+                    })
+                },
+            )
+            .await
+        };
         self.check_cancelled()?;
         let sentences = match grouped {
             Ok(grouped) if grouped.uncertain_seams => {
@@ -271,7 +415,7 @@ impl App {
                     &source_hash,
                     &fingerprint,
                     &raw_text,
-                    vec![raw_text.clone()],
+                    fallback_sentences.clone(),
                     ReadingReason::SegmentationFailed,
                 )
             }
@@ -374,13 +518,36 @@ impl App {
             percent: 100,
         })?;
         let groups = (0..raw.cues.len()).map(|i| vec![i]).collect();
-        let result = self.store_aligned(
-            &source_hash,
-            &fingerprint,
-            raw.clone(),
-            raw,
-            SentenceGrouping { groups },
-        )?;
+        let result = if let Some(plan) = offline_plan {
+            let degraded_sentences = plan
+                .endings
+                .iter()
+                .enumerate()
+                .filter_map(|(index, ending)| {
+                    (*ending == SentenceEnding::UnpunctuatedTail).then_some(index)
+                })
+                .collect();
+            self.store_confirmed_grouping(
+                &source_hash,
+                &fingerprint,
+                raw.clone(),
+                raw,
+                SentenceGrouping { groups },
+                crate::offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                    report_segment: false,
+                    degraded_sentences,
+                    degraded_ranges: vec![],
+                },
+            )?
+        } else {
+            self.store_aligned(
+                &source_hash,
+                &fingerprint,
+                raw.clone(),
+                raw,
+                SentenceGrouping { groups },
+            )?
+        };
         complete(self, &result)?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)

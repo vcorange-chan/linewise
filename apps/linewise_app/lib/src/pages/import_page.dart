@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import '../workspace/platform.dart';
+import '../workspace/queue_transport.dart';
 import '../workspace/ui.dart';
 
 class ImportPage extends StatefulWidget {
@@ -22,6 +23,8 @@ class _ImportPageState extends State<ImportPage> {
   final _name = TextEditingController();
   String? _document;
   String? _documentFileName;
+  String? _textProcessing;
+  String? _documentTextProcessing;
   final _documentName = TextEditingController();
   bool _nameEdited = false;
   bool _submitting = false;
@@ -70,6 +73,11 @@ class _ImportPageState extends State<ImportPage> {
             _language,
             audioPath: media,
             displayName: name,
+            textProcessing: subtitle.toLowerCase().endsWith('.txt')
+                ? documentOnly
+                      ? _documentTextProcessing
+                      : _textProcessing
+                : null,
           );
         } else {
           await workspace.importAudio(media!, _language, displayName: name);
@@ -79,6 +87,58 @@ class _ImportPageState extends State<ImportPage> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Widget _textProcessingChoice({
+    required bool documentOnly,
+    required bool enabled,
+  }) {
+    final selected = documentOnly ? _documentTextProcessing : _textProcessing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          key: ValueKey(
+            documentOnly
+                ? 'document-text-processing'
+                : 'course-text-processing',
+          ),
+          initialValue: selected ?? 'configured',
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'TXT 文稿处理方式'),
+          items: [
+            const DropdownMenuItem(
+              value: 'configured',
+              child: Text('使用已配置的文字服务'),
+            ),
+            DropdownMenuItem(
+              value: offlineEnglishTextProcessing,
+              enabled: _language == 'en',
+              child: const Text('本地英文划句，不翻译'),
+            ),
+          ],
+          onChanged: !enabled
+              ? null
+              : (value) => setState(() {
+                  final choice = value == 'configured' ? null : value;
+                  if (documentOnly) {
+                    _documentTextProcessing = choice;
+                  } else {
+                    _textProcessing = choice;
+                  }
+                }),
+        ),
+        if (selected == offlineEnglishTextProcessing) ...[
+          const SizedBox(height: 6),
+          Text(
+            _language == 'en'
+                ? '使用本地规则划句，保留原文，不清洗、不翻译。有音频和对齐模型时尝试对齐，否则保存为阅读稿。'
+                : '本地文稿划句仅支持英语，请切换原文语言或处理方式。',
+          ),
+        ],
+      ],
+    );
   }
 
   @override
@@ -95,6 +155,12 @@ class _ImportPageState extends State<ImportPage> {
         workspace?.ready == true && workspace?.busy == false && !_submitting;
     final canRename =
         workspace != null && workspace.ready && !workspace.closing;
+    final offlineCourseText =
+        _subtitle?.toLowerCase().endsWith('.txt') == true &&
+        _textProcessing == offlineEnglishTextProcessing;
+    final offlineDocumentText =
+        _document?.toLowerCase().endsWith('.txt') == true &&
+        _documentTextProcessing == offlineEnglishTextProcessing;
     return WorkspacePage(
       title: '导入素材',
       children: [
@@ -104,6 +170,7 @@ class _ImportPageState extends State<ImportPage> {
         const Text('先选择音频或视频，再按需添加字幕，最后确认开始制课。'),
         const SizedBox(height: 18),
         DropdownButtonFormField<String>(
+          key: const ValueKey('import-language'),
           initialValue: _language,
           decoration: const InputDecoration(labelText: '原文语言'),
           items: const [
@@ -194,6 +261,10 @@ class _ImportPageState extends State<ImportPage> {
               ),
             ),
         ],
+        if (Platform.isWindows &&
+            workspace?.queueProcessing == true &&
+            _subtitle?.toLowerCase().endsWith('.txt') == true)
+          _textProcessingChoice(documentOnly: false, enabled: available),
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('new-course-input-summary'),
@@ -235,6 +306,7 @@ class _ImportPageState extends State<ImportPage> {
             onPressed:
                 available &&
                     _media != null &&
+                    (!offlineCourseText || _language == 'en') &&
                     (Platform.isWindows || Platform.isAndroid)
                 ? () => _startCourse()
                 : null,
@@ -269,6 +341,10 @@ class _ImportPageState extends State<ImportPage> {
               ),
             ),
             if (_document != null) Text('仅文稿已选择：$_documentFileName'),
+            if (Platform.isWindows &&
+                workspace?.queueProcessing == true &&
+                _document?.toLowerCase().endsWith('.txt') == true)
+              _textProcessingChoice(documentOnly: true, enabled: available),
             TextField(
               key: const ValueKey('document-only-display-name'),
               controller: _documentName,
@@ -279,7 +355,10 @@ class _ImportPageState extends State<ImportPage> {
               alignment: Alignment.centerLeft,
               child: OutlinedButton(
                 key: const ValueKey('submit-document-only'),
-                onPressed: available && _document != null
+                onPressed:
+                    available &&
+                        _document != null &&
+                        (!offlineDocumentText || _language == 'en')
                     ? () => _startCourse(documentOnly: true)
                     : null,
                 child: const Text('确认导入字幕/文稿'),

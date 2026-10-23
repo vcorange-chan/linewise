@@ -57,6 +57,10 @@ pub enum ProcessingCommand {
         request: TextFileRequest,
         config: crate::native_alignment::NativeCtcConfig,
     },
+    OfflineNativeTextFile {
+        request: TextFileRequest,
+        config: crate::native_alignment::NativeCtcConfig,
+    },
     TextFile {
         request: TextFileRequest,
         config: Option<CtcAlignmentConfig>,
@@ -99,9 +103,9 @@ impl ProcessingCommand {
             | Self::SubtitleMedia { request, .. }
             | Self::NativeSubtitleMedia { request, .. } => &request.idempotency_key,
             Self::Text { request } => &request.idempotency_key,
-            Self::TextFile { request, .. } | Self::NativeTextFile { request, .. } => {
-                &request.idempotency_key
-            }
+            Self::TextFile { request, .. }
+            | Self::NativeTextFile { request, .. }
+            | Self::OfflineNativeTextFile { request, .. } => &request.idempotency_key,
             Self::AudioSource { request, .. }
             | Self::AudioPcm { request, .. }
             | Self::NativeAudioSource { request, .. } => &request.idempotency_key,
@@ -115,7 +119,9 @@ impl ProcessingCommand {
             | Self::SubtitleMedia { .. }
             | Self::NativeSubtitleMedia { .. } => ProcessingOperation::Subtitle,
             Self::Text { .. } => ProcessingOperation::TextMemory,
-            Self::TextFile { .. } | Self::NativeTextFile { .. } => ProcessingOperation::TextFile,
+            Self::TextFile { .. }
+            | Self::NativeTextFile { .. }
+            | Self::OfflineNativeTextFile { .. } => ProcessingOperation::TextFile,
             Self::AudioSource { .. } | Self::NativeAudioSource { .. } => {
                 ProcessingOperation::AudioSource
             }
@@ -138,6 +144,14 @@ impl ProcessingCommand {
         };
         let provider = crate::speech::whisper_provider(config.clone())?;
         crate::speech::audio_processing_identity(config, provider.identity(), text_identity)
+    }
+    /// One local execution identity shared by admission, sealing and execution.
+    /// The exact native configuration remains bound in payload and file envelope.
+    fn explicit_identity(&self, text_identity: &str) -> Result<Option<String>, String> {
+        if matches!(self, Self::OfflineNativeTextFile { .. }) {
+            return Ok(Some(crate::native_alignment::offline_text_identity()));
+        }
+        self.audio_identity(text_identity)
     }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
@@ -240,7 +254,7 @@ impl QueueIngress {
         let previous_payload = existing
             .as_ref()
             .and_then(|job| ProcessingCommand::decode(job).ok());
-        let explicit_audio_identity = command.audio_identity(&self.text_service_identity)?;
+        let explicit_audio_identity = command.explicit_identity(&self.text_service_identity)?;
         let previous_cloud = previous_payload
             .as_ref()
             .and_then(|payload| {
@@ -314,7 +328,9 @@ impl QueueIngress {
         if let Some(files) = accepted.as_mut() {
             if files.result.is_none() {
                 capture_files(files, &command, control)?;
-                if let ProcessingCommand::NativeTextFile { request, config } = &command {
+                if let ProcessingCommand::NativeTextFile { request, config }
+                | ProcessingCommand::OfflineNativeTextFile { request, config } = &command
+                {
                     let proof = files.seal()?;
                     crate::native_alignment::admit_model(
                         &*self.native_stages,
@@ -403,7 +419,7 @@ impl QueueIngress {
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
         let reader = self.files.clone();
-        let explicit_audio_identity = command.audio_identity(&self.text_service_identity)?;
+        let explicit_audio_identity = command.explicit_identity(&self.text_service_identity)?;
         let identity = explicit_audio_identity.as_deref().unwrap_or_else(|| {
             ProcessingServiceScope::for_operation(command.operation())
                 .identity(&self.text_service_identity, &self.service_identity)
@@ -423,11 +439,16 @@ impl QueueIngress {
                 config,
                 now,
             )?,
-            ProcessingCommand::NativeTextFile { request, config } => accept_with_reader(
+            ProcessingCommand::NativeTextFile { request, config }
+            | ProcessingCommand::OfflineNativeTextFile { request, config } => accept_with_reader(
                 reader,
                 identity,
                 key,
-                "process_native_text_file",
+                if matches!(command, ProcessingCommand::OfflineNativeTextFile { .. }) {
+                    crate::native_alignment::OFFLINE_TEXT_FILE_OPERATION
+                } else {
+                    "process_native_text_file"
+                },
                 request,
                 config,
                 now,
@@ -506,7 +527,8 @@ fn capture_files(
                 .ok_or("subtitle media source missing")?;
         }
         ProcessingCommand::TextFile { request, .. }
-        | ProcessingCommand::NativeTextFile { request, .. } => {
+        | ProcessingCommand::NativeTextFile { request, .. }
+        | ProcessingCommand::OfflineNativeTextFile { request, .. } => {
             files
                 .capture(
                     "text",
@@ -851,16 +873,22 @@ impl ProcessingWorker {
         };
         let explicit_audio_identity = match payload
             .command
-            .audio_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
+            .explicit_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
         {
             Ok(identity) => identity,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
-        if explicit_audio_identity.is_some()
-            && !matches!(
-                &payload.file_speech,
-                Some(FileSpeechBinding::LocalWhisper { .. })
-            )
+        let offline_text = matches!(
+            &payload.command,
+            ProcessingCommand::OfflineNativeTextFile { .. }
+        );
+        if (offline_text && payload.file_speech.is_some())
+            || (!offline_text
+                && explicit_audio_identity.is_some()
+                && !matches!(
+                    &payload.file_speech,
+                    Some(FileSpeechBinding::LocalWhisper { .. })
+                ))
         {
             return self.manual(&job, "invalid_payload");
         }
@@ -1126,6 +1154,19 @@ async fn execute_command(
         ),
         ProcessingCommand::NativeTextFile { request, config } => serde_json::to_vec(
             &crate::native_alignment::import_text(
+                app,
+                request,
+                config,
+                job,
+                native_platform
+                    .ok_or_else(|| local_failure("native alignment platform unavailable".into()))?,
+                now,
+            )
+            .await
+            .map_err(local_failure)?,
+        ),
+        ProcessingCommand::OfflineNativeTextFile { request, config } => serde_json::to_vec(
+            &crate::native_alignment::import_offline_text(
                 app,
                 request,
                 config,

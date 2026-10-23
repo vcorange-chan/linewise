@@ -653,6 +653,12 @@ impl RawProvider for NativeCtcProvider {
     }
 }
 
+pub const OFFLINE_TEXT_FILE_OPERATION: &str = "process_offline_native_text_file";
+
+pub(crate) fn offline_text_identity() -> String {
+    linewise_app::text_import::OfflineTextPolicy::EnglishOfflineSentencesV1.processing_identity()
+}
+
 pub async fn import_text(
     app: &mut App,
     request: TextFileRequest,
@@ -661,18 +667,53 @@ pub async fn import_text(
     platform: Arc<dyn NativeAudioPlatform>,
     now: i64,
 ) -> Result<CommandResult, String> {
+    import_text_mode(app, request, config, job, platform, now, false).await
+}
+
+pub async fn import_offline_text(
+    app: &mut App,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+) -> Result<CommandResult, String> {
+    import_text_mode(app, request, config, job, platform, now, true).await
+}
+
+async fn import_text_mode(
+    app: &mut App,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+    offline: bool,
+) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
-    let mut accepted = crate::file_commands::accept(
-        app,
-        &request.idempotency_key,
-        (
-            linewise_core::processing_queue::ProcessingOperation::TextFile,
-            "process_native_text_file",
-        ),
-        &request,
-        &config,
-        now,
-    )?;
+    let mut accepted = if offline {
+        crate::file_commands::accept_with_reader(
+            app.file_command_reader(),
+            &offline_text_identity(),
+            &request.idempotency_key,
+            OFFLINE_TEXT_FILE_OPERATION,
+            &request,
+            &config,
+            now,
+        )?
+    } else {
+        crate::file_commands::accept(
+            app,
+            &request.idempotency_key,
+            (
+                linewise_core::processing_queue::ProcessingOperation::TextFile,
+                "process_native_text_file",
+            ),
+            &request,
+            &config,
+            now,
+        )?
+    };
     // Success is published only after media completion, so replay needs no
     // model, source, JVM, runtime recipe or second native invocation.
     if let Some(result) = accepted.result.take() {
@@ -819,53 +860,60 @@ pub async fn import_text(
         })
         .transpose()?;
     let _binding = accepted.bind(app)?;
-    app.process_text_with_alignment_policy(
-        ProcessTextRequest {
-            idempotency_key: request.idempotency_key,
+    let process_request = ProcessTextRequest {
+        idempotency_key: request.idempotency_key,
+        source,
+        language: request.language,
+        audio_path: pcm.as_ref().map(|p| p.path.clone()).or_else(|| {
+            source_audio
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned())
+        }),
+        audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
+        audio_duration_ms,
+    };
+    let complete = |app: &App, result: &CommandResult| {
+        if app.course(&result.material_id)?.reading_only {
+            return Ok(());
+        }
+        let pcm = pcm
+            .as_ref()
+            .ok_or_else(|| linewise_app::AppError::Invalid("aligned PCM missing".into()))?;
+        let source = source_audio
+            .as_ref()
+            .ok_or_else(|| linewise_app::AppError::Invalid("sealed source audio missing".into()))?;
+        attach_text_media(
+            app,
+            result,
+            std::path::Path::new(&pcm.path),
+            &pcm.sha256,
             source,
-            language: request.language,
-            audio_path: pcm.as_ref().map(|p| p.path.clone()).or_else(|| {
-                source_audio
-                    .as_ref()
-                    .map(|p| p.to_string_lossy().into_owned())
-            }),
-            audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
-            audio_duration_ms,
-        },
-        alignment,
-        now,
-        linewise_app::text_import::AlignmentFailurePolicy::PreserveNativeFailure,
-        |app, result| {
-            if app.course(&result.material_id)?.reading_only {
-                return Ok(());
-            }
-            let pcm = pcm
-                .as_ref()
-                .ok_or_else(|| linewise_app::AppError::Invalid("aligned PCM missing".into()))?;
-            let source = source_audio.as_ref().ok_or_else(|| {
-                linewise_app::AppError::Invalid("sealed source audio missing".into())
-            })?;
-            attach_text_media(
-                app,
-                result,
-                std::path::Path::new(&pcm.path),
-                &pcm.sha256,
-                source,
-                &config.job_root.join("media"),
-            )
-            .map_err(linewise_app::AppError::Invalid)?;
-            if binding
-                .as_ref()
-                .is_some_and(|binding| binding.acoustic.is_some())
-            {
-                attach_acoustic_ranges(app, result, stages.as_ref(), &job.command.request_id)
-                    .map_err(linewise_app::AppError::Invalid)?;
-            }
-            Ok(())
-        },
-    )
-    .await
-    .map_err(|e| e.to_string())
+            &config.job_root.join("media"),
+        )
+        .map_err(linewise_app::AppError::Invalid)?;
+        if binding
+            .as_ref()
+            .is_some_and(|binding| binding.acoustic.is_some())
+        {
+            attach_acoustic_ranges(app, result, stages.as_ref(), &job.command.request_id)
+                .map_err(linewise_app::AppError::Invalid)?;
+        }
+        Ok(())
+    };
+    let result = if offline {
+        app.process_offline_text_with_completion(process_request, alignment, now, complete)
+            .await
+    } else {
+        app.process_text_with_alignment_policy(
+            process_request,
+            alignment,
+            now,
+            linewise_app::text_import::AlignmentFailurePolicy::PreserveNativeFailure,
+            complete,
+        )
+        .await
+    };
+    result.map_err(|error| error.to_string())
 }
 
 fn attach_acoustic_ranges(

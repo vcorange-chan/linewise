@@ -40,6 +40,7 @@ impl NewProcessingJob {
                         c.len() == 1
                             && (c.contains_key("native_audio_source")
                                 || c.contains_key("native_text_file")
+                                || c.contains_key("offline_native_text_file")
                                 || c.contains_key("native_subtitle_media"))
                     })
             })

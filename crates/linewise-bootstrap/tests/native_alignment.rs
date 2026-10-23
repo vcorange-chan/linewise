@@ -30,6 +30,17 @@ use std::{
     },
 };
 struct Segments(Arc<AtomicUsize>);
+const OFFLINE_TEXT_SOURCE: &str = "Dr. Smith explains 3.5 with several carefully chosen classroom examples so that every student can follow the complete argument and preserve the original sentence as one coherent thought without splitting it for an arbitrary display limit. Next comes practice. unfinished tail";
+struct OfflineTextNoCloud(&'static str);
+#[async_trait]
+impl RawProvider for OfflineTextNoCloud {
+    fn identity(&self) -> &str {
+        self.0
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("explicit offline TXT must not dispatch a text/cloud provider")
+    }
+}
 #[async_trait]
 impl RawProvider for Segments {
     fn identity(&self) -> &str {
@@ -79,11 +90,18 @@ impl NativeStagePort for Native {
                 ..
             } => {
                 self.align.fetch_add(1, Ordering::SeqCst);
-                assert!(sentences == &["Hello world."] || sentences == &["Um we can hear this."]);
+                assert!(
+                    sentences == &["Hello world."]
+                        || sentences == &["Um we can hear this."]
+                        || sentences.concat() == OFFLINE_TEXT_SOURCE
+                );
                 if self.block_media.swap(false, Ordering::SeqCst) {
                     std::fs::write(&self.media_path, b"controlled directory collision").unwrap();
                 }
                 let mut response: serde_json::Value = serde_json::from_slice(br#"{"status":"aligned","subtitle":{"lang":"en","cues":[{"id":0,"start_ms":0,"end_ms":1000,"end_estimated":false,"text":"Hello world.","words":[{"start_ms":0,"end_ms":500,"text":"Hello","confidence":1.0},{"start_ms":500,"end_ms":1000,"text":"world.","confidence":1.0}]}]},"reason":null}"#).unwrap();
+                if sentences.concat() == OFFLINE_TEXT_SOURCE {
+                    response = controlled_offline_text_response(sentences);
+                }
                 if sentences == &["Um we can hear this."] {
                     response["subtitle"]["cues"][0]["text"] = "Um we can hear this.".into();
                     response["subtitle"]["cues"][0]["words"] = serde_json::json!([
@@ -155,6 +173,39 @@ impl NativeStagePort for Native {
     }
     fn release(&self, _: &NativeStageKey) {}
 }
+fn controlled_offline_text_response(sentences: &[String]) -> serde_json::Value {
+    let expected: Vec<_> =
+        linewise_core::offline_sentences::english_sentence_spans(OFFLINE_TEXT_SOURCE)
+            .into_iter()
+            .map(|span| &OFFLINE_TEXT_SOURCE[span.start..span.end])
+            .collect();
+    assert_eq!(sentences, expected.as_slice());
+    let cue_span = 1000 / sentences.len() as u64;
+    let cues: Vec<_> = sentences
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let tokens: Vec<_> = text.split_whitespace().collect();
+            let start = index as u64 * cue_span;
+            let word_span = cue_span / (tokens.len() as u64 + 1);
+            assert!(word_span > 1);
+            let words: Vec<_> = tokens
+                .iter()
+                .enumerate()
+                .map(|(word, token)| {
+                    serde_json::json!({
+                        "text":token,"start_ms":start+word as u64*word_span,
+                        "end_ms":start+(word as u64+1)*word_span-1,"confidence":1.0
+                    })
+                })
+                .collect();
+            serde_json::json!({"id":index,"start_ms":start,"end_ms":start+cue_span-1,
+            "end_estimated":false,"text":text,"words":words})
+        })
+        .collect();
+    serde_json::json!({"status":"aligned","reason":null,"subtitle":{"lang":"en","cues":cues}})
+}
+
 /// Controlled full evidence, not actual ORT output or permission to adopt it.
 fn controlled_complete_evaluation(record: &NativeStageRecord) -> Vec<u8> {
     use linewise_media::ctc_evaluation::CompleteAlignmentEvaluation;
@@ -957,6 +1008,362 @@ fn native_txt_saved_raw_and_media_tail_resume_without_model_source_or_jvm() {
     );
     runtime.shutdown().unwrap();
 }
+struct OfflineTextFixture {
+    root: PathBuf,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    native: Arc<Native>,
+}
+impl OfflineTextFixture {
+    fn new(source: &str, id: &str) -> Self {
+        let root = folder();
+        let text = root.join("source.txt");
+        let audio = root.join("source.wav");
+        let model = root.join("model.onnx");
+        std::fs::write(&text, source).unwrap();
+        wave(&audio);
+        std::fs::write(&model, b"controlled offline TXT identity, not weights").unwrap();
+        let jobs = root.join("alignment");
+        std::fs::create_dir(&jobs).unwrap();
+        Self {
+            native: Arc::new(Native {
+                decode: AtomicUsize::new(0),
+                align: AtomicUsize::new(0),
+                unavailable: AtomicBool::new(false),
+                decode_failure: AtomicBool::new(false),
+                block_media: AtomicBool::new(false),
+                media_path: jobs.join("media"),
+            }),
+            request: TextFileRequest {
+                idempotency_key: id.into(),
+                source_path: text,
+                language: "en".into(),
+                audio_path: Some(audio),
+            },
+            config: NativeCtcConfig {
+                model_path: model,
+                job_root: jobs,
+                decode: None,
+                acoustic: None,
+                evaluation: None,
+            },
+            root,
+        }
+    }
+    fn app(&self, identity: &'static str) -> linewise_app::App {
+        linewise_bootstrap::assemble(
+            linewise_bootstrap::defaults::sqlite(
+                self.root.join("state.sqlite"),
+                Arc::new(OfflineTextNoCloud(identity)),
+            )
+            .unwrap(),
+        )
+    }
+    fn command(&self) -> ProcessingCommand {
+        ProcessingCommand::OfflineNativeTextFile {
+            request: self.request.clone(),
+            config: self.config.clone(),
+        }
+    }
+    fn start(
+        &self,
+        app: linewise_app::App,
+        identity: &'static str,
+    ) -> (
+        ProcessingRuntime,
+        linewise_bootstrap::processing_runtime::ProcessingHandle,
+    ) {
+        let runtime = ProcessingRuntime::start_suspended_with_native(
+            app,
+            "offline-native-text-fixture".into(),
+            Arc::new(Platform(self.native.clone())),
+        )
+        .unwrap();
+        let handle = runtime.handle();
+        futures::executor::block_on(
+            handle.replace_provider(Arc::new(OfflineTextNoCloud(identity))),
+        )
+        .unwrap();
+        (runtime, handle)
+    }
+}
+
+#[test]
+fn offline_native_txt_preserves_long_english_sentences_and_ignores_text_registry_changes() {
+    let id = "019a0000-0000-7000-8000-000000001870";
+    let fixture = OfflineTextFixture::new(OFFLINE_TEXT_SOURCE, id);
+    let app = fixture.app("offline-text-registry-a");
+    let admitted = linewise_bootstrap::processing_queue::QueueIngress::from_app(&app)
+        .with_native_platform(Arc::new(Platform(fixture.native.clone())))
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let (mut runtime, handle) = fixture.start(app, "offline-text-registry-b");
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    assert_eq!(
+        done.command.service_identity,
+        admitted.command.service_identity
+    );
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let material_id = result["material_id"].as_str().unwrap();
+    let material = app.material(material_id).unwrap().unwrap();
+    assert_eq!(
+        material
+            .raw
+            .cues
+            .iter()
+            .map(|cue| cue.text.as_str())
+            .collect::<String>(),
+        OFFLINE_TEXT_SOURCE
+    );
+    assert_eq!(material.sentences.len(), 3);
+    assert!(
+        material.sentences[0].raw_text.len() > 180,
+        "this must exercise the old character-split limit"
+    );
+    assert!(material.sentences[0]
+        .raw_text
+        .starts_with("Dr. Smith explains 3.5"));
+    assert_eq!(material.sentences[1].raw_text, " Next comes practice.");
+    assert_eq!(material.sentences[2].raw_text, " unfinished tail");
+    assert_eq!(
+        material.sentences[2].fidelity,
+        linewise_core::SplitFidelity::Degraded
+    );
+    assert!(material.sentences[2].words.is_empty());
+    assert_eq!(
+        material
+            .sentences
+            .iter()
+            .map(|sentence| sentence.raw_text.as_str())
+            .collect::<String>(),
+        OFFLINE_TEXT_SOURCE
+    );
+    let course = app.course(material_id).unwrap();
+    assert!(!course.reading_only);
+    assert!(course.sentences[2].fallback_reason.is_some());
+    assert!(app.media_assets(material_id).unwrap().is_some());
+    drop(app);
+    let raw_before = saved_native_prepare_evidence(&fixture.root.join("state.sqlite"));
+    futures::executor::block_on(
+        handle.replace_provider(Arc::new(OfflineTextNoCloud("offline-text-registry-c"))),
+    )
+    .unwrap();
+    assert_eq!(
+        handle
+            .enqueue(fixture.command(), 200, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    let configured = ProcessingCommand::NativeTextFile {
+        request: fixture.request.clone(),
+        config: fixture.config.clone(),
+    };
+    assert!(
+        handle
+            .enqueue(configured, 201, &ProcessControl::default())
+            .is_err(),
+        "the same UUID cannot switch text processing modes"
+    );
+    let mut changed_config = fixture.command();
+    if let ProcessingCommand::OfflineNativeTextFile { config, .. } = &mut changed_config {
+        config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+    }
+    assert!(
+        handle
+            .enqueue(changed_config, 202, &ProcessControl::default())
+            .is_err(),
+        "recipe-only service identity must still preserve the exact original config"
+    );
+    assert_eq!(
+        saved_native_prepare_evidence(&fixture.root.join("state.sqlite")),
+        raw_before
+    );
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn offline_native_txt_reading_fallback_preserves_source_and_does_not_replace_old_draft() {
+    for scenario in ["no_audio", "no_model", "known_alignment_failure"] {
+        let id = "019a0000-0000-7000-8000-000000001871";
+        let mut fixture = OfflineTextFixture::new("Hello world.", id);
+        match scenario {
+            "no_audio" => fixture.request.audio_path = None,
+            "no_model" => std::fs::remove_file(&fixture.config.model_path).unwrap(),
+            "known_alignment_failure" => {
+                fixture.config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1)
+            }
+            _ => unreachable!(),
+        }
+        let (mut runtime, handle) =
+            fixture.start(fixture.app("offline-no-cloud-a"), "offline-no-cloud-b");
+        handle
+            .enqueue(fixture.command(), 100, &ProcessControl::default())
+            .unwrap();
+        let done = futures::executor::block_on(handle.wait(id)).unwrap();
+        assert_eq!(
+            done.state,
+            TaskLifecycle::Completed,
+            "{scenario}: {:?}",
+            done.failure
+        );
+        let result: serde_json::Value =
+            serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+        let material_id = result["material_id"].as_str().unwrap();
+        let stores =
+            linewise_storage::SqliteStores::open(fixture.root.join("state.sqlite")).unwrap();
+        let reading = stores.materials.get_reading(material_id).unwrap().unwrap();
+        assert_eq!(reading.raw_text, "Hello world.");
+        assert_eq!(reading.sentences.concat(), "Hello world.");
+        let app = futures::executor::block_on(handle.lock_app()).unwrap();
+        assert!(app.course(material_id).unwrap().reading_only);
+        assert!(app.media_assets(material_id).unwrap().is_none());
+        drop(app);
+        assert_eq!(
+            fixture.native.align.load(Ordering::SeqCst),
+            usize::from(scenario == "known_alignment_failure")
+        );
+        runtime.shutdown().unwrap();
+    }
+    let fixture = OfflineTextFixture::new("Hello world.", "019a0000-0000-7000-8000-000000001872");
+    let mut app = fixture.app("historical-text-registry");
+    let legacy = futures::executor::block_on(app.process_text(
+        linewise_app::text_import::ProcessTextRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000001873".into(),
+            source: b"Hello world.".to_vec(),
+            language: "en".into(),
+            audio_path: None,
+            audio_hash: None,
+            audio_duration_ms: None,
+        },
+        None,
+        100,
+    ))
+    .unwrap();
+    let stores = linewise_storage::SqliteStores::open(fixture.root.join("state.sqlite")).unwrap();
+    let old = stores
+        .materials
+        .get_reading(&legacy.material_id)
+        .unwrap()
+        .unwrap();
+    let old_bytes = serde_json::to_vec(&old).unwrap();
+    let connection = rusqlite::Connection::open(fixture.root.join("state.sqlite")).unwrap();
+    let receipt: Vec<u8> = connection
+        .query_row(
+            "SELECT result FROM processing_commands WHERE result IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let (mut runtime, handle) = fixture.start(app, "offline-different-text-registry");
+    handle
+        .enqueue(fixture.command(), 200, &ProcessControl::default())
+        .unwrap();
+    let rejected =
+        futures::executor::block_on(handle.wait(&fixture.request.idempotency_key)).unwrap();
+    assert_ne!(
+        rejected.state,
+        TaskLifecycle::Completed,
+        "a new recipe must not replace a historical draft implicitly"
+    );
+    assert_eq!(
+        serde_json::to_vec(
+            &stores
+                .materials
+                .get_reading(&legacy.material_id)
+                .unwrap()
+                .unwrap()
+        )
+        .unwrap(),
+        old_bytes
+    );
+    let retained: Vec<u8> = connection
+        .query_row(
+            "SELECT result FROM processing_commands WHERE result IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(retained, receipt);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 0);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn offline_native_txt_media_tail_cold_resume_reuses_raw_without_model_or_text_provider() {
+    let id = "019a0000-0000-7000-8000-000000001874";
+    let fixture = OfflineTextFixture::new(OFFLINE_TEXT_SOURCE, id);
+    fixture.native.block_media.store(true, Ordering::SeqCst);
+    let (mut runtime, handle) = fixture.start(fixture.app("offline-tail-a"), "offline-tail-b");
+    handle
+        .enqueue(fixture.command(), 100, &ProcessControl::default())
+        .unwrap();
+    let interrupted = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(interrupted.state, TaskLifecycle::NeedsManual);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    let db = fixture.root.join("state.sqlite");
+    let original_raw = saved_native_prepare_evidence(&db);
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    assert_eq!(
+        connection
+            .query_row("SELECT COUNT(*) FROM materials", [], |row| row
+                .get::<_, u64>(0))
+            .unwrap(),
+        1
+    );
+    for table in ["processing_commands", "file_commands"] {
+        assert_eq!(
+            connection
+                .query_row(
+                    &format!("SELECT COUNT(*) FROM {table} WHERE result IS NOT NULL"),
+                    [],
+                    |row| row.get::<_, u64>(0)
+                )
+                .unwrap(),
+            0
+        );
+    }
+    runtime.shutdown().unwrap();
+    drop(handle);
+    drop(runtime);
+    for path in [
+        &fixture.request.source_path,
+        fixture.request.audio_path.as_ref().unwrap(),
+        &fixture.config.model_path,
+        &fixture.native.media_path,
+    ] {
+        std::fs::remove_file(path).unwrap();
+    }
+    fixture.native.unavailable.store(true, Ordering::SeqCst);
+    let (mut runtime, handle) = fixture.start(fixture.app("offline-tail-c"), "offline-tail-d");
+    let current = handle.get(id).unwrap().unwrap();
+    handle.resume(id, current.revision).unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    assert_eq!(fixture.native.decode.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.native.align.load(Ordering::SeqCst), 1);
+    assert_eq!(saved_native_prepare_evidence(&db), original_raw);
+    let result: serde_json::Value = serde_json::from_slice(done.result.as_ref().unwrap()).unwrap();
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    let material_id = result["material_id"].as_str().unwrap();
+    assert!(!app.course(material_id).unwrap().reading_only);
+    let assets = app.media_assets(material_id).unwrap().unwrap();
+    assert!(std::path::Path::new(&assets.raw_audio_path).is_file());
+    assert!(std::path::Path::new(&assets.clean_audio_path).is_file());
+    drop(app);
+    assert_eq!(
+        handle
+            .enqueue(fixture.command(), 300, &ProcessControl::default())
+            .unwrap(),
+        done
+    );
+    runtime.shutdown().unwrap();
+}
+
 struct EvaluationFixture {
     root: PathBuf,
     command: ProcessingCommand,

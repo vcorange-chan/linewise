@@ -2,8 +2,10 @@
 
 ## 当前状态
 
+- 最新TXT入口批次：显式OfflineNativeTextFile与GUI本地英文选择已接，单一本地recipe不读文字provider；135定向案例/三包strict通过，实际headless无配置首次和删输入后冷重开0。默认旧命令/阅读稿不覆盖规则保留；无新模型/包/人审，仍63/65。见validation/offline-english-txt-entry-20261023-01.json。
+
 - 最新第二批：显式`CompleteWordsV1`进入配置/模型绑定/Align请求；新原生报告同artifact保存，查看只读SQLite原件，删输入/模型/缓存仍可读且不重推。旧None strict/字节和收条不变；无模型/新包/人审/迁移。见`validation/ctc-native-evaluation-persistence-20261023-01.json`。
-- 最新CTC批次：`evaluate_section/SectionEvaluation`与显式开发重放已验证，21 tests/strict0，无新模型。两份完整Rust词/帧/低分类同reference；context两处1ms来自旧Python浮点舍入，原比较exit1保留。生产报告/确认尚未接线，不据此关闭#21/#33。见`validation/ctc-complete-native-evidence-20261023-01.json`。
+- 最新CTC批次：`evaluate_section/SectionEvaluation`与显式开发重放已验证，21 tests/strict0，无新模型。两份完整Rust词/帧/低分类同reference；context两处1ms来自旧Python浮点舍入，原比较exit1保留。本条为当时阶段记录；完整报告保存见上一条，句界采纳仍未接线，不据此关闭#21/#33。见`validation/ctc-complete-native-evidence-20261023-01.json`。
 - 独立工作区：`D:/Projects/Linewise-integration-20261020`，分支`codex/native-integration-20261020`；主仓库`D:/Projects/Linewise`和已发布版本未被本批改动。
 - 累计 **63/65 = 96.9%**；本轮新增关闭#63，#19/#20/#62此前已通过。发布云基线59/65未由本批改变。当前细目看`validation/releases/native-offline-current-20261022.md`。
 - 最新生产修复`0fb8b4a`与原生`b6409eb`：局部零时长文字保粗块、无CTC可靠原范围继续、完整缓存严格复用，90项/两包strict0；真实75秒已复现旧7秒零宽段并完成后续/保存。新DLL e82b6e63与worker e820已用于4小时实测；仍非安装包，0.5未降低。
@@ -68,7 +70,7 @@
 
 ## 下一批最短接线，不重读历史快照
 
-1. TXT完全离线划句仍有缺口：`text_import.rs`的grouping/provider指纹、`processing_queue.rs`受理/文件封存/执行身份、`file_commands::accept`均当前依赖文字provider。新增显式`OfflineNativeTextFile`（仍原队列TextFile操作）+本地英文recipe，不能只替换划句函数。
-2. App复用`core::offline_sentences`原文范围及`SentenceStoragePolicy::PreserveEnglishSentencesV1`，不翻译，不让旧二切再次拆句。旧命令/DTO/收条不改；遇不同指纹旧ReadingDraft要求明确重制，不用put_reading upsert静默覆盖。
+1. TXT完全离线路由已完成：`OfflineNativeTextFile`仍使用原队列TextFile操作，本地英文recipe贯穿受理/封存/执行/App收条。默认旧接口、payload及收条字节保留。GUI显式选择和headless新方法均已接；无文字API配置可用，仍保留全局设置发布ready门，不能声称绕过所有设置发布故障。
+2. App已复用`core::offline_sentences`原文范围及`SentenceStoragePolicy::PreserveEnglishSentencesV1`，长句不再二切，不翻译。未知/取消/存储错误不降级成成功；缺能力/已知失败存阅读稿，不同指纹旧稿不覆盖。下一步聚焦真实报告的候选预览/确认与派生成果，不重写本批路线。
 3. 新报告查询是公开Rust函数，尚无GUI/headless JSON入口、候选预览、人审确认表或派生课程命令。完成的ReadingDraft/粗块不能Resume改成另一成果；后续确认须绑定报告SHA/PCM/原文/策略/确切句范围与UUID，再生成明确派生材料。
 4. 用户已批准先句级试听确认，尚未确认当前开发候选。仅句级确认不能关闭#33逐词部分。旧75B失败原件无完整词，查看时绝不能补推；旧无artifact且recipe已变继续现有拒绝/降级，不硬贴旧hash。

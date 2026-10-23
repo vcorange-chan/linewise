@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'outbox.dart';
 
+const offlineEnglishTextProcessing = 'offline_english_sentences_v1';
+
 /// Typed JSON transport only. Lifecycle, FIFO, cancellation, provider identity
 /// and permission to resume are decided by shared Rust.
 bool isQueueSubmission(String route) =>
@@ -33,10 +35,22 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
   switch (request.route) {
     case 'queue_import':
       if (payload['format'] == 'txt') {
+        final String command;
+        switch (payload['text_processing']) {
+          case null:
+            command = payload['native_alignment_config'] is Map
+                ? 'native_text_file'
+                : 'text_file';
+          case offlineEnglishTextProcessing:
+            if (payload['native_alignment_config'] is! Map) {
+              throw const FormatException('本地英文文稿缺少已保存的对齐配置。');
+            }
+            command = 'offline_native_text_file';
+          default:
+            throw const FormatException('未知的 TXT 文稿处理方式。');
+        }
         return {
-          payload['native_alignment_config'] is Map
-              ? 'native_text_file'
-              : 'text_file': {
+          command: {
             'request': {
               'idempotency_key': request.id,
               'source_path': payload['source_path'],

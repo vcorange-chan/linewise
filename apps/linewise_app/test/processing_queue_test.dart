@@ -791,6 +791,150 @@ void main() {
     skip: !Platform.isWindows,
   );
 
+  test('explicit offline TXT keeps local configuration even without audio or a model', () async {
+    controller.preferences = {
+      'alignment_python': 'legacy/python.exe',
+      'alignment_model_path': 'legacy/model.pth',
+      'local_alignment_model_path': 'private/english.onnx',
+    };
+    controller.runtimePaths = {
+      'ffmpeg_path': 'installed/ffmpeg.exe',
+      'ffprobe_path': 'installed/ffprobe.exe',
+    };
+    for (final (path, audio) in [
+      ('with-model.txt', 'course.wav'),
+      ('reading-only.txt', null),
+      ('without-model.txt', 'course.wav'),
+    ]) {
+      if (path == 'without-model.txt') {
+        controller.preferences.remove('local_alignment_model_path');
+      }
+      await controller.importSubtitle(
+        path,
+        'en',
+        audioPath: audio,
+        displayName: 'Local lesson',
+        textProcessing: offlineEnglishTextProcessing,
+      );
+      final intent = api.writes.last;
+      expect(intent.payload['text_processing'], offlineEnglishTextProcessing);
+      expect(intent.payload['audio_path'], audio);
+      final command = await processingCommand(intent);
+      expect(command.keys, ['offline_native_text_file']);
+      final body = command['offline_native_text_file'] as Map;
+      expect(body['request'], {
+        'idempotency_key': intent.id,
+        'source_path': path,
+        'language': 'en',
+        'audio_path': audio,
+      });
+      expect(body['config'], {
+        'model_path': path == 'without-model.txt' ? '' : 'private/english.onnx',
+        'job_root': '${root.path}/alignment',
+        'decode': {
+          'ffmpeg': 'installed/ffmpeg.exe',
+          'ffprobe': 'installed/ffprobe.exe',
+          'job_root': '${root.path}/alignment-decode',
+        },
+      });
+      expect(intent.displayName, 'Local lesson');
+      expect(controller.course, isNull);
+    }
+    expect(api.configurationCalls, 0);
+    expect(
+      api.queries.every((query) => query.containsKey('queue_snapshot')),
+      isTrue,
+    );
+    await controller.importSubtitle('default.txt', 'en');
+    expect(api.writes.last.payload.containsKey('text_processing'), isFalse);
+    expect(
+      (await processingCommand(api.writes.last))['text_file']['config'],
+      isNull,
+    );
+  }, skip: !Platform.isWindows);
+
+  test(
+    'offline TXT retry after reopening uses its saved choice and configuration',
+    () async {
+      controller.preferences = {
+        'local_alignment_model_path': 'original/model.onnx',
+      };
+      api.admissionFailure = StateError('Synthetic unknown admission response');
+      await controller.importSubtitle(
+        'original.txt',
+        'en',
+        audioPath: 'original.wav',
+        textProcessing: offlineEnglishTextProcessing,
+      );
+      final original = (await controller.outbox.pending()).single;
+      final originalJson = jsonEncode(original.toJson());
+      final originalCommand = await processingCommand(original);
+      final reopenedApi = _Api();
+      final reopened = WorkspaceController(
+        api: reopenedApi,
+        root: root,
+        queueProcessing: true,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => throw StateError('Retry must not create a new UUID'),
+        ),
+      );
+      try {
+        reopened.preferences = {
+          'local_alignment_model_path': 'different/model.onnx',
+        };
+        reopened.runtimePaths = {'ffmpeg_path': 'different/ffmpeg.exe'};
+        final restored = (await reopened.outbox.pending()).single;
+        expect(jsonEncode(restored.toJson()), originalJson);
+        await reopened.retry(restored);
+        final sent = reopenedApi.writes.single;
+        expect(jsonEncode(sent.toJson()), originalJson);
+        expect(await processingCommand(sent), originalCommand);
+        expect(reopened.lastSubmittedJobId, original.id);
+        expect(await reopened.outbox.pending(), isEmpty);
+        expect(reopenedApi.configurationCalls, 0);
+      } finally {
+        reopened.dispose();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('unknown TXT modes and incomplete explicit offline payloads cannot select an API route', () async {
+    for (final payload in [
+      {
+        'text_processing': 'future-unknown-mode',
+        'native_alignment_config': {'model_path': 'model.onnx'},
+      },
+      {'text_processing': offlineEnglishTextProcessing},
+    ]) {
+      final intent = PendingWrite('original', 'queue_import', {
+        'format': 'txt',
+        'source_path': 'original.txt',
+        'language': 'en',
+        ...payload,
+      }, 123);
+      await expectLater(processingCommand(intent), throwsFormatException);
+    }
+    expect(api.writes, isEmpty);
+  });
+
+  test(
+    'unsupported offline TXT choices do not create a pending intent',
+    () async {
+      for (final (path, language, mode) in [
+        ('original.txt', 'zh', offlineEnglishTextProcessing),
+        ('original.srt', 'en', offlineEnglishTextProcessing),
+        ('original.txt', 'en', 'unknown'),
+      ]) {
+        await controller.importSubtitle(path, language, textProcessing: mode);
+      }
+      expect(api.writes, isEmpty);
+      expect(await controller.outbox.pending(), isEmpty);
+    },
+    skip: !Platform.isWindows,
+  );
+
   test('manual attachment forwards installed runtime paths without requiring legacy path fields', () async {
     controller.course = {'material_id': 'selected', 'reading_only': false};
     controller.runtimePaths = {

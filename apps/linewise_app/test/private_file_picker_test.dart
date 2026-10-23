@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/queue_transport.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 import 'package:linewise_app/src/pages/import_page.dart';
 import 'package:linewise_app/src/shell/nav_model.dart';
@@ -80,15 +81,17 @@ class _UnusedApi implements WorkspaceApi {
 }
 
 class _ImportSubmissionWorkspace extends WorkspaceController {
-  _ImportSubmissionWorkspace(Directory directory)
-    : super(
-        api: _UnusedApi(),
-        root: directory,
-        outbox: RequestOutbox(
-          Directory('${directory.path}/outbox'),
-          newId: () => 'unused',
-        ),
-      ) {
+  _ImportSubmissionWorkspace(
+    Directory directory, {
+    super.queueProcessing = false,
+  }) : super(
+         api: _UnusedApi(),
+         root: directory,
+         outbox: RequestOutbox(
+           Directory('${directory.path}/outbox'),
+           newId: () => 'unused',
+         ),
+       ) {
     ready = true;
   }
   final submissions = <Map<String, dynamic>>[];
@@ -100,6 +103,7 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String language, {
     String? audioPath,
     String? displayName,
+    String? textProcessing,
   }) async {
     submissions.add({
       'route': 'subtitle',
@@ -107,6 +111,7 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
       'language': language,
       'audio_path': audioPath,
       'display_name': displayName,
+      'text_processing': ?textProcessing,
     });
     await pendingSubmission?.future;
   }
@@ -138,16 +143,18 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
 
 Future<void> _reveal(WidgetTester tester, Finder target) async {
   if (target.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      target,
-      160,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('workspace-scroll')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('workspace-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(target, 160, scrollable: scrollable);
+    }
   }
   await tester.ensureVisible(target);
   await tester.pump();
@@ -469,6 +476,113 @@ void main() {
           debugDefaultTargetPlatformOverride = null;
         }
       },
+    );
+  }
+
+  for (final documentOnly in [false, true]) {
+    testWidgets(
+      'Windows TXT ${documentOnly ? 'document-only' : 'paired-media'} choice is explicit and stays local when changing language',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        workspace.dispose();
+        final controller = _ImportSubmissionWorkspace(
+          root,
+          queueProcessing: true,
+        );
+        controller.preferences['windows_gpu_offline_v1'] = true;
+        workspace = controller;
+        final nav = ShellNav();
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: controller,
+                  child: ImportPage(nav: nav),
+                ),
+              ),
+            ),
+          );
+          if (documentOnly) {
+            await _reveal(
+              tester,
+              find.byKey(const ValueKey('document-only-import')),
+            );
+            await tester.tap(find.text('仅导入字幕或文稿'));
+            await tester.pumpAndSettle();
+          } else {
+            picker.selected = _SelectedFile('lesson.wav', [1, 2, 3]);
+            await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+          }
+          picker.selected = _SelectedFile('lesson.txt', [72, 105, 46]);
+          await _choose(
+            tester,
+            documentOnly ? 'choose-document-only' : 'choose-subtitle',
+            documentOnly ? '仅文稿已选择：lesson.txt' : '已选择字幕或文稿：lesson.txt',
+          );
+          final mode = find.byKey(
+            ValueKey(
+              documentOnly
+                  ? 'document-text-processing'
+                  : 'course-text-processing',
+            ),
+          );
+          await _reveal(tester, mode);
+          expect(
+            tester.widget<DropdownButtonFormField<String>>(mode).initialValue,
+            'configured',
+          );
+          expect(controller.submissions, isEmpty);
+          tester.widget<DropdownButtonFormField<String>>(mode).onChanged!(
+            offlineEnglishTextProcessing,
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('否则保存为阅读稿'), findsOneWidget);
+          expect(controller.submissions, isEmpty);
+
+          final language = find.byKey(const ValueKey('import-language'));
+          await _reveal(tester, language);
+          tester.widget<DropdownButtonFormField<String>>(language).onChanged!(
+            'zh',
+          );
+          await tester.pumpAndSettle();
+          final submit = find.byKey(
+            ValueKey(documentOnly ? 'submit-document-only' : 'start-course'),
+          );
+          await _reveal(tester, submit);
+          expect(tester.widget<ButtonStyleButton>(submit).onPressed, isNull);
+          expect(find.text('本地文稿划句仅支持英语，请切换原文语言或处理方式。'), findsOneWidget);
+          expect(controller.submissions, isEmpty);
+
+          await _reveal(tester, language);
+          tester.widget<DropdownButtonFormField<String>>(language).onChanged!(
+            'en',
+          );
+          await tester.pumpAndSettle();
+          await _reveal(tester, submit);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          final sent = controller.submissions.single;
+          expect(sent['text_processing'], offlineEnglishTextProcessing);
+          expect(sent['language'], 'en');
+          expect(sent['path'], endsWith('-lesson.txt'));
+          expect(
+            sent['audio_path'],
+            documentOnly ? isNull : endsWith('-lesson.wav'),
+          );
+          expect(nav.current, ShellPageId.progress);
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+      skip: !Platform.isWindows,
     );
   }
 

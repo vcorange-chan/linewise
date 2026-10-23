@@ -741,8 +741,18 @@ class WorkspaceController extends ChangeNotifier {
     String language, {
     String? audioPath,
     String? displayName,
+    String? textProcessing,
   }) async {
     await run(() async {
+      final offlineText = textProcessing == offlineEnglishTextProcessing;
+      if (textProcessing != null &&
+          (!offlineText ||
+              !Platform.isWindows ||
+              !queueProcessing ||
+              language != 'en' ||
+              !path.toLowerCase().endsWith('.txt'))) {
+        throw const FormatException('本地英文划句仅支持 Windows 的英语 TXT 队列导入。');
+      }
       final result = await _write(queueProcessing ? 'queue_import' : 'import', {
         'source_path': path,
         'language': language,
@@ -767,10 +777,12 @@ class WorkspaceController extends ChangeNotifier {
         },
         if (path.toLowerCase().endsWith('.txt')) ...{
           'audio_path': audioPath,
-          if ((Platform.isAndroid || Platform.isWindows) &&
-              audioPath != null &&
-              audioPath.isNotEmpty &&
-              localAlignmentModelPath.isNotEmpty)
+          if (offlineText) 'text_processing': offlineEnglishTextProcessing,
+          if (offlineText ||
+              ((Platform.isAndroid || Platform.isWindows) &&
+                  audioPath != null &&
+                  audioPath.isNotEmpty &&
+                  localAlignmentModelPath.isNotEmpty))
             'native_alignment_config': {
               'model_path': localAlignmentModelPath,
               'job_root': '${root.path}/alignment',
