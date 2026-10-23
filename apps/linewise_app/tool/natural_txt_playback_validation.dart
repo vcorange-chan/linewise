@@ -1,6 +1,6 @@
 /// Private real Windows Shell/FFI/MediaKit acceptance; no course creation.
 /// Runtime environment (or --dart-define): LINEWISE_NATURAL_TXT_
-/// {ROOT,DATABASE,DLL,PHASE}. PHASE is first or reopen, in distinct OS processes.
+/// {ROOT,DATABASE,DLL,PHASE}. PHASE is first, reopen, or the separate listen UI.
 /// The caller prepares a consistent database copy in ROOT before the first run.
 /// Media can remain at the explicit, read-only fixture paths saved in that copy.
 /// This tool checks software transport/state, not audible boundaries or word timing.
@@ -252,10 +252,16 @@ Future<void> _picture(GlobalKey root, File file) async {
 
 /// Audits the actual shared requests; rejects all import/inference/service checks.
 class _PlaybackApi extends NativeWorkspaceApi {
-  _PlaybackApi(this.database, this.audit, this.report);
+  _PlaybackApi(
+    this.database,
+    this.audit,
+    this.report, {
+    this.listening = false,
+  });
   final File database;
   final File audit;
   final Map<String, dynamic> report;
+  final bool listening;
   bool nativeClosed = false;
   int _sequence = 0;
   Future<void> _auditIo = Future.value();
@@ -329,16 +335,29 @@ class _PlaybackApi extends NativeWorkspaceApi {
         playback['material_id'] == _courseId &&
             intent is Map &&
             intent.length == 1 &&
-            const {
-              'snapshot',
-              'select',
-              'play',
-              'pause',
-              'mode',
-              'clock',
-              'ended',
-            }.contains(intent.keys.single),
+            (const {
+                  'snapshot',
+                  'select',
+                  'play',
+                  'pause',
+                  'mode',
+                  'clock',
+                  'ended',
+                }.contains(intent.keys.single) ||
+                listening &&
+                    const {
+                      'previous_sentence',
+                      'next_sentence',
+                      'rate',
+                      'loop',
+                    }.contains(intent.keys.single)),
         'Only this derived course and existing playback intents are permitted',
+      );
+    }
+    if (command['course'] case final Map course when listening) {
+      _check(
+        {_courseId, _readingId}.contains(course['material_id']),
+        'Listening may open only this saved course and its full original',
       );
     }
     record({'operation': 'query', 'command': command});
@@ -546,6 +565,217 @@ Map<String, dynamic> _courseProjection(WorkspaceController controller) => {
   ],
 };
 
+class _ListeningExitObserver extends WidgetsBindingObserver {
+  _ListeningExitObserver(this.onExit);
+  final Future<AppExitResponse> Function() onExit;
+
+  @override
+  Future<AppExitResponse> didRequestAppExit() => onExit();
+}
+
+/// Interactive inspection of the saved result. There is no test loop or timer.
+Future<void> _runListening(Directory root, File database, File dll) async {
+  _check(
+    _path(root.path).split('/').last.startsWith('natural-txt-listen-'),
+    'Listen uses its own natural-txt-listen-* private root',
+  );
+  final sessionFile = File('${root.path}/listening-session.json');
+  _check(!await sessionFile.exists(), 'Use a fresh private listening root');
+  final outboxDirectory = Directory('${root.path}/outbox');
+  _check(
+    !await outboxDirectory.exists() || await outboxDirectory.list().isEmpty,
+    'Listening must not replay another session outbox',
+  );
+  final errors = <String>[];
+  final report = <String, dynamic>{
+    'schema_version': 1,
+    'mode': 'listen',
+    'state': 'opening',
+    'pid': pid,
+    'started_utc': DateTime.now().toUtc().toIso8601String(),
+    'root': root.path,
+    'database': database.path,
+    'dll': dll.path,
+    'dll_sha256': (await sha256.bind(dll.openRead()).first).toString(),
+    'course_id': _courseId,
+    'reading_id': _readingId,
+    'human_listening_performed': false,
+    'human_listening_outcome': 'not_recorded',
+    'word_timing_acceptance_performed': false,
+    'model_inference_performed': false,
+    'external_requests': 0,
+    'external_request_basis': 'Empty credentials/routes and playback/query allowlist; not network capture',
+    'allowed_private_writes': 'save_playback only',
+    'automatic_play_requested': false,
+    'automatic_acceptance': false,
+    'os_exit_must_be_observed_by_parent': true,
+    'errors': errors,
+  };
+  Future<void> io = Future.value();
+  Future<void> save() {
+    final body = jsonEncode(report);
+    final next = io.then((_) async {
+      final temporary = File('${sessionFile.path}.part');
+      await temporary.writeAsString(body, flush: true);
+      await temporary.rename(sessionFile.path);
+    });
+    io = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return next;
+  }
+
+  await save();
+  final oldError = FlutterError.onError;
+  void liveError(String origin, Object error) {
+    errors.add('$origin: $error');
+    report['last_error_utc'] = DateTime.now().toUtc().toIso8601String();
+    unawaited(save().catchError((Object error) => debugPrint('$error')));
+  }
+
+  FlutterError.onError = (details) {
+    liveError('Flutter', details.exceptionAsString());
+    FlutterError.presentError(details);
+  };
+  WorkspaceController? workspace;
+  var mounted = false;
+  try {
+    await RustLib.init(externalLibrary: ExternalLibrary.open(dll.path));
+    late WorkspaceController controller;
+    final api = _PlaybackApi(
+      database,
+      File('${root.path}/listening-requests.jsonl'),
+      report,
+      listening: true,
+    );
+    final device = MediaKitDevice(
+      onEvent: (event) => controller.playbackEvent(event),
+      onInvalidate: () => controller.invalidateDevicePlayback(),
+      onError: (error) {
+        liveError('MediaKit', error);
+        controller.playbackFailure(error);
+      },
+      onTrace: (line) =>
+          api.record({'operation': 'native_trace', 'line': line}),
+    );
+    controller = WorkspaceController(
+      api: api,
+      root: root,
+      outbox: RequestOutbox(outboxDirectory, newId: const Uuid().v7),
+      device: device,
+      queueProcessing: true,
+      loadSecrets: () async => <String, String>{},
+      saveSecrets: (_) async => throw StateError('No credential changes'),
+    );
+    workspace = controller;
+    final nav = ShellNav()..selectRoot(ShellPageId.courses);
+    final capture = GlobalKey();
+    runApp(
+      RepaintBoundary(
+        key: capture,
+        child: MaterialApp(
+          title: 'Linewise 私有试听',
+          theme: ShellTheme.dark(),
+          home: ShellPage(workspaceFactory: () async => controller, nav: nav),
+        ),
+      ),
+    );
+    mounted = true;
+    await frame();
+    final observer = _ListeningExitObserver(() async {
+      try {
+        // This awaits the complete, idempotent workspace close, after the
+        // Shell's existing observer participates in the actual close request.
+        await controller.close();
+        await api.flushAudit();
+        report['workspace_close'] = 'completed';
+        report['native_close_completed'] = api.nativeClosed;
+        report['state'] = 'closed';
+        report['closed_utc'] = DateTime.now().toUtc().toIso8601String();
+        report['close_origin'] = 'actual_framework_app_exit_request';
+        await save();
+        FlutterError.onError = oldError;
+        return AppExitResponse.exit;
+      } catch (error, stack) {
+        errors.add('Close: $error\n$stack');
+        report['state'] = 'close_failed';
+        await save();
+        return AppExitResponse.cancel;
+      }
+    });
+    WidgetsBinding.instance.addObserver(observer);
+    await controller.start();
+    await controller.refresh();
+    if (controller.closing) return;
+    _check(
+      controller.ready && controller.serviceSettingsLoaded,
+      'Private listening Shell did not become ready',
+    );
+    _check(
+      controller.queueDepth == 0 &&
+          controller.processingJobs.every((job) => job['state'] == 'completed'),
+      'Listening copy must contain no unfinished processing',
+    );
+    await controller.openCourse(_courseId);
+    _check(
+      controller.materialId == _courseId &&
+          !controller.readingOnly &&
+          controller.sentences.length == 4,
+      'Listening course must be the saved four-unit result',
+    );
+    await controller.playbackIntent({'pause': <String, dynamic>{}});
+    await controller.playbackIntent({
+      'mode': {'mode': 'intensive'},
+    });
+    await controller.playbackIntent({
+      'select': {'sentence_id': controller.sentences.first['sentence_id']},
+    });
+    _check(
+      controller.playback?['playing'] == false &&
+          controller.playback?['mode'] == 'intensive',
+      'Listening preparation must remain paused',
+    );
+    nav.selectRoot(ShellPageId.study);
+    await frame();
+    // These are existing UI presentation callbacks, never a Play action.
+    final hide = _find(
+      capture,
+      (widget) =>
+          widget is TextButton &&
+          widget.child is Text &&
+          (widget.child as Text).data == '隐藏文稿',
+    );
+    final hideButton = hide?.widget as TextButton?;
+    if (hideButton?.onPressed != null) {
+      hideButton!.onPressed!();
+      await frame();
+    }
+    report['transcript_hidden'] = hideButton?.onPressed != null;
+    report['transcript_hint'] = hideButton?.onPressed != null
+        ? 'Hidden through the existing Study text toggle'
+        : 'The local Study toggle is not built in this viewport; use 隐藏文稿 before listening';
+    report['sentence_menu_text'] = 'Existing Study default off; unchanged';
+    report['course_projection'] = _courseProjection(controller);
+    report['initial_playback'] = await _sample(device, controller);
+    if (controller.closing) return;
+    report['state'] = 'ready';
+    report['ready_utc'] = DateTime.now().toUtc().toIso8601String();
+    await api.flushAudit();
+    await save();
+    // Return to Flutter's ordinary event loop. No watchdog, automatic actions,
+    // programmatic app-exit request or human-success assertion follows.
+  } catch (error, stack) {
+    if (workspace?.closing == true) return;
+    errors.add('Opening: $error\n$stack');
+    report['state'] = 'opening_failed';
+    await save();
+    if (mounted) {
+      workspace?.playbackFailure(error);
+    } else {
+      FlutterError.onError = oldError;
+      exit(2);
+    }
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _check(Platform.isWindows, 'This is the Windows natural TXT V2 proof only');
@@ -567,7 +797,14 @@ Future<void> main() async {
     'No copied settings',
   );
   final phase = _option('PHASE');
-  _check({'first', 'reopen'}.contains(phase), 'PHASE must be first or reopen');
+  _check(
+    {'first', 'reopen', 'listen'}.contains(phase),
+    'PHASE must be first, reopen or listen',
+  );
+  if (phase == 'listen') {
+    await _runListening(root, database, dll);
+    return;
+  }
   final proofFile = File('${root.path}/proof.json');
   final proof = await proofFile.exists()
       ? Map<String, dynamic>.from(

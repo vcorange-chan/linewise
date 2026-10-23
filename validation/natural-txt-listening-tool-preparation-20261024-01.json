@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "batch": "private-natural-txt-listening-mode-preparation",
+  "base_commit": "13317e532898ed20a6f12aa429e45a3a5d40014a",
+  "scope": "Development tool only; no lib/main/app/platform changes",
+  "tool": "apps/linewise_app/tool/natural_txt_playback_validation.dart",
+  "tool_sha256": "103eb0c9391b4938c11937b1705978e076cb55545ab3ffcca4ca96bc21da7123",
+  "protocol": {
+    "phase": "LINEWISE_NATURAL_TXT_PHASE=listen",
+    "root": "Explicit existing target/natural-txt-listen-* private directory, fresh report/outbox for one session",
+    "database": "LINEWISE_NATURAL_TXT_DATABASE points to caller-prepared SQLite backup inside ROOT",
+    "dll": "LINEWISE_NATURAL_TXT_DLL is the parent fixed native DLL absolute path",
+    "provided_smoke_root": "D:/Projects/Linewise-integration-20261020/target/natural-txt-listen-20261024-01",
+    "provided_user_root": "D:/Projects/Linewise-integration-20261020/target/natural-txt-listen-20261024-02",
+    "entrypoint": "tool/natural_txt_playback_validation.dart",
+    "outputs": [
+      "listening-session.json",
+      "listening-requests.jsonl"
+    ],
+    "states": [
+      "opening",
+      "ready",
+      "closed",
+      "opening_failed",
+      "close_failed"
+    ],
+    "normal_close": "Existing real Shell app-exit observer still participates; tool observer awaits the complete idempotent WorkspaceController.close(), flushes audit, then persists closed. Native close hook alone does not mark workspace closed. Parent verifies actual OS exit separately."
+  },
+  "preparation": {
+    "source": "Already saved fixed course and full-original reading; no import or model call",
+    "initial_view": "Real Shell with single shared controller/MediaKit; shared openCourse, Pause, Mode intensive, Select first playback unit; no Play action",
+    "text": "Invoke existing Study hidden-transcript toggle if built; otherwise record transcript_hidden=false and explicit manual hint. Sentence menu text remains existing default off.",
+    "acceptance": "No automatic clicking/playback sequence, watchdog, programmatic exit or passed result. Return to normal Flutter event loop for the user."
+  },
+  "reuse": {
+    "same_PlaybackApi": true,
+    "listen_only_additional_intents": [
+      "previous_sentence",
+      "next_sentence",
+      "rate",
+      "loop"
+    ],
+    "all_playback_rules": "Existing Rust intents only",
+    "course_query_scope": "Only fixed derived course and its full-original reading",
+    "writes": "save_playback only, fixed course in private backup",
+    "services": "Empty routes/profiles and credentials; rejects copied settings",
+    "first_and_reopen": "Existing path remains behind separate phase branch; optional listening flag defaults false; original allowlist/automatic flow unchanged"
+  },
+  "human_evidence": {
+    "human_listening_performed": false,
+    "human_listening_outcome": "not_recorded",
+    "automatic_acceptance": false,
+    "word_timing_acceptance_performed": false,
+    "meaning": "ready/closed describe session lifecycle only; user feedback must be recorded separately"
+  },
+  "checks": [
+    {
+      "receipt": "target/natural-txt-listening-tool-20261024-01/analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 2,
+        "started_utc": "2026-10-23T18:25:29.3365933Z",
+        "ended_utc": "2026-10-23T18:25:34.7579405Z",
+        "source_sha256_before": "b4b35e6c56c9840a34637e13ad6cb7c54e970d0ebcd128c37955ffc11f356def",
+        "source_sha256_after": "b4b35e6c56c9840a34637e13ad6cb7c54e970d0ebcd128c37955ffc11f356def"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-listening-tool-20261024-02/format.execution.json",
+      "execution": {
+        "command": "dart format tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T18:26:27.366004Z",
+        "ended_utc": "2026-10-23T18:26:29.0772251Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-listening-tool-20261024-02/analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T18:26:29.1296885Z",
+        "ended_utc": "2026-10-23T18:26:33.021346Z",
+        "source_sha256_before": "103eb0c9391b4938c11937b1705978e076cb55545ab3ffcca4ca96bc21da7123",
+        "source_sha256_after": "103eb0c9391b4938c11937b1705978e076cb55545ab3ffcca4ca96bc21da7123"
+      }
+    }
+  ],
+  "first_failure": {
+    "exit_code": 2,
+    "cause": "New if-case expression incorrectly matched a bool against Map",
+    "fix": "Use the existing Dart if-case when listening guard",
+    "preserved": "target/natural-txt-listening-tool-20261024-01"
+  },
+  "not_executed": [
+    "SDK/AOT/native build",
+    "Actual Windows opening/WM_CLOSE smoke",
+    "Human listening",
+    "Inference or cloud request",
+    "Formal database or published b619 install/change",
+    "Other frontend tests"
+  ],
+  "next": "Parent fixes this SHA, builds private Windows AOT, opens smoke root01 without Play, sends actual CloseMainWindow, checks state ready->closed, errors/nativeClose/workspaceClose/audit and OS exit0. User root02 remains unopened until human listening is last."
+}
