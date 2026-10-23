@@ -3,6 +3,7 @@
 pub mod audio_import;
 pub mod cancellation;
 pub mod contract;
+pub mod course_deletion;
 pub mod executor;
 pub mod file_commands;
 mod grouping;

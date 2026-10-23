@@ -1,0 +1,82 @@
+{
+  "scope": "Shared App/runtime course deletion with real private SQLite and permanent receipt replay",
+  "schema": 22,
+  "schema_changed": false,
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 30,
+  "breakdown": {
+    "new_course_deletion": 3,
+    "existing_processing_api": 8,
+    "existing_processing_runtime": 18,
+    "existing_locked_file_cleanup": 1
+  },
+  "strict": [
+    "App all-targets",
+    "Bootstrap production factory-sqlite,factory-http,factory-native-ctc all-targets",
+    "Headless all-targets"
+  ],
+  "evidence": "target/course-deletion-integration-20261024-01/",
+  "first_failures": [],
+  "facts": [
+    "One shared App removal rule is reachable from Workspace and processing transports; public input accepts no retention policy or file paths",
+    "Permanent old deletion replay preserves same-ID independently reimported course and its new playback generation",
+    "Cached playback is invalidated only on a fresh committed deletion; failed busy deletion preserves session",
+    "Runtime operation does not wait for long App lock; short admission guard released before filesystem cleanup",
+    "Typed Prepare target blocks removal until terminal; no service configuration or external request required",
+    "Existing exact ownership cleanup reused; unknown external media retained explicitly"
+  ],
+  "not_claimed": [
+    "Flutter GUI acceptance",
+    "Actual MediaKit release or device sound",
+    "New models or API calls",
+    "New SDK package or installation",
+    "Formal user database changes",
+    "Hosted server implementation"
+  ],
+  "source_hashes": [
+    {
+      "path": "crates/linewise-app/src/course_deletion.rs",
+      "sha256": "001d6fd4c83a7b2fc190e3e08c83579b7a6bd019a024d5bab046eb50c0f1370c"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "sha256": "b3581db0ad35d63cd3900e320ea1f2c4be29671214f97e7c37b2d0c8fac58cee"
+    },
+    {
+      "path": "crates/linewise-app/src/playback.rs",
+      "sha256": "60a009374b9bda4aba5d604a4bd45a46a11c8c718d9a8d4b0523833ad04dfcce"
+    },
+    {
+      "path": "crates/linewise-app/src/workspace.rs",
+      "sha256": "d2a41a69c93fa29cd052ed0849341969e06182877326c20a9164b282e67c402f"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/course_deletion.rs",
+      "sha256": "7f2770a89b91d784650f4ac5d163d8f6d89502ab28a54c3cbef1d9adea19bf6b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "6cafa8c348fc880b018d3d9a88b5c2bf3142ab4a4f12f9b8e77164d0896ad93b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "sha256": "3a0e7b077121795d49e31363c73c23ebc6b226731ebbb450941e181d0da8a6d7"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "sha256": "fa590ab99b2bc3ad2c726fb3999afbf75eca6f730d053a78c5044994ebb63a9b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "sha256": "6df4f32a949dde1a18875254bf7e20910d81e94f586459809f8dc57c28b69bad"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/task_deletion.rs",
+      "sha256": "7daccbd59d599861988df38c6923ec0c206ad6b09411c8b8c7024e74cbd19cd2"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/course_deletion.rs",
+      "sha256": "d53f3f7973beb61a9d3b0d4b4bc8802c50ee94f583462fe1585623ae35fb9a32"
+    }
+  ]
+}

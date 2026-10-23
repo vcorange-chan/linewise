@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 enum QueueCommand {
+    #[serde(rename = "remove_course")]
+    RemoveCourse(linewise_core::course_deletion::RemoveMyCourseRequest),
     #[serde(rename = "queue_submit")]
     Submit {
         command: Box<ProcessingCommand>,
@@ -116,15 +118,16 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
 pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, String> {
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|_| "invalid workspace command")?;
-    let queue = value
-        .as_object()
-        .is_some_and(|map| map.keys().any(|key| key.starts_with("queue_")));
+    let queue = value.as_object().is_some_and(|map| {
+        map.keys().any(|key| key.starts_with("queue_")) || map.contains_key("remove_course")
+    });
     if !queue {
         return Ok(None);
     }
     let request: QueueCommand =
         serde_json::from_value(value).map_err(|_| "invalid processing queue command")?;
     let result = match request {
+        QueueCommand::RemoveCourse(request) => serde_json::to_value(handle.remove_course(request)?),
         QueueCommand::Submit {
             command,
             now_ms,

@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 课程删除App/Runtime接线通过30项，仍63/65。** Workspace与processing共用App删除规则；永久旧收条重放保护同ID重导课程和新播放代次，事务失败不动播放。Runtime不等长App锁，短受理锁在文件清理前释放；typed Prepare关联任务须先终态。新3/既有API8/runtime18/Windows锁文件清理1共30唯一案例及App/生产Bootstrap/Headless三组strict首轮0；不新增schema，正式库不动。GUI新删除与旧重试区分另批补验，未实际MediaKit/包/安装/模型/API。见validation/course-removal-app-runtime-20261024-01.json。
+
 - **2026-10-24 课程删除core/SQLite基础通过119项，仍63/65。复用既有永久收条/UUID registry/精确清理清单，无schema升级；事务删除目标课程、同ID阅读稿、句子/译文分析/学习复习错词书签及关系边，保独立派生课程/共享缓存。相关任务须终态CAS和退出证明，旧制课/学习/播放/pub UUID精确退休；删除请求重放先读旧收条，不能删除新请求重导的课程，退休名单同收条返回。外部或归属不明媒体明确保留计数。core2/完整storage117及两包strict首轮全0；App/Runtime/GUI接线和包验收尚待，不宣告完整功能完成。见validation/course-removal-storage-20261024-01.json。**
 
 - **2026-10-24 独立课程入口完成，固定基线仍63/65。新增课程一级页，复用原library/open/rename，课程与阅读稿分组，任务删除后仍能直接打开课程；导入页复用同组件。新键7、旧1–6及编辑保护不变，320px长名通过；并修命令面板同帧输入/回车或箭头使用旧matches而跳错页的真实时序缺陷。11唯一案例/7文件严格分析和格式通过；滚动焦点/箭头宿主等夹具首败及真实palette修复分别留痕。课程真正删除开始后端接线，未加未实现按钮；未SDK包/安装/商业账号或训练。见validation/course-library-ui-20261024-01.json。**

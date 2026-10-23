@@ -183,6 +183,9 @@ impl ProcessingCommand {
         }
         self.audio_identity(text_identity)
     }
+    pub(crate) fn for_job(job: &ProcessingJob) -> Result<Self, String> {
+        Ok(Self::decode(job)?.command)
+    }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
         let payload: Payload =

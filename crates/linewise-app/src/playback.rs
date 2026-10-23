@@ -27,6 +27,27 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
+    pub(crate) fn commit_course_removal(
+        &self,
+        material_id: &str,
+        commit: impl FnOnce() -> Result<linewise_core::course_deletion::CourseRemovalOutcome, AppError>,
+    ) -> Result<linewise_core::course_deletion::CourseRemovalOutcome, AppError> {
+        // The established lock order is playback session, then storage. No
+        // asynchronous or native call runs while this short guard is held.
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        let result = commit()?;
+        if !result.replayed {
+            if let Some(session) = sessions.get_mut(material_id) {
+                session.invalidated = true;
+                session.state.playing = false;
+                session.generation = next_generation();
+            }
+        }
+        Ok(result)
+    }
     pub fn command_if_cached(
         &self,
         material_id: &str,

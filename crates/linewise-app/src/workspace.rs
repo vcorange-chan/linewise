@@ -113,6 +113,7 @@ pub enum WorkspaceCommand {
         intent: crate::playback::PlaybackIntent,
     },
     Library {},
+    RemoveCourse(linewise_core::course_deletion::RemoveMyCourseRequest),
     RenameCourse {
         material_id: String,
         display_name: String,
@@ -596,6 +597,9 @@ impl App {
                 display_name,
             } => serde_json::to_value(self.rename_course(&material_id, &display_name)?),
             WorkspaceCommand::Library {} => serde_json::to_value(self.library()?),
+            WorkspaceCommand::RemoveCourse(request) => {
+                serde_json::to_value(self.remove_my_course(request)?)
+            }
             WorkspaceCommand::Course { material_id } => {
                 serde_json::to_value(self.course(&material_id)?)
             }

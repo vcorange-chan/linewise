@@ -692,6 +692,33 @@ impl ProcessingHandle {
             request,
         )
     }
+    pub fn remove_course(
+        &self,
+        request: linewise_core::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<linewise_app::course_deletion::CourseRemovalView, String> {
+        let outcome = {
+            // Snapshot typed targets and commit while new admissions are fenced;
+            // neither the long-running App mutex nor platform IO is awaited here.
+            let mut control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+            let result = crate::course_deletion::commit(
+                self.shared.materials.as_ref(),
+                self.shared.repo.as_ref(),
+                &self.shared.playback,
+                request,
+            )?;
+            notify(&self.shared, &mut control);
+            result
+        };
+        Ok(crate::course_deletion::finish_cleanup(
+            self.shared.repo.as_ref(),
+            outcome,
+        ))
+    }
     pub fn create_alignment_course(
         &self,
         request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,

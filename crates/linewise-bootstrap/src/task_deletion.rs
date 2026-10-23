@@ -27,7 +27,10 @@ pub fn delete(
     Ok(cleanup_plan(repo, plan))
 }
 
-fn cleanup_plan(repo: &dyn ProcessingQueueRepo, plan: JobPurgePlan) -> TaskDeletionReport {
+pub(crate) fn cleanup_plan(
+    repo: &dyn ProcessingQueueRepo,
+    plan: JobPurgePlan,
+) -> TaskDeletionReport {
     let mut report = TaskDeletionReport {
         request_id: plan.request_id.clone(),
         deleted: true,
