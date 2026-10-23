@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "fixed_windows_continuity_candidate_built_and_packaged_database_copy_checked_not_installed_or_published",
+  "source_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+  "build": {
+    "schema_version": 1,
+    "started": "2026-10-23T08:48:16.6095160+00:00",
+    "ended": "2026-10-23T08:57:07.1520919+00:00",
+    "elapsed_seconds": 530.5442893,
+    "actual_exit": 0,
+    "error": null,
+    "target": "Windows",
+    "source_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+    "expected_source": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+    "checks": "ADR13 local degradation and completion notice checks passed before this standard build; mandatory package guards retained",
+    "model_inference": false,
+    "external_model_api_requests": 0,
+    "installation_changed": false,
+    "formal_user_data_opened": false,
+    "compiler_jobs": 1,
+    "native_worker_sha256_before": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "native_worker_sha256_after": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "cuda_worker_cache": "Existing fixed sm89 build reused, no intentional cold rebuild or model execution"
+  },
+  "artifacts": [
+    {
+      "path": "target/geek-release/Linewise-geek-windows-x64-7acaac6f.zip",
+      "bytes": 593037362,
+      "sha256": "e8f4d17acbd1db578b7bc63517a2c2d818baa02a7da31afe8fd09cdb86019e68"
+    },
+    {
+      "path": "target/geek-release/Linewise-geek-windows-x64-7acaac6f-setup.exe",
+      "bytes": 559761603,
+      "sha256": "ba724b08ccee5992b39c105e6a39e6f63c977ce3dc45f6adb7c64b31acaf54bc"
+    }
+  ],
+  "manifest": "target/geek-release/manifest-7acaac6f-Windows.json",
+  "included_changes": [
+    "Shared ASR word-evidence degradation, ElevenLabs anchored coarse cues and per-sentence translation fallback from prior5a0354a7 candidate.",
+    "Uncertain grouping seams retain affected coarse blocks and original evidence; uncertain TXT seams retain complete reading drafts.",
+    "Optional processed-audio manufacturing failure atomically selects original text/audio with compatible translations; final prepare receipt rereads durable result.",
+    "Completed jobs show current-course partial-processing notice; single-job Get does not read unrelated failure records.",
+    "Existing SQLite3.51.3, local logs, actual stage display, model guidance and saved-check red messages retained."
+  ],
+  "source_check_receipts": [
+    "validation/shared-asr-word-evidence-20261023-01.json",
+    "validation/translation-fallback-20261023-01.json",
+    "validation/seam-degradation-20261023-01.json",
+    "validation/course-continuity-fallback-notice-20261023-01.json"
+  ],
+  "package_privacy": {
+    "entry_count": 84,
+    "private_user_data_entries": 0,
+    "scope": "Inspect ZIP entry names, not user data",
+    "actual_exit": 0
+  },
+  "actual_packaged_components": {
+    "ffi_sha256": "a4473a3d64117aed0e3ed96ce8a68f8eec5e22b66beb32dfe7375b76e8fd0213",
+    "native_worker_entry": "linewise-whisper-worker.exe",
+    "native_worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "native_worker_cache_reused_byte_for_byte": true,
+    "sqlite_writer_version": "3.51.3"
+  },
+  "packaged_database_copy_check": {
+    "actual_exit": 0,
+    "test_passed": 1,
+    "test_failed": 0,
+    "source_snapshot_sha256": "f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8",
+    "source_byte_for_byte_unchanged": true,
+    "materials": 2,
+    "sentences": 3,
+    "retained_jobs": 11,
+    "visible_jobs": 1,
+    "raw_responses": 20,
+    "checkpoints": 62,
+    "unique_learning_writes": 8,
+    "replays_after_connection_reopen": 8,
+    "close_calls_confirmed": [
+      {
+        "phase": "first",
+        "completed": true
+      },
+      {
+        "phase": "reopened",
+        "completed": true
+      }
+    ],
+    "private_schema_after_migration": 20,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "execution": "target/packaged-database-7acaac6f-20261023-01/execution.json",
+    "private_proof": "target/packaged-database-7acaac6f-20261023-01/cases/snapshot-ad3665ac/proof.private.json",
+    "integrity_execution": "target/packaged-database-7acaac6f-20261023-01/post-integrity-execution.json"
+  },
+  "boundaries": {
+    "formal_user_database_opened_or_migrated": false,
+    "installation_changed": false,
+    "published_release_changed": false,
+    "new_real_course_or_original_job11_resume": false,
+    "gui_os_restart_or_human_listening": false,
+    "model_inference_runs": 0,
+    "external_service_requests": 0,
+    "android_package_built_this_batch": false
+  },
+  "remaining": [
+    "Full original cloud job resume/course completion still needs runtime acceptance; saved raw parser replay is not that evidence.",
+    "Five native offline acceptance items remain; GPU experiments deferred by current course-failure priority.",
+    "No claim that every possible failure path degrades successfully; invalid basic input and original-evidence/storage failures remain explicit."
+  ],
+  "progress": "60/65 unchanged; published cloud baseline59/65 unchanged"
+}

@@ -2,6 +2,8 @@
 
 ## Priority correction: actual user database healthy, GPU deferred
 
+- NEWEST fixed candidate7acaac6f Windows ZIP/setup built0 and actual packaged DLL/database-copy check1/0, integrity ok/FK0, source unchanged. Includes all three ADR13 follow-ups: seam coarse blocks, atomic original-media fallback and completion notices/Get isolation. See validation/windows-course-continuity-package-20261023-02.json. Prior5a0354a7 artifacts retained. No install/push/Android/model/API/formal-data operation. Original job11 full resume remains unverified;60/65 unchanged.
+
 - Newest fixed candidate:5a0354a7 ZIP/setup built0, packaged DLL/database-copy check1/0 and integrity ok/FK0; SQLite writer3.51.3, original snapshot unchanged. Includes shared ASR timing and sentence translation fallback. Receipt validation/windows-course-continuity-package-20261023-01.json. Not installed/published; no Android rebuild, model or real API run. Do not mistake saved-response parsing for original job11 full resume. Current code after this source is receipt/document changes only.
 
 - The earlier damaged79-page main/930-page WAL snapshot is a Codex-visible view, not proof of real user data loss. Explorer desktop FindWindowSW broker produced the actual Roaming database:5,091,328B/1243pages/schema19, SHA f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8. Stable snapshot integrity_check=ok/FK0;2materials/3sentences/11jobs/20raw responses remain. Do not clear it or restore the incomplete recover candidate.
