@@ -146,6 +146,7 @@ fn fixture(fail_clean_translation: bool) -> Fixture {
     let spec = CoursePreparationSpec {
         target_language: "zh-CN".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        batch_review: None,
     };
     let mut plan =
         CourseBatchPlan::new(content_hash(b"original"), provider.identity().into(), 12000).unwrap();

@@ -241,6 +241,7 @@ fn fixture(cancel: bool, resume: bool, degrade: bool) {
     let mut app = App::new(clone_stores(&stores), text.clone());
     let key = "019a0000-0000-7000-8000-000000007821";
     let prep = CoursePreparationSpec {
+        batch_review: None,
         target_language: "zh".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
     };

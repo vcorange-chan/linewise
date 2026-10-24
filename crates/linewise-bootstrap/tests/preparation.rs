@@ -119,6 +119,7 @@ fn semantic_guard_and_translation_share_recorded_driver_and_survive_replay() {
                 provider: provider.clone(),
             });
             let request = PrepareCourseRequest {
+                batch_review: None,
                 request_id: "019a0000-0000-7000-8000-000000000010".into(),
                 material_id: "c".into(),
                 target_language: "zh".into(),
@@ -215,6 +216,7 @@ fn production_preparation_rejects_literal_edits_before_semantic_dispatch() {
                 provider: provider.clone(),
             });
             let request = PrepareCourseRequest {
+                batch_review: None,
                 request_id: "019a0000-0000-7000-8000-000000000060".into(),
                 material_id: "literal".into(),
                 target_language: "zh".into(),
@@ -262,6 +264,7 @@ fn deletion() -> serde_json::Value {
 }
 fn request() -> PrepareCourseRequest {
     PrepareCourseRequest {
+        batch_review: None,
         request_id: "019a0000-0000-7000-8000-000000000070".into(),
         material_id: "c".into(),
         target_language: "zh".into(),

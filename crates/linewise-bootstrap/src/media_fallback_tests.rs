@@ -164,6 +164,7 @@ impl Fixture {
     }
     fn request(&self) -> PrepareCourseRequest {
         PrepareCourseRequest {
+            batch_review: None,
             request_id: "019a0000-0000-7000-8000-000000008811".into(),
             material_id: "course".into(),
             target_language: "zh".into(),

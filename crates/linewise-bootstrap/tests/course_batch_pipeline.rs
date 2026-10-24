@@ -1,24 +1,23 @@
 #![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
 use async_trait::async_trait;
-use linewise_app::{App, audio_import::LocalAsrRequest};
+use linewise_app::{audio_import::LocalAsrRequest, App};
 use linewise_bootstrap::{
     assemble, defaults,
     processing_queue::{ProcessingCommand, QueueIngress},
     processing_runtime::{ProcessingHandle, ProcessingRuntime},
     speech::{AudioFileRequest, WhisperConfig},
 };
-use linewise_core::{Subtitle, SubtitleCue, TaskLifecycle, course_batches::CourseBatchPolicy};
+use linewise_core::{course_batches::CourseBatchPolicy, Subtitle, SubtitleCue, TaskLifecycle};
 use linewise_media::{process::ProcessControl, wav};
 use linewise_providers::{
-    ProviderError,
     transport::{ProviderExecutionContext, ProviderFailure, RawProvider},
+    ProviderError,
 };
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        mpsc,
+        mpsc, Arc, Mutex,
     },
     time::{Duration, Instant},
 };
@@ -286,7 +285,8 @@ fn next_asr_overlaps_current_text_and_first_course_is_readable_before_next_asr_f
         .enqueue(original.clone(), 100, &ProcessControl::default())
         .unwrap();
     assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&job.command.payload).unwrap()["course_batch_policy"],
+        serde_json::from_slice::<serde_json::Value>(&job.command.payload).unwrap()
+            ["course_batch_policy"],
         "ten_minute_original_v1"
     );
     asr_read.recv_timeout(Duration::from_secs(15)).unwrap();
@@ -298,13 +298,11 @@ fn next_asr_overlaps_current_text_and_first_course_is_readable_before_next_asr_f
         app.material(&material).unwrap().unwrap()
     });
     assert_eq!(first.sentences.len(), 2);
-    assert!(
-        !first
-            .raw
-            .cues
-            .iter()
-            .any(|cue| cue.text == "Unfinished thought")
-    );
+    assert!(!first
+        .raw
+        .cues
+        .iter()
+        .any(|cue| cue.text == "Unfinished thought"));
     assert!(matches!(
         handle.get(&job.command.request_id).unwrap().unwrap().state,
         TaskLifecycle::Active
@@ -467,7 +465,8 @@ fn old_payload_without_recipe_stays_whole_file_when_adapter_gains_batch_capabili
         .enqueue(next.clone(), 300, &ProcessControl::default())
         .unwrap();
     assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&batched.command.payload).unwrap()["course_batch_policy"],
+        serde_json::from_slice::<serde_json::Value>(&batched.command.payload).unwrap()
+            ["course_batch_policy"],
         "ten_minute_original_v1"
     );
     speech.policy.store(false, Ordering::Release);
@@ -551,6 +550,7 @@ fn chosen_preparation_publishes_translations_before_next_asr_and_replays_without
     let mut original = command(&source, 8305);
     if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
         request.preparation = Some(CoursePreparationSpec {
+            batch_review: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
         });
@@ -690,14 +690,12 @@ fn known_source_duration_is_visible_while_the_first_asr_request_is_waiting() {
     assert_eq!(asr.measurement.completed, 0);
     assert_eq!(asr.measurement.status, StageActivity::Running);
     assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
-    assert!(
-        handle
-            .get(&job.command.request_id)
-            .unwrap()
-            .unwrap()
-            .result
-            .is_none()
-    );
+    assert!(handle
+        .get(&job.command.request_id)
+        .unwrap()
+        .unwrap()
+        .result
+        .is_none());
     release.send(()).unwrap();
     assert_eq!(
         wait(&handle, &job.command.request_id).state,

@@ -257,6 +257,7 @@ fn preparation_uses_the_same_context_guard_without_changing_its_existing_fingerp
             request_id: "019a0000-0000-7000-8000-000000000153".into(),
             material_id: material.material_id,
             target_language: "zh".into(),
+            batch_review: None,
         };
         let course = app.prepare_course(input.clone(), 101).await.unwrap();
         assert!(course.sentences[0].translation.is_none());
@@ -286,6 +287,7 @@ fn optional_unknown_rewrite_completes_original_and_cold_replay_never_resends_it(
             request_id: "019a0000-0000-7000-8000-000000000154".into(),
             material_id: material.material_id,
             target_language: "zh".into(),
+            batch_review: None,
         };
         let course = app.prepare_course(input.clone(), 101).await.unwrap();
         assert_eq!(course.sentences[0].raw_text, "Hello.");

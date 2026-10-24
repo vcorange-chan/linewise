@@ -182,6 +182,7 @@ fn fixture(
         app,
         provider,
         PrepareCourseRequest {
+            batch_review: None,
             request_id: "019a0000-0000-7000-8000-000000009980".into(),
             material_id: "bounded".into(),
             target_language: "zh-CN".into(),

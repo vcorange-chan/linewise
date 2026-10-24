@@ -11,6 +11,12 @@ use serde::{Deserialize, Serialize};
 /// settles a task or changes the immutable request/raw-response identity.
 pub trait StageProgressSink: Send + Sync {
     fn report(&self, measurement: MeasuredStageProgress);
+    /// A low-frequency observation AFTER its business transaction committed.
+    /// Real stores may wait for a short connection lock; this remains diagnostic
+    /// only and never authorizes work or changes business success.
+    fn report_committed(&self, measurement: MeasuredStageProgress) {
+        self.report(measurement);
+    }
     /// Separate diagnostics: a failed display write must not replace a genuine
     /// provider result or prevent original-response persistence.
     fn persistence_failure_count(&self) -> u64 {
@@ -33,16 +39,48 @@ pub enum CourseBatchPolicy {
 pub enum PreparationTranslationRecipe {
     NeighborContextV1,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BatchReviewMode {
+    Disabled,
+    Configured,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BatchReviewThinkingRecipe {
+    EnabledV1,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BatchReviewSpec {
+    pub mode: BatchReviewMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thinking_recipe: Option<BatchReviewThinkingRecipe>,
+}
+impl BatchReviewSpec {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        match (self.mode, self.thinking_recipe) {
+            (BatchReviewMode::Disabled, None)
+            | (BatchReviewMode::Configured, Some(BatchReviewThinkingRecipe::EnabledV1)) => Ok(()),
+            _ => Err("batch review thinking recipe must be explicit for configured mode only"),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CoursePreparationSpec {
     pub target_language: String,
     pub translation_recipe: PreparationTranslationRecipe,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_review: Option<BatchReviewSpec>,
 }
 impl CoursePreparationSpec {
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.target_language.trim().is_empty()
+        if let Some(review) = &self.batch_review {
+            review.validate()?;
+        }
+        if (self.target_language.is_empty() && self.batch_review.is_none())
             || self.target_language != self.target_language.trim()
             || self.target_language.len() > 64
             || self.target_language.chars().any(char::is_control)
@@ -774,6 +812,7 @@ mod preparation_contract_tests {
         CoursePreparationSpec {
             target_language: target.into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
         }
     }
     #[test]
@@ -816,5 +855,30 @@ mod preparation_contract_tests {
             serde_json::json!({"translation_recipe":"neighbor_context_v1"})
         )
         .is_err());
+    }
+    #[test]
+    fn review_mode_is_explicit_and_legacy_none_has_identical_bytes() {
+        let legacy = serde_json::json!({"target_language":"zh","translation_recipe":"neighbor_context_v1"});
+        assert_eq!(serde_json::to_value(spec("zh")).unwrap(), legacy);
+        assert!(serde_json::from_value::<CoursePreparationSpec>(legacy).unwrap().batch_review.is_none());
+        let disabled = BatchReviewSpec { mode: BatchReviewMode::Disabled, thinking_recipe: None };
+        assert_eq!(serde_json::to_value(&disabled).unwrap(), serde_json::json!({"mode":"disabled"}));
+        let configured = BatchReviewSpec { mode: BatchReviewMode::Configured, thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1) };
+        assert_eq!(serde_json::to_value(&configured).unwrap(), serde_json::json!({"mode":"configured","thinking_recipe":"enabled_v1"}));
+        assert!(BatchReviewSpec { mode: BatchReviewMode::Configured, thinking_recipe: None }.validate().is_err());
+        assert!(BatchReviewSpec { mode: BatchReviewMode::Disabled, thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1) }.validate().is_err());
+    }
+    #[test]
+    fn new_review_modes_allow_explicit_source_only_without_relaxing_legacy_target_rules() {
+        assert!(spec("").validate().is_err());
+        for mode in [BatchReviewMode::Disabled, BatchReviewMode::Configured] {
+            let mut next = spec("");
+            next.batch_review = Some(BatchReviewSpec { mode, thinking_recipe: (mode == BatchReviewMode::Configured).then_some(BatchReviewThinkingRecipe::EnabledV1) });
+            assert!(next.validate().is_ok());
+            let mut plan = CourseBatchPlan::new("a".repeat(64), "provider".into(), 1000).unwrap();
+            let old_id = plan.id().unwrap();
+            plan.preparation = Some(next);
+            assert_ne!(plan.id().unwrap(), old_id);
+        }
     }
 }

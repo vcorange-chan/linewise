@@ -19,9 +19,14 @@ pub struct PrepareCourseRequest {
     pub request_id: String,
     pub material_id: String,
     pub target_language: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_review: Option<BatchReviewSpec>,
 }
 use linewise_core::course_batch_publication::CourseBatchAnalysisUpdate;
-pub use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+pub use linewise_core::course_batches::{
+    BatchReviewMode, BatchReviewSpec, BatchReviewThinkingRecipe, CoursePreparationSpec,
+    PreparationTranslationRecipe,
+};
 #[derive(Debug, Clone, Default)]
 pub struct PrefixPreparationSummary {
     pub published_sentence_ids: Vec<String>,
@@ -31,6 +36,7 @@ pub struct PrefixPreparationSummary {
 struct PreparationTarget {
     material_id: String,
     target_language: String,
+    individual_verification: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 struct TranslationContext {
@@ -245,6 +251,55 @@ fn candidate_mute_plan(
     Ok(linewise_core::mute::MuteSpans { spans })
 }
 impl PreparedCourseCandidate {
+    pub(crate) fn with_reviewed_analyses(
+        &self,
+        analyses: Vec<SentenceAnalysis>,
+    ) -> Result<Self, AppError> {
+        let mut snapshot = self.expected.clone();
+        snapshot.analyses = analyses.iter().cloned().map(Some).collect();
+        let mut course = crate::workspace::course_from_snapshot(&snapshot)?;
+        course.display_name = self.course.display_name.clone();
+        course.source_coverage = self.course.source_coverage.clone();
+        course.reading_notice = self.course.reading_notice.clone();
+        let mut original_analyses = self.original_analyses.clone();
+        for ((sentence, analysis), original) in snapshot
+            .material
+            .sentences
+            .iter()
+            .zip(&analyses)
+            .zip(&mut original_analyses)
+        {
+            if let Some(reason) = &analysis.fallback_reason {
+                let mut lines = original
+                    .fallback_reason
+                    .as_deref()
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>();
+                for line in reason.lines() {
+                    if !line.is_empty() && !lines.iter().any(|old| old == line) {
+                        lines.push(line.into());
+                    }
+                }
+                original.fallback_reason = (!lines.is_empty()).then(|| lines.join("\n"));
+            }
+            if analysis.translation_source_hash.as_deref()
+                == Some(content_hash(sentence.raw_text.as_bytes()).as_str())
+                && !analysis.translation.is_empty()
+            {
+                original.translation = analysis.translation.clone();
+                original.translation_source_hash = analysis.translation_source_hash.clone();
+            }
+        }
+        Ok(Self {
+            expected: self.expected.clone(),
+            analyses,
+            course,
+            mute_spans: candidate_mute_plan(&snapshot)?,
+            original_analyses,
+        })
+    }
     /// Same immutable baseline; publishing this still requires the original CAS.
     pub fn original_fallback(&self, reason: &str) -> Result<Self, AppError> {
         let mut snapshot = self.expected.clone();
@@ -281,6 +336,8 @@ type PrefetchedCleanup = Option<(usize, Result<CleanupCandidate, AppError>)>;
 struct PreparationProgress {
     sink: Option<std::sync::Arc<dyn StageProgressSink>>,
     total: u64,
+    individual_verification: bool,
+    translate_enabled: bool,
     cleanup: u64,
     translated: u64,
     verification_total: u64,
@@ -311,10 +368,17 @@ impl PreparationProgress {
             CourseBatchStage::Translation,
             status,
             self.translated,
-            self.total,
+            if self.translate_enabled {
+                self.total
+            } else {
+                0
+            },
         )
     }
     fn verification(&self, status: StageActivity) {
+        if !self.individual_verification && self.verification_total == 0 {
+            return;
+        }
         self.report(
             CourseBatchStage::Verification,
             status,
@@ -325,7 +389,7 @@ impl PreparationProgress {
 }
 // Publish structural decoder diagnostics and the adapter's already-redacted
 // error projection. Raw model prose/decoder values stay in recorded evidence.
-fn optional_failure_detail(error: &AppError) -> String {
+pub(crate) fn optional_failure_detail(error: &AppError) -> String {
     use linewise_providers::{NotSentCause, ProviderError};
     let provider = match error {
         AppError::ResponseFormat(message) => {
@@ -407,7 +471,7 @@ fn optional_failure_detail(error: &AppError) -> String {
         ProviderError::Cancelled => "cancelled".into(),
     }
 }
-fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<String> {
+pub(crate) fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<String> {
     let base = match error {
         AppError::Provider(linewise_providers::ProviderError::Cancelled) => return None,
         AppError::ProviderDetailed(failure)
@@ -463,6 +527,22 @@ fn cleanup_fallback_only(reason: Option<String>) -> Option<String> {
         .collect::<Vec<_>>()
         .join("\n");
     (!retained.is_empty()).then_some(retained)
+}
+fn prepare_fingerprint(
+    request: &PrepareCourseRequest,
+    recipe: Option<PreparationTranslationRecipe>,
+    provider: &str,
+) -> String {
+    let mut input = serde_json::json!({"operation":"prepare_course","material_id":request.material_id,"target_language":request.target_language,"provider":provider,"version":1});
+    if let Some(recipe) = recipe {
+        input["version"] = serde_json::json!(2);
+        input["translation_recipe"] = serde_json::json!(recipe);
+    }
+    if let Some(review) = &request.batch_review {
+        input["version"] = serde_json::json!(3);
+        input["batch_review"] = serde_json::json!(review);
+    }
+    content_hash(input.to_string().as_bytes())
 }
 impl App {
     /// The platform has verified this retained original PCM. Reverting text
@@ -610,7 +690,7 @@ impl App {
             return reject(reason);
         }
         let edited = apply_edit_script(&sentence.raw_text, &script);
-        if edited == sentence.raw_text {
+        if edited == sentence.raw_text || !progress.individual_verification {
             return Ok((Some(script), None));
         }
         progress.verification_total += 1;
@@ -872,6 +952,11 @@ impl App {
         F: FnMut(CourseBatchAnalysisUpdate) -> Result<bool, AppError>,
     {
         spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        if spec.batch_review.is_some() {
+            return Err(AppError::Invalid(
+                "batch review requires unpublished candidate publication".into(),
+            ));
+        }
         self.check_cancelled()?;
         let ids = snapshot.sentence_ids();
         let texts = snapshot
@@ -883,6 +968,8 @@ impl App {
         let mut progress = PreparationProgress {
             sink: self.processing_progress_sink(),
             total: ids.len() as u64,
+            individual_verification: spec.batch_review.is_none(),
+            translate_enabled: !spec.target_language.is_empty(),
             cleanup: 0,
             translated: 0,
             verification_total: 0,
@@ -1076,12 +1163,43 @@ impl App {
             .materials
             .review_snapshot(material_id)?
             .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        self.prepare_unpublished_batch(expected, spec).await
+    }
+    /// Shared draft kernel for an already-recorded but not-yet-published batch.
+    /// No outer command UUID, live analysis write, media switch or seek occurs.
+    pub async fn prepare_unpublished_batch(
+        &mut self,
+        expected: linewise_core::execution::MaterialReviewSnapshot,
+        spec: &CoursePreparationSpec,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        self.check_cancelled()?;
+        let material_id = expected.material.material_id.clone();
+        let ids = expected.material.sentence_ids();
+        if expected.analyses.len() != ids.len()
+            || expected.choices.len() != ids.len()
+            || expected
+                .choices
+                .iter()
+                .zip(&ids)
+                .any(|(choice, id)| &choice.sentence_id != id)
+            || expected
+                .analyses
+                .iter()
+                .zip(&ids)
+                .any(|(analysis, id)| analysis.as_ref().is_some_and(|a| &a.sentence_id != id))
+        {
+            return Err(AppError::Invalid(
+                "unpublished batch snapshot identity changed".into(),
+            ));
+        }
         let scope = PreparationAnalysisScope::candidate(expected.clone());
         let course = self
             .prepare_course_material_inner(
                 PreparationTarget {
-                    material_id: material_id.into(),
+                    material_id,
                     target_language: spec.target_language.clone(),
+                    individual_verification: spec.batch_review.is_none(),
                 },
                 Some(spec.translation_recipe),
                 scope.clone(),
@@ -1153,7 +1271,7 @@ impl App {
                 }
                 reason = (!lines.is_empty()).then(|| lines.join("\n"));
             }
-            if translation.is_none() {
+            if translation.is_none() && !spec.target_language.is_empty() {
                 let notice = "本句翻译未完成：原文版本没有可复用初译，已保留原文原声";
                 reason = Some(match reason {
                     Some(old) => format!("{old}\n{notice}"),
@@ -1169,13 +1287,19 @@ impl App {
                 fallback_reason: reason,
             });
         }
-        Ok(PreparedCourseCandidate {
+        let candidate = PreparedCourseCandidate {
             expected,
             analyses,
             course,
             mute_spans: candidate_mute_plan(&snapshot)?,
             original_analyses,
-        })
+        };
+        match &spec.batch_review {
+            Some(review) => {
+                crate::batch_review::review(self, candidate, review, &spec.target_language).await
+            }
+            None => Ok(candidate),
+        }
     }
     pub async fn prepare_course(
         &mut self,
@@ -1219,17 +1343,17 @@ impl App {
         F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
     {
         self.check_cancelled()?;
+        if request.batch_review.is_some() {
+            return Err(AppError::Invalid(
+                "batch review requires candidate completion".into(),
+            ));
+        }
         if !valid_request_id(&request.request_id) || request.target_language.trim().is_empty() {
             return Err(AppError::Invalid(
                 "request UUID v7 and target language required".into(),
             ));
         }
-        let mut fingerprint_input = serde_json::json!({"operation":"prepare_course","material_id":request.material_id,"target_language":request.target_language,"provider":self.provider.identity(),"version":1});
-        if let Some(recipe) = recipe {
-            fingerprint_input["version"] = serde_json::json!(2);
-            fingerprint_input["translation_recipe"] = serde_json::json!(recipe);
-        }
-        let fingerprint = content_hash(fingerprint_input.to_string().as_bytes());
+        let fingerprint = prepare_fingerprint(&request, recipe, self.provider.identity());
         if let IdemBegin::Replayed(bytes) = self.stores.idempotency.begin_processing(
             &request.request_id,
             &fingerprint,
@@ -1244,12 +1368,61 @@ impl App {
                 PreparationTarget {
                     material_id: request.material_id,
                     target_language: request.target_language,
+                    individual_verification: true,
                 },
                 recipe,
                 PreparationAnalysisScope::default(),
                 complete,
             )
             .await?;
+        self.stores.idempotency.finish(
+            &request.request_id,
+            &fingerprint,
+            &serde_json::to_vec(&result).map_err(|e| AppError::Invalid(e.to_string()))?,
+        )?;
+        Ok(result)
+    }
+    /// New explicit preparation keeps the same outer receipt, while the caller
+    /// adopts one reviewed text/media candidate atomically through its platform.
+    pub async fn prepare_course_candidate_with_completion<F>(
+        &mut self,
+        request: PrepareCourseRequest,
+        recipe: Option<PreparationTranslationRecipe>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<crate::workspace::CourseView, AppError>
+    where
+        F: FnOnce(&App, PreparedCourseCandidate) -> Result<crate::workspace::CourseView, AppError>,
+    {
+        self.check_cancelled()?;
+        if !valid_request_id(&request.request_id) {
+            return Err(AppError::Invalid("request UUID v7 required".into()));
+        }
+        let review = request.batch_review.clone().ok_or_else(|| {
+            AppError::Invalid("new candidate completion requires an explicit review mode".into())
+        })?;
+        let spec = CoursePreparationSpec {
+            target_language: request.target_language.clone(),
+            translation_recipe: recipe.unwrap_or(PreparationTranslationRecipe::NeighborContextV1),
+            batch_review: Some(review),
+        };
+        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        let fingerprint = prepare_fingerprint(&request, recipe, self.provider.identity());
+        if let IdemBegin::Replayed(bytes) = self.stores.idempotency.begin_processing(
+            &request.request_id,
+            &fingerprint,
+            self.prepare_provider_identity(),
+            None,
+            now_ms,
+        )? {
+            return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
+        }
+        let candidate = self
+            .prepare_course_candidate(&request.material_id, &spec)
+            .await?;
+        self.check_cancelled()?;
+        let result = complete(self, candidate)?;
+        self.check_cancelled()?;
         self.stores.idempotency.finish(
             &request.request_id,
             &fingerprint,
@@ -1283,6 +1456,8 @@ impl App {
         let mut progress = PreparationProgress {
             sink: self.processing_progress_sink(),
             total: material.sentences.len() as u64,
+            individual_verification: request.individual_verification,
+            translate_enabled: !request.target_language.is_empty(),
             cleanup: 0,
             translated: 0,
             verification_total: 0,
@@ -1402,6 +1577,20 @@ impl App {
                 progress.cleanup(StageActivity::Running);
                 (accepted, fallback, cleaned)
             };
+            if request.target_language.is_empty() {
+                scope.save(
+                    self,
+                    &SentenceAnalysis {
+                        sentence_id: id,
+                        script: accepted,
+                        target_language: String::new(),
+                        translation: String::new(),
+                        translation_source_hash: None,
+                        fallback_reason: fallback,
+                    },
+                )?;
+                continue;
+            }
             progress.translation(StageActivity::Running);
             // A deliberate later preparation may finish this translation.
             // Retain cleanup warnings while replacing only our prior notice.

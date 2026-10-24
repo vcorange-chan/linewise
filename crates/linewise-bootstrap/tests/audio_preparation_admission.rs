@@ -44,6 +44,7 @@ fn command(root: &Path, target: Option<&str>) -> ProcessingCommand {
     ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
             preparation: target.map(|target| CoursePreparationSpec {
+                batch_review: None,
                 target_language: target.into(),
                 translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
             }),

@@ -190,6 +190,7 @@ fn typed_prepare_blocks_removal_without_invalidating_course_or_running_a_service
             ProcessingCommand::Prepare {
                 translation_recipe: None,
                 request: PrepareCourseRequest {
+                    batch_review: None,
                     request_id: job_id.into(),
                     material_id: f.target.material_id.clone(),
                     target_language: "zh".into(),

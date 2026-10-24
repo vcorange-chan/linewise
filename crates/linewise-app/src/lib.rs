@@ -1,6 +1,7 @@
 //! 端侧 driver：调用 core 单源算法与注入端口。无具体存储/provider 实现。
 #![forbid(unsafe_code)]
 pub mod audio_import;
+mod batch_review;
 pub mod cancellation;
 pub mod contract;
 pub mod course_batch_publication;

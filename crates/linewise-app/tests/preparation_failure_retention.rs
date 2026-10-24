@@ -120,6 +120,7 @@ fn spec() -> CoursePreparationSpec {
     CoursePreparationSpec {
         target_language: "zh".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        batch_review: None,
     }
 }
 #[test]
