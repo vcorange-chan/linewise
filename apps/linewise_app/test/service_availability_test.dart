@@ -316,7 +316,13 @@ void main() {
         find.byKey(const ValueKey('settings-service-check-0')),
       );
       expect(find.text('文字服务 · primary · text-example'), findsOneWidget);
-      expect(find.text('用途：翻译、整理句子'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('settings-service-check-0')),
+          matching: find.text('用途：文字处理'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('检查通过：文字服务响应正常'), findsOneWidget);
       _expectResultColor(tester, 0, hasError: false);
       await _showControl(
@@ -342,7 +348,13 @@ void main() {
         find.byKey(const ValueKey('settings-service-check-3')),
       );
       expect(find.text('用途配置'), findsOneWidget);
-      expect(find.text('用途：整理句子'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('settings-service-check-3')),
+          matching: find.text('用途：文字处理'),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('以下文字用途尚未选择服务'), findsOneWidget);
       expect(find.text('settings.operation_not_configured'), findsOneWidget);
       _expectResultColor(tester, 3, hasError: true);

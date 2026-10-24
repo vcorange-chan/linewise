@@ -40,7 +40,7 @@ void main() {
     final failure = SettingsValidationFailure.fromNativeMessage(
       'settings.independent_model_required\n\nStack backtrace:\n0: native stack',
     );
-    expect(failure?.message, '可选批次核对配置后须选择与文稿整理不同的模型。');
+    expect(failure?.message, '独立核对须选择与文字处理不同的模型。');
     expect(
       SettingsValidationFailure.fromNativeMessage(
         'unknown synthetic-secret settings.independent_model_required',
@@ -258,7 +258,7 @@ void main() {
               .having(
                 (e) => e.validationMessage,
                 'public reason',
-                '可选批次核对配置后须选择与文稿整理不同的模型。',
+                '独立核对须选择与文字处理不同的模型。',
               )
               .having((e) => e.runtimeUncertain, 'old runtime restored', false),
         ),

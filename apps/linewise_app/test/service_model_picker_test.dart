@@ -131,6 +131,87 @@ bool _saveEnabled(WidgetTester tester) =>
     tester.widget<FilledButton>(_key('save-settings')).onPressed != null;
 
 void main() {
+  for (final mixed in [false, true]) {
+    testWidgets('legacy text routes mixed=$mixed migrate only through save', (
+      tester,
+    ) async {
+      final parent = Directory('build/test-unified-text-settings');
+      final root = (await tester.runAsync(() async {
+        await parent.create(recursive: true);
+        return parent.createTemp('settings-');
+      }))!;
+      addTearDown(
+        () => tester.runAsync(() async {
+          final owner = await parent.resolveSymbolicLinks();
+          final target = await root.resolveSymbolicLinks();
+          expect(target.startsWith('$owner${Platform.pathSeparator}'), isTrue);
+          await root.delete(recursive: true);
+        }),
+      );
+      final api = _ManualApi();
+      final controller = _controller(api, root: root);
+      addTearDown(controller.dispose);
+      controller.serviceConfig['profiles'] = <Map<String, dynamic>>[
+        Map<String, dynamic>.from(
+          controller.serviceConfig['profiles'][0] as Map,
+        ),
+        {
+          'id': 'other',
+          'credential_ref': 'saved-key',
+          'endpoint': 'https://other.invalid/chat/completions',
+          'model': 'other-model',
+        },
+      ];
+      final originalRoutes = <String, dynamic>{
+        'group_fragments': 'saved',
+        'rewrite_sentence': mixed ? 'other' : 'saved',
+        'translate': 'saved',
+        'verify_equivalence': null,
+      };
+      controller.serviceConfig['routes'] = originalRoutes;
+      await _show(tester, controller);
+      expect(find.text('文字处理（划句、清洗、翻译）'), findsOneWidget);
+      expect(find.text('独立核对（可选）'), findsOneWidget);
+      expect(find.text('文稿整理'), findsNothing);
+      expect(find.text('整理句子'), findsNothing);
+      expect(controller.serviceConfig['routes'], originalRoutes);
+      Future<void> save() async {
+        await tester.runAsync(() async {
+          await tester.tap(_key('save-settings'));
+          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          while (controller.busy && DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+          expect(controller.busy, isFalse);
+        });
+        await tester.pumpAndSettle();
+      }
+
+      if (mixed) {
+        expect(find.text('旧配置使用多个服务，请选择统一文字服务'), findsOneWidget);
+        await save();
+        expect(api.configured!['routes'], originalRoutes);
+        await tester.tap(_key('text_processing-__legacy_text_routes__'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('服务 1 · saved-model').last);
+        await tester.pumpAndSettle();
+      }
+      await save();
+      expect(api.configured!['routes'], {
+        'text_processing': 'saved',
+        'verify_equivalence': null,
+      });
+      final body = await tester.runAsync(
+        () => File('${root.path}/settings.json').readAsString(),
+      );
+      expect((jsonDecode(body!) as Map)['services']['routes'], {
+        'text_processing': 'saved',
+        'verify_equivalence': null,
+      });
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final initialLimit in <int?>[null, 2]) {
     testWidgets('account concurrency $initialLimit survives save and reopen', (
       tester,

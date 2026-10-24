@@ -171,16 +171,43 @@ class _SettingsPageState extends State<SettingsPage> {
   };
   final _profiles = <_Profile>[];
   final _routes = <String, String?>{};
+  Map<String, String?>? _legacyTextRoutes;
+  static const _legacyTextSelection = '__legacy_text_routes__';
   final _paths = <String, TextEditingController>{};
   final _retention = TextEditingController();
   final _newPerDay = TextEditingController();
   final _reviewPerDay = TextEditingController();
   static const _operations = {
-    'group_fragments': '整理句子',
-    'rewrite_sentence': '文稿整理',
-    'verify_equivalence': '批次核对（可选）',
-    'translate': '翻译',
+    'text_processing': '文字处理（划句、清洗、翻译）',
+    'verify_equivalence': '独立核对（可选）',
   };
+  static const _legacyPrimaryOperations = [
+    'group_fragments',
+    'rewrite_sentence',
+    'translate',
+  ];
+
+  Map<String, String?> _savedRoutes() {
+    if (_routes['text_processing'] == _legacyTextSelection) {
+      return {
+        ...?_legacyTextRoutes,
+        'verify_equivalence': _routes['verify_equivalence'],
+      };
+    }
+    return Map<String, String?>.from(_routes);
+  }
+
+  String _useLabel(dynamic use) {
+    if (_legacyPrimaryOperations.contains(use)) return '文字处理';
+    if (use == 'text_processing') return '文字处理';
+    return _operations[use] ??
+        switch (use) {
+          'file_asr' => '文件制课识别',
+          'dictation_asr' => '听写答题语音输入',
+          _ => '$use',
+        };
+  }
+
   static const _pathNames = {
     'local_whisper_model_path': '本地语音识别模型（GGML .bin）',
     'local_alignment_model_path': '英文文稿对齐模型（OMP ONNX）',
@@ -218,6 +245,22 @@ class _SettingsPageState extends State<SettingsPage> {
     for (final operation in _operations.keys) {
       _routes[operation] =
           (workspace.serviceConfig['routes'] as Map?)?[operation] as String?;
+    }
+    if (_routes['text_processing'] == null) {
+      final previous = workspace.serviceConfig['routes'] as Map? ?? {};
+      final primaryIds = {
+        for (final operation in _legacyPrimaryOperations)
+          if (previous[operation] case final String id) id,
+      };
+      if (primaryIds.length == 1) {
+        _routes['text_processing'] = primaryIds.single;
+      } else if (primaryIds.length > 1) {
+        _legacyTextRoutes = {
+          for (final operation in _legacyPrimaryOperations)
+            operation: previous[operation] as String?,
+        };
+        _routes['text_processing'] = _legacyTextSelection;
+      }
     }
     if (workspace.serviceConfig['speech'] case final Map speech) {
       _speechPresent = true;
@@ -305,7 +348,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 'request_options': profile.requestOptions,
             },
         ],
-        'routes': _routes,
+        'routes': _savedRoutes(),
         if (_speechPresent)
           'speech': {
             ...?_originalSpeech,
@@ -999,7 +1042,9 @@ class _SettingsPageState extends State<SettingsPage> {
       title: '设置',
       children: [
         const Text('文字服务配置', style: TextStyle(fontSize: 17)),
-        const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
+        const Text(
+          '选择一个文字处理服务，统一负责划句、清洗和翻译；独立核对可按需另选。语音服务在下方单独配置，密钥保存在系统安全存储。',
+        ),
         const Text('先选服务商，服务地址会自动填写；填入对应 API 密钥，再获取模型列表选择 ID，或手填账号已开通的模型 ID。'),
         const Text('服务、用途和本地模型调整后，请点击下方“保存服务与模型设置”；看到保存成功提示后再关闭应用。'),
         const Text('保存后会联网检查所选服务；检查失败仍保留设置，并显示每项结果。启动和日常使用不会重复检查。'),
@@ -1048,6 +1093,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                 for (final key in _routes.keys.toList()) {
                                   if (_routes[key] == profile.id) {
                                     _routes[key] = null;
+                                  }
+                                }
+                                for (final key
+                                    in _legacyTextRoutes?.keys.toList() ??
+                                        <String>[]) {
+                                  if (_legacyTextRoutes![key] == profile.id) {
+                                    _legacyTextRoutes![key] = null;
                                   }
                                 }
                                 profile.dispose();
@@ -1274,6 +1326,12 @@ class _SettingsPageState extends State<SettingsPage> {
               isExpanded: true,
               decoration: InputDecoration(labelText: operation.value),
               items: [
+                if (operation.key == 'text_processing' &&
+                    _routes['text_processing'] == _legacyTextSelection)
+                  const DropdownMenuItem<String>(
+                    value: _legacyTextSelection,
+                    child: Text('旧配置使用多个服务，请选择统一文字服务'),
+                  ),
                 const DropdownMenuItem<String>(
                   value: null,
                   child: Text('暂不配置'),
@@ -1294,8 +1352,10 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         const SizedBox(height: 10),
+        if (_routes['text_processing'] == _legacyTextSelection)
+          const Text('旧文字配置暂时保留；选择统一文字服务并保存后，新任务使用该服务。已受理任务仍按原配置恢复。'),
         const Text(
-          '批次核对可不配置，仍正常制课；配置后请选与文稿整理不同的模型。支持的 DeepSeek 核对请求会开启思考。核对未完成时保存已有处理结果，不自动重发。',
+          '独立核对可不配置，仍正常制课；配置后请选与文字处理不同的模型。支持的 DeepSeek 核对请求会开启思考。核对未完成时保存已有处理结果，不自动重发。',
         ),
         ..._speechFields(speechCatalog, available),
         const SizedBox(height: 24),
@@ -1489,11 +1549,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       : '${result['domain'] == 'chat' ? '文字服务' : '语音服务'} · ${result['profile_id']} · ${result['model']}',
                 ),
                 Text(
-                  '用途：${(result['uses'] as List? ?? []).map((use) => _operations[use] ?? switch (use) {
-                        'file_asr' => '文件制课识别',
-                        'dictation_asr' => '听写答题语音输入',
-                        _ => use,
-                      }).join('、')}',
+                  '用途：${(result['uses'] as List? ?? []).map(_useLabel).toSet().join('、')}',
                 ),
                 Text(
                   '${switch (result['status']) {
@@ -1535,7 +1591,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         const Text(
-          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。可选批次核对配置后须选择与文稿整理不同的模型。',
+          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。独立核对须选择与文字处理不同的模型。',
         ),
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),

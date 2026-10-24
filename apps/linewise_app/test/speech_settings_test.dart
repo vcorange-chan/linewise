@@ -299,7 +299,7 @@ void main() {
   );
 
   testWidgets(
-    'two speech uses filter actual catalog capabilities and retain four text routes',
+    'two speech uses stay separate from unified text processing and optional review',
     (tester) async {
       final api = _CatalogApi();
       final controller = _Controller(api);
@@ -315,15 +315,16 @@ void main() {
         '__disabled__',
         'profile:live',
       ]);
-      expect(find.text('整理句子'), findsOneWidget);
-      expect(find.text('文稿整理'), findsOneWidget);
-      expect(find.text('批次核对（可选）'), findsOneWidget);
-      expect(find.text('翻译'), findsOneWidget);
+      expect(find.text('文字处理（划句、清洗、翻译）'), findsOneWidget);
+      expect(find.text('独立核对（可选）'), findsOneWidget);
+      expect(find.text('整理句子'), findsNothing);
+      expect(find.text('文稿整理'), findsNothing);
       await tester.ensureVisible(_key('save-settings'));
       await tester.tap(_key('save-settings'));
       await tester.pumpAndSettle();
       expect(controller.saved!['speech'], _speech());
-      expect(controller.saved!['routes']['group_fragments'], 'chat');
+      expect(controller.saved!['routes']['text_processing'], 'chat');
+      expect(controller.saved!['routes'].containsKey('group_fragments'), isFalse);
       expect(controller.savedKeys!['file-key'], 'file-secret');
       expect(controller.savedKeys!['live-key'], 'live-secret');
       expect(controller.savedPreferences!['unrendered_setting'], 'preserve');
@@ -504,7 +505,7 @@ void main() {
       controller.savedPreferences!['windows_local_text_services_v1'],
       isTrue,
     );
-    expect(controller.saved!['routes']['group_fragments'], 'chat');
+    expect(controller.saved!['routes']['text_processing'], 'chat');
     expect(controller.saved!['speech']['routes']['file_asr'], {
       'kind': 'local_whisper',
     });

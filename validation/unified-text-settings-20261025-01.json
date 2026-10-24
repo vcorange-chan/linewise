@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Development branch unified primary text-service selection; not v1.0.1 release scope",
+  "behavior": {
+    "visible_roles": ["文字处理（划句、清洗、翻译）", "独立核对（可选）"],
+    "new_saved_routes": ["text_processing", "verify_equivalence"],
+    "consistent_legacy_routes": "Display their common profile; only explicit save publishes canonical text_processing and removes the old three primary fields.",
+    "mixed_legacy_routes": "Show a migration choice and retain original routes on save until the user selects a unified service. The internal UI marker is never saved.",
+    "legacy_jobs": "Existing frozen requests are not edited by settings migration.",
+    "speech": "File ASR and dictation remain independently configured.",
+    "availability": "Existing explicit save-time checks remain; legacy primary use labels are rendered once as text processing. No functional-page checks added."
+  },
+  "checks": {
+    "unique_related_tests_passed": 60,
+    "initial_command": "flutter test --no-pub --concurrency=1 test/service_model_picker_test.dart test/speech_settings_test.dart test/service_availability_test.dart test/settings_store_test.dart test/settings_initialization_test.dart --timeout 45s",
+    "initial_result": "57 passed, 3 failed on obsolete test expectations",
+    "targeted_reruns": "After replacing legacy field assertions with canonical text_processing and scoping duplicate use-label checks to the relevant result card, the three affected cases passed (two together, final small-screen case separately).",
+    "static_analysis_exit": 0,
+    "network_or_model_calls": 0
+  },
+  "limits": [
+    "Mock API widget tests establish settings behavior, not actual combined model execution.",
+    "Shared provider canonical-route contracts have separate Core/provider evidence.",
+    "Full App pipeline, real API, installer and platform acceptance remain separate integration steps."
+  ]
+}

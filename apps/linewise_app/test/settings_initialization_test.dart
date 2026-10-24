@@ -466,7 +466,7 @@ void main() {
         ui.calls.single.services['profiles'][0]['model'],
         'rejected-model',
       );
-      expect(ui.calls.single.services['routes']['group_fragments'], 'saved');
+      expect(ui.calls.single.services['routes']['text_processing'], 'saved');
       expect(ui.calls.single.secrets, {'saved-key': 'synthetic-user-key'});
       expect(ui.calls.single.preferences['whisper_model'], 'saved-small');
       expect(ui.calls.single.preferences['alignment_python'], 'old/python.exe');
@@ -516,7 +516,7 @@ void main() {
       expect(ui.calls, hasLength(2));
       expect(ui.calls.last.services['profiles'][0]['model'], 'corrected-model');
       expect(ui.calls.first.services['profiles'][0]['model'], 'rejected-model');
-      expect(ui.calls.last.services['routes']['group_fragments'], 'saved');
+      expect(ui.calls.last.services['routes']['text_processing'], 'saved');
       expect(ui.calls.last.secrets, {'saved-key': 'synthetic-user-key'});
       ui.saveGate.complete('服务配置校验通过，设置已保存在这台设备。');
       await tester.pumpAndSettle();
