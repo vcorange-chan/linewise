@@ -344,7 +344,7 @@ fn batch_text_freezes_all_audio_shells_and_explicit_prepare_without_required_rev
         } else {
             &body["request"]["preparation"]
         };
-        assert_eq!(selection["text_batch_recipe"], "cue_groups_and_text_v1");
+        assert_eq!(selection["text_batch_recipe"], "cue_groups_and_text_v2");
         assert!(selection["batch_review"].is_null());
         if kind != 3 {
             assert_eq!(
@@ -404,7 +404,7 @@ fn batch_text_source_only_is_explicit_but_no_spec_and_pure_offline_do_not_enable
     let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
     assert_eq!(
         payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
-        "cue_groups_and_text_v1"
+        "cue_groups_and_text_v2"
     );
     let root2 = self::root();
     let (app2, _) = batch_app(&root2, true);
@@ -425,4 +425,55 @@ fn batch_text_source_only_is_explicit_but_no_spec_and_pure_offline_do_not_enable
         .enqueue(offline, 2, &ProcessControl::default())
         .unwrap_err()
         .contains("offline original audio"));
+}
+
+#[test]
+fn batch_text_v1_frozen_task_replays_as_v1_while_new_intent_defaults_to_v2() {
+    use linewise_core::text_batch::BatchTextRecipe;
+    let root = root();
+    let (app, _) = batch_app(&root, true);
+    let ingress = QueueIngress::from_app(&app);
+    let original = command(&root, Some("zh"));
+    let mut explicit_v1 = original.clone();
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut explicit_v1 {
+        request.preparation.as_mut().unwrap().text_batch_recipe =
+            Some(BatchTextRecipe::CueGroupsAndTextV1);
+    }
+    let old = ingress
+        .enqueue(explicit_v1, 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&old.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "cue_groups_and_text_v1"
+    );
+    assert_eq!(
+        ingress
+            .enqueue(original.clone(), 2, &ProcessControl::default())
+            .unwrap()
+            .command,
+        old.command,
+        "outbox replay restores its admitted V1 instead of applying new default"
+    );
+    let mut wrong_upgrade = original.clone();
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut wrong_upgrade {
+        request.preparation.as_mut().unwrap().text_batch_recipe =
+            Some(BatchTextRecipe::CueGroupsAndTextV2);
+    }
+    assert!(ingress
+        .enqueue(wrong_upgrade, 3, &ProcessControl::default())
+        .unwrap_err()
+        .contains("conflict"));
+    let mut new_intent = original;
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut new_intent {
+        request.idempotency_key = "019a0000-0000-7000-8000-000000008302".into();
+    }
+    let new = ingress
+        .enqueue(new_intent, 4, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&new.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "cue_groups_and_text_v2"
+    );
 }

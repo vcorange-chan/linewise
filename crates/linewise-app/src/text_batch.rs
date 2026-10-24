@@ -157,7 +157,7 @@ fn baseline(expected: &MaterialReviewSnapshot) -> Result<Vec<SentenceAnalysis>, 
 }
 fn require_recipe(spec: &CoursePreparationSpec) -> Result<(), AppError> {
     spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
-    if spec.text_batch_recipe != Some(BatchTextRecipe::CueGroupsAndTextV1) {
+    if spec.text_batch_recipe.is_none() {
         return Err(AppError::Invalid(
             "explicit batch text recipe required".into(),
         ));
@@ -267,6 +267,12 @@ impl App {
         }
         let linear = linewise_core::linearize(&derived)
             .map_err(|_| AppError::Invalid("batch text source timeline invalid".into()))?;
+        let semantic_v2 = input.spec.text_batch_recipe == Some(BatchTextRecipe::CueGroupsAndTextV2);
+        let (linear, coarse_atoms) = if semantic_v2 && linear.lang.split('-').next() == Some("en") {
+            crate::offline_audio::english_semantic_atoms(&linear)?
+        } else {
+            (linear, Vec::new())
+        };
         if linear.cues.is_empty() {
             return Err(AppError::Invalid("batch text source is empty".into()));
         }
@@ -296,14 +302,57 @@ impl App {
         let original_groups = linewise_core::segment_cues(&linear.cues, &grouped.grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
         let window_issues = grouped.grouping.window_issues.clone();
-        let built = self.build_audio_grouped_material(
-            &input.prefix.material_id,
-            &input.prefix.processing_fingerprint,
-            (raw, linear),
-            grouped.grouping,
-            input.degraded_ranges,
-            input.sentence_policy,
-        )?;
+        let built = if semantic_v2 {
+            // V2 input units have already been cut only at evidenced source
+            // boundaries. The model's semantic group is final: ASR punctuation
+            // inside it must not mechanically turn it back into subtitle rows.
+            let degraded_sentences = grouped
+                .grouping
+                .groups
+                .iter()
+                .enumerate()
+                .filter_map(|(index, group)| {
+                    let (&first, &last) = group.first().zip(group.last())?;
+                    (group.iter().any(|i| coarse_atoms.contains(i))
+                        || grouped
+                            .grouping
+                            .uncertain_boundaries
+                            .iter()
+                            .any(|&cut| first < cut && cut <= last)
+                        || grouped
+                            .grouping
+                            .coarse_ranges
+                            .iter()
+                            .any(|range| first < range.end && range.start <= last))
+                    .then_some(index)
+                })
+                .collect();
+            let material = self.build_grouping_with_quality(
+                &input.prefix.material_id,
+                &input.prefix.processing_fingerprint,
+                raw,
+                linear,
+                grouped.grouping,
+                crate::offline_audio::SentenceStoragePolicy::PreserveGroupedSentencesV1 {
+                    report_segment: true,
+                    degraded_sentences,
+                    degraded_ranges: input.degraded_ranges,
+                },
+            )?;
+            crate::BuiltAudioBatchMaterial {
+                material,
+                window_issues: window_issues.clone(),
+            }
+        } else {
+            self.build_audio_grouped_material(
+                &input.prefix.material_id,
+                &input.prefix.processing_fingerprint,
+                (raw, linear),
+                grouped.grouping,
+                input.degraded_ranges,
+                input.sentence_policy,
+            )?
+        };
         let old_count = input.prefix.sentences.len();
         let next_material = compose_prefix(input.prefix.clone(), built.material, input.coarse_tail);
         let mut suffix = next_material.clone();
@@ -499,6 +548,23 @@ impl App {
         target_language: &str,
         reason: &str,
     ) -> Result<PreparedCourseCandidate, AppError> {
+        self.prepare_batch_candidate_media_fallback_with_recipe(
+            candidate,
+            basis,
+            target_language,
+            reason,
+            BatchTextRecipe::CueGroupsAndTextV1,
+        )
+        .await
+    }
+    pub async fn prepare_batch_candidate_media_fallback_with_recipe(
+        &self,
+        candidate: &PreparedCourseCandidate,
+        basis: crate::preparation::PreparedFallbackBasis,
+        target_language: &str,
+        reason: &str,
+        recipe: BatchTextRecipe,
+    ) -> Result<PreparedCourseCandidate, AppError> {
         self.check_cancelled()?;
         let fallback = match basis {
             crate::preparation::PreparedFallbackBasis::Original => {
@@ -560,7 +626,7 @@ impl App {
             target_language: target_language.into(),
             translation_recipe: crate::preparation::PreparationTranslationRecipe::NeighborContextV1,
             batch_review: None,
-            text_batch_recipe: Some(BatchTextRecipe::CueGroupsAndTextV1),
+            text_batch_recipe: Some(recipe),
         };
         let cap = self
             .text_batch_capability(true)

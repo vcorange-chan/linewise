@@ -112,7 +112,8 @@ impl App {
     ) -> Result<Grouped, AppError> {
         let parent = content_hash(
             &serde_json::to_vec(&(
-                BatchTextRecipe::CueGroupsAndTextV1,
+                spec.text_batch_recipe
+                    .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
                 &prefix.processing_fingerprint,
                 source,
                 spec,
@@ -169,7 +170,9 @@ impl App {
             let request = loop {
                 let request = value(TranscriptBatchRequest {
                     operation: TextBatchOperation::ProcessTranscriptBatchV1,
-                    recipe: BatchTextRecipe::CueGroupsAndTextV1,
+                    recipe: spec
+                        .text_batch_recipe
+                        .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
                     schema_version: 1,
                     language: source.lang.clone(),
                     target_language: spec.target_language.clone(),
@@ -420,7 +423,9 @@ impl App {
                 let (before, after) = context(&all, part[0], part.last().unwrap() + 1);
                 let request = value(TranscriptBatchRequest {
                     operation: TextBatchOperation::ProcessTranscriptBatchV1,
-                    recipe: BatchTextRecipe::CueGroupsAndTextV1,
+                    recipe: spec
+                        .text_batch_recipe
+                        .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
                     schema_version: 1,
                     language: expected.material.raw.lang.clone(),
                     target_language: spec.target_language.clone(),
@@ -591,7 +596,9 @@ impl App {
                 let (before, after) = context(&raw, part[0], part.last().unwrap() + 1);
                 let req = value(RewriteBatchRequest {
                     operation: TextBatchOperation::RewriteBatchV1,
-                    recipe: BatchTextRecipe::CueGroupsAndTextV1,
+                    recipe: spec
+                        .text_batch_recipe
+                        .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
                     schema_version: 1,
                     language: expected.material.raw.lang.clone(),
                     target_language: spec.target_language.clone(),
@@ -706,7 +713,9 @@ impl App {
                     let (before, after) = context(&texts, part[0], part.last().unwrap() + 1);
                     let req = value(TranslateBatchRequest {
                         operation: TextBatchOperation::TranslateBatchV1,
-                        recipe: BatchTextRecipe::CueGroupsAndTextV1,
+                        recipe: spec
+                            .text_batch_recipe
+                            .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
                         schema_version: 1,
                         language: expected.material.raw.lang.clone(),
                         target_language: spec.target_language.clone(),

@@ -303,6 +303,52 @@ fn retained_whisper_plan(raw: &Subtitle) -> Result<(OfflineSentencePlan, Vec<usi
     Ok((OfflineSentencePlan { linear, endings }, degraded))
 }
 
+/// V2 request units, not asserted sentences. Split only at punctuation
+/// candidates backed by existing word boundaries. The model may merge across
+/// these units and across incorrect ASR punctuation; raw input stays separate.
+pub(crate) fn english_semantic_atoms(
+    linear: &Subtitle,
+) -> Result<(Subtitle, Vec<usize>), AppError> {
+    OfflineAudioMode::EnglishSentencesV1.validate_language(&linear.lang)?;
+    let mut cues = Vec::new();
+    let mut coarse = Vec::new();
+    for original in &linear.cues {
+        let source = Subtitle {
+            lang: linear.lang.clone(),
+            cues: vec![original.clone()],
+        };
+        let plan = match retained_whisper_plan(&source) {
+            Ok((plan, degraded)) => Some((plan, degraded)),
+            Err(AppError::Invalid(reason))
+                if reason.starts_with("offline sentence boundary requires CTC alignment:") =>
+            {
+                None
+            }
+            Err(error) => return Err(error),
+        };
+        if let Some((plan, degraded)) = plan.filter(|(plan, _)| !plan.linear.cues.is_empty()) {
+            let offset = cues.len();
+            coarse.extend(degraded.into_iter().map(|index| offset + index));
+            for mut cue in plan.linear.cues {
+                cue.id = cues.len() as u64;
+                cues.push(cue);
+            }
+        } else {
+            coarse.push(cues.len());
+            let mut cue = original.clone();
+            cue.id = cues.len() as u64;
+            cues.push(cue);
+        }
+    }
+    let derived = Subtitle {
+        lang: linear.lang.clone(),
+        cues,
+    };
+    linewise_core::validate_subtitle(&derived)
+        .map_err(|e| AppError::Invalid(format!("semantic atom timeline invalid: {e:?}")))?;
+    Ok((derived, coarse))
+}
+
 /// Refine only within the semantic groups already accepted from the model.
 /// Core English sentence spans and the offline path's exact source mapping
 /// are reused; no duration/character threshold or time interpolation appears.
@@ -748,5 +794,109 @@ impl App {
                 },
             },
         )
+    }
+}
+
+#[cfg(test)]
+mod semantic_atom_tests {
+    use super::*;
+    fn cue(text: &str, start: u64, end: u64, words: Vec<WordSpan>) -> SubtitleCue {
+        SubtitleCue {
+            id: 0,
+            start_ms: start,
+            end_ms: end,
+            text: text.into(),
+            words,
+            end_estimated: false,
+        }
+    }
+    fn word(text: &str, start: u64, end: u64) -> WordSpan {
+        WordSpan {
+            text: text.into(),
+            start_ms: start,
+            end_ms: end,
+            confidence: None,
+        }
+    }
+    #[test]
+    fn semantic_atoms_use_real_word_boundary_and_keep_missing_internal_cut_coarse() {
+        let text=" as well. Lastly, we'll talk about a few neat features of Astro along the way, like View Transitions,";
+        let words = vec![
+            word(" as", 60000, 60220),
+            word(" well.", 60220, 60560),
+            word(" Lastly,", 61030, 61260),
+            word(" we'll", 61260, 61420),
+            word(" talk", 61420, 61550),
+            word(" about", 61550, 61760),
+            word(" a", 61760, 61920),
+            word(" few", 61920, 62070),
+            word(" neat", 62070, 62270),
+            word(" features", 62270, 62700),
+            word(" of", 62700, 62860),
+            word(" Astro", 62860, 63200),
+            word(" along", 63200, 63440),
+            word(" the", 63440, 63540),
+            word(" way,", 63540, 63810),
+            word(" like", 63810, 64000),
+            word(" View", 64000, 64280),
+            word(" Transitions,", 64280, 64960),
+        ];
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![
+                cue(text, 60000, 64960, words.clone()),
+                cue(
+                    " just one line of code. Now, if you enjoy what we cover",
+                    69920,
+                    74640,
+                    vec![],
+                ),
+            ],
+        };
+        let before = serde_json::to_vec(&raw).unwrap();
+        let (atoms, coarse) = english_semantic_atoms(&raw).unwrap();
+        assert_eq!(atoms.cues.len(), 3);
+        assert_eq!(
+            (atoms.cues[0].start_ms, atoms.cues[0].end_ms),
+            (60000, 60560)
+        );
+        assert_eq!(
+            (atoms.cues[1].start_ms, atoms.cues[1].end_ms),
+            (61030, 64960)
+        );
+        assert_eq!(atoms.cues[0].text, " as well.");
+        assert!(atoms.cues[1].text.starts_with(" Lastly,"));
+        assert_eq!(atoms.cues[0].words, words[..2]);
+        assert_eq!(atoms.cues[1].words, words[2..]);
+        assert_eq!(
+            (atoms.cues[2].start_ms, atoms.cues[2].end_ms),
+            (69920, 74640)
+        );
+        assert_eq!(atoms.cues[2].text, raw.cues[1].text);
+        assert_eq!(coarse, vec![2]);
+        assert_eq!(
+            atoms
+                .cues
+                .iter()
+                .map(|c| c.text.as_str())
+                .collect::<String>(),
+            raw.cues.iter().map(|c| c.text.as_str()).collect::<String>()
+        );
+        assert_eq!(serde_json::to_vec(&raw).unwrap(), before);
+    }
+    #[test]
+    fn semantic_atoms_keep_long_single_clause_and_abbreviations_without_length_cut() {
+        let text = format!(
+            "Dr. Smith measured 3.14 units and {}.",
+            "kept studying ".repeat(80)
+        );
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![cue(&text, 0, 80000, vec![])],
+        };
+        let (atoms, coarse) = english_semantic_atoms(&raw).unwrap();
+        assert_eq!(atoms.cues.len(), 1);
+        assert_eq!(atoms.cues[0].text, text);
+        assert!(coarse.is_empty());
     }
 }

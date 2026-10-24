@@ -210,12 +210,13 @@ where
                 PreparedFallbackBasis::Original
             };
             let reason = "处理音轨未完成：保留当前可用正文、译文和声音版本，可继续学习";
-            let mut fallback = if recipe.is_some() {
-                app.prepare_batch_candidate_media_fallback(
+            let mut fallback = if let Some(recipe) = recipe {
+                app.prepare_batch_candidate_media_fallback_with_recipe(
                     &candidate,
                     basis,
                     target_language,
                     reason,
+                    recipe,
                 )
                 .await?
             } else {
