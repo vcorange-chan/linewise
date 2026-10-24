@@ -4,11 +4,20 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/workspace/native_end_confirmation.dart';
 
 class _Streams extends Fake implements PlayerStream {
   final errors = StreamController<String>.broadcast(sync: true);
   @override
   Stream<String> get error => errors.stream;
+}
+
+Future<NativeEndConfirmation> _fixtureEnd(
+  NativePlayer native,
+  int? endMs,
+) async {
+  await native.setProperty('end', endMs == null ? 'none' : '${endMs / 1000}');
+  return NativeEndConfirmation(endMs, await native.getProperty('end'));
 }
 
 class _Native extends Fake implements NativePlayer {
@@ -151,6 +160,7 @@ void main() {
     diagnostics = [];
     device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
       onError: failures.add,
       onDiagnostic: () => diagnostics.add(null),

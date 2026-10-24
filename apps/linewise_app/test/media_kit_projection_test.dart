@@ -4,11 +4,20 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/workspace/native_end_confirmation.dart';
 import 'package:linewise_app/src/workspace/playback_events.dart';
 
 /// Controlled native IO only. The adapter, broker and EOF delivery are real.
 /// The replay-on-completed behavior is media_kit 1.2.6 NativePlayer.play's
 /// documented-in-source behavior, not an OMP playback decision.
+Future<NativeEndConfirmation> _fixtureEnd(
+  NativePlayer native,
+  int? endMs,
+) async {
+  await native.setProperty('end', endMs == null ? 'none' : '${endMs / 1000}');
+  return NativeEndConfirmation(endMs, await native.getProperty('end'));
+}
+
 class _Native extends Fake implements NativePlayer {
   @override
   PlayerState state = PlayerState();
@@ -42,7 +51,9 @@ class _Native extends Fake implements NativePlayer {
     bool waitForInitialization = true,
   }) async {
     propertyWrites.add('$property:$value');
-    properties[property] = value;
+    properties[property] = property == 'end' && value == '4607.675'
+        ? '4607.68'
+        : value;
   }
 
   @override
@@ -170,11 +181,78 @@ Map<String, dynamic> _view({
 
 void main() {
   test(
+    'a superseded end-write acknowledgment cannot start an obsolete range',
+    () async {
+      final native = _Native();
+      final started = Completer<void>();
+      final pending = Completer<NativeEndConfirmation>();
+      var writes = 0;
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        onEvent: (_) async {},
+        endWriter: (player, endMs) {
+          if (writes++ == 0) {
+            started.complete();
+            return pending.future;
+          }
+          return _fixtureEnd(player, endMs);
+        },
+      );
+      addTearDown(device.dispose);
+      final old = device.apply(_view(position: 1500));
+      await started.future;
+      final fresh = device.apply(_view(generation: 8, position: 1675));
+      pending.complete(const NativeEndConfirmation(2000, '2'));
+      await old;
+      await fresh;
+      expect(writes, 2);
+      expect(native.calls, isNot(contains('seek:1500')));
+      expect(native.calls.where((call) => call == 'play'), hasLength(1));
+      expect(native.state.position.inMilliseconds, 1675);
+    },
+  );
+
+  test('long native EOF confirms display rounding and acknowledges the exact issued boundary', () async {
+    final native = _Native();
+    final events = <PlaybackDeviceEvent>[];
+    final device = MediaKitDevice.withPlayer(
+      Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
+      onEvent: (event) async => events.add(event),
+    );
+    addTearDown(device.dispose);
+    final longView = {..._view(position: 4607440), 'play_until_ms': 4607675};
+    await device.apply(longView);
+    native.reachEof();
+    native.properties['end'] = '4607.69';
+    await device.apply(longView);
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(
+      events,
+      isEmpty,
+      reason: 'A different native range must not acknowledge this boundary.',
+    );
+    native.properties['end'] = '4607.68';
+    await device.apply(longView);
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(events, hasLength(1));
+    expect(events.single.intent, {
+      'ended': {'generation': 7, 'play_until_ms': 4607675},
+    });
+    expect(native.calls, isNot(contains('implicit-rewind')));
+  });
+
+  test(
     'a superseded cold open never seeks or plays the old projection',
     () async {
       final native = _PendingNative(holdOpen: true);
       final device = MediaKitDevice.withPlayer(
         Player(platformPlayer: native),
+        endWriter: _fixtureEnd,
         onEvent: (_) async {},
       );
       addTearDown(device.dispose);
@@ -198,6 +276,7 @@ void main() {
       final events = <PlaybackDeviceEvent>[];
       final device = MediaKitDevice.withPlayer(
         Player(platformPlayer: native),
+        endWriter: _fixtureEnd,
         onEvent: (event) async => events.add(event),
       );
       addTearDown(device.dispose);
@@ -220,6 +299,7 @@ void main() {
       final native = _Native();
       final device = MediaKitDevice.withPlayer(
         Player(platformPlayer: native),
+        endWriter: _fixtureEnd,
         onEvent: (_) async {},
       );
       addTearDown(device.dispose);
@@ -257,6 +337,7 @@ void main() {
     final native = _Native();
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
     );
     addTearDown(device.dispose);
@@ -293,6 +374,7 @@ void main() {
       final native = _Native();
       final device = MediaKitDevice.withPlayer(
         Player(platformPlayer: native),
+        endWriter: _fixtureEnd,
         onEvent: (_) async {},
       );
       addTearDown(device.dispose);
@@ -325,6 +407,7 @@ void main() {
     final native = _Native();
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
     );
     addTearDown(device.dispose);
@@ -356,6 +439,7 @@ void main() {
         final native = _Native();
         final device = MediaKitDevice.withPlayer(
           Player(platformPlayer: native),
+          endWriter: _fixtureEnd,
           onEvent: (_) async {},
         );
         addTearDown(device.dispose);
@@ -419,6 +503,7 @@ void main() {
     final traces = <String>[];
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
       onTrace: traces.add,
     );
@@ -463,6 +548,7 @@ void main() {
     final delivered = Completer<void>();
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (event) async {
         ended.add(event);
         if (!delivered.isCompleted) delivered.complete();
@@ -508,6 +594,7 @@ void main() {
     final native = _Native();
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
     );
     addTearDown(device.dispose);
@@ -528,6 +615,7 @@ void main() {
     final native = _Native();
     final device = MediaKitDevice.withPlayer(
       Player(platformPlayer: native),
+      endWriter: _fixtureEnd,
       onEvent: (_) async {},
     );
     addTearDown(device.dispose);

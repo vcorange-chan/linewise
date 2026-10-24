@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-25",
+  "scope": "Native range command acknowledgment and end option representation at EOF",
+  "status": "source_controlled_and_private_native_verified_actual_gui_package_not_accepted",
+  "predecessor": "5f764c5 / validation/native-cold-position-20261025-01.json fixed cold seek readiness; this follow-up addresses its separately recorded long-tail EOF confirmation gap.",
+  "finding": [
+    "On the actual current NativePlayer/libmpv instance, end requested as 4607.675 is rendered as 4607.68. DOUBLE read returns -9 (property format), NODE returns format 1 STRING; options/end is the same. A time-pos DOUBLE control read succeeds and reaches 4607.674999999999.",
+    "Official mpv m_option_type_rel_time has parse/print and no numeric get_node; print_rel_time uses C %g, six significant digits. The end option representation is not an exact numeric readback.",
+    "C tie behavior matters: a native acknowledged write of 4607.125 renders 4607.12. The implementation does not recreate this formatter with Dart toStringAsPrecision or use a millisecond tolerance."
+  ],
+  "primary_source": "https://raw.githubusercontent.com/mpv-player/mpv/master/options/m_option.c (print_rel_time and m_option_type_rel_time)",
+  "change": [
+    "writeNativeEnd reuses the existing NativePlayer.mpv binding and existing ctx. It checks mpv_set_property_string result before reading back; a native negative code, disposed player or unavailable/non-finite readback throws and cannot produce a successful confirmation.",
+    "Cache only the exact issued millisecond integer and the representation produced by that same libmpv after the current broker command succeeds. The command broker rechecks the epoch after write/read before the adapter updates its cache.",
+    "EOF requires the current issued range owner/epoch, native eof=yes, seeking=no, matching exact issued integer, and matching current versus acknowledged option representation. The Ended event still carries the original integer, never a rounded display value.",
+    "No playback boundary/replay/AB business rules, clock offset, time tolerance, new C library, database schema or provider behavior were added."
+  ],
+  "verification": [
+    {
+      "command": "flutter test --no-pub test/native_end_confirmation_test.dart test/media_kit_projection_test.dart test/native_playback_failure_test.dart test/native_commands_test.dart test/native_range_events_test.dart",
+      "result": "47 controlled checks passed before three additional failure/race cases were added"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_projection_test.dart --name (superseded end-write case)",
+      "result": "one new delayed setter-ack race case passed"
+    },
+    {
+      "command": "flutter test --no-pub test/native_end_confirmation_test.dart",
+      "result": "three passed, including two new negative-code/unreadable-readback cases; existing representation/exact-integer case repeated after fixture naming correction"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (typed investigation before end confirmation change)",
+      "result": "DOUBLE/NODE return-code comparison recorded, original exact-end comparator delivered no EOF ACK",
+      "proof": "validation/native-end-double-before-20261025-01.json"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (ordinary 4607675ms tail)",
+      "result": "passed; exactly one generation-2 Ended carries original 4607675",
+      "proof": "validation/native-end-confirmation-after-20261025-01.json"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (binary tie 4607125ms tail)",
+      "result": "passed; exactly one generation-2 Ended carries original 4607125 while native end displays 4607.12",
+      "proof": "validation/native-end-confirmation-tie-after-20261025-01.json"
+    },
+    {
+      "command": "same real libmpv checked writes for 4607125,4607675,14400001ms",
+      "result": "all accepted and confirmed with exact original integer; rendered values 4607.12,4607.68,14400 respectively; an integer changed by 1ms is rejected even with the same representation"
+    },
+    {
+      "command": "dart analyze six changed Dart source/test files",
+      "result": "No issues found"
+    },
+    {
+      "command": "git diff --check (owned files)",
+      "result": "passed"
+    }
+  ],
+  "initial_fixture_issues": [
+    "New negative-result fixture initially shadowed its generated MPV import prefix with NativePlayer.mpv; corrected the prefix.",
+    "Windows flutter.bat interpreted a pipe-containing test regex as a command pipeline; switched to the tiny full confirmation test file.",
+    "Removed an unused dart:ffi import. No production policy or native failure code was relaxed to satisfy these fixture corrections."
+  ],
+  "limits": [
+    "The end confirmation is representation-level plus checked native command/exact issued integer ownership; it does not claim that libmpv exposes an exact numeric end getter.",
+    "The 4h+1ms case verifies native option write/representation/exact command binding; it is not a four-hour playback run.",
+    "Native null/silent-sink probes read A sealed source/audio independently; no real GUI control, database writes, models, vendor calls or new installed package.",
+    "Actual updated-GUI cold reopen, texture/physical playback and hearing acceptance remain separate."
+  ]
+}

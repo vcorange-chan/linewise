@@ -1,9 +1,63 @@
+import 'dart:ffi';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/ffi/ffi.dart';
+import 'package:media_kit/generated/libmpv/bindings.dart' as mpv;
 import 'package:linewise_app/src/workspace/platform.dart';
+import 'package:linewise_app/src/workspace/native_end_confirmation.dart';
+
+Map<String, dynamic> _nativeDouble(NativePlayer native, String property) {
+  final key = property.toNativeUtf8();
+  final value = calloc<Double>();
+  try {
+    final result = native.mpv.mpv_get_property(
+      native.ctx,
+      key.cast(),
+      mpv.mpv_format.MPV_FORMAT_DOUBLE,
+      value.cast(),
+    );
+    return {
+      'status': result,
+      'value': result >= 0 && value.value.isFinite ? value.value : null,
+    };
+  } finally {
+    calloc.free(key);
+    calloc.free(value);
+  }
+}
+
+Map<String, dynamic> _nativeNode(NativePlayer native, String property) {
+  final key = property.toNativeUtf8();
+  final node = calloc<mpv.mpv_node>();
+  var status = -1;
+  try {
+    status = native.mpv.mpv_get_property(
+      native.ctx,
+      key.cast(),
+      mpv.mpv_format.MPV_FORMAT_NODE,
+      node.cast(),
+    );
+    return {
+      'status': status,
+      'format': node.ref.format,
+      'value': status < 0
+          ? null
+          : switch (node.ref.format) {
+              mpv.mpv_format.MPV_FORMAT_DOUBLE => node.ref.u.double_,
+              mpv.mpv_format.MPV_FORMAT_STRING =>
+                node.ref.u.string.cast<Utf8>().toDartString(),
+              _ => null,
+            },
+    };
+  } finally {
+    if (status >= 0) native.mpv.mpv_free_node_contents(node);
+    calloc.free(key);
+    calloc.free(node);
+  }
+}
 
 /// Opt-in native transport probe. Read-only media, no App/DB/model/provider.
 void main() {
@@ -36,6 +90,7 @@ void main() {
       final trace = <String>[];
       final events = <Map<String, dynamic>>[];
       final observations = <Map<String, dynamic>>[];
+      final endWriteCases = <Map<String, dynamic>>[];
       final device = MediaKitDevice.withPlayer(
         player,
         observeCompleted: true,
@@ -67,6 +122,10 @@ void main() {
             'delay_ms': delay,
             'cached_position_ms': player.state.position.inMilliseconds,
             'cached_completed': player.state.completed,
+            'typed_end_double': _nativeDouble(native, 'end'),
+            'typed_end_node': _nativeNode(native, 'end'),
+            'typed_options_end_node': _nativeNode(native, 'options/end'),
+            'typed_time_pos_double': _nativeDouble(native, 'time-pos'),
             for (final key in [
               'time-pos',
               'audio-pts',
@@ -92,6 +151,18 @@ void main() {
         await observe('explicit-play');
         await device.apply(view(3, false));
         await observe('paused-again');
+        for (final endMs in [4607125, 4607675, 14400001]) {
+          final confirmation = await writeNativeEnd(native, endMs);
+          final current = await native.getProperty('end');
+          endWriteCases.add({
+            'issued_end_ms': endMs,
+            'rendered': confirmation.renderedEnd,
+            'acknowledged_write': true,
+            'matches': confirmation.matches(endMs, current),
+          });
+          expect(confirmation.matches(endMs, current), isTrue);
+          expect(confirmation.matches(endMs + 1, current), isFalse);
+        }
       } finally {
         await device.dispose();
         await subscription.cancel();
@@ -103,6 +174,7 @@ void main() {
             'requested_position_ms': position,
             'requested_limit_ms': limit,
             'observations': observations,
+            'native_end_write_cases': endWriteCases,
             'adapter_trace': trace,
             'native_events': events,
             'native_errors': errors,
@@ -120,6 +192,18 @@ void main() {
         lessThan(200),
         reason: 'The native paused position must match the shared absolute seek, not the file opening position.',
       );
+      if (observations.any(
+        (row) => row['phase'] == 'explicit-play' && row['eof-reached'] == 'yes',
+      )) {
+        expect(
+          events,
+          hasLength(1),
+          reason: 'The completed native range must acknowledge the original exact boundary once.',
+        );
+        expect(events.single, {
+          'ended': {'generation': 2, 'play_until_ms': limit},
+        });
+      }
       final pausedAudio = double.tryParse(paused['audio-pts'] as String);
       expect(pausedAudio, isNotNull);
       expect(pausedAudio! * 1000, greaterThanOrEqualTo(position - 200));

@@ -1,0 +1,681 @@
+{
+  "scope": "private real media_kit/MediaKitDevice/libmpv cold transport; no GUI/DB/API/model",
+  "requested_position_ms": 4606890,
+  "requested_limit_ms": 4607125,
+  "observations": [
+    {
+      "phase": "cold-paused",
+      "delay_ms": 0,
+      "cached_position_ms": 4606890,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.9
+      },
+      "time-pos": "4606.900000",
+      "audio-pts": "4606.899937",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "cold-paused",
+      "delay_ms": 10,
+      "cached_position_ms": 4606890,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.9
+      },
+      "time-pos": "4606.900000",
+      "audio-pts": "4606.899937",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "cold-paused",
+      "delay_ms": 100,
+      "cached_position_ms": 4606900,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.9
+      },
+      "time-pos": "4606.900000",
+      "audio-pts": "4606.899937",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "cold-paused",
+      "delay_ms": 300,
+      "cached_position_ms": 4606900,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.9
+      },
+      "time-pos": "4606.900000",
+      "audio-pts": "4606.899937",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "explicit-play",
+      "delay_ms": 0,
+      "cached_position_ms": 4606933,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.933333333333
+      },
+      "time-pos": "4606.933333",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "no",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "explicit-play",
+      "delay_ms": 10,
+      "cached_position_ms": 4606933,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4606.933333333333
+      },
+      "time-pos": "4606.933333",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "no",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "explicit-play",
+      "delay_ms": 100,
+      "cached_position_ms": 4607033,
+      "cached_completed": false,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.033333333333
+      },
+      "time-pos": "4607.033333",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "no",
+      "pause": "no",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "explicit-play",
+      "delay_ms": 300,
+      "cached_position_ms": 4607116,
+      "cached_completed": true,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.124999999999
+      },
+      "time-pos": "4607.125000",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "yes",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "paused-again",
+      "delay_ms": 0,
+      "cached_position_ms": 4607124,
+      "cached_completed": true,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.124999999999
+      },
+      "time-pos": "4607.125000",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "yes",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "paused-again",
+      "delay_ms": 10,
+      "cached_position_ms": 4607124,
+      "cached_completed": true,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.124999999999
+      },
+      "time-pos": "4607.125000",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "yes",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "paused-again",
+      "delay_ms": 100,
+      "cached_position_ms": 4607124,
+      "cached_completed": true,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.124999999999
+      },
+      "time-pos": "4607.125000",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "yes",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    },
+    {
+      "phase": "paused-again",
+      "delay_ms": 300,
+      "cached_position_ms": 4607124,
+      "cached_completed": true,
+      "typed_end_double": {
+        "status": -9,
+        "value": null
+      },
+      "typed_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_options_end_node": {
+        "status": 0,
+        "format": 1,
+        "value": "4607.12"
+      },
+      "typed_time_pos_double": {
+        "status": 0,
+        "value": 4607.124999999999
+      },
+      "time-pos": "4607.125000",
+      "audio-pts": "",
+      "seeking": "no",
+      "idle-active": "no",
+      "eof-reached": "yes",
+      "pause": "yes",
+      "end": "4607.12",
+      "aid": "2",
+      "current-tracks/audio/external-filename": "file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav"
+    }
+  ],
+  "native_end_write_cases": [
+    {
+      "issued_end_ms": 4607125,
+      "rendered": "4607.12",
+      "acknowledged_write": true,
+      "matches": true
+    },
+    {
+      "issued_end_ms": 4607675,
+      "rendered": "4607.68",
+      "acknowledged_write": true,
+      "matches": true
+    },
+    {
+      "issued_end_ms": 14400001,
+      "rendered": "14400",
+      "acknowledged_write": true,
+      "matches": true
+    }
+  ],
+  "adapter_trace": [
+    "OMP_PLAYBACK {\"phase\":\"apply\",\"seq\":1,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"apply_current\",\"seq\":2,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\",\"rearm\":true,\"source_changed\":true,\"track_changed\":true}",
+    "OMP_PLAYBACK {\"phase\":\"pause\",\"seq\":3,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"pause_confirmed\",\"seq\":4,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"open\",\"seq\":5,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"completed_event\",\"seq\":6,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\",\"completed\":false}",
+    "OMP_PLAYBACK {\"phase\":\"range\",\"seq\":7,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"track\",\"seq\":8,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"seek\",\"seq\":9,\"epoch\":1,\"generation\":1,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":4606890,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"apply\",\"seq\":10,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"apply_current\",\"seq\":11,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\",\"rearm\":true,\"source_changed\":false,\"track_changed\":false}",
+    "OMP_PLAYBACK {\"phase\":\"pause\",\"seq\":12,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"pause_confirmed\",\"seq\":13,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"play\",\"seq\":14,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\",\"completed\":false}",
+    "OMP_PLAYBACK {\"phase\":\"eof_observed\",\"seq\":15,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\",\"eof\":false,\"seeking\":false,\"native_end_ms\":4607120}",
+    "OMP_PLAYBACK {\"phase\":\"completed_event\",\"seq\":16,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\",\"completed\":true}",
+    "OMP_PLAYBACK {\"phase\":\"eof_observed\",\"seq\":17,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\",\"eof\":true,\"seeking\":false,\"native_end_ms\":4607120}",
+    "OMP_PLAYBACK {\"phase\":\"ended_delivery\",\"seq\":18,\"epoch\":2,\"generation\":2,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":true,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"apply\",\"seq\":19,\"epoch\":3,\"generation\":3,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"apply_current\",\"seq\":20,\"epoch\":3,\"generation\":3,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\",\"rearm\":true,\"source_changed\":false,\"track_changed\":false}",
+    "OMP_PLAYBACK {\"phase\":\"pause\",\"seq\":21,\"epoch\":3,\"generation\":3,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}",
+    "OMP_PLAYBACK {\"phase\":\"pause_confirmed\",\"seq\":22,\"epoch\":3,\"generation\":3,\"sentence_index\":716,\"start_ms\":4600090,\"end_ms\":4606890,\"position_ms\":4606890,\"seek_ms\":null,\"play_until_ms\":4607125,\"playing\":false,\"mode\":\"intensive\"}"
+  ],
+  "native_events": [
+    {
+      "ended": {
+        "generation": 2,
+        "play_until_ms": 4607125
+      }
+    }
+  ],
+  "native_errors": [],
+  "native_log": [
+    "PlayerLog(prefix: media_kit, level: error, text: error: property not found _setProperty(osc, 1))",
+    "PlayerLog(prefix: ao/wasapi, level: debug, text: Monitoring for hotplug events)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: ao=\"null\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: vo=\"null\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=true -> 1)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: stop, flags=64, args=[flags=\"\"])",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: playlist-clear, flags=64, args=[])",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: playlist-play-index, flags=64, args=[index=\"none\"])",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=true -> 1)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: loadlist, flags=64, args=[url=\"C:\\\\Users\\\\1\\\\AppData\\\\Local\\\\Temp\\\\0a89c3db-40a9-43db-ac09-c017767a9b1c\", flags=\"append\"])",
+    "PlayerLog(prefix: playlist_parser, level: v, text: Parsing playlist file C:\\Users\\1\\AppData\\Local\\Temp\\0a89c3db-40a9-43db-ac09-c017767a9b1c...)",
+    "PlayerLog(prefix: file, level: v, text: Opening C:\\Users\\1\\AppData\\Local\\Temp\\0a89c3db-40a9-43db-ac09-c017767a9b1c)",
+    "PlayerLog(prefix: file, level: debug, text: resize stream to 131072 bytes, drop 0 bytes)",
+    "PlayerLog(prefix: file, level: debug, text: Stream opened successfully.)",
+    "PlayerLog(prefix: demux, level: v, text: Trying demuxers for level=request.)",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: playlist (force-level: request))",
+    "PlayerLog(prefix: playlist, level: warn, text: Reading plaintext playlist.)",
+    "PlayerLog(prefix: playlist, level: v, text: demuxer read all data; closing stream)",
+    "PlayerLog(prefix: demux, level: v, text: Detected file format: txt (Playlist file))",
+    "PlayerLog(prefix: playlist_parser, level: v, text: Playlist successfully parsed)",
+    "PlayerLog(prefix: global, level: debug, text: state path: 'watch_later' -> '-')",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: playlist-pos=0 -> 1)",
+    "PlayerLog(prefix: global, level: debug, text: state path: 'watch_later' -> '-')",
+    "PlayerLog(prefix: cplayer, level: v, text: Running hook: main/on_load)",
+    "PlayerLog(prefix: file, level: v, text: Opening \\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\windows-visible-queue-astro-whisper-real-20261025-02\\linewise.sqlite.inputs\\01a16ece-7098-76e6-89c7-3ae8d75f64c4\\media\\batch-original\\8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a\\source.mp4)",
+    "PlayerLog(prefix: file, level: debug, text: resize stream to 131072 bytes, drop 0 bytes)",
+    "PlayerLog(prefix: file, level: debug, text: Stream opened successfully.)",
+    "PlayerLog(prefix: demux, level: v, text: Trying demuxers for level=normal.)",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: disc (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: edl (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: cue (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: rawaudio (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: rawvideo (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: mkv (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: libarchive (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: lavf (force-level: normal))",
+    "PlayerLog(prefix: lavf, level: v, text: Found 'mov,mp4,m4a,3gp,3g2,mj2' at score=100 size=2048.)",
+    "PlayerLog(prefix: lavf, level: v, text: Could not set AVOption seg_max_retry='5')",
+    "PlayerLog(prefix: lavf, level: v, text: Could not set AVOption allowed_extensions='ALL')",
+    "PlayerLog(prefix: demux, level: v, text: Detected file format: mov,mp4,m4a,3gp,3g2,mj2 (libavformat))",
+    "PlayerLog(prefix: global, level: debug, text: cache path: '' -> '-')",
+    "PlayerLog(prefix: lavf, level: error, text: Failed to create file cache.)",
+    "PlayerLog(prefix: cplayer, level: v, text: Opening done: \\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\windows-visible-queue-astro-whisper-real-20261025-02\\linewise.sqlite.inputs\\01a16ece-7098-76e6-89c7-3ae8d75f64c4\\media\\batch-original\\8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a\\source.mp4)",
+    "PlayerLog(prefix: find_files, level: v, text: Loading external files in \\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\windows-visible-queue-astro-whisper-real-20261025-02\\linewise.sqlite.inputs\\01a16ece-7098-76e6-89c7-3ae8d75f64c4\\media\\batch-original\\8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a\\)",
+    "PlayerLog(prefix: lavf, level: v, text: select track 0)",
+    "PlayerLog(prefix: lavf, level: v, text: select track 1)",
+    "PlayerLog(prefix: cplayer, level: info, text: (+) Video --vid=1 (*) (h264 1920x1080 30.000fps))",
+    "PlayerLog(prefix: cplayer, level: info, text: (+) Audio --aid=1 (*) (aac 2ch 44100Hz))",
+    "PlayerLog(prefix: vd, level: v, text: Container reported FPS: 30.000000)",
+    "PlayerLog(prefix: vd, level: v, text: Codec list:)",
+    "PlayerLog(prefix: vd, level: v, text: h264 - (null))",
+    "PlayerLog(prefix: vd, level: v, text: h264_qsv (h264) - (null))",
+    "PlayerLog(prefix: vd, level: v, text: h264_cuvid (h264) - (null))",
+    "PlayerLog(prefix: vd, level: v, text: Opening decoder h264)",
+    "PlayerLog(prefix: vd, level: v, text: No hardware decoding requested.)",
+    "PlayerLog(prefix: vd, level: v, text: Using software decoding.)",
+    "PlayerLog(prefix: vd, level: v, text: Detected 20 logical cores.)",
+    "PlayerLog(prefix: vd, level: v, text: Requesting 16 threads for decoding.)",
+    "PlayerLog(prefix: vd, level: v, text: Selected codec: h264 ((null)))",
+    "PlayerLog(prefix: vf, level: v, text: User filter list:)",
+    "PlayerLog(prefix: vf, level: v, text: (empty))",
+    "PlayerLog(prefix: ad, level: v, text: Codec list:)",
+    "PlayerLog(prefix: ad, level: v, text: aac - (null))",
+    "PlayerLog(prefix: ad, level: v, text: aac_fixed (aac) - (null))",
+    "PlayerLog(prefix: ad, level: v, text: Opening decoder aac)",
+    "PlayerLog(prefix: ad, level: v, text: Requesting 1 threads for decoding.)",
+    "PlayerLog(prefix: ad, level: v, text: Selected codec: aac ((null)))",
+    "PlayerLog(prefix: af, level: v, text: User filter list:)",
+    "PlayerLog(prefix: af, level: v, text: (empty))",
+    "PlayerLog(prefix: cplayer, level: v, text: Starting playback...)",
+    "PlayerLog(prefix: ffmpeg/video, level: debug, text: h264: Reinit context to 1920x1088, pix_fmt: yuv420p)",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 1: resize index to 128)",
+    "PlayerLog(prefix: vd, level: debug, text: DR parameter change to 1920x1090 yuv420p align=64)",
+    "PlayerLog(prefix: vd, level: debug, text: Allocating new (host-cached) DR image...)",
+    "PlayerLog(prefix: vd, level: debug, text: ...failed..)",
+    "PlayerLog(prefix: vd, level: v, text: DR failed - disabling.)",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 0: resize index to 128)",
+    "PlayerLog(prefix: vd, level: v, text: Using software decoding.)",
+    "PlayerLog(prefix: vd, level: v, text: Decoder format: 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/auto CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: vf, level: v, text: [in] 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: vf, level: v, text: [userdeint] 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: vf, level: v, text: [userdeint] (disabled))",
+    "PlayerLog(prefix: vf, level: v, text: [autorotate] 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: vf, level: v, text: [autorotate] (disabled))",
+    "PlayerLog(prefix: vf, level: v, text: [convert] 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: vf, level: v, text: [convert] (disabled))",
+    "PlayerLog(prefix: vf, level: v, text: [out] 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: af, level: v, text: [in] 44100Hz stereo 2ch floatp)",
+    "PlayerLog(prefix: af, level: v, text: [userspeed] 44100Hz stereo 2ch floatp)",
+    "PlayerLog(prefix: af, level: v, text: [userspeed] (disabled))",
+    "PlayerLog(prefix: af, level: v, text: [convert] 44100Hz stereo 2ch floatp)",
+    "PlayerLog(prefix: ao, level: v, text: Trying audio driver 'null')",
+    "PlayerLog(prefix: ao/null, level: v, text: requested format: 44100 Hz, stereo channels, floatp)",
+    "PlayerLog(prefix: ao/null, level: v, text: Channel layouts:)",
+    "PlayerLog(prefix: ao/null, level: v, text: - anything)",
+    "PlayerLog(prefix: ao/null, level: v, text: result: stereo)",
+    "PlayerLog(prefix: ao/null, level: v, text: device buffer: 8704 samples.)",
+    "PlayerLog(prefix: ao/null, level: v, text: using soft-buffer of 8820 samples.)",
+    "PlayerLog(prefix: cplayer, level: info, text: AO: [null] 44100Hz stereo 2ch floatp)",
+    "PlayerLog(prefix: cplayer, level: v, text: AO: Description: Null audio output)",
+    "PlayerLog(prefix: af, level: v, text: [convert] (disabled))",
+    "PlayerLog(prefix: af, level: v, text: [out] 44100Hz stereo 2ch floatp)",
+    "PlayerLog(prefix: cplayer, level: info, text: VO: [null] 1920x1080 yuv420p)",
+    "PlayerLog(prefix: cplayer, level: v, text: VO: Description: Null video output)",
+    "PlayerLog(prefix: vo/null, level: v, text: reconfig to 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/display SP=1.000000 CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: cplayer, level: v, text: first video frame after restart shown)",
+    "PlayerLog(prefix: cplayer, level: v, text: audio ready)",
+    "PlayerLog(prefix: cplayer, level: debug, text: starting video playback)",
+    "PlayerLog(prefix: cplayer, level: v, text: starting audio playback)",
+    "PlayerLog(prefix: cplayer, level: v, text: playback restart complete @ 0.000000, audio=playing, video=playing (paused))",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 1: resize index to 256)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: keep-open=\"yes\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: end=\"4607.125\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: audio-add, flags=64, args=[url=\"file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav\", flags=\"select\", title=\"external\", lang=\"auto\"])",
+    "PlayerLog(prefix: file, level: v, text: Opening file:///D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-whisper-real-20261025-02/linewise.sqlite.inputs/01a16ece-7098-76e6-89c7-3ae8d75f64c4/media/batch-original/8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a/raw.wav)",
+    "PlayerLog(prefix: file, level: debug, text: resize stream to 131072 bytes, drop 0 bytes)",
+    "PlayerLog(prefix: file, level: debug, text: Stream opened successfully.)",
+    "PlayerLog(prefix: demux, level: v, text: Trying demuxers for level=normal.)",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: disc (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: edl (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: cue (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: rawaudio (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: rawvideo (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: mkv (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: libarchive (force-level: normal))",
+    "PlayerLog(prefix: demux, level: debug, text: Trying demuxer: lavf (force-level: normal))",
+    "PlayerLog(prefix: lavf, level: v, text: Found 'wav' at score=99 size=2048.)",
+    "PlayerLog(prefix: lavf, level: v, text: Could not set AVOption seg_max_retry='5')",
+    "PlayerLog(prefix: lavf, level: v, text: Could not set AVOption allowed_extensions='ALL')",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 1: resize index to 512)",
+    "PlayerLog(prefix: ffmpeg/demuxer, level: debug, text: wav: parser not found for codec pcm_s16le, packets or times may be invalid.)",
+    "PlayerLog(prefix: ffmpeg/demuxer, level: debug, text: wav: max_analyze_duration 5000000 reached at 5120000 microseconds st:0)",
+    "PlayerLog(prefix: lavf, level: v, text: avformat_find_stream_info() finished after 196608 bytes.)",
+    "PlayerLog(prefix: demux, level: v, text: Detected file format: wav (libavformat))",
+    "PlayerLog(prefix: global, level: debug, text: cache path: '' -> '-')",
+    "PlayerLog(prefix: lavf, level: error, text: Failed to create file cache.)",
+    "PlayerLog(prefix: ad, level: debug, text: Uninit decoder.)",
+    "PlayerLog(prefix: lavf, level: v, text: deselect track 1)",
+    "PlayerLog(prefix: lavf, level: v, text: select track 0)",
+    "PlayerLog(prefix: ad, level: v, text: Codec list:)",
+    "PlayerLog(prefix: ad, level: v, text: pcm_s16le - (null))",
+    "PlayerLog(prefix: ad, level: v, text: Opening decoder pcm_s16le)",
+    "PlayerLog(prefix: ad, level: v, text: Requesting 1 threads for decoding.)",
+    "PlayerLog(prefix: ad, level: v, text: Selected codec: pcm_s16le ((null)))",
+    "PlayerLog(prefix: af, level: v, text: User filter list:)",
+    "PlayerLog(prefix: af, level: v, text: (empty))",
+    "PlayerLog(prefix: cplayer, level: info, text: Track added:)",
+    "PlayerLog(prefix: cplayer, level: info, text: (+) Video --vid=1 (*) (h264 1920x1080 30.000fps))",
+    "PlayerLog(prefix: cplayer, level: info, text: Audio --aid=1 (*) (aac 2ch 44100Hz))",
+    "PlayerLog(prefix: cplayer, level: info, text: (+) Audio --aid=2 --alang=auto 'external' (pcm_s16le 1ch 16000Hz) (external))",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 0: resize index to 128)",
+    "PlayerLog(prefix: af, level: v, text: [in] 16000Hz mono 1ch s16)",
+    "PlayerLog(prefix: af, level: v, text: [userspeed] 16000Hz mono 1ch s16)",
+    "PlayerLog(prefix: af, level: v, text: [userspeed] (disabled))",
+    "PlayerLog(prefix: af, level: v, text: [convert] 16000Hz mono 1ch s16)",
+    "PlayerLog(prefix: ao, level: v, text: Trying audio driver 'null')",
+    "PlayerLog(prefix: ao/null, level: v, text: requested format: 16000 Hz, mono channels, s16)",
+    "PlayerLog(prefix: ao/null, level: v, text: Channel layouts:)",
+    "PlayerLog(prefix: ao/null, level: v, text: - anything)",
+    "PlayerLog(prefix: ao/null, level: v, text: result: mono)",
+    "PlayerLog(prefix: ao/null, level: v, text: device buffer: 3072 samples.)",
+    "PlayerLog(prefix: ao/null, level: v, text: using soft-buffer of 3200 samples.)",
+    "PlayerLog(prefix: cplayer, level: info, text: AO: [null] 16000Hz mono 1ch s16)",
+    "PlayerLog(prefix: cplayer, level: v, text: AO: Description: Null audio output)",
+    "PlayerLog(prefix: af, level: v, text: [convert] (disabled))",
+    "PlayerLog(prefix: af, level: v, text: [out] 16000Hz mono 1ch s16)",
+    "PlayerLog(prefix: cplayer, level: v, text: audio ready)",
+    "PlayerLog(prefix: cplayer, level: v, text: starting audio playback)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: seek, flags=64, args=[target=\"4606.890000\", flags=\"absolute\", legacy=\"unused\"])",
+    "PlayerLog(prefix: lavf, level: v, text: queuing seek to 4606.890000)",
+    "PlayerLog(prefix: lavf, level: v, text: cached range 0: 0.000000 <-> 356.466667 (bof=1, eof=0))",
+    "PlayerLog(prefix: lavf, level: v, text: queuing seek to 4606.890000)",
+    "PlayerLog(prefix: lavf, level: v, text: cached range 0: 0.000000 <-> 116.352000 (bof=1, eof=0))",
+    "PlayerLog(prefix: lavf, level: v, text: execute seek (to 4606.890000 flags 32))",
+    "PlayerLog(prefix: lavf, level: v, text: seek done)",
+    "PlayerLog(prefix: lavf, level: v, text: execute seek (to 4606.890000 flags 0))",
+    "PlayerLog(prefix: lavf, level: v, text: using bullshit libavformat PCM seek hack)",
+    "PlayerLog(prefix: file, level: v, text: stream level seek from 3801088 to 147419180)",
+    "PlayerLog(prefix: lavf, level: v, text: seek done)",
+    "PlayerLog(prefix: cplayer, level: v, text: hr-seek, skipping to 4606.890000 (no framedrop))",
+    "PlayerLog(prefix: file, level: v, text: stream level seek from 24096702 to 232930480)",
+    "PlayerLog(prefix: ffmpeg/video, level: debug, text: h264: Reinit context to 1920x1088, pix_fmt: yuv420p)",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 0: resize index to 128)",
+    "PlayerLog(prefix: lavf, level: v, text: EOF reached.)",
+    "PlayerLog(prefix: vd, level: v, text: Decoder format: 1920x1080 yuv420p bt.709/bt.709/bt.1886/limited/auto CL=mpeg2/4/h264 crop=1920x1080+0+0)",
+    "PlayerLog(prefix: cplayer, level: v, text: first video frame after restart shown)",
+    "PlayerLog(prefix: lavf, level: debug, text: stream 0: resize index to 128)",
+    "PlayerLog(prefix: cplayer, level: v, text: audio ready)",
+    "PlayerLog(prefix: cplayer, level: debug, text: starting video playback)",
+    "PlayerLog(prefix: cplayer, level: v, text: starting audio playback)",
+    "PlayerLog(prefix: cplayer, level: v, text: playback restart complete @ 4606.900000, audio=playing, video=playing (paused))",
+    "PlayerLog(prefix: lavf, level: v, text: EOF reached.)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: speed=1.000000 -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=true -> 1)",
+    "adapter arm generation=2, end=4607125, eof=no",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=false -> 1)",
+    "PlayerLog(prefix: ao/null, level: v, text: starting AO)",
+    "PlayerLog(prefix: cplayer, level: v, text: audio draining)",
+    "PlayerLog(prefix: cplayer, level: v, text: audio EOF reached)",
+    "PlayerLog(prefix: ao/null, level: v, text: audio end or underrun)",
+    "PlayerLog(prefix: cplayer, level: debug, text: video EOF (status=4))",
+    "PlayerLog(prefix: cplayer, level: debug, text: video EOF (status=4))",
+    "PlayerLog(prefix: cplayer, level: debug, text: video EOF (status=4))",
+    "PlayerLog(prefix: ao/null, level: v, text: audio end or underrun)",
+    "PlayerLog(prefix: cplayer, level: debug, text: video EOF (status=4))",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=true -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: end=\"4607.125\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: end=\"4607.675\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: end=\"14400.001\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: pause=true -> 1)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: stop, flags=64, args=[flags=\"\"])",
+    "PlayerLog(prefix: cplayer, level: v, text: EOF code: 4)",
+    "PlayerLog(prefix: cplayer, level: v, text: Running hook: main/on_unload)",
+    "PlayerLog(prefix: cplayer, level: debug, text: Run command: playlist-clear, flags=64, args=[])",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: http-header-fields=null -> -2)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: start=\"none\" -> 1)",
+    "PlayerLog(prefix: cplayer, level: v, text: Set property: end=\"none\" -> 1)",
+    "PlayerLog(prefix: ad, level: debug, text: Uninit decoder.)",
+    "PlayerLog(prefix: ao, level: v, text: dropping frame due to pin disconnect)",
+    "PlayerLog(prefix: vd, level: debug, text: Uninit decoder.)",
+    "PlayerLog(prefix: vf, level: v, text: dropping frame due to pin disconnect)",
+    "PlayerLog(prefix: cplayer, level: v, text: finished playback, success (reason 2))",
+    "PlayerLog(prefix: cplayer, level: info, text: )"
+  ]
+}

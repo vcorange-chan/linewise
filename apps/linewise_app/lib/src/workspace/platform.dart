@@ -24,6 +24,7 @@ import 'playback_events.dart';
 import 'queue_transport.dart';
 import 'local_model_import.dart';
 import 'native_range_events.dart';
+import 'native_end_confirmation.dart';
 import 'native_playback_failure.dart';
 import 'native_runtime_lifetime.dart';
 import 'session_lifetime.dart';
@@ -887,7 +888,7 @@ class MediaKitDevice implements PlaybackDevice {
     this.onInvalidate,
     this.nativeRanges = true,
     this.onTrace,
-  });
+  }) : _writeEnd = writeNativeEnd;
 
   /// Exercise native command ordering without initializing platform plugins.
   @visibleForTesting
@@ -901,9 +902,10 @@ class MediaKitDevice implements PlaybackDevice {
     this.onInvalidate,
     this.nativeRanges = true,
     this.onTrace,
+    NativeEndWriter endWriter = writeNativeEnd,
     bool observeCompleted = false,
     bool observeNativeErrors = false,
-  }) {
+  }) : _writeEnd = endWriter {
     if (observeNativeErrors) {
       _failureObservation = _observeNativeFailureEvents();
     }
@@ -998,6 +1000,8 @@ class MediaKitDevice implements PlaybackDevice {
   int get _requestedEpoch => _commands.epoch;
   double? _nativeRate;
   int? _rangeEnd;
+  NativeEndConfirmation? _endConfirmation;
+  final NativeEndWriter _writeEnd;
   final _ranges = NativeRangeEventGate();
   PlaybackBinding? _blocked;
   bool _ending = false;
@@ -1043,6 +1047,7 @@ class MediaKitDevice implements PlaybackDevice {
       _source = null;
       _audio = null;
       _rangeEnd = null;
+      _endConfirmation = null;
       _nativeRate = null;
     } on NativePauseUnconfirmed catch (error) {
       _failures.stop();
@@ -1050,6 +1055,7 @@ class MediaKitDevice implements PlaybackDevice {
       _source = null;
       _audio = null;
       _rangeEnd = null;
+      _endConfirmation = null;
       _nativeRate = null;
       onError?.call(error);
       rethrow;
@@ -1059,6 +1065,7 @@ class MediaKitDevice implements PlaybackDevice {
       _source = null;
       _audio = null;
       _rangeEnd = null;
+      _endConfirmation = null;
       _nativeRate = null;
       onError?.call(error);
       rethrow;
@@ -1229,15 +1236,13 @@ class MediaKitDevice implements PlaybackDevice {
           epoch,
           () => native.setProperty('keep-open', 'yes'),
         );
-        await _commands.run(epoch, () {
+        final confirmation = await _commands.run(epoch, () {
           _trace('range', epoch, view);
-          return native.setProperty(
-            'end',
-            binding.playUntilMs == null
-                ? 'none'
-                : '${binding.playUntilMs! / 1000}',
-          );
+          return _writeEnd(native, binding.playUntilMs);
         });
+        // run checks the epoch again after the native write/read; an obsolete
+        // command cannot update this range's acknowledgment cache.
+        _endConfirmation = confirmation;
         _rangeEnd = binding.playUntilMs;
       }
       if (_audio != audio) {
@@ -1521,9 +1526,11 @@ class MediaKitDevice implements PlaybackDevice {
         epoch,
         () => platform.getProperty('seeking'),
       );
-      final end = double.tryParse(
-        await _commands.observe(epoch, () => platform.getProperty('end')),
+      final endText = await _commands.observe(
+        epoch,
+        () => platform.getProperty('end'),
       );
+      final end = double.tryParse(endText);
       if (_tracing && (eof == 'yes' || _traceClocks < 3)) {
         _trace(
           'eof_observed',
@@ -1542,8 +1549,8 @@ class MediaKitDevice implements PlaybackDevice {
           !identical(binding, _ranges.armed) ||
           eof != 'yes' ||
           seeking != 'no' ||
-          end == null ||
-          (end * 1000).round() != binding!.playUntilMs) {
+          _rangeEnd != binding!.playUntilMs ||
+          _endConfirmation?.matches(binding.playUntilMs!, endText) != true) {
         return;
       }
       await _ranges.deliver(binding, () {
