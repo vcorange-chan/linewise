@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "experiment": "B repaired: Kimi processing and DeepSeek thinking batch review",
+  "source_commit": "162a0749d7302eccca2fe6e92723083faad44ead",
+  "source": "AstroTutorial.mp4",
+  "source_duration_ms": 4607675,
+  "request_id": "01a16fb7-8725-7475-be92-54f269645a05",
+  "accepted_at_ms": 1792875661093,
+  "started_utc": "2026-10-24T21:01:01.093Z",
+  "kimi_max_concurrency": 1,
+  "previous_cancelled_parent_preserved": true,
+  "asr_reused": {
+    "chunks": 154,
+    "evidence_digest_before_and_after": "ee1e8a523ca7d84e75bb8f8dc086062ba1f77f68a31a411e7dd93fdf4a6edbcb",
+    "raw_count_at_first_text_dispatch": 19,
+    "new_whisper_worker_observed": false
+  },
+  "limits": [
+    "This is an in-progress experiment, not a completion receipt.",
+    "ASR evidence is from the prior real GPU Whisper run; this new run measures the text/review workflow and does not time fresh inference.",
+    "An independent old course with 106 units and no translations remains from cancelled B; do not count it as this new task's output.",
+    "Original experiment A used different review conditions and historical length policy; total wall time alone is not a pure model speed comparison."
+  ],
+  "observed_utc": "2026-10-24T21:09:40.583345Z",
+  "observed_state": "active",
+  "observed_stage": "rewrite",
+  "published_new_batches": 0,
+  "existing_old_course_excluded": {
+    "units": 106,
+    "translations": 0
+  },
+  "first_saved_main_response": {
+    "model": "kimi-k2.6",
+    "shape": [
+      "ops",
+      "schema_version"
+    ],
+    "completion_tokens": 4406,
+    "reasoning_tokens": 4363,
+    "finish_reason": "stop"
+  },
+  "first_three_group_requests": "Recorded as ambiguous without saved raw response; not automatically resent. Continued through the existing local window fallback.",
+  "next_check": "Read same workspace GUI receipts and latest task 01a16fb7-8725-7475-be92-54f269645a05; do not treat cancelled older job or its course as new progress. Keep the running GUI open."
+}
