@@ -91,6 +91,97 @@ struct ChunkProjection {
     timing_degradations: Vec<TimingDegradation>,
 }
 
+/// Incremental projection of the already accepted native journal. Each raw
+/// chunk is decoded once per consumer execution, using the same wire decoder
+/// as a final manifest. This value never authorizes inference or proves exit.
+pub struct AcceptedChunkReader {
+    journal: Arc<dyn AsrChunkRepo>,
+    plan: AsrChunkPlan,
+    cursor: AsrChunkCursor,
+}
+pub struct AcceptedChunkBatch {
+    pub subtitle: Subtitle,
+    pub degraded_ranges: Vec<std::ops::Range<u64>>,
+    pub evidence: linewise_core::course_batch_publication::CourseBatchLocalChunkEvidence,
+}
+impl AcceptedChunkReader {
+    pub fn for_task(
+        journal: Arc<dyn AsrChunkRepo>,
+        task: &str,
+    ) -> Result<Option<Self>, ChunkError> {
+        let Some(saved) = journal.journal_for_task(task)? else {
+            return Ok(None);
+        };
+        let cursor = saved.plan.initial_cursor().map_err(ChunkError::Invalid)?;
+        Ok(Some(Self {
+            journal,
+            plan: saved.plan,
+            cursor,
+        }))
+    }
+    pub fn plan(&self) -> &AsrChunkPlan {
+        &self.plan
+    }
+    pub fn accepted_count(&self) -> Result<u64, ChunkError> {
+        let saved = self
+            .journal
+            .journal(&self.plan.id().map_err(ChunkError::Invalid)?)?
+            .ok_or(ChunkError::Invalid("accepted ASR plan missing"))?;
+        if saved.plan != self.plan {
+            return Err(ChunkError::Invalid("accepted ASR plan changed"));
+        }
+        saved
+            .cursor
+            .validate(&self.plan)
+            .map_err(ChunkError::Invalid)?;
+        Ok(saved.cursor.next_index)
+    }
+    pub fn read_until(&mut self, next_index: u64) -> Result<AcceptedChunkBatch, ChunkError> {
+        if next_index < self.cursor.next_index || next_index > self.accepted_count()? {
+            return Err(ChunkError::Invalid("ASR prefix is not yet accepted"));
+        }
+        let mut subtitle = Subtitle {
+            lang: self.plan.language.clone(),
+            cues: Vec::new(),
+        };
+        let mut degraded_ranges = Vec::new();
+        let plan_id = self.plan.id().map_err(ChunkError::Invalid)?;
+        while self.cursor.next_index < next_index {
+            let (receipt, raw) = self
+                .journal
+                .raw_chunk(&plan_id, self.cursor.next_index)?
+                .ok_or(ChunkError::Invalid("accepted ASR prefix has a hole"))?;
+            validate_link(&self.plan, &self.cursor, &receipt, &raw)?;
+            let chunk = project_wire(&self.plan, &receipt.execution, &receipt.window, &raw)?;
+            for cue in &chunk.subtitle.cues {
+                if chunk
+                    .timing_degradations
+                    .iter()
+                    .any(|issue| issue.cue_id == cue.id)
+                {
+                    degraded_ranges.push(cue.start_ms..cue.end_ms);
+                }
+            }
+            subtitle.cues.extend(chunk.subtitle.cues);
+            self.cursor = advanced(&self.cursor, &receipt)?;
+        }
+        linewise_core::validate_subtitle(&subtitle)
+            .map_err(|_| ChunkError::Invalid("accepted ASR range timeline invalid"))?;
+        Ok(AcceptedChunkBatch {
+            subtitle,
+            degraded_ranges,
+            evidence: linewise_core::course_batch_publication::CourseBatchLocalChunkEvidence {
+                plan_id,
+                parent_task_id: self.plan.parent_task_id.clone(),
+                parent_request_hash: self.plan.parent_request_hash.clone(),
+                next_index: self.cursor.next_index,
+                next_frame: self.cursor.next_frame,
+                chain_hash: self.cursor.chain_hash.clone(),
+            },
+        })
+    }
+}
+
 /// One verified, atomically published final, never a partial or exit proof.
 /// The embedded original key and response checksum are in the SAME file.
 pub struct DurableChunkFile {

@@ -870,6 +870,19 @@ async fn process_audio_with_context(
                 linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1,
             )?;
             let mut recovered = app.text_failure_execution_context(&history, excluded)?;
+            if matches!(execution, AudioExecution::ConfiguredTextServices) {
+                return crate::course_batch_pipeline::run_live_recorded(
+                    &mut recovered,
+                    request,
+                    asr,
+                    &job,
+                    Some(resolution),
+                    &media_root,
+                    &source_media,
+                    now_ms,
+                )
+                .await;
+            }
             return crate::course_batch_pipeline::run_recorded(
                 &mut recovered,
                 request,
@@ -909,7 +922,7 @@ async fn process_audio_with_context(
                 app.enable_course_batch_stages(
                     linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1,
                 )?;
-                return crate::course_batch_pipeline::run_recorded(
+                return crate::course_batch_pipeline::run_live_recorded(
                     app,
                     request,
                     asr,

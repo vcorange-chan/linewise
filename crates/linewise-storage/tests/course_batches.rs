@@ -157,6 +157,7 @@ fn seed_with_payload(stores: &StoreBundle, n: u64, payload: Vec<u8>) -> CourseBa
         next_material,
         initial_media: Some(initial_media),
         raw_evidence: vec![evidence(stores)],
+        local_chunk_evidence: None,
     }
 }
 fn next(first: &CourseBatchAppendMutation) -> CourseBatchAppendMutation {
@@ -1376,4 +1377,230 @@ fn newly_frozen_recorded_recipe_does_not_need_a_failure_decision_to_publish() {
         .text_failure_resolutions(&m.parent_request_id)
         .unwrap()
         .is_empty());
+}
+
+fn local_chunk_publication(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
+    use linewise_core::{
+        asr_chunks::{
+            AsrChunkPlan, AsrContextPolicy, FreshLocalDispatchProof, ValidatedChunkProof,
+        },
+        dispatch_audit::{DispatchAuditEntry, DispatchAuditEvent},
+        native_stage::{
+            NativeExecutionProcesses, NativeFileRef, NativeProcessPlatform, NativeStageOperation,
+            NativeStageRequest, ProcessIncarnation,
+        },
+    };
+    let mut m = seed(stores, n);
+    let file = |path: &str, bytes: &[u8]| NativeFileRef {
+        path: path.into(),
+        sha256: content_hash(bytes),
+        byte_len: bytes.len() as u64,
+    };
+    let native = NativeStageRequest::new(
+        content_hash(b"prefix-native"),
+        NativeStageOperation::Transcribe {
+            pcm: file("owned/input.wav", b"pcm"),
+            model: file("model.bin", b"model"),
+            language: "en".into(),
+        },
+    )
+    .unwrap();
+    let stage = stores
+        .native_stages
+        .permit(
+            &m.worker,
+            &m.parent_request_id,
+            m.generation,
+            &native,
+            "prefix-session",
+            "prefix-attempt/result.json",
+        )
+        .unwrap();
+    let plan = AsrChunkPlan {
+        version: 1,
+        request_id: m.parent_request_id.clone(),
+        parent_task_id: content_hash(b"prefix-parent-task"),
+        parent_request_hash: content_hash(b"prefix-parent-request"),
+        source_pcm_hash: content_hash(b"pcm"),
+        model_hash: content_hash(b"model"),
+        engine_recipe_hash: content_hash(b"engine"),
+        language: "en".into(),
+        sample_rate: 16000,
+        channels: 1,
+        total_frames: 16000 * 1200,
+        chunk_frames: 16000 * 30,
+        context_policy: AsrContextPolicy::Independent,
+    };
+    let mut checkpoint = Checkpoint {
+        task_id: plan.parent_task_id.clone(),
+        request_hash: plan.parent_request_hash.clone(),
+        step: DispatchStep::Dispatched,
+        response_hash: None,
+    };
+    stores.checkpoints.save(&checkpoint).unwrap();
+    checkpoint.step = DispatchStep::Sent;
+    stores.checkpoints.save(&checkpoint).unwrap();
+    stores
+        .checkpoints
+        .append_dispatch_audit(&DispatchAuditEntry {
+            task_id: checkpoint.task_id.clone(),
+            request_hash: checkpoint.request_hash.clone(),
+            attempt: 1,
+            event: DispatchAuditEvent::Intent,
+        })
+        .unwrap();
+    let mut journal = stores
+        .asr_chunks
+        .begin_plan(
+            &stage.key,
+            &plan,
+            &FreshLocalDispatchProof::after_first_local_intent(
+                checkpoint.task_id,
+                checkpoint.request_hash,
+            ),
+        )
+        .unwrap();
+    let process = ProcessIncarnation {
+        platform: NativeProcessPlatform::Windows,
+        boot_identity: "fixture".into(),
+        pid: 83,
+        start_token: "fixture-start".into(),
+    };
+    let bound = stores
+        .native_stages
+        .bind_execution_process(
+            &stage.key,
+            stage.revision,
+            &NativeExecutionProcesses {
+                coordinator: process.clone(),
+                runner: process,
+            },
+        )
+        .unwrap();
+    stores
+        .native_stages
+        .mark_running(&stage.key, bound.revision)
+        .unwrap();
+    for index in 0..20 {
+        let raw = serde_json::to_vec(&serde_json::json!({"complete":true,"chunk":index})).unwrap();
+        let receipt = stores
+            .asr_chunks
+            .preserve_raw(
+                &stage.key,
+                &plan.id().unwrap(),
+                journal.cursor.revision,
+                &plan.window(index).unwrap(),
+                &raw,
+            )
+            .unwrap();
+        journal.cursor = stores
+            .asr_chunks
+            .accept_chunk(
+                &stage.key,
+                journal.cursor.revision,
+                &ValidatedChunkProof::after_validating_persisted_raw(receipt),
+            )
+            .unwrap();
+    }
+    m.raw_evidence.clear();
+    m.local_chunk_evidence = Some(CourseBatchLocalChunkEvidence {
+        plan_id: plan.id().unwrap(),
+        parent_task_id: plan.parent_task_id,
+        parent_request_hash: plan.parent_request_hash,
+        next_index: journal.cursor.next_index,
+        next_frame: journal.cursor.next_frame,
+        chain_hash: journal.cursor.chain_hash,
+    });
+    m
+}
+#[test]
+fn local_chunks_publish_an_accepted_prefix_before_whole_asr_response_exists() {
+    let stores = SqliteStores::memory().unwrap();
+    let m = local_chunk_publication(&stores, 9751);
+    let e = m.local_chunk_evidence.as_ref().unwrap();
+    assert!(stores
+        .checkpoints
+        .raw_response(&e.parent_task_id)
+        .unwrap()
+        .is_none());
+    assert!(stores
+        .asr_chunks
+        .journal(&e.plan_id)
+        .unwrap()
+        .unwrap()
+        .manifest
+        .is_none());
+    let result = stores.materials.append_course_batch(&m).unwrap();
+    assert!(!result.replayed);
+    assert_eq!(
+        stores.materials.get(&m.next_material.material_id).unwrap(),
+        Some(m.next_material.clone())
+    );
+    assert!(stores.materials.append_course_batch(&m).unwrap().replayed);
+}
+#[test]
+fn local_chunks_reject_forged_chain_unaccepted_raw_and_unobserved_window() {
+    let p = path();
+    let stores = SqliteStores::open(&p).unwrap();
+    let m = local_chunk_publication(&stores, 9752);
+    for changed in [0, 1, 2, 3] {
+        let mut bad = m.clone();
+        let e = bad.local_chunk_evidence.as_mut().unwrap();
+        match changed {
+            0 => e.chain_hash = "0".repeat(64),
+            1 => e.next_index += 1,
+            2 => e.parent_request_hash = "1".repeat(64),
+            _ => {
+                let (receipt, _) = stores
+                    .asr_chunks
+                    .raw_chunk(&e.plan_id, 18)
+                    .unwrap()
+                    .unwrap();
+                e.next_index = 19;
+                e.next_frame = receipt.window.end_frame;
+                e.chain_hash = receipt.chain_hash;
+            }
+        }
+        assert!(stores.materials.append_course_batch(&bad).is_err());
+        assert!(stores
+            .materials
+            .get(&m.next_material.material_id)
+            .unwrap()
+            .is_none());
+    }
+    let sql = Connection::open(p).unwrap();
+    sql.execute(
+        "UPDATE asr_chunks SET accepted=0 WHERE plan_id=?1 AND chunk_index=19",
+        [&m.local_chunk_evidence.as_ref().unwrap().plan_id],
+    )
+    .unwrap();
+    assert!(stores.materials.append_course_batch(&m).is_err());
+    assert!(stores
+        .materials
+        .get(&m.next_material.material_id)
+        .unwrap()
+        .is_none());
+}
+#[test]
+fn absent_local_evidence_preserves_historical_publication_fingerprint() {
+    let stores = SqliteStores::memory().unwrap();
+    let m = seed(&stores, 9753);
+    let historical = content_hash(
+        &serde_json::to_vec(&(
+            "course-batch-append-v1",
+            &m.parent_request_id,
+            m.plan.id().unwrap(),
+            m.batch_index,
+            &m.next_material,
+            &m.new_analyses,
+            &m.initial_media,
+            &m.raw_evidence,
+        ))
+        .unwrap(),
+    );
+    assert_eq!(m.fingerprint().unwrap(), historical);
+    assert!(serde_json::to_value(&m)
+        .unwrap()
+        .get("local_chunk_evidence")
+        .is_none());
 }

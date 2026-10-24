@@ -228,6 +228,7 @@ fn fixture(fail_clean_translation: bool) -> Fixture {
         next_material: material,
         initial_media: Some(media),
         raw_evidence: vec![evidence],
+        local_chunk_evidence: None,
     };
     let app = App::new(stores, provider.clone());
     app.append_course_batch(&mutation).unwrap();

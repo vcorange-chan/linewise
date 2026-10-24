@@ -53,7 +53,10 @@ fn execution(
     Ok(stage)
 }
 
-fn journal(connection: &Connection, id: &str) -> Result<Option<AsrChunkJournal>, StorageError> {
+pub(super) fn journal(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<AsrChunkJournal>, StorageError> {
     type Stored = (
         Vec<u8>,
         String,
@@ -124,7 +127,7 @@ fn expected_manifest(
         chain_hash: cursor.chain_hash.clone(),
     })
 }
-fn chunk(
+pub(super) fn chunk(
     connection: &Connection,
     plan: &AsrChunkPlan,
     index: u64,

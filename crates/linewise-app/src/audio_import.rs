@@ -792,6 +792,11 @@ impl AudioBatchTranscriber {
     }
 }
 impl App {
+    /// Trusted shared bootstrap reads only accepted native ASR evidence. This
+    /// does not grant native inference or alter the original dispatch journal.
+    pub fn accepted_asr_chunks(&self) -> Arc<dyn linewise_core::ports::AsrChunkRepo> {
+        self.stores.asr_chunks.clone()
+    }
     pub fn audio_batch_transcriber(
         &self,
         asr: Arc<dyn RawProvider>,

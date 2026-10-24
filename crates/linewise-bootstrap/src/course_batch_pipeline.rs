@@ -1,25 +1,29 @@
 //! Bounded file-ASR/current-text overlap inside the existing owned queue job.
 //! Leaves, raw journals, file envelope, business receipt and cancellation all
 //! reuse their existing protocols. Active playback always keeps whole media.
+#[path = "local_recorded_stream.rs"]
+mod local_stream;
+use local_stream::RecordedSource;
+
 use linewise_app::{
-    App, AppError,
     audio_import::{
         AudioBatchTranscriber, LocalAsrRequest, ProcessAudioRequest, RecordedAudioBatch,
     },
     cancellation::CancellationToken,
     contract::CommandResult,
+    App, AppError, AudioBatchWindowIssue, BuiltAudioBatchMaterial,
 };
 use linewise_core::{
-    SplitFidelity, Subtitle,
     cachekey::content_hash,
     course_batch_publication::CourseBatchAppendMutation,
     course_batches::{
-        BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage, MeasuredStageProgress,
-        ProgressBasis, ProgressUnit, StageActivity, StageProgressSink, course_batch_prefix,
+        course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
+        MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
     },
     execution::{Material, MediaAssets, SentenceAnalysis},
     mute::{MuteSpans, ProcessedAudioContract},
     processing_queue::ProcessingJob,
+    SplitFidelity, Subtitle,
 };
 use linewise_media::{
     checksum::file_sha256,
@@ -31,8 +35,8 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::{
-        Arc,
         atomic::{AtomicU64, Ordering},
+        Arc,
     },
     thread::JoinHandle,
 };
@@ -437,6 +441,20 @@ fn append_prefix(mut prefix: Material, mut next: Material, coarse_tail: bool) ->
     prefix.sentences.extend(next.sentences);
     prefix
 }
+fn window_notice(
+    issues: &[AudioBatchWindowIssue],
+    start_ms: u64,
+    end_ms: u64,
+    base: Option<String>,
+) -> Option<String> {
+    let mut reasons = base.into_iter().collect::<Vec<_>>();
+    for issue in issues {
+        if start_ms < issue.end_ms && issue.start_ms < end_ms {
+            reasons.push(issue.review_notice());
+        }
+    }
+    (!reasons.is_empty()).then(|| reasons.join("\n"))
+}
 /// Translate a durable original prefix under the same claimed parent. The
 /// shared preparation layer records cleanup candidates but never adopts them
 /// ahead of a matching immutable processed audio version.
@@ -666,17 +684,20 @@ pub(crate) async fn run(
                 pending = Some(start_input(index + 1, input.next_start_ms)?);
             }
             let added = input.recorded.subtitle.cues.len() as u64;
-            let mut batch = if input.recorded.subtitle.cues.is_empty() {
-                Material {
-                    material_id: id.clone(),
-                    source_hash: plan.source_hash.clone(),
-                    processing_fingerprint: plan_id.clone(),
-                    raw: input.recorded.subtitle.clone(),
-                    linear: input.recorded.subtitle,
-                    sentences: vec![],
+            let built = if input.recorded.subtitle.cues.is_empty() {
+                BuiltAudioBatchMaterial {
+                    material: Material {
+                        material_id: id.clone(),
+                        source_hash: plan.source_hash.clone(),
+                        processing_fingerprint: plan_id.clone(),
+                        raw: input.recorded.subtitle.clone(),
+                        linear: input.recorded.subtitle,
+                        sentences: vec![],
+                    },
+                    window_issues: vec![],
                 }
             } else {
-                app.build_audio_batch_material(
+                app.build_audio_batch_material_with_issues(
                     &id,
                     &plan_id,
                     input.recorded.subtitle.clone(),
@@ -685,6 +706,8 @@ pub(crate) async fn run(
                 )
                 .await?
             };
+            let window_issues = built.window_issues;
+            let mut batch = built.material;
             batch.source_hash = plan.source_hash.clone();
             let old_count = prefix.sentences.len();
             prefix = append_prefix(prefix, batch, input.coarse_tail);
@@ -700,9 +723,13 @@ pub(crate) async fn run(
                     // a later Prepare must still execute optional cleanup.
                     target_language: String::new(),
                     translation: String::new(),
-                    fallback_reason: (input.coarse_tail
-                        && old_count + offset + 1 == prefix.sentences.len())
-                    .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into()),
+                    fallback_reason: window_notice(
+                        &window_issues,
+                        prefix.sentences[old_count + offset].start_ms,
+                        prefix.sentences[old_count + offset].end_ms,
+                        (input.coarse_tail && old_count + offset + 1 == prefix.sentences.len())
+                            .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into()),
+                    ),
                 })
                 .collect();
             app.check_cancelled()?;
@@ -724,6 +751,7 @@ pub(crate) async fn run(
                     None
                 },
                 raw_evidence: vec![input.recorded.evidence],
+                local_chunk_evidence: None,
             })?;
             let done = counters.text_done.fetch_add(added, Ordering::AcqRel) + added;
             report(
@@ -816,21 +844,27 @@ async fn build_recorded_batch(
     raw: Subtitle,
     degraded_ranges: Vec<std::ops::Range<u64>>,
     keep_original: bool,
-) -> Result<Material, AppError> {
+) -> Result<BuiltAudioBatchMaterial, AppError> {
     if raw.cues.is_empty() {
-        return Ok(Material {
-            material_id: id.into(),
-            source_hash: String::new(),
-            processing_fingerprint: plan_id.into(),
-            raw: raw.clone(),
-            linear: raw,
-            sentences: vec![],
+        return Ok(BuiltAudioBatchMaterial {
+            material: Material {
+                material_id: id.into(),
+                source_hash: String::new(),
+                processing_fingerprint: plan_id.into(),
+                raw: raw.clone(),
+                linear: raw,
+                sentences: vec![],
+            },
+            window_issues: vec![],
         });
     }
     if keep_original {
-        app.build_retained_audio_material(id, plan_id, raw, degraded_ranges)
+        Ok(BuiltAudioBatchMaterial {
+            material: app.build_retained_audio_material(id, plan_id, raw, degraded_ranges)?,
+            window_issues: vec![],
+        })
     } else {
-        app.build_audio_batch_material(id, plan_id, raw.clone(), raw, degraded_ranges)
+        app.build_audio_batch_material_with_issues(id, plan_id, raw.clone(), raw, degraded_ranges)
             .await
     }
 }
@@ -849,7 +883,40 @@ pub(crate) async fn run_recorded(
     source: &Path,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    use linewise_core::text_failure_resolution::{TEXT_FAILURE_RECIPE, TextFailureAction};
+    run_recorded_inner(
+        app, request, asr, job, resolution, media_root, source, now_ms, false,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn run_live_recorded(
+    app: &mut App,
+    request: ProcessAudioRequest,
+    asr: Arc<dyn linewise_providers::transport::RawProvider>,
+    job: &ProcessingJob,
+    resolution: Option<&linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+    media_root: &Path,
+    source: &Path,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    run_recorded_inner(
+        app, request, asr, job, resolution, media_root, source, now_ms, true,
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
+async fn run_recorded_inner(
+    app: &mut App,
+    request: ProcessAudioRequest,
+    asr: Arc<dyn linewise_providers::transport::RawProvider>,
+    job: &ProcessingJob,
+    resolution: Option<&linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+    media_root: &Path,
+    source: &Path,
+    now_ms: i64,
+    stream_local: bool,
+) -> Result<CommandResult, AppError> {
+    use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
     app.check_cancelled()?;
     if resolution.is_some_and(|record| {
         record.request.request_id != request.idempotency_key
@@ -871,16 +938,21 @@ pub(crate) async fn run_recorded(
         source_hash: request.source_hash.clone(),
         language: request.language.clone(),
     };
-    let recorded = if resolution.is_some() {
-        // A saved user decision only authorizes text work, never another ASR.
-        app.replay_saved_audio_batch(logical, asr, request.media_duration_ms)
-            .await?
+    let mut recorded = if stream_local {
+        RecordedSource::start(app, asr, logical, request.media_duration_ms, &request.idempotency_key)?
     } else {
-        // A newly admitted configured-text job records ASR exactly once, then
-        // publishes its transcript incrementally instead of grouping it whole.
-        app.audio_batch_transcriber(asr, app.processing_progress_sink())
-            .transcribe(logical, request.media_duration_ms)
-            .await?
+        let recorded = if resolution.is_some() {
+            // A saved user decision only authorizes text work, never another ASR.
+            app.replay_saved_audio_batch(logical, asr, request.media_duration_ms)
+                .await?
+        } else {
+            // A newly admitted configured-text job records ASR exactly once, then
+            // publishes its transcript incrementally instead of grouping it whole.
+            app.audio_batch_transcriber(asr, app.processing_progress_sink())
+                .transcribe(logical, request.media_duration_ms)
+                .await?
+        };
+        RecordedSource::complete(recorded)
     };
     let mut plan = CourseBatchPlan::new(
         request
@@ -930,17 +1002,19 @@ pub(crate) async fn run_recorded(
         .map(|record| record.batch_index.unwrap_or(0));
     let cancel = app.cancellation_token();
     let progress = app.processing_progress_sink();
-    report(
-        &progress,
-        CourseBatchStage::Asr,
-        StageActivity::Completed,
-        request.media_duration_ms,
-        request.media_duration_ms,
-        ProgressBasis::WholeSource,
-        ProgressUnit::AudioMs,
-        first_index.min(count - 1),
-        count,
-    );
+    if !recorded.is_live() {
+        report(
+            &progress,
+            CourseBatchStage::Asr,
+            StageActivity::Completed,
+            request.media_duration_ms,
+            request.media_duration_ms,
+            ProgressBasis::WholeSource,
+            ProgressUnit::AudioMs,
+            first_index.min(count - 1),
+            count,
+        );
+    }
     let initial_media = if cursor.is_none() {
         Some(original_media(
             Path::new(&request.audio_path),
@@ -959,6 +1033,7 @@ pub(crate) async fn run_recorded(
         let window = plan
             .window(index)
             .map_err(|error| AppError::Invalid(error.into()))?;
+        recorded.ensure(window.end_ms, index + 1 == count).await?;
         consumed = recorded_window_prefix(
             &recorded.subtitle,
             consumed,
@@ -998,6 +1073,7 @@ pub(crate) async fn run_recorded(
         let window = plan
             .window(index)
             .map_err(|error| AppError::Invalid(error.into()))?;
+        recorded.ensure(window.end_ms, index + 1 == count).await?;
         let (next, coarse_tail) = recorded_window_prefix(
             &recorded.subtitle,
             consumed,
@@ -1019,7 +1095,7 @@ pub(crate) async fn run_recorded(
             index,
             count,
         );
-        let mut batch = match prefetched_batch.take() {
+        let built = match prefetched_batch.take() {
             Some(result) => result?,
             None => {
                 build_recorded_batch(
@@ -1033,6 +1109,8 @@ pub(crate) async fn run_recorded(
                 .await?
             }
         };
+        let window_issues = built.window_issues;
+        let mut batch = built.material;
         batch.source_hash = plan.source_hash.clone();
         let old_count = prefix.sentences.len();
         let next_prefix = append_prefix(prefix, batch, coarse_tail);
@@ -1043,12 +1121,15 @@ pub(crate) async fn run_recorded(
             script: None,
             target_language: String::new(),
             translation: String::new(),
-            fallback_reason: if keep_original {
-                Some("语义划句未完成；已按明确选择保留原文原声与原始粗范围，可继续学习，句界待核对。".into())
-            } else {
-                (coarse_tail && old_count + offset + 1 == next_prefix.sentences.len())
-                    .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into())
-            },
+            fallback_reason: window_notice(&window_issues,
+                next_prefix.sentences[old_count+offset].start_ms,
+                next_prefix.sentences[old_count+offset].end_ms,
+                if keep_original {
+                    Some("语义划句未完成；已按明确选择保留原文原声与原始粗范围，可继续学习，句界待核对。".into())
+                } else {
+                    (coarse_tail && old_count + offset + 1 == next_prefix.sentences.len())
+                        .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into())
+                }),
         }).collect();
         app.check_cancelled()?;
         app.append_course_batch(&CourseBatchAppendMutation {
@@ -1068,7 +1149,8 @@ pub(crate) async fn run_recorded(
             } else {
                 None
             },
-            raw_evidence: vec![recorded.evidence.clone()],
+            raw_evidence: recorded.evidence.clone(),
+            local_chunk_evidence: recorded.local_chunk_evidence.clone(),
         })?;
         prefix = next_prefix;
         consumed = next;
@@ -1107,22 +1189,21 @@ pub(crate) async fn run_recorded(
                 let following_window = plan
                     .window(index + 1)
                     .map_err(|error| AppError::Invalid(error.into()))?;
-                let (following_end, _) = recorded_window_prefix(
-                    &recorded.subtitle,
-                    consumed,
-                    following_window.end_ms,
-                    index + 2 == count,
-                )?;
-                let following_raw = Subtitle {
-                    lang: recorded.subtitle.lang.clone(),
-                    cues: recorded.subtitle.cues[consumed..following_end].to_vec(),
-                };
                 let mut next_context = app.fork_current_text_execution_context();
-                // Only one future batch is prepared. It cannot publish, move the
-                // authoritative failure scope or outlive this parent's work.
-                // join waits for both real exits even when either result fails.
-                let (preparation, next_batch) = futures::join!(
-                    prepare_prefix(app, &prefix, &plan, job),
+                let next_grouping = async {
+                    recorded
+                        .ensure(following_window.end_ms, index + 2 == count)
+                        .await?;
+                    let (following_end, _) = recorded_window_prefix(
+                        &recorded.subtitle,
+                        consumed,
+                        following_window.end_ms,
+                        index + 2 == count,
+                    )?;
+                    let following_raw = Subtitle {
+                        lang: recorded.subtitle.lang.clone(),
+                        cues: recorded.subtitle.cues[consumed..following_end].to_vec(),
+                    };
                     build_recorded_batch(
                         &mut next_context,
                         &id,
@@ -1130,8 +1211,13 @@ pub(crate) async fn run_recorded(
                         following_raw,
                         recorded.degraded_ranges.clone(),
                         fallback_batch == Some(index + 1),
-                    ),
-                );
+                    )
+                    .await
+                };
+                // One original ASR producer continues independently. One next
+                // text batch may wait/group while this durable prefix translates.
+                let (preparation, next_batch) =
+                    futures::join!(prepare_prefix(app, &prefix, &plan, job), next_grouping,);
                 preparation?;
                 // Preserve the actual next-batch failure until its loop has bound
                 // that batch. A current-prefix failure must not be misattributed.

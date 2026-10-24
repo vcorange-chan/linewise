@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-25",
+  "scope": "Admitted Windows configured GPU Whisper: accepted 30-second native chunks feed existing ten-minute text consumer while the one model session continues",
+  "source_files": [
+    "crates/linewise-app/src/audio_import.rs",
+    "crates/linewise-app/tests/inline_course_preparation.rs",
+    "crates/linewise-bootstrap/src/asr_chunks.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-bootstrap/src/speech.rs",
+    "crates/linewise-bootstrap/src/local_recorded_stream.rs",
+    "crates/linewise-bootstrap/src/local_recorded_stream_tests.rs",
+    "crates/linewise-core/src/course_batch_publication.rs",
+    "crates/linewise-storage/src/asr_chunks.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/tests/course_batches.rs"
+  ],
+  "implementation": [
+    "One existing fresh-local/continuation executor runs on an owned producer thread; its accepted cursor emits coalesced capacity-one wake signals through the existing progress sink",
+    "AcceptedChunkReader validates and projects each new raw chunk once using the final-manifest decoder; original cue evidence/timebase remains unchanged",
+    "Existing recorded consumer waits for approximately twenty accepted 30-second chunks, retains unresolved cue tail, appends one course in order, and overlaps prefix preparation with at most one following grouping",
+    "New optional local_chunk_evidence references exact native plan/task/request and accepted prefix chain; repository validates raw hashes, accepted flags, parent, cursor, scheduled audio window and chain in the existing transaction",
+    "None local evidence keeps the historical publication fingerprint byte-exact; no schema or second queue; whole ASR task is never marked completed from a partial cursor",
+    "Same-parent partial evidence can stream; a foreign completed cache remains whole-response evidence and reuses existing manifest/actual-exit verification without model load",
+    "Both shared batch paths persist window issues into new sentence analyses in the same append transaction, merging existing coarse-range reasons"
+  ],
+  "tests": {
+    "unique_cases": 46,
+    "new_cases": 7,
+    "native_stream": {
+      "passed": 4,
+      "seconds": 8.72,
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib course_batch_pipeline::local_stream::tests -- --test-threads=1",
+      "exit_code": 0,
+      "proof": [
+        "Native chunk 21 held: accepted cursor is 20/21, nineteen complete sentences and all their persisted Chinese translations are readable; whole manifest does not yet exist",
+        "One controlled model load, continuous chunk calls; original incomplete tail survives in following batch",
+        "Cancel waits actual session close, keeps prefix and prevents late final publication",
+        "New generation reuses accepted chunks 0..19; only interrupted unaccepted chunk 20 is inferred again",
+        "Invalid model grouping becomes original coarse range with atomic per-sentence issue text and usable translations",
+        "A completed cache under another parent is not relabelled as partial proof; no new native model load"
+      ]
+    },
+    "sqlite_publication": {
+      "passed": 32,
+      "seconds": 2.86,
+      "exit_code": 0,
+      "command": "cargo test -p linewise-storage --test course_batches -- --test-threads=1",
+      "strengthened_window_case": {
+        "passed": 1,
+        "exit_code": 0,
+        "note": "The already included forged-prefix case was extended to reject an internally consistent accepted prefix shorter than its scheduled ten-minute window; unique count unchanged"
+      }
+    },
+    "existing_cloud_consumer": {
+      "passed": 6,
+      "seconds": 45.83,
+      "exit_code": 0
+    },
+    "existing_recorded_consumer": {
+      "passed": 4,
+      "seconds": 19.25,
+      "exit_code": 0
+    },
+    "strict": {
+      "exit_code": 0,
+      "command": "cargo clippy -p linewise-core -p linewise-storage -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib --test course_batches --test inline_course_preparation --test course_batch_pipeline --test recorded_course_batches -- -D warnings",
+      "last_bootstrap_followup": "After completed-cache compatibility fix, native four cases and Bootstrap production lib strict were repeated with exit zero"
+    },
+    "diff_check": 0
+  },
+  "retained_first_failures": [
+    "Wrong first test filter matched zero cases; not counted as passing",
+    "Direct controlled fixture incorrectly installed a file-command guard without an admitted file manifest; production admission unchanged",
+    "Controlled Windows paths were not canonical; fixed fixture to use the same canonical-path requirement as existing native tests",
+    "Fixture initially inspected a translation after request start but before its analysis CAS; now waits for persisted readable translations"
+  ],
+  "limits": [
+    "All new native execution uses a controlled ChunkSessionIo with real SQLite; no actual Whisper/GPU, API, GUI, package or listening evidence is claimed",
+    "Current live GUI experiment remains its fixed earlier build and was not interrupted or replaced",
+    "No optional batch-review gate in this commit; original prefix is published before optional preparation under existing policy",
+    "Running progress remains existing best-effort observation; accepted cursor/raw evidence is authoritative and final ASR completion is reported only after the transcriber actually returned",
+    "Low-level whole-file and historical non-configured execution entry points retain their original behavior"
+  ],
+  "target": "D:/Projects/Linewise-integration-20261020/target",
+  "jobs": 1
+}

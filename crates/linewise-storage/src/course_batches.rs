@@ -59,6 +59,60 @@ pub(super) fn cursor(
     Ok(production(connection, id)?.map(|p| p.0))
 }
 fn evidence(connection: &Connection, m: &CourseBatchAppendMutation) -> Result<(), StorageError> {
+    if let Some(e) = &m.local_chunk_evidence {
+        let saved = super::asr_chunks::journal(connection, &e.plan_id)?
+            .ok_or_else(|| conflict("course batch ASR plan missing"))?;
+        let plan = &saved.plan;
+        if plan.request_id != m.parent_request_id
+            || plan.parent_task_id != e.parent_task_id
+            || plan.parent_request_hash != e.parent_request_hash
+            || e.next_index > saved.cursor.next_index
+            || e.next_frame > saved.cursor.next_frame
+            || plan.total_frames * 1000 / u64::from(plan.sample_rate) != m.plan.duration_ms
+        {
+            return Err(conflict("course batch ASR prefix binding changed"));
+        }
+        let request: Option<String> = connection
+            .query_row(
+                "SELECT request_hash FROM tasks WHERE task_id=?1",
+                [&e.parent_task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        if request.as_deref() != Some(e.parent_request_hash.as_str()) {
+            return Err(conflict("course batch ASR request evidence missing"));
+        }
+        let mut cursor = plan.initial_cursor().map_err(corrupt)?;
+        for index in 0..e.next_index {
+            let (receipt, _, accepted) = super::asr_chunks::chunk(connection, plan, index)?
+                .ok_or_else(|| conflict("course batch ASR prefix has a hole"))?;
+            if !accepted || receipt.previous_chain_hash != cursor.chain_hash {
+                return Err(conflict("course batch ASR prefix is not accepted"));
+            }
+            cursor.next_index += 1;
+            cursor.revision += 1;
+            cursor.next_frame = receipt.window.end_frame;
+            cursor.chain_hash = receipt.chain_hash;
+        }
+        if cursor.next_frame != e.next_frame || cursor.chain_hash != e.chain_hash {
+            return Err(conflict("course batch ASR prefix chain changed"));
+        }
+        let observed_ms = e.next_frame * 1000 / u64::from(plan.sample_rate);
+        if observed_ms < m.plan.window(m.batch_index).map_err(corrupt)?.end_ms {
+            return Err(conflict(
+                "course batch has not received its scheduled ASR window",
+            ));
+        }
+        if m.next_material
+            .raw
+            .cues
+            .iter()
+            .any(|cue| cue.end_ms > observed_ms)
+        {
+            return Err(conflict("course batch exceeds accepted ASR audio"));
+        }
+    }
     for e in &m.raw_evidence {
         let request: Option<String> = connection
             .query_row(

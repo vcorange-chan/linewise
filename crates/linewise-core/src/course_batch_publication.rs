@@ -14,6 +14,17 @@ pub struct CourseBatchRawEvidence {
     pub request_hash: String,
     pub response_hash: String,
 }
+/// Immutable accepted native prefix; never a whole-response or exit proof.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchLocalChunkEvidence {
+    pub plan_id: String,
+    pub parent_task_id: String,
+    pub parent_request_hash: String,
+    pub next_index: u64,
+    pub next_frame: u64,
+    pub chain_hash: String,
+}
 /// Trusted shared-engine input. Lease/generation are repository-checked facts,
 /// never accepted as an unverified public UI assertion.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +45,8 @@ pub struct CourseBatchAppendMutation {
     pub initial_media: Option<MediaAssets>,
     /// References to already durable original responses, never copied payloads.
     pub raw_evidence: Vec<CourseBatchRawEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_chunk_evidence: Option<CourseBatchLocalChunkEvidence>,
 }
 impl CourseBatchAppendMutation {
     pub fn validate(&self) -> Result<(), &'static str> {
@@ -50,7 +63,7 @@ impl CourseBatchAppendMutation {
             || self.next_material.processing_fingerprint != self.plan.id()?
             || self.next_material.raw.lang.is_empty()
             || self.next_material.raw.lang != self.next_material.linear.lang
-            || self.raw_evidence.is_empty()
+            || (self.raw_evidence.is_empty() && self.local_chunk_evidence.is_none())
         {
             return Err("invalid course batch publication binding");
         }
@@ -95,6 +108,17 @@ impl CourseBatchAppendMutation {
         }) {
             return Err("invalid course batch original-response reference");
         }
+        if let Some(e) = &self.local_chunk_evidence {
+            if !hash(&e.plan_id)
+                || !hash(&e.parent_task_id)
+                || !hash(&e.parent_request_hash)
+                || !hash(&e.chain_hash)
+                || e.next_index == 0
+                || e.next_frame == 0
+            {
+                return Err("invalid course batch accepted-chunk reference");
+            }
+        }
         Ok(())
     }
     /// Business identity excludes ephemeral CAS position and worker ownership.
@@ -102,6 +126,22 @@ impl CourseBatchAppendMutation {
     /// today's larger prefix. Changed content under one batch remains conflict.
     pub fn fingerprint(&self) -> Result<String, &'static str> {
         self.validate()?;
+        if let Some(local) = &self.local_chunk_evidence {
+            return serde_json::to_vec(&(
+                "course-batch-append-local-prefix-v1",
+                &self.parent_request_id,
+                self.plan.id()?,
+                self.batch_index,
+                &self.next_material,
+                &self.new_analyses,
+                &self.initial_media,
+                &self.raw_evidence,
+                local,
+            ))
+            .map(|bytes| content_hash(&bytes))
+            .map_err(|_| "invalid local course batch publication encoding");
+        }
+        // Absent optional evidence retains the historical byte-exact recipe.
         serde_json::to_vec(&(
             "course-batch-append-v1",
             &self.parent_request_id,
