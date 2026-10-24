@@ -27,7 +27,7 @@ flowchart TB
 
     E --> F["[工序1] 无损切句：group_fragments（JSON mode，廉价档）<br/>④ 三校验：schema(deny_unknown_fields)+partition 完整+词级 diff 0 增删改<br/>失败重试 ≤2 → 人工"]
     F --> G["min/max 时间戳回填（core 确定性算法，LLM 不算时间）"]
-    G --> H["[工序2] 过长句二次切分 resegment（&gt;25s / CJK&gt;24 字 / 拉丁&gt;180 字符）<br/>仍无损，仅拆边界"]
+    G --> H["[工序2] 整句完整性整理（ADR-CODEX-20）<br/>整句优先，多个完整句按有据边界分开；无可靠切点保粗块"]
     H --> I["[工序3] 句内受限重写 rewrite_sentence → EditScript(Op v2)<br/>护栏① 规则锁（不可变 token / 句边界锁 / &gt;20% 整句回退）<br/>护栏② verify_equivalence（异构强档；偏离回退+人工标记）<br/>护栏③ diff 可逐句还原；grounded=false 仅角标"]
     I --> J{"需要静音的<br/>Delete/Substitute span"}
     J --> K["mute_spans 计算（core 纯函数，🔒锁1）<br/>词戳齐→精确（30–60ms 保护间隙、连续段合并）<br/>越界→钳制句内；对不齐→只删文本<br/>silence_degraded=true（canonical 事件）"]

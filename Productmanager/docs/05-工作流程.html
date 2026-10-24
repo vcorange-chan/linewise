@@ -91,6 +91,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <body>
 <div class="container">
 <h1>05 · 工作流程</h1>
+<p><strong>2026-10-25最新裁定（ADR-CODEX-20）：</strong>长度不作硬门槛，整句优先；单个长句不因25秒/CJK24/拉丁180被硬拆，多个完整句按有据语义边界分开，无可靠切点保粗块。旧决策与验收仅保留历史，新入口迁移/包验收另记。</p>
 <p><strong>历史交付范围快照（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
 <p class="subtitle">数据处理流 / 用户操作流 / 开源版·商业版 provider 数据流</p>
 <p class="note">★ = 上游服务或供应链组件</p>
@@ -172,8 +173,8 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
   <div class="arrow"></div>
 
   <div class="node c-deterministic">
-    <span class="tag">[工序2] 过长句二次切分（无损）</span>
-    触发阈值：&gt;25s 或 CJK &gt;24 字 或 拉丁 &gt;180 字符
+    <span class="tag">[工序2] 整句完整性整理（无损，ADR-CODEX-20）</span>
+    整句优先；多个完整句按有据边界分开，长度不作硬门槛
   </div>
   <div class="arrow"></div>
 

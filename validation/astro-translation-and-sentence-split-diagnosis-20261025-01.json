@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Read-only diagnosis of the actual single missing translation and the adjacent half-sentence boundary; no new requests",
+  "material_id": "8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a",
+  "units_one_based": [
+    567,
+    568
+  ],
+  "translation": {
+    "task_id": "09b9d5e475af7cdad2a62c0a07b7c8fff2e8322c5895ade08b7eedf3d3dd4cd0",
+    "request_hash": "286a86a9043e5caab55d73520e6315a483041fa65604d0c146679ab42bd8140f",
+    "reconstructed_exact_request_hash_matches": true,
+    "input_bytes": 608,
+    "source_text": " So when this thing is deploying, it actually runs a build, and during that build process, what happens is for each one of those individual pages that we have in our Astro application,",
+    "context_after": " it actually generates the HTML file at build time for each one of those.",
+    "raw_response_sha256": "6d8e2221f4232d60b64e5c0debcfd0cea19a69178d545e71eac806edf877c43b",
+    "response_id": "185a8151-373a-40f1-a9c4-8252c85de7ea",
+    "finish_reason": "stop",
+    "completion_tokens": 48,
+    "content_chars": 80,
+    "content_utf8_bytes": 192,
+    "exact_content": "{\"translation\":\"所以当这个东西部署时，它实际上会运行一次构建，而在那个构建过程中，发生的事情是：对于我们 Astro 应用中的每一个单独页面，\"",
+    "confirmed": "Outer response JSON is complete; message.content closes its string but omits the JSON object closing brace. No finish_reason length or client truncation evidence. Vendor internal cause is unknown.",
+    "outcome": "Only this translation remains empty/flagged; original retained and whole task completed."
+  },
+  "sentence_boundary": {
+    "group_request_hash": "a30cbc3087799d60030760451f55f98ea18937e4566cc932c10f6d2135dd6d24",
+    "group_task_id": "f836bf1e006d0333649aad0d7b90c60a3dca4f80fe7730fe705ea6ebe1079cd1",
+    "exact_reconstruction_matches": true,
+    "request_cues": 63,
+    "window_global_cue_start": 954,
+    "first_half_local_cues": [
+      24,
+      25,
+      26
+    ],
+    "second_half_local_cue": 27,
+    "actual_model_group": [
+      24,
+      25,
+      26,
+      27
+    ],
+    "last_group_in_request": [
+      61,
+      62
+    ],
+    "is_ten_minute_batch_end": false,
+    "is_internal_request_seam": false,
+    "actual_cause": "Model joined cues24..27 correctly; shared core resegment then split the complete group because Latin scalar count205 exceeds the frozen180 threshold. This is independent of missing JSON brace.",
+    "whole_duration_ms": 13100,
+    "whole_latin_letters": 205,
+    "split_durations_ms": [
+      8500,
+      4600
+    ],
+    "all_following_text_retained": true,
+    "policy_change": "User subsequently confirmed sentence-first with no hard length limits; length was intended to avoid grouping multiple complete sentences. Versioned implementation in progress, not applied to this saved task."
+  },
+  "limits": [
+    "This receipt diagnoses saved production-path evidence; it does not prove vendor internal generation or alter its response.",
+    "Reconstruction used the original pre-append cue IDs, reversing the documented global ID offset; no provider was called."
+  ]
+}

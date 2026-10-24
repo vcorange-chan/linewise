@@ -68,7 +68,7 @@ code{background:#0a0d12;border:1px solid var(--bd);border-radius:4px;padding:0 5
   <div class="arrow-d">▾</div>
   <div class="stage s-core"><b>6 · min/max 时间戳回填</b><div class="body">core 确定性算法，LLM 不算时间。<span class="lock">🔒</span></div></div>
   <div class="arrow-d">▾</div>
-  <div class="stage s-core"><b>7 · [工序2] 过长句二次切分 resegment</b><div class="body">&gt;25s 或 CJK&gt;24 字 / 拉丁&gt;180 字符；仍无损，仅拆边界。</div></div>
+  <div class="stage s-core"><b>7 · [工序2] 整句完整性整理（ADR-CODEX-20）</b><div class="body">整句优先，不按长度硬拆；多个完整句按有据边界分开，无可靠切点保粗块。</div></div>
   <div class="arrow-d">▾</div>
   <div class="stage s-provider"><span class="carrier"><span class="bound b2">②</span>rewrite_sentence → EditScript v2 ＋ <span class="bound b4">④</span>verify_equivalence（强档异构）</span><b>8 · [工序3] 句内受限重写</b><div class="body">护栏①规则锁（不可变 token/句边界锁/单句 &gt;20% 整句回退）；护栏②语义等价交叉校验，偏离回退＋人工标记；护栏③ diff 可逐句还原、原始版永久保留；grounded=false 仅角标不自动应用。</div></div>
   <div class="arrow-d">▾</div>

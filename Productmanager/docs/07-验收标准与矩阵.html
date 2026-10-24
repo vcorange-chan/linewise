@@ -83,6 +83,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <body>
 <div class="container">
 <h1>07 · 验收标准与矩阵</h1>
+<p><strong>2026-10-25最新裁定（ADR-CODEX-20）：</strong>长度不作硬门槛，整句优先；单个长句不因25秒/CJK24/拉丁180被硬拆，多个完整句按有据语义边界分开，无可靠切点保粗块。旧决策与验收仅保留历史，新入口迁移/包验收另记。</p>
 <p class="subtitle">通用验收（含静音处理）、12 语种 T1/T2/T3 矩阵、转正门槛、验收方法</p>
 <p class="note">表格/矩阵图为定稿</p>
 <p class="note">当前交付范围（2026-10-21补记，ADR-CODEX-11）：本轮极客云测试版优先云制课、正常媒体播放及 Windows/Android 学习闭环，客户端直连用户配置的第三方服务；本机 Whisper、离线制作和原生 TXT 对齐留到独立下一版。当前无可靠时间的 TXT 保存为阅读稿。共享管道按已记录证据验收，各家协议接入分别记录，不逐家重跑全客户端，不将共享管道通过写成各家识别质量或 12 语种全部通过；实际交付与验收状态以 PROGRESS.md、DEVELOPMENT.md 为准。</p>
@@ -104,7 +105,7 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <ol class="accept-list">
   <li class="li-text"><span class="cat">文本与切句</span> — 原始版与源字幕<b>词级 0 增删改</b>（切句阶段无损硬保证）；清洗版与原始版词级对齐，编辑脚本可回放、diff 可逐句还原，原始版永久可查。</li>
   <li class="li-text">句时间轴无重叠、单调递增；句.start/句.end 由 min/max 确定性回填。</li>
-  <li class="li-text">过长句 <b>100% 触发二次切分</b>：阈值 &gt;25s 或 CJK &gt;24 字 或 拉丁 &gt;180 字符（用户拍板值；不标注"超长句"提示）。</li>
+  <li class="li-text"><b>整句优先</b>：完整长句不因字符数或时长硬拆；多个完整句在有可靠时间切点时分开，无可靠切点保粗块并标记；不再要求过长句100%触发（ADR-CODEX-20）。</li>
   <li class="li-text">编辑脚本 100% 通过规则锁（数字/日期/金额/专名不可变、句边界不可变、单句改动 &gt;20% 回退）。</li>
   <li class="li-text">语义交叉校验判偏离的句子 100% 回退或人工标记；grounded=false 推测修正默认不应用、仅角标。</li>
 </ol>

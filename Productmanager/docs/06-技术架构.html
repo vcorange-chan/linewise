@@ -27,6 +27,7 @@ strong{color:#fff}
 </style></head><body><div class="wrap">
 <div class="banner">本页由 <code>06-技术架构.md</code> 单源脚本生成（U0 改图任务，2026-10-17）；md 为唯一事实源，改 md 后重新生成。</div>
 <h1>06 · 技术架构（v2 定稿）</h1>
+<p><strong>2026-10-25最新裁定（ADR-CODEX-20）：</strong>长度不作硬门槛，整句优先；单个长句不因25秒/CJK24/拉丁180被硬拆，多个完整句按有据语义边界分开，无可靠切点保粗块。旧决策与验收仅保留历史，新入口迁移/包验收另记。</p>
 <p><strong>历史交付范围快照（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
 <blockquote>契约驱动的可替换壳架构。本文取代 v1，为 5 轮架构评审收敛后的定稿版。</blockquote>
 <hr>
