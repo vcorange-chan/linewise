@@ -45,6 +45,7 @@ class Api implements WorkspaceApi {
   final writes = <PendingWrite>[];
   bool reject = false;
   String identity = 'text-A';
+  int? cueVersion;
   Map<String, dynamic> row = failed();
   @override
   Future<void> open(String _) async {}
@@ -60,6 +61,7 @@ class Api implements WorkspaceApi {
         'jobs': [row],
         'queue_depth': 0,
         'current_text_service_identity': identity,
+        'current_cue_grouping_version': cueVersion,
       };
     }
     if (c.containsKey('learning_settings')) return {'desired_retention': 0.9};
@@ -202,6 +204,50 @@ void main() {
       expect(find.textContaining('Declared provider'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       nav.dispose();
+    },
+  );
+  testWidgets(
+    'same-service grouping upgrade is explicit and uses the durable existing action',
+    (tester) async {
+      api.row = failed(retried: true);
+      api.row['text_failure_decision']['cue_grouping_version'] = 1;
+      api.cueVersion = 2;
+      await controller.refreshProcessing();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ProcessingJobsPanel(workspace: controller),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('采用新划句规则继续'), findsOneWidget);
+      expect(api.writes, isEmpty);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('采用新划句规则继续'));
+        for (var wait = 0; (api.writes.isEmpty || controller.queueActionsInFlight.isNotEmpty) && wait < 100; wait++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pump();
+      expect(api.writes.single.route, 'queue_resolve_text_failure');
+      expect(api.writes.single.payload['action'], {
+        'change_service': {'text_service_identity': 'text-A'},
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  test(
+    'same-service same-recipe remains blocked before control intent is made',
+    () async {
+      api.row = failed(retried: true);
+      api.row['text_failure_decision']['cue_grouping_version'] = 2;
+      api.cueVersion = 2;
+      await controller.refreshProcessing();
+      await controller.resolveTextFailure(api.row, 'change_service');
+      expect(api.writes, isEmpty);
+      expect(await outbox.pending(), isEmpty);
     },
   );
   Future<(PendingWrite, PendingWrite)> oldAdmission() async {

@@ -272,7 +272,31 @@ fn resolve_impl(
         TextFailureAction::ChangeService {
             text_service_identity,
         } => {
-            if text_service_identity != current_text_identity || text_service_identity == effective
+            // Same service is allowed only for an explicit, forward upgrade
+            // of the frozen grouping recipe, never to reset a retry budget.
+            let previous_recipe = if old
+                .failure
+                .as_ref()
+                .is_some_and(|failure| failure.code.starts_with("semantic_grouping.v2."))
+            {
+                2
+            } else if old
+                .failure
+                .as_ref()
+                .is_some_and(|failure| failure.code.starts_with("semantic_grouping."))
+            {
+                1
+            } else {
+                records
+                    .last()
+                    .and_then(|r| r.cue_grouping_version)
+                    .unwrap_or(1)
+            };
+            let recipe_upgrade = current_stage == linewise_core::Stage::Segment
+                && previous_recipe == 1
+                && cue_grouping_version == Some(2);
+            if text_service_identity != current_text_identity
+                || (text_service_identity == effective && !recipe_upgrade)
             {
                 return Err(conflict("text_failure.service_not_changed"));
             }

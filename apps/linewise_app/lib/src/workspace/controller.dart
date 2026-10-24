@@ -97,6 +97,7 @@ class WorkspaceController extends ChangeNotifier {
       .where((request) => !_resolvedAdmissionNotices.contains(request.id))
       .toList();
   String? currentTextServiceIdentity;
+  int? currentCueGroupingVersion;
   List<CompletedWrite> completedWrites = [];
   List<Map<String, dynamic>> processingJobs = [];
   int queueDepth = 0;
@@ -483,6 +484,7 @@ class WorkspaceController extends ChangeNotifier {
       final projection = jsonEncode(value);
       currentTextServiceIdentity =
           value['current_text_service_identity'] as String?;
+      currentCueGroupingVersion = value['current_cue_grouping_version'] as int?;
       final runtimeNotice = value['runtime_notice'] as String?;
       final failure = value['runtime_failure'] as Map?;
       final failureCode = failure == null
@@ -862,7 +864,10 @@ class WorkspaceController extends ChangeNotifier {
       if (action == 'change_service' &&
           (identity == null ||
               identity.isEmpty ||
-              identity == decision['provider_identity'])) {
+              (identity == decision['provider_identity'] &&
+                  !(decision['stage'] == 'segment' &&
+                      (decision['cue_grouping_version'] ?? 1) == 1 &&
+                      currentCueGroupingVersion == 2)))) {
         notice = '请先在设置中更换并保存文字服务，再回到此处明确继续。';
         _notify();
         return;

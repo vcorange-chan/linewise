@@ -536,3 +536,134 @@ fn new_explicit_attempt_freezes_supported_cue_recipe_and_replays_it_after_reopen
         .unwrap();
     assert_eq!(replay, saved);
 }
+
+#[test]
+fn explicit_same_service_recipe_upgrade_does_not_reset_retry_or_mutate_old_evidence() {
+    let f = fixture();
+    let first = f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(
+            &f.lease,
+            &request(&f.job, 980, TextFailureAction::RetryOnce {}),
+            "text-A",
+            "text-A",
+            1,
+        )
+        .unwrap();
+    let second = fail(&f.stores, &f.lease, &first.job, "failed-v1-alias");
+    let req = request(
+        &second,
+        981,
+        TextFailureAction::ChangeService {
+            text_service_identity: "text-A".into(),
+        },
+    );
+    assert!(f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 1)
+        .is_err());
+    let trace = f.stores.checkpoints.trace("failed-v1-alias").unwrap();
+    let upgraded = f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 2)
+        .unwrap();
+    assert_eq!(upgraded.record.cue_grouping_version, Some(2));
+    assert!(upgraded.record.retry_used);
+    assert_eq!(upgraded.job.command, f.job.command);
+    assert_eq!(
+        f.stores.checkpoints.trace("failed-v1-alias").unwrap(),
+        trace
+    );
+    assert_eq!(
+        f.stores
+            .queue
+            .text_failure_resolutions(&f.job.command.request_id)
+            .unwrap()[0]
+            .cue_grouping_version,
+        Some(1)
+    );
+    let third = fail(&f.stores, &f.lease, &upgraded.job, "failed-v2-alias");
+    assert!(f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(
+            &f.lease,
+            &request(&third, 982, TextFailureAction::RetryOnce {}),
+            "text-A",
+            "text-A",
+            2
+        )
+        .is_err());
+    assert!(f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(
+            &f.lease,
+            &request(
+                &third,
+                983,
+                TextFailureAction::ChangeService {
+                    text_service_identity: "text-A".into()
+                }
+            ),
+            "text-A",
+            "text-A",
+            2
+        )
+        .is_err());
+    let replay = f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 1)
+        .unwrap();
+    assert_eq!(replay.record, upgraded.record);
+}
+
+#[test]
+fn first_v2_grouping_failure_cannot_claim_a_same_recipe_upgrade() {
+    let f = fixture();
+    let db = rusqlite::Connection::open(&f.path).unwrap();
+    let row = f
+        .stores
+        .queue
+        .get(&f.job.command.request_id)
+        .unwrap()
+        .unwrap();
+    let mut failure = row.failure.unwrap();
+    failure.code = "semantic_grouping.v2.semantic_invalid_response".into();
+    db.execute(
+        "UPDATE processing_jobs SET failure=?1 WHERE request_id=?2",
+        rusqlite::params![
+            serde_json::to_vec(&failure).unwrap(),
+            f.job.command.request_id
+        ],
+    )
+    .unwrap();
+    let job = f
+        .stores
+        .queue
+        .get(&f.job.command.request_id)
+        .unwrap()
+        .unwrap();
+    let req = request(
+        &job,
+        984,
+        TextFailureAction::ChangeService {
+            text_service_identity: "text-A".into(),
+        },
+    );
+    assert!(f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 2)
+        .is_err());
+    assert!(f
+        .stores
+        .queue
+        .text_failure_resolutions(&job.command.request_id)
+        .unwrap()
+        .is_empty());
+}

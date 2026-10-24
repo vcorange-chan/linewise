@@ -378,6 +378,11 @@ class _TextFailureDecision extends StatelessWidget {
         : null;
     final provider = field('provider_label') ?? field('provider_identity');
     final model = field('model');
+    final canUpgradeRecipe =
+        value['stage'] == 'segment' &&
+        (value['cue_grouping_version'] ?? 1) == 1 &&
+        workspace.currentCueGroupingVersion == 2 &&
+        workspace.currentTextServiceIdentity == value['provider_identity'];
     final at = value['occurred_at_ms'];
     String? time;
     if (at is int) {
@@ -420,6 +425,15 @@ class _TextFailureDecision extends StatelessWidget {
                 child: const Text('重试整理一次'),
               ),
             if (value['can_change_service'] == true) ...[
+              if (canUpgradeRecipe)
+                FilledButton(
+                  key: ValueKey('upgrade-text-recipe-${job['request_id']}'),
+                  onPressed: enabled
+                      ? () =>
+                            workspace.resolveTextFailure(job, 'change_service')
+                      : null,
+                  child: const Text('采用新划句规则继续'),
+                ),
               OutlinedButton(
                 key: ValueKey('change-text-service-${job['request_id']}'),
                 onPressed: enabled && nav != null
