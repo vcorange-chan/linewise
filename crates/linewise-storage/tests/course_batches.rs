@@ -183,6 +183,9 @@ fn first_batch_is_visible_and_append_keeps_old_learning_choices_media_and_analys
     let first = s.materials.append_course_batch(&a).unwrap();
     assert!(!first.replayed);
     assert_eq!(s.materials.list().unwrap(), vec![a.next_material.clone()]);
+    let running = s.queue.overview().unwrap();
+    assert_eq!(running.jobs[0].material_id.as_deref(), Some(a.next_material.material_id.as_str()));
+    assert_eq!(running.jobs[0].state, linewise_core::TaskLifecycle::Active);
     assert_eq!(
         s.materials
             .display_name(&a.next_material.material_id)

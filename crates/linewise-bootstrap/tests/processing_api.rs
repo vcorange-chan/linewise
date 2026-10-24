@@ -203,6 +203,14 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
         .as_str()
         .unwrap()
         .to_owned();
+    assert_eq!(
+        invoke(json!({"queue_get":{"request_id":key}}))["material_id"],
+        id
+    );
+    assert_eq!(
+        invoke(json!({"queue_snapshot":{}}))["jobs"][0]["material_id"],
+        id
+    );
     let frozen = done.command.clone();
     let app = handle.app();
     let held = futures::executor::block_on(app.lock());

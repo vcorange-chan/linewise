@@ -1,0 +1,14 @@
+{
+  "scope": "Published material_id on queue summaries and queue_get, including a still-active parent",
+  "checks": {
+    "storage_course_batches": 11,
+    "bootstrap_processing_api_named_metadata": 1
+  },
+  "notes": [
+    "Shared nullable field derives from processing metadata, not a guessed result.",
+    "Storage summary uses its existing single query and metadata join; no per-poll extra queries.",
+    "First batch test asserts the parent remains Active while material_id is visible.",
+    "Queue GET and snapshot return the same linked material.",
+    "Does not authorize dispatch, resume, completion or automatic model requests."
+  ]
+}

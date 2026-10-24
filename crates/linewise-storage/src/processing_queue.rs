@@ -525,7 +525,7 @@ impl ProcessingQueueRepo for SqliteStores {
  SELECT s.material_id,count(*) AS affected FROM sentences s LEFT JOIN sentence_analysis a ON a.sentence_id=s.sentence_id
  WHERE s.material_id IN (SELECT m.material_id FROM processing_job_metadata m JOIN processing_jobs p ON p.request_id=m.request_id WHERE p.state='completed' AND m.hidden=0)
  AND {COURSE_NOTICE_PREDICATE} GROUP BY s.material_id
- ) SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(m.display_name,c.display_name,'课程'||p.enqueue_seq),CASE WHEN p.state='completed' THEN COALESCE(n.affected,0) ELSE 0 END,CASE WHEN length(m.progress_json)<=32768 THEN m.progress_json ELSE NULL END FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id LEFT JOIN course_notices n ON n.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
+ ) SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(m.display_name,c.display_name,'课程'||p.enqueue_seq),CASE WHEN p.state='completed' THEN COALESCE(n.affected,0) ELSE 0 END,CASE WHEN length(m.progress_json)<=32768 THEN m.progress_json ELSE NULL END,m.material_id FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id LEFT JOIN course_notices n ON n.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -546,6 +546,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 queue_depth += 1;
             }
             summaries.push(ProcessingJobSummary {
+                material_id: row.get(18).map_err(io)?,
                 stage_progress: super::stage_progress::project(
                     row.get::<_, Option<String>>(17).map_err(io)?.as_deref(),
                     row.get(6).map_err(io)?,

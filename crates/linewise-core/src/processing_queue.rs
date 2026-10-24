@@ -170,6 +170,9 @@ pub fn course_completion_notice(
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
+    /// Published prefix can be opened before the parent job completes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub material_id: Option<String>,
     /// Measured per-stage observations, independent of queue transition rank.
     #[serde(default)]
     pub stage_progress: Vec<crate::course_batches::StageProgressView>,
@@ -404,6 +407,7 @@ mod tests {
     use super::*;
     fn queue_summary(seq: u64, state: TaskLifecycle) -> ProcessingJobSummary {
         ProcessingJobSummary {
+            material_id: None,
             stage_progress: Vec::new(),
             completion_notice: None,
             display_name: format!("course-{seq}.mp4"),

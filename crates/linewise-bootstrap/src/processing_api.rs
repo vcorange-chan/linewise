@@ -94,7 +94,8 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
     };
     Ok(JobView {
         summary: ProcessingJobSummary {
-            stage_progress:handle.stage_progress(&job.command.request_id)?,
+            material_id: display.material_id,
+            stage_progress: handle.stage_progress(&job.command.request_id)?,
             completion_notice,
             display_name: display.display_name,
             requires_native_runtime,
