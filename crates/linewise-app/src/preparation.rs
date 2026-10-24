@@ -28,20 +28,6 @@ pub struct PrefixPreparationSummary {
     pub conflicted_sentence_ids: Vec<String>,
     pub pending_translation_sentence_ids: Vec<String>,
 }
-#[derive(Debug, Clone)]
-pub enum CourseBatchPreparationFinalization {
-    Prepared {
-        course: crate::workspace::CourseView,
-    },
-    AwaitingMediaAdoption {
-        course: crate::workspace::CourseView,
-    },
-}
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PreparationMode {
-    Explicit,
-    FinalBatch,
-}
 struct PreparationTarget {
     material_id: String,
     target_language: String,
@@ -953,7 +939,6 @@ impl App {
                     target_language: spec.target_language.clone(),
                 },
                 Some(spec.translation_recipe),
-                PreparationMode::FinalBatch,
                 scope.clone(),
                 |_, _| Ok(()),
             )
@@ -1031,42 +1016,6 @@ impl App {
             original_analyses,
         })
     }
-    /// Final material processing shares the ordinary Prepare implementation,
-    /// but completion belongs to the existing audio parent UUID, not a new job.
-    pub async fn finalize_course_batch_preparation<F>(
-        &mut self,
-        material_id: &str,
-        spec: &CoursePreparationSpec,
-        complete: F,
-    ) -> Result<CourseBatchPreparationFinalization, AppError>
-    where
-        F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
-    {
-        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
-        self.check_cancelled()?;
-        if self
-            .playback_reader()
-            .command_if_cached(material_id, crate::playback::PlaybackIntent::Snapshot {})?
-            .is_some()
-        {
-            let mut course = self.course(material_id)?;
-            course.reading_notice =
-                Some("已保留原文原声和初译；当前播放快照使用中，清洗处理版待安全切换后应用".into());
-            return Ok(CourseBatchPreparationFinalization::AwaitingMediaAdoption { course });
-        }
-        self.prepare_course_material_inner(
-            PreparationTarget {
-                material_id: material_id.into(),
-                target_language: spec.target_language.clone(),
-            },
-            Some(spec.translation_recipe),
-            PreparationMode::FinalBatch,
-            PreparationAnalysisScope::default(),
-            complete,
-        )
-        .await
-        .map(|course| CourseBatchPreparationFinalization::Prepared { course })
-    }
     pub async fn prepare_course(
         &mut self,
         request: PrepareCourseRequest,
@@ -1136,7 +1085,6 @@ impl App {
                     target_language: request.target_language,
                 },
                 recipe,
-                PreparationMode::Explicit,
                 PreparationAnalysisScope::default(),
                 complete,
             )
@@ -1154,13 +1102,13 @@ impl App {
         &mut self,
         request: PreparationTarget,
         recipe: Option<PreparationTranslationRecipe>,
-        mode: PreparationMode,
         scope: PreparationAnalysisScope,
         complete: F,
     ) -> Result<crate::workspace::CourseView, AppError>
     where
         F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
     {
+        let isolated_candidate = scope.candidate.is_some();
         let course = scope.course(self, &request.material_id)?;
         let material = scope
             .material(self, &request.material_id)?
@@ -1212,7 +1160,7 @@ impl App {
             let original_translation = existing
                 .as_ref()
                 .filter(|a| {
-                    mode == PreparationMode::FinalBatch
+                    isolated_candidate
                         && a.target_language == request.target_language
                         && !a.translation.is_empty()
                         && a.translation_source_hash.as_deref()
@@ -1222,14 +1170,13 @@ impl App {
             let placeholder_reason = existing
                 .as_ref()
                 .filter(|a| {
-                    a.target_language.is_empty()
-                        || (mode == PreparationMode::FinalBatch && a.script.is_none())
+                    a.target_language.is_empty() || (isolated_candidate && a.script.is_none())
                 })
                 .and_then(|a| a.fallback_reason.clone());
             let mut retained_translation = None;
             let (accepted, fallback, cleaned) = if let Some(existing) = existing.filter(|a| {
                 !a.target_language.is_empty()
-                    && (mode == PreparationMode::Explicit
+                    && (!isolated_candidate
                         || a.script.is_some()
                         || choice.restored
                         || choice.adopted_ungrounded)
@@ -1468,7 +1415,7 @@ impl App {
             stage: Stage::Translate,
             percent: 100,
         })?;
-        if mode == PreparationMode::Explicit {
+        if !isolated_candidate {
             self.invalidate_playback(&request.material_id)?;
         }
         self.check_cancelled()?;

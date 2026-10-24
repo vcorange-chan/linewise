@@ -1,9 +1,7 @@
 //! Inline preparation on a private course fixture; no native audio/model/API.
 use async_trait::async_trait;
 use linewise_app::{
-    preparation::{
-        CourseBatchPreparationFinalization, CoursePreparationSpec, PreparationTranslationRecipe,
-    },
+    preparation::{CoursePreparationSpec, PreparationTranslationRecipe},
     App, AppError,
 };
 use linewise_core::{
@@ -362,33 +360,6 @@ fn rejected_analysis_cas_is_reported_without_blocking_other_sentences() {
     assert_eq!(summary.conflicted_sentence_ids.len(), 1);
     assert_eq!(summary.published_sentence_ids.len(), 1);
 }
-#[test]
-fn final_on_active_snapshot_explicitly_waits_for_media_adoption_instead_of_claiming_success() {
-    let mut f = fixture(false);
-    prefix(&f).unwrap();
-    let id = f.mutation.next_material.material_id.clone();
-    let before = f
-        .app
-        .playback(&id, linewise_app::playback::PlaybackIntent::Play {})
-        .unwrap();
-    let result = futures::executor::block_on(f.app.finalize_course_batch_preparation(
-        &id,
-        f.mutation.plan.preparation.as_ref().unwrap(),
-        |_, _| panic!("active snapshot must not call legacy invalidating media tail"),
-    ))
-    .unwrap();
-    assert!(matches!(
-        result,
-        CourseBatchPreparationFinalization::AwaitingMediaAdoption { .. }
-    ));
-    let after = f
-        .app
-        .playback(&id, linewise_app::playback::PlaybackIntent::Snapshot {})
-        .unwrap();
-    assert_eq!(after.generation, before.generation);
-    assert!(after.playing);
-    assert_eq!(after.audio_path, before.audio_path);
-}
 struct PrefixOverlap {
     inner: Arc<Provider>,
     started: std::sync::atomic::AtomicBool,
@@ -451,7 +422,7 @@ fn prefix_reuses_common_bounded_overlap_instead_of_waiting_for_each_translation(
     assert!(overlapping.started.load(Ordering::SeqCst));
 }
 #[test]
-fn final_reuses_recorded_candidates_without_a_new_outer_uuid_and_adopts_matching_media() {
+fn candidate_reuses_recorded_cleanup_without_creating_an_outer_receipt_or_changing_media() {
     let mut f = fixture(false);
     prefix(&f).unwrap();
     let before = f
@@ -464,26 +435,18 @@ fn final_reuses_recorded_candidates_without_a_new_outer_uuid_and_adopts_matching
         .count();
     let id = f.mutation.next_material.material_id.clone();
     let spec = f.mutation.plan.preparation.clone().unwrap();
-    let mut media = f.mutation.initial_media.clone().unwrap();
-    media.clean_audio_path = "immutable-processed.wav".into();
-    media.rendered_sha256 = content_hash(b"processed fixture");
-    let result = futures::executor::block_on(f.app.finalize_course_batch_preparation(
-        &id,
-        &spec,
-        |app, course| {
-            assert_eq!(
-                course.sentences[1].clean_text,
-                "beta classroom words audible."
-            );
-            media.contract.mute_spans = app.audio_plan(&id)?;
-            app.register_media(&media)
-        },
-    ))
-    .unwrap();
-    assert!(matches!(
-        result,
-        CourseBatchPreparationFinalization::Prepared { .. }
-    ));
+    let media = f.materials.media_assets(&id).unwrap();
+    let result = futures::executor::block_on(f.app.prepare_course_candidate(&id, &spec)).unwrap();
+    assert_eq!(
+        result.course.sentences[1].clean_text,
+        "beta classroom words audible."
+    );
+    assert!(!result.mute_spans.spans.is_empty());
+    assert_eq!(f.materials.media_assets(&id).unwrap(), media);
+    assert_eq!(
+        f.app.course(&id).unwrap().sentences[1].clean_text,
+        "um beta classroom words audible."
+    );
     assert_eq!(
         f.provider
             .calls
@@ -494,11 +457,6 @@ fn final_reuses_recorded_candidates_without_a_new_outer_uuid_and_adopts_matching
             .count(),
         before
     );
-    let view = f
-        .app
-        .playback(&id, linewise_app::playback::PlaybackIntent::Snapshot {})
-        .unwrap();
-    assert_eq!(view.audio_path.as_deref(), Some("immutable-processed.wav"));
     assert_eq!(
         f.idempotency
             .begin_processing(
@@ -513,37 +471,25 @@ fn final_reuses_recorded_candidates_without_a_new_outer_uuid_and_adopts_matching
     );
 }
 #[test]
-fn final_clean_translation_failure_preserves_original_text_and_initial_translation() {
+fn candidate_clean_translation_failure_preserves_original_text_and_initial_translation() {
     let mut f = fixture(true);
     prefix(&f).unwrap();
     let id = f.mutation.next_material.material_id.clone();
     let spec = f.mutation.plan.preparation.clone().unwrap();
     let initial = f.app.course(&id).unwrap().sentences[1].translation.clone();
-    let callback = AtomicUsize::new(0);
-    let result = futures::executor::block_on(f.app.finalize_course_batch_preparation(
-        &id,
-        &spec,
-        |app, course| {
-            callback.fetch_add(1, Ordering::SeqCst);
-            assert_eq!(
-                course.sentences[1].clean_text,
-                "um beta classroom words audible."
-            );
-            assert!(app.audio_plan(&id)?.spans.is_empty());
-            Ok(())
-        },
-    ))
-    .unwrap();
-    let CourseBatchPreparationFinalization::Prepared { course } = result else {
-        panic!("fixture has no active snapshot")
-    };
-    assert_eq!(callback.load(Ordering::SeqCst), 1);
-    assert_eq!(course.sentences[1].translation, initial);
-    assert!(course.sentences[1]
+    let result = futures::executor::block_on(f.app.prepare_course_candidate(&id, &spec)).unwrap();
+    assert_eq!(
+        result.course.sentences[1].clean_text,
+        "um beta classroom words audible."
+    );
+    assert!(result.mute_spans.spans.is_empty());
+    assert_eq!(result.course.sentences[1].translation, initial);
+    assert!(result.course.sentences[1]
         .fallback_reason
         .as_deref()
         .unwrap()
         .contains("已保留原文原声与初译"));
+    assert_eq!(f.app.course(&id).unwrap().sentences[1].translation, initial);
 }
 #[test]
 fn candidate_generation_keeps_live_course_media_and_playback_unchanged_even_during_provider_calls()
