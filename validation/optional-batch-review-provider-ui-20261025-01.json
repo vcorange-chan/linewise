@@ -1,7 +1,7 @@
 {
   "date": "2026-10-25",
   "scope": "Optional batch reviewer provider routes, supported thinking policy, settings and new Dart admission modes",
-  "status": "provider_and_dart_verified_bootstrap_and_app_integration_pending",
+  "status": "provider_dart_and_bootstrap_service_checks_verified_app_publication_integration_separate",
   "decisions": [
     "Reuse optional routes.verify_equivalence for new review_batch; retain legacy verify_equivalence behavior and configuration bytes. No new provider route or configuration schema.",
     "New admission freezes batch_review disabled or configured with thinking_recipe enabled_v1. Historical requests lacking batch_review remain untouched.",
@@ -54,13 +54,20 @@
       "result": "No issues found"
     },
     {
-      "command": "bootstrap service_check unit tests",
-      "result": "pending shared App source stability; no claim of integration pass"
+      "command": "cargo test -j 1 -p linewise-bootstrap --features factory-http --lib service_check::tests -- --test-threads=1",
+      "result": "passed after shared App/Core basis 495c4ee became compilable",
+      "count": 6,
+      "other_unit_tests_filtered": 8
+    },
+    {
+      "command": "cargo clippy -j 1 -p linewise-bootstrap --features factory-http --lib --tests -- -D warnings",
+      "result": "passed"
     }
   ],
   "limits": [
-    "Current running GUI A, its settings/data/binaries and existing requests are unchanged.",
+    "This module did not modify the running GUI A, its settings/data/binaries, existing request payloads, or initiate vendor/model requests. The root separately manages its fixed-build runtime acceptance.",
     "No real vendor/key/model requests, no packaging, no installation, no speed or quality acceptance.",
-    "Provider and Dart tests do not establish correct reviewer adoption/publication on all App entry points; engine integration must pass separately."
-  ]
+    "Provider, Dart and settings-check unit evidence does not establish reviewer adoption/publication across App entry points; the shared candidate publication integration requires separate evidence."
+  ],
+  "followup": "Only the previously pending six service_check unit tests and the related bootstrap strict check were executed; provider26 and Dart114 were not repeated. No source correction was needed."
 }
