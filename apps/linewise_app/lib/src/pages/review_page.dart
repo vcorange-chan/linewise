@@ -53,6 +53,22 @@ class _ReviewPageState extends State<ReviewPage> {
           ),
           const Text('原始文稿始终保留。只有通过核对的修改会进入学习文稿和音频。'),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const ValueKey('confirm-review-course'),
+            onPressed: !available || workspace.closing
+                ? null
+                : () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('本次审查已确认，仍可返回修改；复查标记保留。')),
+                    );
+                    widget.nav.selectRoot(ShellPageId.courses);
+                  },
+            icon: const Icon(Icons.check),
+            label: const Text('确认审查并进入课程'),
+          ),
+          const SizedBox(height: 6),
+          const Text('确认当前看过的文稿和译文后进入课程列表；确认后仍可返回修改。'),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _target,
             decoration: const InputDecoration(labelText: '译文语言'),
@@ -122,7 +138,16 @@ class _ReviewPageState extends State<ReviewPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            SentenceText(sentence: sentence, showRaw: true),
+            SentenceText(
+              sentence: sentence,
+              showRaw: true,
+              showTranslation: false,
+            ),
+            if (sentence['translation'] is String) ...[
+              const Text('译文', style: TextStyle(color: ShellColors.fg1)),
+              SelectableText(sentence['translation'] as String),
+              const SizedBox(height: 8),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 8,
