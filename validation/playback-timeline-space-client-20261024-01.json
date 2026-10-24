@@ -1,0 +1,18 @@
+{
+  "scope": "Shared Seek client timeline and Windows-only Space shortcut",
+  "shared_engine_commit": "f3a1d1c",
+  "checks": {
+    "timeline_widget_tests": 3,
+    "study_controls_unique_tests": 8,
+    "small_screen_existing_tests": 20,
+    "static_fatal_infos": "passed"
+  },
+  "notes": [
+    "Only pointer release or click dispatches seek; drag preview stays local and clock updates do not overwrite it.",
+    "A changed course/generation cancels an old gesture. Rust alone selects the sentence; UI forwards the exact millisecond.",
+    "Windows noneditable focus handles play/pause and ignores held-key repeat. Both Windows and Android editable/IME tests prove no shortcut dispatch; Android has no Space binding.",
+    "First Space tests had test-only platform override cleanup failures; fixed tests rerun 2/2; no production bypass. First analyzer found two brace style infos, corrected and rerun clean.",
+    "One initial Flutter invocation used wrong working directory, immediately rerun from the app directory.",
+    "No installed-device acceptance or package delivery claimed."
+  ]
+}

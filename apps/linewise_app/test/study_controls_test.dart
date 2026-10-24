@@ -111,6 +111,101 @@ Future<void> _show(WidgetTester tester, _Workspace workspace) async {
 
 void main() {
   testWidgets(
+    'timeline forwards exact time through the shared playback intent without selecting a sentence',
+    (tester) async {
+      final workspace = _Workspace();
+      workspace.project({
+        'duration_ms': 8000,
+        'position_ms': 1200,
+        'generation': 4,
+      });
+      await _show(tester, workspace);
+      final slider = tester.widget<Slider>(
+        find.byKey(const ValueKey('playback-timeline-slider')),
+      );
+      slider.onChangeStart!(3650);
+      slider.onChanged!(3650);
+      expect(workspace.intents, isEmpty);
+      slider.onChangeEnd!(3650);
+      await tester.pumpAndSettle();
+      expect(workspace.intents, [
+        {
+          'seek': {'position_ms': 3650},
+        },
+      ]);
+      expect(
+        workspace.playback!['sentence_id'],
+        'first',
+        reason: 'Only Rust may select the new sentence',
+      );
+    },
+  );
+
+  for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+    testWidgets(
+      '$platform Space is Windows-only and never captures editable text or IME',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final workspace = _Workspace();
+        addTearDown(workspace.dispose);
+        final nav = ShellNav()..selectRoot(ShellPageId.study);
+        addTearDown(nav.dispose);
+        final bridge = BridgeController(
+          handshake: () async => throw StateError('offline fixture'),
+        );
+        addTearDown(bridge.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ShellPage(workspace: workspace, nav: nav, bridge: bridge),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        if (platform == TargetPlatform.windows) {
+          expect(workspace.intents, [
+            {'play': <String, dynamic>{}},
+          ]);
+          workspace.project({'playing': true});
+          await tester.pump();
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+          await tester.pump();
+          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+          await tester.pump();
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+          await tester.pump();
+          expect(workspace.intents.last, {'pause': <String, dynamic>{}});
+          expect(workspace.intents, hasLength(2));
+        } else {
+          expect(workspace.intents, isEmpty);
+        }
+        final beforeInput = workspace.intents.length;
+        final input = find.byKey(const ValueKey('dictation-input'));
+        await _reveal(tester, input);
+        await tester.enterText(input, 'editable answer');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '正在组词',
+            selection: TextSelection.collapsed(offset: 4),
+            composing: TextRange(start: 0, end: 4),
+          ),
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(workspace.intents, hasLength(beforeInput));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
+  testWidgets(
     'sentence menu defaults to numbers and only reveals text on explicit choice',
     (tester) async {
       final workspace = _Workspace();

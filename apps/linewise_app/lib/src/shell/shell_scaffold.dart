@@ -199,6 +199,22 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
       if (_nav.current == ShellPageId.study &&
           !_paletteOpen &&
           defaultTargetPlatform == TargetPlatform.windows) ...{
+        const SingleActivator(
+          LogicalKeyboardKey.space,
+          includeRepeats: false,
+        ): () {
+          final workspace = _workspace;
+          if (workspace?.ready == true && workspace!.playback != null) {
+            unawaited(
+              workspace.run(
+                () => workspace.playbackIntent({
+                  (workspace.playback?['playing'] == true ? 'pause' : 'play'):
+                      <String, dynamic>{},
+                }),
+              ),
+            );
+          }
+        },
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
           final workspace = _workspace;
           if (workspace?.ready == true &&
@@ -243,6 +259,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
               LogicalKeyboardKey.digit7,
               LogicalKeyboardKey.arrowLeft,
               LogicalKeyboardKey.arrowRight,
+              LogicalKeyboardKey.space,
             }.contains(key.trigger),
       );
     }

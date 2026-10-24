@@ -4,6 +4,7 @@ import '../workspace/ui.dart';
 import '../workspace/source_coverage_view.dart';
 import '../workspace/realtime_dictation.dart';
 import '../widgets/voice_answer_input.dart';
+import '../widgets/playback_timeline.dart';
 import '../theme.dart';
 
 class StudyPage extends StatefulWidget {
@@ -91,6 +92,19 @@ class _StudyPageState extends State<StudyPage> {
               child:
                   workspace.device?.buildVideo() ??
                   const Center(child: Icon(Icons.headphones)),
+            ),
+          ),
+          PlaybackTimeline(
+            key: ValueKey('timeline-${workspace.materialId}'),
+            materialId: workspace.materialId!,
+            generation: (view?['generation'] as num? ?? 0).toInt(),
+            positionMs: (view?['position_ms'] as num? ?? 0).toInt(),
+            durationMs: (view?['duration_ms'] as num? ?? 0).toInt(),
+            enabled: available,
+            onSeek: (position) => workspace.run(
+              () => workspace.playbackIntent({
+                'seek': {'position_ms': position},
+              }),
             ),
           ),
           const SizedBox(height: 12),
