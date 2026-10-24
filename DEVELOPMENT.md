@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-25 v1.0.1已替换旧下载，提速改进保持独立。** 功能基线2e3f0d3，发布源a661835（仅版本/说明差异），Windows ZIP/setup及Android universal三包与SHA256SUMS已实际构建验包，远端四附件摘要逐项匹配；GitHub最新且仅余v1.0.1 Release，旧v1.0.0 Release/附件移除，但旧源码标签/本机bundle/资料备份保留，仓库仍私有。README当前下载同步，详见validation/github-release-v1.0.1-20261025-01.json。新批量文字分支903979e已过32项相关受控检查/Core协议5项，不在v1.0.1中，尚无真实服务提速或新包结论。旧Kimi换位实验C已于21:51:47Z正常取消收尾，耗时50分46.8秒、无新发布批次；下方历史“仍在运行”只代表当时状态，不可再启动旧父。154块ASR及89原件保留，见validation/astro-kimi-trial-cancelled-20261025-01.json。
+
 - **2026-10-25 修复后Kimi/DeepSeek换位实验已由正常GUI重新受理，仍在运行，勿当作完成。** 固定162a074构建559秒，FFI7e629/AOT63af54更新，Whisper e820不变。正常设置页将Kimi同时请求数保存1并通过显式服务检查；同库正常选原Astro＋中文目标，新父01a16fb7-8725-7475-be92-54f269645a05于21:01:01.093Z受理，ASR154块摘要ee1e8a52…前后不变、无新Whisper worker，实际命中缓存。旧cancelled父/106单元0译文课保留且不计新成果。前三划句请求无原件记Ambiguous，沿已有窗口原版降级继续；已进入清洗，第一条Kimi有效Keep响应4406 completion中4363 reasoning，未公布整轮速度结论。21:09:40Z仍第一批，清洗1/104、翻译0/104，未新发布；GUI需保持运行。见validation/astro-kimi-repaired-run-start-20261025-01.json，后续只读同库gui-receipts.jsonl记录最终各阶段耗时，不重发未知请求或重跑ASR。
 
 - **2026-10-25 换位实验两处缺陷定向修复已提交，尚待固定GUI实测。** bd7db4f核对按句隔离候选，11项/strict0；2c018da共用HTTP账号并发与429冷却、生产排队可取消，40项/strict0，新模拟服务Windows非阻塞继承导致的双panic已定位并修夹具，失败证据保留。设置页加载/保存max_concurrency，旧缺字段不补写、新服务默认1可调1–4；15项模型设置UI回归/定向分析0，架构md/html与drift23对标记通过。取消B保留154块，读证据确认文字Some1改变父/课程身份但不改变ASR缓存身份，可在同库正常新建任务复用，不改Cancelled为Active；尚未实际受理新轮，不声称已命中。D仅清无活跃构建的141旧incremental，11.854→16.034GiB，模型/发布包/近一小时缓存保留。见validation/text-account-concurrency-ui-20261025-01.json及对应模块收条。

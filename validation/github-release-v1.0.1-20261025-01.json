@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.1",
+  "tag": "v1.0.1",
+  "release_id": 423009012,
+  "source_commit": "a661835787ea7db6f788f521fa13889004c45477",
+  "functional_baseline": "2e3f0d3bfc61a1574f4fb47971009057e8e68231",
+  "private_repository": true,
+  "draft": false,
+  "prerelease": false,
+  "is_latest": true,
+  "assets": [
+    {
+      "name": "Linewise-v1.0.1-android-universal.apk",
+      "size": 140977658,
+      "digest": "sha256:2acc346c52057fce2f41da6e8c93dee5286cb47348d6a3e456a38f217a3cd5a6",
+      "state": "uploaded"
+    },
+    {
+      "name": "Linewise-v1.0.1-windows-x64-portable.zip",
+      "size": 594666518,
+      "digest": "sha256:2862c6f22c87c26b42bf1fb80a729d0965d51f5fb6e631d533f31501e290eeb1",
+      "state": "uploaded"
+    },
+    {
+      "name": "Linewise-v1.0.1-windows-x64-setup.exe",
+      "size": 561092250,
+      "digest": "sha256:985bfe374bd420bd1634cd58c93aa6784e0472534b9e2b7ae4459e89a373af32",
+      "state": "uploaded"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 318,
+      "digest": "sha256:58adf8120ce580226ea87f30f2b34e4213c3a9b66b7f1cefd75ad821e2aa242f",
+      "state": "uploaded"
+    }
+  ],
+  "readme_commit": "152a403fc619342c60a2656c7468d7f80628e8bb",
+  "old_download_release_removed": "v1.0.0",
+  "old_source_tag_and_local_backup_retained": true
+}
