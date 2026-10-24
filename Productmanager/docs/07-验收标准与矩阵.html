@@ -335,5 +335,6 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <p>- 检查跨窗话语/尾窗、局部增强失败、取消/崩溃/重复批次回执，全文覆盖与时间映射有据，无重复追加；已保存块不重复调用，未知云请求不自动重发。</p>
 <p>- 课程文件ASR与麦克风流式路由分别验证，失败不静默互换；真实API、共享流程、两端界面与实际包分别列证据，不用文档代签。见<a href="ADR-CODEX-15-分批可用课程与真实阶段进度.md">专门ADR</a>。</p>
 </section>
+<section><h2>精确定位与Space定向验收（2026-10-24）</h2><ol><li>点句到句首；拖动保目标毫秒及playing／paused、mode，句子联动。</li><li>逐句到所在句末停，连续继续；gap／开头空白／尾部不吸附，句内标记false，尾部到真实media end停。</li><li>AB内保留、范围外取消；快速Seek后旧clock／EOF不跳回、不切旧句、不重播。</li><li>按已有媒体时长夹持；有媒体时书签重开保留gap准确位置，无新增网络预检。</li><li>Windows非编辑焦点Space切换，禁长按重复；输入框和IME正常输入。</li></ol><p>要求、源码测试、安装包运行和真实试听分别记录；本段不表示两端新包已通过。YouTube不在本批范围。</p></section>
 </body>
 </html>

@@ -168,3 +168,107 @@ fn bookmark_restores_paused_and_replays_without_overwriting_later_progress() {
         2800
     );
 }
+#[test]
+fn precise_seek_gap_bookmark_survives_cold_reopen_without_snapping_to_sentence() {
+    use linewise_core::{
+        cachekey::content_hash,
+        execution::MediaAssets,
+        mute::{MuteSpans, ProcessedAudioContract},
+    };
+    let path = std::env::temp_dir().join(format!(
+        "linewise-seek-bookmark-{}-{}.sqlite",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let stores = SqliteStores::open(&path).unwrap();
+    let raw = Subtitle {
+        lang: "en".into(),
+        cues: vec![
+            SubtitleCue {
+                id: 0,
+                start_ms: 100,
+                end_ms: 1000,
+                end_estimated: false,
+                text: "First complete sentence.".into(),
+                words: vec![],
+            },
+            SubtitleCue {
+                id: 1,
+                start_ms: 1500,
+                end_ms: 2000,
+                end_estimated: false,
+                text: "Second complete sentence.".into(),
+                words: vec![],
+            },
+        ],
+    };
+    let material = Material {
+        material_id: "seek-course".into(),
+        source_hash: "source".into(),
+        processing_fingerprint: "recipe".into(),
+        sentences: linewise_core::segment_cues(&raw.cues, &[vec![0], vec![1]]).unwrap(),
+        raw: raw.clone(),
+        linear: raw,
+    };
+    stores.materials.put(&material).unwrap();
+    stores
+        .materials
+        .save_media_assets(&MediaAssets {
+            acoustic_media_identity: None,
+            acoustic_boundaries: None,
+            source_media_path: None,
+            material_id: material.material_id.clone(),
+            raw_audio_path: "raw.wav".into(),
+            clean_audio_path: "raw.wav".into(),
+            rendered_sha256: content_hash(b"pcm"),
+            contract: ProcessedAudioContract {
+                source_pcm_samples: 48000,
+                rendered_pcm_samples: 48000,
+                sample_rate_hz: 16000,
+                mute_spans: MuteSpans::default(),
+            },
+        })
+        .unwrap();
+    let app = assemble(WiringSpec {
+        stores,
+        provider: Arc::new(UnconfiguredProvider),
+    });
+    let view = app
+        .playback(
+            &material.material_id,
+            PlaybackIntent::Seek { position_ms: 1234 },
+        )
+        .unwrap();
+    assert!(!view.playing);
+    assert!(!view.position_in_sentence);
+    assert_eq!(view.sentence_index, 1);
+    let saved = app
+        .save_playback(SavePlaybackRequest {
+            request_id: "019a0000-0000-7000-8000-000000009901".into(),
+            material_id: material.material_id.clone(),
+            sentence_id: view.sentence_id,
+            position_ms: view.position_ms,
+            mode: PlaybackMode::Intensive,
+            pending_mode: None,
+            rate: 1.0,
+            now_ms: 100,
+        })
+        .unwrap();
+    assert_eq!(saved.position_ms, 1234);
+    drop(app);
+    let cold = assemble(WiringSpec {
+        stores: SqliteStores::open(&path).unwrap(),
+        provider: Arc::new(UnconfiguredProvider),
+    });
+    let restored = cold
+        .playback(&material.material_id, PlaybackIntent::Snapshot {})
+        .unwrap();
+    assert_eq!(restored.position_ms, 1234);
+    assert_eq!(restored.sentence_index, 1);
+    assert!(!restored.position_in_sentence);
+    assert_eq!(restored.mode, PlaybackMode::Intensive);
+    assert!(!restored.playing);
+}

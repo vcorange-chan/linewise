@@ -1,0 +1,38 @@
+{
+  "id": "playback-seek-shared-20261024-01",
+  "scope": "Shared Rust precise seek, sentence association and bookmark persistence; shell slider/Space separately owned by root",
+  "wire_intent": {"seek": {"position_ms": 1234}},
+  "new_view_fields": ["duration_ms", "position_in_sentence"],
+  "tests": [
+    {"command": "cargo test -p linewise-core --test playback_modes --test playback_seek", "passed": 11, "failed": 0},
+    {"command": "cargo test -p linewise-app --lib playback", "passed": 21, "failed": 0},
+    {"command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite --test playback_ranges --test playback_progress", "passed": 6, "failed": 0},
+    {"command": "cargo clippy -p linewise-core -p linewise-app -p linewise-storage --lib -- -D warnings", "result": "passed"},
+    {"command": "cargo clippy -p linewise-core --test playback_seek -- -D warnings", "result": "passed"},
+    {"command": "python scripts/check-drift.py", "pairs": 23, "result": "passed: headings and ADR markers only, not full-text semantic parity"}
+  ],
+  "proven": [
+    "Seek keeps exact target milliseconds, clamped only to prepared media duration, and preserves mode and play/pause",
+    "Gaps retain exact position; next pending sentence index is navigation only and position_in_sentence is false",
+    "Sentence selection keeps its existing pause-and-seek-to-start behavior",
+    "AB loop survives seek inside [A,B), and is removed outside including B",
+    "New generation plus seek_ms isolates earlier clock/EOF and rapid older seeks",
+    "Intensive ends at the located sentence; continuous and explicit media-tail seeks use actual media end",
+    "Ordinary last-sentence intensive overshoot still pauses at its sentence boundary",
+    "Legal overlapping subtitle intervals do not block navigation",
+    "Gap bookmark persists and restores exactly across SQLite cold reopen without changing request or bookmark schema",
+    "Newly appended sentence evidence can refine a previously unpublished tail position without seek or generation change"
+  ],
+  "not_claimed": [
+    "Packaged Windows/Android slider real-device verification",
+    "Root-owned Space shortcut and input-focus behavior acceptance",
+    "YouTube import or third-party playback support",
+    "Audio speaker timing precision"
+  ],
+  "corrected_during_verification": [
+    "New gap bookmark test initially failed because storage still enforced sentence-only position bounds; changed only prepared-media range rule",
+    "A no-feature playback_ranges run executed zero tests; final counted run enabled factory-media,factory-sqlite",
+    "Parallel pipeline incomplete IdemBegin variant temporarily broke compilation; owner repaired it, no cross-owned source changed"
+  ],
+  "docs": "04 has no preexisting tracked HTML; updated 04 Markdown and both 06/07 Markdown-HTML pairs. Space requirements documented; implementation separately owned."
+}

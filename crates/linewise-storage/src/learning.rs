@@ -140,10 +140,13 @@ impl LearningRepo for SqliteStores {
             .as_ref()
             .and_then(|assets| assets.acoustic_boundaries.as_ref())
             .map_or(evidence, |boundaries| boundaries.playback_for(evidence));
-        if next.position_ms < range.start_ms
-            || next.position_ms > range.end_ms
-            || !(0..=253_402_214_400_000).contains(&next.updated_at)
-        {
+        // A sentence ID anchors the course bookmark, not its legal navigation
+        // range. Prepared media includes gaps, intro and tail without text.
+        let valid_position = media.as_ref().map_or(
+            range.start_ms <= next.position_ms && next.position_ms <= range.end_ms,
+            |assets| next.position_ms <= assets.contract.source_duration_ms(),
+        );
+        if !valid_position || !(0..=253_402_214_400_000).contains(&next.updated_at) {
             return Err(corrupt("invalid bookmark position or clock"));
         }
         linewise_core::playback::PlaybackState::new()

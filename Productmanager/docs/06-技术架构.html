@@ -243,4 +243,5 @@ struct EditOp {
 <p>同一课程原子追加可靠内容/媒体与稳定句身份，不覆盖播放中文件，不重置当前句、位置或输入。客户端观察课程版本局部刷新。删除撤销旧代次后续发布权并使列表/详情/缓存失效，迟到批次和旧查询不能复活；未来服务端复用命令语义，账号和训练留后续。</p>
 <p>上传音频位置、已保存识别覆盖、各阶段完成/已获输入量、批次与观测时间分别报告；未知供应商比例不伪造。新增可增长分母和课程版本字段须版本化兼容，Flutter/headless不各写算法；迁移和桥接以实现证据为准，不因本文宣称已经完成。见<a href="ADR-CODEX-15-分批可用课程与真实阶段进度.md">专门ADR</a>。</p>
 </section>
+<section><h2>精确Seek单源契约（2026-10-24）</h2><p><code>PlaybackIntent::Seek { position_ms: u64 }</code>，wire <code>{"seek":{"position_ms":1234}}</code>。core负责媒体时长夹持、找句、AB及保留播放状态；App使用已有媒体contract，投影<code>duration_ms</code>、<code>position_in_sentence</code>、<code>seek_ms</code>和新generation。薄壳只显示、转发及串行执行，不查句。</p><p>旧clock／EOF按代次隔离，不能覆盖新位置或重播。gap保留准确时间，导航index不等于句内；尾部以媒体真实结尾为界。书签格式不变，有媒体时保持绝对位置。Space转发既有Play／Pause，编辑／IME焦点不触发，长按不重复。无新增预检、播放状态机或YouTube实现。</p></section>
 </body></html>

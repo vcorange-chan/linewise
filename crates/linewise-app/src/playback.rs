@@ -76,6 +76,7 @@ impl PlaybackReader {
         }
         // No intent, seek, generation update or native-file change is emitted.
         session.course = course;
+        session.state.extend_sentence_evidence(&bounds);
         session.bounds = bounds;
     }
 
@@ -138,6 +139,9 @@ pub enum PlaybackIntent {
     Select {
         sentence_id: String,
     },
+    Seek {
+        position_ms: u64,
+    },
     PreviousSentence {},
     NextSentence {},
     Mode {
@@ -191,6 +195,8 @@ pub struct PlaybackView {
     pub pending_mode: Option<PlaybackMode>,
     pub playing: bool,
     pub position_ms: u64,
+    pub duration_ms: u64,
+    pub position_in_sentence: bool,
     pub start_ms: u64,
     pub end_ms: u64,
     pub rate: f64,
@@ -262,6 +268,16 @@ impl App {
         state
             .restore(&bookmark, index, start, end)
             .map_err(|e| AppError::Invalid(e.into()))?;
+        if let Some(assets) = &assets {
+            state
+                .seek(
+                    bookmark.position_ms,
+                    assets.contract.source_duration_ms(),
+                    &course_bounds(&course, &Some(assets.clone()))?,
+                )
+                .map_err(|e| AppError::Invalid(e.into()))?;
+            bookmark.sentence_id = course.sentences[state.sentence_index].sentence_id.clone();
+        }
         bookmark.position_ms = state.position_ms;
         bookmark.mode = state.mode;
         bookmark.pending_mode = None;
@@ -386,26 +402,7 @@ impl App {
             }
             let assets = self.stores.materials.media_assets(material_id)?;
             let mut state = linewise_core::playback::PlaybackState::new();
-            let bounds = course
-                .sentences
-                .iter()
-                .map(|s| {
-                    s.start_ms
-                        .zip(s.end_ms)
-                        .map(|(start_ms, end_ms)| {
-                            let evidence =
-                                linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
-                            let range = assets
-                                .as_ref()
-                                .and_then(|a| a.acoustic_boundaries.as_ref())
-                                .map_or(evidence, |a| a.playback_for(evidence));
-                            (range.start_ms, range.end_ms)
-                        })
-                        .ok_or_else(|| {
-                            AppError::Invalid("sentence has no verified timeline".into())
-                        })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
+            let bounds = course_bounds(&course, &assets)?;
             state.position_ms = bounds[0].0;
             if let Some(bookmark) = self.stores.learning.bookmark(material_id)? {
                 if let Some(index) = course
@@ -416,6 +413,15 @@ impl App {
                     state
                         .restore(&bookmark, index, bounds[index].0, bounds[index].1)
                         .map_err(|e| AppError::Invalid(e.into()))?;
+                    if let Some(assets) = &assets {
+                        state
+                            .seek(
+                                bookmark.position_ms,
+                                assets.contract.source_duration_ms(),
+                                &bounds,
+                            )
+                            .map_err(|e| AppError::Invalid(e.into()))?;
+                    }
                 }
             }
             let clean_ready = assets.as_ref().is_some_and(|a| {
@@ -441,6 +447,28 @@ impl App {
         apply_cached(material_id, session, intent)
     }
 }
+fn course_bounds(
+    course: &crate::workspace::CourseView,
+    assets: &Option<MediaAssets>,
+) -> Result<Vec<(u64, u64)>, AppError> {
+    course
+        .sentences
+        .iter()
+        .map(|s| {
+            s.start_ms
+                .zip(s.end_ms)
+                .map(|(start_ms, end_ms)| {
+                    let evidence = linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
+                    let range = assets
+                        .as_ref()
+                        .and_then(|a| a.acoustic_boundaries.as_ref())
+                        .map_or(evidence, |a| a.playback_for(evidence));
+                    (range.start_ms, range.end_ms)
+                })
+                .ok_or_else(|| AppError::Invalid("sentence has no verified timeline".into()))
+        })
+        .collect::<Result<Vec<_>, _>>()
+}
 fn apply_cached(
     material_id: &str,
     session: &mut PlaybackSession,
@@ -454,7 +482,11 @@ fn apply_cached(
     let prior_sentence = state.sentence_index;
     let was_playing = state.playing;
     let previous_track = state.track();
-    let previous_limit = state.play_until_ms(&session.bounds);
+    let duration_ms = assets
+        .as_ref()
+        .map(|a| a.contract.source_duration_ms())
+        .unwrap_or_else(|| session.bounds.last().map_or(0, |b| b.1));
+    let previous_limit = state.play_until_ms_with_duration(&session.bounds, duration_ms);
     let mut explicit_progress = !matches!(
         &intent,
         PlaybackIntent::Snapshot {}
@@ -472,6 +504,13 @@ fn apply_cached(
                 .position(|s| s.sentence_id == sentence_id)
                 .ok_or_else(|| AppError::Invalid("sentence not in course".into()))?;
             seek = Some(select_sentence(state, &session.bounds, index));
+        }
+        PlaybackIntent::Seek { position_ms } => {
+            seek = Some(
+                state
+                    .seek(position_ms, duration_ms, &session.bounds)
+                    .map_err(|e| AppError::Invalid(e.into()))?,
+            );
         }
         PlaybackIntent::PreviousSentence {} => {
             if let Some(index) = state.sentence_index.checked_sub(1) {
@@ -493,7 +532,7 @@ fn apply_cached(
             if assets.is_none() {
                 return Err(AppError::Invalid("media.not_prepared".into()));
             }
-            if state.position_ms >= current_end {
+            if state.position_ms >= current_end && !state.after_last_sentence() {
                 let at_course_end = session
                     .bounds
                     .last()
@@ -509,14 +548,14 @@ fn apply_cached(
         }
         PlaybackIntent::Pause {} => state.playing = false,
         PlaybackIntent::Tick { position_ms } => {
-            seek = state.tick(position_ms, &session.bounds);
+            seek = state.tick_with_duration(position_ms, &session.bounds, duration_ms);
         }
         PlaybackIntent::Clock {
             generation,
             position_ms,
         } => {
             if generation == session.generation && state.playing {
-                seek = state.tick(position_ms, &session.bounds);
+                seek = state.tick_with_duration(position_ms, &session.bounds, duration_ms);
             }
         }
         PlaybackIntent::Ended {
@@ -525,9 +564,10 @@ fn apply_cached(
         } => {
             if generation == session.generation
                 && state.playing
-                && state.play_until_ms(&session.bounds) == Some(play_until_ms)
+                && state.play_until_ms_with_duration(&session.bounds, duration_ms)
+                    == Some(play_until_ms)
             {
-                seek = state.tick(play_until_ms, &session.bounds);
+                seek = state.tick_with_duration(play_until_ms, &session.bounds, duration_ms);
                 if state.playing && seek.is_none() {
                     // A continuing accepted range must explicitly clear EOF
                     // without skipping gaps on the shared absolute timeline.
@@ -564,7 +604,7 @@ fn apply_cached(
         || completed
         || seek.is_some()
         || previous_track != state.track()
-        || previous_limit != state.play_until_ms(&session.bounds)
+        || previous_limit != state.play_until_ms_with_duration(&session.bounds, duration_ms)
         || was_playing != state.playing
     {
         session.generation = next_generation();
@@ -574,7 +614,7 @@ fn apply_cached(
         generation: session.generation,
         play_until_ms: path
             .as_ref()
-            .and_then(|_| state.play_until_ms(&session.bounds)),
+            .and_then(|_| state.play_until_ms_with_duration(&session.bounds, duration_ms)),
         progress_dirty: !audition::is_alignment_audition(material_id)
             && (explicit_progress
                 || prior_sentence != state.sentence_index
@@ -599,6 +639,8 @@ fn apply_cached(
         pending_mode: state.pending_mode,
         playing: state.playing,
         position_ms: state.position_ms,
+        duration_ms,
+        position_in_sentence: state.position_in_sentence(&session.bounds),
         start_ms: session.bounds[state.sentence_index].0,
         end_ms: session.bounds[state.sentence_index].1,
         rate: state.rate,
@@ -1076,5 +1118,149 @@ mod mode_contract_tests {
         larger.material_id = "not-cached".into();
         reader.extend_course_prefix(larger, assets);
         assert_eq!(reader.sessions.lock().unwrap().len(), 1);
+    }
+    #[test]
+    fn explicit_seek_retains_mode_playing_and_exact_position_then_ignores_old_clock_and_eof() {
+        let mut cached = session(true);
+        cached.state.mode = PlaybackMode::Intensive;
+        let original = apply_cached("c", &mut cached, PlaybackIntent::Play {}).unwrap();
+        let seek =
+            apply_cached("c", &mut cached, PlaybackIntent::Seek { position_ms: 1789 }).unwrap();
+        assert!(seek.playing);
+        assert_eq!(seek.mode, PlaybackMode::Intensive);
+        assert_eq!(seek.position_ms, 1789);
+        assert_eq!(seek.seek_ms, Some(1789));
+        assert_eq!(seek.sentence_index, 1);
+        assert!(seek.position_in_sentence);
+        assert_eq!(seek.play_until_ms, Some(2000));
+        assert_ne!(seek.generation, original.generation);
+        for intent in [
+            PlaybackIntent::Clock {
+                generation: original.generation,
+                position_ms: 333,
+            },
+            PlaybackIntent::Ended {
+                generation: original.generation,
+                play_until_ms: 1000,
+            },
+        ] {
+            let late = apply_cached("c", &mut cached, intent).unwrap();
+            assert_eq!(late.position_ms, 1789);
+            assert_eq!(late.generation, seek.generation);
+            assert!(late.playing);
+            assert_eq!(late.seek_ms, None);
+        }
+        let second =
+            apply_cached("c", &mut cached, PlaybackIntent::Seek { position_ms: 543 }).unwrap();
+        let stale = apply_cached(
+            "c",
+            &mut cached,
+            PlaybackIntent::Clock {
+                generation: seek.generation,
+                position_ms: 1900,
+            },
+        )
+        .unwrap();
+        assert_eq!(stale.position_ms, 543);
+        assert_eq!(stale.generation, second.generation);
+    }
+    #[test]
+    fn paused_seek_in_gap_does_not_snap_or_play_and_explicit_play_keeps_target() {
+        let mut cached = session(true);
+        cached.state.mode = PlaybackMode::Intensive;
+        let seek: PlaybackIntent =
+            serde_json::from_str(r#"{"seek":{"position_ms":1234}}"#).unwrap();
+        let view = apply_cached("c", &mut cached, seek).unwrap();
+        assert!(!view.playing);
+        assert_eq!(view.position_ms, 1234);
+        assert_eq!(view.seek_ms, Some(1234));
+        assert_eq!(view.duration_ms, 2000);
+        assert_eq!(view.sentence_index, 1);
+        assert!(!view.position_in_sentence);
+        assert_eq!(view.play_until_ms, Some(2000));
+        let played = apply_cached("c", &mut cached, PlaybackIntent::Play {}).unwrap();
+        assert!(played.playing);
+        assert_eq!(played.position_ms, 1234);
+    }
+    #[test]
+    fn seek_ab_ranges_are_kept_inside_and_cancelled_outside_without_changing_pause_state() {
+        let mut cached = session(true);
+        cached.state.loop_ab = Some((200, 800));
+        let inside =
+            apply_cached("c", &mut cached, PlaybackIntent::Seek { position_ms: 456 }).unwrap();
+        assert!(inside.loop_active);
+        assert!(!inside.playing);
+        let outside =
+            apply_cached("c", &mut cached, PlaybackIntent::Seek { position_ms: 1600 }).unwrap();
+        assert!(!outside.loop_active);
+        assert!(!outside.playing);
+        assert_eq!(outside.sentence_index, 1);
+    }
+    #[test]
+    fn media_duration_supports_tail_seek_and_continuous_tail_without_sentence_rewind() {
+        let mut cached = session(true);
+        let assets = cached.assets.as_mut().unwrap();
+        assets.contract.source_pcm_samples = 48000;
+        assets.contract.rendered_pcm_samples = 48000;
+        cached.state.mode = PlaybackMode::Intensive;
+        let tail =
+            apply_cached("c", &mut cached, PlaybackIntent::Seek { position_ms: 2543 }).unwrap();
+        assert_eq!(tail.duration_ms, 3000);
+        assert_eq!(tail.position_ms, 2543);
+        assert!(!tail.position_in_sentence);
+        assert_eq!(tail.play_until_ms, Some(3000));
+        let played = apply_cached("c", &mut cached, PlaybackIntent::Play {}).unwrap();
+        assert_eq!(played.position_ms, 2543);
+        assert!(played.playing);
+        let ended = apply_cached(
+            "c",
+            &mut cached,
+            PlaybackIntent::Ended {
+                generation: played.generation,
+                play_until_ms: 3000,
+            },
+        )
+        .unwrap();
+        assert_eq!(ended.position_ms, 3000);
+        assert!(!ended.playing);
+        let clamped = apply_cached(
+            "c",
+            &mut cached,
+            PlaybackIntent::Seek {
+                position_ms: u64::MAX,
+            },
+        )
+        .unwrap();
+        assert_eq!(clamped.position_ms, 3000);
+        assert_eq!(clamped.seek_ms, Some(3000));
+    }
+    #[test]
+    fn appended_sentence_can_refine_seeked_unpublished_tail_without_native_restart() {
+        let (reader, larger, assets) = append_fixture();
+        {
+            let mut sessions = reader.sessions.lock().unwrap();
+            let session = sessions.get_mut("c").unwrap();
+            session.state.mode = PlaybackMode::Intensive;
+            apply_cached("c", session, PlaybackIntent::Seek { position_ms: 2700 }).unwrap();
+        }
+        let before = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert_eq!(before.play_until_ms, Some(4000));
+        assert!(!before.position_in_sentence);
+        reader.extend_course_prefix(larger, assets);
+        let after = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert_eq!(after.generation, before.generation);
+        assert_eq!(after.position_ms, 2700);
+        assert_eq!(after.sentence_index, 2);
+        assert!(after.playing);
+        assert_eq!(after.play_until_ms, Some(3000));
+        assert!(after.position_in_sentence);
+        assert_eq!(after.seek_ms, None);
+        assert_eq!(after.audio_path, before.audio_path);
     }
 }

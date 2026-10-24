@@ -33,6 +33,9 @@ pub struct PlaybackState {
     pub position_ms: u64,
     pub rate: f64,
     pub loop_ab: Option<(u64, u64)>,
+    // Only an explicit seek/continuous clock into the media tail removes the
+    // last sentence limit. An ordinary intensive overshoot must still pause.
+    after_last_sentence: bool,
 }
 impl PlaybackState {
     pub fn new() -> Self {
@@ -66,6 +69,7 @@ impl PlaybackState {
         self.pending_mode = None;
     }
     pub fn select(&mut self, index: usize, start: u64) {
+        self.after_last_sentence = false;
         self.sentence_index = index;
         self.position_ms = start;
         self.playing = false;
@@ -91,21 +95,85 @@ impl PlaybackState {
         self.loop_ab = range;
         Ok(())
     }
-    /// Native range limit, independent of the platform's progress callback rate.
-    /// Both modes keep the same processed timeline; only the stop limit differs.
-    pub fn play_until_ms(&self, bounds: &[(u64, u64)]) -> Option<u64> {
-        let (_, current_end) = *bounds.get(self.sentence_index)?;
+    /// Explicit navigation preserves milliseconds and play/mode state. Gaps
+    /// use the next pending sentence index, never snap the actual position.
+    pub fn seek(
+        &mut self,
+        position: u64,
+        duration_ms: u64,
+        bounds: &[(u64, u64)],
+    ) -> Result<u64, &'static str> {
+        if duration_ms == 0
+            || bounds.is_empty()
+            || bounds.iter().any(|&(a, b)| a >= b || b > duration_ms)
+        {
+            return Err("seek requires a valid media timeline");
+        }
+        let position = position.min(duration_ms);
+        self.sentence_index = bounds
+            .iter()
+            .position(|&(start, end)| start <= position && position < end)
+            .or_else(|| bounds.iter().position(|&(start, _)| position < start))
+            .unwrap_or(bounds.len() - 1);
+        self.after_last_sentence = position >= bounds.last().unwrap().1;
+        if self
+            .loop_ab
+            .is_some_and(|(a, b)| position < a || position >= b)
+        {
+            self.loop_ab = None;
+        }
+        self.position_ms = position;
+        Ok(position)
+    }
+    pub fn position_in_sentence(&self, bounds: &[(u64, u64)]) -> bool {
+        bounds
+            .get(self.sentence_index)
+            .is_some_and(|&(a, b)| a <= self.position_ms && self.position_ms < b)
+    }
+    /// A newly published prefix can add sentence evidence around an absolute
+    /// position that was previously in the unpublished tail. No transport intent
+    /// or playback preference changes; only its sentence association is refined.
+    pub fn extend_sentence_evidence(&mut self, bounds: &[(u64, u64)]) {
+        if self.after_last_sentence && bounds.last().is_some_and(|b| self.position_ms < b.1) {
+            if let Some(index) = bounds.iter().position(|b| self.position_ms < b.1) {
+                self.sentence_index = index;
+                self.after_last_sentence = false;
+            }
+        }
+    }
+    pub fn after_last_sentence(&self) -> bool {
+        self.after_last_sentence
+    }
+    /// Native range limit; the media duration is an existing decoded contract,
+    /// not inferred from a provider request or from the last subtitle sentence.
+    pub fn play_until_ms_with_duration(
+        &self,
+        bounds: &[(u64, u64)],
+        duration_ms: u64,
+    ) -> Option<u64> {
+        let (_, end) = *bounds.get(self.sentence_index)?;
         Some(if let Some((_, end)) = self.loop_ab {
             end
-        } else if self.mode == PlaybackMode::Intensive {
-            current_end
+        } else if self.mode == PlaybackMode::Intensive && !self.after_last_sentence {
+            end.min(duration_ms)
         } else {
-            bounds.last()?.1
+            duration_ms
         })
     }
-    /// 返回 Some(seek_ms) 时由壳执行定位。连续播放只跟随当前句，不换源。
+    pub fn play_until_ms(&self, bounds: &[(u64, u64)]) -> Option<u64> {
+        self.play_until_ms_with_duration(bounds, bounds.last()?.1)
+    }
     pub fn tick(&mut self, position: u64, bounds: &[(u64, u64)]) -> Option<u64> {
-        self.position_ms = position;
+        self.tick_with_duration(position, bounds, bounds.last()?.1)
+    }
+    /// Platform clocks only report progress. End/loop decisions stay here.
+    pub fn tick_with_duration(
+        &mut self,
+        position: u64,
+        bounds: &[(u64, u64)],
+        duration_ms: u64,
+    ) -> Option<u64> {
+        self.position_ms = position.min(duration_ms);
         if !self.playing {
             return None;
         }
@@ -116,20 +184,20 @@ impl PlaybackState {
             }
         }
         let (_, end) = *bounds.get(self.sentence_index)?;
-        if position < end {
-            return None;
-        }
-        if self.mode == PlaybackMode::Intensive {
-            self.playing = false;
-            self.position_ms = end;
+        if self.mode == PlaybackMode::Intensive && !self.after_last_sentence {
+            if position >= end {
+                self.playing = false;
+                self.position_ms = end;
+            }
             return None;
         }
         while self.sentence_index + 1 < bounds.len() && position >= bounds[self.sentence_index].1 {
             self.sentence_index += 1;
         }
-        if self.sentence_index + 1 >= bounds.len() && position >= bounds[self.sentence_index].1 {
+        self.after_last_sentence = position >= bounds.last()?.1;
+        if position >= duration_ms {
             self.playing = false;
-            self.position_ms = bounds[self.sentence_index].1;
+            self.position_ms = duration_ms;
         }
         None
     }
@@ -144,6 +212,7 @@ impl Default for PlaybackState {
             position_ms: 0,
             rate: 1.0,
             loop_ab: None,
+            after_last_sentence: false,
         }
     }
 }
