@@ -45,6 +45,16 @@ pub enum DispatchCapability {
 pub trait RawProvider: Send + Sync {
     /// 稳定非机密模型/协议标识，绑定恢复身份；禁止含 Key。
     fn identity(&self) -> &str;
+    /// Version of the immutable logical cue-grouping recipe. Existing adapters
+    /// keep v1; a new version changes request bytes, never old sent evidence.
+    /// True only inside a newly persisted explicit recovery attempt whose
+    /// frozen recipe permits a new v2 request, never for ordinary old work.
+    fn cue_grouping_can_upgrade(&self) -> bool {
+        false
+    }
+    fn cue_grouping_version(&self) -> u32 {
+        1
+    }
     /// Trusted capability copied into a newly admitted command. Execution must
     /// use that durable recipe, never re-read this method to upgrade an old job.
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {

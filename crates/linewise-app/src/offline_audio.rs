@@ -535,6 +535,7 @@ impl App {
             crate::grouping::CueGrouping {
                 groups: (0..count).map(|i| vec![i]).collect(),
                 uncertain_boundaries: vec![],
+                coarse_ranges: vec![],
             },
             SentenceStoragePolicy::PreserveEnglishSentencesV1 {
                 report_segment: true,

@@ -50,6 +50,7 @@ pub enum AppError {
     Ambiguous(String),
     TextStageFailure {
         task_id: String,
+        cue_grouping_version: u32,
         cause: Box<AppError>,
     },
     Cancelled,
@@ -144,6 +145,9 @@ impl App {
         }
         self.file_speech = file_speech
             .map(|speech| cancellation::guard_provider(speech, self.cancellation.clone()));
+    }
+    pub fn cue_grouping_version(&self) -> u32 {
+        self.provider.cue_grouping_version()
     }
     pub fn configured_file_speech(&self) -> Option<Arc<dyn RawProvider>> {
         self.file_speech.clone()
@@ -528,6 +532,7 @@ impl App {
             grouping::CueGrouping {
                 groups: grouping.groups,
                 uncertain_boundaries: vec![],
+                coarse_ranges: vec![],
             },
             policy,
         )
@@ -578,7 +583,10 @@ impl App {
             offline_audio::SentenceStoragePolicy::LegacyResegment {
                 ref degraded_ranges,
                 ..
-            } if grouping.uncertain_boundaries.is_empty() && degraded_ranges.is_empty() => {
+            } if grouping.uncertain_boundaries.is_empty()
+                && grouping.coarse_ranges.is_empty()
+                && degraded_ranges.is_empty() =>
+            {
                 resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
             }
             offline_audio::SentenceStoragePolicy::LegacyResegment {
@@ -589,6 +597,9 @@ impl App {
                     if grouping.uncertain_boundaries.iter().any(|&boundary| {
                         (sentence.first_cue_index as usize) < boundary
                             && boundary <= sentence.last_cue_index as usize
+                    }) || grouping.coarse_ranges.iter().any(|range| {
+                        (sentence.first_cue_index as usize) < range.end
+                            && range.start <= sentence.last_cue_index as usize
                     }) || degraded_ranges
                         .iter()
                         .any(|range| sentence.start_ms < range.end && range.start < sentence.end_ms)

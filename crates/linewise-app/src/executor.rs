@@ -202,8 +202,14 @@ pub async fn execute<T: DeserializeOwned>(
                 AppError::ResponseFormat(format!("response envelope: {error}"))
             }
         })?;
-    let parsed = serde_json::from_slice(&decoded)
-        .map_err(|e| AppError::ResponseFormat(format!("response schema: {e}")))?;
+    let parsed = serde_json::from_slice(&decoded).map_err(|e| {
+        AppError::ResponseFormat(format!(
+            "response schema: category={:?} line={} column={}",
+            e.classify(),
+            e.line(),
+            e.column()
+        ))
+    })?;
     // Parsing is replayable from the saved raw response. The caller commits
     // business state separately; this executor must not record it as advanced.
     // Legacy Parsed/StateAdvanced checkpoints remain readable above.

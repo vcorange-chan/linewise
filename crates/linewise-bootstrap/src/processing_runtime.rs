@@ -1162,6 +1162,7 @@ impl Drop for AdmissionCancellation {
 
 #[derive(serde::Serialize)]
 pub struct TextFailureDecisionView {
+    pub cue_grouping_version: u32,
     pub failed_task_id: String,
     pub occurred_at_ms: Option<i64>,
     pub stage: linewise_core::Stage,
@@ -1175,6 +1176,14 @@ pub struct TextFailureDecisionView {
     pub can_change_service: bool,
 }
 impl ProcessingHandle {
+    pub fn current_cue_grouping_version(&self) -> u32 {
+        self.shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .ingress
+            .cue_grouping_version()
+    }
     pub fn current_text_service_identity(&self) -> String {
         self.shared
             .control
@@ -1224,7 +1233,8 @@ impl ProcessingHandle {
         let failure = job.failure.as_ref().ok_or("text_failure.failure_missing")?;
         let reason = match failure
             .code
-            .strip_prefix("semantic_grouping.")
+            .strip_prefix("semantic_grouping.v2.")
+            .or_else(|| failure.code.strip_prefix("semantic_grouping."))
             .unwrap_or(failure.code.as_str())
         {
             "dispatch_ambiguous" => "result_unknown",
@@ -1242,7 +1252,18 @@ impl ProcessingHandle {
             }
             _ => "unknown",
         };
+        let cue_version = if failure.code.starts_with("semantic_grouping.v2.") {
+            2
+        } else if failure.code.starts_with("semantic_grouping.") {
+            1
+        } else {
+            history
+                .last()
+                .and_then(|record| record.cue_grouping_version)
+                .unwrap_or(1)
+        };
         Ok(Some(TextFailureDecisionView {
+            cue_grouping_version: cue_version,
             failed_task_id: caps.failed_task_id.ok_or("text_failure.failure_missing")?,
             occurred_at_ms: None,
             stage: linewise_core::text_failure_resolution::effective_failure_stage(&job)
@@ -1298,7 +1319,13 @@ impl ProcessingHandle {
         let result = self
             .shared
             .repo
-            .resolve_text_failure(&control.lease, request, original, current)
+            .resolve_text_failure_with_cue_recipe(
+                &control.lease,
+                request,
+                original,
+                current,
+                control.ingress.cue_grouping_version(),
+            )
             .map_err(|error| error.to_string())?;
         notify(&self.shared, &mut control);
         Ok(result)

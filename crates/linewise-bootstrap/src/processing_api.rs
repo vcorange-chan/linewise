@@ -196,6 +196,8 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
                 snapshot["blocked_by"] = serde_json::json!(blocked_by);
                 snapshot["runtime_notice"] = serde_json::json!(handle.runtime_notice());
                 snapshot["runtime_failure"] = serde_json::json!(handle.runtime_failure());
+                snapshot["current_cue_grouping_version"] =
+                    serde_json::json!(handle.current_cue_grouping_version());
                 snapshot["current_text_service_identity"] =
                     serde_json::json!(handle.current_text_service_identity());
                 if let Some(jobs) = snapshot["jobs"].as_array_mut() {

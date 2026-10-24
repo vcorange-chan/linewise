@@ -88,12 +88,20 @@ impl CheckpointRepo for ScopedJournal {
     }
 }
 struct ScopedText {
+    cue_version: u32,
+    allow_upgrade: bool,
     original_identity: String,
     inner: Arc<dyn RawProvider>,
     scope: TaskScope,
 }
 #[async_trait]
 impl RawProvider for ScopedText {
+    fn cue_grouping_can_upgrade(&self) -> bool {
+        self.allow_upgrade
+    }
+    fn cue_grouping_version(&self) -> u32 {
+        self.cue_version
+    }
     fn identity(&self) -> &str {
         &self.original_identity
     }
@@ -173,6 +181,8 @@ impl App {
             actual: Arc::default(),
         };
         let provider: Arc<dyn RawProvider> = Arc::new(ScopedText {
+            cue_version: last.cue_grouping_version.unwrap_or(1),
+            allow_upgrade: mapping && last.cue_grouping_version == Some(2),
             original_identity: first.original_text_identity.clone(),
             inner: self.source_provider.clone(),
             scope: scope.clone(),
@@ -220,6 +230,9 @@ mod tests {
     }
     #[async_trait]
     impl RawProvider for Reply {
+        fn cue_grouping_version(&self) -> u32 {
+            2
+        }
         fn identity(&self) -> &str {
             "text-scope-fixture"
         }
@@ -272,6 +285,8 @@ mod tests {
             scope: scope.clone(),
         };
         let provider = ScopedText {
+            cue_version: 1,
+            allow_upgrade: false,
             original_identity: old.identity().into(),
             inner: reply.clone(),
             scope,
@@ -297,6 +312,8 @@ mod tests {
             scope: cold_scope.clone(),
         };
         let provider = ScopedText {
+            cue_version: 1,
+            allow_upgrade: false,
             original_identity: old.identity().into(),
             inner: reply.clone(),
             scope: cold_scope,
@@ -323,6 +340,8 @@ mod tests {
             scope: scope.clone(),
         };
         let provider = ScopedText {
+            cue_version: 1,
+            allow_upgrade: false,
             original_identity: "text-scope-fixture".into(),
             inner: reply.clone(),
             scope,
@@ -348,5 +367,49 @@ mod tests {
             .latest("new-short-window")
             .unwrap()
             .is_none());
+    }
+    #[test]
+    fn recovery_uses_frozen_recipe_not_a_new_live_adapter_capability() {
+        use linewise_core::{text_failure_resolution::*, Stage};
+        let provider = Arc::new(Reply {
+            fail: false,
+            calls: AtomicUsize::new(0),
+        });
+        let app = App::new(linewise_storage::SqliteStores::memory().unwrap(), provider);
+        let record = |version| TextFailureResolutionRecord {
+            schema_version: 1,
+            request: TextFailureResolutionRequest {
+                control_request_id: "019a0000-0000-7000-8000-000000000201".into(),
+                request_id: "019a0000-0000-7000-8000-000000000202".into(),
+                expected_revision: 1,
+                failed_task_id: "old".into(),
+                action: TextFailureAction::RetryOnce {},
+                now_ms: 1,
+            },
+            ordinal: 0,
+            stage: Stage::Segment,
+            batch_index: None,
+            failure_chain_task_id: "old".into(),
+            parent_payload_hash: "a".repeat(64),
+            parent_service_identity: "text-scope-fixture".into(),
+            original_speech_identity: None,
+            original_text_identity: "text-scope-fixture".into(),
+            selected_text_identity: "text-scope-fixture".into(),
+            failed_request_hash: "b".repeat(64),
+            attempt_task_id: Some("attempt".into()),
+            retry_used: true,
+            text_batch_recipe: TEXT_FAILURE_RECIPE.into(),
+            cue_grouping_version: version,
+        };
+        let old = app
+            .text_failure_execution_context(&[record(None)], vec![])
+            .unwrap();
+        assert_eq!(old.cue_grouping_version(), 1);
+        assert!(!old.provider.cue_grouping_can_upgrade());
+        let new = app
+            .text_failure_execution_context(&[record(Some(2))], vec![])
+            .unwrap();
+        assert_eq!(new.cue_grouping_version(), 2);
+        assert!(new.provider.cue_grouping_can_upgrade());
     }
 }

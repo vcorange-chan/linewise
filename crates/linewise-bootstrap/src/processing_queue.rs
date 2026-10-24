@@ -253,6 +253,7 @@ pub struct QueueIngress {
     files: FileCommandReader,
     service_identity: String,
     text_service_identity: String,
+    cue_grouping_version: u32,
     file_speech_identity: Option<String>,
     course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
     file_speech_versions: std::collections::BTreeMap<String, String>,
@@ -265,6 +266,9 @@ impl PreparedAdmission {
     }
 }
 impl QueueIngress {
+    pub(crate) fn cue_grouping_version(&self) -> u32 {
+        self.cue_grouping_version
+    }
     pub(crate) fn text_identity(&self) -> &str {
         &self.text_service_identity
     }
@@ -274,6 +278,7 @@ impl QueueIngress {
             native_stages: app.native_stage_repo(),
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
+            cue_grouping_version: app.cue_grouping_version(),
             text_service_identity: app
                 .processing_identity_for(ProcessingOperation::TextMemory)
                 .to_owned(),
@@ -1154,14 +1159,83 @@ fn cuda_probe_failure_code(detail: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+/// Only locally constructed field/position diagnostics cross the public error
+/// boundary. Unknown free-form decoder errors remain with the private raw.
+fn response_format_message(message: &str) -> String {
+    fn json_position(value: &str) -> bool {
+        let parts = value.split_whitespace().collect::<Vec<_>>();
+        parts.len() == 3
+            && matches!(
+                parts[0],
+                "category=Syntax" | "category=Data" | "category=Eof" | "category=Io"
+            )
+            && parts[1]
+                .strip_prefix("line=")
+                .is_some_and(|n| n.parse::<usize>().is_ok())
+            && parts[2]
+                .strip_prefix("column=")
+                .is_some_and(|n| n.parse::<usize>().is_ok())
+    }
+    let structured = message
+        .strip_prefix("response schema: ")
+        .is_some_and(json_position)
+        || message
+            .strip_prefix("response envelope: response envelope JSON: ")
+            .is_some_and(json_position);
+    let coverage = message.starts_with("grouping coverage: groups[")
+        || message.starts_with("grouping coverage: groups：");
+    let envelope = message
+        .strip_prefix("response envelope: ")
+        .is_some_and(|s| {
+            matches!(
+                s,
+                "saved provider response is not a JSON envelope"
+                    | "saved provider response has no choices"
+                    | "saved provider response requires exactly one choice"
+                    | "saved provider response is incomplete or refused"
+                    | "saved provider response has no message"
+                    | "saved provider response contains a refusal"
+                    | "saved provider response has no text content"
+                    | "saved provider response is empty"
+            )
+        });
+    if structured || coverage || envelope {
+        message
+            .chars()
+            .filter(|c| !c.is_control() || *c == '\n')
+            .take(2048)
+            .collect()
+    } else {
+        "响应格式或字段校验未通过；原始响应已保存，当前没有可公开的位置详情。".into()
+    }
+}
 fn app_failure(error: AppError) -> JobFailure {
-    if let AppError::TextStageFailure { task_id, cause } = error {
+    if let AppError::TextStageFailure {
+        task_id,
+        cause,
+        cue_grouping_version,
+    } = error
+    {
         let mut failure = app_failure(*cause);
         failure.task_id = Some(task_id);
-        failure.code = format!("semantic_grouping.{}", failure.code);
+        failure.code = if cue_grouping_version == 2 {
+            format!("semantic_grouping.v2.{}", failure.code)
+        } else {
+            format!("semantic_grouping.{}", failure.code)
+        };
         return failure;
     }
     let (error, details) = match error {
+        AppError::ResponseFormat(message) => (
+            AppError::ResponseFormat(String::new()),
+            Some(linewise_core::processing_queue::ProviderFailureDetails {
+                http_status: None,
+                ws_message_type: None,
+                vendor_code: None,
+                message: response_format_message(&message),
+                request_id: None,
+            }),
+        ),
         AppError::ProviderDetailed(failure) => (
             AppError::Provider(failure.error),
             failure.details.map(|details| *details),
@@ -1838,4 +1912,45 @@ pub(crate) fn recorded_text_batch_for_job(job: &ProcessingJob) -> Result<bool, S
     Ok(ProcessingCommand::decode(job)?
         .recorded_text_batch_recipe
         .is_some())
+}
+
+#[cfg(test)]
+mod response_format_projection_tests {
+    use super::*;
+    #[test]
+    fn coverage_detail_and_failed_task_survive_text_stage_projection() {
+        let message = "grouping coverage: groups[0][1]：预期索引 1，实际为 18；缺少索引 1..17。";
+        let failure = app_failure(AppError::TextStageFailure {
+            cue_grouping_version: 1,
+            task_id: "saved-original-task".into(),
+            cause: Box::new(AppError::ResponseFormat(message.into())),
+        });
+        assert_eq!(failure.code, "semantic_grouping.semantic_invalid_response");
+        assert_eq!(failure.task_id.as_deref(), Some("saved-original-task"));
+        let details = failure.details.unwrap();
+        assert_eq!(details.message, message);
+        assert!(details.http_status.is_none());
+        assert!(details.vendor_code.is_none());
+        assert!(details.request_id.is_none());
+    }
+    #[test]
+    fn syntax_and_schema_diagnostics_keep_category_line_and_column_without_response_body() {
+        for detail in [
+            "response schema: category=Syntax line=3 column=17",
+            "response schema: category=Data line=1 column=23",
+            "response envelope: response envelope JSON: category=Eof line=2 column=4",
+        ] {
+            let failure = app_failure(AppError::ResponseFormat(detail.into()));
+            assert_eq!(failure.details.unwrap().message, detail);
+        }
+    }
+    #[test]
+    fn arbitrary_decoder_prose_and_legacy_echoed_values_are_not_published() {
+        for detail in ["private transcript sk-do-not-show","response schema: invalid type: string \"private transcript\", expected a sequence at line 1 column 40","response envelope: private response body"] {
+            let failure=app_failure(AppError::ResponseFormat(detail.into()));
+            let rendered=serde_json::to_string(&failure).unwrap();
+            assert!(!rendered.contains("private"));assert!(!rendered.contains("sk-do-not-show"));
+            assert!(failure.details.unwrap().message.contains("原始响应已保存"));
+        }
+    }
 }

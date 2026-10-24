@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-25",
+  "scope": "Shared versioned cue grouping prompt and provisional-tail carry",
+  "logical_recipe": 2,
+  "unchanged": [
+    "groups output stays an explicitly enumerated contiguous full partition; endpoint pairs are never expanded or repaired",
+    "HttpRegistry identity and every v1 system prompt are unchanged; request version 2 changes immutable logical bytes/task identity",
+    "ASR request/provider identities, original responses, parent payloads and queue protocol remain unchanged"
+  ],
+  "proven": [
+    "All compatible HttpRegistry configurations, including local compatible HTTP, declare the same v2 recipe; no vendor-specific business prompt. Unknown custom RawProvider implementations retain v1.",
+    "V2 prompt describes audio/video learning, full spoken sentences, preservation of fillers/unfinished speech, no rewriting, stateless windows, local zero-based indices, explicit enumeration and correct/wrong examples.",
+    "A provisional final group is reconsidered with new cues; only bounded confirmed prior text is read-only context. Confirmed indices are never returned twice.",
+    "Actual cue/character/wire and repeated-tail bounds retain a coarse original range instead of looping; oversized single cues and an unpunctuated source tail remain intact and marked degraded.",
+    "Coverage-invalid JSON remains a typed error with the saved raw unchanged; the real endpoint-pair shape is tested without inferring missing indices.",
+    "Ordinary saved/sent v1 evidence keeps v1 behavior without new dispatch. Only a persisted recovery record frozen at cue version 2 permits a new v2 attempt despite old successful windows. Historical absent cue version means v1.",
+    "Grouping failure codes retain their logical version, so initial v2 failure cannot be falsely presented as an old-v1 upgrade opportunity.",
+    "Safe schema/envelope diagnostics retain category/line/column without raw value Display; grouping diagnostics identify the actual groups index and missing coverage."
+  ],
+  "checks": [
+    {
+      "target": "App cue_v2 units",
+      "passed": 7,
+      "includes": "word-level cues, nonzero original cue IDs, carry, no repeated outputs, coarse bounds, exact invalid endpoint pairs, v1 replay/unknown, explicit upgrade and new v2 replay"
+    },
+    {
+      "passed": 3,
+      "target": "App text_recovery units"
+    },
+    {
+      "target": "Providers http_contract",
+      "passed": 13,
+      "network": "controlled localhost only; no supplier request"
+    },
+    {
+      "passed": 23,
+      "target": "App bounded_import/configured_audio/grouping_seams"
+    },
+    {
+      "passed": 20,
+      "target": "Bootstrap processing_runtime/recorded_course_batches"
+    },
+    {
+      "exit_code": 0,
+      "target": "App/Providers lib and HTTP target strict Clippy"
+    },
+    {
+      "exit_code": 0,
+      "target": "Bootstrap production lib strict Clippy with factory-media/http/sqlite/native-ctc"
+    }
+  ],
+  "related_engine_evidence": [
+    "3f0a3ab: core grouping diagnostic locations and persisted cue-recipe control metadata",
+    "d6d218e: explicit same-service v1 to v2 upgrade, storage and client checks",
+    "685c732: optional text failure retains usable course"
+  ],
+  "corrected_during_checks": "Shared preparation WIP initially triggered three redundant String conversions in strict checks; owner corrected them and strict reran successfully.",
+  "limits": [
+    "No new supplier API, model inference, full package build, GUI action, formal database write or human listening acceptance.",
+    "Enabled automatic v2 orchestration is timed cue grouping. Historical untimed text and grouping-seam v1 protocols remain unchanged; v2 timed carry supplies the seam context itself.",
+    "Claude uses the existing chat-completions compatible path; Anthropic native /messages is outside this adapter. No native-Claude acceptance is claimed.",
+    "The current deleted Astro parent must not be revived. Real fresh GPU Whisper / DeepSeek / Kimi course execution is a separate root-owned acceptance."
+  ]
+}

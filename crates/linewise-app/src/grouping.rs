@@ -22,6 +22,8 @@ pub(crate) const MAX_CUES: usize = 64;
 pub(crate) const MAX_CHARACTERS: usize = 4096;
 pub(crate) const MAX_REQUEST_BYTES: usize = 32 * 1024;
 const CONTEXT_CHARACTERS: usize = 128;
+#[path = "grouping_v2.rs"]
+mod cue_v2;
 
 #[derive(Serialize)]
 struct LegacyCueRequest<'a> {
@@ -107,6 +109,7 @@ pub(crate) struct CueGrouping {
     pub groups: Vec<Vec<usize>>,
     /// Original cue indices immediately to the right of unconfirmed seams.
     pub uncertain_boundaries: Vec<usize>,
+    pub coarse_ranges: Vec<Range<usize>>,
 }
 pub(crate) struct TextGrouping {
     pub sentences: Vec<String>,
@@ -394,7 +397,12 @@ pub(crate) async fn group_cues(
     if subtitle.cues.is_empty() {
         return Err(AppError::Invalid("no subtitle cues".into()));
     }
-    // Field order and processing_version deliberately match the pre-window DTO.
+    if provider.cue_grouping_version() == 2
+        && (provider.cue_grouping_can_upgrade()
+            || !cue_v2::has_v1_evidence(journal, provider, subtitle)?)
+    {
+        return cue_v2::group(journal, provider, subtitle, cancel, progress).await;
+    } // Field order and processing_version deliberately match the pre-window DTO.
     let legacy = json(&LegacyCueRequest {
         operation: "group_fragments",
         processing_version: 1,
@@ -423,12 +431,16 @@ pub(crate) async fn group_cues(
             text_failure(
                 journal,
                 &legacy_task,
-                AppError::ResponseFormat(format!("grouping coverage: {e}")),
+                AppError::ResponseFormat(format!(
+                    "grouping coverage: {}",
+                    e.diagnostic(&grouping.groups, subtitle.cues.len())
+                )),
             )
         })?;
         return Ok(CueGrouping {
             groups: grouping.groups,
             uncertain_boundaries: vec![],
+            coarse_ranges: vec![],
         });
     }
     let parent = content_hash(&legacy);
@@ -470,7 +482,10 @@ pub(crate) async fn group_cues(
                 text_failure(
                     journal,
                     &request_task,
-                    AppError::ResponseFormat(format!("grouping coverage: {e}")),
+                    AppError::ResponseFormat(format!(
+                        "grouping coverage: {}",
+                        e.diagnostic(&grouping.groups, range.len())
+                    )),
                 )
             })?;
             groups.extend(
@@ -524,6 +539,7 @@ pub(crate) async fn group_cues(
     Ok(CueGrouping {
         groups,
         uncertain_boundaries,
+        coarse_ranges: vec![],
     })
 }
 
@@ -1258,6 +1274,14 @@ mod tests {
 }
 
 fn text_failure(journal: &dyn CheckpointRepo, task: &str, error: AppError) -> AppError {
+    text_failure_version(journal, task, error, 1)
+}
+fn text_failure_version(
+    journal: &dyn CheckpointRepo,
+    task: &str,
+    error: AppError,
+    cue_grouping_version: u32,
+) -> AppError {
     let optional = match &error {
         AppError::Provider(ProviderError::Cancelled) => false,
         AppError::ProviderDetailed(f) if f.error == ProviderError::Cancelled => false,
@@ -1275,6 +1299,7 @@ fn text_failure(journal: &dyn CheckpointRepo, task: &str, error: AppError) -> Ap
         };
         AppError::TextStageFailure {
             task_id: actual,
+            cue_grouping_version,
             cause: Box::new(error),
         }
     } else {
