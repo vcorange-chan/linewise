@@ -108,6 +108,24 @@ impl RawProvider for CancellationGuardProvider {
             )
             .await
     }
+    async fn send_detailed_with_context(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        mut context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        if self.token.is_cancelled() || context.cancelled.load(Ordering::Acquire) {
+            return Err(ProviderError::Cancelled.into());
+        }
+        // Registry and per-command guards may nest. Preserve the task's actual
+        // transport signal and observation sink across every wrapper.
+        if context.progress.is_none() {
+            context.progress = self.progress.clone();
+        }
+        self.provider
+            .send_detailed_with_context(task_id, request, context)
+            .await
+    }
     async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
         if self.token.is_cancelled() {
             return Err(ProviderError::Cancelled);
@@ -401,5 +419,70 @@ mod tests {
             assert_eq!(raw, b"complete-raw");
             assert!(token.is_cancelled());
         }
+    }
+}
+
+#[cfg(test)]
+mod context_regression {
+    use super::*;
+    use linewise_core::course_batches::*;
+    use linewise_providers::transport::ProviderExecutionContext;
+    use std::sync::atomic::AtomicUsize;
+    struct Sink(AtomicUsize);
+    impl StageProgressSink for Sink {
+        fn report(&self, _: MeasuredStageProgress) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    struct Transport {
+        signal: Arc<AtomicBool>,
+    }
+    #[async_trait::async_trait]
+    impl RawProvider for Transport {
+        fn identity(&self) -> &str {
+            "nested-context-fixture"
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            panic!("task context must reach transport")
+        }
+        async fn send_detailed_with_context(
+            &self,
+            _: &str,
+            _: &[u8],
+            context: ProviderExecutionContext,
+        ) -> Result<Vec<u8>, ProviderFailure> {
+            assert!(Arc::ptr_eq(&context.cancelled, &self.signal));
+            context
+                .progress
+                .expect("nested guard lost observation sink")
+                .report(MeasuredStageProgress {
+                    stage: CourseBatchStage::Upload,
+                    status: StageActivity::Running,
+                    basis: ProgressBasis::WholeSource,
+                    unit: ProgressUnit::Bytes,
+                    completed: 1,
+                    total: Some(2),
+                    batch: None,
+                });
+            Ok(b"saved-raw".to_vec())
+        }
+    }
+    #[test]
+    fn registry_and_command_guards_preserve_task_signal_and_progress() {
+        let task = CancellationToken::default();
+        let registry = CancellationToken::default();
+        let sink = Arc::new(Sink(AtomicUsize::new(0)));
+        let inner = guard_provider(
+            Arc::new(Transport {
+                signal: task.shared_flag(),
+            }),
+            registry,
+        );
+        let outer = guard_provider_with_progress(inner, task, Some(sink.clone()));
+        assert_eq!(
+            futures::executor::block_on(outer.send_detailed("task", b"request")).unwrap(),
+            b"saved-raw"
+        );
+        assert_eq!(sink.0.load(Ordering::SeqCst), 1);
     }
 }

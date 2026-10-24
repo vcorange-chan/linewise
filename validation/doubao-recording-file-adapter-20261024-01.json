@@ -1,0 +1,31 @@
+{
+  "scope": "Doubao recording-file flash HTTP transport; separate from microphone streaming",
+  "live_api_evidence": "validation/doubao-flash-live-api-20261024-01.json",
+  "provider_id": "doubao_file",
+  "transport": "base64_http_file",
+  "endpoint": "https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash",
+  "checks": {
+    "provider_transport_and_error_unit_tests": 19,
+    "cloud_asr_contract_unique_passed": 26,
+    "cloud_asr_private_fixture_ignored": 1,
+    "availability_contract": 8,
+    "app_cancellation": 5,
+    "bootstrap_speech_services": 8,
+    "flutter_speech_settings": 11,
+    "provider_strict_all_targets_clippy": "passed",
+    "flutter_fatal_infos": "passed"
+  },
+  "notes": [
+    "Initial catalog-size assertion updated after adding new real transport; failed case rerun passed.",
+    "No additional real vendor request during regression. Exact successful response is saved before decode; recording utterances do not require streaming definite field.",
+    "Upload counters measure body consumption, not server acknowledgement or supplier-internal ASR percentage.",
+    "Pre-send cancel does not dispatch; in-flight cancel closes request and returns unknown result without retry.",
+    "Historical streaming-file routes remain readable with their original identity; settings labels their real-time-paced limitation. No automatic route migration.",
+    "Same-course batch scheduling and installed GUI acceptance are separate unfinished work."
+  ],
+  "limits": {
+    "file_bytes": 100000000,
+    "duration_ms": 7200000
+  },
+  "delivery": "source validation only; not yet installed or published"
+}

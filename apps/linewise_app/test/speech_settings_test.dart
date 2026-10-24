@@ -16,6 +16,7 @@ class _CatalogApi implements WorkspaceApi, SpeechServiceCatalog {
   int configureCalls = 0;
   bool failCatalog = false;
   bool sharedModel = false;
+  bool legacyFile = false;
 
   @override
   Future<List<Map<String, dynamic>>> speechServicePresets() async {
@@ -25,7 +26,8 @@ class _CatalogApi implements WorkspaceApi, SpeechServiceCatalog {
       {
         'id': 'fixture-cloud',
         'label': '测试语音供应商',
-        'file_models': ['file-model'],
+        'file_models': [if (!legacyFile) 'file-model'],
+        if (legacyFile) 'legacy_file_models': ['file-model'],
         'realtime_models': ['live-model', if (sharedModel) 'file-model'],
         if (sharedModel) 'model_labels': {'file-model': '豆包流式语音识别模型 2.0'},
         'credential_fields': [
@@ -160,6 +162,26 @@ List<String?> _routeItems(WidgetTester tester, String operation) {
 }
 
 void main() {
+  testWidgets(
+    'legacy file route is labeled without changing saved identity or microphone route',
+    (tester) async {
+      final api = _CatalogApi()..legacyFile = true;
+      final controller = _Controller(api);
+      await _show(tester, controller);
+      expect(find.text('当前选择：旧版文件流式识别'), findsOneWidget);
+      expect(find.textContaining('长课上传接近实时速度'), findsOneWidget);
+      expect(_routeItems(tester, 'file_asr'), ['__local__', 'profile:file']);
+      expect(_routeItems(tester, 'dictation_asr'), [
+        '__disabled__',
+        'profile:live',
+      ]);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.saved!['speech'], _speech());
+      expect(api.configureCalls, 0);
+    },
+  );
   testWidgets(
     'removing a selected text service detaches fields and saves cleared routes',
     (tester) async {

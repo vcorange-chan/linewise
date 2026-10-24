@@ -798,9 +798,20 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
     ];
+    final legacyFileRoute =
+        operation == 'file_asr' &&
+        _speechProfiles.any((profile) {
+          final legacyModels =
+              _speechPreset(profile)?['legacy_file_models'] as List? ?? [];
+          return value == 'profile:${profile.id}' &&
+              legacyModels.contains(profile.model.text.trim());
+        });
     if (!choices.any((choice) => choice.value == value)) {
       choices.add(
-        DropdownMenuItem(value: value, child: const Text('当前选择（能力待核对）')),
+        DropdownMenuItem(
+          value: value,
+          child: Text(legacyFileRoute ? '当前选择：旧版文件流式识别' : '当前选择（能力待核对）'),
+        ),
       );
     }
     final field = Padding(
@@ -830,6 +841,18 @@ class _SettingsPageState extends State<SettingsPage> {
               }),
       ),
     );
+    if (legacyFileRoute) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          field,
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('此为旧版文件流式识别，长课上传接近实时速度。新制课请添加并选择录音文件识别服务；已有任务保留原配置。'),
+          ),
+        ],
+      );
+    }
     if (operation != 'dictation_asr' || supported.isNotEmpty) return field;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

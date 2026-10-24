@@ -28,6 +28,7 @@ use std::{
     time::Duration,
 };
 mod doubao;
+mod doubao_flash;
 
 // Decimal limits from the official file-transcription capability pages.
 // ElevenLabs documents 3 GB / 10 hours standard mode (the endpoint reference
@@ -44,6 +45,7 @@ pub enum CloudAsrKind {
     OpenAiWhisper,
     ElevenLabs,
     DoubaoStreamingFile,
+    DoubaoFileFlash,
 }
 
 /// Only implemented file-ASR transports are advertised. Entry points display
@@ -96,6 +98,17 @@ pub fn cloud_asr_presets() -> Vec<CloudAsrPreset> {
             transport: "multipart_file",
             max_file_bytes: Some(ELEVEN_MAX_FILE_BYTES),
             notice: "Scribe v1 录音文件直传；最大 3 GB。",
+        },
+        CloudAsrPreset {
+            provider_id: "doubao_file",
+            provider: CloudAsrKind::DoubaoFileFlash,
+            label: "豆包录音文件识别（极速版）",
+            endpoint: "https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash",
+            model: "bigmodel",
+            model_label: Some("录音文件识别（极速版）"),
+            transport: "base64_http_file",
+            max_file_bytes: Some(doubao_flash::MAX_FILE_BYTES),
+            notice: "本地文件直接上传；最多2小时/100MB。课程文件识别，与麦克风实时听写独立。",
         },
         CloudAsrPreset {
             provider_id: "doubao",
@@ -429,7 +442,9 @@ pub fn cloud_asr_provider(
         || match config.provider {
             CloudAsrKind::OpenAiWhisper => config.model != "whisper-1",
             CloudAsrKind::ElevenLabs => !matches!(config.model.as_str(), "scribe_v1" | "scribe_v2"),
-            CloudAsrKind::DoubaoStreamingFile => config.model != "bigmodel",
+            CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
+                config.model != "bigmodel"
+            }
         }
     {
         return Err("settings.invalid_profile".into());
@@ -439,6 +454,7 @@ pub fn cloud_asr_provider(
         CloudAsrKind::OpenAiWhisper => "openai",
         CloudAsrKind::ElevenLabs => "elevenlabs",
         CloudAsrKind::DoubaoStreamingFile => "doubao",
+        CloudAsrKind::DoubaoFileFlash => "doubao_file",
     };
     Ok(Arc::new(CloudAsrProvider {
         identity: if config.provider == CloudAsrKind::DoubaoStreamingFile {
@@ -545,7 +561,23 @@ impl RawProvider for CloudAsrProvider {
         request: &[u8],
         cancelled: Arc<std::sync::atomic::AtomicBool>,
     ) -> Result<Vec<u8>, ProviderFailure> {
-        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        self.send_detailed_with_context(
+            task_id,
+            request,
+            crate::transport::ProviderExecutionContext {
+                cancelled,
+                progress: None,
+            },
+        )
+        .await
+    }
+    async fn send_detailed_with_context(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        context: crate::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        if context.cancelled.load(std::sync::atomic::Ordering::Acquire) {
             return Err(ProviderError::Cancelled.into());
         }
         let input = audio_request(request).map_err(|e| invalid(&e))?;
@@ -557,10 +589,28 @@ impl RawProvider for CloudAsrProvider {
         std::thread::Builder::new()
             .name("linewise-cloud-asr".into())
             .spawn(move || {
-                let result = if config.provider == CloudAsrKind::DoubaoStreamingFile {
-                    doubao::send_file_with_cancel(&config, secret, &input, &task, cancelled)
-                } else {
-                    send_audio_blocking(config, secret, input, &task)
+                let result = match config.provider {
+                    CloudAsrKind::DoubaoStreamingFile => {
+                        doubao::send_file_with_context(&config, secret, &input, &task, context)
+                    }
+                    CloudAsrKind::DoubaoFileFlash => {
+                        let control = linewise_media::process::ProcessControl::from_shared_cancel(
+                            context.cancelled,
+                        );
+                        let duration = linewise_media::wav::inspect(Path::new(&input.audio_path))
+                            .ok()
+                            .map(|info| info.duration_ms());
+                        let sink = context.progress;
+                        let progress = sink.map(|sink| {
+                            Arc::new(move |sent, total| {
+                                report_audio_upload(&*sink, sent, total, duration)
+                            }) as Arc<dyn Fn(u64, u64) + Send + Sync>
+                        });
+                        doubao_flash::send_file_with_progress(
+                            &config, secret, &input, &task, &control, progress,
+                        )
+                    }
+                    _ => send_audio_blocking(config, secret, input, &task),
                 };
                 let _ = tx.send(result);
             })
@@ -574,6 +624,7 @@ impl RawProvider for CloudAsrProvider {
         let subtitle = match self.config.provider {
             CloudAsrKind::OpenAiWhisper => decode_openai(raw, &input.language)?,
             CloudAsrKind::ElevenLabs => decode_eleven(raw, &input.language)?,
+            CloudAsrKind::DoubaoFileFlash => doubao::decode_recording_json(raw, &input.language)?,
             CloudAsrKind::DoubaoStreamingFile => {
                 let secret = self.secrets.resolve(&self.config.credential_ref).ok();
                 let known = secret
@@ -611,7 +662,54 @@ fn send_audio_blocking(
 ) -> Result<Vec<u8>, ProviderFailure> {
     match config.provider {
         CloudAsrKind::DoubaoStreamingFile => doubao::send_file(&config, secret, &input, task),
+        CloudAsrKind::DoubaoFileFlash => doubao_flash::send_file(
+            &config,
+            secret,
+            &input,
+            task,
+            &linewise_media::process::ProcessControl::default(),
+        ),
         _ => send_file(config, secret, input, task),
+    }
+}
+fn report_audio_upload(
+    sink: &dyn linewise_core::course_batches::StageProgressSink,
+    sent: u64,
+    total: u64,
+    duration: Option<u64>,
+) {
+    use linewise_core::course_batches::*;
+    let (unit, completed, total_units) = match duration.filter(|_| total > 0) {
+        Some(duration) => (
+            ProgressUnit::AudioMs,
+            sent.saturating_mul(duration) / total,
+            duration,
+        ),
+        None => (ProgressUnit::Bytes, sent, total),
+    };
+    sink.report(MeasuredStageProgress {
+        stage: CourseBatchStage::Upload,
+        status: if sent == total {
+            StageActivity::Completed
+        } else {
+            StageActivity::Running
+        },
+        basis: ProgressBasis::WholeSource,
+        unit,
+        completed,
+        total: Some(total_units),
+        batch: None,
+    });
+    if sent == total {
+        sink.report(MeasuredStageProgress {
+            stage: CourseBatchStage::Asr,
+            status: StageActivity::WaitingForProvider,
+            basis: ProgressBasis::WholeSource,
+            unit: ProgressUnit::AudioMs,
+            completed: 0,
+            total: None,
+            batch: None,
+        });
     }
 }
 fn before_send(detail: &str) -> ProviderError {
@@ -631,7 +729,9 @@ fn upload(input: &AudioRequest, kind: CloudAsrKind) -> Result<multipart::Part, P
     let max_file_bytes = match kind {
         CloudAsrKind::OpenAiWhisper => OPENAI_MAX_FILE_BYTES,
         CloudAsrKind::ElevenLabs => ELEVEN_MAX_FILE_BYTES,
-        CloudAsrKind::DoubaoStreamingFile => return Err(invalid("asr.invalid_transport")),
+        CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
+            return Err(invalid("asr.invalid_transport"))
+        }
     };
     let path = Path::new(&input.audio_path);
     let extension = path
@@ -716,7 +816,9 @@ fn send_file(
             .text("diarize", "false")
             .text("webhook", "false")
             .text("language_code", language),
-        CloudAsrKind::DoubaoStreamingFile => return Err(invalid("asr.invalid_transport").into()),
+        CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
+            return Err(invalid("asr.invalid_transport").into())
+        }
     };
     let client = Client::builder()
         .redirect(Policy::none())
@@ -729,7 +831,9 @@ fn send_file(
     let builder = match config.provider {
         CloudAsrKind::OpenAiWhisper => builder.bearer_auth(secret.expose()),
         CloudAsrKind::ElevenLabs => builder.header("xi-api-key", secret.expose()),
-        CloudAsrKind::DoubaoStreamingFile => return Err(invalid("asr.invalid_transport").into()),
+        CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
+            return Err(invalid("asr.invalid_transport").into())
+        }
     };
     let request = builder
         .build()

@@ -724,3 +724,10 @@ bootstrap 同步 NativeStageDriver 已落：独占目录预留、原 job/worker/
 用户另新增 A 类 ASR 30 秒 chunk 持久检查点和 4h 流式内存趋势验收，计划见 NATIVE_STAGE_PLAN §8；此前 task 级恢复、C++ 前缀保全和新双 ABI .so 不等于 chunk 续推已实现。实体 SM-X520 已经 ADB 授权，只读识别 Android16/API36、arm64-v8a、4KiB 实际页、MemTotal 7,839,888kB；新库/新 APK/真机执行分别验证，模拟器结果不得移记实体。400MB 仍按用户决定仅作优化目标。
 
 2026-10-20 原生投影后续补检：固定dc4e8e7，完整Android ARM64适配编译及16项host均实际0，输入摘要未变；无模型/设备、未发布JNI或安装。正式记录native-token-word-projection-20261020-01.json的android_compile_followup；此前host-only边界仍属原批次。
+
+
+## 2026-10-24 豆包录音文件接口与实时听写分离
+
+先完成真实9.3秒录音极速HTTP验证（见既有live收条），再接入 `doubao_file`。新文件制课服务以Base64 HTTP上传，沿现有RawProvider/检查点先保存原件再解码，不按音频时长逐包等待。录音响应不要求流式definite字段，空白词占位不冒充有效时间。上传/等待响应均响应任务取消并关闭实际连接，已收完整原件优先保留；在途结果未知不自动重发。
+
+麦克风仍使用原实时服务；旧文件流式任务保留原身份及读取/恢复路径，不静默改接口。设置目录将其归入历史文件能力，并提示新制课选择录音文件服务。100MB/2h为厂商单文件限制，长课通过后续约10分钟批次接线解决，本批不能据此宣称长课流水或安装包验收完成。验证范围及初次目录断言修正见 `validation/doubao-recording-file-adapter-20261024-01.json`。

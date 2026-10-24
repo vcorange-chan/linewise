@@ -70,7 +70,7 @@ fn config(kind: CloudAsrKind, endpoint: String) -> CloudAsrConfig {
         model: match kind {
             CloudAsrKind::OpenAiWhisper => "whisper-1",
             CloudAsrKind::ElevenLabs => "scribe_v2",
-            CloudAsrKind::DoubaoStreamingFile => "bigmodel",
+            CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => "bigmodel",
         }
         .into(),
         credential_ref: "immutable-key-version-1".into(),
@@ -198,7 +198,7 @@ fn both_multipart_protocols_preserve_wire_before_request_bound_decode() {
                 assert!(body.contains("name=\"timestamps_granularity\"\r\n\r\nword"));
                 assert!(body.contains("name=\"webhook\"\r\n\r\nfalse"));
             }
-            CloudAsrKind::DoubaoStreamingFile => {
+            CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
                 unreachable!("only multipart fixtures in this test")
             }
         }
@@ -850,11 +850,11 @@ fn doubao_file_disconnect_is_unknown_and_catalog_contains_only_real_transports()
     );
     server.join().unwrap();
     let choices = cloud_asr_presets();
-    assert_eq!(choices.len(), 4); // Three providers; both supported Scribe file models.
+    assert_eq!(choices.len(), 5); // Four route identities; both supported Scribe file models.
     for choice in choices {
         assert!(matches!(
             choice.provider_id,
-            "openai" | "elevenlabs" | "doubao"
+            "openai" | "elevenlabs" | "doubao" | "doubao_file"
         ));
         let built = cloud_asr_provider(
             CloudAsrConfig {
@@ -1313,12 +1313,13 @@ fn bounded_cloud_raw(kind: CloudAsrKind, ranges: &[(f64, f64)]) -> Vec<u8> {
             "segments":segments.iter().map(|(start,end,text)| json!({"start":start,"end":end,"text":text})).collect::<Vec<_>>(),
             "words":ranges.iter().zip(texts).map(|((start,end),text)| json!({"start":start,"end":end,"word":text})).collect::<Vec<_>>()
         })).unwrap(),
-        CloudAsrKind::DoubaoStreamingFile => {
+        CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
             let payload = serde_json::to_vec(&json!({"result":{"language":"en","utterances":segments.iter().enumerate().map(|(i,(start,end,text))| {
                 let indices = if i == 0 { 0..3 } else { 3..4 };
                 json!({"start_time":(start * 1000.0_f64).round() as i64,"end_time":(end * 1000.0_f64).round() as i64,"text":text,"definite":true,
                     "words":indices.map(|i| json!({"start_time":(ranges[i].0 * 1000.0).round() as i64,"end_time":(ranges[i].1 * 1000.0).round() as i64,"text":texts[i]})).collect::<Vec<_>>()})
             }).collect::<Vec<_>>()}})).unwrap();
+            if kind == CloudAsrKind::DoubaoFileFlash { return payload; }
             let mut frame = vec![0x11, 0x93, 0x10, 0];
             frame.extend_from_slice(&(-1i32).to_be_bytes());
             frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
@@ -1433,4 +1434,22 @@ fn bounded_cloud_normalized_bytes_stay_unchanged_and_decode_without_credentials(
             .unwrap();
         assert_eq!(normalized, br#"{"cues":[{"id":0,"start_ms":0,"end_ms":1000,"text":"left um right","words":[{"start_ms":100,"end_ms":300,"text":"left","confidence":null},{"start_ms":400,"end_ms":500,"text":"um","confidence":null},{"start_ms":600,"end_ms":900,"text":"right","confidence":null}]},{"id":1,"start_ms":1000,"end_ms":1600,"text":"tail","words":[{"start_ms":1100,"end_ms":1500,"text":"tail","confidence":null}]}],"lang":"en-US"}"#);
     }
+}
+
+#[test]
+fn flash_file_decoder_accepts_recording_utterances_without_streaming_definite_flag() {
+    let provider = provider(config(
+        CloudAsrKind::DoubaoFileFlash,
+        "https://example.invalid/file-only".into(),
+    ));
+    let raw = br#"{"result":{"utterances":[{"start_time":100,"end_time":1200,"text":"Hello world.","words":[{"start_time":100,"end_time":500,"text":"Hello"},{"start_time":-1,"end_time":-1,"text":" "},{"start_time":600,"end_time":1200,"text":"world."}]}]}}"#;
+    let saved: Subtitle = serde_json::from_slice(
+        &provider
+            .decode_response_for(&saved_decode_request(), raw)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(saved.cues[0].text, "Hello world.");
+    assert_eq!(saved.cues[0].words.len(), 2);
+    assert!(provider.identity().contains("doubao_file:bigmodel"));
 }

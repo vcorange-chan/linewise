@@ -78,6 +78,10 @@ pub struct SpeechServicePreset {
     pub id: String,
     pub label: String,
     pub file_models: Vec<String>,
+    /// Historical file-via-streaming settings remain readable, but are not
+    /// advertised for new file-route selection.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub legacy_file_models: Vec<String>,
     pub realtime_models: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub model_labels: BTreeMap<String, String>,
@@ -115,6 +119,7 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
     let mut presets: Vec<_> = [
         ("openai", "OpenAI Whisper"),
         ("doubao", "豆包语音"),
+        ("doubao_file", "豆包录音文件识别（极速版）"),
         ("elevenlabs", "ElevenLabs"),
     ]
     .into_iter()
@@ -122,6 +127,7 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
         id: id.into(),
         label: label.into(),
         file_models: Vec::new(),
+        legacy_file_models: Vec::new(),
         realtime_models: Vec::new(),
         model_labels: BTreeMap::new(),
         credential_fields: Vec::new(),
@@ -140,7 +146,11 @@ pub fn speech_service_presets() -> Result<Vec<SpeechServicePreset>, String> {
         if let Some(label) = declared.model_label {
             preset.model_labels.insert(model.clone(), label.to_owned());
         }
-        if !preset.file_models.contains(&model) {
+        if declared.provider == linewise_providers::cloud_asr::CloudAsrKind::DoubaoStreamingFile {
+            if !preset.legacy_file_models.contains(&model) {
+                preset.legacy_file_models.push(model);
+            }
+        } else if !preset.file_models.contains(&model) {
             preset.file_models.push(model);
         }
         preset.file_endpoint = Some(declared.endpoint.to_string());
@@ -249,7 +259,9 @@ impl SpeechSettings {
                 .iter()
                 .find(|preset| preset.id == profile.provider_id)
                 .ok_or(INVALID_PROFILE)?;
-            if !preset.file_models.contains(&profile.model) {
+            if !preset.file_models.contains(&profile.model)
+                && !preset.legacy_file_models.contains(&profile.model)
+            {
                 return Err(INVALID_PROFILE.into());
             }
         }
@@ -441,11 +453,15 @@ mod tests {
     #[test]
     fn offline_catalog_exposes_only_actual_adapters_and_build_does_not_resolve_secrets() {
         let catalog = speech_service_presets().unwrap();
-        assert_eq!(catalog.len(), 3);
+        assert_eq!(catalog.len(), 4);
         for preset in &catalog {
             let file_models: Vec<_> = cloud_asr_presets()
                 .into_iter()
-                .filter(|item| item.provider_id == preset.id)
+                .filter(|item| {
+                    item.provider_id == preset.id
+                        && item.provider
+                            != linewise_providers::cloud_asr::CloudAsrKind::DoubaoStreamingFile
+                })
                 .map(|item| item.model.to_string())
                 .collect();
             assert_eq!(preset.file_models, file_models);
@@ -566,6 +582,7 @@ mod tests {
             [
                 ("openai", "OpenAI"),
                 ("doubao", "豆包语音"),
+                ("doubao_file", "豆包录音文件识别（极速版）"),
                 ("elevenlabs", "ElevenLabs")
             ]
         );
@@ -590,5 +607,43 @@ mod tests {
             .options
             .insert("resource_id".into(), json!("volc.seedasr.sauc.concurrent"));
         assert_eq!(invalid.validate().unwrap_err(), INVALID_PROFILE);
+    }
+}
+
+#[cfg(test)]
+mod file_only_flash_routes {
+    use super::*;
+    #[test]
+    fn file_and_microphone_catalogs_are_independent_and_legacy_file_routes_keep_their_identity() {
+        let catalog = speech_service_presets().unwrap();
+        let file = catalog
+            .iter()
+            .find(|preset| preset.id == "doubao_file")
+            .unwrap();
+        let live = catalog.iter().find(|preset| preset.id == "doubao").unwrap();
+        assert_eq!(file.file_models, vec!["bigmodel"]);
+        assert!(file.realtime_models.is_empty());
+        assert!(file
+            .file_endpoint
+            .as_deref()
+            .unwrap()
+            .ends_with("/recognize/flash"));
+        assert!(live.file_models.is_empty());
+        assert_eq!(live.legacy_file_models, vec!["bigmodel"]);
+        assert_eq!(live.realtime_models, vec!["bigmodel"]);
+        let profile = SpeechProfile {
+            id: "file".into(),
+            provider_id: "doubao_file".into(),
+            model: "bigmodel".into(),
+            endpoint: None,
+            credential_refs: BTreeMap::from([("api_key".into(), "saved-version".into())]),
+            options: BTreeMap::new(),
+        };
+        let config = file_config(&profile).unwrap();
+        assert_eq!(
+            config.provider,
+            linewise_providers::cloud_asr::CloudAsrKind::DoubaoFileFlash
+        );
+        assert!(realtime_config(&profile).unwrap().is_none());
     }
 }

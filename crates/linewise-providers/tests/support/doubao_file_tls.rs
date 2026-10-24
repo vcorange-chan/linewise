@@ -149,6 +149,7 @@ fn run_file_tls(stop: StopAt) {
         "local-rustls-pacing",
         Some(tungstenite::Connector::Rustls(Arc::new(client_config))),
         &control,
+        None,
     );
     let (flags, received, read_error) = server.join().unwrap();
     if stop == StopAt::FirstPacket {

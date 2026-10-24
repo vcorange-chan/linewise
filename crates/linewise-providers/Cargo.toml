@@ -7,7 +7,7 @@ description = "linewise L2 能力适配层：AsrProvider / LlmProvider / MtProvi
 
 [features]
 default = []
-http = ["dep:reqwest", "dep:futures-channel", "dep:httpdate", "dep:sha2", "realtime", "dep:flate2", "dep:uuid", "dep:linewise-media"]
+http = ["dep:reqwest", "dep:futures-channel", "dep:httpdate", "dep:sha2", "realtime", "dep:flate2", "dep:uuid", "dep:linewise-media", "dep:tokio", "dep:futures-util"]
 realtime = ["dep:tungstenite", "dep:rustls", "dep:base64", "dep:webpki-roots", "dep:flate2", "dep:uuid"]
 
 [dependencies]
@@ -18,7 +18,7 @@ async-trait = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-reqwest = { version = "0.12", optional = true, default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+reqwest = { version = "0.12", optional = true, default-features = false, features = ["blocking", "json", "multipart", "rustls-tls", "stream"] }
 sha2 = { version = "0.10", optional = true }
 futures-channel = { version = "0.3", optional = true }
 httpdate = { version = "1", optional = true }
@@ -28,6 +28,9 @@ webpki-roots = { version = "0.26", optional = true }
 base64 = { version = "0.22", optional = true }
 flate2 = { version = "1", optional = true, default-features = false, features = ["rust_backend"] }
 uuid = { version = "1", optional = true, features = ["v4"] }
+
+futures-util = { version = "0.3", optional = true }
+tokio = { version = "1", optional = true, features = ["rt", "time", "net"] }
 
 [dev-dependencies]
 futures = "0.3"

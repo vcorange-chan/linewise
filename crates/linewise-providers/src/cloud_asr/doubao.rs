@@ -146,22 +146,23 @@ pub(super) fn send_file(
     input: &AudioRequest,
     task: &str,
 ) -> Result<Vec<u8>, ProviderFailure> {
-    send_file_using_connector(
+    send_file_with_context(
         config,
         secret,
         input,
         task,
-        None,
-        &ProcessControl::default(),
+        crate::transport::ProviderExecutionContext {
+            cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            progress: None,
+        },
     )
 }
-
-pub(super) fn send_file_with_cancel(
+pub(super) fn send_file_with_context(
     config: &CloudAsrConfig,
     secret: Secret,
     input: &AudioRequest,
     task: &str,
-    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    context: crate::transport::ProviderExecutionContext,
 ) -> Result<Vec<u8>, ProviderFailure> {
     send_file_using_connector(
         config,
@@ -169,10 +170,10 @@ pub(super) fn send_file_with_cancel(
         input,
         task,
         None,
-        &ProcessControl::from_shared_cancel(cancelled),
+        &ProcessControl::from_shared_cancel(context.cancelled),
+        context.progress,
     )
 }
-
 fn send_file_using_connector(
     config: &CloudAsrConfig,
     secret: Secret,
@@ -180,6 +181,7 @@ fn send_file_using_connector(
     task: &str,
     connector: Option<tungstenite::Connector>,
     control: &ProcessControl,
+    progress: Option<std::sync::Arc<dyn linewise_core::course_batches::StageProgressSink>>,
 ) -> Result<Vec<u8>, ProviderFailure> {
     if control.is_cancelled() {
         return Err(ProviderError::Cancelled.into());
@@ -308,6 +310,11 @@ fn send_file_using_connector(
     let mut output_cursor = 0;
     let read_control = control;
     let mut next_send = Instant::now();
+    let total_bytes = left;
+    let total_duration_ms = wave.output_frames().div_ceil(16);
+    if let Some(sink) = &progress {
+        report_audio_upload(&**sink, 0, total_bytes, Some(total_duration_ms));
+    }
     loop {
         // Observe a terminal response before cancellation: received raw must
         // survive a late stop. Otherwise dropping this socket ends actual IO.
@@ -361,6 +368,14 @@ fn send_file_using_connector(
                     frame(2, if left == 0 { 2 } else { 0 }, false, &packet[..n]).into(),
                 ))
                 .map_err(|_| ambiguous(task))?;
+            if let Some(sink) = &progress {
+                report_audio_upload(
+                    &**sink,
+                    total_bytes - left,
+                    total_bytes,
+                    Some(total_duration_ms),
+                );
+            }
             next_send += Duration::from_millis(PACKET_MS);
         }
     }
@@ -395,6 +410,18 @@ pub(super) fn decode(
         return Err(serde_json::to_string(&error).map_err(|_| "asr.invalid_response")?);
     }
     let value: Value = serde_json::from_slice(&payload).map_err(|_| "asr.invalid_response")?;
+    decode_json_result(&value, requested, legacy_words, true)
+}
+pub(super) fn decode_recording_json(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
+    let value: Value = serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
+    decode_json_result(&value, requested, false, false)
+}
+fn decode_json_result(
+    value: &Value,
+    requested: &str,
+    legacy_words: bool,
+    require_definite: bool,
+) -> Result<Subtitle, String> {
     let result = match &value["result"] {
         Value::Array(items) if items.len() == 1 => &items[0],
         value if value.is_object() => value,
@@ -405,7 +432,7 @@ pub(super) fn decode(
         .ok_or("asr.invalid_response")?;
     let mut cues = Vec::new();
     for (index, utterance) in utterances.iter().enumerate() {
-        if utterance["definite"] != true {
+        if require_definite && utterance["definite"] != true {
             return Err("asr.incomplete_response".into());
         }
         let start_ms = utterance["start_time"]
