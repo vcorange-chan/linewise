@@ -72,6 +72,7 @@ struct Fixture {
     journal: Arc<dyn CheckpointRepo>,
     idempotency: Arc<dyn linewise_core::ports::IdempotencyStore>,
     materials: Arc<dyn linewise_core::ports::MaterialRepo>,
+    queue: Arc<dyn linewise_core::ports::ProcessingQueueRepo>,
 }
 fn material(plan: &CourseBatchPlan, count: usize) -> Material {
     let texts = [
@@ -136,6 +137,7 @@ fn fixture(fail_clean_translation: bool) -> Fixture {
     let journal = stores.checkpoints.clone();
     let idempotency = stores.idempotency.clone();
     let materials = stores.materials.clone();
+    let queue = stores.queue.clone();
     let provider = Arc::new(Provider {
         calls: Mutex::new(vec![]),
         fail_clean_translation,
@@ -236,6 +238,7 @@ fn fixture(fail_clean_translation: bool) -> Fixture {
         journal,
         idempotency,
         materials,
+        queue,
     }
 }
 fn prefix(f: &Fixture) -> Result<linewise_app::preparation::PrefixPreparationSummary, AppError> {
@@ -719,4 +722,126 @@ fn original_fallback_keeps_a_user_choice_already_present_in_the_cas_baseline() {
     );
     assert!(fallback.mute_spans.spans.is_empty());
     assert_eq!(f.materials.review_snapshot(&id).unwrap(), Some(expected));
+}
+
+#[test]
+fn completed_received_prefix_stays_completed_when_a_later_batch_requires_review() {
+    use linewise_core::{
+        course_batches::{CourseBatchStage, StageActivity},
+        processing_queue::{FailureKind, JobFailure},
+    };
+    let f = fixture(false);
+    let job = f.queue.get(&f.mutation.parent_request_id).unwrap().unwrap();
+    let _guard = f.app.enter_processing_progress(&job).unwrap();
+    let summary = prefix(&f).unwrap();
+    assert!(summary.conflicted_sentence_ids.is_empty());
+    assert!(summary.pending_translation_sentence_ids.is_empty());
+    for stage in [CourseBatchStage::Cleanup, CourseBatchStage::Translation] {
+        let row = f
+            .queue
+            .stage_progress(&job.command.request_id)
+            .unwrap()
+            .into_iter()
+            .find(|p| p.measurement.stage == stage)
+            .unwrap();
+        assert_eq!(row.measurement.status, StageActivity::Completed);
+        assert_eq!(row.measurement.completed, 2);
+        assert_eq!(row.measurement.total, Some(2));
+    }
+    // A later batch fails after the first received prefix actually committed.
+    let current = f.queue.get(&job.command.request_id).unwrap().unwrap();
+    f.queue
+        .fail(
+            &f.mutation.worker,
+            &job.command.request_id,
+            current.generation,
+            current.revision,
+            &JobFailure {
+                kind: FailureKind::Manual,
+                code: "semantic_grouping.v2.semantic_invalid_response".into(),
+                task_id: Some("next-batch-response".into()),
+                details: None,
+            },
+        )
+        .unwrap();
+    let rows = f.queue.stage_progress(&job.command.request_id).unwrap();
+    for stage in [CourseBatchStage::Cleanup, CourseBatchStage::Translation] {
+        let row = rows.iter().find(|p| p.measurement.stage == stage).unwrap();
+        assert_eq!(row.measurement.status, StageActivity::Completed);
+    }
+    assert!(f
+        .app
+        .course(&f.mutation.next_material.material_id)
+        .unwrap()
+        .sentences
+        .iter()
+        .all(|s| s.translation.is_some()));
+}
+struct MissingPrefixTranslation(Arc<Provider>);
+#[async_trait]
+impl RawProvider for MissingPrefixTranslation {
+    fn identity(&self) -> &str {
+        self.0.identity()
+    }
+    async fn send(&self, task: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let input: serde_json::Value = serde_json::from_slice(request).unwrap();
+        if input["operation"] == "translate" && input["text"] == "Alpha complete sentence." {
+            return Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            });
+        }
+        self.0.send(task, request).await
+    }
+}
+#[test]
+fn failed_translation_or_analysis_conflict_never_reports_prefix_translation_complete() {
+    use linewise_core::course_batches::{CourseBatchStage, StageActivity};
+    for conflict in [false, true] {
+        let mut f = fixture(false);
+        if !conflict {
+            f.app
+                .replace_provider(Arc::new(MissingPrefixTranslation(f.provider.clone())));
+        }
+        let job = f.queue.get(&f.mutation.parent_request_id).unwrap().unwrap();
+        let _guard = f.app.enter_processing_progress(&job).unwrap();
+        if conflict {
+            // Model work returns, but neither analysis is allowed to overwrite
+            // the concurrent user version. Counts cannot establish success.
+            let summary = futures::executor::block_on(f.app.prepare_course_batch_prefix(
+                &f.mutation.next_material,
+                f.mutation.plan.preparation.as_ref().unwrap(),
+                |_| Ok(false),
+            ))
+            .unwrap();
+            assert_eq!(summary.conflicted_sentence_ids.len(), 2);
+        } else {
+            assert_eq!(
+                prefix(&f).unwrap().pending_translation_sentence_ids.len(),
+                1
+            );
+        }
+        let rows = f.queue.stage_progress(&job.command.request_id).unwrap();
+        let translation = rows
+            .iter()
+            .find(|p| p.measurement.stage == CourseBatchStage::Translation)
+            .unwrap();
+        assert_eq!(translation.measurement.status, StageActivity::Failed);
+        if conflict {
+            assert_eq!(
+                rows.iter()
+                    .find(|p| p.measurement.stage == CourseBatchStage::Cleanup)
+                    .unwrap()
+                    .measurement
+                    .status,
+                StageActivity::Failed
+            );
+        }
+        assert!(f
+            .queue
+            .get(&job.command.request_id)
+            .unwrap()
+            .unwrap()
+            .result
+            .is_none());
+    }
 }

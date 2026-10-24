@@ -1039,13 +1039,27 @@ impl App {
             }
             progress.translation(StageActivity::Running);
         }
-        // More source may arrive; a received-prefix count is not whole-task EOF.
-        progress.cleanup(StageActivity::Running);
-        progress.translation(if progress.translation_failed {
-            StageActivity::Failed
+        // All joined provider work has returned and each selected analysis has
+        // either committed or explicitly conflicted. This settles only the
+        // received-input prefix, not source EOF or processed-media adoption.
+        self.check_cancelled()?;
+        let published = summary.conflicted_sentence_ids.is_empty();
+        progress.cleanup(if published && progress.cleanup == progress.total {
+            StageActivity::Completed
         } else {
-            StageActivity::Running
+            StageActivity::Failed
         });
+        progress.translation(
+            if published
+                && !progress.translation_failed
+                && summary.pending_translation_sentence_ids.is_empty()
+                && progress.translated == progress.total
+            {
+                StageActivity::Completed
+            } else {
+                StageActivity::Failed
+            },
+        );
         Ok(summary)
     }
     /// Build analyses and matching mute evidence without adopting any of them.
