@@ -96,6 +96,12 @@ struct ScopedText {
 }
 #[async_trait]
 impl RawProvider for ScopedText {
+    fn text_batch_capability(
+        &self,
+        include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        self.inner.text_batch_capability(include_translation)
+    }
     fn cue_grouping_can_upgrade(&self) -> bool {
         self.allow_upgrade
     }

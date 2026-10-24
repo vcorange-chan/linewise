@@ -60,6 +60,14 @@ pub trait RawProvider: Send + Sync {
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
         None
     }
+    /// Opt-in capability for newly frozen batch-text recipes only. Missing keeps
+    /// historical requests unchanged; this method never authorizes an upgrade.
+    fn text_batch_capability(
+        &self,
+        _include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        None
+    }
     /// Trusted adapter-declared response recipes for the identical current
     /// configuration. Only already admitted jobs may select these identities;
     /// new jobs always use identity(). No account or runtime probing here.

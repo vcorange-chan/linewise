@@ -11,6 +11,9 @@ pub enum Operation {
     VerifyEquivalence,
     ReviewBatch,
     Translate,
+    ProcessTranscriptBatchV1,
+    RewriteBatchV1,
+    TranslateBatchV1,
 }
 impl Operation {
     pub fn parse(value: &str) -> Result<Self, ProviderError> {
@@ -20,8 +23,17 @@ impl Operation {
             "verify_equivalence" => Ok(Self::VerifyEquivalence),
             "review_batch" => Ok(Self::ReviewBatch),
             "translate" => Ok(Self::Translate),
+            "process_transcript_batch_v1" => Ok(Self::ProcessTranscriptBatchV1),
+            "rewrite_batch_v1" => Ok(Self::RewriteBatchV1),
+            "translate_batch_v1" => Ok(Self::TranslateBatchV1),
             _ => Err(invalid("unsupported processing operation")),
         }
+    }
+    pub fn is_text_batch(self) -> bool {
+        matches!(
+            self,
+            Self::ProcessTranscriptBatchV1 | Self::RewriteBatchV1 | Self::TranslateBatchV1
+        )
     }
 }
 
@@ -43,6 +55,13 @@ pub struct ChatProfile {
 }
 
 impl ChatProfile {
+    fn same_service(&self, other: &Self, operation: Operation, other_operation: Operation) -> bool {
+        self.endpoint == other.endpoint
+            && self.model == other.model
+            && self.credential_ref == other.credential_ref
+            && self.effective_request_options(operation)
+                == other.effective_request_options(other_operation)
+    }
     /// Only the new versioned batch-review role overrides a supported dialect.
     /// Historical equivalence requests retain their configured wire options.
     pub fn effective_request_options(&self, operation: Operation) -> Option<ChatRequestOptions> {
@@ -77,14 +96,27 @@ pub struct OperationRoutes {
     pub rewrite_sentence: Option<String>,
     pub verify_equivalence: Option<String>,
     pub translate: Option<String>,
+    /// Canonical primary service for newly saved settings; missing is legacy routing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_processing: Option<String>,
 }
 impl OperationRoutes {
     pub fn profile_id(&self, operation: Operation) -> Option<&str> {
+        if !matches!(
+            operation,
+            Operation::VerifyEquivalence | Operation::ReviewBatch
+        ) {
+            if let Some(id) = &self.text_processing {
+                return Some(id);
+            }
+        }
         match operation {
-            Operation::GroupFragments => &self.group_fragments,
-            Operation::RewriteSentence => &self.rewrite_sentence,
+            Operation::GroupFragments | Operation::ProcessTranscriptBatchV1 => {
+                &self.group_fragments
+            }
+            Operation::RewriteSentence | Operation::RewriteBatchV1 => &self.rewrite_sentence,
             Operation::VerifyEquivalence | Operation::ReviewBatch => &self.verify_equivalence,
-            Operation::Translate => &self.translate,
+            Operation::Translate | Operation::TranslateBatchV1 => &self.translate,
         }
         .as_deref()
     }
@@ -115,6 +147,17 @@ impl ProviderConfig {
                 return Err("settings.duplicate_profile".into());
             }
         }
+        if self.routes.text_processing.is_some()
+            && [
+                &self.routes.group_fragments,
+                &self.routes.rewrite_sentence,
+                &self.routes.translate,
+            ]
+            .iter()
+            .any(|route| route.is_some())
+        {
+            return Err("settings.conflicting_text_processing_routes".into());
+        }
         for operation in [
             Operation::GroupFragments,
             Operation::RewriteSentence,
@@ -138,6 +181,61 @@ impl ProviderConfig {
             }
         }
         Ok(())
+    }
+    /// Pure capability declaration; it never resolves credentials or probes a service.
+    pub fn text_batch_capability(
+        &self,
+        include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        let rewrite = self.profile(Operation::RewriteSentence).is_ok();
+        let translate = include_translation && self.profile(Operation::Translate).is_ok();
+        (rewrite || translate).then(|| linewise_core::text_batch::TextBatchCapability {
+            joint: self.can_process_transcript_batch(include_translation),
+            rewrite,
+            translate,
+        })
+    }
+    /// The joined recipe is available only for genuinely identical configured services.
+    /// Limits are shared account controls, not a reason to split otherwise identical wire service.
+    pub fn can_process_transcript_batch(&self, include_translation: bool) -> bool {
+        let (Ok(group), Ok(rewrite)) = (
+            self.profile(Operation::GroupFragments),
+            self.profile(Operation::RewriteSentence),
+        ) else {
+            return false;
+        };
+        group.same_service(
+            rewrite,
+            Operation::GroupFragments,
+            Operation::RewriteSentence,
+        ) && (!include_translation
+            || self.profile(Operation::Translate).is_ok_and(|translate| {
+                group.same_service(translate, Operation::GroupFragments, Operation::Translate)
+            }))
+    }
+    pub(crate) fn text_batch_profile(
+        &self,
+        operation: Operation,
+        include_translation: bool,
+    ) -> Result<ChatProfile, ProviderError> {
+        if operation != Operation::ProcessTranscriptBatchV1 {
+            return self.profile(operation).cloned();
+        }
+        if !self.can_process_transcript_batch(include_translation) {
+            return Err(invalid(
+                "joined text batch requires identical configured services",
+            ));
+        }
+        let mut profile = self.profile(Operation::GroupFragments)?.clone();
+        profile.timeout_ms = profile
+            .timeout_ms
+            .min(self.profile(Operation::RewriteSentence)?.timeout_ms);
+        if include_translation {
+            profile.timeout_ms = profile
+                .timeout_ms
+                .min(self.profile(Operation::Translate)?.timeout_ms);
+        }
+        Ok(profile)
     }
     pub fn profile(&self, operation: Operation) -> Result<&ChatProfile, ProviderError> {
         let id = self

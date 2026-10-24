@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "branch": "codex/batched-text-throughput-20261025",
+  "base": "04d955b",
+  "scope": "Versioned provider batch-text adapter and canonical primary route; controlled loopback evidence only",
+  "status": "provider_targeted_checks_passed_pending_core_app_pipeline_integration",
+  "dependency": "Core foundation 83dc2aa (core/lib.rs + core/text_batch.rs) is committed before this provider batch. The complete App/Bootstrap feature still requires separately committed CoursePreparationSpec optional recipe, candidate processing and ingress integration; not a whole-product release point.",
+  "approved_behavior": {
+    "canonical_route": "OperationRoutes.text_processing is optional with serde default+skip_none. Missing retains exact legacy serialized route/config bytes and identity. Present selects GroupFragments, RewriteSentence, Translate and all three new batch operations.",
+    "one_primary_truth": "Canonical Some together with any legacy primary route Some is rejected as settings.conflicting_text_processing_routes. Settings assembly must clear group_fragments/rewrite_sentence/translate when saving canonical. Independent verify_equivalence remains available for optional review.",
+    "old_routes": "Legacy split routes remain only for old configuration/replay and internal compatibility. No new split-role primary UI is added.",
+    "operations": [
+      "process_transcript_batch_v1",
+      "rewrite_batch_v1",
+      "translate_batch_v1"
+    ],
+    "recipe": "cue_groups_and_text_v1",
+    "schema_version": 1,
+    "capability": "RawProvider::text_batch_capability(include_translation) defaults None. HttpRegistry exposes core TextBatchCapability{joint,rewrite,translate}; two existing App wrappers only forward it. Only a newly frozen explicit recipe may use this capability; it does not upgrade old None jobs.",
+    "joint_eligibility": "All participating routes must have exact endpoint, model, credential_ref and effective wire options equality. Profile ids and provider brand names do not prove equivalence. No target means no MT route requirement. Different timeout/limit do not split identical wire services: timeout uses participating minimum; existing account scheduler still uses lowest account limit.",
+    "budgets": {
+      "cues": 24,
+      "items": 16,
+      "source_text_total_unicode_scalars": 2400,
+      "combined_context_unicode_scalars": 512,
+      "input_bytes": 24576,
+      "wire_bytes": 65536,
+      "decoded_response_bytes": 65536
+    },
+    "budgets_semantics": "Resource budgets bound requests, not sentence meaning. Provider never splits oversized units. Incomplete/pending final cues remain in model output; the existing program alone owns tail withholding/reconciliation.",
+    "fixed_groups": "Optional fixed_groups is omitted for normal cue grouping. When supplied for an already-known course, the prompt requires its exact grouping without merge/split/resegmentation; engine/App validates preservation.",
+    "script_and_source": "Existing EditScript v2, Unicode scalar spans, original cue indices and existing word evidence only. Prompt matches segment_cues joining: skip empty text fragments, preserve whitespace/punctuation, inject separator only when neither side already separates or has Han/Hiragana/Katakana boundary. No generated timing or opaque hash echo.",
+    "output": "Raw HTTP envelope is returned intact through the existing transport for App persistence. New-operation decoded content over 64KiB is rejected only in decode_response_for after raw-save boundary. Semantic cue coverage, script safety, indices and adoption belong to core/App.",
+    "thinking": "New primary operations use configured request_options (including explicit DeepSeek disabled); ReviewBatch retains independent role-specific enabled thinking.",
+    "no_extra_parameters": "No guessed max_tokens/max_completion_tokens, new vendor dialect, availability probe, retry loop or transport implementation. Existing account concurrency/cooldown/cancellation behavior is reused."
+  },
+  "files": [
+    "crates/linewise-providers/src/config.rs",
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/batch_text.rs",
+    "crates/linewise-providers/src/transport.rs",
+    "crates/linewise-app/src/cancellation.rs",
+    "crates/linewise-app/src/text_recovery.rs",
+    "crates/linewise-providers/tests/batched_text_config.rs",
+    "crates/linewise-providers/tests/http_contract.rs",
+    "crates/linewise-providers/tests/http_seam_contract.rs",
+    "crates/linewise-providers/tests/http_schedule_contract.rs"
+  ],
+  "minimal_migrations": "Only three existing explicit OperationRoutes literals in provider tests need text_processing:None. Existing App/Bootstrap literals using ..Default already remain valid and are not changed in this batch. App production files contain only one six-line forwarding method each.",
+  "checks": [
+    {
+      "command": "cargo test -p linewise-providers --features http --lib http:: -- --test-threads=1",
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test batched_text_config --test http_contract --test http_seam_contract -- --test-threads=1",
+      "config_passed": 6,
+      "http_passed": 23,
+      "seam_passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --lib --test batched_text_config --test http_contract --test http_seam_contract --test http_schedule_contract -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "rustfmt --edition 2021 [modified production and new/expanded tests]",
+      "exit_code": 0
+    }
+  ],
+  "unique_targeted_tests_passed": 37,
+  "evidence": [
+    "Absent canonical route reserializes to the exact four-field legacy route JSON; adding only canonical route gives a different configuration identity while original remains unchanged.",
+    "Canonical primary resolves all six primary operations; verify/review still use the independent configured reviewer. Conflicting legacy primary fields and missing canonical profile are rejected.",
+    "Same actual service despite different ids, timeouts and limits can join; endpoint/model/credential/options differences cannot. Source-only joint ignores unused/missing MT.",
+    "All three new operations send the exact versioned DTO through the existing HTTP transport, use the canonical model/configured DeepSeek disabled, and add no unsupported output-token fields.",
+    "Malformed versions, unknown recipe, cue/item/content/context/byte-budget excess, unordered local input indices and empty MT target are NotSent; synthetic listener receives zero requests.",
+    "Joined request cannot bypass mismatched frozen legacy services. Source-only joint works with absent legacy translation route.",
+    "Oversized new decoded response is rejected after the original envelope has been returned intact; the same response remains compatible with the historical decode path.",
+    "Old grouping v1/v2/seam prompts, legacy options/identity, detailed permanent rejection, unknown timeout, response truncation and raw preservation checks continue to pass."
+  ],
+  "retained_failed_attempts": [
+    {
+      "command": "first providers lib http:: test compile",
+      "result": "failed before providers checks",
+      "owner": "shared Core work in progress",
+      "diagnostic": "course_batches.rs impl CoursePreparationSpec contained an accidentally inserted text_batch_recipe: None initializer; parser failed and validate was consequently unavailable",
+      "fix": "engine removed that one misplaced line; DTO interface unchanged; exact providers target then passed"
+    },
+    {
+      "command": "first specified providers strict check",
+      "result": "failed clippy::useless_concat on one-string TRANSLATE_BATCH_PROMPT",
+      "fix": "removed redundant concat macro; generated prompt bytes unchanged; exact specified strict command then passed"
+    }
+  ],
+  "runtime_and_safety": {
+    "cargo_jobs": 1,
+    "target": "D:/Projects/Linewise-integration-20261020/target",
+    "real_provider_requests": 0,
+    "model_runs": 0,
+    "real_database_writes": 0,
+    "real_gui_actions": 0,
+    "release_worktree_touched": false,
+    "flutter_or_gradle_started": false,
+    "not_claimed": [
+      "Whole App/Bootstrap course publication flow",
+      "Packaged GUI delivery",
+      "Real API throughput/quality improvement",
+      "Current A/B experiment acceptance",
+      "Structured RateLimited audit details persistence"
+    ]
+  },
+  "core_foundation": "83dc2aa"
+}

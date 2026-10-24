@@ -158,6 +158,7 @@ fn config(
             },
         ],
         routes: OperationRoutes {
+            text_processing: None,
             group_fragments: Some("main".into()),
             rewrite_sentence: Some("main".into()),
             verify_equivalence: Some("other".into()),

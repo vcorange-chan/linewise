@@ -88,6 +88,7 @@ fn seam_uses_group_route_decision_only_prompt_and_preserves_raw_envelope() {
                 max_concurrency: None,
             }],
             routes: OperationRoutes {
+                text_processing: None,
                 group_fragments: Some("group".into()),
                 rewrite_sentence: None,
                 verify_equivalence: None,

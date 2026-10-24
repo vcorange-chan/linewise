@@ -61,6 +61,12 @@ impl RawProvider for CancellationGuardProvider {
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
         self.provider.course_batch_policy()
     }
+    fn text_batch_capability(
+        &self,
+        include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        self.provider.text_batch_capability(include_translation)
+    }
     fn cue_grouping_can_upgrade(&self) -> bool {
         self.provider.cue_grouping_can_upgrade()
     }

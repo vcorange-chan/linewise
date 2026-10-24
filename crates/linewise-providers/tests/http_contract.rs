@@ -90,6 +90,7 @@ fn config(endpoint: String) -> ProviderConfig {
             },
         ],
         routes: OperationRoutes {
+            text_processing: None,
             group_fragments: Some("cheap".into()),
             rewrite_sentence: Some("cheap".into()),
             verify_equivalence: Some("independent".into()),
@@ -737,4 +738,223 @@ fn optional_concurrency_changes_identity_only_when_present_and_is_bounded() {
         assert_eq!(invalid.validate().unwrap_err(), "settings.invalid_profile");
     }
     assert_eq!(registry(original).identity(), old_identity);
+}
+
+fn batch_request(operation: &str, target: &str) -> Value {
+    let mut input = json!({"operation":operation,"recipe":"cue_groups_and_text_v1","schema_version":1,
+        "language":"en","target_language":target,"window":{"parent_request_hash":"frozen-parent","start":0,"end":2,"pending_tail_count":1,"source_complete":false},
+        "context_before":["Previous complete sentence."],"context_after":[]});
+    if operation == "process_transcript_batch_v1" {
+        input["cues"] =
+            json!([{"index":0,"text":"Hello","words":[]},{"index":1,"text":"world.","words":[]}]);
+    } else if operation == "rewrite_batch_v1" {
+        input["items"] = json!([{"index":0,"raw_text":"Hello world.","words":[]}]);
+    } else {
+        input["items"] = json!([{"index":0,"text":"Hello world."}]);
+    }
+    input
+}
+fn canonical_config(endpoint: String) -> ProviderConfig {
+    let mut config = config(endpoint);
+    config.routes.text_processing = Some("cheap".into());
+    config.routes.group_fragments = None;
+    config.routes.rewrite_sentence = None;
+    config.routes.translate = None;
+    config
+}
+#[test]
+fn new_batch_operations_use_existing_transport_and_canonical_primary_without_blind_wire_options() {
+    for operation in [
+        "process_transcript_batch_v1",
+        "rewrite_batch_v1",
+        "translate_batch_v1",
+    ] {
+        let response = match operation {
+            "process_transcript_batch_v1" => {
+                json!({"schema_version":1,"groups":[{"cue_indices":[0],"script":null,"translation":"你好。"},{"cue_indices":[1],"script":null,"translation":"世界。"}]})
+            }
+            "rewrite_batch_v1" => json!({"schema_version":1,"items":[{"index":0,"script":null}]}),
+            _ => json!({"schema_version":1,"items":[{"index":0,"translation":"你好，世界。"}]}),
+        };
+        let raw = envelope(&response.to_string());
+        let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+        let mut cfg = canonical_config(url);
+        cfg.profiles[0].request_options =
+            serde_json::from_value(json!({"dialect":"deepseek","thinking":"disabled"})).unwrap();
+        let provider = registry(cfg);
+        assert!(provider.text_batch_capability(true).unwrap().joint);
+        let mut input = batch_request(operation, "zh");
+        if operation == "process_transcript_batch_v1" {
+            input["fixed_groups"] = json!([[0], [1]]);
+        }
+        let request = serde_json::to_vec(&input).unwrap();
+        assert_eq!(
+            block_on(provider.send("batch-wire", &request)).unwrap(),
+            raw
+        );
+        assert!(!provider
+            .decode_response_for(&request, &raw)
+            .unwrap()
+            .is_empty());
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        assert_eq!(wire["model"], "cheap-model");
+        assert_eq!(wire["thinking"]["type"], "disabled");
+        assert!(wire.get("max_tokens").is_none());
+        assert!(wire.get("max_completion_tokens").is_none());
+        assert_eq!(
+            serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                .unwrap(),
+            input
+        );
+        let system = wire["messages"][0]["content"].as_str().unwrap();
+        assert!(system.contains("listening-and-reading"));
+        assert!(system.contains("independent"));
+        assert!(system.contains("opaque hashes") || system.contains("hashes"));
+        if operation == "process_transcript_batch_v1" {
+            assert!(system.contains("Include EVERY cue index exactly once"));
+            assert!(system.contains("last incomplete or pending cue"));
+            assert!(system.contains("only the program retains"));
+            assert!(system.contains("fixed_groups"));
+            assert!(system.contains("without trimming"));
+        }
+        worker.join().unwrap();
+    }
+}
+#[test]
+fn new_source_only_joint_does_not_require_translation_route_or_emit_implicit_mt_requirement() {
+    let raw = envelope(
+        r#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"script":null,"translation":null}]}"#,
+    );
+    let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+    let mut cfg = config(url);
+    cfg.routes.translate = None;
+    let provider = registry(cfg);
+    assert!(provider.text_batch_capability(false).unwrap().joint);
+    assert!(!provider.text_batch_capability(true).unwrap().joint);
+    let input = batch_request("process_transcript_batch_v1", "");
+    assert_eq!(
+        block_on(provider.send("source-only", &serde_json::to_vec(&input).unwrap())).unwrap(),
+        raw
+    );
+    let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+    assert!(wire["messages"][0]["content"]
+        .as_str()
+        .unwrap()
+        .contains("otherwise translation must be null"));
+    worker.join().unwrap();
+}
+#[test]
+fn invalid_batch_versions_shapes_or_budgets_are_not_sent() {
+    use linewise_core::text_batch::{
+        MAX_CONTEXT_CHARACTERS, MAX_CUES, MAX_INPUT_BYTES, MAX_ITEMS, MAX_TEXT_CHARACTERS,
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let provider = registry(canonical_config(format!(
+        "http://{}/chat",
+        listener.local_addr().unwrap()
+    )));
+    let good = batch_request("process_transcript_batch_v1", "zh");
+    let mut invalid = Vec::new();
+    for (key, value) in [
+        ("schema_version", json!(2)),
+        ("recipe", json!("unknown")),
+        (
+            "context_before",
+            json!(["x".repeat(MAX_CONTEXT_CHARACTERS + 1)]),
+        ),
+    ] {
+        let mut input = good.clone();
+        input[key] = value;
+        invalid.push(input);
+    }
+    let mut input = good.clone();
+    input["cues"] = json!((0..=MAX_CUES)
+        .map(|index| json!({"index":index,"text":"x","words":[]}))
+        .collect::<Vec<_>>());
+    invalid.push(input);
+    let mut input = good.clone();
+    input["cues"][0]["text"] = json!("x".repeat(MAX_TEXT_CHARACTERS + 1));
+    invalid.push(input);
+    let mut input = good.clone();
+    input["cues"][0]["index"] = json!(1);
+    invalid.push(input);
+    let mut input = good;
+    input["window"]["parent_request_hash"] = json!("x".repeat(MAX_INPUT_BYTES));
+    invalid.push(input);
+    let mut input = batch_request("rewrite_batch_v1", "");
+    input["items"] = json!((0..=MAX_ITEMS)
+        .map(|index| json!({"index":index,"raw_text":"x","words":[]}))
+        .collect::<Vec<_>>());
+    invalid.push(input);
+    invalid.push(batch_request("translate_batch_v1", ""));
+    for input in invalid {
+        assert!(matches!(
+            block_on(provider.send("invalid-batch", &serde_json::to_vec(&input).unwrap())),
+            Err(ProviderError::NotSent { .. })
+        ));
+    }
+    assert!(matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
+}
+#[test]
+fn explicit_joint_cannot_bypass_different_frozen_service_routes() {
+    let mut cfg = config("https://service.invalid/chat".into());
+    cfg.routes.translate = Some("independent".into());
+    let provider = registry(cfg);
+    assert!(!provider.text_batch_capability(true).unwrap().joint);
+    assert!(matches!(
+        block_on(provider.send(
+            "not-same",
+            &serde_json::to_vec(&batch_request("process_transcript_batch_v1", "zh")).unwrap()
+        )),
+        Err(ProviderError::NotSent { .. })
+    ));
+}
+#[test]
+fn batch_output_budget_is_checked_only_after_the_original_envelope_is_returned_for_save() {
+    use linewise_core::text_batch::MAX_RESPONSE_BYTES;
+    let raw = envelope(&"x".repeat(MAX_RESPONSE_BYTES + 1));
+    let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+    let provider = registry(canonical_config(url));
+    let input = serde_json::to_vec(&batch_request("process_transcript_batch_v1", "zh")).unwrap();
+    let saved = block_on(provider.send("large-saved-batch", &input)).unwrap();
+    assert_eq!(saved, raw);
+    assert!(provider
+        .decode_response_for(&input, &saved)
+        .unwrap_err()
+        .contains("bounded protocol"));
+    assert_eq!(
+        provider
+            .decode_response_for(&request("translate"), &saved)
+            .unwrap()
+            .len(),
+        MAX_RESPONSE_BYTES + 1
+    );
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    worker.join().unwrap();
+}
+
+#[test]
+fn canonical_primary_is_an_explicit_new_configuration_identity() {
+    let configured = canonical_config("https://service.invalid/chat".into());
+    let mut legacy = configured.clone();
+    legacy.routes.text_processing = None;
+    let old_bytes = serde_json::to_vec(&legacy).unwrap();
+    let old_identity = registry(legacy.clone()).identity().to_string();
+    assert!(!String::from_utf8(old_bytes.clone())
+        .unwrap()
+        .contains("text_processing"));
+    assert_eq!(
+        serde_json::to_vec(&serde_json::from_slice::<ProviderConfig>(&old_bytes).unwrap()).unwrap(),
+        old_bytes
+    );
+    assert_ne!(registry(configured).identity(), old_identity);
+    assert!(legacy
+        .profile(linewise_providers::config::Operation::GroupFragments)
+        .is_err());
+    assert_eq!(registry(legacy).identity(), old_identity);
 }
