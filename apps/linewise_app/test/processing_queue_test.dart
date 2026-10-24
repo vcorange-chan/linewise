@@ -545,6 +545,10 @@ void main() {
     expect(controller.pending, isEmpty);
     await controller.prepare('zh');
     expect(api.writes.last.route, 'queue_prepare');
+    expect(
+      api.writes.last.payload['translation_recipe'],
+      'neighbor_context_v1',
+    );
     expect(controller.materialId, 'selected');
     expect(api.queries.where((value) => value.containsKey('course')), isEmpty);
   });
@@ -1356,6 +1360,25 @@ void main() {
       }, 1),
     );
     expect(prepare['prepare']['request']['request_id'], 'prepare-id');
+    expect(
+      (prepare['prepare'] as Map).containsKey('translation_recipe'),
+      isFalse,
+    );
+    final contextual = await processingCommand(
+      PendingWrite('new-prepare', 'queue_prepare', {
+        'material_id': 'current',
+        'target_language': 'zh',
+        'translation_recipe': 'neighbor_context_v1',
+      }, 1),
+    );
+    expect(contextual['prepare']['translation_recipe'], 'neighbor_context_v1');
+    expect(
+      (contextual['prepare']['request'] as Map).containsKey(
+        'translation_recipe',
+      ),
+      isFalse,
+    );
+    expect(contextual['prepare']['request']['request_id'], 'new-prepare');
   });
 
   test('default original filename stays outside audio and subtitle business inputs', () async {

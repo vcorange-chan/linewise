@@ -107,9 +107,14 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
         'subtitle': {'request': subtitleRequest},
       };
     case 'queue_prepare':
+      // The recipe is part of the durable intent. Historical pending requests
+      // without it must keep the exact legacy command shape on retry.
+      final prepare = Map<String, dynamic>.from(payload);
+      final recipe = prepare.remove('translation_recipe');
       return {
         'prepare': {
-          'request': {...payload, 'request_id': request.id},
+          'request': {...prepare, 'request_id': request.id},
+          'translation_recipe': ?recipe,
         },
       };
     case 'queue_audio':

@@ -109,6 +109,27 @@ void main() {
   };
 
   testWidgets(
+    'preparation shows sentence counts without estimating vendor progress',
+    (tester) async {
+      workspace.processingJobs = [
+        {
+          ..._job(stage: 'translate'),
+          'stage_progress': [
+            measured('cleanup', completed: 12, total: 20, percent: 60),
+            measured('translation', completed: 10, total: 12, percent: 83),
+          ],
+        },
+      ];
+      await show(tester);
+      expect(find.text('清洗文稿 · 60%'), findsOneWidget);
+      expect(find.text('已处理 12 / 已收到 20句'), findsOneWidget);
+      expect(find.text('翻译 · 83%'), findsOneWidget);
+      expect(find.text('已处理 10 / 已收到 12句'), findsOneWidget);
+      expect(api.calls, 0);
+    },
+  );
+
+  testWidgets(
     'each shared stage displays its own measured count and denominator',
     (tester) async {
       workspace.processingJobs = [

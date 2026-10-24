@@ -1,0 +1,17 @@
+{
+  "scope": "New GUI preparation explicitly freezes neighbor_context_v1 outside the unchanged PrepareCourseRequest; measured preparation counts use sentence units",
+  "backend_commit": "c455276",
+  "checks": {
+    "queue_and_incremental_refresh_tests": 66,
+    "progress_widget_tests": 29,
+    "production_and_test_static_fatal_infos": "passed",
+    "final_frontend_integration_suite": 136
+  },
+  "notes": [
+    "Historical outbox requests without recipe keep the original wrapper/request on retry.",
+    "The new recipe is persisted in the outbox before dispatch; the transport does not invent it during replay.",
+    "Only display names change Items to sentences for cleanup/verification/translation; counters and percentages remain supplied by Rust.",
+    "Final 136-test frontend integration suite also covers timeline/Space/review/delete/small screens; it overlaps component counts and must not be added as unique tests.",
+    "No new vendor checks, model runs, installed-device or package acceptance claimed."
+  ]
+}

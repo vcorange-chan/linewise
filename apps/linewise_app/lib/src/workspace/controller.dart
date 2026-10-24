@@ -1492,6 +1492,7 @@ class WorkspaceController extends ChangeNotifier {
         final receipt = await _write('queue_prepare', {
           'material_id': materialId,
           'target_language': targetLanguage,
+          'translation_recipe': 'neighbor_context_v1',
         }, displayName: course?['display_name'] as String?);
         await _accepted(receipt as Map);
         return;
