@@ -149,6 +149,8 @@ class WorkspaceController extends ChangeNotifier {
   int _libraryReadEpoch = 0;
   final Map<String, String> _publishedLibraryTokens = {};
   final Map<String, String> _publishedCourseTokens = {};
+  final Map<String, String> _publishedMediaTokens = {};
+  String? _mediaSyncMaterialId;
   bool _publicationRefreshInFlight = false;
   int _publicationRetryAfterMs = 0;
   String? _publicationReadNotice;
@@ -618,6 +620,62 @@ class WorkspaceController extends ChangeNotifier {
     };
   }
 
+  /// A saved media completion authorizes one version synchronization. Poll
+  /// times and ordinary clock replies are deliberately not version signals.
+  Map<String, String> _mediaPublicationTokens() {
+    final values = <String, Map<String, dynamic>>{};
+    for (final job in processingJobs) {
+      final request = job['request_id'];
+      final result = job['result'];
+      final material =
+          job['material_id'] ?? (result is Map ? result['material_id'] : null);
+      if (request is! String || material is! String || material.isEmpty) {
+        continue;
+      }
+      final rows = job['stage_progress'] is List
+          ? (job['stage_progress'] as List).whereType<Map>()
+          : <Map>[];
+      final published = rows.any(
+        (row) =>
+            row['stage'] == 'publish' &&
+            row['unit'] == 'batches' &&
+            row['measurement_issue'] == null &&
+            row['completed'] is int &&
+            (row['completed'] as int) > 0,
+      );
+      final media = rows
+          .where(
+            (row) =>
+                row['stage'] == 'media' && row['measurement_issue'] == null,
+          )
+          .firstOrNull;
+      if (job['state'] != 'completed' &&
+          !(published && media?['status'] == 'completed')) {
+        continue;
+      }
+      (values[material] ??= {})[request] = {
+        'state': job['state'],
+        if (media != null)
+          'media': [
+            media['completed'],
+            media['total'],
+            media['status'],
+            media['unit'],
+            media['basis'],
+            if (media.containsKey('updated_at_ms')) media['updated_at_ms'],
+            if (media.containsKey('observed_at_ms')) media['observed_at_ms'],
+          ],
+      };
+    }
+    return {
+      for (final entry in values.entries)
+        entry.key: jsonEncode([
+          for (final id in entry.value.keys.toList()..sort())
+            [id, entry.value[id]],
+        ]),
+    };
+  }
+
   Future<void> _refreshPublishedCourses() async {
     if (_publicationRefreshInFlight ||
         _disposed ||
@@ -627,6 +685,7 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     final observed = _publicationTokens();
+    final mediaObserved = _mediaPublicationTokens();
     // Sentence preparation changes course details, never the library's saved
     // sentence count. Keep full-list reads limited to published batch changes.
     final published = _publicationTokens(includePreparation: false);
@@ -638,14 +697,24 @@ class WorkspaceController extends ChangeNotifier {
     final selected = course;
     final selectedId = materialId;
     final selectedToken = observed[selectedId];
-    final readCourse =
+    final mediaToken = mediaObserved[selectedId];
+    final readMedia =
         selectedId != null &&
-        selectedToken != null &&
-        _publishedCourseTokens[selectedId] != selectedToken;
+        mediaToken != null &&
+        _publishedMediaTokens[selectedId] != mediaToken;
+    final readCourse =
+        readMedia ||
+        (selectedId != null &&
+            selectedToken != null &&
+            _publishedCourseTokens[selectedId] != selectedToken);
     if (libraryChanged.isEmpty && !readCourse) return;
     _publicationRefreshInFlight = true;
     final epoch = _libraryEpoch;
     final libraryRead = libraryChanged.isEmpty ? null : ++_libraryReadEpoch;
+    // Fence old native observations before any asynchronous version read. User
+    // controls retain their normal priority and supersede this synchronization.
+    final mediaEpoch = readMedia ? ++_playbackEpoch : null;
+    if (readMedia) _mediaSyncMaterialId = selectedId;
     try {
       final nextLibrary = libraryRead == null
           ? null
@@ -660,9 +729,25 @@ class WorkspaceController extends ChangeNotifier {
               }) as Map,
             );
       if (_disposed || closing || epoch != _libraryEpoch || busy) return;
+      final nextPlayback =
+          readMedia &&
+              nextCourse != null &&
+              nextCourse['reading_only'] != true &&
+              identical(course, selected) &&
+              mediaEpoch == _playbackEpoch
+          ? Map<String, dynamic>.from(
+              await _query({
+                'playback': {
+                  'material_id': selectedId,
+                  'intent': {'snapshot': <String, dynamic>{}},
+                },
+              }) as Map,
+            )
+          : null;
+      if (_disposed || closing || epoch != _libraryEpoch || busy) return;
       final latest = _publicationTokens();
       final latestPublished = _publicationTokens(includePreparation: false);
-      // A later publication or local list read supersedes an older response.
+      final latestMedia = _mediaPublicationTokens();
       if (nextLibrary != null &&
           libraryRead == _libraryReadEpoch &&
           libraryChanged.entries.every(
@@ -675,11 +760,30 @@ class WorkspaceController extends ChangeNotifier {
           identical(course, selected) &&
           materialId == selectedId &&
           nextCourse['material_id'] == selectedId &&
-          latest[selectedId] == selectedToken) {
-        // Keep the stable selected sentence, score, input widget and exact
-        // native playback projection. No Snapshot/Seek/Open/Apply is sent.
+          latest[selectedId] == selectedToken &&
+          (!readMedia ||
+              (mediaEpoch == _playbackEpoch &&
+                  latestMedia[selectedId] == mediaToken))) {
+        if (readMedia &&
+            nextCourse['reading_only'] != true &&
+            nextPlayback?['material_id'] != selectedId) {
+          throw const FormatException(
+            'Media snapshot does not match saved course',
+          );
+        }
+        // Adopt one course/media version before device IO. A stable sentence ID
+        // preserves score and the mounted input. Translation-only refreshes
+        // still never send Snapshot, Seek, Open or Apply commands.
         course = nextCourse;
-        _publishedCourseTokens[selectedId!] = selectedToken!;
+        if (nextPlayback != null) await _applyPlayback(nextPlayback);
+        if (selectedToken != null) {
+          _publishedCourseTokens[selectedId!] = selectedToken;
+        }
+        if (readMedia &&
+            mediaEpoch == _playbackEpoch &&
+            identical(course, nextCourse)) {
+          _publishedMediaTokens[selectedId] = mediaToken;
+        }
       }
       _publicationRetryAfterMs = 0;
       _publicationReadNotice = null;
@@ -692,8 +796,6 @@ class WorkspaceController extends ChangeNotifier {
           : retainedNotice;
       _notify();
     } catch (_) {
-      // A display refresh failure cannot replace the successful publication or
-      // invoke the provider again. Brief backoff avoids 250ms library retries.
       _publicationRetryAfterMs = DateTime.now().millisecondsSinceEpoch + 1000;
       _publicationReadNotice = _publicationRefreshFailure;
       queueNotice = [
@@ -704,6 +806,7 @@ class WorkspaceController extends ChangeNotifier {
       ].join('\n');
       _notify();
     } finally {
+      if (readMedia) _mediaSyncMaterialId = null;
       _publicationRefreshInFlight = false;
     }
   }
@@ -1942,7 +2045,10 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> playbackEvent(PlaybackDeviceEvent event) {
-    if (_disposed || closing || _alignmentAudition != null) {
+    if (_disposed ||
+        closing ||
+        _alignmentAudition != null ||
+        _mediaSyncMaterialId == event.binding.materialId) {
       return Future.value();
     }
     return _calls.run(() => _playbackEvent(event));
@@ -2014,6 +2120,7 @@ class WorkspaceController extends ChangeNotifier {
     if (previous?['sentence_id'] != value['sentence_id']) score = null;
     playback = value;
     await device?.apply(value);
+    if (_disposed || closing || epoch != _playbackEpoch) return;
     await onPlayback?.call(value);
     if (_disposed || closing || epoch != _playbackEpoch) return;
     if (value['progress_dirty'] == true) _savePlaybackLater(value);

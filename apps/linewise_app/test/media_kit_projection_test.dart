@@ -250,6 +250,36 @@ void main() {
     expect(native.state.playing, isTrue);
   });
 
+  for (final playing in [true, false]) {
+    test(
+      'committed raw-to-clean media replacement preserves position and ${playing ? "playing" : "paused"} state',
+      () async {
+        final native = _Native();
+        final device = MediaKitDevice.withPlayer(
+          Player(platformPlayer: native),
+          onEvent: (_) async {},
+        );
+        addTearDown(device.dispose);
+        await device.apply(_view(playing: playing, position: 1675));
+        final before = native.calls.length;
+        await device.apply({
+          ..._view(generation: 8, playing: playing, position: 1675, seek: 1675),
+          'audio_path': 'processed.wav',
+        });
+        expect(native.selectedAudioUri, Uri.file('processed.wav').toString());
+        expect(native.calls.sublist(before), [
+          'pause',
+          'audio-track',
+          'seek:1675',
+          if (playing) 'play',
+        ]);
+        expect(native.state.position.inMilliseconds, 1675);
+        expect(native.state.playing, playing);
+        expect(native.calls, isNot(contains('implicit-rewind')));
+      },
+    );
+  }
+
   test(
     'playback trace accepts only finite numbers, booleans and fixed enums',
     () {
