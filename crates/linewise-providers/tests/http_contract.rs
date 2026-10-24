@@ -475,3 +475,82 @@ fn untimed_text_uses_registered_group_route_without_rewriting_source() {
     );
     server.join().unwrap();
 }
+
+#[test]
+fn response_timeout_keeps_safe_diagnostics_without_changing_unknown_retry_class() {
+    let (url, incoming, server) = server(200, "", envelope("{}"), 200);
+    let mut cfg = config(url);
+    cfg.profiles[0].timeout_ms = 50;
+    let provider = registry(cfg);
+    let failure =
+        block_on(provider.send_detailed("timeout-diagnostics", &request("translate"))).unwrap_err();
+    assert_eq!(
+        failure.error,
+        ProviderError::Ambiguous {
+            task_ref: "timeout-diagnostics".into()
+        }
+    );
+    let details = failure.details.unwrap();
+    assert_eq!(details.http_status, None);
+    assert_eq!(details.vendor_code, None);
+    assert_eq!(details.message, "等待文字服务响应超时；请求结果未知。");
+    assert!(!format!("{details:?}").contains("127.0.0.1"));
+    assert!(!format!("{details:?}").contains("non-production-contract-secret"));
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn truncated_http_body_retains_status_and_local_read_diagnostic_without_resending() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!(
+        "http://{}/v1/chat/completions",
+        listener.local_addr().unwrap()
+    );
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut incoming = Vec::new();
+        let mut buf = [0; 4096];
+        loop {
+            let n = socket.read(&mut buf).unwrap();
+            assert!(n > 0);
+            incoming.extend_from_slice(&buf[..n]);
+            if let Some(end) = incoming.windows(4).position(|w| w == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&incoming[..end]);
+                let length = head
+                    .lines()
+                    .find_map(|line| {
+                        let (key, value) = line.split_once(':')?;
+                        key.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().ok())
+                            .flatten()
+                    })
+                    .unwrap();
+                if incoming.len() >= end + 4 + length {
+                    break;
+                }
+            }
+        }
+        socket
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\n{}")
+            .unwrap();
+    });
+    let failure = block_on(
+        registry(config(url)).send_detailed("truncated-diagnostics", &request("translate")),
+    )
+    .unwrap_err();
+    assert_eq!(
+        failure.error,
+        ProviderError::Ambiguous {
+            task_ref: "truncated-diagnostics".into()
+        }
+    );
+    let details = failure.details.unwrap();
+    assert_eq!(details.http_status, Some(200));
+    assert_eq!(details.vendor_code, None);
+    assert_eq!(details.message, "文字服务响应读取失败；请求结果未知。");
+    server.join().unwrap();
+}
