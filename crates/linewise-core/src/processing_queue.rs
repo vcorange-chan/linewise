@@ -170,6 +170,9 @@ pub fn course_completion_notice(
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
+    /// Measured per-stage observations, independent of queue transition rank.
+    #[serde(default)]
+    pub stage_progress: Vec<crate::course_batches::StageProgressView>,
     /// Current linked course only; old job receipts and identities stay frozen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completion_notice: Option<CourseCompletionNotice>,
@@ -401,6 +404,7 @@ mod tests {
     use super::*;
     fn queue_summary(seq: u64, state: TaskLifecycle) -> ProcessingJobSummary {
         ProcessingJobSummary {
+            stage_progress: Vec::new(),
             completion_notice: None,
             display_name: format!("course-{seq}.mp4"),
             requires_native_runtime: false,

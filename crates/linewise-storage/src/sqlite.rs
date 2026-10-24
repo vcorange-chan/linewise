@@ -35,6 +35,8 @@ mod native_stage;
 mod processing_commands;
 #[path = "processing_queue.rs"]
 mod processing_queue;
+#[path = "stage_progress.rs"]
+mod stage_progress;
 #[path = "review.rs"]
 mod review;
 #[path = "sentence_timing_confirmations.rs"]
@@ -110,7 +112,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 23 {
+        if version > 24 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -311,6 +313,12 @@ impl SqliteStores {
             tx.execute_batch(include_str!("../migrations/0023.sql"))
                 .map_err(io)?;
             tx.pragma_update(None, "user_version", 23).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 24 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0024.sql")).map_err(io)?;
+            tx.pragma_update(None, "user_version", 24).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection

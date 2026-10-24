@@ -270,7 +270,9 @@ impl App {
         F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
     {
         self.check_cancelled()?;
-        let asr = crate::cancellation::guard_provider(asr, self.cancellation_token());
+        let asr = crate::cancellation::guard_provider_with_progress(
+            asr,self.cancellation_token(),self.processing_progress_sink(),
+        );
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }

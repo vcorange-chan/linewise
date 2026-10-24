@@ -468,3 +468,81 @@ fn default_filename_metadata_allocates_unique_names_but_replays_original_assignm
     drop(held);
     runtime.shutdown().unwrap();
 }
+
+#[test]
+fn get_and_list_project_the_same_measured_stage_without_waiting_for_provider_completion() {
+    use linewise_core::course_batches::*;
+    struct HeldProvider {
+        entered: std::sync::mpsc::Sender<()>,
+        release: std::sync::Mutex<Option<futures::channel::oneshot::Receiver<()>>>,
+    }
+    #[async_trait::async_trait]
+    impl linewise_providers::transport::RawProvider for HeldProvider {
+        fn identity(&self) -> &str {
+            "measured-projection-fixture"
+        }
+        async fn send(
+            &self,
+            _: &str,
+            _: &[u8],
+        ) -> Result<Vec<u8>, linewise_providers::ProviderError> {
+            self.entered.send(()).unwrap();
+            let receive = self.release.lock().unwrap().take().unwrap();
+            receive.await.unwrap();
+            Ok(br#"{"groups":[[0]]}"#.to_vec())
+        }
+    }
+    let (mut runtime, path) = runtime_with_path();
+    let handle = runtime.handle();
+    let (entered, ready) = std::sync::mpsc::channel();
+    let (release, receive) = futures::channel::oneshot::channel();
+    futures::executor::block_on(handle.replace_provider(Arc::new(HeldProvider {
+        entered,
+        release: std::sync::Mutex::new(Some(receive)),
+    })))
+    .unwrap();
+    let key = "019a0000-0000-7000-8000-000000007997";
+    let invoke = |v: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &v.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    invoke(
+        json!({"queue_submit":{"command":{"subtitle":{"request":{"idempotency_key":key,"source":b"1\n00:00:00,000 --> 00:00:01,000\nMeasured fixture.\n".to_vec(),"format":"srt","language":"en","media_duration_ms":null}}},"now_ms":100}}),
+    );
+    ready
+        .recv_timeout(std::time::Duration::from_secs(3))
+        .unwrap();
+    let job = handle.get(key).unwrap().unwrap();
+    let stores = linewise_storage::SqliteStores::open(path).unwrap();
+    stores
+        .queue
+        .record_stage_progress(
+            job.worker.as_ref().unwrap(),
+            key,
+            job.generation,
+            &MeasuredStageProgress {
+                stage: CourseBatchStage::Text,
+                status: StageActivity::Running,
+                basis: ProgressBasis::ReceivedInput,
+                unit: ProgressUnit::Items,
+                completed: 3,
+                total: Some(10),
+                batch: Some(BatchPosition { index: 0, total: 9 }),
+            },
+        )
+        .unwrap();
+    let get = invoke(json!({"queue_get":{"request_id":key}}));
+    let list = invoke(json!({"queue_snapshot":{}}));
+    assert_eq!(get["stage_progress"], list["jobs"][0]["stage_progress"]);
+    assert_eq!(get["stage_progress"][0]["percent"], 30);
+    assert_eq!(get["stage_progress"][0]["completed"], 3);
+    assert_eq!(get["stage_progress"][0]["total"], 10);
+    assert_eq!(get["revision"], job.revision);
+    release.send(()).unwrap();
+    futures::executor::block_on(handle.wait(key)).unwrap();
+    runtime.shutdown().unwrap();
+}

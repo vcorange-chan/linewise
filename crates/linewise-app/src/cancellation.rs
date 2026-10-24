@@ -35,6 +35,7 @@ pub struct CancellationProbeGuard {
 struct CancellationGuardProvider {
     provider: Arc<dyn RawProvider>,
     token: CancellationToken,
+    progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
 }
 /// Preserve provider identity, request/raw bytes and decoding. This last local
 /// gate cannot withdraw a request whose underlying send has already started.
@@ -42,7 +43,18 @@ pub(crate) fn guard_provider(
     provider: Arc<dyn RawProvider>,
     token: CancellationToken,
 ) -> Arc<dyn RawProvider> {
-    Arc::new(CancellationGuardProvider { provider, token })
+    guard_provider_with_progress(provider, token, None)
+}
+pub(crate) fn guard_provider_with_progress(
+    provider: Arc<dyn RawProvider>,
+    token: CancellationToken,
+    progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+) -> Arc<dyn RawProvider> {
+    Arc::new(CancellationGuardProvider {
+        provider,
+        token,
+        progress,
+    })
 }
 #[async_trait::async_trait]
 impl RawProvider for CancellationGuardProvider {
@@ -53,7 +65,9 @@ impl RawProvider for CancellationGuardProvider {
         self.provider
             .historical_response_versions()
             .into_iter()
-            .map(|provider| guard_provider(provider, self.token.clone()))
+            .map(|provider| {
+                guard_provider_with_progress(provider, self.token.clone(), self.progress.clone())
+            })
             .collect()
     }
     fn capability(&self) -> DispatchCapability {
@@ -64,7 +78,14 @@ impl RawProvider for CancellationGuardProvider {
             return Err(ProviderError::Cancelled);
         }
         self.provider
-            .send_detailed_with_cancel(task_id, request, self.token.shared_flag())
+            .send_detailed_with_context(
+                task_id,
+                request,
+                linewise_providers::transport::ProviderExecutionContext {
+                    cancelled: self.token.shared_flag(),
+                    progress: self.progress.clone(),
+                },
+            )
             .await
             .map_err(|failure| failure.error)
     }
@@ -77,7 +98,14 @@ impl RawProvider for CancellationGuardProvider {
             return Err(ProviderError::Cancelled.into());
         }
         self.provider
-            .send_detailed_with_cancel(task_id, request, self.token.shared_flag())
+            .send_detailed_with_context(
+                task_id,
+                request,
+                linewise_providers::transport::ProviderExecutionContext {
+                    cancelled: self.token.shared_flag(),
+                    progress: self.progress.clone(),
+                },
+            )
             .await
     }
     async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {

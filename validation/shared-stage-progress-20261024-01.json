@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-24",
+  "status": "shared_measured_progress_persisted_and_projected_batch_scheduler_not_implemented",
+  "changes": [
+    "Pure default ten-minute batch plan with stable business identity and global time mapping",
+    "Measured stage counts/basis/unit/status/percent; received-input total may grow without fake progress",
+    "Schema24 only adds progress_json to processing_job_metadata",
+    "App sink captures generation/owner/request without retaining App lock",
+    "Get/List project the same saved stage_progress, stopped tasks keep true prefix counts",
+    "ProviderExecutionContext carries the same cancellation flag and observational sink"
+  ],
+  "checks": {
+    "core_unique": 14,
+    "storage_related_unique_union": 66,
+    "bootstrap_api_unique": 9,
+    "bootstrap_scope_unique": 5,
+    "unique_total": 94,
+    "four_crate_production_strict_lib_exit": 0
+  },
+  "unchanged": [
+    "immutable command UUID/payload/service identity",
+    "raw response bytes",
+    "job revision by progress reports",
+    "existing queue state machine and FIFO exit proof"
+  ],
+  "diagnostic_failure": "progress persistence failures counted separately, cannot replace real provider success or block raw saving",
+  "historical_failures": [
+    "initial new storage fixture missing time/FK setup corrected",
+    "serde_json used without introducing a serde storage dependency",
+    "initial strict type-complexity issue corrected"
+  ],
+  "logs": {
+    "stage-progress-shared-clippy-final.log": "3e4543eaa73a8db3b01cd5dcbd1ec9d34861230e8c995f87f96a0c6421f8b9a6",
+    "stage-progress-storage-tests-final.log": "8aebcbc01d5ec6e882d9bb0c294543e16a6b2f08fe9c38a8ceb47f1d4de8697b",
+    "course-batch-contract-tests-final.log": "95351ed24dc2957d4a65ce1b6a8d2222d86a7cf22d02d27a5a633361f04c23b8",
+    "stage-progress-app-projection-tests-final.log": "05a32b93c5d6cac0eb378c21bf687939226aeafa23b412ad68ea95a4dd20e116"
+  },
+  "limits": [
+    "No same-course incremental append transaction yet",
+    "No cross-batch pipeline scheduling yet",
+    "Provider actual counters are connected in the following adapter batch",
+    "Not an installed-client claim"
+  ]
+}

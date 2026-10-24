@@ -602,6 +602,23 @@ pub trait ProcessingQueueRepo: Send + Sync {
     ) -> Result<Option<crate::processing_queue::CourseCompletionNotice>, StorageError> {
         Ok(None)
     }
+    /// Optional non-business progress side channel. Implementations fence the
+    /// exact owner/generation, and never change command identity or revision.
+    fn record_stage_progress(
+        &self,
+        _worker: &crate::processing_queue::WorkerLease,
+        _key: &str,
+        _generation: u64,
+        _measurement: &crate::course_batches::MeasuredStageProgress,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn stage_progress(
+        &self,
+        _key: &str,
+    ) -> Result<Vec<crate::course_batches::StageProgressView>, StorageError> {
+        Ok(Vec::new())
+    }
     fn overview(&self) -> Result<crate::processing_queue::QueueOverview, StorageError>;
     /// Small metadata only; does not load command or native raw BLOBs. These
     /// capabilities do not authorize a mutation without its revision/CAS check.

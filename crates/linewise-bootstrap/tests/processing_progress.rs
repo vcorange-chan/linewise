@@ -171,3 +171,114 @@ fn new_generation_clears_previous_phase_and_scope_is_removed_after_failure() {
     assert_eq!(result.stage, Some(Stage::Resegment));
     assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
 }
+
+fn observed_scope() -> (
+    std::path::PathBuf,
+    App,
+    Arc<dyn linewise_core::ports::ProcessingQueueRepo>,
+    linewise_core::processing_queue::ProcessingJob,
+) {
+    use linewise_core::{
+        cachekey::content_hash,
+        processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+    };
+    let path = std::env::temp_dir().join(format!(
+        "linewise-observed-scope-{}-{}.sqlite",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let app = assemble(
+        defaults::sqlite(
+            &path,
+            Arc::new(linewise_providers::transport::UnconfiguredProvider),
+        )
+        .unwrap(),
+    );
+    let repo = app.processing_queue_repo();
+    let payload = br#"{"fixture":"observational-scope-only"}"#.to_vec();
+    let request = NewProcessingJob {
+        request_id: "019a0000-0000-7000-8000-000000007991".into(),
+        operation: ProcessingOperation::AudioSource,
+        payload_hash: content_hash(&payload),
+        payload,
+        service_identity: "fixture".into(),
+        file_envelope: None,
+        created_at_ms: 100,
+    };
+    repo.enqueue(&request, None).unwrap();
+    // Repository-only scope test: this fixture never runs a dispatcher and
+    // does not claim that this assertion proves native/network process exit.
+    let owner = repo
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "observed-scope-fixture".into(),
+        ))
+        .unwrap();
+    let job = repo.claim_next(&owner).unwrap().unwrap();
+    (path, app, repo, job)
+}
+fn observation(done: u64, total: u64) -> linewise_core::course_batches::MeasuredStageProgress {
+    use linewise_core::course_batches::*;
+    MeasuredStageProgress {
+        stage: CourseBatchStage::Upload,
+        status: StageActivity::Running,
+        basis: ProgressBasis::WholeSource,
+        unit: ProgressUnit::AudioMs,
+        completed: done,
+        total: Some(total),
+        batch: None,
+    }
+}
+#[test]
+fn measured_sink_does_not_take_app_lock_and_closed_scope_cannot_publish_late_counts() {
+    let (_, app, repo, job) = observed_scope();
+    let scope = app.enter_processing_progress(&job).unwrap();
+    let sink = app.processing_progress_sink().unwrap();
+    let app = Arc::new(std::sync::Mutex::new(app));
+    let held = app.lock().unwrap();
+    let callback = sink.clone();
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        callback.report(observation(10_000, 100_000));
+        done.send(()).unwrap();
+    });
+    wait.recv_timeout(std::time::Duration::from_secs(1))
+        .expect("progress callback must not wait for the App lock");
+    assert_eq!(
+        repo.stage_progress(&job.command.request_id).unwrap()[0].percent,
+        Some(10)
+    );
+    drop(held);
+    drop(scope);
+    sink.report(observation(100_000, 100_000));
+    assert_eq!(
+        repo.stage_progress(&job.command.request_id).unwrap()[0].percent,
+        Some(10)
+    );
+    assert_eq!(sink.persistence_failure_count(), 0);
+}
+#[test]
+fn failed_measured_progress_write_is_separate_from_business_and_can_recover() {
+    let (path, app, repo, job) = observed_scope();
+    let _scope = app.enter_processing_progress(&job).unwrap();
+    let sink = app.processing_progress_sink().unwrap();
+    let sql = rusqlite::Connection::open(&path).unwrap();
+    sql.execute_batch("CREATE TRIGGER reject_observed_progress BEFORE UPDATE OF progress_json ON processing_job_metadata BEGIN SELECT RAISE(ABORT,'fixture metadata failure'); END;").unwrap();
+    sink.report(observation(1, 10));
+    assert_eq!(sink.persistence_failure_count(), 1);
+    assert_eq!(
+        repo.get(&job.command.request_id).unwrap(),
+        Some(job.clone())
+    );
+    assert!(app.check_cancelled().is_ok());
+    sql.execute_batch("DROP TRIGGER reject_observed_progress;")
+        .unwrap();
+    sink.report(observation(10, 10));
+    assert_eq!(
+        repo.stage_progress(&job.command.request_id).unwrap()[0].percent,
+        Some(100)
+    );
+    assert_eq!(sink.persistence_failure_count(), 1);
+}

@@ -1,16 +1,25 @@
 //! Scoped durable phase projection. A UI never derives the active task's phase
 //! from the session-wide event list or a simulated timer.
 use crate::{App, AppError};
+use linewise_core::course_batches::{MeasuredStageProgress, StageProgressSink};
 use linewise_core::{
     ports::{ProcessingQueueRepo, StorageError},
     processing_queue::{ProcessingJob, WorkerLease},
     Stage, TaskLifecycle,
 };
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Mutex,
+    },
+    time::{Duration, Instant},
+};
 
 #[derive(Clone)]
 pub(crate) struct ActiveProgress {
     identity: Arc<()>,
+    closed: Arc<AtomicBool>,
+    failures: Arc<AtomicU64>,
     key: String,
     generation: u64,
     worker: WorkerLease,
@@ -20,9 +29,11 @@ pub(crate) type ProgressSlot = Arc<Mutex<Option<ActiveProgress>>>;
 pub struct ProcessingProgressGuard {
     slot: ProgressSlot,
     identity: Arc<()>,
+    closed: Arc<AtomicBool>,
 }
 impl Drop for ProcessingProgressGuard {
     fn drop(&mut self) {
+        self.closed.store(true, Ordering::Release);
         let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
         if slot
             .as_ref()
@@ -58,6 +69,7 @@ impl App {
             return Err(AppError::Cancelled);
         }
         let identity = Arc::new(());
+        let closed = Arc::new(AtomicBool::new(false));
         let mut slot = self
             .processing_progress
             .lock()
@@ -69,6 +81,8 @@ impl App {
         }
         *slot = Some(ActiveProgress {
             identity: identity.clone(),
+            closed: closed.clone(),
+            failures: Arc::new(AtomicU64::new(0)),
             key: job.command.request_id.clone(),
             generation: job.generation,
             worker,
@@ -77,7 +91,22 @@ impl App {
         Ok(ProcessingProgressGuard {
             slot: self.processing_progress.clone(),
             identity,
+            closed,
         })
+    }
+    /// Clone a task/owner/generation-bound observation sink. The worker may
+    /// hold App across processing; provider callbacks need neither App nor its
+    /// async lock, and failures are separate from the real provider result.
+    pub fn processing_progress_sink(&self) -> Option<Arc<dyn StageProgressSink>> {
+        let active = self
+            .processing_progress
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()?;
+        Some(Arc::new(ScopedStageProgressSink {
+            active,
+            last: Mutex::new(Vec::new()),
+        }))
     }
     pub(crate) fn persist_processing_stage(&self, stage: Stage) -> Result<(), AppError> {
         let active = self
@@ -129,5 +158,60 @@ impl App {
                 Err(error) => return Err(error.into()),
             }
         }
+    }
+}
+
+struct ScopedStageProgressSink {
+    active: ActiveProgress,
+    last: Mutex<Vec<(Instant, MeasuredStageProgress)>>,
+}
+impl StageProgressSink for ScopedStageProgressSink {
+    fn report(&self, measurement: MeasuredStageProgress) {
+        if self.active.closed.load(Ordering::Acquire) {
+            return;
+        }
+        // Keep disk writes out of the audio packet cadence. First observations,
+        // changed status/input totals and a measured final count are immediate.
+        let now = Instant::now();
+        let mut latest = self.last.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((at, old)) = latest
+            .iter_mut()
+            .find(|(_, p)| p.stage == measurement.stage)
+        {
+            if *old == measurement {
+                return;
+            }
+            if old.status == measurement.status
+                && old.total == measurement.total
+                && measurement.total != Some(measurement.completed)
+                && now.duration_since(*at) < Duration::from_secs(1)
+            {
+                return;
+            }
+            *at = now;
+            *old = measurement.clone();
+        } else {
+            latest.push((now, measurement.clone()));
+        }
+        drop(latest);
+        if self.active.closed.load(Ordering::Acquire) {
+            return;
+        }
+        if self
+            .active
+            .repo
+            .record_stage_progress(
+                &self.active.worker,
+                &self.active.key,
+                self.active.generation,
+                &measurement,
+            )
+            .is_err()
+        {
+            self.active.failures.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    fn persistence_failure_count(&self) -> u64 {
+        self.active.failures.load(Ordering::Relaxed)
     }
 }

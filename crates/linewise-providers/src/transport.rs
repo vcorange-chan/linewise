@@ -26,6 +26,14 @@ impl From<ProviderError> for ProviderFailure {
     }
 }
 
+/// Non-serialized task-owned transport controls. Progress is observational;
+/// cancellation does not grant permission to retry an unknown request.
+#[derive(Clone)]
+pub struct ProviderExecutionContext {
+    pub cancelled: Arc<AtomicBool>,
+    pub progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+}
+
 /// 只能由受信组合根选中的adapter声明，业务输入/UI不能覆盖。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispatchCapability {
@@ -69,6 +77,15 @@ pub trait RawProvider: Send + Sync {
             return Err(ProviderError::Cancelled.into());
         }
         self.send_detailed(task_id, request).await
+    }
+    async fn send_detailed_with_context(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        context: ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        self.send_detailed_with_cancel(task_id, request, context.cancelled)
+            .await
     }
     /// Explicit local-operation preparation, only before a first dispatch is
     /// recorded. May inspect the installed environment; MUST NOT load a model,

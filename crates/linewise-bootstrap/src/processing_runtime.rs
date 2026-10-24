@@ -532,6 +532,9 @@ impl ProcessingHandle {
             .snapshot()
             .map_err(|_| "queue snapshot unavailable".into())
     }
+    pub fn stage_progress(&self,key:&str)->Result<Vec<linewise_core::course_batches::StageProgressView>,String> {
+        self.shared.repo.stage_progress(key).map_err(|_|"processing progress unavailable".into())
+    }
     pub fn overview(&self) -> Result<QueueOverview, String> {
         let control = self
             .shared

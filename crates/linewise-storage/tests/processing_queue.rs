@@ -1351,7 +1351,7 @@ fn schema18_upgrade_preserves_job_and_receipt_and_initializes_display_only_metad
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        23
+        24
     );
     assert_eq!(
         upgraded.queue.get(&original.request_id).unwrap(),
