@@ -536,6 +536,7 @@ impl App {
                 groups: (0..count).map(|i| vec![i]).collect(),
                 uncertain_boundaries: vec![],
                 coarse_ranges: vec![],
+                window_issues: vec![],
             },
             SentenceStoragePolicy::PreserveEnglishSentencesV1 {
                 report_segment: true,

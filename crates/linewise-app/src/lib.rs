@@ -67,6 +67,12 @@ impl std::fmt::Display for AppError {
 }
 impl std::error::Error for AppError {}
 
+pub use grouping::AudioBatchWindowIssue;
+/// Batch callers atomically publish diagnostics in their existing analyses.
+pub struct BuiltAudioBatchMaterial {
+    pub material: Material,
+    pub window_issues: Vec<AudioBatchWindowIssue>,
+}
 pub struct App {
     processing_progress: processing_progress::ProgressSlot,
     file_context: file_commands::FileContextSlot,
@@ -471,9 +477,28 @@ impl App {
         source_hash: &str,
         fingerprint: &str,
         raw: Subtitle,
-        mut derived: Subtitle,
+        derived: Subtitle,
         degraded_ranges: Vec<std::ops::Range<u64>>,
     ) -> Result<Material, AppError> {
+        Ok(self
+            .build_audio_batch_material_with_issues(
+                source_hash,
+                fingerprint,
+                raw,
+                derived,
+                degraded_ranges,
+            )
+            .await?
+            .material)
+    }
+    pub async fn build_audio_batch_material_with_issues(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        mut derived: Subtitle,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+    ) -> Result<BuiltAudioBatchMaterial, AppError> {
         self.check_cancelled()?;
         if raw.cues.is_empty() {
             return Err(AppError::Invalid("no subtitle cues".into()));
@@ -508,7 +533,8 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.build_grouping_with_quality(
+        let window_issues = grouping.window_issues.clone();
+        let material = self.build_grouping_with_quality(
             source_hash,
             fingerprint,
             raw,
@@ -518,7 +544,11 @@ impl App {
                 report_segment: true,
                 degraded_ranges,
             },
-        )
+        )?;
+        Ok(BuiltAudioBatchMaterial {
+            material,
+            window_issues,
+        })
     }
     /// TXT has already completed Segment and Refill. Its shared storage tail
     /// starts at Resegment, without reporting Segment backwards again.
@@ -560,6 +590,7 @@ impl App {
                 groups: grouping.groups,
                 uncertain_boundaries: vec![],
                 coarse_ranges: vec![],
+                window_issues: vec![],
             },
             policy,
         )

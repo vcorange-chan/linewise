@@ -104,12 +104,30 @@ struct SeamPlan {
     /// can still be retained as an explicitly uncertain coarse block.
     bytes: Option<Vec<u8>>,
 }
+/// Half-open cue indices are relative to the batch's linear transcript;
+/// audio times remain on the source timeline. Raw evidence stays in the journal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioBatchWindowIssue {
+    pub first_cue_index: usize,
+    pub end_cue_index: usize,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub task_id: String,
+    pub reason: String,
+}
+impl AudioBatchWindowIssue {
+    pub fn review_notice(&self) -> String {
+        format!("语义划句窗口 [{}..{})／{}..{}ms 未采用模型候选：{}；保留原文原声粗范围，句界待核对；证据任务 {}",
+            self.first_cue_index,self.end_cue_index,self.start_ms,self.end_ms,self.reason,self.task_id)
+    }
+}
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct CueGrouping {
     pub groups: Vec<Vec<usize>>,
     /// Original cue indices immediately to the right of unconfirmed seams.
     pub uncertain_boundaries: Vec<usize>,
     pub coarse_ranges: Vec<Range<usize>>,
+    pub window_issues: Vec<AudioBatchWindowIssue>,
 }
 pub(crate) struct TextGrouping {
     pub sentences: Vec<String>,
@@ -441,6 +459,7 @@ pub(crate) async fn group_cues(
             groups: grouping.groups,
             uncertain_boundaries: vec![],
             coarse_ranges: vec![],
+            window_issues: vec![],
         });
     }
     let parent = content_hash(&legacy);
@@ -540,6 +559,7 @@ pub(crate) async fn group_cues(
         groups,
         uncertain_boundaries,
         coarse_ranges: vec![],
+        window_issues: vec![],
     })
 }
 

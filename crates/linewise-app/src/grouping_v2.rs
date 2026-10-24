@@ -136,6 +136,94 @@ fn coarse(result: &mut CueGrouping, range: Range<usize>) {
     result.groups.push(range.clone().collect());
     result.coarse_ranges.push(range);
 }
+fn safe_window_failure(error: &AppError) -> String {
+    match error {
+        AppError::ResponseFormat(message) => {
+            for prefix in [
+                "response schema: ",
+                "response envelope: response envelope JSON: ",
+            ] {
+                if let Some(value) = message.strip_prefix(prefix) {
+                    let parts = value.split_whitespace().collect::<Vec<_>>();
+                    if parts.len() == 3
+                        && matches!(
+                            parts[0],
+                            "category=Syntax" | "category=Data" | "category=Eof" | "category=Io"
+                        )
+                        && parts[1]
+                            .strip_prefix("line=")
+                            .is_some_and(|n| n.parse::<usize>().is_ok())
+                        && parts[2]
+                            .strip_prefix("column=")
+                            .is_some_and(|n| n.parse::<usize>().is_ok())
+                    {
+                        return message.clone();
+                    }
+                }
+            }
+            "响应格式或字段不可用，原始响应已保存".into()
+        }
+        AppError::ProviderDetailed(failure) => {
+            if let Some(details) = &failure.details {
+                // This adapter projection has already been redacted.
+                let safe = |v: &str| {
+                    v.chars()
+                        .filter(|c| !c.is_control())
+                        .take(1024)
+                        .collect::<String>()
+                };
+                let mut fields = vec![];
+                if let Some(status) = details.http_status {
+                    fields.push(format!("HTTP {status}"));
+                }
+                if let Some(code) = &details.vendor_code {
+                    fields.push(format!("服务码 {}", safe(code)));
+                }
+                if !details.message.is_empty() {
+                    fields.push(safe(&details.message));
+                }
+                if let Some(id) = &details.request_id {
+                    fields.push(format!("请求编号 {}", safe(id)));
+                }
+                if !fields.is_empty() {
+                    return fields.join("；");
+                }
+            }
+            safe_window_failure(&AppError::Provider(failure.error.clone()))
+        }
+        AppError::Provider(ProviderError::RejectedPermanent { code, .. }) => {
+            format!("服务明确拒绝，状态码 {code}")
+        }
+        AppError::Provider(ProviderError::RateLimited { .. }) => "文字服务限流，未自动重发".into(),
+        AppError::Provider(ProviderError::Unavailable { .. }) => {
+            "文字服务暂不可用，未自动重发".into()
+        }
+        AppError::Provider(ProviderError::NotSent { .. }) => "文字请求未发送，已保留原文".into(),
+        AppError::Provider(ProviderError::Ambiguous { .. }) | AppError::Ambiguous(_) => {
+            "文字请求结果未知，凭据已保留且未自动重发".into()
+        }
+        // Only an exact historical permanent rejection receipt is eligible.
+        AppError::Invalid(_) => "历史文字请求已明确拒绝，原有派发凭据保留".into(),
+        _ => "文字处理未完成".into(),
+    }
+}
+fn retain_failed_window(
+    result: &mut CueGrouping,
+    source: &Subtitle,
+    range: Range<usize>,
+    task_id: String,
+    reason: String,
+) {
+    result.window_issues.push(AudioBatchWindowIssue {
+        first_cue_index: range.start,
+        end_cue_index: range.end,
+        start_ms: source.cues[range.start].start_ms,
+        end_ms: source.cues[range.end - 1].end_ms,
+        task_id,
+        reason,
+    });
+    coarse(result, range);
+}
 pub(super) async fn group(
     journal: &dyn CheckpointRepo,
     provider: &dyn RawProvider,
@@ -153,6 +241,7 @@ pub(super) async fn group(
         groups: vec![],
         uncertain_boundaries: vec![],
         coarse_ranges: vec![],
+        window_issues: vec![],
     };
     let mut start = 0;
     let mut pending_end = 0;
@@ -220,22 +309,52 @@ pub(super) async fn group(
             Err(error) => return Err(error),
         };
         let task = task_id(provider, &bytes);
-        let grouped: SentenceGrouping =
-            executor::execute(journal, provider, &task, &bytes)
-                .await
-                .map_err(|error| text_failure_version(journal, &task, error, 2))?;
+        let response: Result<SentenceGrouping, AppError> =
+            executor::execute(journal, provider, &task, &bytes).await;
         active(cancel)?;
-        segment_cues(&source.cues[start..end], &grouped.groups).map_err(|error| {
-            text_failure_version(
-                journal,
-                &task,
-                AppError::ResponseFormat(format!(
-                    "grouping coverage: {}",
-                    error.diagnostic(&grouped.groups, end - start)
-                )),
-                2,
-            )
-        })?;
+        let grouped = match response {
+            Ok(grouped) => grouped,
+            Err(error) => {
+                if !optional_seam_failure(&error, journal, &task, &bytes)? {
+                    return Err(error);
+                }
+                let reason = if matches!(error, AppError::Invalid(_)) {
+                    match journal
+                        .dispatch_audit(&task)?
+                        .last()
+                        .map(|entry| &entry.event)
+                    {
+                        Some(DispatchAuditEvent::PermanentRejected { code, .. }) => {
+                            format!("服务明确拒绝，状态码 {code}")
+                        }
+                        _ => safe_window_failure(&error),
+                    }
+                } else {
+                    safe_window_failure(&error)
+                };
+                let actual = journal.latest(&task)?.map(|cp| cp.task_id).unwrap_or(task);
+                retain_failed_window(&mut result, source, start..end, actual, reason);
+                start = end;
+                pending_end = 0;
+                carry_reads = 0;
+                progress((start.saturating_mul(99) / source.cues.len()) as u8);
+                continue;
+            }
+        };
+        if let Err(error) = segment_cues(&source.cues[start..end], &grouped.groups) {
+            let reason = format!(
+                "grouping coverage: {}",
+                error.diagnostic(&grouped.groups, end - start)
+            );
+            let actual = journal.latest(&task)?.map(|cp| cp.task_id).unwrap_or(task);
+            // Reject the whole candidate, never repair/reinterpret bad groups.
+            retain_failed_window(&mut result, source, start..end, actual, reason);
+            start = end;
+            pending_end = 0;
+            carry_reads = 0;
+            progress((start.saturating_mul(99) / source.cues.len()) as u8);
+            continue;
+        }
         let mut groups: Vec<Vec<usize>> = grouped
             .groups
             .into_iter()
@@ -294,6 +413,10 @@ mod tests {
         Unknown,
         Endpoints,
         FailSecond,
+        MissingFirst,
+        HttpFirst,
+        JsonFirst,
+        Cancelled,
     }
     struct Model {
         version: u32,
@@ -328,6 +451,18 @@ mod tests {
             let call = seen.len();
             seen.push((task.into(), value.clone()));
             drop(seen);
+            if matches!(self.behavior, Behavior::Cancelled) {
+                return Err(ProviderError::Cancelled);
+            }
+            if call == 0 && matches!(self.behavior, Behavior::HttpFirst) {
+                return Err(ProviderError::RejectedPermanent {
+                    code: 400,
+                    detail: "synthetic rejection".into(),
+                });
+            }
+            if call == 0 && matches!(self.behavior, Behavior::JsonFirst) {
+                return Ok(b"{\"groups\":".to_vec());
+            }
             if matches!(self.behavior, Behavior::Unknown)
                 || (matches!(self.behavior, Behavior::FailSecond) && call == 1)
             {
@@ -342,8 +477,18 @@ mod tests {
                 return Ok(br#"{"groups":[[0,18],[19,32],[33,41],[42,50]]}"#.to_vec());
             }
             let n = value["cues"].as_array().unwrap().len();
+            if call == 0 && matches!(self.behavior, Behavior::MissingFirst) {
+                return Ok(serde_json::to_vec(
+                    &serde_json::json!({"groups":[(0..n-1).collect::<Vec<_>>()]}),
+                )
+                .unwrap());
+            }
             let groups: Vec<Vec<usize>> = match self.behavior {
-                Behavior::Each | Behavior::FailSecond => (0..n).map(|i| vec![i]).collect(),
+                Behavior::Each
+                | Behavior::FailSecond
+                | Behavior::MissingFirst
+                | Behavior::HttpFirst
+                | Behavior::JsonFirst => (0..n).map(|i| vec![i]).collect(),
                 Behavior::Carry if call == 0 => vec![(0..n - 4).collect(), (n - 4..n).collect()],
                 _ => vec![(0..n).collect()],
             };
@@ -437,15 +582,17 @@ mod tests {
     fn endpoint_pairs_remain_invalid_and_the_saved_model_bytes_are_unchanged() {
         let stores = linewise_storage::SqliteStores::memory().unwrap();
         let model = Model::new(2, Behavior::Endpoints);
-        let error = run(&source(51), &*stores.checkpoints, &model).unwrap_err();
-        let AppError::TextStageFailure { task_id, cause, .. } = error else {
-            panic!("typed semantic failure required")
-        };
-        assert!(
-            matches!(*cause,AppError::ResponseFormat(ref reason) if reason.contains("groups[0][1]")&&reason.contains("18"))
-        );
+        let result = run(&source(51), &*stores.checkpoints, &model).unwrap();
+        assert_eq!(result.groups, vec![(0..51).collect::<Vec<_>>()]);
+        assert_eq!(result.coarse_ranges, vec![0..51]);
+        let issue = &result.window_issues[0];
+        assert!(issue.reason.contains("groups[0][1]") && issue.reason.contains("18"));
         assert_eq!(
-            stores.checkpoints.raw_response(&task_id).unwrap().unwrap(),
+            stores
+                .checkpoints
+                .raw_response(&issue.task_id)
+                .unwrap()
+                .unwrap(),
             br#"{"groups":[[0,18],[19,32],[33,41],[42,50]]}"#
         );
     }
@@ -460,6 +607,63 @@ mod tests {
             let replay = run(&input, &*stores.checkpoints, &new);
             assert_eq!(first.is_ok(), replay.is_ok());
             assert!(new.seen.lock().unwrap().is_empty());
+        }
+    }
+    #[test]
+    fn optional_window_failures_keep_complete_original_then_continue_and_replay_without_calls() {
+        for behavior in [
+            Behavior::MissingFirst,
+            Behavior::HttpFirst,
+            Behavior::JsonFirst,
+        ] {
+            let stores = linewise_storage::SqliteStores::memory().unwrap();
+            let model = Model::new(2, behavior);
+            let input = source(130);
+            let result = run(&input, &*stores.checkpoints, &model).unwrap();
+            assert_eq!(result.groups.concat(), (0..130).collect::<Vec<_>>());
+            assert_eq!(result.coarse_ranges, vec![0..64]);
+            assert_eq!(result.window_issues.len(), 1);
+            let issue = &result.window_issues[0];
+            assert_eq!((issue.first_cue_index, issue.end_cue_index), (0, 64));
+            assert_eq!((issue.start_ms, issue.end_ms), (0, 6400));
+            assert!(issue.review_notice().contains("句界待核对"));
+            assert!(model.seen.lock().unwrap().len() > 1);
+            if matches!(behavior, Behavior::HttpFirst) {
+                assert!(issue.reason.contains("400"));
+                assert!(stores
+                    .checkpoints
+                    .raw_response(&issue.task_id)
+                    .unwrap()
+                    .is_none());
+                assert!(matches!(
+                    stores
+                        .checkpoints
+                        .dispatch_audit(&issue.task_id)
+                        .unwrap()
+                        .last()
+                        .unwrap()
+                        .event,
+                    DispatchAuditEvent::PermanentRejected { code: 400, .. }
+                ));
+            } else {
+                let raw = stores
+                    .checkpoints
+                    .raw_response(&issue.task_id)
+                    .unwrap()
+                    .unwrap();
+                if matches!(behavior, Behavior::MissingFirst) {
+                    let bad: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+                    assert_eq!(bad["groups"][0].as_array().unwrap().len(), 63);
+                    assert!(issue.reason.contains("63"));
+                } else {
+                    assert_eq!(raw, b"{\"groups\":");
+                }
+            }
+            let before = stores.checkpoints.trace(&issue.task_id).unwrap();
+            let cold = Model::new(2, Behavior::Unknown);
+            assert_eq!(run(&input, &*stores.checkpoints, &cold).unwrap(), result);
+            assert!(cold.seen.lock().unwrap().is_empty());
+            assert_eq!(stores.checkpoints.trace(&issue.task_id).unwrap(), before);
         }
     }
     #[test]
@@ -479,6 +683,108 @@ mod tests {
             .unwrap()
             .iter()
             .all(|(_, value)| value["processing_version"] == 2));
+    }
+    struct BrokenJournal {
+        identity: bool,
+    }
+    impl CheckpointRepo for BrokenJournal {
+        fn latest(
+            &self,
+            task: &str,
+        ) -> Result<Option<linewise_core::execution::Checkpoint>, StorageError> {
+            if self.identity {
+                Ok(Some(linewise_core::execution::Checkpoint {
+                    task_id: task.into(),
+                    request_hash: "f".repeat(64),
+                    step: DispatchStep::Sent,
+                    response_hash: None,
+                }))
+            } else {
+                Err(StorageError::Corrupt("synthetic damaged journal".into()))
+            }
+        }
+        fn save(&self, _: &linewise_core::execution::Checkpoint) -> Result<(), StorageError> {
+            unreachable!()
+        }
+        fn save_response(
+            &self,
+            _: &linewise_core::execution::Checkpoint,
+            _: &[u8],
+        ) -> Result<(), StorageError> {
+            unreachable!()
+        }
+        fn raw_response(&self, _: &str) -> Result<Option<Vec<u8>>, StorageError> {
+            unreachable!()
+        }
+        fn trace(
+            &self,
+            _: &str,
+        ) -> Result<Vec<linewise_core::execution::Checkpoint>, StorageError> {
+            unreachable!()
+        }
+    }
+    #[test]
+    fn cancelled_and_integrity_failures_remain_hard_errors() {
+        let input = source(70);
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let cancelled = Model::new(2, Behavior::Cancelled);
+        assert!(matches!(
+            run(&input, &*stores.checkpoints, &cancelled),
+            Err(AppError::Provider(ProviderError::Cancelled))
+        ));
+        let model = Model::new(2, Behavior::Each);
+        assert!(matches!(
+            run(&input, &BrokenJournal { identity: false }, &model),
+            Err(AppError::Storage(StorageError::Corrupt(_)))
+        ));
+        assert!(matches!(
+            run(&input, &BrokenJournal { identity: true }, &model),
+            Err(AppError::Invalid(_))
+        ));
+        assert!(model.seen.lock().unwrap().is_empty());
+        let token = CancellationToken::default();
+        token.cancel();
+        assert!(matches!(
+            futures::executor::block_on(super::group(
+                &*stores.checkpoints,
+                &model,
+                &input,
+                &token,
+                |_| {}
+            )),
+            Err(AppError::Cancelled)
+        ));
+        assert!(model.seen.lock().unwrap().is_empty());
+    }
+    #[test]
+    fn window_diagnostic_and_coarse_fidelity_reach_the_compatible_batch_build_result() {
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let model = std::sync::Arc::new(Model::new(2, Behavior::Endpoints));
+        let mut app = crate::App::new(stores, model);
+        let input = source(51);
+        let built = futures::executor::block_on(app.build_audio_batch_material_with_issues(
+            &"a".repeat(64),
+            "recipe",
+            input.clone(),
+            input.clone(),
+            vec![],
+        ))
+        .unwrap();
+        assert_eq!(built.material.raw, input);
+        assert_eq!(built.material.sentences.len(), 1);
+        assert_eq!(
+            built.material.sentences[0].fidelity,
+            linewise_core::SplitFidelity::Degraded
+        );
+        assert!(built.material.sentences[0].words.is_empty());
+        assert_eq!(built.window_issues[0].first_cue_index, 0);
+        assert_eq!(built.window_issues[0].end_cue_index, 51);
+        assert!(built.window_issues[0]
+            .review_notice()
+            .contains("groups[0][1]"));
+        assert!(built.window_issues[0]
+            .review_notice()
+            .contains(&built.window_issues[0].task_id));
     }
     #[test]
     fn coarse_ranges_reach_saved_material_without_word_precision_claims() {
