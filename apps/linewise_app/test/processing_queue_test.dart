@@ -582,6 +582,7 @@ void main() {
           'idempotency_key': intent.id,
           'source_path': 'private/speech.mp4',
           'language': 'en',
+          'sentence_policy': 'sentence_first_v1',
         },
         'config': {
           'runtime': 'whisper_cpp_v1',
@@ -627,6 +628,56 @@ void main() {
     },
     skip: !Platform.isWindows,
   );
+
+  test('new sentence policy is frozen before send and old pending bytes stay legacy', () async {
+    api.admissionFailure = StateError('controlled intake unavailable');
+    await controller.importAudio('private/new-policy.mp4', 'en');
+    final pending = (await controller.outbox.pending()).single;
+    expect(pending.payload['sentence_policy'], 'sentence_first_v1');
+    final restored = (await RequestOutbox(
+      controller.outbox.directory,
+      newId: () => throw StateError('reopen cannot allocate a UUID'),
+    ).pending()).single;
+    expect(restored.payload['sentence_policy'], 'sentence_first_v1');
+    api.admissionFailure = null;
+    controller.serviceConfig['routes'] = {'verify_equivalence': 'new-reviewer'};
+    await controller.retry(restored);
+    expect(api.writes.last.payload['sentence_policy'], 'sentence_first_v1');
+    expect(
+      (await processingCommand(
+        restored,
+      ))['audio_source']['request']['sentence_policy'],
+      'sentence_first_v1',
+    );
+    final oldPayload = Map<String, dynamic>.from(restored.payload)
+      ..remove('sentence_policy');
+    final old = PendingWrite(
+      restored.id,
+      restored.route,
+      oldPayload,
+      restored.createdAt,
+    );
+    expect(
+      (await processingCommand(
+        old,
+      ))['audio_source']['request'].containsKey('sentence_policy'),
+      isFalse,
+    );
+  }, skip: !Platform.isWindows);
+
+  test('new sentence policy is language independent and pure offline keeps its original mode', () async {
+    await controller.importAudio('private/chinese.mp4', 'zh');
+    expect(api.writes.last.payload['sentence_policy'], 'sentence_first_v1');
+    controller.serviceConfig['speech'] = {
+      'routes': {
+        'file_asr': {'kind': 'local_whisper'},
+      },
+    };
+    controller.preferences = {'windows_gpu_offline_v1': true};
+    await controller.importAudio('private/offline.mp4', 'en');
+    expect(controller.windowsGpuOfflineSelected, isTrue);
+    expect(api.writes.last.payload.containsKey('sentence_policy'), isFalse);
+  }, skip: !Platform.isWindows);
 
   test('new audio and Prepare freeze optional reviewer and retries never reinterpret settings', () async {
     controller.serviceConfig = {

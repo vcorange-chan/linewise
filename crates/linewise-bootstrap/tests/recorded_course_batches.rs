@@ -177,6 +177,7 @@ fn recorded_asr_retry_publishes_a_prefix_then_local_continue_survives_reopen_wit
     let handle = runtime.handle();
     let command = ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            sentence_policy: None,
             preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000009501".into(),
             pcm_path: source,
@@ -491,6 +492,7 @@ fn recorded_parallel_fixture(outcome: ParallelOutcome) {
     let handle = runtime.handle();
     let command = ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            sentence_policy: None,
             idempotency_key: "019a0000-0000-7000-8000-000000009601".into(),
             pcm_path: source,
             language: "en".into(),

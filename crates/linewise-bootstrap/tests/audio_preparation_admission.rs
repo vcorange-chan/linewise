@@ -43,6 +43,7 @@ fn root() -> PathBuf {
 fn command(root: &Path, target: Option<&str>) -> ProcessingCommand {
     ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            sentence_policy: None,
             preparation: target.map(|target| CoursePreparationSpec {
                 batch_review: None,
                 target_language: target.into(),
@@ -116,13 +117,25 @@ fn old_request_has_no_preparation_field_and_retry_never_adds_a_default() {
     let command = command(&root, None);
     let wire = serde_json::to_value(&command).unwrap();
     assert!(wire["audio_pcm"]["request"].get("preparation").is_none());
+    assert!(wire["audio_pcm"]["request"]
+        .get("sentence_policy")
+        .is_none());
     let first = ingress
         .enqueue(command.clone(), 1, &ProcessControl::default())
         .unwrap();
     let second = ingress
-        .enqueue(command, 2, &ProcessControl::default())
+        .enqueue(command.clone(), 2, &ProcessControl::default())
         .unwrap();
     assert_eq!(first.command.payload, second.command.payload);
+    let mut upgrade = command;
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut upgrade {
+        request.sentence_policy =
+            Some(linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1);
+    }
+    assert!(ingress
+        .enqueue(upgrade, 3, &ProcessControl::default())
+        .unwrap_err()
+        .contains("conflict"));
     drop(ingress);
     drop(app);
     std::fs::remove_dir_all(root).unwrap();
@@ -179,4 +192,79 @@ fn legacy_direct_entry_cannot_silently_ignore_the_new_automatic_option() {
     );
     drop(app);
     std::fs::remove_dir_all(root).unwrap();
+}
+
+struct WholeFileOnly;
+#[async_trait]
+impl RawProvider for WholeFileOnly {
+    fn identity(&self) -> &str {
+        "whole-file-no-chunk-capability"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("admission must never send ASR or text")
+    }
+}
+#[test]
+fn sentence_policy_is_frozen_independently_and_admits_shared_recorded_text_without_asr_chunks() {
+    use linewise_core::offline_sentences::SentenceUnitPolicy;
+    let root = root();
+    let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(Never)).unwrap());
+    app.replace_services(Arc::new(Never), Some(Arc::new(WholeFileOnly)));
+    let ingress = QueueIngress::from_app(&app);
+    let mut request = command(&root, None);
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut request {
+        request.sentence_policy = Some(SentenceUnitPolicy::SentenceFirstV1);
+    }
+    let saved = ingress
+        .enqueue(request.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&saved.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["sentence_policy"],
+        "sentence_first_v1"
+    );
+    assert!(payload["command"]["audio_pcm"]["request"]
+        .get("preparation")
+        .is_none());
+    assert_eq!(
+        payload["recorded_text_batch_recipe"],
+        linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+    );
+    assert!(
+        payload.get("course_batch_policy").is_none(),
+        "no invented ASR chunk capability"
+    );
+    let replay = ingress
+        .enqueue(request.clone(), 2, &ProcessControl::default())
+        .unwrap();
+    assert_eq!(saved.command.payload, replay.command.payload);
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut request {
+        request.sentence_policy = None;
+    }
+    assert!(ingress
+        .enqueue(request, 3, &ProcessControl::default())
+        .unwrap_err()
+        .contains("conflict"));
+}
+#[test]
+fn explicit_sentence_policy_direct_entry_cannot_silently_use_legacy_resegmentation() {
+    let root = root();
+    let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(Never)).unwrap());
+    let mut request = match command(&root, None) {
+        ProcessingCommand::AudioPcm { request, .. } => request,
+        _ => unreachable!(),
+    };
+    request.sentence_policy =
+        Some(linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1);
+    let error = futures::executor::block_on(linewise_bootstrap::speech::process_audio_typed(
+        &mut app,
+        request,
+        Arc::new(Never),
+        1,
+    ))
+    .unwrap_err();
+    assert!(
+        matches!(error,linewise_app::AppError::Invalid(message) if message.contains("queue_submit"))
+    );
+    assert!(!root.join("jobs").exists());
 }

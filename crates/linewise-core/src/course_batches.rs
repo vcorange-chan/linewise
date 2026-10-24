@@ -106,6 +106,10 @@ pub struct CourseBatchPlan {
     pub target_window_ms: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preparation: Option<CoursePreparationSpec>,
+    /// Publication boundaries are independent of optional text/review roles.
+    /// Missing on old plans preserves their original resegmentation recipe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sentence_policy: Option<crate::offline_sentences::SentenceUnitPolicy>,
 }
 impl CourseBatchPlan {
     pub fn new(
@@ -120,6 +124,7 @@ impl CourseBatchPlan {
             duration_ms,
             target_window_ms: DEFAULT_COURSE_BATCH_MS,
             preparation: None,
+            sentence_policy: None,
         };
         plan.validate()?;
         Ok(plan)
@@ -404,6 +409,27 @@ mod tests {
             assert_ne!(pair[0].id, pair[1].id);
         }
         assert!(p.window(9).is_err());
+    }
+    #[test]
+    fn explicit_sentence_policy_changes_identity_without_upgrading_legacy_bytes() {
+        let old = plan(1_200_000);
+        let bytes = serde_json::to_vec(&old).unwrap();
+        assert!(!serde_json::to_value(&old)
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .contains_key("sentence_policy"));
+        let restored: CourseBatchPlan = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(serde_json::to_vec(&restored).unwrap(), bytes);
+        let mut next = old.clone();
+        next.sentence_policy = Some(crate::offline_sentences::SentenceUnitPolicy::SentenceFirstV1);
+        assert_ne!(old.id().unwrap(), next.id().unwrap());
+        assert_ne!(old.course_id().unwrap(), next.course_id().unwrap());
+        assert_ne!(old.window(0).unwrap().id, next.window(0).unwrap().id);
+        assert_eq!(
+            serde_json::to_value(&next).unwrap()["sentence_policy"],
+            "sentence_first_v1"
+        );
     }
     #[test]
     fn short_tail_preserves_actual_course_end_without_padding() {
@@ -858,22 +884,52 @@ mod preparation_contract_tests {
     }
     #[test]
     fn review_mode_is_explicit_and_legacy_none_has_identical_bytes() {
-        let legacy = serde_json::json!({"target_language":"zh","translation_recipe":"neighbor_context_v1"});
+        let legacy =
+            serde_json::json!({"target_language":"zh","translation_recipe":"neighbor_context_v1"});
         assert_eq!(serde_json::to_value(spec("zh")).unwrap(), legacy);
-        assert!(serde_json::from_value::<CoursePreparationSpec>(legacy).unwrap().batch_review.is_none());
-        let disabled = BatchReviewSpec { mode: BatchReviewMode::Disabled, thinking_recipe: None };
-        assert_eq!(serde_json::to_value(&disabled).unwrap(), serde_json::json!({"mode":"disabled"}));
-        let configured = BatchReviewSpec { mode: BatchReviewMode::Configured, thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1) };
-        assert_eq!(serde_json::to_value(&configured).unwrap(), serde_json::json!({"mode":"configured","thinking_recipe":"enabled_v1"}));
-        assert!(BatchReviewSpec { mode: BatchReviewMode::Configured, thinking_recipe: None }.validate().is_err());
-        assert!(BatchReviewSpec { mode: BatchReviewMode::Disabled, thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1) }.validate().is_err());
+        assert!(serde_json::from_value::<CoursePreparationSpec>(legacy)
+            .unwrap()
+            .batch_review
+            .is_none());
+        let disabled = BatchReviewSpec {
+            mode: BatchReviewMode::Disabled,
+            thinking_recipe: None,
+        };
+        assert_eq!(
+            serde_json::to_value(&disabled).unwrap(),
+            serde_json::json!({"mode":"disabled"})
+        );
+        let configured = BatchReviewSpec {
+            mode: BatchReviewMode::Configured,
+            thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1),
+        };
+        assert_eq!(
+            serde_json::to_value(&configured).unwrap(),
+            serde_json::json!({"mode":"configured","thinking_recipe":"enabled_v1"})
+        );
+        assert!(BatchReviewSpec {
+            mode: BatchReviewMode::Configured,
+            thinking_recipe: None
+        }
+        .validate()
+        .is_err());
+        assert!(BatchReviewSpec {
+            mode: BatchReviewMode::Disabled,
+            thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1)
+        }
+        .validate()
+        .is_err());
     }
     #[test]
     fn new_review_modes_allow_explicit_source_only_without_relaxing_legacy_target_rules() {
         assert!(spec("").validate().is_err());
         for mode in [BatchReviewMode::Disabled, BatchReviewMode::Configured] {
             let mut next = spec("");
-            next.batch_review = Some(BatchReviewSpec { mode, thinking_recipe: (mode == BatchReviewMode::Configured).then_some(BatchReviewThinkingRecipe::EnabledV1) });
+            next.batch_review = Some(BatchReviewSpec {
+                mode,
+                thinking_recipe: (mode == BatchReviewMode::Configured)
+                    .then_some(BatchReviewThinkingRecipe::EnabledV1),
+            });
             assert!(next.validate().is_ok());
             let mut plan = CourseBatchPlan::new("a".repeat(64), "provider".into(), 1000).unwrap();
             let old_id = plan.id().unwrap();

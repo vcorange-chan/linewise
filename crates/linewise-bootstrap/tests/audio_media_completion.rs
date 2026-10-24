@@ -116,6 +116,7 @@ fn open(
 fn audio(files: &Files, pcm: PathBuf, id: &str) -> ProcessingCommand {
     ProcessingCommand::AudioSource {
         request: AudioFileRequest {
+            sentence_policy: None,
             preparation: None,
             idempotency_key: id.into(),
             pcm_path: pcm,

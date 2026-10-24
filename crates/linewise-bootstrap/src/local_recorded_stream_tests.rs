@@ -266,6 +266,8 @@ fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<boo
     };
     let command = crate::processing_queue::ProcessingCommand::AudioPcm {
         request: crate::speech::AudioFileRequest {
+            sentence_policy: review_failure
+                .map(|_| linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1),
             idempotency_key: key.into(),
             pcm_path: path.clone(),
             language: "en".into(),
@@ -356,6 +358,8 @@ fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<boo
     )
     .unwrap();
     plan.preparation = Some(prep);
+    plan.sentence_policy = review_failure
+        .map(|_| linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1);
     let id = plan.course_id().unwrap();
     let media_root = root.0.join("media");
     let run = std::thread::spawn(move || {

@@ -1,0 +1,29 @@
+{
+ "date":"2026-10-25",
+ "scope":"Versioned SentenceFirstV1 shared App construction and recorded/native batch execution; no model/API or production-db change",
+ "unique_tests_passed":49,
+ "new_tests_passed":8,
+ "updated_native_policy_cases":3,
+ "checks":[
+  {"command":"cargo test -p linewise-app --test sentence_unit_policy", "passed":8},
+  {"command":"cargo test -p linewise-app --test offline_audio", "passed":31},
+  {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib recorded_windows_tests", "passed":3},
+  {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib local_stream::tests", "passed":7},
+  {"command":"cargo clippy -p linewise-core -p linewise-app --lib -- -D warnings", "exit_code":0},
+  {"command":"cargo clippy -p linewise-app --test sentence_unit_policy -- -D warnings", "exit_code":0},
+  {"command":"cargo check -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc", "exit_code":0},
+  {"command":"cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib -- -D warnings", "exit_code":0}
+ ],
+ "real_text_fixture":{"source":"validation/astro-translation-and-sentence-split-diagnosis-20261025-01.json translation.source_text + context_after", "latin_letters":205,"duration_ms":13100,"new_units":1,"historical_none_units":2,"raw_original_unchanged":true,"uses_original_word_and_cue_evidence_only":true},
+ "proved":[
+  "complete long English sentence survives former 180-letter length resegment; no hard sentence duration cap added",
+  "multiple English sentences split only at source cue or complete matching word timing boundaries; abbreviations and decimals do not split",
+  "missing internal timing retains complete coarse original range, clears precise word timing and marks degradation instead of failing course",
+  "unfinished source tail remains unchanged and marked; existing batch/window carry pure tests remain passing",
+  "non-English keeps accepted model semantic group and skips length-only resegment without applying English grammar rules",
+  "None old App path/result remains identical; same existing import UUID cannot upgrade policy; Some has distinct outer fingerprint and same ASR logical request",
+  "three native reviewed scenarios actually freeze SentenceFirstV1 in request and plan and pass publication-before-ASR-end, review-failure translation retention and real-exit cancellation"
+ ],
+ "implementation":"English per-modelgroup refinement reuses offline_audio retained_whisper_plan and core english_sentence_spans; PreserveGroupedSentencesV1 skips length-only resegment. New App build API and begin overload preserve historical None. Both batch paths copy frozen job policy into plan and builder, append placeholder coarse diagnostics atomically.",
+ "limits":["Punctuation is sentence-boundary evidence, not grammatical certainty", "Non-English further local multi-sentence refinement is not implemented; provider semantic groups are preserved", "No actual updated GUI/model/API/audio acceptance; no saved A course modified", "Queue/plan/Dart admission/version companions have separate engine evidence and are committed coherently with these sources"]
+}

@@ -54,7 +54,7 @@ impl From<&WhisperConfig> for SourceDecodeConfig {
 // Automatic final preparation belongs to an owned durable parent. Legacy
 // direct entry points cannot accept the new option and silently omit its tail.
 fn require_preparation_parent(app: &App, request: &AudioFileRequest) -> Result<(), AppError> {
-    if request.preparation.is_some()
+    if (request.preparation.is_some() || request.sentence_policy.is_some())
         && app
             .active_processing_job()?
             .is_none_or(|job| job.command.request_id != request.idempotency_key)
@@ -525,6 +525,8 @@ pub struct AudioFileRequest {
     /// Explicit user selection, saved before the file command is admitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preparation: Option<linewise_core::course_batches::CoursePreparationSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
     pub idempotency_key: String,
     #[serde(alias = "source_path")]
     pub pcm_path: PathBuf,
@@ -934,6 +936,28 @@ async fn process_audio_with_context(
                 )
                 .await;
             }
+        }
+    }
+    if let Some(job) = app.active_processing_job()? {
+        if crate::processing_queue::audio_sentence_policy_for_job(&job)
+            .map_err(AppError::Invalid)?
+            .is_some()
+            && !matches!(execution, AudioExecution::Offline(_))
+        {
+            app.enable_course_batch_stages(
+                linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1,
+            )?;
+            return crate::course_batch_pipeline::run_recorded(
+                app,
+                request,
+                asr,
+                &job,
+                None,
+                &media_root,
+                &source_media,
+                now_ms,
+            )
+            .await;
         }
     }
     let complete = |app: &App, result: &CommandResult| {

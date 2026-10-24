@@ -111,6 +111,16 @@ impl ProcessingCommand {
             _ => None,
         }
     }
+    fn audio_sentence_policy(
+        &self,
+    ) -> Option<linewise_core::offline_sentences::SentenceUnitPolicy> {
+        match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => request.sentence_policy,
+            _ => None,
+        }
+    }
     fn validate_audio_preparation(&self) -> Result<(), String> {
         if let Some(spec) = self.audio_preparation() {
             spec.validate().map_err(str::to_owned)?;
@@ -231,7 +241,7 @@ impl ProcessingCommand {
         }
         if payload.recorded_text_batch_recipe.as_deref().is_some_and(|recipe|
             recipe!=linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
-                || !matches!(&payload.command,Self::AudioSource{config,..}|Self::AudioPcm{config,..} if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices)) {
+                || (!matches!(&payload.command,Self::AudioSource{config,..}|Self::AudioPcm{config,..} if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) && payload.command.audio_sentence_policy().is_none())) {
             return Err("invalid recorded text batch recipe".into());
         }
         if payload.version != 1
@@ -404,7 +414,7 @@ impl QueueIngress {
             file_speech: file_speech.clone(),
             recorded_text_batch_recipe: if let Some(previous) = &previous_payload {
                 previous.recorded_text_batch_recipe.clone()
-            } else if matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
+            } else if command.audio_sentence_policy().is_some() || matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
                 Some(linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into())
             } else { None },            course_batch_policy: if let Some(previous) = &previous_payload {
                 previous.course_batch_policy
@@ -1934,6 +1944,11 @@ mod default_name_tests {
 
 /// Only the persisted admitted recipe selects a pipeline. An old payload with
 /// no field continues its original whole-file path even with a newer adapter.
+pub(crate) fn audio_sentence_policy_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::offline_sentences::SentenceUnitPolicy>, String> {
+    Ok(ProcessingCommand::for_job(job)?.audio_sentence_policy())
+}
 pub(crate) fn course_batch_policy_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CourseBatchPolicy>, String> {

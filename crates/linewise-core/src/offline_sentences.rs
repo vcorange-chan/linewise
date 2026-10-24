@@ -12,6 +12,14 @@ use serde::{Deserialize, Serialize};
 
 pub const ENGLISH_OFFLINE_SENTENCE_RECIPE: &str = "english-offline-sentences-v1";
 
+/// Explicit opt-in publication policy. It never rewrites already admitted
+/// historical jobs and does not imply language-independent grammar detection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SentenceUnitPolicy {
+    SentenceFirstV1,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SentenceEnding {

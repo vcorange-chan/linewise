@@ -270,6 +270,7 @@ impl Fixture {
             .identity()
             .to_owned();
         let request = AudioFileRequest {
+            sentence_policy: None,
             preparation: None,
             idempotency_key: ID.into(),
             pcm_path: source,

@@ -130,6 +130,8 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
             // request JSON; retries never add a language or recipe default.
             if (payload.containsKey('preparation'))
               'preparation': payload['preparation'],
+            if (payload.containsKey('sentence_policy'))
+              'sentence_policy': payload['sentence_policy'],
           },
           'config': payload['native_config'] ?? payload['whisper_config'],
         },

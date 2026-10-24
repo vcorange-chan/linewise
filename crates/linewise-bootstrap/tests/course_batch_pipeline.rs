@@ -194,6 +194,7 @@ fn write_audio(path: &Path) {
 fn command(path: &Path, n: u64) -> ProcessingCommand {
     ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            sentence_policy: None,
             preparation: None,
             idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
             pcm_path: path.into(),

@@ -497,8 +497,27 @@ impl App {
         source_hash: &str,
         fingerprint: &str,
         raw: Subtitle,
+        derived: Subtitle,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+    ) -> Result<BuiltAudioBatchMaterial, AppError> {
+        self.build_audio_batch_material_with_issues_and_policy(
+            source_hash,
+            fingerprint,
+            raw,
+            derived,
+            degraded_ranges,
+            None,
+        )
+        .await
+    }
+    pub async fn build_audio_batch_material_with_issues_and_policy(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
         mut derived: Subtitle,
         degraded_ranges: Vec<std::ops::Range<u64>>,
+        sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
     ) -> Result<BuiltAudioBatchMaterial, AppError> {
         self.check_cancelled()?;
         if raw.cues.is_empty() {
@@ -535,16 +554,71 @@ impl App {
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
         let window_issues = grouping.window_issues.clone();
+        let (linear, grouping, policy) = match sentence_policy {
+            Some(linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1) => {
+                if linear.lang.split('-').next() == Some("en") {
+                    let (refined, degraded_sentences) =
+                        offline_audio::english_grouped_sentence_plan(&linear, &grouping)?;
+                    let groups = (0..refined.cues.len()).map(|index| vec![index]).collect();
+                    (
+                        refined,
+                        grouping::CueGrouping {
+                            groups,
+                            uncertain_boundaries: vec![],
+                            coarse_ranges: vec![],
+                            window_issues: vec![],
+                        },
+                        offline_audio::SentenceStoragePolicy::PreserveGroupedSentencesV1 {
+                            report_segment: true,
+                            degraded_sentences,
+                            degraded_ranges,
+                        },
+                    )
+                } else {
+                    let degraded_sentences = grouping
+                        .groups
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(index, group)| {
+                            let (&first, &last) = group.first().zip(group.last())?;
+                            (grouping
+                                .uncertain_boundaries
+                                .iter()
+                                .any(|&cut| first < cut && cut <= last)
+                                || grouping
+                                    .coarse_ranges
+                                    .iter()
+                                    .any(|range| first < range.end && range.start <= last))
+                            .then_some(index)
+                        })
+                        .collect();
+                    (
+                        linear,
+                        grouping,
+                        offline_audio::SentenceStoragePolicy::PreserveGroupedSentencesV1 {
+                            report_segment: true,
+                            degraded_sentences,
+                            degraded_ranges,
+                        },
+                    )
+                }
+            }
+            None => (
+                linear,
+                grouping,
+                offline_audio::SentenceStoragePolicy::LegacyResegment {
+                    report_segment: true,
+                    degraded_ranges,
+                },
+            ),
+        };
         let material = self.build_grouping_with_quality(
             source_hash,
             fingerprint,
             raw,
             linear,
             grouping,
-            offline_audio::SentenceStoragePolicy::LegacyResegment {
-                report_segment: true,
-                degraded_ranges,
-            },
+            policy,
         )?;
         Ok(BuiltAudioBatchMaterial {
             material,
@@ -680,6 +754,11 @@ impl App {
                 retained
             }
             offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                degraded_sentences,
+                degraded_ranges,
+                ..
+            }
+            | offline_audio::SentenceStoragePolicy::PreserveGroupedSentencesV1 {
                 degraded_sentences,
                 degraded_ranges,
                 ..

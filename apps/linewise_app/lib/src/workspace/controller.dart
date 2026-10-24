@@ -1673,6 +1673,8 @@ class WorkspaceController extends ChangeNotifier {
         {
           'source_path': path,
           'language': language,
+          if (queued && !windowsGpuOfflineSelected)
+            'sentence_policy': 'sentence_first_v1',
           if (!windowsGpuOfflineSelected &&
               (preparationTargetLanguage != null ||
                   _newBatchReviewSelection()['mode'] == 'configured'))

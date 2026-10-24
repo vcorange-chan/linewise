@@ -519,6 +519,25 @@ fn window_notice(
     }
     (!reasons.is_empty()).then(|| reasons.join("\n"))
 }
+fn note_sentence_policy(
+    analyses: &mut [SentenceAnalysis],
+    sentences: &[linewise_core::Sentence],
+    policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
+) {
+    if policy.is_none() {
+        return;
+    }
+    for (analysis, sentence) in analyses.iter_mut().zip(sentences) {
+        if sentence.fidelity == SplitFidelity::Degraded {
+            let notice =
+                "句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。";
+            analysis.fallback_reason = Some(match analysis.fallback_reason.take() {
+                Some(old) => format!("{old}\n{notice}"),
+                None => notice.into(),
+            });
+        }
+    }
+}
 /// Translate a durable original prefix under the same claimed parent. The
 /// shared preparation layer records cleanup candidates but never adopts them
 /// ahead of a matching immutable processed audio version.
@@ -731,6 +750,8 @@ pub(crate) async fn run(
     // parent's UUID remains the replay identity, never the plan content hash.
     plan.preparation =
         crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
+    plan.sentence_policy =
+        crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
     plan.validate()
         .map_err(|error| AppError::Invalid(error.into()))?;
     let info = wav::inspect(Path::new(&request.audio_path))
@@ -908,12 +929,13 @@ pub(crate) async fn run(
                     window_issues: vec![],
                 }
             } else {
-                app.build_audio_batch_material_with_issues(
+                app.build_audio_batch_material_with_issues_and_policy(
                     &id,
                     &plan_id,
                     input.recorded.subtitle.clone(),
                     input.recorded.subtitle,
                     input.recorded.degraded_ranges,
+                    plan.sentence_policy,
                 )
                 .await?
             };
@@ -923,7 +945,7 @@ pub(crate) async fn run(
             let old_count = prefix.sentences.len();
             prefix = append_prefix(prefix, batch, input.coarse_tail);
             let ids = prefix.sentence_ids();
-            let analyses = ids[old_count..]
+            let mut analyses: Vec<SentenceAnalysis> = ids[old_count..]
                 .iter()
                 .enumerate()
                 .map(|(offset, id)| SentenceAnalysis {
@@ -943,6 +965,11 @@ pub(crate) async fn run(
                     ),
                 })
                 .collect();
+            note_sentence_policy(
+                &mut analyses,
+                &prefix.sentences[old_count..],
+                plan.sentence_policy,
+            );
             app.check_cancelled()?;
             let mut mutation = CourseBatchAppendMutation {
                 parent_request_id: request.idempotency_key.clone(),
@@ -1075,6 +1102,7 @@ async fn build_recorded_batch(
     raw: Subtitle,
     degraded_ranges: Vec<std::ops::Range<u64>>,
     keep_original: bool,
+    sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
 ) -> Result<BuiltAudioBatchMaterial, AppError> {
     if raw.cues.is_empty() {
         return Ok(BuiltAudioBatchMaterial {
@@ -1095,8 +1123,15 @@ async fn build_recorded_batch(
             window_issues: vec![],
         })
     } else {
-        app.build_audio_batch_material_with_issues(id, plan_id, raw.clone(), raw, degraded_ranges)
-            .await
+        app.build_audio_batch_material_with_issues_and_policy(
+            id,
+            plan_id,
+            raw.clone(),
+            raw,
+            degraded_ranges,
+            sentence_policy,
+        )
+        .await
     }
 }
 /// Finalize one recorded transcript through the existing owned queue job.
@@ -1158,8 +1193,14 @@ async fn run_recorded_inner(
             "text_failure.recorded_identity_changed".into(),
         ));
     }
-    let (fingerprint, replay) =
-        app.begin_configured_recorded_audio_recovery(&request, asr.identity(), now_ms)?;
+    let sentence_policy =
+        crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
+    let (fingerprint, replay) = app.begin_configured_recorded_audio_recovery_with_sentence_policy(
+        &request,
+        asr.identity(),
+        sentence_policy,
+        now_ms,
+    )?;
     if let Some(result) = replay {
         return Ok(result);
     }
@@ -1202,6 +1243,8 @@ async fn run_recorded_inner(
     .map_err(|error| AppError::Invalid(error.into()))?;
     plan.preparation =
         crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
+    plan.sentence_policy =
+        crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
     plan.validate()
         .map_err(|error| AppError::Invalid(error.into()))?;
     let count = plan
@@ -1332,6 +1375,7 @@ async fn run_recorded_inner(
                     raw,
                     recorded.degraded_ranges.clone(),
                     keep_original,
+                    plan.sentence_policy,
                 )
                 .await?
             }
@@ -1342,7 +1386,7 @@ async fn run_recorded_inner(
         let old_count = prefix.sentences.len();
         let next_prefix = append_prefix(prefix, batch, coarse_tail);
         let ids = next_prefix.sentence_ids();
-        let analyses = ids[old_count..].iter().enumerate().map(|(offset, sentence_id)| SentenceAnalysis {
+        let mut analyses: Vec<SentenceAnalysis> = ids[old_count..].iter().enumerate().map(|(offset, sentence_id)| SentenceAnalysis {
             translation_source_hash: None,
             sentence_id: sentence_id.clone(),
             script: None,
@@ -1358,6 +1402,11 @@ async fn run_recorded_inner(
                         .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into())
                 }),
         }).collect();
+        note_sentence_policy(
+            &mut analyses,
+            &next_prefix.sentences[old_count..],
+            plan.sentence_policy,
+        );
         app.check_cancelled()?;
         let mut mutation = CourseBatchAppendMutation {
             parent_request_id: request.idempotency_key.clone(),
@@ -1411,6 +1460,7 @@ async fn run_recorded_inner(
                     following_raw,
                     recorded.degraded_ranges.clone(),
                     fallback_batch == Some(index + 1),
+                    plan.sentence_policy,
                 )
                 .await
             };
@@ -1456,6 +1506,7 @@ async fn run_recorded_inner(
                         following_raw,
                         recorded.degraded_ranges.clone(),
                         fallback_batch == Some(index + 1),
+                        plan.sentence_policy,
                     )
                     .await
                 };

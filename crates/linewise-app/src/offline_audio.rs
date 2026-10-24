@@ -79,6 +79,11 @@ pub(crate) enum SentenceStoragePolicy {
         report_segment: bool,
         degraded_ranges: Vec<Range<u64>>,
     },
+    PreserveGroupedSentencesV1 {
+        report_segment: bool,
+        degraded_sentences: Vec<usize>,
+        degraded_ranges: Vec<Range<u64>>,
+    },
     PreserveEnglishSentencesV1 {
         report_segment: bool,
         degraded_sentences: Vec<usize>,
@@ -89,7 +94,8 @@ impl SentenceStoragePolicy {
     pub(crate) fn report_segment(&self) -> bool {
         match self {
             Self::LegacyResegment { report_segment, .. }
-            | Self::PreserveEnglishSentencesV1 { report_segment, .. } => *report_segment,
+            | Self::PreserveEnglishSentencesV1 { report_segment, .. }
+            | Self::PreserveGroupedSentencesV1 { report_segment, .. } => *report_segment,
         }
     }
 }
@@ -297,6 +303,78 @@ fn retained_whisper_plan(raw: &Subtitle) -> Result<(OfflineSentencePlan, Vec<usi
     Ok((OfflineSentencePlan { linear, endings }, degraded))
 }
 
+/// Refine only within the semantic groups already accepted from the model.
+/// Core English sentence spans and the offline path's exact source mapping
+/// are reused; no duration/character threshold or time interpolation appears.
+pub(crate) fn english_grouped_sentence_plan(
+    linear: &Subtitle,
+    grouping: &crate::grouping::CueGrouping,
+) -> Result<(Subtitle, Vec<usize>), AppError> {
+    OfflineAudioMode::EnglishSentencesV1.validate_language(&linear.lang)?;
+    let grouped = segment_cues(&linear.cues, &grouping.groups)
+        .map_err(|e| AppError::Invalid(e.to_string()))?;
+    let mut cues = Vec::new();
+    let mut degraded = Vec::new();
+    for (group, sentence) in grouping.groups.iter().zip(grouped) {
+        let source = Subtitle {
+            lang: linear.lang.clone(),
+            cues: group
+                .iter()
+                .map(|&index| linear.cues[index].clone())
+                .collect(),
+        };
+        let untrusted_group = grouping.uncertain_boundaries.iter().any(|&boundary| {
+            (sentence.first_cue_index as usize) < boundary
+                && boundary <= sentence.last_cue_index as usize
+        }) || grouping.coarse_ranges.iter().any(|range| {
+            (sentence.first_cue_index as usize) < range.end
+                && range.start <= sentence.last_cue_index as usize
+        });
+        let planned = match retained_whisper_plan(&source) {
+            Ok((plan, uncertain)) if !plan.linear.cues.is_empty() => Some((plan, uncertain)),
+            Ok(_) => None,
+            Err(AppError::Invalid(message))
+                if message.starts_with("offline sentence boundary requires CTC alignment:") =>
+            {
+                None
+            }
+            Err(error) => return Err(error),
+        };
+        if let Some((plan, uncertain)) = planned {
+            let offset = cues.len();
+            for (index, mut cue) in plan.linear.cues.into_iter().enumerate() {
+                if untrusted_group
+                    || uncertain.contains(&index)
+                    || plan.endings[index] == SentenceEnding::UnpunctuatedTail
+                {
+                    degraded.push(offset + index);
+                    cue.words.clear();
+                }
+                cue.id = cues.len() as u64;
+                cues.push(cue);
+            }
+        } else {
+            // Original group bounds remain the only available evidence. Keep
+            // all text in one coarse unit; do not force alignment or fail class.
+            degraded.push(cues.len());
+            cues.push(SubtitleCue {
+                id: cues.len() as u64,
+                start_ms: sentence.start_ms,
+                end_ms: sentence.end_ms,
+                end_estimated: source.cues.last().is_some_and(|cue| cue.end_estimated),
+                text: sentence.raw_text,
+                words: vec![],
+            });
+        }
+    }
+    Ok((
+        Subtitle {
+            lang: linear.lang.clone(),
+            cues,
+        },
+        degraded,
+    ))
+}
 /// Find outer bounds without treating uncertain internal cue ends as cuts.
 /// An estimated outer end still requires complete original word evidence.
 fn retained_bounds(
