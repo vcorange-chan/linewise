@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-25T03:09:26.813628+10:00",
+  "status": "in_progress_not_full_course_pass",
+  "source_commit_initial": "455a6abf84e0bda53ea3f560cffdefe9db85504b",
+  "source_commit_after_fix": "18ef32cead86889de9d7e6eb6ed4002bebbac4cb",
+  "input": {
+    "path": "C:/Users/1/Downloads/AstroTutorial.mp4",
+    "sha256": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b",
+    "duration_ms": 4607675
+  },
+  "request_id": "01a16ece-7098-76e6-89c7-3ae8d75f64c4",
+  "combination": {
+    "asr": "whisper_cpp_cuda_v1 / ggml-base-q5_1.bin",
+    "text": "DeepSeek / deepseek-flash",
+    "verification": "Kimi / kimi-k2.6; configured, not yet triggered by observed unchanged sentences",
+    "translation": "zh / neighbor_context_v1"
+  },
+  "scope": "Normal GUI import/study pages in explicit empty development workspace, no seeded ASR or course; not final installer acceptance",
+  "asr": {
+    "fresh_full_video": true,
+    "completed_chunks": 154,
+    "cues": 1372,
+    "complete": true,
+    "gpu_observed": true,
+    "rerun_after_text_failure": false
+  },
+  "recovery": {
+    "first_failure": "HTTP400 invalid_request_error: v2 JSON-mode prompt omitted JSON keyword",
+    "fix_commit": "10f9372",
+    "ui_action": "Explicit retry text once after normal close/update/reopen",
+    "prior_failure_cleared_on_retry": true
+  },
+  "first_prefix": {
+    "published_batches": 1,
+    "total_batches": 8,
+    "published_until_ms": 600000,
+    "sentence_count": 97,
+    "visible_in_course_list": true,
+    "opened_from_course_list": true,
+    "video_frame_visible": true,
+    "original_text_visible": true,
+    "chinese_translation_visible": true
+  },
+  "playback": {
+    "mode": "intensive",
+    "sentence_index": 0,
+    "start_ms": 0,
+    "end_ms": 10240,
+    "natural_stop_observed_ms": 10240,
+    "playing_after_boundary": false,
+    "user_listening": "pending; AI does not attest audible quality"
+  },
+  "pending": [
+    "Whole-course terminal result",
+    "All eight prefix publications",
+    "Final translation and verification counts",
+    "Middle, final and seam playback",
+    "Cold reopen without new requests"
+  ]
+}
