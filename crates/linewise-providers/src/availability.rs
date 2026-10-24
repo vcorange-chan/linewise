@@ -156,15 +156,11 @@ fn check_chat(mut profile: ChatProfile, secrets: Arc<dyn SecretResolver>) -> Ser
             )
         }
     };
-    let payload = json!({
-        "model": profile.model,
-        "stream": false,
-        "response_format": {"type":"json_object"},
-        "messages": [
-            {"role":"system","content":"Return one JSON object only: {\"ok\":true}."},
-            {"role":"user","content":"Settings connection check. Return JSON."}
-        ]
-    });
+    let payload = crate::http::chat_payload(
+        &profile,
+        "Return one JSON object only: {\"ok\":true}.",
+        "Settings connection check. Return JSON.",
+    );
     let raw = match crate::http::send_blocking(
         &profile.endpoint,
         profile.timeout_ms,
@@ -348,25 +344,38 @@ fn from_details(details: CloudAsrErrorDetails, scope: &str) -> ServiceCheckOutco
 }
 
 fn from_provider_failure(failure: ProviderFailure, scope: &str) -> ServiceCheckOutcome {
-    if let Some(details) = failure.details {
-        return from_details(*details, scope);
-    }
     match failure.error {
-        ProviderError::Ambiguous { .. } => ServiceCheckOutcome::unverified(
-            "service_check.result_unknown",
-            "服务未返回完整响应，检查结果未知；未重试。",
-            scope,
-        ),
-        ProviderError::NotSent { .. } => ServiceCheckOutcome::failed(
-            "service_check.not_sent",
-            "无法连接或发送检查请求，请检查地址与网络。",
-            scope,
-        ),
-        _ => ServiceCheckOutcome::failed(
-            "service_check.provider_failed",
-            "服务未完成检查请求。",
-            scope,
-        ),
+        ProviderError::Ambiguous { .. } => {
+            let mut outcome = ServiceCheckOutcome::unverified(
+                "service_check.result_unknown",
+                "服务未返回完整响应，检查结果未知；未重试。",
+                scope,
+            );
+            if let Some(details) = failure.details {
+                outcome.message = details.message;
+                outcome.http_status = details.http_status;
+                outcome.provider_code = details.vendor_code;
+                outcome.request_id = details.request_id;
+            }
+            outcome
+        }
+        error => {
+            if let Some(details) = failure.details {
+                return from_details(*details, scope);
+            }
+            match error {
+                ProviderError::NotSent { .. } => ServiceCheckOutcome::failed(
+                    "service_check.not_sent",
+                    "无法连接或发送检查请求，请检查地址与网络。",
+                    scope,
+                ),
+                _ => ServiceCheckOutcome::failed(
+                    "service_check.provider_failed",
+                    "服务未完成检查请求。",
+                    scope,
+                ),
+            }
+        }
     }
 }
 

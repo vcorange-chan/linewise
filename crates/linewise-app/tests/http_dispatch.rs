@@ -79,6 +79,7 @@ fn fixture(
                 model: "fixture-model".into(),
                 credential_ref: "test".into(),
                 timeout_ms: 5000,
+                request_options: None,
             }],
             routes: OperationRoutes {
                 group_fragments: Some("p".into()),

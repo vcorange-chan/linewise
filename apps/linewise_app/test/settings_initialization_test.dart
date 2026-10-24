@@ -55,9 +55,31 @@ class _Api implements WorkspaceApi {
       throw StateError('No dispatch expected');
 }
 
+class _DeepseekApi extends _Api implements ServiceModelDiscovery {
+  @override
+  Future<List<Map<String, dynamic>>> servicePresets() async => [
+    {
+      'id': 'deepseek',
+      'label': 'DeepSeek',
+      'chat_endpoint': 'https://api.deepseek.com/chat/completions',
+    },
+    {
+      'id': 'example',
+      'label': '示例云',
+      'chat_endpoint': 'https://example.invalid/chat/completions',
+    },
+  ];
+
+  @override
+  Future<Map<String, dynamic>> discoverServiceModels({
+    required String chatEndpoint,
+    required String apiKey,
+  }) async => throw StateError('No model/API request expected');
+}
+
 Map<String, dynamic> _savedSettings() => {
   'services': {
-    'profiles': [
+    'profiles': <Map<String, dynamic>>[
       {
         'id': 'saved',
         'endpoint': 'https://saved.example/chat/completions',
@@ -196,6 +218,104 @@ void main() {
     controller.dispose();
     await root.delete(recursive: true);
   });
+
+  for (final action in ['keep', 'enable-thinking', 'edit-endpoint', 'legacy']) {
+    testWidgets('chat request options survive settings save: $action', (
+      tester,
+    ) async {
+      controller.dispose();
+      final ui = _SaveUiController(api, root);
+      controller = ui;
+      final profile = Map<String, dynamic>.from(
+        ui.serviceConfig['profiles'][0] as Map,
+      );
+      ui.serviceConfig['profiles'][0] = profile;
+      profile['timeout_ms'] = 54321;
+      if (action != 'legacy') {
+        profile['request_options'] = {
+          'dialect': 'deepseek',
+          'thinking': 'disabled',
+        };
+      }
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      final toggle = find.byKey(const ValueKey('service-fast-response-saved'));
+      if (action == 'enable-thinking') {
+        await tester.tap(toggle);
+        await tester.pump();
+      } else if (action == 'edit-endpoint') {
+        await tester.enterText(_field('服务地址'), 'https://another.invalid/chat');
+        await tester.pump();
+        expect(toggle, findsNothing);
+      }
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      final saved = ui.calls.single.services['profiles'][0] as Map;
+      expect(saved['timeout_ms'], 54321);
+      if (action == 'legacy' || action == 'edit-endpoint') {
+        expect(saved.containsKey('request_options'), isFalse);
+      } else {
+        expect(saved['request_options'], {
+          'dialect': 'deepseek',
+          'thinking': action == 'keep' ? 'disabled' : 'enabled',
+        });
+      }
+      ui.saveGate.complete('设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets(
+    'old DeepSeek stays unchanged until explicit preset selection; other providers clear options',
+    (tester) async {
+      controller.dispose();
+      final ui = _SaveUiController(_DeepseekApi(), root);
+      controller = ui;
+      ui.serviceConfig['profiles'][0]['endpoint'] =
+          'https://api.deepseek.com/chat/completions';
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      final toggle = find.byKey(const ValueKey('service-fast-response-saved'));
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      final preset = find.byKey(const ValueKey('service-preset-saved'));
+      await tester.tap(preset);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DeepSeek').last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      await tester.tap(preset);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('示例云').last);
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(
+        (ui.calls.single.services['profiles'][0] as Map).containsKey(
+          'request_options',
+        ),
+        isFalse,
+      );
+      ui.saveGate.complete('设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'native model settings replace manual program fields and do not reinterpret legacy models',

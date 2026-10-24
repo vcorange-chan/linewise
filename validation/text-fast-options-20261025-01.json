@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-25",
+  "scope": "Explicit DeepSeek non-thinking text requests; source and controlled local verification only",
+  "status": "source_verified_not_packaged_or_live_vendor_verified",
+  "preflight_reused": {
+    "growth": "More providers and Windows/Android share Rust provider configuration",
+    "entries": "Production operations and explicit settings checks share one chat payload builder",
+    "deferred": "Hosted/account/payment implementation remains out of scope"
+  },
+  "official_reference": {
+    "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+    "verified": "2026-10-25",
+    "finding": "The HTTP body accepts top-level thinking.type=disabled. Explicit DeepSeek dialect only; no SDK extra_body wrapper."
+  },
+  "behavior": [
+    "ChatProfile.request_options is optional and strictly typed. None is omitted from serialization, preserving legacy profile bytes and registry identity.",
+    "Some Deepseek options are included in configuration identity and converted to the same top-level thinking object in business requests and settings checks.",
+    "No provider or model-name inference in Rust. Other compatible providers receive no new field by default.",
+    "Settings preserves saved request_options and timeout. Existing DeepSeek profiles remain unchanged until explicit user selection; selecting the DeepSeek preset defaults to thinking disabled. Selecting another preset or editing the endpoint clears the dialect option.",
+    "V2 grouping prompt explicitly includes every incomplete/provisional final cue; the application alone carries forward a final group. JSON instructions and V1 prompt are preserved.",
+    "Existing settings-check diagnostic details no longer override an Ambiguous outcome with Failed: unknown remains Unverified/result_unknown while retaining safe message/status/request ID. Rejected HTTP outcomes remain Failed."
+  ],
+  "checks": [
+    {
+      "command": "cargo test -j 1 -p linewise-providers --features http --test http_contract --test http_seam_contract -- --test-threads=1",
+      "result": "passed",
+      "counts": {
+        "http_contract": 15,
+        "http_seam_contract": 1
+      }
+    },
+    {
+      "command": "cargo test -j 1 -p linewise-providers --features http --test availability_contract -- --test-threads=1",
+      "result": "passed_after_existing_outcome_classification_fix",
+      "count": 9
+    },
+    {
+      "command": "cargo clippy -j 1 -p linewise-providers --features http --lib --test http_contract --test http_seam_contract --test availability_contract -- -D warnings",
+      "result": "passed"
+    },
+    {
+      "command": "flutter test --no-pub test/settings_initialization_test.dart test/service_model_picker_test.dart",
+      "result": "21 passed; four new dynamic-Map fixtures failed before fixture correction"
+    },
+    {
+      "command": "flutter test --no-pub test/settings_initialization_test.dart --plain-name \"chat request options survive settings save\"",
+      "result": "passed_after_fixture_correction",
+      "count": 4
+    },
+    {
+      "command": "dart analyze lib/src/pages/settings_page.dart test/settings_initialization_test.dart",
+      "result": "No issues found"
+    },
+    {
+      "command": "git diff --check (owned files)",
+      "result": "passed"
+    }
+  ],
+  "initial_failures_retained": [
+    "Availability timeout returned Failed/provider_rejected because safe diagnostics were processed before Ambiguous. Fixed without changing dispatch or retry semantics.",
+    "New Dart test fixtures initially inferred Map<String,String>/List<Map<String,String>> and rejected request option/int fields. Fixtures corrected to dynamic maps."
+  ],
+  "limits": [
+    "No real vendor/key/model requests. No changes to running integration GUI, configuration, data or binaries.",
+    "No packaging, installation or live speed measurement.",
+    "Already sent/unknown requests are not rewritten; active-run continuation and explicit service replacement retain existing app policy.",
+    "Only seven ChatProfile literals across six test files were migrated; app/bootstrap production pipeline not changed by this module."
+  ]
+}

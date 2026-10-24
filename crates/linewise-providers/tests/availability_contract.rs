@@ -34,6 +34,7 @@ fn chat(endpoint: String, timeout_ms: u64) -> AvailabilityTarget {
         model: "configured-model".into(),
         credential_ref: "version-1".into(),
         timeout_ms,
+        request_options: None,
     })
 }
 fn request(socket: &mut TcpStream) -> Vec<u8> {
@@ -112,6 +113,7 @@ fn bad_key_and_bad_model_preserve_redacted_vendor_reason_and_request_id() {
         let outcome = block_on(check(chat(endpoint, 2000), secrets()));
         server.join().unwrap();
         assert_eq!(outcome.status, ServiceCheckStatus::Failed);
+        assert_eq!(outcome.code, "service_check.provider_rejected");
         assert_eq!(outcome.http_status, Some(status));
         assert_eq!(outcome.provider_code.as_deref(), Some(code));
         assert_eq!(
@@ -127,8 +129,13 @@ fn timeout_returns_unknown_without_retry_and_joins_the_http_check_worker() {
     let (endpoint, server) = http(200, json!({}), Duration::from_millis(350));
     let started = Instant::now();
     let outcome = block_on(check(chat(endpoint, 80), secrets()));
-    assert_eq!(outcome.status, ServiceCheckStatus::Unverified);
+    assert_eq!(
+        outcome.status,
+        ServiceCheckStatus::Unverified,
+        "{outcome:?}"
+    );
     assert_eq!(outcome.code, "service_check.result_unknown");
+    assert_eq!(outcome.message, "等待文字服务响应超时；请求结果未知。");
     assert!(started.elapsed() < Duration::from_secs(2));
     server.join().unwrap();
 }
@@ -319,4 +326,35 @@ fn doubao_no_transcript_final_is_unverified_not_bad_configuration() {
     assert_eq!(outcome.code, "asr.no_transcript");
     assert_eq!(outcome.request_id.as_deref(), Some("no-transcript-check"));
     assert!(!serde_json::to_string(&outcome).unwrap().contains(KEY));
+}
+
+#[test]
+fn explicit_chat_check_uses_the_same_deepseek_thinking_option_as_production() {
+    for mode in [None, Some("disabled"), Some("enabled")] {
+        let (endpoint, server) = http(
+            200,
+            json!({"choices":[{"finish_reason":"stop","message":{"content":"{\"ok\":true}"}}]}),
+            Duration::ZERO,
+        );
+        let AvailabilityTarget::Chat(mut profile) = chat(endpoint, 2000) else {
+            unreachable!()
+        };
+        profile.request_options = mode.map(|mode| {
+            serde_json::from_value(json!({"dialect":"deepseek","thinking":mode})).unwrap()
+        });
+        let outcome = block_on(check(AvailabilityTarget::Chat(profile), secrets()));
+        let wire = server.join().unwrap();
+        let end = wire
+            .windows(4)
+            .position(|part| part == b"\r\n\r\n")
+            .unwrap();
+        let body: Value = serde_json::from_slice(&wire[end + 4..]).unwrap();
+        if let Some(mode) = mode {
+            assert_eq!(body["thinking"], json!({"type":mode}));
+        } else {
+            assert!(body.get("thinking").is_none());
+        }
+        assert!(body.get("extra_body").is_none());
+        assert_eq!(outcome.status, ServiceCheckStatus::Available);
+    }
 }

@@ -102,6 +102,7 @@ fn permanent_http_failure_details_survive_same_uuid_resume_and_database_reopen_w
                     model: "synthetic-model".into(),
                     credential_ref: "synthetic".into(),
                     timeout_ms: 5000,
+                    request_options: None,
                 }],
                 routes: OperationRoutes {
                     group_fragments: Some("fixture".into()),

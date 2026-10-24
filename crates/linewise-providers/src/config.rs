@@ -32,7 +32,24 @@ pub struct ChatProfile {
     pub model: String,
     pub credential_ref: String,
     pub timeout_ms: u64,
+    /// Explicit wire dialect; absent preserves the historical request and identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_options: Option<ChatRequestOptions>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "dialect", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ChatRequestOptions {
+    Deepseek { thinking: DeepSeekThinking },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeepSeekThinking {
+    Disabled,
+    Enabled,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OperationRoutes {

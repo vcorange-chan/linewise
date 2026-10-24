@@ -19,6 +19,8 @@ class _Profile {
     String endpoint = '',
     String model = '',
     String key = '',
+    this.requestOptions,
+    this.timeoutMs = 120000,
   }) : endpoint = TextEditingController(text: endpoint),
        model = TextEditingController(text: model),
        key = TextEditingController(text: key),
@@ -29,6 +31,8 @@ class _Profile {
   }
   final String id;
   final String credential;
+  Map<String, dynamic>? requestOptions;
+  final int timeoutMs;
   final TextEditingController endpoint;
   final TextEditingController model;
   final TextEditingController key;
@@ -201,6 +205,10 @@ class _SettingsPageState extends State<SettingsPage> {
           value['credential_ref'] as String,
           endpoint: value['endpoint'] as String,
           model: value['model'] as String,
+          requestOptions: value['request_options'] is Map
+              ? Map<String, dynamic>.from(value['request_options'] as Map)
+              : null,
+          timeoutMs: value['timeout_ms'] as int? ?? 120000,
         ),
       );
     }
@@ -287,7 +295,9 @@ class _SettingsPageState extends State<SettingsPage> {
               'endpoint': profile.endpoint.text.trim(),
               'model': profile.model.text.trim(),
               'credential_ref': profile.credential,
-              'timeout_ms': 120000,
+              'timeout_ms': profile.timeoutMs,
+              if (profile.requestOptions != null)
+                'request_options': profile.requestOptions,
             },
         ],
         'routes': _routes,
@@ -1063,6 +1073,12 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? null
                           : (id) => setState(() {
                               profile.customEndpoint = id == '__custom__';
+                              profile.requestOptions = id == 'deepseek'
+                                  ? {
+                                      'dialect': 'deepseek',
+                                      'thinking': 'disabled',
+                                    }
+                                  : null;
                               if (!profile.customEndpoint) {
                                 final preset = _servicePresets.firstWhere(
                                   (preset) => preset['id'] == id,
@@ -1103,12 +1119,32 @@ class _SettingsPageState extends State<SettingsPage> {
                     enabled: !_savingSettings,
                     onChanged: (_) => setState(() {
                       profile.customEndpoint = true;
+                      profile.requestOptions = null;
                     }),
                     decoration: const InputDecoration(
                       labelText: '服务地址',
                       helperText: '选服务商后自动填写；自定义服务填完整接口地址。',
                     ),
                   ),
+                  if (_presetFor(profile)?['id'] == 'deepseek' ||
+                      profile.requestOptions?['dialect'] == 'deepseek')
+                    SwitchListTile(
+                      key: ValueKey('service-fast-response-${profile.id}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('关闭深度思考／快速响应'),
+                      subtitle: const Text(
+                        '仅用于 DeepSeek；保存后对新任务生效，已发送的请求保持原设置。',
+                      ),
+                      value: profile.requestOptions?['thinking'] == 'disabled',
+                      onChanged: !available
+                          ? null
+                          : (value) => setState(() {
+                              profile.requestOptions = {
+                                'dialect': 'deepseek',
+                                'thinking': value ? 'disabled' : 'enabled',
+                              };
+                            }),
+                    ),
                   TextField(
                     key: ValueKey('service-model-${profile.id}'),
                     controller: profile.model,
