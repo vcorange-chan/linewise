@@ -184,6 +184,7 @@ pub(super) fn purge_in_transaction(
         )
         .map_err(io)?;
     }
+    super::text_failure_resolution::purge_parent(tx, key)?;
     // Remove only this terminal command's presentation/body/result/diagnostic
     // records. Course, learning, human decisions and shared caches are separate.
     for table in [

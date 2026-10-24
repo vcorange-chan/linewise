@@ -318,3 +318,184 @@ fn cold_reopen_retains_control_receipt_and_original_payload() {
         first
     );
 }
+
+#[test]
+fn authoritative_batch_binding_inherits_legacy_zero_but_does_not_lock_the_next_batch() {
+    let f = fixture();
+    let first = resolve(
+        &f,
+        &request(&f.job, 200, TextFailureAction::RetryOnce {}),
+        "text-A",
+    )
+    .unwrap();
+    f.stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), first.job.generation, 0)
+        .unwrap();
+    let failed_zero = fail(&f.stores, &f.lease, &first.job, "batch-zero-failed");
+    let scope = f
+        .stores
+        .queue
+        .text_failure_batch(&id(1), failed_zero.generation)
+        .unwrap();
+    assert_eq!(scope, Some(0));
+    let history = f.stores.queue.text_failure_resolutions(&id(1)).unwrap();
+    assert!(!capabilities_for_batch(&failed_zero, &history, scope).can_retry_once);
+    let kept_zero = resolve(
+        &f,
+        &request(&failed_zero, 201, TextFailureAction::KeepOriginal {}),
+        "text-A",
+    )
+    .unwrap();
+    assert_eq!(kept_zero.record.batch_index, Some(0));
+    f.stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), kept_zero.job.generation, 0)
+        .unwrap();
+    f.stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), kept_zero.job.generation, 1)
+        .unwrap();
+    assert!(f
+        .stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), kept_zero.job.generation, 0)
+        .is_err());
+    let failed_one = fail(
+        &f.stores,
+        &f.lease,
+        &kept_zero.job,
+        "batch-one-first-failure",
+    );
+    let history = f.stores.queue.text_failure_resolutions(&id(1)).unwrap();
+    let caps = capabilities_for_batch(&failed_one, &history, Some(1));
+    assert!(caps.can_retry_once);
+    assert!(!caps.can_keep_original);
+    let retried_one = resolve(
+        &f,
+        &request(&failed_one, 202, TextFailureAction::RetryOnce {}),
+        "text-A",
+    )
+    .unwrap();
+    assert_eq!(retried_one.record.batch_index, Some(1));
+    f.stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), retried_one.job.generation, 1)
+        .unwrap();
+    let second_one = fail(
+        &f.stores,
+        &f.lease,
+        &retried_one.job,
+        "batch-one-second-failure",
+    );
+    assert!(resolve(
+        &f,
+        &request(&second_one, 203, TextFailureAction::RetryOnce {}),
+        "text-A"
+    )
+    .is_err());
+    assert!(resolve(
+        &f,
+        &request(&second_one, 204, TextFailureAction::KeepOriginal {}),
+        "text-A"
+    )
+    .is_ok());
+}
+#[test]
+fn batch_scope_is_owned_and_control_metadata_is_purged_with_parent() {
+    let f = fixture();
+    assert!(f
+        .stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), f.job.generation, 0)
+        .is_err());
+    let r = resolve(
+        &f,
+        &request(&f.job, 200, TextFailureAction::RetryOnce {}),
+        "text-A",
+    )
+    .unwrap();
+    assert!(f
+        .stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), r.job.generation + 1, 0)
+        .is_err());
+    f.stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), r.job.generation, 0)
+        .unwrap();
+    let db = rusqlite::Connection::open(&f.path).unwrap();
+    let before: i64 = db
+        .query_row("SELECT count(*) FROM idempotency_keys", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(before, 2);
+    let cancelled = f.stores.queue.cancel(&id(1), r.job.revision).unwrap();
+    assert!(f
+        .stores
+        .queue
+        .bind_text_failure_batch(&f.lease, &id(1), cancelled.generation, 1)
+        .is_err());
+    let stopped = f
+        .stores
+        .queue
+        .settle_cancel(&f.lease, &id(1), cancelled.generation, cancelled.revision)
+        .unwrap();
+    f.stores.queue.purge(&id(1), stopped.revision).unwrap();
+    let after: i64 = db
+        .query_row("SELECT count(*) FROM idempotency_keys", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(after, 0);
+    assert!(f
+        .stores
+        .queue
+        .text_failure_batch(&id(1), r.job.generation)
+        .is_err());
+}
+
+#[test]
+fn explicit_group_source_marker_overrides_translate_high_water_without_resetting_retry() {
+    let f = fixture();
+    let db = rusqlite::Connection::open(&f.path).unwrap();
+    let mut failure = f.job.failure.clone().unwrap();
+    failure.code = "semantic_grouping.dispatch_ambiguous".into();
+    db.execute(
+        "UPDATE processing_jobs SET stage='translate',failure=?2 WHERE request_id=?1",
+        rusqlite::params![id(1), serde_json::to_vec(&failure).unwrap()],
+    )
+    .unwrap();
+    let high = f.stores.queue.get(&id(1)).unwrap().unwrap();
+    assert_eq!(high.stage, Some(Stage::Translate));
+    assert_eq!(effective_failure_stage(&high), Some(Stage::Segment));
+    let first = resolve(
+        &f,
+        &request(&high, 200, TextFailureAction::RetryOnce {}),
+        "text-A",
+    )
+    .unwrap();
+    assert_eq!(first.record.stage, Stage::Segment);
+    let failed = fail(&f.stores, &f.lease, &first.job, "next-window-failed");
+    let mut failure = failed.failure.clone().unwrap();
+    failure.code = "semantic_grouping.dispatch_ambiguous".into();
+    db.execute(
+        "UPDATE processing_jobs SET stage='translate',failure=?2 WHERE request_id=?1",
+        rusqlite::params![id(1), serde_json::to_vec(&failure).unwrap()],
+    )
+    .unwrap();
+    let next = f.stores.queue.get(&id(1)).unwrap().unwrap();
+    assert!(resolve(
+        &f,
+        &request(&next, 201, TextFailureAction::RetryOnce {}),
+        "text-A"
+    )
+    .is_err());
+    assert!(resolve(
+        &f,
+        &request(&next, 202, TextFailureAction::KeepOriginal {}),
+        "text-A"
+    )
+    .is_ok());
+}

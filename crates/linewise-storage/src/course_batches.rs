@@ -340,12 +340,20 @@ pub(super) fn assert_parent_scope(
         serde_json::from_slice(&command).map_err(corrupt)?;
     let state: TaskLifecycle =
         serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+    let same_identity = command.service_identity == processing_identity;
+    let explicitly_recorded = processing_identity
+        == format!(
+            "{}:{}",
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+            command.service_identity
+        )
+        && super::text_failure_resolution::authorizes_recorded_batches(connection, &command)?;
     if current_generation != generation
         || owner.as_deref() != Some(worker.owner_id.as_str())
         || term != Some(worker.term)
         || cancelled
         || !matches!(state, TaskLifecycle::Active | TaskLifecycle::Restoring)
-        || command.service_identity != processing_identity
+        || !(same_identity || explicitly_recorded)
     {
         return Err(conflict("course batch parent scope changed or stopped"));
     }

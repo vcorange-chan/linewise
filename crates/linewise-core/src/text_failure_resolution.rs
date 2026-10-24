@@ -58,6 +58,8 @@ pub struct TextFailureResolutionRecord {
     pub request: TextFailureResolutionRequest,
     pub ordinal: u64,
     pub stage: Stage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_index: Option<u64>,
     pub failure_chain_task_id: String,
     pub parent_payload_hash: String,
     pub parent_service_identity: String,
@@ -91,11 +93,45 @@ pub fn capabilities(
     job: &ProcessingJob,
     history: &[TextFailureResolutionRecord],
 ) -> TextFailureCapabilities {
+    capabilities_for_batch(job, history, None)
+}
+/// Group failures carry an explicit source marker, since the legacy queue
+/// stage is a high-water display value and may still say Translate.
+pub fn effective_failure_stage(job: &ProcessingJob) -> Option<Stage> {
+    if job
+        .failure
+        .as_ref()
+        .is_some_and(|failure| failure.code.starts_with("semantic_grouping."))
+    {
+        Some(Stage::Segment)
+    } else {
+        job.stage
+    }
+}
+fn semantic_stage(stage: Option<Stage>) -> Option<Stage> {
+    match stage {
+        Some(Stage::Refill | Stage::Resegment) => Some(Stage::Segment),
+        other => other,
+    }
+}
+pub fn same_failure_scope(
+    record: &TextFailureResolutionRecord,
+    job: &ProcessingJob,
+    batch_index: Option<u64>,
+) -> bool {
+    semantic_stage(Some(record.stage)) == semantic_stage(effective_failure_stage(job))
+        && record.batch_index.unwrap_or(0) == batch_index.unwrap_or(0)
+}
+pub fn capabilities_for_batch(
+    job: &ProcessingJob,
+    history: &[TextFailureResolutionRecord],
+    batch_index: Option<u64>,
+) -> TextFailureCapabilities {
     let eligible = matches!(
         job.state,
         TaskLifecycle::NeedsManual | TaskLifecycle::AwaitingRetry | TaskLifecycle::Interrupted
     ) && !job.cancel_requested
-        && is_text_stage(job.stage)
+        && is_text_stage(effective_failure_stage(job))
         && job
             .failure
             .as_ref()
@@ -103,7 +139,7 @@ pub fn capabilities(
             .is_some();
     let used = history
         .iter()
-        .any(|r| Some(r.stage) == job.stage && r.retry_used);
+        .any(|r| same_failure_scope(r, job, batch_index) && r.retry_used);
     TextFailureCapabilities {
         failed_task_id: job.failure.as_ref().and_then(|f| f.task_id.clone()),
         can_retry_once: eligible && !used,
@@ -164,4 +200,24 @@ mod tests {
         );
         assert_ne!(a, attempt_task_id("control-A", "failed-task", "registry-B"));
     }
+}
+
+/// Authoritative text input window, written before its model request. This is
+/// a small execution binding, not a display percentage or a second task queue.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextFailureBatchBinding {
+    pub schema_version: u32,
+    pub request_id: String,
+    pub parent_payload_hash: String,
+    pub parent_service_identity: String,
+    pub worker: crate::processing_queue::WorkerLease,
+    pub generation: u64,
+    pub batch_index: u64,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextFailureBatchReceipt {
+    pub kind: String,
+    pub binding: TextFailureBatchBinding,
 }

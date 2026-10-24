@@ -100,13 +100,16 @@ fn evidence(stores: &StoreBundle) -> CourseBatchRawEvidence {
     }
 }
 fn seed(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
+    seed_with_payload(stores, n, b"{}".to_vec())
+}
+fn seed_with_payload(stores: &StoreBundle, n: u64, payload: Vec<u8>) -> CourseBatchAppendMutation {
     let plan = CourseBatchPlan::new(
         content_hash(b"whole-sealed-media"),
         "batch-fixture-provider".into(),
         1_200_000,
     )
     .unwrap();
-    let payload = b"{}".to_vec();
+
     let parent = NewProcessingJob {
         request_id: uuid(n),
         operation: ProcessingOperation::AudioSource,
@@ -430,6 +433,7 @@ fn deleted_course_rejects_old_append_and_old_deletion_replay_preserves_explicit_
     assert!(s.materials.append_course_batch(&a).is_err());
     // The provider original is shared and still durable after local course deletion.
     let mut b = a.clone();
+
     let payload = b"{}".to_vec();
     let command = NewProcessingJob {
         request_id: uuid(9108),
@@ -1264,4 +1268,112 @@ fn prepared_publish_rejects_mismatched_text_audio_or_changed_timeline_without_wr
             .unwrap(),
         Some(m.expected_media)
     );
+}
+
+#[test]
+fn recorded_plan_requires_frozen_recipe_or_exact_explicit_decision_and_keeps_owner_fences() {
+    use linewise_core::{
+        processing_queue::{FailureKind, JobFailure},
+        text_failure_resolution::*,
+        Stage,
+    };
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let mut m = seed(&s, 9901);
+    let original = s.queue.get(&m.parent_request_id).unwrap().unwrap();
+    m.plan.processing_identity = format!(
+        "{TEXT_FAILURE_RECIPE}:{}",
+        original.command.service_identity
+    );
+    m.next_material = material(&m.plan, 1);
+    m.new_analyses = analyses(&m.next_material, 0);
+    m.initial_media.as_mut().unwrap().material_id = m.next_material.material_id.clone();
+    assert!(s.materials.append_course_batch(&m).is_err());
+    let task = "original-text-group-failed";
+    s.checkpoints
+        .save(&Checkpoint {
+            task_id: task.into(),
+            request_hash: content_hash(task.as_bytes()),
+            step: DispatchStep::Dispatched,
+            response_hash: None,
+        })
+        .unwrap();
+    let active = s
+        .queue
+        .progress(
+            &m.worker,
+            &m.parent_request_id,
+            m.generation,
+            original.revision,
+            Stage::Segment,
+        )
+        .unwrap();
+    let failed = s
+        .queue
+        .fail(
+            &m.worker,
+            &m.parent_request_id,
+            m.generation,
+            active.revision,
+            &JobFailure {
+                kind: FailureKind::Ambiguous,
+                code: "dispatch_ambiguous".into(),
+                task_id: Some(task.into()),
+                details: None,
+            },
+        )
+        .unwrap();
+    let resolved = s
+        .queue
+        .resolve_text_failure(
+            &m.worker,
+            &TextFailureResolutionRequest {
+                control_request_id: uuid(9999),
+                request_id: m.parent_request_id.clone(),
+                expected_revision: failed.revision,
+                failed_task_id: task.into(),
+                action: TextFailureAction::RetryOnce {},
+                now_ms: 200,
+            },
+            "original-text",
+            "original-text",
+        )
+        .unwrap();
+    assert_eq!(resolved.job.command, original.command);
+    m.generation = resolved.job.generation;
+    assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+    let mut later = next(&m);
+    later.generation -= 1;
+    assert!(s.materials.append_course_batch(&later).is_err());
+    later.generation = m.generation;
+    let current = s.queue.get(&m.parent_request_id).unwrap().unwrap();
+    s.queue
+        .cancel(&m.parent_request_id, current.revision)
+        .unwrap();
+    assert!(s.materials.append_course_batch(&later).is_err());
+}
+
+#[test]
+fn newly_frozen_recorded_recipe_does_not_need_a_failure_decision_to_publish() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let payload=serde_json::to_vec(&serde_json::json!({"version":1,"recorded_text_batch_recipe":linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE})).unwrap();
+    let mut m = seed_with_payload(&s, 9902, payload);
+    m.plan.processing_identity = format!(
+        "{}:{}",
+        linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+        m.plan.processing_identity
+    );
+    m.next_material = material(&m.plan, 1);
+    m.new_analyses = analyses(&m.next_material, 0);
+    m.initial_media.as_mut().unwrap().material_id = m.next_material.material_id.clone();
+    s.queue
+        .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+        .unwrap();
+    assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+    assert!(s
+        .queue
+        .text_failure_resolutions(&m.parent_request_id)
+        .unwrap()
+        .is_empty());
 }

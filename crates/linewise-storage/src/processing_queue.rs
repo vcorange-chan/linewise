@@ -435,6 +435,18 @@ impl SqliteStores {
     }
 }
 impl ProcessingQueueRepo for SqliteStores {
+    fn bind_text_failure_batch(
+        &self,
+        worker: &WorkerLease,
+        key: &str,
+        generation: u64,
+        batch_index: u64,
+    ) -> Result<(), StorageError> {
+        super::text_failure_resolution::bind_batch(self, worker, key, generation, batch_index)
+    }
+    fn text_failure_batch(&self, key: &str, generation: u64) -> Result<Option<u64>, StorageError> {
+        super::text_failure_resolution::batch(self, key, generation)
+    }
     fn resolve_text_failure(
         &self,
         worker: &WorkerLease,

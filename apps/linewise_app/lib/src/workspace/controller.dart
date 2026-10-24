@@ -1129,6 +1129,11 @@ class WorkspaceController extends ChangeNotifier {
     final requestIds = <String>{sourceId};
     void collect(Iterable<PendingWrite> requests) {
       for (final request in requests) {
+        if (request.route == 'queue_resolve_text_failure' &&
+            request.payload['request_id'] == sourceId) {
+          requestIds.add(request.id);
+          continue;
+        }
         if (request.route != 'confirm_sentence_timing' &&
             request.route != 'create_alignment_course') {
           continue;

@@ -52,6 +52,9 @@ class Api implements WorkspaceApi {
   Future<void> configure(Map<String, dynamic> c, Map<String, String> s) async {}
   @override
   Future<dynamic> query(Map<String, dynamic> c) async {
+    if (c.containsKey('queue_delete')) {
+      return {'deleted': true, 'cleanup_pending': 0};
+    }
     if (c.containsKey('queue_snapshot')) {
       return {
         'jobs': [row],
@@ -328,5 +331,20 @@ void main() {
       'foreground-ready',
       'queue_resolve_text_failure',
     ]);
+  });
+  test('deleting parent clears its pending control intent through the existing outbox fence', () async {
+    api.reject = true;
+    await controller.resolveTextFailure(api.row, 'retry_once');
+    final control = (await outbox.pending()).single;
+    api.row = {
+      ...api.row,
+      'state': 'cancelled',
+      'allowed_actions': ['delete'],
+    };
+    await controller.refreshProcessing();
+    await controller.processingAction(api.row, 'delete');
+    expect(await outbox.pending(), isEmpty);
+    expect(await outbox.deletedTaskIds(), containsAll([id(1), control.id]));
+    expect(controller.pending, isEmpty);
   });
 }

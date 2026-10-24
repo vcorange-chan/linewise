@@ -48,6 +48,26 @@ fn history(
     }
     Ok(records)
 }
+/// Only a frozen new recipe or an exact persisted user decision authorizes
+/// the recorded-ASR plan identity; no live setting upgrades an old command.
+pub(super) fn authorizes_recorded_batches(
+    connection: &Connection,
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<bool, StorageError> {
+    let payload: serde_json::Value = serde_json::from_slice(&command.payload).map_err(corrupt)?;
+    if payload["recorded_text_batch_recipe"] == TEXT_FAILURE_RECIPE {
+        return Ok(matches!(
+            command.operation,
+            linewise_core::processing_queue::ProcessingOperation::AudioSource
+                | linewise_core::processing_queue::ProcessingOperation::AudioPcm
+        ));
+    }
+    let job = super::processing_queue::read(connection, &command.request_id)?
+        .ok_or_else(|| conflict("text_failure.job_missing"))?;
+    Ok(history(connection, &job)?
+        .last()
+        .is_some_and(|r| r.request.expected_revision < job.revision && r.retry_used))
+}
 pub(super) fn records(
     stores: &SqliteStores,
     key: &str,
@@ -161,7 +181,7 @@ pub(super) fn resolve(
     {
         return Err(conflict("text_failure.not_waiting"));
     }
-    if !is_text_stage(old.stage)
+    if !is_text_stage(effective_failure_stage(&old))
         || old.failure.as_ref().and_then(|f| f.task_id.as_ref()) != Some(&request.failed_task_id)
     {
         return Err(conflict("text_failure.failed_scope_changed"));
@@ -187,12 +207,12 @@ pub(super) fn resolve(
     {
         return Err(conflict("text_failure.original_text_identity_changed"));
     }
-    let current_stage = old
-        .stage
-        .ok_or_else(|| conflict("text_failure.text_stage_missing"))?;
+    let batch_index = current_batch(&tx, &old)?;
+    let current_stage =
+        effective_failure_stage(&old).ok_or_else(|| conflict("text_failure.text_stage_missing"))?;
     let earlier = records
         .iter()
-        .filter(|r| r.stage == current_stage)
+        .filter(|r| same_failure_scope(r, &old, batch_index))
         .collect::<Vec<_>>();
     let already_tried = earlier.iter().any(|r| r.retry_used);
     let effective = records
@@ -235,6 +255,7 @@ pub(super) fn resolve(
         request: request.clone(),
         ordinal: records.len() as u64 + 1,
         stage: current_stage,
+        batch_index,
         failure_chain_task_id: stage_root,
         parent_payload_hash: old.command.payload_hash.clone(),
         parent_service_identity: old.command.service_identity.clone(),
@@ -274,4 +295,110 @@ pub(super) fn resolve(
     .map_err(io)?;
     tx.commit().map_err(io)?;
     Ok(TextFailureResolution { record, job: next })
+}
+
+const BATCH_KIND: &str = "text_failure_batch_scope_v1";
+fn current_batch(
+    connection: &Connection,
+    job: &ProcessingJob,
+) -> Result<Option<u64>, StorageError> {
+    let mut query=connection.prepare("SELECT result FROM idempotency_keys WHERE CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.kind') END=?1 AND CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.binding.request_id') END=?2 AND CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.binding.generation') END=?3").map_err(io)?;
+    let rows = query
+        .query_map(
+            params![BATCH_KIND, job.command.request_id, job.generation],
+            |r| r.get::<_, Vec<u8>>(0),
+        )
+        .map_err(io)?;
+    let mut result = None;
+    for row in rows {
+        let value: TextFailureBatchReceipt =
+            serde_json::from_slice(&row.map_err(io)?).map_err(corrupt)?;
+        let b = value.binding;
+        if b.schema_version != 1
+            || b.parent_payload_hash != job.command.payload_hash
+            || b.parent_service_identity != job.command.service_identity
+            || job.worker.as_ref() != Some(&b.worker)
+            || b.generation != job.generation
+        {
+            return Err(corrupt("text failure batch scope identity changed"));
+        }
+        result = Some(result.map_or(b.batch_index, |old: u64| old.max(b.batch_index)));
+    }
+    Ok(result)
+}
+pub(super) fn batch(
+    stores: &SqliteStores,
+    key: &str,
+    generation: u64,
+) -> Result<Option<u64>, StorageError> {
+    let connection = stores.lock()?;
+    super::job_purge::assert_not_deleted(&connection, key)?;
+    let job = super::processing_queue::read(&connection, key)?
+        .ok_or_else(|| conflict("text_failure.job_missing"))?;
+    if job.generation != generation {
+        return Err(conflict("text_failure.generation_changed"));
+    }
+    current_batch(&connection, &job)
+}
+pub(super) fn bind_batch(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    key: &str,
+    generation: u64,
+    batch_index: u64,
+) -> Result<(), StorageError> {
+    let mut connection = stores.lock()?;
+    let tx = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(io)?;
+    let job = super::processing_queue::read(&tx, key)?
+        .ok_or_else(|| conflict("text_failure.job_missing"))?;
+    super::course_batches::assert_parent_scope(
+        &tx,
+        key,
+        worker,
+        generation,
+        &job.command.service_identity,
+    )?;
+    if !authorizes_recorded_batches(&tx, &job.command)? {
+        return Err(conflict("text_failure.batch_recipe_not_authorized"));
+    }
+    if current_batch(&tx, &job)?.is_some_and(|old| batch_index < old) {
+        return Err(conflict("text_failure.batch_scope_backwards"));
+    }
+    let binding = TextFailureBatchBinding {
+        schema_version: 1,
+        request_id: key.into(),
+        parent_payload_hash: job.command.payload_hash.clone(),
+        parent_service_identity: job.command.service_identity.clone(),
+        worker: worker.clone(),
+        generation,
+        batch_index,
+    };
+    let fingerprint = content_hash(&serde_json::to_vec(&binding).map_err(corrupt)?);
+    let control_key = format!("text-failure-batch-v1:{key}:{generation}:{batch_index}");
+    let old: Option<String> = tx
+        .query_row(
+            "SELECT fingerprint FROM idempotency_keys WHERE key=?1",
+            [&control_key],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    if old.as_ref().is_some_and(|hash| *hash != fingerprint) {
+        return Err(conflict("text_failure.batch_binding_changed"));
+    }
+    let bytes = serde_json::to_vec(&TextFailureBatchReceipt {
+        kind: BATCH_KIND.into(),
+        binding,
+    })
+    .map_err(corrupt)?;
+    tx.execute("INSERT INTO idempotency_keys(key,fingerprint,expires_at,result) VALUES(?1,?2,253402214400000,?3) ON CONFLICT(key) DO NOTHING",params![control_key,fingerprint,bytes]).map_err(io)?;
+    tx.commit().map_err(io)
+}
+/// Both metadata kinds belong to this parent and leave with its queue record.
+pub(super) fn purge_parent(connection: &Connection, key: &str) -> Result<(), StorageError> {
+    connection.execute("DELETE FROM idempotency_keys WHERE CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.kind') END=?1 AND CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.record.request.request_id') END=?2",params![KIND,key]).map_err(io)?;
+    connection.execute("DELETE FROM idempotency_keys WHERE CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.kind') END=?1 AND CASE WHEN json_valid(CAST(result AS TEXT)) THEN json_extract(CAST(result AS TEXT),'$.binding.request_id') END=?2",params![BATCH_KIND,key]).map_err(io)?;
+    Ok(())
 }

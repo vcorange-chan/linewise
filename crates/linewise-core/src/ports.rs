@@ -529,6 +529,23 @@ pub trait NativeStageRepo: Send + Sync {
 /// Durable user-command queue. OS worker exclusion belongs to bootstrap; no
 /// method here grants authority to resend an existing provider task.
 pub trait ProcessingQueueRepo: Send + Sync {
+    /// Exact batch scope, committed before text IO; never derived from progress.
+    fn bind_text_failure_batch(
+        &self,
+        _worker: &crate::processing_queue::WorkerLease,
+        _request_id: &str,
+        _generation: u64,
+        _batch_index: u64,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn text_failure_batch(
+        &self,
+        _request_id: &str,
+        _generation: u64,
+    ) -> Result<Option<u64>, StorageError> {
+        Ok(None)
+    }
     /// Explicit control UUID receipt and queue resume commit atomically.
     fn resolve_text_failure(
         &self,
