@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-24",
+  "scope": "Preserve terminal stage observations under SQLite connection contention",
+  "checks": [
+    {
+      "passed": 4,
+      "command": "cargo test -p linewise-storage --lib stage_progress --offline"
+    },
+    {
+      "passed": 5,
+      "command": "cargo test -p linewise-storage --test stage_progress --offline"
+    },
+    {
+      "exit_code": 0,
+      "command": "cargo clippy -p linewise-storage --lib --test stage_progress --offline -- -D warnings"
+    }
+  ],
+  "change": "Completed, Failed and Stopped use the existing serialized connection lock; frequent Running, Waiting and WaitingForProvider observations retain nonblocking try_lock.",
+  "callsite_audit": "record_stage_progress has one storage delegate and no callback from a storage transaction. Media terminal reporting follows publish_prepared_course return; batch terminal reporting follows append_course_batch return. No same-thread terminal callback while holding this SQLite mutex was found.",
+  "evidence": "Three terminal-state writer tests hold the connection mutex, observe the writer pending via channels, release the mutex and assert successful durable final state. A fourth test calls frequent observations while holding the mutex and asserts immediate Busy. Channel deadlines bound test synchronization; no sleep, runtime retry or queue was added.",
+  "limits": [
+    "Persistence errors remain in the existing diagnostic side channel, preserving business success.",
+    "No schema, queue, model, provider request or packaging change in this batch."
+  ]
+}

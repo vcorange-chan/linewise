@@ -1,7 +1,7 @@
 //! Durable display observations, separate from immutable jobs and checkpoints.
 use super::*;
 use linewise_core::{
-    course_batches::{MeasuredStageProgress, StageProgressView},
+    course_batches::{MeasuredStageProgress, StageActivity, StageProgressView},
     processing_queue::WorkerLease,
     TaskLifecycle,
 };
@@ -53,13 +53,20 @@ pub(super) fn record(
     generation: u64,
     measurement: &MeasuredStageProgress,
 ) -> Result<(), StorageError> {
-    // Upload callbacks must never wait for another App operation to release
-    // this connection. A missed display observation is diagnostic, not a job
-    // failure; the sink records the separate persistence-failure count.
-    let mut connection = stores
-        .connection
-        .try_lock()
-        .map_err(|_| StorageError::Io("progress storage is busy".into()))?;
+    // Frequent observations may be dropped rather than stall audio upload.
+    // Terminal observations follow completed business transactions and must
+    // survive short connection contention; failures remain diagnostic only.
+    let mut connection = if matches!(
+        measurement.status,
+        StageActivity::Completed | StageActivity::Failed | StageActivity::Stopped
+    ) {
+        stores.lock()?
+    } else {
+        stores
+            .connection
+            .try_lock()
+            .map_err(|_| StorageError::Io("progress storage is busy".into()))?
+    };
     let tx = connection
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
         .map_err(io)?;
@@ -114,5 +121,107 @@ pub(super) fn get(
             serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?,
         )),
         None => Ok(Vec::new()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use linewise_core::course_batches::{CourseBatchStage, ProgressBasis, ProgressUnit};
+    use std::{sync::mpsc, thread, time::Duration};
+
+    fn stores() -> SqliteStores {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.execute_batch(
+            "CREATE TABLE processing_jobs(request_id TEXT PRIMARY KEY,generation INTEGER,owner_id TEXT,owner_term INTEGER,state TEXT,cancel_requested INTEGER);
+             CREATE TABLE processing_job_metadata(request_id TEXT PRIMARY KEY,progress_json TEXT);
+             INSERT INTO processing_jobs VALUES('job',1,'owner',1,'active',0);",
+        ).unwrap();
+        SqliteStores {
+            connection: Mutex::new(connection),
+            input_root: std::env::temp_dir(),
+        }
+    }
+    fn owner() -> WorkerLease {
+        WorkerLease {
+            owner_id: "owner".into(),
+            term: 1,
+        }
+    }
+    fn measurement(status: StageActivity) -> MeasuredStageProgress {
+        MeasuredStageProgress {
+            stage: CourseBatchStage::Media,
+            status,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: u64::from(status == StageActivity::Completed),
+            total: Some(1),
+            batch: None,
+        }
+    }
+    fn terminal_survives_contention(status: StageActivity) {
+        let stores = stores();
+        record(
+            &stores,
+            &owner(),
+            "job",
+            1,
+            &measurement(StageActivity::Running),
+        )
+        .unwrap();
+        let held = stores.connection.lock().unwrap();
+        thread::scope(|scope| {
+            let (started_tx, started_rx) = mpsc::channel();
+            let (done_tx, done_rx) = mpsc::channel();
+            let stores = &stores;
+            let writer = scope.spawn(move || {
+                started_tx.send(()).unwrap();
+                done_tx
+                    .send(record(stores, &owner(), "job", 1, &measurement(status)))
+                    .unwrap();
+            });
+            started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+            // A channel deadline observes the lock protocol, not an audio timing
+            // target. The old try_lock implementation returns Busy here.
+            assert!(matches!(
+                done_rx.recv_timeout(Duration::from_millis(100)),
+                Err(mpsc::RecvTimeoutError::Timeout)
+            ));
+            drop(held);
+            done_rx
+                .recv_timeout(Duration::from_secs(2))
+                .unwrap()
+                .unwrap();
+            writer.join().unwrap();
+        });
+        let rows = get(&stores.connection.lock().unwrap(), "job").unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].measurement, measurement(status));
+    }
+    #[test]
+    fn completed_waits_for_short_connection_contention_and_is_persisted() {
+        terminal_survives_contention(StageActivity::Completed);
+    }
+    #[test]
+    fn failed_waits_for_short_connection_contention_and_is_persisted() {
+        terminal_survives_contention(StageActivity::Failed);
+    }
+    #[test]
+    fn stopped_waits_for_short_connection_contention_and_is_persisted() {
+        terminal_survives_contention(StageActivity::Stopped);
+    }
+    #[test]
+    fn frequent_observations_return_busy_without_waiting_for_held_connection() {
+        let stores = stores();
+        let _held = stores.connection.lock().unwrap();
+        for status in [
+            StageActivity::Running,
+            StageActivity::WaitingForProvider,
+            StageActivity::Waiting,
+        ] {
+            assert!(
+                matches!(record(&stores, &owner(), "job", 1, &measurement(status)), Err(StorageError::Io(message)) if message == "progress storage is busy")
+            );
+        }
     }
 }
