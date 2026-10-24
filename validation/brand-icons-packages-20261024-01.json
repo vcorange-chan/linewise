@@ -1,0 +1,87 @@
+{
+  "date": "2026-10-24",
+  "recorded_utc": "2026-10-24T12:51:10.550391+00:00",
+  "scope": "Brand logo applied and both fixed-source packages updated; no installation/uninstallation performed in this batch",
+  "source_commit": "0a8fbd3646fdac09fb3fd387aeaf845564043856",
+  "source_validation": "validation/brand-icons-source-20261024-01.json",
+  "artifacts": [
+    {
+      "name": "Linewise-geek-windows-x64-0a8fbd36.zip",
+      "bytes": 594324880,
+      "sha256": "63d7b9a9f58f57ec6dfa05f916ec32b3f3115a846c388c3f4278fe3ab24ce7df"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-0a8fbd36-setup.exe",
+      "bytes": 560817164,
+      "sha256": "071510c15f0318e59fea170b7893a34065533ef1372ec2d57e29c4f1ac7d4763"
+    },
+    {
+      "name": "Linewise-geek-android-0a8fbd36.apk",
+      "bytes": 139617782,
+      "sha256": "a5f2c74f092a73f255c1d7d26357a56cf650028a4fcc8c12c8d847b0393dac18"
+    }
+  ],
+  "checks": {
+    "windows_normal_build_exit": 0,
+    "windows_build_seconds": 222.9277633,
+    "windows_installer_compile_exit": 0,
+    "windows_actual_zip_files": 70,
+    "windows_actual_native_components": 15,
+    "windows_app_and_setup_actual_icon_groups_match_brand": true,
+    "windows_icon_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      128,
+      256
+    ],
+    "setup_uninstall_same_icon": "SetupIconFile points at canonical brand ICO; compiler succeeds; Inno Setup documented Setup/Uninstall contract",
+    "inno_reference": "https://jrsoftware.org/ishelp/topic_setup_setupiconfile.htm",
+    "uninstall_programs_list_and_both_shortcuts": "App EXE icon explicitly selected",
+    "android_normal_build_exit": 0,
+    "android_build_seconds": 125.1230094,
+    "android_compiled_label": "Linewise",
+    "android_legacy_densities": [
+      "mdpi",
+      "hdpi",
+      "xhdpi",
+      "xxhdpi",
+      "xxxhdpi"
+    ],
+    "android_adaptive_v26_and_monochrome_v33_bindings": "compiled XML resource IDs resolve to exact brand PNG decoded pixels",
+    "android_signature_valid": true,
+    "android_signature_unchanged": true,
+    "android_zipalign_16k": "passed",
+    "both_actual_packages_contain_shared_shell_logo": true,
+    "existing_ui_small_screen_cases_passed": 24,
+    "targeted_dart_analyze": "no issues"
+  },
+  "canonical_icon_sha256": "65b21a95767a853f2abee9c3562d991610aea6186e19fc805144bf7d9074b612",
+  "native_reuse": {
+    "windows_ffi_matches_previous": true,
+    "windows_ffi_sha256": "099d26f54f758db2d62759d2237867ce95f51080105b0a8959d75d9afc7e5dd1",
+    "android_unchanged_native_so_count": 16,
+    "business_logic_changed": false,
+    "scope": "libapp UI AOT intentionally differs, native business/engine libraries byte-identical to prior verified f34 package",
+    "initial_probe_correction": "Native runtime manifest intentionally excludes core FFI entry; corrected verification reads actual ZIP bytes, not a nonexistent manifest key."
+  },
+  "preserved": [
+    "prior release/candidate installers",
+    "Windows AppId",
+    "Android applicationId/signing",
+    "internal executable name",
+    "application data paths",
+    "user data"
+  ],
+  "published_to_github": false,
+  "real_provider_requests": 0,
+  "model_runs": 0,
+  "limits": [
+    "Actual uninstall workflow not executed against user installation; icon follows verified shared SetupIconFile and EXE references",
+    "This batch verifies resources and affected UI/layout; it does not repeat course/recording business acceptance",
+    "Android signing remains the existing debug certificate"
+  ],
+  "private_evidence_directory": "target/brand-package-check-0a8fbd36"
+}

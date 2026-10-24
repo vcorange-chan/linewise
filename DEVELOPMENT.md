@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 品牌图标版0a8fbd36两端安装包已更新并验包。** Windows标准应用编译49秒、ZIP/setup全程223秒，实际EXE/安装器7尺寸图标逐资源字节匹配brand ICO；SetupIconFile对Setup/Uninstall共用，应用/卸载快捷方式及卸载列表明确引用应用图标。Android标准双ABI包125秒，实际五密度PNG/三层adaptive像素匹配、编译v26/v33资源绑定正确、显示名Linewise、签名连续及zipalign16KiB通过；两包Flutter壳Logo已在实际archive内。24项既有UI/小屏及定向分析通过，Windows FFI和Android16份非UI原生库与f34逐字节不变，不重跑业务/模型。已生成独立SHA256SUMS；新包未安装/卸载或发布到GitHub，旧包/包ID/AppId/资料路径保留。见validation/brand-icons-packages-20261024-01.json；文件Linewise-geek-*-0a8fbd36，原f34为业务验收基线。
+
 - **2026-10-24 用户品牌图标接入：源码与24项界面/小屏检查通过，准备固定源码更新两端包。** 用户OMP/brand已完整纳入仓库brand统一来源；Windows runner、安装/卸载与快捷方式共用同一ICO；Android五密度legacy、自适应及单色主题图层；共用壳品牌标记和可见名称Linewise同步。包名/AppId/内部文件名/资料目录/签名保持，以保覆盖更新。12项资源同步检查、PowerShell安装脚本语法及格式/diff通过，安装器和实际包资源尚待构建核对，不以源码图标代替成品证明。见validation/brand-icons-source-20261024-01.json。
 
 - **2026-10-24 本轮f34f56f6候选交付收尾完成：代码/定向自动验收、两端正常包及实际启动通过。** Windows setup/ZIP实际69文件/15原生组件与固定源码正常Release一致，包内FFI及同源码Headless制课、阶段末态、正文/静音WAV/译文和同UUID/冷重开零新增调用通过。实际Windows正式主入口由Explorer准确候选路径打开，备份真实库检查ok，两课/设置可读，旧活动任务转中断不重发，默认直接学习，滑条句中定位与选句联动、非编辑Space启动、编辑/中文IME空格豁免、正常关闭已观察；Codex环境启动失败及启动器误选旧安装路径不计通过，记录保留。Android双ABI/16KiB/组件/既定Debug证书验包、指定平板保数据覆盖更新与标准冷启动首帧通过。终态try_lock丢写已由f34修复并9项定向回归；c131983仅新增实际包协议测试，无需重打包。保持发布版/旧63候选、用户资料；本批0真厂商/模型请求、未新发GitHub Release。人工真实长课首批追加/停止关闭/新音轨听感另列，不冒签。见validation/client-candidate-f34f56f6-20261024-01.json、validation/tasks/CURRENT-GOAL-20261024.md及两份新review收条。交付目录target/geek-release，含本版本独立SHA256SUMS；下一步是用户实际使用确认，非继续扩功能。
