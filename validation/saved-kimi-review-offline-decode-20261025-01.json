@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Actual saved Kimi review response, offline representation decoding only",
+  "source_change": "Developer example probe_text_batch only; no production code changed",
+  "offline_cli": "probe_text_batch --decode-saved PRIVATE_RAW --operation review_batch",
+  "isolation": {
+    "branch_before_send_setup": true,
+    "no_config_or_request_file_required": true,
+    "send_arguments_rejected_in_offline_mode": true,
+    "no_output_reservation": true,
+    "registry": "Empty ProviderConfig with a resolver that panics if credential resolution is attempted",
+    "network_or_send_calls": 0,
+    "credential_reads": 0,
+    "no_plaintext_body_output": true,
+    "unknown_json_keys": "Counted, never printed; only known protocol keys are listed",
+    "no_real_database_writes": true,
+    "no_settings_writes": true,
+    "no_gui_or_model_actions": true
+  },
+  "extraction": {
+    "source_database": "D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-batched-real-20261025-04/linewise.sqlite",
+    "source_rowid": 16,
+    "sqlite_mode": "mode=ro; PRAGMA query_only=ON",
+    "raw_bytes": 67292,
+    "raw_sha256": "63ddb320d5b47424a2fcc0cf5850409b77607b53cf63a3fbc6b4e4c4dbb990c5",
+    "storage_hash_matches": true,
+    "export_hash_matches": true,
+    "source_row_unchanged_during_export": true,
+    "private_export": "C:/Users/1/Documents/OMP/working/astro-joint-probe-20261025-01/kimi-review-saved-body.json",
+    "raw_or_original_text_in_git": false,
+    "finish_reason": "stop"
+  },
+  "one_offline_execution": {
+    "business_adoption_checked": false,
+    "corrections_count": 7,
+    "credential_reads": 0,
+    "decoded_bytes": 3034,
+    "decoded_sha256": "1edb036d777ad1a78c9467bf20485e6eff71b95794cede67e14a0af9f8ba95a8",
+    "json_keys": [
+      "corrections",
+      "schema_version"
+    ],
+    "json_valid": true,
+    "mode": "decode_saved",
+    "raw_bytes": 67292,
+    "raw_hash_unchanged": true,
+    "raw_sha256": "63ddb320d5b47424a2fcc0cf5850409b77607b53cf63a3fbc6b4e4c4dbb990c5",
+    "send_calls": 0,
+    "unknown_key_count": 0
+  },
+  "post_execution_verification": {
+    "source_row_unchanged_after_offline_decode": true,
+    "stored_exported_before_after_sha256": "63ddb320d5b47424a2fcc0cf5850409b77607b53cf63a3fbc6b4e4c4dbb990c5",
+    "offline_send_calls": 0,
+    "offline_credential_reads": 0,
+    "json_valid": true,
+    "corrections_count": 7,
+    "business_adoption_checked": false
+  },
+  "interpretation": "The real saved response can now be decoded and parsed as JSON after removing its exact outer single json fence. Seven corrections are present. No semantic correctness, script evidence, request-scope ownership, user-edit CAS, adoption or course mutation was tested or performed.",
+  "checks": [
+    {
+      "command": "cargo test -p linewise-providers --features http --example probe_text_batch",
+      "passed": 5,
+      "failed": 0,
+      "new_tests": [
+        "offline decoder cannot resolve credentials and hides body/unknown keys",
+        "offline mode rejects any send arguments before opening files"
+      ],
+      "retained_tests": "Three existing ownership/fixed-groups/one-attempt reservation tests pass"
+    },
+    {
+      "command": "cargo build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "probe_text_batch --decode-saved [private exported row16] --operation review_batch",
+      "executions": 1,
+      "exit_code": 0,
+      "send_calls": 0
+    }
+  ],
+  "preservation": "Source row BLOB SHA256, stored hash, exported file hash before and after offline decoding are identical. Only private export/metadata files and this developer tool/summary were written. No original body or reasoning text is copied to Git."
+}

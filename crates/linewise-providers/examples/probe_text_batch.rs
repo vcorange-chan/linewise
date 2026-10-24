@@ -1,6 +1,7 @@
 //! Developer-only, ONE real joint request. Root supplies credentials in the
 //! environment. Existing --output (even empty after an unknown send) refuses reuse.
 //! Usage (--features http): --request JSON --config JSON --output NEW_RAW_FILE.
+//! Offline: --decode-saved RAW --operation review_batch (no config, secret or send).
 //! `valid` means envelope/schema/complete cue ownership/fixed groups, not semantic
 //! translation quality, script evidence acceptance, media adoption or GUI success.
 #[cfg(not(feature = "http"))]
@@ -22,12 +23,59 @@ mod probe {
         MAX_INPUT_BYTES,
     };
     use linewise_providers::{
-        config::{EnvSecrets, ProviderConfig},
+        config::{EnvSecrets, Operation, ProviderConfig, Secret, SecretResolver},
         http::HttpRegistry,
         transport::RawProvider,
+        ProviderError,
     };
     use serde_json::{json, Value};
-    use std::{fs, io::Write, path::PathBuf, sync::Arc, time::Instant};
+    use std::{ffi::OsString, fs, io::Write, path::PathBuf, sync::Arc, time::Instant};
+
+    struct NoCredentials;
+    impl SecretResolver for NoCredentials {
+        fn resolve(&self, _: &str) -> Result<Secret, ProviderError> {
+            panic!("offline decoding must never read credentials");
+        }
+    }
+    fn saved_summary(raw: &[u8], operation: &str) -> Result<Value, &'static str> {
+        let operation = Operation::parse(operation).map_err(|_| "offline_operation_invalid")?;
+        if !operation.is_text_batch() && operation != Operation::ReviewBatch {
+            return Err("offline_operation_must_be_versioned_batch");
+        }
+        let provider = HttpRegistry::new(ProviderConfig::default(), Arc::new(NoCredentials))
+            .map_err(|_| "offline_empty_registry_failed")?;
+        let request = serde_json::to_vec(&json!({"operation":operation}))
+            .map_err(|_| "offline_request_encode_failed")?;
+        let decoded = provider
+            .decode_response_for(&request, raw)
+            .map_err(|_| "offline_saved_decode_failed")?;
+        let value: Value =
+            serde_json::from_slice(&decoded).map_err(|_| "offline_decoded_json_invalid")?;
+        let object = value
+            .as_object()
+            .ok_or("offline_decoded_json_must_be_object")?;
+        // Only protocol field names are printable. An untrusted unknown key
+        // could itself contain source text; count it without disclosing it.
+        let keys: Vec<_> = object
+            .keys()
+            .filter(|key| {
+                ["schema_version", "corrections", "groups", "items"].contains(&key.as_str())
+            })
+            .collect();
+        Ok(
+            json!({"mode":"decode_saved","raw_bytes":raw.len(),"raw_sha256":linewise_core::cachekey::content_hash(raw),"decoded_bytes":decoded.len(),"decoded_sha256":linewise_core::cachekey::content_hash(&decoded),"json_keys":keys,"unknown_key_count":object.len()-keys.len(),"corrections_count":value["corrections"].as_array().map(Vec::len),"json_valid":true,"send_calls":0,"credential_reads":0,"business_adoption_checked":false}),
+        )
+    }
+    fn decode_saved(path: &PathBuf, operation: &str) -> Result<(), &'static str> {
+        let raw = fs::read(path).map_err(|_| "offline_saved_raw_unreadable")?;
+        let mut summary = saved_summary(&raw, operation)?;
+        if fs::read(path).map_err(|_| "offline_saved_raw_recheck_failed")? != raw {
+            return Err("offline_saved_raw_changed_during_decode");
+        }
+        summary["raw_hash_unchanged"] = json!(true);
+        println!("{summary}");
+        Ok(())
+    }
 
     fn reserve_output(path: &PathBuf) -> Result<fs::File, &'static str> {
         let file = fs::OpenOptions::new()
@@ -75,19 +123,37 @@ mod probe {
         owned && ordered && fixed && translations
     }
     pub fn run() -> Result<(), &'static str> {
-        let mut args = std::env::args_os().skip(1);
+        run_args(std::env::args_os().skip(1))
+    }
+    fn run_args(mut args: impl Iterator<Item = OsString>) -> Result<(), &'static str> {
         let (mut request_path, mut config_path, mut output_path) = (None, None, None);
+        let (mut saved_path, mut operation) = (None, None);
         while let Some(flag) = args.next() {
             let slot = match flag.to_str() {
                 Some("--request") => &mut request_path,
                 Some("--config") => &mut config_path,
                 Some("--output") => &mut output_path,
+                Some("--decode-saved") => &mut saved_path,
+                Some("--operation") => &mut operation,
                 _ => return Err("unknown_argument"),
             };
             if slot.is_some() {
                 return Err("duplicate_argument");
             }
             *slot = Some(PathBuf::from(args.next().ok_or("argument_path_required")?));
+        }
+        if let Some(saved_path) = saved_path {
+            if request_path.is_some() || config_path.is_some() || output_path.is_some() {
+                return Err("offline_mode_rejects_send_arguments");
+            }
+            let operation = operation
+                .as_ref()
+                .and_then(|value| value.to_str())
+                .ok_or("offline_operation_required")?;
+            return decode_saved(&saved_path, operation);
+        }
+        if operation.is_some() {
+            return Err("operation_requires_offline_mode");
         }
         let request_path = request_path.ok_or("request_required")?;
         let config_path = config_path.ok_or("config_required")?;
@@ -163,6 +229,52 @@ mod probe {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test]
+        fn offline_summary_decodes_without_credentials_and_never_prints_body_or_unknown_keys() {
+            let content="```json\n{\"schema_version\":1,\"corrections\":[{\"sentence_id\":\"private-sentence\",\"translation\":\"PRIVATE_BODY_SENTINEL\"}],\"PRIVATE_KEY_SENTINEL\":true}\n```";
+            let raw = serde_json::to_vec(
+                &json!({"choices":[{"finish_reason":"stop","message":{"content":content}}]}),
+            )
+            .unwrap();
+            let summary = saved_summary(&raw, "review_batch").unwrap();
+            assert_eq!(summary["corrections_count"], 1);
+            assert_eq!(summary["send_calls"], 0);
+            assert_eq!(summary["credential_reads"], 0);
+            assert_eq!(summary["business_adoption_checked"], false);
+            assert_eq!(
+                summary["json_keys"],
+                json!(["corrections", "schema_version"])
+            );
+            assert_eq!(summary["unknown_key_count"], 1);
+            let printed = summary.to_string();
+            assert!(!printed.contains("PRIVATE_BODY_SENTINEL"));
+            assert!(!printed.contains("PRIVATE_KEY_SENTINEL"));
+            assert!(!printed.contains("private-sentence"));
+        }
+        #[test]
+        fn offline_mode_rejects_send_arguments_before_opening_any_files() {
+            for flag in ["--request", "--config", "--output"] {
+                let args = [
+                    "--decode-saved",
+                    "missing.raw",
+                    "--operation",
+                    "review_batch",
+                    flag,
+                    "never-open.json",
+                ]
+                .into_iter()
+                .map(OsString::from);
+                assert_eq!(run_args(args), Err("offline_mode_rejects_send_arguments"));
+            }
+            assert_eq!(
+                run_args(
+                    ["--decode-saved", "missing.raw"]
+                        .into_iter()
+                        .map(OsString::from)
+                ),
+                Err("offline_operation_required")
+            );
+        }
         fn request() -> TranscriptBatchRequest {
             serde_json::from_value(json!({"operation":"process_transcript_batch_v1","recipe":"cue_groups_and_text_v1","schema_version":1,"language":"en","target_language":"","window":{"parent_request_hash":"test","start":0,"end":3,"pending_tail_count":1,"source_complete":false},"context_before":[],"context_after":[],"cues":[{"index":0,"text":"Hello","words":[]},{"index":1,"text":"world.","words":[]},{"index":2,"text":"The unfinished","words":[]}]})).unwrap()
         }
