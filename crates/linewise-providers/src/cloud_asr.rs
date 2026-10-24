@@ -2,19 +2,19 @@
 //! decoding is a separate, replayable operation after the executor stores them.
 //! No redirects, transport retries, model probes, or automatic provider fallback.
 use crate::{
-    config::{invalid, Secret, SecretResolver},
+    NotSentCause, ProviderError,
+    config::{Secret, SecretResolver, invalid},
     http::validate_endpoint,
     transport::{ProviderFailure, RawProvider},
-    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
 use linewise_core::{
     cachekey::content_hash,
     subtitle::{Subtitle, SubtitleCue},
-    timing::{word_evidence_within_cue, WordSpan},
+    timing::{WordSpan, word_evidence_within_cue},
 };
 use reqwest::{
-    blocking::{multipart, Client},
+    blocking::{Client, multipart},
     redirect::Policy,
 };
 use serde::{Deserialize, Serialize};
@@ -517,8 +517,13 @@ fn audio_request(bytes: &[u8]) -> Result<AudioRequest, String> {
 #[async_trait]
 impl RawProvider for CloudAsrProvider {
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
-        (self.config.provider == CloudAsrKind::DoubaoFileFlash)
-            .then_some(linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1)
+        // The shared queue consumes this trusted adapter capability; it never
+        // branches on vendor names. Legacy websocket file mode is unchanged.
+        matches!(
+            self.config.provider,
+            CloudAsrKind::OpenAiWhisper | CloudAsrKind::ElevenLabs | CloudAsrKind::DoubaoFileFlash
+        )
+        .then_some(linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1)
     }
     fn identity(&self) -> &str {
         &self.identity
@@ -734,7 +739,7 @@ fn upload(input: &AudioRequest, kind: CloudAsrKind) -> Result<multipart::Part, P
         CloudAsrKind::OpenAiWhisper => OPENAI_MAX_FILE_BYTES,
         CloudAsrKind::ElevenLabs => ELEVEN_MAX_FILE_BYTES,
         CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
-            return Err(invalid("asr.invalid_transport"))
+            return Err(invalid("asr.invalid_transport"));
         }
     };
     let path = Path::new(&input.audio_path);
@@ -821,7 +826,7 @@ fn send_file(
             .text("webhook", "false")
             .text("language_code", language),
         CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
-            return Err(invalid("asr.invalid_transport").into())
+            return Err(invalid("asr.invalid_transport").into());
         }
     };
     let client = Client::builder()
@@ -836,7 +841,7 @@ fn send_file(
         CloudAsrKind::OpenAiWhisper => builder.bearer_auth(secret.expose()),
         CloudAsrKind::ElevenLabs => builder.header("xi-api-key", secret.expose()),
         CloudAsrKind::DoubaoStreamingFile | CloudAsrKind::DoubaoFileFlash => {
-            return Err(invalid("asr.invalid_transport").into())
+            return Err(invalid("asr.invalid_transport").into());
         }
     };
     let request = builder

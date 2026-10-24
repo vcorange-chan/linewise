@@ -2,24 +2,24 @@
 //! Leaves, raw journals, file envelope, business receipt and cancellation all
 //! reuse their existing protocols. Active playback always keeps whole media.
 use linewise_app::{
+    App, AppError,
     audio_import::{
         AudioBatchTranscriber, LocalAsrRequest, ProcessAudioRequest, RecordedAudioBatch,
     },
     cancellation::CancellationToken,
     contract::CommandResult,
-    App, AppError,
 };
 use linewise_core::{
+    SplitFidelity, Subtitle,
     cachekey::content_hash,
     course_batch_publication::CourseBatchAppendMutation,
     course_batches::{
-        course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
-        MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
+        BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage, MeasuredStageProgress,
+        ProgressBasis, ProgressUnit, StageActivity, StageProgressSink, course_batch_prefix,
     },
     execution::{Material, MediaAssets, SentenceAnalysis},
     mute::{MuteSpans, ProcessedAudioContract},
     processing_queue::ProcessingJob,
-    SplitFidelity, Subtitle,
 };
 use linewise_media::{
     checksum::file_sha256,
@@ -31,8 +31,8 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicU64, Ordering},
         Arc,
+        atomic::{AtomicU64, Ordering},
     },
     thread::JoinHandle,
 };
@@ -585,6 +585,23 @@ pub(crate) async fn run(
             .map_or(0, |cursor| cursor.published_until_ms),
         Ordering::Release,
     );
+    // Publish the known source duration before waiting for the first remote
+    // batch. No fraction is invented while the provider has not returned.
+    report(
+        &progress,
+        CourseBatchStage::Asr,
+        if first_index < count {
+            StageActivity::Running
+        } else {
+            StageActivity::Completed
+        },
+        counters.recognized.load(Ordering::Acquire),
+        plan.duration_ms,
+        ProgressBasis::WholeSource,
+        ProgressUnit::AudioMs,
+        first_index.min(count.saturating_sub(1)),
+        count,
+    );
     let initial_media = if cursor.is_none() {
         Some(original_media(
             Path::new(&request.audio_path),
@@ -807,7 +824,7 @@ pub(crate) async fn run_recorded(
     source: &Path,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
+    use linewise_core::text_failure_resolution::{TEXT_FAILURE_RECIPE, TextFailureAction};
     app.check_cancelled()?;
     if resolution.is_some_and(|record| {
         record.request.request_id != request.idempotency_key

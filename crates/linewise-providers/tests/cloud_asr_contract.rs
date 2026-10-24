@@ -1,14 +1,14 @@
 #![cfg(feature = "http")]
 use futures::executor::block_on;
-use linewise_core::{cachekey::content_hash, Subtitle};
+use linewise_core::{Subtitle, cachekey::content_hash};
 use linewise_providers::{
+    ProviderError,
     cloud_asr::{
-        cloud_asr_presets, cloud_asr_provider, extract_cloud_asr_error, CloudAsrConfig,
-        CloudAsrKind,
+        CloudAsrConfig, CloudAsrKind, cloud_asr_presets, cloud_asr_provider,
+        extract_cloud_asr_error,
     },
     config::MemorySecrets,
     transport::{DispatchCapability, RawProvider},
-    ProviderError,
 };
 use serde_json::json;
 use std::{
@@ -17,8 +17,9 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     sync::{
+        Arc,
         atomic::{AtomicU64, Ordering},
-        mpsc, Arc,
+        mpsc,
     },
     time::Duration,
 };
@@ -176,9 +177,10 @@ fn both_multipart_protocols_preserve_wire_before_request_bound_decode() {
         let body = String::from_utf8_lossy(&wire[header_end + 4..]);
         assert!(body.contains("filename=\"audio.wav\""));
         assert!(!body.contains("private-local-course-name"));
-        assert!(wire
-            .windows(audio.bytes.len())
-            .any(|part| part == audio.bytes));
+        assert!(
+            wire.windows(audio.bytes.len())
+                .any(|part| part == audio.bytes)
+        );
         match kind {
             CloudAsrKind::OpenAiWhisper => {
                 assert!(headers.contains("authorization: bearer contract-secret-only"));
@@ -460,9 +462,11 @@ fn decoder_keeps_valid_segments_but_rejects_language_or_cue_boundary_corruption(
     assert_eq!(subtitle.cues[0].text, "Hello world.");
     assert!(subtitle.cues[0].words.is_empty());
     raw["segments"][0]["end"] = json!(0.05);
-    assert!(provider
-        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
-        .is_err());
+    assert!(
+        provider
+            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+            .is_err()
+    );
     raw = serde_json::from_slice(&openai_raw()).unwrap();
     raw["language"] = json!("chinese");
     assert_eq!(
@@ -628,9 +632,11 @@ fn doubao_non_16k_valid_pcm_is_resampled_before_actual_wire_send() {
                 pcm, expected_pcm,
                 "Global sample phase must survive packet boundaries"
             );
-            assert!(sizes
-                .iter()
-                .all(|size| *size <= 6400 * usize::from(output_channels) && size % 2 == 0));
+            assert!(
+                sizes
+                    .iter()
+                    .all(|size| *size <= 6400 * usize::from(output_channels) && size % 2 == 0)
+            );
             assert!(pcm.iter().any(|byte| *byte != 0));
         } else {
             failures.push(format!(
@@ -654,12 +660,16 @@ fn doubao_identity_versions_resampling_without_breaking_saved_raw_decoding() {
     );
     let reader = cloud_asr_provider(spec, Arc::new(MemorySecrets::default())).unwrap();
     assert_ne!(reader.identity(), old_identity);
-    assert!(reader
-        .identity()
-        .starts_with("cloud-file-asr-v3:doubao:bigmodel:"));
-    assert!(reader
-        .identity()
-        .contains(linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID));
+    assert!(
+        reader
+            .identity()
+            .starts_with("cloud-file-asr-v3:doubao:bigmodel:")
+    );
+    assert!(
+        reader
+            .identity()
+            .contains(linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID)
+    );
     assert!(reader.identity().contains("round-clamp-i16le-v1"));
     let missing_source = json!({"operation":"transcribe_audio",
         "audio_path":"unavailable-old-source.wav","source_hash":"0".repeat(64),
@@ -990,10 +1000,12 @@ fn doubao_partial_then_error_returns_exact_terminal_wire_without_restarting() {
         serde_json::from_str(&error).unwrap();
     assert_eq!(details.http_status, None);
     assert_eq!(details.ws_message_type.as_deref(), Some("15"));
-    assert!(serde_json::to_value(&details)
-        .unwrap()
-        .get("http_status")
-        .is_none());
+    assert!(
+        serde_json::to_value(&details)
+            .unwrap()
+            .get("http_status")
+            .is_none()
+    );
     assert_eq!(details.vendor_code.as_deref(), Some("55000031"));
     assert_eq!(details.message, "original processing error");
     assert_eq!(details.request_id.as_deref(), Some("ws-frame-original"));
@@ -1009,9 +1021,11 @@ fn doubao_spacing_recipe_keeps_acoustic_words_and_legacy_recipe_bytes() {
         "ws://127.0.0.1:1/stream".into(),
     ));
     let legacy = reader.historical_response_versions().pop().unwrap();
-    assert!(legacy
-        .identity()
-        .starts_with("cloud-file-asr-v2:doubao:bigmodel:"));
+    assert!(
+        legacy
+            .identity()
+            .starts_with("cloud-file-asr-v2:doubao:bigmodel:")
+    );
     assert!(legacy.historical_response_versions().is_empty());
     let input = json!({"operation":"transcribe_audio", "audio_path":"missing.wav",
         "source_hash":"0".repeat(64), "language":"en"})
@@ -1097,9 +1111,11 @@ fn doubao_saved_private_spacing_wire_keeps_words_and_preserves_shared_coverage_f
     // words. The existing exact lexical coverage check deliberately declines
     // that cue; spacing normalization must not weaken this separate gate.
     assert_eq!(retained, 17);
-    assert!(sentences
-        .iter()
-        .any(|sentence| sentence.raw_text == current.cues[0].text && sentence.words.is_empty()));
+    assert!(
+        sentences
+            .iter()
+            .any(|sentence| sentence.raw_text == current.cues[0].text && sentence.words.is_empty())
+    );
     assert_eq!(
         sentences
             .iter()
@@ -1452,4 +1468,24 @@ fn flash_file_decoder_accepts_recording_utterances_without_streaming_definite_fl
     assert_eq!(saved.cues[0].text, "Hello world.");
     assert_eq!(saved.cues[0].words.len(), 2);
     assert!(provider.identity().contains("doubao_file:bigmodel"));
+}
+
+#[test]
+fn http_file_adapters_declare_the_same_shared_batch_capability_without_network_probes() {
+    use linewise_core::course_batches::CourseBatchPolicy;
+    let mut kinds = std::collections::BTreeSet::new();
+    for preset in cloud_asr_presets() {
+        if preset.provider == CloudAsrKind::DoubaoStreamingFile {
+            continue;
+        }
+        let adapter = provider(config(preset.provider, preset.endpoint.into()));
+        assert_eq!(
+            adapter.course_batch_policy(),
+            Some(CourseBatchPolicy::TenMinuteOriginalV1)
+        );
+        kinds.insert(preset.provider_id);
+    }
+    assert!(kinds.contains("openai"));
+    assert!(kinds.contains("elevenlabs"));
+    assert!(kinds.contains("doubao_file"));
 }

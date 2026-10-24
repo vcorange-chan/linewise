@@ -1,23 +1,24 @@
 #![cfg(all(feature = "factory-media", feature = "factory-sqlite"))]
 use async_trait::async_trait;
-use linewise_app::{audio_import::LocalAsrRequest, App};
+use linewise_app::{App, audio_import::LocalAsrRequest};
 use linewise_bootstrap::{
     assemble, defaults,
     processing_queue::{ProcessingCommand, QueueIngress},
     processing_runtime::{ProcessingHandle, ProcessingRuntime},
     speech::{AudioFileRequest, WhisperConfig},
 };
-use linewise_core::{course_batches::CourseBatchPolicy, Subtitle, SubtitleCue, TaskLifecycle};
+use linewise_core::{Subtitle, SubtitleCue, TaskLifecycle, course_batches::CourseBatchPolicy};
 use linewise_media::{process::ProcessControl, wav};
 use linewise_providers::{
-    transport::{ProviderExecutionContext, ProviderFailure, RawProvider},
     ProviderError,
+    transport::{ProviderExecutionContext, ProviderFailure, RawProvider},
 };
 use std::{
     path::{Path, PathBuf},
     sync::{
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        mpsc, Arc, Mutex,
+        mpsc,
     },
     time::{Duration, Instant},
 };
@@ -27,6 +28,7 @@ struct Speech {
     second: Option<mpsc::Sender<()>>,
     release: Mutex<Option<futures::channel::oneshot::Receiver<()>>>,
     unknown_second: bool,
+    first_gate: Mutex<Option<(mpsc::Sender<()>, futures::channel::oneshot::Receiver<()>)>>,
 }
 fn cue(id: u64, start_ms: u64, end_ms: u64, text: &str) -> SubtitleCue {
     SubtitleCue {
@@ -75,6 +77,13 @@ impl RawProvider for Speech {
         .unwrap();
         assert_eq!(hash, request.source_hash);
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
+        if call == 0 {
+            let gate = self.first_gate.lock().unwrap().take();
+            if let Some((entered, release)) = gate {
+                let _ = entered.send(());
+                release.await.map_err(|_| ProviderError::Cancelled)?;
+            }
+        }
         if call == 1 {
             if let Some(signal) = &self.second {
                 let _ = signal.send(());
@@ -242,6 +251,7 @@ fn speech(
         second,
         release: Mutex::new(release),
         unknown_second,
+        first_gate: Mutex::new(None),
     })
 }
 fn text(
@@ -276,8 +286,7 @@ fn next_asr_overlaps_current_text_and_first_course_is_readable_before_next_asr_f
         .enqueue(original.clone(), 100, &ProcessControl::default())
         .unwrap();
     assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&job.command.payload).unwrap()
-            ["course_batch_policy"],
+        serde_json::from_slice::<serde_json::Value>(&job.command.payload).unwrap()["course_batch_policy"],
         "ten_minute_original_v1"
     );
     asr_read.recv_timeout(Duration::from_secs(15)).unwrap();
@@ -289,11 +298,13 @@ fn next_asr_overlaps_current_text_and_first_course_is_readable_before_next_asr_f
         app.material(&material).unwrap().unwrap()
     });
     assert_eq!(first.sentences.len(), 2);
-    assert!(!first
-        .raw
-        .cues
-        .iter()
-        .any(|cue| cue.text == "Unfinished thought"));
+    assert!(
+        !first
+            .raw
+            .cues
+            .iter()
+            .any(|cue| cue.text == "Unfinished thought")
+    );
     assert!(matches!(
         handle.get(&job.command.request_id).unwrap().unwrap().state,
         TaskLifecycle::Active
@@ -456,8 +467,7 @@ fn old_payload_without_recipe_stays_whole_file_when_adapter_gains_batch_capabili
         .enqueue(next.clone(), 300, &ProcessControl::default())
         .unwrap();
     assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&batched.command.payload).unwrap()
-            ["course_batch_policy"],
+        serde_json::from_slice::<serde_json::Value>(&batched.command.payload).unwrap()["course_batch_policy"],
         "ten_minute_original_v1"
     );
     speech.policy.store(false, Ordering::Release);
@@ -648,4 +658,51 @@ fn chosen_preparation_publishes_translations_before_next_asr_and_replays_without
         serde_json::to_value(final_course).unwrap()
     );
     reopened.shutdown().unwrap();
+}
+
+#[test]
+fn known_source_duration_is_visible_while_the_first_asr_request_is_waiting() {
+    use linewise_core::course_batches::{CourseBatchStage, StageActivity};
+    let root = root();
+    let audio = root.join("duration-before-response.wav");
+    write_audio(&audio);
+    let duration = wav::inspect(&audio).unwrap().duration_ms();
+    let speech = speech(None, None, false);
+    let (entered, observed) = mpsc::channel();
+    let (release, gate_wait) = futures::channel::oneshot::channel();
+    *speech.first_gate.lock().unwrap() = Some((entered, gate_wait));
+    let mut runtime = ProcessingRuntime::start(
+        app(&root.join("state.sqlite"), text(None, None), speech.clone()),
+        "initial-asr-progress".into(),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    let job = handle
+        .enqueue(command(&audio, 7999), 100, &ProcessControl::default())
+        .unwrap();
+    observed.recv_timeout(Duration::from_secs(15)).unwrap();
+    let rows = handle.stage_progress(&job.command.request_id).unwrap();
+    let asr = rows
+        .iter()
+        .find(|row| row.measurement.stage == CourseBatchStage::Asr)
+        .unwrap();
+    assert_eq!(asr.measurement.total, Some(duration));
+    assert_eq!(asr.measurement.completed, 0);
+    assert_eq!(asr.measurement.status, StageActivity::Running);
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+    assert!(
+        handle
+            .get(&job.command.request_id)
+            .unwrap()
+            .unwrap()
+            .result
+            .is_none()
+    );
+    release.send(()).unwrap();
+    assert_eq!(
+        wait(&handle, &job.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    runtime.shutdown().unwrap();
+    let _ = std::fs::remove_dir_all(root);
 }
