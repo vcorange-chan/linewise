@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-24",
+  "scope": "Fixed-source candidate delivery; installed startup and bounded GUI checks, not all new feature human acceptance",
+  "source_commit": "f34f56f668c8d73103a2859f1bfd82f07781bdbe",
+  "branch": "codex/inline-batch-preparation-20261024",
+  "artifacts": [
+    {
+      "name": "Linewise-geek-windows-x64-f34f56f6-setup.exe",
+      "bytes": 560755113,
+      "sha256": "4af8d8a4861c63204c8a0d1b623f7786224eae407561859859db879660d5ac01"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-f34f56f6.zip",
+      "bytes": 594245962,
+      "sha256": "025fc2a5be5e07cc1cf5dba31e68ae8d5261d9eff7f09d37be10f402a3489f64"
+    },
+    {
+      "name": "Linewise-geek-android-f34f56f6.apk",
+      "bytes": 139434032,
+      "sha256": "a647c4437a5185047aeb94d9b6d6feedef36ea3e6998e00104e3dda5d6c94fcd"
+    }
+  ],
+  "windows": {
+    "normal_build_exit": 0,
+    "zip_files": 69,
+    "native_manifest_components": 15,
+    "ffi_sha256": "099d26f54f758db2d62759d2237867ce95f51080105b0a8959d75d9afc7e5dd1",
+    "ffi_and_aot_match_fixed_normal_release": true,
+    "default_loader_handshake_test_passed": true,
+    "zip_actual_ffi_and_same_source_headless_contract": "validation/reviews/codex-automatic-course-native-contract-20261024.md",
+    "formal_data_backup": {
+      "desktop_explorer_copy_before_launch": true,
+      "backup_quick_check": "ok",
+      "backup_user_version": 23,
+      "materials": 2,
+      "preexisting_active_jobs": 1
+    },
+    "actual_gui": [
+      "Normal packaged EXE extracted to a dedicated directory, then launched by Explorer from the exact candidate folder",
+      "Imported existing saved services and both courses; no database error in this desktop launch",
+      "Existing interrupted text task shown as interrupted with explicit resume; no resume/cancel/retry was clicked",
+      "Existing course library shows both courses and both delete controls; no user course was deleted",
+      "Opening saved short course goes directly to Study, review-current-sentence is optional",
+      "Timeline click changes 0:19/current sentence 2 to an interior 0:10/current sentence 1, without snapping to start",
+      "Outside editor Space changes Play to Pause; observed subsequent sentence end returning to Play",
+      "Focused answer editor and Chinese IME Space preserve stopped state; temporary test input removed without grading/submitting",
+      "Normal window close completed; candidate process and closing window both absent on follow-up"
+    ],
+    "startup_failures_retained": [
+      "CLI-launched candidate inherited Codex environment and showed local data unavailable; not counted as startup success",
+      "Computer Use launch_app resolved the installed app despite explicit candidate path; this old-path launch also failed and was normally closed",
+      "Direct Explorer exact candidate launch used the real desktop workspace and succeeded; tool AppData views are not authoritative for user database damage"
+    ],
+    "network_snapshot_established_connections": 0
+  },
+  "android": {
+    "normal_build_exit": 0,
+    "dual_abi": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "all_native_libraries": 18,
+    "minimum_elf_load_alignment": 16384,
+    "standard_media_ctc_notices_signature_checks": "passed",
+    "zipalign_16k": "passed",
+    "certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+    "signing_kind": "existing Android Debug certificate",
+    "device": "SM-X520",
+    "install_keep_data": "adb install -r Success; firstInstallTime unchanged",
+    "normal_cold_start": "MAIN/LAUNCHER MainActivity Status ok, COLD, PID and focus confirmed, normal ready import screen",
+    "crash_markers_in_current_pid_log": 0,
+    "receipt": "validation/reviews/codex-android-f34f56f6-package-check-20261024.md"
+  },
+  "preserved": [
+    "released versions",
+    "63c4f6b0 candidate",
+    "76f9f3ab intermediate evidence",
+    "external original media",
+    "user courses/settings",
+    "failed test/startup evidence"
+  ],
+  "real_vendor_calls_this_delivery": 0,
+  "model_runs_this_delivery": 0,
+  "published_to_github": false,
+  "remaining_user_acceptance": [
+    "A real course using explicitly selected Doubao recording-file flash service: first prefix visible before all batches finish, same course extends without refresh, selected target translation appears",
+    "In that real upload/text operation, Stop reaches a terminal state and normal Close completes; unknown requests are not automatically retried",
+    "Listen to newly prepared audio including a batch junction; sentence beginnings/endings and continuous/pause/sentence round trip sound correct while new results arrive"
+  ],
+  "limits": [
+    "Controlled 601-second source/queue tests prove cross-window pipeline, not a new real 76-minute vendor run",
+    "Packaged native contract uses a 3-second controlled sample, not all multi-window GUI interactions",
+    "GUI state and clock observations do not independently measure real speaker output",
+    "Android startup is not a repeat of all microphone/media interactions",
+    "Progress is observed sent/received/completed work, not provider-internal percentage",
+    "No YouTube implementation; app internal label remains linewise_app"
+  ],
+  "disk": {
+    "free_gib_final_observed": 15.595,
+    "reclaimed_old_pdb_gib_this_work": 5.929901123046875,
+    "current_caches_packages_models_not_deleted": true,
+    "existing_monitor_id": "d"
+  },
+  "recorded_utc": "2026-10-24T12:18:27.957812+00:00",
+  "documentation_checks": {
+    "git_diff_check": "passed",
+    "check_drift_pairs": 23,
+    "check_drift_exit": 0,
+    "scope": "headings/ADR/stale-pattern/orphan checks, not full prose equivalence"
+  }
+}
