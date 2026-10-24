@@ -1,0 +1,23 @@
+{
+ "date":"2026-10-25",
+ "scope":"Narrow correction to sentence review classification",
+ "corrects_commit":"43b891e848fe34735311a46b3d38889f14482bb9",
+ "supersedes_receipt_classification":"validation/sentence-review-information-projection-20261025-01.json",
+ "status":"2 shared Rust cases and 7 review widgets passed; library strict and selected Flutter static check passed",
+ "correction":[
+  "The previous classification was too broad: messages combining uncertain sentence boundaries with missing word timing do not establish that only internal word timing is deficient.",
+  "All three historical mixed coarse/boundary/word-uncertainty messages remain reviewable; Degraded still supplies an explicit uncertain-boundary review reason.",
+  "Only the deterministic successful sentence-preserving supplement log is informational. New successful processing continues not to write that log as a fault.",
+  "Absence of internal word timestamps alone does not invent an additional finding when existing sentence metadata is otherwise evidenced; this is not a guarantee of semantic completeness.",
+  "Review/information fields and shared Rust classification remain; Flutter displays those fields without string-based risk decisions. Real rejection, missing MT and unknown boundary reasons remain visible."
+ ],
+ "checks":[
+  {"command":"cargo test -p linewise-app --lib review_projection_tests","passed":2,"exit_code":0},
+  {"command":"cargo clippy -p linewise-app --lib -- -D warnings","exit_code":0},
+  {"command":"flutter test --no-pub test/review_risk_flags_test.dart","passed":7,"exit_code":0},
+  {"command":"flutter analyze --no-pub test/review_risk_flags_test.dart","result":"No issues found; 4.8 seconds","exit_code":0}
+ ],
+ "manual_evidence_boundary":"User later reported adjacent units 13/14,21/22,24/25 should be joined and unit15 had a clipped ending. Earlier acceptance of units3,10,11,12 does not establish whole-course quality and cannot justify hiding all mixed boundary warnings. Root records listening feedback separately; this change does not modify text, audio, timing or recorded evidence.",
+ "excluded":"Concurrent V2 sentence/grouping algorithm, provider changes, real DB mutation, API/model execution, package build and other manual review.",
+ "quality_rule":"Reducing the red count is not an acceptance target; uncertain boundaries must remain visible until supported by specific evidence or explicit human review."
+}

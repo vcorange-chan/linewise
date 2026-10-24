@@ -161,14 +161,12 @@ pub(crate) fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
     }
     Ok(())
 }
-const COARSE_INFORMATION: &str =
+const COARSE_BOUNDARY_REVIEW: &str =
     "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
-const HISTORICAL_INFORMATION: [&str; 4] = [
-    COARSE_INFORMATION,
-    "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。",
-    "句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。",
-    "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。",
-];
+// Only this deterministic successful-processing log is informational. Mixed
+// boundary/word uncertainty is not proof that the sentence boundary is safe.
+const NORMAL_PROCESSING_INFORMATION: &str =
+    "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。";
 fn sentence_diagnostics(
     sentence: &linewise_core::Sentence,
     analysis: Option<&linewise_core::execution::SentenceAnalysis>,
@@ -179,8 +177,8 @@ fn sentence_diagnostics(
     // Retain the original diagnostic projection for compatibility/audit details.
     let saved = if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
         Some(existing.map_or_else(
-            || COARSE_INFORMATION.into(),
-            |r| format!("{COARSE_INFORMATION}\n{r}"),
+            || COARSE_BOUNDARY_REVIEW.into(),
+            |r| format!("{COARSE_BOUNDARY_REVIEW}\n{r}"),
         ))
     } else {
         existing
@@ -194,7 +192,7 @@ fn sentence_diagnostics(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let target = if HISTORICAL_INFORMATION.contains(&line) {
+        let target = if line == NORMAL_PROCESSING_INFORMATION {
             &mut information
         } else {
             &mut review
@@ -742,22 +740,23 @@ mod review_projection_tests {
         }
     }
     #[test]
-    fn ordinary_coarse_and_successful_processing_information_is_not_a_review_failure() {
-        let mut sentence = sentence();
-        sentence.fidelity = SplitFidelity::Degraded;
-        for reason in HISTORICAL_INFORMATION {
-            let a = analysis(reason);
-            let before = serde_json::to_vec(&(&sentence, &a)).unwrap();
-            let (saved, review, information) =
-                sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
-            assert!(
-                review.is_none(),
-                "normal information must not be a red finding: {reason}"
-            );
-            assert!(information.unwrap().contains(reason));
-            assert!(saved.unwrap().contains(reason));
-            assert_eq!(serde_json::to_vec(&(&sentence, &a)).unwrap(), before);
-        }
+    fn absent_word_times_alone_and_successful_processing_do_not_invent_a_finding() {
+        let sentence = sentence();
+        assert_eq!(sentence.fidelity, SplitFidelity::Evidenced);
+        assert!(sentence.words.is_empty());
+        assert!(
+            sentence_diagnostics(&sentence, None, &sentence.raw_text, false)
+                .1
+                .is_none()
+        );
+        let a = analysis(NORMAL_PROCESSING_INFORMATION);
+        let before = serde_json::to_vec(&(&sentence, &a)).unwrap();
+        let (saved, review, information) =
+            sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
+        assert!(review.is_none());
+        assert_eq!(information.as_deref(), Some(NORMAL_PROCESSING_INFORMATION));
+        assert_eq!(saved, a.fallback_reason);
+        assert_eq!(serde_json::to_vec(&(&sentence, &a)).unwrap(), before);
     }
     #[test]
     fn actual_model_rejection_or_missing_translation_remains_reviewable_separately() {
@@ -765,7 +764,7 @@ mod review_projection_tests {
         sentence.fidelity = SplitFidelity::Degraded;
         let mut a = analysis(&format!(
             "{}\n本句联合清洗与关联译文未采用：编辑格式未通过。",
-            HISTORICAL_INFORMATION[3]
+            NORMAL_PROCESSING_INFORMATION
         ));
         a.translation.clear();
         a.translation_source_hash = None;
@@ -775,8 +774,21 @@ mod review_projection_tests {
         assert!(review.contains("编辑格式未通过"));
         assert!(review.contains("译文未完成或与当前正文版本不符"));
         assert!(review.contains("文字建议尚未核对到原音"));
-        assert!(!review.contains(HISTORICAL_INFORMATION[3]));
-        assert!(information.unwrap().contains(HISTORICAL_INFORMATION[3]));
+        assert!(!review.contains(NORMAL_PROCESSING_INFORMATION));
+        assert!(information.unwrap().contains(NORMAL_PROCESSING_INFORMATION));
+        // Unknown sentence boundaries cannot be downgraded merely because the
+        // same historical message also mentions unavailable internal word times.
+        for reason in [
+            COARSE_BOUNDARY_REVIEW,
+            "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。",
+            "句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。",
+        ] {
+            let a = analysis(reason);
+            let (_, review, information) =
+                sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
+            assert!(review.unwrap().contains(reason));
+            assert!(information.is_none());
+        }
         // Similar-looking unrecognized diagnostics are never silently downgraded.
         let a = analysis("跨窗尾部尚未确认，保留完整粗范围，不强拆或漏掉尾cue");
         assert!(

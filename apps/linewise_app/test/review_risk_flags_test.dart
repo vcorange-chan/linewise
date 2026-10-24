@@ -230,11 +230,21 @@ void main() {
           'review_reason': '本句模型候选被拒绝。',
           'information': '普通说明',
         },
+        {
+          ..._sentence('boundary'),
+          'fallback_reason': '句界或逐词定位待确认。',
+          'review_reason': '句界或逐词定位待确认。',
+          'information': null,
+        },
       ];
       await _show(tester, workspace);
-      expect(find.text('需复查 · 1 句'), findsOneWidget);
+      expect(find.text('需复查 · 2 句'), findsOneWidget);
       expect(find.byKey(const ValueKey('review-flag-info')), findsNothing);
       expect(find.byKey(const ValueKey('review-flag-real')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('review-flag-boundary')),
+        findsOneWidget,
+      );
       final information = tester.widget<Text>(find.text(note));
       expect(information.style?.color, ShellColors.fg1);
       expect(workspace.intents, isEmpty);
