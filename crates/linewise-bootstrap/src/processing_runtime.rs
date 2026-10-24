@@ -794,7 +794,7 @@ impl ProcessingHandle {
             .transpose()
             .map_err(str::to_owned)?;
         let material_id = match &command {
-            ProcessingCommand::Prepare { request } => Some(request.material_id.clone()),
+            ProcessingCommand::Prepare { request, .. } => Some(request.material_id.clone()),
             _ => None,
         };
         let mut copy = ProcessControl::default();

@@ -553,7 +553,7 @@ pub(crate) fn dictation_events(id: String) -> anyhow::Result<String> {
 pub async fn prepare_course(json: String, now: i64) -> anyhow::Result<String> {
     let request = serde_json::from_str(&json)
         .map_err(|_| anyhow::anyhow!("invalid course preparation request"))?;
-    String::from_utf8(queued(ProcessingCommand::Prepare { request }, now).await?)
+    String::from_utf8(queued(ProcessingCommand::Prepare { request,translation_recipe:None }, now).await?)
         .map_err(anyhow::Error::msg)
 }
 pub async fn process(

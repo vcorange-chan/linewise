@@ -868,6 +868,7 @@ fn integrated_prepare_cleanup_media_failure_and_cold_resume_preserve_saved_nativ
     .unwrap();
     let prepare_id = "019a0000-0000-7000-8000-000000001893";
     let prepare = ProcessingCommand::Prepare {
+        translation_recipe: None,
         request: linewise_app::preparation::PrepareCourseRequest {
             request_id: prepare_id.into(),
             material_id: material_id.clone(),

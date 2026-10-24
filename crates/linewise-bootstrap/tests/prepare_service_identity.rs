@@ -90,6 +90,7 @@ fn prepare_with_file_speech_uses_text_identity_and_replays_after_speech_change()
     assert_eq!(imported.state, TaskLifecycle::Completed);
     let imported_result: Value = serde_json::from_slice(imported.result.as_ref().unwrap()).unwrap();
     let command = ProcessingCommand::Prepare {
+        translation_recipe: None,
         request: PrepareCourseRequest {
             request_id: "019a0000-0000-7000-8000-000000000852".into(),
             material_id: imported_result["material_id"].as_str().unwrap().into(),

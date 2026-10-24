@@ -326,6 +326,7 @@ async fn dispatch(
             legacy(
                 handle,
                 ProcessingCommand::Prepare {
+                    translation_recipe:None,
                     request: parse(params)?,
                 },
             )

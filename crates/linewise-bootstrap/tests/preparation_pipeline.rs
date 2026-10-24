@@ -214,3 +214,58 @@ fn restoring_translate_high_water_never_regresses_legacy_queue_stage_to_rewrite(
         assert_eq!(provider.seen.lock().unwrap().len(), 4);
     });
 }
+#[test]
+fn raw_batch_placeholder_is_not_mistaken_for_finished_cleanup_and_keeps_coarse_notice() {
+    futures::executor::block_on(async {
+        let (mut app, provider, request, _guard) = fixture(false, false);
+        provider
+            .materials
+            .save_analysis(&linewise_core::execution::SentenceAnalysis {
+                translation_source_hash: None,
+                sentence_id: provider.first_id.clone(),
+                script: None,
+                target_language: String::new(),
+                translation: String::new(),
+                fallback_reason: Some("接缝粗块：保留完整原文原声".into()),
+            })
+            .unwrap();
+        let course = app.prepare_course(request, 100).await.unwrap();
+        assert!(course.sentences[0].translation.is_some());
+        assert!(course.sentences[0]
+            .fallback_reason
+            .as_deref()
+            .unwrap()
+            .contains("接缝粗块"));
+        assert_eq!(
+            provider
+                .seen
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|i| i["operation"] == "rewrite_sentence")
+                .count(),
+            2
+        );
+    });
+}
+#[test]
+fn legacy_unknown_translation_is_not_upgraded_or_resent_under_a_new_recipe() {
+    futures::executor::block_on(async {
+        let (mut app, provider, request, _guard) = fixture(true, false);
+        app.prepare_course(request.clone(), 100).await.unwrap();
+        let count = provider.seen.lock().unwrap().len();
+        assert!(app
+            .prepare_course_with_recipe(
+                request,
+                Some(linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1),
+                101
+            )
+            .await
+            .is_err());
+        let seen = provider.seen.lock().unwrap();
+        assert_eq!(seen.len(), count);
+        assert!(seen
+            .iter()
+            .all(|v| v.get("translation_recipe").is_none() && v.get("context").is_none()));
+    });
+}

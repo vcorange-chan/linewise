@@ -20,6 +20,48 @@ pub struct PrepareCourseRequest {
     pub material_id: String,
     pub target_language: String,
 }
+/// Frozen in a newly admitted command. Missing on historical commands keeps
+/// exactly the original context-free request/cache recipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PreparationTranslationRecipe {
+    NeighborContextV1,
+}
+#[derive(Debug, Clone, Serialize)]
+struct TranslationContext {
+    version: u32,
+    before: String,
+    after: String,
+}
+fn bounded_context(value: &str, before: bool) -> String {
+    const LIMIT: usize = 800;
+    if before {
+        value
+            .chars()
+            .rev()
+            .take(LIMIT)
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect()
+    } else {
+        value.chars().take(LIMIT).collect()
+    }
+}
+fn context_from_texts(texts: &[String], index: usize) -> TranslationContext {
+    TranslationContext {
+        version: 1,
+        before: index
+            .checked_sub(1)
+            .and_then(|i| texts.get(i))
+            .map(|s| bounded_context(s, true))
+            .unwrap_or_default(),
+        after: texts
+            .get(index + 1)
+            .map(|s| bounded_context(s, false))
+            .unwrap_or_default(),
+    }
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Translation {
@@ -35,6 +77,7 @@ struct PreparationProgress {
     verified: u64,
     verification_failed: bool,
     translation_failed: bool,
+    context_failed: std::collections::BTreeSet<String>,
 }
 impl PreparationProgress {
     fn report(&self, stage: CourseBatchStage, status: StageActivity, completed: u64, total: u64) {
@@ -112,7 +155,9 @@ fn cleanup_fallback_only(reason: Option<String>) -> Option<String> {
     let reason = reason?;
     let retained = reason
         .lines()
-        .filter(|line| !line.starts_with("本句翻译未完成："))
+        .filter(|line| {
+            !line.starts_with("本句翻译未完成：") && !line.starts_with("译文上下文复核未完成：")
+        })
         .collect::<Vec<_>>()
         .join("\n");
     (!retained.is_empty()).then_some(retained)
@@ -258,6 +303,176 @@ impl App {
             EquivalenceVerdict::Mismatch { .. } => reject("语义核对未通过，已保留原句"),
         }
     }
+    fn preparation_text(
+        &self,
+        material: &linewise_core::execution::Material,
+        course: &crate::workspace::CourseView,
+        index: usize,
+    ) -> Result<String, AppError> {
+        let sentence = &material.sentences[index];
+        let id = &course.sentences[index].sentence_id;
+        let analysis = self.stores.materials.analysis(id)?;
+        let choice = self.sentence_choice(id)?;
+        Ok(crate::review::selected_text(
+            &sentence.raw_text,
+            analysis.as_ref().and_then(|a| a.script.as_ref()),
+            &choice,
+        ))
+    }
+    fn preparation_context(
+        &self,
+        material: &linewise_core::execution::Material,
+        course: &crate::workspace::CourseView,
+        index: usize,
+    ) -> Result<TranslationContext, AppError> {
+        Ok(TranslationContext {
+            version: 1,
+            before: if index > 0 {
+                bounded_context(&self.preparation_text(material, course, index - 1)?, true)
+            } else {
+                String::new()
+            },
+            after: if index + 1 < material.sentences.len() {
+                bounded_context(&self.preparation_text(material, course, index + 1)?, false)
+            } else {
+                String::new()
+            },
+        })
+    }
+    fn preparation_translation_key(
+        &self,
+        source: &str,
+        target: &str,
+        text: &str,
+        context: Option<&TranslationContext>,
+    ) -> Result<linewise_core::cache::TranslationCacheKey, AppError> {
+        let context = match context {
+            None => "local-private".into(),
+            Some(context) => format!(
+                "local-private:neighbor-context-v1:{}",
+                content_hash(
+                    &serde_json::to_vec(&(self.provider.identity(), context))
+                        .map_err(|e| AppError::Invalid(e.to_string()))?
+                )
+            ),
+        };
+        Ok(linewise_core::cache::TranslationCacheKey {
+            normalize_algo_version: linewise_core::cachekey::NORMALIZE_ALGO_VERSION,
+            src_lang: source.into(),
+            tgt_lang: target.into(),
+            sentence_hash: linewise_core::cachekey::sentence_hash(text),
+            context: Some(context),
+        })
+    }
+    async fn preparation_translate(
+        &self,
+        source: &str,
+        target: &str,
+        text: &str,
+        context: Option<&TranslationContext>,
+    ) -> Result<String, AppError> {
+        if source == target {
+            return Ok(text.into());
+        }
+        let mut input = serde_json::json!({"operation":"translate","src_lang":source,"tgt_lang":target,"text":text,"normalize_algo_version":1});
+        if let Some(context) = context {
+            input["translation_recipe"] =
+                serde_json::json!(PreparationTranslationRecipe::NeighborContextV1);
+            input["context"] =
+                serde_json::to_value(context).map_err(|e| AppError::Invalid(e.to_string()))?;
+        }
+        self.recorded::<Translation>(input)
+            .await
+            .map(|r| r.translation)
+    }
+    async fn revise_translation_context(
+        &self,
+        material: &linewise_core::execution::Material,
+        course: &crate::workspace::CourseView,
+        target: &str,
+        progress: &mut PreparationProgress,
+    ) -> Result<(), AppError> {
+        let mut texts = Vec::with_capacity(material.sentences.len());
+        for (index, sentence) in material.sentences.iter().enumerate() {
+            let id = &course.sentences[index].sentence_id;
+            let analysis = self.stores.materials.analysis(id)?;
+            let choice = self.sentence_choice(id)?;
+            texts.push(crate::review::selected_text(
+                &sentence.raw_text,
+                analysis.as_ref().and_then(|a| a.script.as_ref()),
+                &choice,
+            ));
+        }
+        for (index, view) in course.sentences.iter().enumerate() {
+            self.check_cancelled()?;
+            if progress.context_failed.contains(&view.sentence_id) {
+                continue;
+            }
+            let Some(mut analysis) = self.stores.materials.analysis(&view.sentence_id)? else {
+                continue;
+            };
+            if analysis.target_language != target
+                || analysis.translation.trim().is_empty()
+                || analysis.translation_source_hash.as_deref()
+                    != Some(content_hash(texts[index].as_bytes()).as_str())
+            {
+                continue;
+            }
+            let context = context_from_texts(&texts, index);
+            let key = self.preparation_translation_key(
+                &material.raw.lang,
+                target,
+                &texts[index],
+                Some(&context),
+            )?;
+            if let Some(cached) = self.stores.materials.translation(&key)? {
+                if analysis.translation != cached {
+                    analysis.translation = cached;
+                    analysis.fallback_reason = cleanup_fallback_only(analysis.fallback_reason);
+                    self.stores.materials.save_analysis(&analysis)?;
+                }
+                continue;
+            }
+            // Only a neighboring selected-text change reaches this branch.
+            // Identical source+context shares the same recorded task on resume.
+            progress.verification_total += 1;
+            progress.verification(StageActivity::WaitingForProvider);
+            let result = self
+                .preparation_translate(&material.raw.lang, target, &texts[index], Some(&context))
+                .await;
+            self.check_cancelled()?;
+            progress.verified += 1;
+            let translated = match result {
+                Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Some(value),
+                Ok(_) => None,
+                Err(error) => {
+                    if optional_translation_failure(&error).is_none() {
+                        return Err(error);
+                    }
+                    None
+                }
+            };
+            match translated {
+                Some(value) => {
+                    analysis.translation = self.stores.materials.save_translation(&key, &value)?;
+                    analysis.fallback_reason = cleanup_fallback_only(analysis.fallback_reason);
+                }
+                None => {
+                    progress.verification_failed = true;
+                    let prior = cleanup_fallback_only(analysis.fallback_reason).unwrap_or_default();
+                    const NOTICE: &str = "译文上下文复核未完成：已保留初译，未自动重发请求";
+                    analysis.fallback_reason = Some(if prior.is_empty() {
+                        NOTICE.into()
+                    } else {
+                        format!("{prior}\n{NOTICE}")
+                    });
+                }
+            }
+            self.stores.materials.save_analysis(&analysis)?;
+            progress.verification(StageActivity::Running);
+        }
+        Ok(())
+    }
     pub async fn prepare_course(
         &mut self,
         request: PrepareCourseRequest,
@@ -268,9 +483,31 @@ impl App {
     }
     /// Rebuild changed media from retained PCM after text is durable, before
     /// finishing the same request. Failed media never requires another model call.
+    pub async fn prepare_course_with_recipe(
+        &mut self,
+        request: PrepareCourseRequest,
+        recipe: Option<PreparationTranslationRecipe>,
+        now_ms: i64,
+    ) -> Result<crate::workspace::CourseView, AppError> {
+        self.prepare_course_with_recipe_and_completion(request, recipe, now_ms, |_, _| Ok(()))
+            .await
+    }
     pub async fn prepare_course_with_completion<F>(
         &mut self,
         request: PrepareCourseRequest,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<crate::workspace::CourseView, AppError>
+    where
+        F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
+    {
+        self.prepare_course_with_recipe_and_completion(request, None, now_ms, complete)
+            .await
+    }
+    pub async fn prepare_course_with_recipe_and_completion<F>(
+        &mut self,
+        request: PrepareCourseRequest,
+        recipe: Option<PreparationTranslationRecipe>,
         now_ms: i64,
         complete: F,
     ) -> Result<crate::workspace::CourseView, AppError>
@@ -283,7 +520,12 @@ impl App {
                 "request UUID v7 and target language required".into(),
             ));
         }
-        let fingerprint=content_hash(serde_json::json!({"operation":"prepare_course","material_id":request.material_id,"target_language":request.target_language,"provider":self.provider.identity(),"version":1}).to_string().as_bytes());
+        let mut fingerprint_input = serde_json::json!({"operation":"prepare_course","material_id":request.material_id,"target_language":request.target_language,"provider":self.provider.identity(),"version":1});
+        if let Some(recipe) = recipe {
+            fingerprint_input["version"] = serde_json::json!(2);
+            fingerprint_input["translation_recipe"] = serde_json::json!(recipe);
+        }
+        let fingerprint = content_hash(fingerprint_input.to_string().as_bytes());
         if let IdemBegin::Replayed(bytes) = self.stores.idempotency.begin_processing(
             &request.request_id,
             &fingerprint,
@@ -312,6 +554,7 @@ impl App {
             verified: 0,
             verification_failed: false,
             translation_failed: false,
+            context_failed: Default::default(),
         };
         progress.cleanup(StageActivity::Running);
         progress.translation(StageActivity::Waiting);
@@ -320,6 +563,9 @@ impl App {
             self.check_cancelled()?;
             let id = course.sentences[index].sentence_id.clone();
             let choice = self.sentence_choice(&id)?;
+            let context = recipe
+                .map(|_| self.preparation_context(&material, &course, index))
+                .transpose()?;
             if expose_rewrite {
                 self.emit(Event::TaskStageChanged {
                     stage: Stage::Rewrite,
@@ -327,17 +573,43 @@ impl App {
                 })?;
             }
 
+            let existing = self.stores.materials.analysis(&id)?;
+            let placeholder_reason = existing
+                .as_ref()
+                .filter(|a| a.target_language.is_empty())
+                .and_then(|a| a.fallback_reason.clone());
+            let mut retained_translation = None;
             let (accepted, fallback, cleaned) = if let Some(existing) =
-                self.stores.materials.analysis(&id)?
+                existing.filter(|a| !a.target_language.is_empty())
             {
                 let cleaned = crate::review::selected_text(
                     &sentence.raw_text,
                     existing.script.as_ref(),
                     &choice,
                 );
+                if recipe.is_some()
+                    && existing.target_language == request.target_language
+                    && !existing.translation.trim().is_empty()
+                    && existing.translation_source_hash.as_deref()
+                        == Some(content_hash(cleaned.as_bytes()).as_str())
+                {
+                    retained_translation = Some(existing.translation.clone());
+                }
                 progress.cleanup += 1;
                 progress.cleanup(StageActivity::Running);
                 if existing.target_language == request.target_language
+                    && (context.is_none()
+                        || self
+                            .stores
+                            .materials
+                            .translation(&self.preparation_translation_key(
+                                &material.raw.lang,
+                                &request.target_language,
+                                &cleaned,
+                                context.as_ref(),
+                            )?)?
+                            .as_deref()
+                            == Some(existing.translation.as_str()))
                     && existing.translation_source_hash.as_deref()
                         == Some(content_hash(cleaned.as_bytes()).as_str())
                 {
@@ -351,6 +623,11 @@ impl App {
                 let (accepted, fallback) = self
                     .cleanup_candidate(&material.raw.lang, sentence, &mut progress)
                     .await?;
+                let fallback = match (placeholder_reason, fallback) {
+                    (Some(old), Some(reason)) if old != reason => Some(format!("{old}\n{reason}")),
+                    (Some(old), _) => Some(old),
+                    (_, reason) => reason,
+                };
                 let cleaned =
                     crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
                 progress.cleanup += 1;
@@ -362,20 +639,25 @@ impl App {
             // Retain cleanup warnings while replacing only our prior notice.
             let fallback = cleanup_fallback_only(fallback);
 
-            let cache_key = linewise_core::cache::TranslationCacheKey {
-                normalize_algo_version: linewise_core::cachekey::NORMALIZE_ALGO_VERSION,
-                src_lang: material.raw.lang.clone(),
-                tgt_lang: request.target_language.clone(),
-                sentence_hash: linewise_core::cachekey::sentence_hash(&cleaned),
-                context: Some("local-private".into()),
-            };
+            let cache_key = self.preparation_translation_key(
+                &material.raw.lang,
+                &request.target_language,
+                &cleaned,
+                context.as_ref(),
+            )?;
             let translation = if let Some(cached) = self.stores.materials.translation(&cache_key)? {
                 Ok(cached)
             } else if material.raw.lang == request.target_language {
                 Ok(cleaned.clone())
             } else {
                 progress.translation(StageActivity::WaitingForProvider);
-                self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await.map(|response| response.translation)
+                self.preparation_translate(
+                    &material.raw.lang,
+                    &request.target_language,
+                    &cleaned,
+                    context.as_ref(),
+                )
+                .await
             };
             let translation = match translation {
                 Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
@@ -391,6 +673,29 @@ impl App {
             let translation = match translation {
                 Ok(value) => value,
                 Err(reason) => {
+                    if let Some(previous) = retained_translation {
+                        let reason = "译文上下文复核未完成：已保留初译，未自动重发请求";
+                        let fallback_reason = Some(match fallback {
+                            Some(old) => format!("{old}\n{reason}"),
+                            None => reason.into(),
+                        });
+                        self.stores.materials.save_analysis(&SentenceAnalysis {
+                            translation_source_hash: Some(content_hash(cleaned.as_bytes())),
+                            sentence_id: id.clone(),
+                            script: accepted,
+                            target_language: request.target_language.clone(),
+                            translation: previous,
+                            fallback_reason,
+                        })?;
+                        progress.translated += 1;
+                        progress.verification_total += 1;
+                        progress.verified += 1;
+                        progress.verification_failed = true;
+                        progress.context_failed.insert(id);
+                        progress.translation(StageActivity::Running);
+                        progress.verification(StageActivity::Running);
+                        continue;
+                    }
                     let fallback_reason = match fallback {
                         Some(previous) => format!("{previous}\n{reason}"),
                         None => reason.into(),
@@ -425,6 +730,15 @@ impl App {
             })?;
             progress.translated += 1;
             progress.translation(StageActivity::Running);
+        }
+        if recipe.is_some() {
+            self.revise_translation_context(
+                &material,
+                &course,
+                &request.target_language,
+                &mut progress,
+            )
+            .await?;
         }
         progress.cleanup(StageActivity::Completed);
         progress.verification(if progress.verification_failed {
@@ -463,5 +777,23 @@ impl App {
             &serde_json::to_vec(&result).map_err(|e| AppError::Invalid(e.to_string()))?,
         )?;
         Ok(result)
+    }
+}
+#[cfg(test)]
+mod translation_context_tests {
+    use super::*;
+    #[test]
+    fn context_is_one_neighbor_each_side_and_never_truncates_target_text() {
+        let texts = vec![
+            "甲".repeat(900),
+            "source must remain intact".into(),
+            "乙".repeat(900),
+            "unrelated fourth sentence".into(),
+        ];
+        let c = context_from_texts(&texts, 1);
+        assert_eq!(c.before.chars().count(), 800);
+        assert_eq!(c.after.chars().count(), 800);
+        assert_eq!(texts[1], "source must remain intact");
+        assert!(!c.after.contains("unrelated"));
     }
 }

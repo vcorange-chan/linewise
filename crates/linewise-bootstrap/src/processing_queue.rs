@@ -10,7 +10,7 @@ use linewise_app::{
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
     offline_audio::{OfflineAudioExecution, OfflineAudioMode},
-    preparation::PrepareCourseRequest,
+    preparation::{PreparationTranslationRecipe, PrepareCourseRequest},
     App, AppError,
 };
 use linewise_core::{
@@ -78,6 +78,8 @@ pub enum ProcessingCommand {
     },
     Prepare {
         request: PrepareCourseRequest,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        translation_recipe: Option<PreparationTranslationRecipe>,
     },
 }
 #[derive(Serialize, Deserialize)]
@@ -112,7 +114,7 @@ impl ProcessingCommand {
             | Self::AudioPcm { request, .. }
             | Self::NativeAudioSource { request, .. } => &request.idempotency_key,
             Self::LocalTranscript { request } => &request.idempotency_key,
-            Self::Prepare { request } => &request.request_id,
+            Self::Prepare { request, .. } => &request.request_id,
         }
     }
     pub fn operation(&self) -> ProcessingOperation {
@@ -1212,9 +1214,13 @@ async fn execute_command(
                 .await
                 .map_err(app_failure)?,
         ),
-        ProcessingCommand::Prepare { request } => serde_json::to_vec(
-            &app.prepare_course_with_completion(
+        ProcessingCommand::Prepare {
+            request,
+            translation_recipe,
+        } => serde_json::to_vec(
+            &app.prepare_course_with_recipe_and_completion(
                 request,
+                translation_recipe,
                 now,
                 crate::media::complete_prepared_media,
             )

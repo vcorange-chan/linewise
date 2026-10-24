@@ -49,7 +49,7 @@ pub fn commit(
                 continue;
             };
             let command = ProcessingCommand::for_job(&job)?;
-            let targets = matches!(&command,ProcessingCommand::Prepare{request:prepared} if prepared.material_id==request.material_id);
+            let targets = matches!(&command,ProcessingCommand::Prepare{request:prepared,..} if prepared.material_id==request.material_id);
             if !linked && !targets {
                 continue;
             }

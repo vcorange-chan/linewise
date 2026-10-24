@@ -257,6 +257,7 @@ fn prepare_media_failure_preserves_text_then_cold_resume_rebuilds_clean_from_raw
     enqueue(
         &ingress,
         ProcessingCommand::Prepare {
+            translation_recipe: None,
             request: linewise_app::preparation::PrepareCourseRequest {
                 request_id: id.into(),
                 material_id: material.clone(),
@@ -340,6 +341,7 @@ fn subtitle_only_prepare_does_not_manufacture_media_and_play_is_specific() {
     enqueue(
         &ingress,
         ProcessingCommand::Prepare {
+            translation_recipe: None,
             request: linewise_app::preparation::PrepareCourseRequest {
                 request_id: "019a0000-0000-7000-8000-000000000965".into(),
                 material_id: material.clone(),
