@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-24T21:59:22.628660+00:00",
+  "experiment": "C user-stopped Kimi processing and DeepSeek batch review",
+  "source_commit": "162a0749d7302eccca2fe6e92723083faad44ead",
+  "request_id": "01a16fb7-8725-7475-be92-54f269645a05",
+  "started_utc": "2026-10-24T21:01:01.093Z",
+  "first_observed_states": {
+    "active": "2026-10-24T21:01:02.399549Z",
+    "cancelling": "2026-10-24T21:51:14.000114Z",
+    "cancelled": "2026-10-24T21:51:47.914758Z"
+  },
+  "state": "cancelled",
+  "accepted_asr_chunks": 154,
+  "asr_evidence_digest": "ee1e8a523ca7d84e75bb8f8dc086062ba1f77f68a31a411e7dd93fdf4a6edbcb",
+  "new_saved_responses_by_model": {
+    "kimi-k2.6": 70
+  },
+  "new_response_shapes": {
+    "ops,schema_version": 34,
+    "translation": 34,
+    "groups": 2
+  },
+  "new_response_tokens": {
+    "completion": 222654,
+    "reasoning": 219504
+  },
+  "new_audit_kinds": {
+    "intent": 76,
+    "ambiguous": 6,
+    "response_persisted": 70
+  },
+  "final_progress": [
+    {
+      "basis": "whole_source",
+      "batch": null,
+      "completed": 4607675,
+      "measurement_issue": null,
+      "percent": 100,
+      "stage": "asr",
+      "status": "completed",
+      "total": 4607675,
+      "unit": "audio_ms"
+    },
+    {
+      "basis": "received_input",
+      "batch": {
+        "index": 0,
+        "total": 8
+      },
+      "completed": 0,
+      "measurement_issue": null,
+      "percent": 0,
+      "stage": "text",
+      "status": "stopped",
+      "total": 1372,
+      "unit": "items"
+    },
+    {
+      "basis": "received_input",
+      "batch": null,
+      "completed": 34,
+      "measurement_issue": null,
+      "percent": 32,
+      "stage": "cleanup",
+      "status": "stopped",
+      "total": 104,
+      "unit": "items"
+    },
+    {
+      "basis": "received_input",
+      "batch": null,
+      "completed": 33,
+      "measurement_issue": null,
+      "percent": 31,
+      "stage": "translation",
+      "status": "stopped",
+      "total": 104,
+      "unit": "items"
+    }
+  ],
+  "new_published_batches": 0,
+  "database_quick_check": "ok",
+  "limits": [
+    "Stopped at explicit user request through normal UI; no force kill or database state edit.",
+    "Old cancelled B course is not counted as new course output.",
+    "Saved raw includes late original terminal returns retained during cancellation.",
+    "No completed-course performance result; no reviewer response was received in this C trial."
+  ],
+  "elapsed_to_cancel_observed_seconds": 3046.821758
+}
