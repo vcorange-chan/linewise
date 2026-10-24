@@ -9,8 +9,27 @@ impl Drop for LocalAudio {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StopAt {
+    Never,
+    FirstPacket,
+    FinalReply,
+}
+
 #[test]
 fn rustls_file_upload_continues_without_per_packet_server_responses() {
+    run_file_tls(StopAt::Never);
+}
+#[test]
+fn rustls_file_cancellation_closes_upload_before_remaining_packets() {
+    run_file_tls(StopAt::FirstPacket);
+}
+#[test]
+fn rustls_received_final_raw_survives_late_cancellation() {
+    run_file_tls(StopAt::FinalReply);
+}
+
+fn run_file_tls(stop: StopAt) {
     let directory =
         std::env::temp_dir().join(format!("omp-doubao-tls-pacing-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&directory).unwrap();
@@ -74,6 +93,8 @@ fn rustls_file_upload_continues_without_per_packet_server_responses() {
     );
     let reply = frame(9, 2, true, br#"{"result":{"text":"synthetic result"}}"#);
     let expected_reply = reply.clone();
+    let control = ProcessControl::default();
+    let server_cancel = control.clone();
     let server = std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         stream
@@ -95,7 +116,13 @@ fn rustls_file_upload_continues_without_per_packet_server_responses() {
                     data.extend_from_slice(&packet[8..]);
                     if packet[1] & 2 != 0 {
                         socket.send(Message::Binary(reply.into())).unwrap();
+                        if stop == StopAt::FinalReply {
+                            server_cancel.cancel();
+                        }
                         break;
+                    }
+                    if stop == StopAt::FirstPacket {
+                        server_cancel.cancel();
                     }
                     // No response is sent until the terminal audio packet.
                 }
@@ -114,14 +141,29 @@ fn rustls_file_upload_continues_without_per_packet_server_responses() {
         credential_ref: "synthetic-local-only".into(),
         timeout_ms: 2000,
     };
+    let started = Instant::now();
     let result = send_file_using_connector(
         &config,
         Secret::new("synthetic-local-only".into()).unwrap(),
         &input,
         "local-rustls-pacing",
         Some(tungstenite::Connector::Rustls(Arc::new(client_config))),
+        &control,
     );
     let (flags, received, read_error) = server.join().unwrap();
+    if stop == StopAt::FirstPacket {
+        assert!(flags.len() < 4, "Cancellation must stop the actual upload");
+        assert!(read_error.is_some(), "Server must observe socket exit");
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(matches!(
+            result,
+            Err(ProviderFailure {
+                error: ProviderError::Ambiguous { .. },
+                ..
+            })
+        ));
+        return;
+    }
     assert_eq!(
         flags,
         vec![0, 0, 0, 2],

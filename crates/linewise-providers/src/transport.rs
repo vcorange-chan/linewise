@@ -1,6 +1,10 @@
 //! 原始响应边界：实现不得在返回前语义解码；app 先持久化字节再解析。
 use crate::{NotSentCause, ProviderError};
 use async_trait::async_trait;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderFailure {
@@ -51,6 +55,20 @@ pub trait RawProvider: Send + Sync {
         request: &[u8],
     ) -> Result<Vec<u8>, ProviderFailure> {
         self.send(task_id, request).await.map_err(Into::into)
+    }
+    /// Cooperative transport cancellation. The caller still waits for the
+    /// adapter's real return; dropping this future is not an exit proof.
+    /// Adapters must return any already received terminal raw response intact.
+    async fn send_detailed_with_cancel(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        cancelled: Arc<AtomicBool>,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        if cancelled.load(Ordering::Acquire) {
+            return Err(ProviderError::Cancelled.into());
+        }
+        self.send_detailed(task_id, request).await
     }
     /// Explicit local-operation preparation, only before a first dispatch is
     /// recorded. May inspect the installed environment; MUST NOT load a model,

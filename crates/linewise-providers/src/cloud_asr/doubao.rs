@@ -146,7 +146,31 @@ pub(super) fn send_file(
     input: &AudioRequest,
     task: &str,
 ) -> Result<Vec<u8>, ProviderFailure> {
-    send_file_using_connector(config, secret, input, task, None)
+    send_file_using_connector(
+        config,
+        secret,
+        input,
+        task,
+        None,
+        &ProcessControl::default(),
+    )
+}
+
+pub(super) fn send_file_with_cancel(
+    config: &CloudAsrConfig,
+    secret: Secret,
+    input: &AudioRequest,
+    task: &str,
+    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> Result<Vec<u8>, ProviderFailure> {
+    send_file_using_connector(
+        config,
+        secret,
+        input,
+        task,
+        None,
+        &ProcessControl::from_shared_cancel(cancelled),
+    )
 }
 
 fn send_file_using_connector(
@@ -155,7 +179,11 @@ fn send_file_using_connector(
     input: &AudioRequest,
     task: &str,
     connector: Option<tungstenite::Connector>,
+    control: &ProcessControl,
 ) -> Result<Vec<u8>, ProviderFailure> {
+    if control.is_cancelled() {
+        return Err(ProviderError::Cancelled.into());
+    }
     let mut file = File::open(&input.audio_path).map_err(|_| invalid("asr.audio_unavailable"))?;
     let wave = inspect_wave(&mut file)?;
     file.seek(SeekFrom::Start(0))
@@ -163,6 +191,9 @@ fn send_file_using_connector(
     let mut hash = Sha256::new();
     let mut buffer = [0; 64 * 1024];
     loop {
+        if control.is_cancelled() {
+            return Err(ProviderError::Cancelled.into());
+        }
         let n = file
             .read(&mut buffer)
             .map_err(|_| invalid("asr.audio_unavailable"))?;
@@ -186,6 +217,9 @@ fn send_file_using_connector(
         resampled = Some(
             Pcm16kReader::from_file(file).map_err(|_| invalid("asr.audio_preparation_failed"))?,
         );
+    }
+    if control.is_cancelled() {
+        return Err(ProviderError::Cancelled.into());
     }
     let mut request = config
         .endpoint
@@ -254,6 +288,9 @@ fn send_file_using_connector(
         .map_err(|_| before_send("asr.connection_failed"))?;
     let output_channels = wave.output_channels();
     let payload = serde_json::json!({"user":{"uid":"omp-client"},"audio":{"format":"pcm","codec":"raw","rate":16000,"bits":16,"channel":output_channels},"request":{"model_name":config.model,"show_utterances":true,"result_type":"full","enable_itn":true,"enable_punc":true}});
+    if control.is_cancelled() {
+        return Err(ProviderError::Cancelled.into());
+    }
     socket
         .send(Message::Binary(
             frame(
@@ -269,38 +306,11 @@ fn send_file_using_connector(
     let mut packet = vec![0; packet_bytes];
     let mut left = wave.output_frames() * u64::from(output_channels) * 2;
     let mut output_cursor = 0;
-    let read_control = ProcessControl::default();
+    let read_control = control;
     let mut next_send = Instant::now();
     loop {
-        if Instant::now() >= deadline {
-            return Err(ambiguous(task).into());
-        }
-        if left > 0 && Instant::now() >= next_send {
-            let n = packet_bytes.min(left as usize);
-            if let Some(file) = native_file.as_mut() {
-                file.read_exact(&mut packet[..n])
-                    .map_err(|_| ambiguous(task))?;
-            } else {
-                let end = output_cursor + n as u64 / 2;
-                let samples = resampled
-                    .as_mut()
-                    .ok_or_else(|| ambiguous(task))?
-                    .read_window(output_cursor, end, &read_control)
-                    .map_err(|_| ambiguous(task))?;
-                for (sample, bytes) in samples.into_iter().zip(packet[..n].chunks_exact_mut(2)) {
-                    let value = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
-                    bytes.copy_from_slice(&value.to_le_bytes());
-                }
-                output_cursor = end;
-            }
-            left -= n as u64;
-            socket
-                .send(Message::Binary(
-                    frame(2, if left == 0 { 2 } else { 0 }, false, &packet[..n]).into(),
-                ))
-                .map_err(|_| ambiguous(task))?;
-            next_send += Duration::from_millis(PACKET_MS);
-        }
+        // Observe a terminal response before cancellation: received raw must
+        // survive a late stop. Otherwise dropping this socket ends actual IO.
         match socket.read() {
             Ok(Message::Binary(bytes)) => {
                 let parsed =
@@ -323,6 +333,35 @@ fn send_file_using_connector(
                     io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                 ) => {}
             Err(_) => return Err(ambiguous(task).into()),
+        }
+        if control.is_cancelled() || Instant::now() >= deadline {
+            return Err(ambiguous(task).into());
+        }
+        if left > 0 && Instant::now() >= next_send {
+            let n = packet_bytes.min(left as usize);
+            if let Some(file) = native_file.as_mut() {
+                file.read_exact(&mut packet[..n])
+                    .map_err(|_| ambiguous(task))?;
+            } else {
+                let end = output_cursor + n as u64 / 2;
+                let samples = resampled
+                    .as_mut()
+                    .ok_or_else(|| ambiguous(task))?
+                    .read_window(output_cursor, end, read_control)
+                    .map_err(|_| ambiguous(task))?;
+                for (sample, bytes) in samples.into_iter().zip(packet[..n].chunks_exact_mut(2)) {
+                    let value = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+                    bytes.copy_from_slice(&value.to_le_bytes());
+                }
+                output_cursor = end;
+            }
+            left -= n as u64;
+            socket
+                .send(Message::Binary(
+                    frame(2, if left == 0 { 2 } else { 0 }, false, &packet[..n]).into(),
+                ))
+                .map_err(|_| ambiguous(task))?;
+            next_send += Duration::from_millis(PACKET_MS);
         }
     }
 }

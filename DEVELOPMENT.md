@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 发布后用户报告：豆包长文件停止/关闭等待，源码修复已过50项定向与严格检查，尚未进新包。** App的取消闸门原先只在派发前检查，未把任务共享信号传到豆包文件线程；现共用协作式Provider入口，上传/hash/重采样读取同一信号，接收完的终态原件优先保留，实际网络调用返回后才释放队列。真实本机TLS多包/取消/晚取消、队列停止后继、关闭join均通过；其他HTTP适配仍为原有等待语义，不冒称全厂商实时取消。用户76分47秒素材的实时节奏上传慢是另一个问题，极速文件API按用户要求先实测再接入。已通过桌面真实路径副本确认正式库schema23/integrity ok，工具重定向副本不得用于恢复；用户许可结束旧进程时该PID已不在。原发布/65项历史验收不回改，本轮回归缺陷及新批次流水另记。见 validation/doubao-file-cancellation-20261024-01.json。
+
 - **2026-10-24 本期六阶段收口：65/65（100%，仅指用户确认的本期范围）。** 用户已逐项试听自然TXT四单元并确认首尾完整、不串句、不自行重播，最后合并两原句的粗块整段正常；窗口正常收尾、原件和基础表不变。用户随后明确“本期以句级收口，逐词留后续”，登记ADR-CODEX-14，关闭#33本期句级部分；精确词时间/逐词高亮未通过、仍关闭且留后续，不作无证100%能力承诺。a7d2c85f已在GitHub预发布，包代码及摘要不变，不重建、不覆盖安装；master仍f236f34f。实际验收限已测素材/设备与后端；Android开发证书、正常新包未覆盖正式资料、历史工具失败及依赖源码对应限制继续公开。见validation/natural-txt-human-listening-20261024-01.json和validation/geek-six-phase-completion-audit-20261024-01.json。
 
 - **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。

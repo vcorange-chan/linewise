@@ -532,6 +532,22 @@ impl RawProvider for CloudAsrProvider {
         task_id: &str,
         request: &[u8],
     ) -> Result<Vec<u8>, ProviderFailure> {
+        self.send_detailed_with_cancel(
+            task_id,
+            request,
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        )
+        .await
+    }
+    async fn send_detailed_with_cancel(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        cancelled: Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(ProviderError::Cancelled.into());
+        }
         let input = audio_request(request).map_err(|e| invalid(&e))?;
         let secret = self.secrets.resolve(&self.config.credential_ref)?;
         let config = self.config.clone();
@@ -541,7 +557,11 @@ impl RawProvider for CloudAsrProvider {
         std::thread::Builder::new()
             .name("linewise-cloud-asr".into())
             .spawn(move || {
-                let result = send_audio_blocking(config, secret, input, &task);
+                let result = if config.provider == CloudAsrKind::DoubaoStreamingFile {
+                    doubao::send_file_with_cancel(&config, secret, &input, &task, cancelled)
+                } else {
+                    send_audio_blocking(config, secret, input, &task)
+                };
                 let _ = tx.send(result);
             })
             .map_err(|_| before_send("asr.worker_unavailable"))?;

@@ -855,3 +855,175 @@ mod doubao_recipe_recovery {
         }
     }
 }
+
+// The real TLS adapter is exercised in providers. This verifies that the same
+// task-owned flag reaches a provider through the public queue, and that close
+// joins execution instead of waiting for an unrelated full recording duration.
+struct CooperativeCloud {
+    entered: std::sync::mpsc::Sender<()>,
+    exited: Arc<std::sync::atomic::AtomicBool>,
+}
+#[async_trait]
+impl RawProvider for CooperativeCloud {
+    fn identity(&self) -> &str {
+        "cooperative-cloud-queue-fixture"
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("task-owned cooperative dispatch required")
+    }
+    async fn send_detailed_with_cancel(
+        &self,
+        task: &str,
+        _: &[u8],
+        cancelled: Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<Vec<u8>, linewise_providers::transport::ProviderFailure> {
+        self.entered.send(()).unwrap();
+        let started = std::time::Instant::now();
+        while !cancelled.load(Ordering::Acquire) {
+            if started.elapsed() > std::time::Duration::from_secs(5) {
+                panic!("queue did not deliver task cancellation")
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        self.exited.store(true, Ordering::Release);
+        Err(ProviderError::Ambiguous {
+            task_ref: task.into(),
+        }
+        .into())
+    }
+}
+#[test]
+fn cloud_file_stop_waits_for_actual_exit_then_completes_the_follower() {
+    cooperative_cloud_queue(false);
+}
+#[test]
+fn cloud_file_close_signals_transport_and_joins_the_actual_execution() {
+    cooperative_cloud_queue(true);
+}
+fn cooperative_cloud_queue(close: bool) {
+    use std::{
+        sync::{atomic::AtomicBool, mpsc},
+        time::{Duration, Instant},
+    };
+    let root = std::env::temp_dir().join(format!(
+        "linewise-cooperative-cloud-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir(&root).unwrap();
+    let pcm = root.join("synthetic.wav");
+    let mut wav = b"RIFF".to_vec();
+    wav.extend(320036u32.to_le_bytes());
+    wav.extend(b"WAVEfmt ");
+    wav.extend(16u32.to_le_bytes());
+    wav.extend(1u16.to_le_bytes());
+    wav.extend(1u16.to_le_bytes());
+    wav.extend(16000u32.to_le_bytes());
+    wav.extend(32000u32.to_le_bytes());
+    wav.extend(2u16.to_le_bytes());
+    wav.extend(16u16.to_le_bytes());
+    wav.extend(b"data");
+    wav.extend(320000u32.to_le_bytes());
+    wav.resize(320044, 0);
+    std::fs::write(&pcm, wav).unwrap();
+    let text = Arc::new(Fixture {
+        speech: false,
+        calls: AtomicUsize::new(0),
+    });
+    let (entered, receive) = mpsc::channel();
+    let exited = Arc::new(AtomicBool::new(false));
+    let speech = Arc::new(CooperativeCloud {
+        entered,
+        exited: exited.clone(),
+    });
+    let services = Arc::new(SpeechRuntime {
+        settings: None,
+        file_provider: Some(speech),
+        realtime_config: None,
+        secrets: Arc::new(MemorySecrets::default()),
+    });
+    let mut runtime = ProcessingRuntime::start_suspended(
+        assemble(defaults::sqlite(root.join("state.sqlite"), text.clone()).unwrap()),
+        "cooperative-owner".into(),
+    )
+    .unwrap();
+    let handle = runtime.handle();
+    futures::executor::block_on(handle.replace_services(text.clone(), services)).unwrap();
+    let id = "019a0000-0000-7000-8000-000000009851";
+    handle
+        .enqueue(
+            ProcessingCommand::AudioSource {
+                request: AudioFileRequest {
+                    idempotency_key: id.into(),
+                    pcm_path: pcm,
+                    language: "en".into(),
+                },
+                config: WhisperConfig {
+                    offline_alignment: None,
+                    runtime: None,
+                    executable: "".into(),
+                    ffmpeg: "".into(),
+                    ffprobe_path: None,
+                    model_dir: "".into(),
+                    model: "".into(),
+                    job_root: root.join("jobs"),
+                },
+            },
+            100,
+            &ProcessControl::default(),
+        )
+        .unwrap();
+    receive.recv_timeout(Duration::from_secs(3)).unwrap();
+    let started = Instant::now();
+    if close {
+        let (done, wait) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = runtime.shutdown();
+            done.send((result, runtime.shutdown_completed())).unwrap();
+        });
+        let (result, completed) = wait
+            .recv_timeout(Duration::from_secs(3))
+            .expect("close must join cancelled cloud execution");
+        result.unwrap();
+        assert!(completed);
+        assert!(exited.load(Ordering::Acquire));
+    } else {
+        let follower = "019a0000-0000-7000-8000-000000009852";
+        handle
+            .enqueue(
+                ProcessingCommand::Subtitle {
+                    request: linewise_app::contract::ProcessSubtitleRequest {
+                        idempotency_key: follower.into(),
+                        source: b"1\n00:00:00,000 --> 00:00:01,000\nFollower.\n".to_vec(),
+                        format: linewise_core::SubtitleFormat::Srt,
+                        language: "en".into(),
+                        media_duration_ms: None,
+                    },
+                },
+                101,
+                &ProcessControl::default(),
+            )
+            .unwrap();
+        handle.cancel_request(id).unwrap();
+        let worker = handle.clone();
+        let (done, wait) = mpsc::channel();
+        std::thread::spawn(move || {
+            let first = futures::executor::block_on(worker.wait(id));
+            let second = futures::executor::block_on(worker.wait(follower));
+            done.send((first, second)).unwrap();
+        });
+        let (first, second) = wait
+            .recv_timeout(Duration::from_secs(3))
+            .expect("cancel must settle and release the FIFO slot");
+        assert_eq!(first.unwrap().state, TaskLifecycle::Cancelled);
+        assert!(exited.load(Ordering::Acquire));
+        assert_eq!(second.unwrap().state, TaskLifecycle::Completed);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+        runtime.shutdown().unwrap();
+    }
+    assert!(started.elapsed() < Duration::from_secs(3));
+    drop(handle);
+}

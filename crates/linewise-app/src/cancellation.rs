@@ -63,7 +63,10 @@ impl RawProvider for CancellationGuardProvider {
         if self.token.is_cancelled() {
             return Err(ProviderError::Cancelled);
         }
-        self.provider.send(task_id, request).await
+        self.provider
+            .send_detailed_with_cancel(task_id, request, self.token.shared_flag())
+            .await
+            .map_err(|failure| failure.error)
     }
     async fn send_detailed(
         &self,
@@ -73,7 +76,9 @@ impl RawProvider for CancellationGuardProvider {
         if self.token.is_cancelled() {
             return Err(ProviderError::Cancelled.into());
         }
-        self.provider.send_detailed(task_id, request).await
+        self.provider
+            .send_detailed_with_cancel(task_id, request, self.token.shared_flag())
+            .await
     }
     async fn preflight_fresh_local(&self, request: &[u8]) -> Result<(), ProviderError> {
         if self.token.is_cancelled() {
@@ -325,5 +330,48 @@ mod tests {
         );
         assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
         assert!(token.is_cancelled());
+    }
+    struct CooperativeFixture {
+        expected: Arc<AtomicBool>,
+    }
+    #[async_trait::async_trait]
+    impl RawProvider for CooperativeFixture {
+        fn identity(&self) -> &str {
+            "cooperative-fixture"
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            panic!("must use cooperative detailed dispatch")
+        }
+        async fn send_detailed_with_cancel(
+            &self,
+            _: &str,
+            _: &[u8],
+            cancelled: Arc<AtomicBool>,
+        ) -> Result<Vec<u8>, ProviderFailure> {
+            assert!(Arc::ptr_eq(&cancelled, &self.expected));
+            cancelled.store(true, Ordering::Release);
+            Ok(b"complete-raw".to_vec())
+        }
+    }
+    #[test]
+    fn guarded_send_forwards_the_actual_task_signal_and_keeps_completed_raw() {
+        for detailed in [false, true] {
+            let token = CancellationToken::default();
+            let guarded = guard_provider(
+                Arc::new(CooperativeFixture {
+                    expected: token.shared_flag(),
+                }),
+                token.clone(),
+            );
+            let raw = futures::executor::block_on(async {
+                if detailed {
+                    guarded.send_detailed("t", b"r").await.unwrap()
+                } else {
+                    guarded.send("t", b"r").await.unwrap()
+                }
+            });
+            assert_eq!(raw, b"complete-raw");
+            assert!(token.is_cancelled());
+        }
     }
 }

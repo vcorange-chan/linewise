@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-24",
+  "status": "source_targeted_tests_and_strict_checks_passed_not_yet_packaged",
+  "base_commit": "437e6e753405dbb33b2e34c4ad18c59072c93a12",
+  "problem": "Task-owned cancellation stopped at the App provider guard; Doubao file worker used a fresh uncancelled ProcessControl; closing waited for the still-active upload.",
+  "change": "Forward same shared AtomicBool through RawProvider cooperative detailed dispatch; poll it during file hash/resampling/duplex transfer; receive terminal raw before acting on late cancellation; await actual transport return before queue settlement.",
+  "unchanged": [
+    "provider/request/cache identities",
+    "raw-before-decode",
+    "no automatic resend of unknown cloud requests",
+    "FIFO ownership release only after real execution return",
+    "legacy HTTP transports retain existing cancellation behavior"
+  ],
+  "tests": {
+    "provider_doubao_passed": 20,
+    "provider_private_fixture_ignored": 1,
+    "app_cancel_passed": 4,
+    "runtime_passed": 18,
+    "speech_queue_passed": 8,
+    "unique_passed": 50,
+    "provider_app_strict_clippy_exit": 0,
+    "bootstrap_native_feature_strict_clippy_exit": 0,
+    "local_tls_upload_cancel_socket_exit": true,
+    "local_tls_terminal_raw_survives_cancel": true,
+    "queue_stop_then_follower": true,
+    "queue_shutdown_join": true
+  },
+  "observed_installed_ffi_sha256": "b8e50ba86a5ba6551be8a20354ff3abac2479e98930cd5d4a735d810ea13a461",
+  "formal_desktop_snapshot": {
+    "integrity": "ok",
+    "schema": 23,
+    "database_bytes": 5091328,
+    "source_path_verified": true,
+    "modified": false,
+    "tool_redirected_copy_is_not_formal_database": true
+  },
+  "formal_process_stop": "User authorized force-stop, but target PID was already absent when checked; no Stop-Process issued",
+  "logs": {
+    "queue-close-tests.log": "f67ba0112f577398d1a101b699b7d62b7ac4ea559f714748049722d9d818c019",
+    "clippy.log": "0a56c36d5b6fe9540cf721928a7b7dba0f6db96c9bbfd82c576e1bc7fbff9930",
+    "bootstrap-clippy.log": "0729bb65a4c0f45a10dac72af20345160ba8bb3f2e19ba1dd3d900287032c83a",
+    "app-cancellation-tests.log": "97fa540f40aabe7b726863fdf53cd08d3140b1ac5d18c153ae83105a52b13ded",
+    "provider-tests.log": "31e1897b43fc9ca06b8b6ed9ff558c62a0d3b13ea2000604cabe55e503bd8bd9"
+  },
+  "build_install_and_gui_retest": "pending",
+  "real_vendor_requests_for_cancel_tests": 0,
+  "known_limits": [
+    "DNS/connect/handshake retain existing finite connection timeout",
+    "This fixes cooperative Doubao file upload; does not make realtime-paced long-file ASR fast",
+    "Not a universal provider cancellation claim"
+  ]
+}
