@@ -1,0 +1,202 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:linewise_app/src/pages/review_page.dart';
+import 'package:linewise_app/src/shell/nav_model.dart';
+import 'package:linewise_app/src/theme.dart';
+import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/ui.dart';
+
+class _NoIoApi implements WorkspaceApi {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Display cannot invoke services');
+}
+
+Map<String, dynamic> _sentence(String id) => {
+  'sentence_id': id,
+  'raw_text': 'Original $id.',
+  'clean_text': 'Original $id.',
+  'translation': null,
+  'start_ms': 1000,
+  'end_ms': 2000,
+};
+
+class _Workspace extends WorkspaceController {
+  _Workspace()
+    : super(
+        api: _NoIoApi(),
+        root: Directory('build/unused-review-flags'),
+        outbox: RequestOutbox(
+          Directory('build/unused-review-flags/outbox'),
+          newId: () => throw StateError('No request allocation'),
+        ),
+      ) {
+    ready = true;
+    course = {
+      'material_id': 'saved-course',
+      'sentences': [
+        _sentence('first'),
+        _sentence('second'),
+        {..._sentence('third'), 'fallback_reason': '本句清洗未完成，已保留原文原声。'},
+        {..._sentence('fourth'), 'has_ungrounded': true},
+      ],
+    };
+  }
+  final intents = <Map<String, dynamic>>[];
+  @override
+  Future<void> playbackIntent(Map<String, dynamic> intent) async {
+    intents.add(intent);
+  }
+}
+
+Future<ShellNav> _show(
+  WidgetTester tester,
+  _Workspace workspace, {
+  Size size = const Size(1100, 1400),
+  double scale = 1,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(workspace.dispose);
+  final nav = ShellNav()..selectRoot(ShellPageId.review);
+  addTearDown(nav.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ShellTheme.dark(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: WorkspaceScope(
+          notifier: workspace,
+          child: ReviewPage(nav: nav),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return nav;
+}
+
+Future<void> _open(WidgetTester tester, String id) async {
+  final tile = find.byKey(ValueKey('review-flag-$id'));
+  await tester.ensureVisible(tile);
+  await tester.tap(tile);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'saved findings are red and keep actual course sentence numbers',
+    (tester) async {
+      final workspace = _Workspace();
+      await _show(tester, workspace);
+      expect(find.text('需复查 · 2 句'), findsOneWidget);
+      expect(find.byKey(const ValueKey('review-flag-first')), findsNothing);
+      expect(find.byKey(const ValueKey('review-flag-second')), findsNothing);
+      expect(find.text('第 3 句 · 需复查'), findsOneWidget);
+      expect(find.text('第 4 句 · 需复查'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('第 3 句 · 需复查')).style?.color,
+        ShellColors.err,
+      );
+      expect(workspace.intents, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'open reads original and explicit listen selects the saved sentence',
+    (tester) async {
+      final workspace = _Workspace();
+      final nav = await _show(tester, workspace);
+      await _open(tester, 'third');
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Original third.'),
+        ),
+        findsNWidgets(2),
+      );
+      expect(workspace.intents, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('review-listen-third')));
+      await tester.pumpAndSettle();
+      expect(workspace.intents, [
+        {
+          'select': {'sentence_id': 'third'},
+        },
+      ]);
+      expect(nav.current, ShellPageId.study);
+      expect(workspace.sentences.length, 4);
+      expect(workspace.sentences[2]['fallback_reason'], isNotNull);
+    },
+  );
+  testWidgets('a course count or missing translation cannot invent findings', (
+    tester,
+  ) async {
+    final workspace = _Workspace();
+    workspace.course = {
+      'material_id': 'course',
+      'fallback_count': 16,
+      'sentences': [
+        {..._sentence('clean'), 'fallback_reason': '  '},
+      ],
+    };
+    await _show(tester, workspace);
+    expect(find.byKey(const ValueKey('sentence-review-flags')), findsNothing);
+    expect(workspace.intents, isEmpty);
+  });
+  testWidgets('reading draft shows original and reason but disables audio', (
+    tester,
+  ) async {
+    final workspace = _Workspace();
+    workspace.course!['reading_only'] = true;
+    await _show(tester, workspace);
+    await _open(tester, 'third');
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('review-listen-third')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(workspace.intents, isEmpty);
+  });
+  testWidgets('old sheet cannot select into a different course', (
+    tester,
+  ) async {
+    final workspace = _Workspace();
+    final nav = await _show(tester, workspace);
+    await _open(tester, 'third');
+    workspace.course = {
+      'material_id': 'other',
+      'sentences': [_sentence('other')],
+    };
+    await tester.tap(find.byKey(const ValueKey('review-listen-third')));
+    await tester.pumpAndSettle();
+    expect(workspace.intents, isEmpty);
+    expect(nav.current, ShellPageId.review);
+  });
+  testWidgets('320px large text keeps long reason sheet scrollable', (
+    tester,
+  ) async {
+    final workspace = _Workspace();
+    workspace.course!['sentences'] = [
+      {..._sentence('long'), 'fallback_reason': '本句保留原文原声，需复查。' * 12},
+    ];
+    await _show(tester, workspace, size: const Size(320, 700), scale: 1.4);
+    await _open(tester, 'long');
+    final listen = find.byKey(const ValueKey('review-listen-long'));
+    await tester.ensureVisible(listen);
+    await tester.pumpAndSettle();
+    expect(listen.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import '../workspace/platform.dart';
+import '../workspace/review_flags.dart';
 import '../workspace/ui.dart';
 import '../theme.dart';
 
@@ -18,6 +19,7 @@ class _ReviewPageState extends State<ReviewPage> {
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
     final available = workspace?.ready == true && workspace?.busy == false;
+    final material = workspace?.materialId;
     return WorkspacePage(
       title: '文稿审查',
       children: [
@@ -29,6 +31,26 @@ class _ReviewPageState extends State<ReviewPage> {
               workspace.course?['reading_notice'] as String? ??
                   '当前为阅读稿，尚无音频时间轴。',
             ),
+          SentenceReviewFlags(
+            sentences: workspace.sentences,
+            canListen: available && !workspace.readingOnly,
+            onLocate: (sentence) async {
+              if (!workspace.ready ||
+                  workspace.busy ||
+                  workspace.closing ||
+                  material != workspace.materialId) {
+                return;
+              }
+              await workspace.run(() async {
+                await workspace.playbackIntent({
+                  'select': {'sentence_id': sentence['sentence_id']},
+                });
+                if (mounted && material == workspace.materialId) {
+                  widget.nav.push(ShellPageId.study);
+                }
+              });
+            },
+          ),
           const Text('原始文稿始终保留。只有通过核对的修改会进入学习文稿和音频。'),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -90,7 +112,16 @@ class _ReviewPageState extends State<ReviewPage> {
             ],
           ),
           const SizedBox(height: 16),
-          for (final sentence in workspace.sentences) ...[
+          for (final (index, sentence) in workspace.sentences.indexed) ...[
+            Text(
+              '第 ${index + 1} 句',
+              style: TextStyle(
+                color: sentenceReviewReason(sentence) == null
+                    ? null
+                    : ShellColors.err,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             SentenceText(sentence: sentence, showRaw: true),
             Wrap(
               spacing: 8,
@@ -118,7 +149,10 @@ class _ReviewPageState extends State<ReviewPage> {
               ],
             ),
             if (sentence['fallback_reason'] != null)
-              Text(sentence['fallback_reason'] as String),
+              Text(
+                sentence['fallback_reason'] as String,
+                style: const TextStyle(color: ShellColors.err),
+              ),
             if (sentence['has_ungrounded'] == true)
               const Text('这句含尚未核对到原音的文字建议；采纳不会改变音频证据。'),
             Wrap(

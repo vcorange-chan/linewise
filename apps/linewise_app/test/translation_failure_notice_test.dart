@@ -65,7 +65,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(reason), findsOneWidget);
+      expect(find.text(reason), findsWidgets);
       expect(find.textContaining('Hello.'), findsWidgets);
       expect(find.text('再见。'), findsOneWidget);
       expect(tester.takeException(), isNull);
