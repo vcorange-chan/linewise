@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "source_commit": "2e3f0d3bfc61a1574f4fb47971009057e8e68231",
+  "scope": "Fixed Windows GUI on the completed actual Astro course; no new model/API execution and no installed-package acceptance",
+  "build": {
+    "schema_version": 1,
+    "source_commit": "2e3f0d3bfc61a1574f4fb47971009057e8e68231",
+    "started_utc": "2026-10-24T19:47:27.2995312+00:00",
+    "finished_utc": "2026-10-24T19:55:39.2869591+00:00",
+    "elapsed_seconds": 491.9926335,
+    "actual_exit": 0,
+    "error": null,
+    "executable": "D:/Projects/Linewise-integration-20261020/apps/linewise_app/build/windows/x64/runner/Release/linewise_app.exe",
+    "scope": "Reopen the completed real Astro course with fixed-source client/native-transport and sentence/review integration; retain its frozen historical job; no ASR/model request required.",
+    "ffi_sha256": "8e00ec82b89012b5c655c1e71712d976dd87a87b42cbd0713de94d6a85c5b29a",
+    "exe_sha256": "257ddbe394eb4201ae94cd0fce8508685817bb3188f081454299a9d477cb86cd",
+    "aot_sha256": "827087d7e7fe4f698b2f0afbe9c33f4141713dfd0f5fdb5129f2861b0b405112",
+    "whisper_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+  },
+  "runtime_pids": [
+    37416,
+    16616
+  ],
+  "first_cold_scene": {
+    "saved_position_ms": 4600640,
+    "selected_unit": 717,
+    "visible_video_frame": "correct final speaker, not first frame",
+    "direct_play_naturally_stopped_ms": 4607440,
+    "playing_after": false
+  },
+  "original_eof_cold_scene": {
+    "before": {
+      "sentence_index": 716,
+      "position_ms": 4607440,
+      "start_ms": 4600640,
+      "end_ms": 4607440,
+      "playing": false
+    },
+    "after": {
+      "sentence_index": 716,
+      "position_ms": 4607675,
+      "start_ms": 4600640,
+      "end_ms": 4607440,
+      "playing": false
+    },
+    "did_not_return_to_zero": true,
+    "native_range_completed_without_stuck_playing": true
+  },
+  "saved_course_hashes_and_request_counts_unchanged": true,
+  "before": {
+    "utc": "2026-10-24T19:03:52.926855+00:00",
+    "hashes": {
+      "materials": "ebcf6bf4abd5a1e8ab382f452d08983ddbb7b389a027c773190d094e3fbf9bd9",
+      "sentence_analysis": "cbf3b1f3e95d3d2b7201761fc6114bf9140ed5d8fe8b8f4dbfab072009e1f382",
+      "material_media": "08f586414ffe3ea1bd938795d9e4079b35adbdea6e3d4c9a0a1151ae438125af"
+    },
+    "raw_responses": 1466,
+    "asr_chunks": 154,
+    "task_dispatch": 1467,
+    "dispatch_attempt_audit": 2934,
+    "integrity_check": "ok"
+  },
+  "after": {
+    "hashes": {
+      "materials": "ebcf6bf4abd5a1e8ab382f452d08983ddbb7b389a027c773190d094e3fbf9bd9",
+      "sentence_analysis": "cbf3b1f3e95d3d2b7201761fc6114bf9140ed5d8fe8b8f4dbfab072009e1f382",
+      "material_media": "08f586414ffe3ea1bd938795d9e4079b35adbdea6e3d4c9a0a1151ae438125af"
+    },
+    "raw_responses": 1466,
+    "asr_chunks": 154,
+    "task_dispatch": 1467,
+    "dispatch_attempt_audit": 2934,
+    "integrity_check": "ok"
+  },
+  "historical_failure_receipt": "validation/astro-whisper-full-course-gui-20261025-01.json",
+  "outcome": "Cold loading/absolute seek and end acknowledgement defect observed under4646 is fixed in this2e3 GUI scope. Original failure receipt remains unchanged.",
+  "limits": [
+    "No human listening verdict or installed-package upgrade is implied.",
+    "The second scene continues the remaining media tail after an already-ended last sentence; this does not claim a changed Rust replay rule.",
+    "Fresh Kimi-main/DeepSeek-batch-review acceptance remains separate."
+  ]
+}
